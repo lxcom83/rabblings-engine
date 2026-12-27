@@ -9,7 +9,7 @@
 'use strict';
 const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search),TAU=Math.PI*2;
 const KEEP=RabOptions.store('aotd');const keep={get:k=>KEEP.get(k,null),set:(k,v)=>KEEP.set(k,v)};
-let FILES=null,A=null,AS=null,G=null,RU=null,ROOMS=null,P=null,ST=null,V=null,VOL=null,WORDS=null,LW=null,MODS=[],CHARTPX=null,mode='load',paused=false;
+let SND=null,FILES=null,A=null,AS=null,G=null,RU=null,ROOMS=null,P=null,ST=null,V=null,VOL=null,WORDS=null,LW=null,MODS=[],CHARTPX=null,mode='load',paused=false;
 const HOW=RabOptions.game('aotd',[{k:'look',name:'Sea',c:'Original',r:'Rabblings',why:'The sea, sky and ships: the game\'s own flat sea and shapes, or our waves, sky and Sea models where we have them.',start:'r'}],()=>{if(V)V.setLook(HOW.get('look'),seaPal());});
 const ui={station:'control',look:0,zoom:1.5,pan:1,chartZoom:2,menu:-1,status:true,toast:'',toastT:0};
 const scr=$('scr'),ctx=scr.getContext('2d'),img=ctx.createImageData(320,200),view=$('view');
@@ -26,7 +26,7 @@ async function take(got){$('loadmsg').textContent='Reading your Aces of the Deep
     const sim=RabAotd.dyn(FILES.get('aod.dyn')),sh=RabAotd.dyn(FILES.get('shellvol.dyn'));VOL=RabAotd.vol(FILES.get('shapes.vol'));
     /* the shell's files: its archive, then its loose files; the simulator's: its archive, then its loose files */
     const shellGet=n=>{n=lc(n);return sh.has(n)?sh.get(n):FILES.get(n)||(sim.has(n)?sim.get(n):null);},simGet=n=>{n=lc(n);return sim.has(n)?sim.get(n):FILES.get(n)||(sh.has(n)?sh.get(n):null);};
-    A=RabAotdShell.assets(shellGet);AS=RabAotdShell.assets(simGet);
+    A=RabAotdShell.assets(shellGet);AS=RabAotdShell.assets(simGet);SND=window.RabAotdSound?RabAotdSound.create(simGet):null;if(SND)SND.mute(KEEP.get('sound','on')==='off');
     const txt=n=>{const b=FILES.get(n);let s='';for(const c of b)s+=String.fromCharCode(c);return s.replace(/\r/g,'').split('\n');};
     WORDS=txt('shell.txt');const L=txt('language.txt'),sect=k=>{const i=L.indexOf(k);if(i<0)return [];const o=[];for(let j=i+2;j<L.length&&L[j]!=='';j++)o.push(L[j]);return o;};
     LW={menu:sect('MENU:'),damage:sect('DAMAGE:'),parts:sect('PARTS:'),misc:sect('MISC:')};
@@ -59,7 +59,7 @@ function notes(P){const M=P.mission,c=M.career,B=P.world.boat,D=RabAotdCareer.da
   lines.push([mw[121]||'TONNAGE THIS PATROL',String(tons)]);lines.push([mw[122]||'CAREER TONNAGE',String((c?c.tons:0)+tons)]);return lines;}
 function toast(t){ui.toast=t;ui.toastT=performance.now()+3500;}
 let lastLog=0;
-function seaFrame(dt){if(!P)return;if(!paused)P.step(Math.min(.1,dt));
+function seaFrame(dt){if(!P)return;if(!paused)P.step(Math.min(.1,dt));if(SND){SND.events(P);SND.engine(paused?null:P);}
   if(P.log.length!==lastLog){const l=P.log[P.log.length-1];if(l)toast(l.text);lastLog=P.log.length;}
   if(ui.toast&&performance.now()>ui.toastT)ui.toast='';
   const st=ui.station,three=st==='scope'||st==='uzo'||st==='bridge';
@@ -67,7 +67,7 @@ function seaFrame(dt){if(!P)return;if(!paused)P.step(Math.min(.1,dt));
   const D=ST.draw(st,P,ui);blit(D);
   if(P.over&&P.endWait===undefined){P.endWait=3;toast(P.over.why);}
   if(P.over)P.endWait-=dt;
-  if(P.over&&P.endWait<=0){const rep=P.report();P=null;view.hidden=true;mode='shell';ROOMS.result(rep);keysPad();}}
+  if(P.over&&P.endWait<=0){const rep=P.report();P=null;if(SND)SND.engine(null);view.hidden=true;mode='shell';ROOMS.result(rep);keysPad();}}
 function blit(D){const d=img.data;for(let i=0;i<64000;i++){const c=D.px[i]*4;d[i*4]=D.pal[c];d[i*4+1]=D.pal[c+1];d[i*4+2]=D.pal[c+2];d[i*4+3]=D.clear&&D.clear[i]?0:255;}ctx.putImageData(img,0,0);}
 /* ---------- the loop */
 let last=performance.now();
@@ -81,7 +81,7 @@ scr.addEventListener('contextmenu',e=>e.preventDefault());
 scr.addEventListener('pointermove',e=>{const [x,y]=at(e);if(mode==='shell'&&ROOMS)ROOMS.move(x,y);if(drag&&mode==='sea'){ui.look+=(e.clientX-drag)/scr.getBoundingClientRect().width*(ui.zoom>3?.3:1.4);drag=e.clientX;}});
 scr.addEventListener('pointerup',()=>{drag=null;});
 scr.addEventListener('pointerdown',e=>{const [x,y]=at(e);const btn=e.button===2?2:1;
-  if(mode==='shell'&&ROOMS){ROOMS.click(x,y,btn);return;}
+  if(mode==='shell'&&ROOMS){const was=ROOMS.screen;ROOMS.click(x,y,btn);if(SND&&RabAotdShell.hit(RabAotdShell.layout(A,was)||{items:[]},x,y)>=0)SND.click();return;}
   if(mode==='sea'&&P){const r=ST.hit(ui.station,x,y,P,ui);if(r)act(r);else if(ui.station==='scope'||ui.station==='uzo'||ui.station==='bridge')drag=e.clientX;}});
 function act(r){if(r.menu!==undefined)ui.menu=r.menu;if(r.ui)Object.assign(ui,r.ui);if(r.order)P.order(r.order,r.value);if(r.torp!==undefined){const k=Object.keys(Object.assign({},P.world.stock.bow,P.world.stock.stern))[r.torp];if(k)P.world.set.type=k;}
   if(r.pick){const v=r.value,B=P.world.boat;
@@ -116,7 +116,8 @@ function keysPad(){const K=$('keys');K.innerHTML='';K.hidden=mode!=='sea';if(mod
   for(const [w,f] of [['◀',()=>ui.look-=.08],['▶',()=>ui.look+=.08],['Zoom',()=>ui.zoom=ui.zoom>3?1.5:6],['Lock',()=>P.order('lock',{bearing:P.world.boat.heading+ui.look})],['Fire',()=>P.order('fire','next')],['Dive',()=>P.order('depth','crash')]]){
     const b=document.createElement('button');b.textContent=w;b.title=w;b.onclick=f;K.appendChild(b);}}
 /* ---------- the Rabblings badge and its menu */
-if(window.RabMenu)try{RabMenu.create({game:'aotd',title:'Aces of the Deep',how:HOW,pause(){paused=true;},resume(){paused=false;},
+if(window.RabMenu)try{RabMenu.create({game:'aotd',title:'Aces of the Deep',how:HOW,pause(){paused=true;if(SND)SND.engine(null);},resume(){paused=false;},
+  settings:[{id:'sound',tab:'sound',label:'Sound',type:'toggle',get:()=>KEEP.get('sound','on')!=='off',set:v=>{KEEP.set('sound',v?'on':'off');if(SND)SND.mute(!v);},def:true,note:'The boat\'s own sounds, from your SOUND folder.'}],
   cancel(){if(mode==='shell'&&ROOMS)ROOMS.key('Escape','');else ui.menu=-1;},fade:true});}catch(e){console.warn(e);}
 /* for the tests: the page's state, and stepping it by hand */
 window.aotd={get rooms(){return ROOMS;},get sea(){return P;},get ui(){return ui;},get mode(){return mode;},get game(){return G;},frame(n,dt){for(let i=0;i<(n||1);i++)frame(dt||1/30);},act,still:Q.get('still')==='1',ready:false};

@@ -193,10 +193,76 @@ ends. Read for one span a row.
   ends a track. All 21 songs read to the end of every track. The names ending `L` are, our reading, the General MIDI
   and AdLib arrangement.
 
+## Fonts (`RabAotd.font`)
+
+`FNT:`, u32 size; u8 kind (0xFF one bit a pixel, 0xFD a byte a pixel, 0xFE not read: SW_PROP.FNT), u8 widest, u8 height,
+u8 baseline, u8 first letter, u8 letters (0 for 256), u16 unpacked length; then a packed part (`RabDyn.packed`: u8 packing,
+u32 length; packing 1, run-length, throughout): u16 offset of each letter, a byte width of each, then the letters' rows. A
+one-bit letter is rows of whole bytes, the first pixel the high bit; a colour letter is a byte a pixel, 0 see-through, 1
+to 3 the colours its look gives, 4 and up palette colours as they are. Checked on all 29: every letter's offset and size
+fall inside the data.
+
+The big buttons' words (SW_BTN.DEF, a one-bit font) are drawn three times, the shadow a pixel down, the dark edge a
+pixel up, the face last: matched to the original's main menu with no pixel different.
+
+## Menu items in full (`RabAotd.template`)
+
+After the 32 bytes every item has: 12 bytes (the third its alignment, 1 centred), then by type: a label (2), a box (8), a
+list (9), an edit field (15): u32 its look, and for a label 4 bytes and its words; a button (1): its words, u32 look, u32
+the screen it leads to (the number of another layout: 2000 Single Mission ...; 104 leave the game), u32 its key (13
+Enter, 27 Escape); a box to tick (14): its words, 2 bytes, u8 ticked, a byte, u32 look, u32 its number in the program; a
+choice (17): its words, u32 look, u32 number, 4 bytes, the word list (20 bytes), u16 the first choice, its title; a
+picture (4, 5): the file (20 bytes) and u16 which of its pictures (left out: the first), drawn centred in its place; a
+line (6): u16 its colour. `.CRN` (`RabAotd.screenFile`): u32 number, the name, the layout's, the picture's and the
+palette's names, 20 bytes each.
+
+Looks (`RabAotd.look`: u32 number, name, font or picture, then u16s): `.DEF` and `.BDF` for buttons, choices and boxes
+to tick, `.XDF` for boxes, `.ADF` for labels, `.LBD` for lists, `.DDF` for edit fields. Numbers repeat between kinds
+(the item's type says which file). The colours a look gives were matched to the original's screens (`aotd/aotdshell.js`).
+
+## The tables' fields (`RabAotdGame.read`)
+
+Offsets in bytes within a row; u16 unless said. Checked against the vehicle preview's own figures (VEHICLE.LST).
+
+- `SUB.DAT` (76): 6 length cm, 8 beam cm, 28 deepest cm, 44 to 49 bow tubes, bow reloads, stern tubes, stern reloads,
+  outside fore, outside aft (bytes), 50 fuel in tonnes, 58 the shape's number.
+- `DSPEEDS.DAT`, `ESPEEDS.DAT`, `SSPEEDS.DAT` (66, a row a type): eleven orders of three i16: speed in hundredths of a
+  knot, fuel, battery (our reading: the diesels' fuel use and charge, the motors' drain, the snorkel's).
+- `TORPEDO.DAT` (40): 16 1 for an electric torpedo, 18 three settings of (knots, metres, 0), 36 warhead kg, 38 our
+  reading the arming run.
+- `MERCHANT.DAT` (34): 0 class (freighter, tanker, troopship), 4 shape, 6 tons, 12 length cm, 14 beam, 16 draught,
+  18 speed in hundredths of a knot, 24 u32 (reading: its strength).
+- `ESCORT.DAT` (48): 0 class (destroyer, frigate, corvette, sloop from 1), 6 shape, 10 tons, 14 length, 16 beam,
+  18 draught, 20 speed, 36 depth-charge throwers, 40 depth charges, 42 hedgehog loads, 44 and 46 (reading: ranges).
+- `WARSHIP.DAT` (39): 0 class (light cruiser, heavy cruiser, battleship, carrier, patrol boat, escort carrier), 6 shape,
+  12 length, 14 beam, 16 tons, 20 speed.
+- `PLANE.DAT` (48): 0 number, 12 shape, 14 km/h, 18 ceiling m, 22 range km, 36 cannon, 38 rockets, 40 depth charges.
+- `PATROLS.DAT` (32): four corners of degrees and minutes; `VIIPATRL.DAT`, `IXPATROL.DAT` (16): eight weights a row,
+  one for each part of the war (reading: shares of 1024).
+- `ROUTE.DAT` (38): u16 number, u16, u16 points, points of degrees and minutes; `CONGEN.DAT` (18): i16 from port, to
+  port at 4, first and last part of the war at 8 and 10, route at 12, at 16 1 to sail it backwards (reading).
+- `SUB_PORT.DAT`'s second u16: two bytes, the first and last part of the war the base is used (reading).
+- `LOGMSG.DAT` and `RADIOMSG.DAT` are text: dated log and radio messages, one a line.
+
+## The career (`aotd/aotdcareer.js`, `rulesets/aotd/career.yaml`)
+
+Followed in SHELL/PS.EXE (an X-32 program). Its code lies in the file at the address the disassembly gives (jump tables
+add 0x483A); its data at the address plus 18490. The end of a war patrol is the function at 0x6B12: it reads the
+patrol's sinkings (0x7407: records of 10 bytes, a type at +2, a class at +4, u32 tons at +6), takes the realism factor
+(0x6919), and by the mission's kind (table 0x45DAC) gives a single mission's medal by its score or plays the career's
+rules: the part of the war's shares (0x45700), the medals by the one held (table 0x45DC4 to 0x6F71 ... 0x701C),
+promotion (0x709A), a new boat (0x7D81, weights 0x45DE0, numbers 0x45EA8), the crew (0x720B), the flotilla (0x7F36,
+classes 0x45E18, bases 0x45E60). A new career is 0x7C80 (first boats 0x45DD8, the parts of the war's first days 0x46928).
+The throw is 0x1660E: s = s x 0x41C64E6D + 0x3039, the high half's low 15 bits. Day numbers count from 1 January 1900.
+
+Realism (0x66A6 to 0x6AEF): a word of bits, 0 to 7 the boxes in the order of REALISM.TEM's names held at 0x4536C, 8 to
+11 the Combat Level, 12 to 14 the Sailing Model; the factor (0x6919) starts at 100 and each box left off multiplies it by
+its share (0x45ACC), then the two levels' (0x45ADC, 0x45AE4); the three defaults are the words at 0x45AA4.
+
 ## Not read yet
 
-The chart's own colours; face types 1, 16 against 17; which end of a ramp is full light; most fields of the tables
-beyond those named; `ACONVOYS.DAT` and the historical missions' set-up; `SIMIN.DAT` and `SIMOUT.DAT`; the career and
+The chart's own colours; face types 1, 16 against 17; which end of a ramp is full light; the tables' remaining fields (LOADOUT.DAT, ACCEL, BEARING, RADAR, DETECT, EYBALL, MERIPAR, TONNAGE, U_TANKER); the simulator's own
+rules in SIM/SUBSIM.EXE (detection, escorts, depth charges, damage, torpedo failures); `ACONVOYS.DAT` and the historical missions' set-up (the shapes' flags not checked for symbols); `SIMIN.DAT` and `SIMOUT.DAT` beyond the sinkings' records; the career and
 hall-of-fame files; `RADIOLOG.DAT` and `RUMORLOG.DAT` (scrambled); `DDA` animations beyond the header; `BMD` effect
-scripts; fonts; the looks of buttons and boxes; `COMMON.ALI` and the `.SHD` tables' use; the binoculars' edge; the base
+scripts; the SW_PROP font; the looks' own numbers (matched by eye instead); `COMMON.ALI` and the `.SHD` tables' use; the binoculars' edge; the base
 colour of the SCN pictures other than the chart (the conning tower, the crosshairs).

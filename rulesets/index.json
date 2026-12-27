@@ -96,6 +96,15 @@
     "monsters.yaml",
     "spells.yaml"
    ]
+  },
+  "aotd": {
+   "files": [
+    "README.md",
+    "career.yaml",
+    "damage.yaml",
+    "realism.yaml",
+    "sea.yaml"
+   ]
   }
  }
 }
