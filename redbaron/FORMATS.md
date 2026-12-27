@@ -679,20 +679,83 @@ then throws it away, so every pilot under the second figure is called an Ace: a 
 and which machine a rank is given, how the day's missions are made, and where in the flight a pilot's hurt is decided.
 
 ## Single missions (the `Single` folder, where the shell saves them)
-Each mission is three files of one name: `.DSC`, `.MIS` and `.DAT`. **`.DSC`** (152 bytes, read by `RabRBCampaign.single`,
-tested by `tests/redbaron.js`): the mission's words (128 bytes, ending at the first return or 0; the shell writes them
-into a buffer it has used before, so old words follow), u32 the mission type (`briefstr.dat` 300 + type: 2 attack, 4 combat
-air patrol, 5 barrage patrol, 6 balloon attack, 7 escort, 12 offensive patrol, 13 lone wolf, as each mission's words say),
-u32 the player's squadron (a `SQUADRON.DAT` id; every one of the copy's missions names a real one), and the mission's
-own name (16 bytes, ending in 0). **`.DAT`** holds the pilots (names padded with `*` as in `SQUADRON.DAT`, `Doe` and
-`John` for the player) and **`.MIS`** the flights and their waypoints, with words of the program's own memory left in
-them: neither is read yet, so these missions cannot be flown here; our own missions stand in. The shell's Single Mission
-room is where they belong (the rooms are being made separately).
+Each mission is three files of one name: `.DSC`, `.MIS` and `.DAT`. Read and written by `redbaron/rbsingle.js`, flown by
+`redbaron/rbmission.js`, tested by `tests/rbsingle.js` (every mission of the player's folder) and `tests/rbsingle_page.py`.
+Found from `Baron.exe` (2.1.0.24): the program reads the three in 0x422ac0 (the `.DAT` by 0x4efaf0, the `.MIS` by
+0x43db50, the `.DSC` by 0x422970) and writes them in 0x422c50 (0x4efa70, 0x43d890, then the description as it is in
+memory), and the list of missions is 0x4aa450. How sure, as above: **certain** where the code was followed, **reading**
+where the code is certain and what a field stands for is our reading, **unknown**. Every one of the 28 missions here
+(27 of the game's and `Mission4`, which its pilot, "Player Default", and its lower-case names mark as made by a player)
+decodes to its last byte, writes back byte for byte, and makes sense against the game's own tables and maps (below).
+
+- **Units** (certain). Places are in the maps' own units (8 to the foot, 26.2 to the metre: the program shows a height
+  as units x 0.125 feet, 0x452cc0), x east and y north from the map's south west corner. Heights are above the sea
+  (the program shows the height above the ground beside it as the height less the ground's, 0x452d74). Times are
+  milliseconds of the day. A day is a Julian day number.
+- **`.DSC`** (certain, 152 bytes): the mission's words (128 bytes, ending at the first return or 0; the shell writes them
+  into a buffer it has used before, so old words follow), u32 the mission type (`briefstr.dat` 300 + type), u32 the
+  player's squadron (a `SQUADRON.DAT` id), the mission's own name (16 bytes, ending in 0). A description too short gets
+  type and squadron -1 in the list (0x4aa673).
+- **`.DAT`, the pilot file** (certain): u8 1, the day (u32 Julian day, u32 the time of day), the player's pilot record,
+  u32 the map (0 the Marne to 3 Alsace: the program then reads `LNDMRKSn.DAT` and `BRIGADEn.DAT`, 0x4ef9a0, and the
+  season from the day), u8 (passed to the squadrons' loader, 0x52a6d0: reading, whether squadrons based off this map
+  are kept), the divisions that differ from `BRIGADEn.DAT` (u32 count; each u32 its number, three u8 and u32 a time of
+  day; when the first u8 is set a u8 follows, and when that is set a record for each unit of the division, which hangs on
+  the division's layout and was not followed: 0x4c2170, 0x4ef710), then u32 count and pilot records: the pilots the
+  mission names who are not aces of `PILOTS.DAT`. The time of day here is the planner's own; the flights set out at
+  their own times (below).
+- **A pilot record** (certain for the order, 0x4e69b0 and 0x4e6d70): 79 bytes as `PILOTS.DAT` keeps an ace (u32 his
+  number, u32, u32 nation, five u32 skills, surname 26 and first names 21 bytes padded with `*`), then u32 kind (+0xe8),
+  u32 the day he enlisted, three strings of 13 bytes, u32 squadron, u8 rank, u32 hours, his victories and his medals
+  (each a u32 count, then u32 month, day, year and the plane or medal), float, u32, float (fame), i32 points, u32 the
+  victories when medals were last looked at, i32 conduct, u32, u8 status. The player is `Doe` `John` in most of the game's
+  missions and an ace himself in some (Udet, Guynemer, Hawker, Immelmann, Richthofen). A **generic pilot** made in the
+  mission planner (0x4537e0) has the level's word for a surname (`briefstr.dat` 154 to 158, Novice to Elite), `Generic`
+  (151) for first names, rank 6, and skills drawn for his level, kept in the file.
+- **`.MIS`, the flights** (certain for the layout): 8 bytes (a day and time: 0 in single missions), u32 the player's
+  flight (its number), u8 his seat in it (0 the leader), u32 how many flights. Each flight: its 216 bytes as the
+  program keeps it in memory (its own pointers left in them); u32 the escorted flight's number when the pointer at 0xcc
+  is set; its waypoints (as many as the count at 0xc0, at most 30; 46 bytes each); i32 the target's place; twelve i32
+  planes (a `pnames.dat` number, -1 none); twelve i32 pilots; twelve paint records (i32 -1, or i32 and three bytes:
+  reading, the paint scheme, not used here). Two flights may share a number: the program keeps the last one whose number
+  is the player's (0x43dee5), and so do we. The program opens the file to write without cutting it short, so an older,
+  longer save can leave bytes after the end: they are not read (three of the game's missions have them).
+- **A flight's bytes** (certain unless marked): 0 its number; 4 its squadron; 8 the squadron's role (0 bomber, 1 fighter,
+  3 bomber and reconnaissance: the squadron's own in every mission); 0x14 the mission type; 0x18 the time it sets out
+  (the first waypoint's time); 0x1c how many planes. 0xc, 0x10, 0xb0, 0xb4, 0xb8 and 0xbc the mission generator sets from
+  its own templates (0x43b2ab: unknown what they are; nothing here reads them).
+- **The planes and pilots** (certain): the program takes each plane from the squadron's own aircraft of that type
+  (0x43df3d: a seat it cannot fill is dropped). A pilot is -1 for none, -2 for one of the squadron's own, else a pilot
+  number: 191 is the `.DAT`'s own pilot (the player), and 191 + n the pilot whose number is n: an ace of `PILOTS.DAT` or a
+  pilot of the `.DAT`'s list. A number nothing answers to leaves the seat to the squadron. The ace missions bear the
+  numbering out: their words name Richthofen, Boelcke, Guynemer and Udet, and those are the aces in their files. (One
+  mission's words name Proctor where its file has Leps: `PILOTS.DAT` has been renumbered since; we fly whom the file names,
+  as the program does.)
+- **A waypoint's bytes** (certain unless marked): 0 its place (a division of `BRIGADEn.DAT` below their count, else a
+  landmark: that count plus its place in `LNDMRKSn.DAT`; checked on every take-off and landing, each at its squadron's
+  own side's aerodrome); 0xc x and 0x10 y; 0x14 the ground's height at the place (the map's own, to the foot, wherever the
+  place is the point itself); 0x18 the time it is reached; 0x1c the height to fly at; 0x20 'at' or 'to' that height
+  (`briefstr.dat` 114 or 113); 0x21 whether the height above the ground is shown beside it; 0x22 the formation on the
+  way and 0x28 the formation there (`briefstr.dat` 500 + formation, 0x452fc7); 0x23 the leg (`briefstr.dat` 600 + leg:
+  0 out, 1 back; 0xe the start); 0x29 the action (`briefstr.dat` 600 + action: 2 escort, 3 attack the target, 4 patrol,
+  5 defend balloons, 6 patrol the front, 7 defend infantry, 8 support an attack, 9 loiter, 10 rendezvous, 11 take off,
+  12 land, 13 reconnaissance, 14 navigate); 0x2a how long the action lasts (patrols and loitering). The target waypoint
+  is the first at the target's place (the last, for an escort: 0x43de97).
+- **What a mission type asks** (reading, from the 27 missions): the target waypoint's action is the type's own (attack
+  for bombing, attack and balloon attack; patrol for combat air patrol and lone wolf; patrol the front for barrage
+  patrol; loiter for offensive patrol; escort; defend balloons; defend infantry; reconnaissance).
+- **Not stored**: the weather (none of the three files has it: unknown what the program uses for a single mission), and
+  any heading (each flight sets out towards its next waypoint).
+- **Our own missions in this form** (`RabRBSingle.fromAir`, reading): the flights in the air when one of ours is flown,
+  each leader and his followers a flight, his route its waypoints, each place named by the nearest landmark, a squadron
+  of `SQUADRON.DAT` of the flight's side that flew the plane on the day (so the program can find the planes), the times
+  from the distances at our own speed and ten in the morning (ours). The original was not run, so it is not known that
+  it takes them; it reads them by the same layout as its own.
 
 ## Not read yet
-The single missions' `.MIS` and `.DAT` (above), the campaign's news and history (`report.dat`, `camphist.dat`, the
-`ch*.txt` stories and `CHD`/`CHS` films), the pilot file itself (the shell keeps a pilot under `campaign\`; this copy has
-none saved, so there is nothing to read), the small panel and the 2D cockpit's other pictures (below).
+The units of a division's record in a single mission's `.DAT` (above), the campaign's news and history (`report.dat`, `camphist.dat`, the
+`ch*.txt` stories and `CHD`/`CHS` films), the campaign's pilot file itself (the shell keeps a pilot under `campaign\`; this copy has
+none saved; its pilot record is the one a single mission's `.DAT` holds, above), the small panel and the 2D cockpit's other pictures (below).
 
 **The small panel** (reading, not used yet): each `PANEL??.DAT` record's second pair of places is on a panel 256 wide, and
 laying the small dial pictures (`gs-*`, `as-*`, `fs-*`) there over the side's `g-cpit.bmp` / `a-cpit.bmp` (256 by 127 and
@@ -791,7 +854,8 @@ the places on the screen are the program's layout, kept in `RabRBRooms.ROOMS`.
   plates, the box empty and crossed, the arrows down and up, a knob, then Cancel and OK.
 - **Single missions** (`Single/NAME.DSC`, `.MIS`, `.DAT`; certain for the DSC): 128 bytes of description (ending in 0 or
   a return), u32 the mission's type (`briefstr.dat` 300 + type), u32 the player's squadron (SQUADRON.DAT's id), 16 bytes the
-  mission's name (152 bytes). The `.MIS` holds the flights and their waypoints and the `.DAT` the pilot (both not read).
+  mission's name (152 bytes). The `.MIS` holds the flights and their waypoints and the `.DAT` the pilot: both read, see
+  "Single missions" above.
   `singlist.pba`: the list's panel (Mission Comments, Filename, Type, Squadron), its arrows, Select, Cancel, Delete, New.
 - **Medals** (reading): `medalNN.pba`, one for each of the 16 medals (`planrstr.dat` 1100 + NN): the medal lying in its
   box, upright, smaller, and large; colour 0 shows through. Their palette is the case's. `medalNN.txt` is the citation,
@@ -862,7 +926,7 @@ Classic / Rabblings option: Rabblings (to begin with) keeps a sound silent past 
 the program's rule.
 
 ## Not read yet
-The single missions' own flights and waypoints (`.MIS`) and pilot (`.DAT`), the campaign's news and history, the intro's
+The units of a division's record in a single mission's `.DAT`, the campaign's news and history, the intro's
 Indeo 4 pictures (not practical: see the shell above), the small (320-wide) panel and the 2D cockpit's other pictures
 (worked out but not drawn, as above), what the multiplayer program (`Baronmmp.exe`) does with the sounds, and the further test the program makes before the
 wheels' touchdown is heard. The planes' damage tables are read (`rbdamage.js`) but the fight does not use them yet.

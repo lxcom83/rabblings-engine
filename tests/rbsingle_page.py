@@ -73,7 +73,7 @@ with sync_playwright() as P:
         if name=='ACE1':
             # his flight sets out a few seconds after the player's: the mission's clock brings it
             pg.evaluate("()=>{for(const b of document.querySelectorAll('button'))if(b.textContent==='Fly'&&b.offsetParent)b.click();}")
-            pg.wait_for_function("rb.mission.pending.length===0",timeout=180000);r2=pg.evaluate(PROBE)
+            pg.evaluate("rb.mission.spawnAt(rb.mission.clock+60000)");r2=pg.evaluate(PROBE)   # a minute on (the clock itself is run through in tests/rbsingle.js)
             check(any(e['ace']=='Manfred von Richthofen' and e['plane']==10 and e['side']=='german' for e in r2['air']),name+': Richthofen comes at his time, in the file\'s Fokker Dr.I')
         if SHOTS:
             pg.wait_for_timeout(1500);pg.screenshot(path='%s/%s-start.png'%(SHOTS,name))
@@ -85,6 +85,17 @@ with sync_playwright() as P:
         print(name+': '+' | '.join(r['brief'][:4]))
         pg.evaluate("rb.mission.finish()");pg.wait_for_function("rb.mission.over",timeout=20000)
         pg.locator('#back').click();pg.wait_for_function("rb.shell.shown&&rb.shell.room==='single'",timeout=30000)
+    # one of ours, made in the builder and flown, kept in the game's own form for its Game files button
+    plate=lambda i:pg.locator('#rbshell button.plate[data-id=%s]:visible'%i).first
+    plate('new').click();pg.wait_for_selector('#rbshell .rpanel h3:text-is("New mission")')
+    pg.locator('#rbshell .rpanel .row:has(span:text-is("Mission")) button:text-is("Patrol")').click()
+    pg.locator('#rbshell .rpanel input').fill('Ours one');pg.locator('#rbshell .rpanel [data-id=b-fly]').click()
+    pg.wait_for_function("window.rb&&rb.mission&&!rb.mission.file&&!document.getElementById('flybar').hidden",timeout=240000)
+    g=pg.evaluate("""()=>{const id=JSON.parse(localStorage.getItem('rb3d.single.chosen')).id,k=JSON.parse(localStorage.getItem('rb3d.single.files.'+id)||'null');if(!k)return null;
+      const r=RabRBSingle.read({dat:Uint8Array.from(k.dat),mis:Uint8Array.from(k.mis),dsc:Uint8Array.from(k.dsc)}),FT=RabRBSingle.playerFlight(r.mis);
+      return {problems:r.problems,flights:r.mis.flights.length,plane:FT.planes[r.mis.player.position],flown:rb.fight.planes[0].planeId,type:r.dsc.kind,groups:new Set(rb.fight.planes.filter(e=>!e.still).map(e=>{let x=e;while(x.lead)x=x.lead;return x;})).size};}""")
+    check(g and not g['problems'] and g['plane']==g['flown'] and g['type']==12 and g['flights']==g['groups'],'one of ours is kept in the game\'s own form when flown: '+str(g))
+    pg.evaluate("rb.mission.finish()");pg.wait_for_function("rb.mission.over",timeout=20000)
     check(not errs,'no page errors'+(': '+'; '.join(errs[:3]) if errs else ''))
     b.close()
 print(('rbsingle page: %d of %d checks FAILED'%(bad,n)) if bad else 'rbsingle page: all %d checks passed'%n)
