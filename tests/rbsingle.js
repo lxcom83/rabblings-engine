@@ -99,9 +99,11 @@ else (async()=>{const R=require('../redbaron/rbfiles.js'),T=require('../redbaron
    for(const f of up){const sq=SQ.find(s=>s.id===f.squadron),got=fight.planes.filter(e=>e.flightNo===M.flights.indexOf(f)||(f===FT&&e===mine));
      const same=got.length===f.count&&got.every(e=>e===mine||(e.planeId===f.planes[e.seat]&&e.side===sq.side));
      check(same,b+', flight '+f.id+': '+got.length+' of '+f.count+' '+names[f.planes[0]]+' in the air, the file\'s planes on the '+sq.side+' side');
-     const a=S.at(f,T0),lead=got.find(e=>e!==mine&&!e.lead)||(f===FT?mine:null);if(lead){const d=Math.hypot(lead.p.pos.x-a.x/26.2,lead.p.pos.z+a.y/26.2);check(d<300,b+', flight '+f.id+': its leader starts where the file has the flight then ('+Math.round(d)+' m)');}}
+     const a=S.at(f,T0),lead=got.find(e=>e!==mine&&!e.lead)||(f===FT?mine:null);if(lead){const d=Math.hypot(lead.p.pos.x-a.x/26.2,lead.p.pos.z+a.y/26.2),gr=!!(lead.p.onGround&&lead.phase&&lead.phase.kind==='takeoff');check(gr?d<1600:d<300,b+', flight '+f.id+': its leader starts where the file has the flight then'+(gr?', on its aerodrome waiting to take off':'')+' ('+Math.round(d)+' m)');}}
    check(Mi1.pending.length===later.length,b+': '+later.length+' flight(s) that set out later wait for their time');
-   const myAt=S.at(FT,T0);check(Math.hypot(me.pos.x-myAt.x/26.2,me.pos.z+myAt.y/26.2)<300&&me.pos.y>K.t.heightAt(me.pos.x,me.pos.z)+50,b+': the player starts with his flight, in the air');
+   const myAt=S.at(FT,T0),field=FT.waypoints[0].action===11&&T0<=FT.waypoints[0].ms+1000,dm=Math.hypot(me.pos.x-myAt.x/26.2,me.pos.z+myAt.y/26.2),agl=me.pos.y-K.t.heightAt(me.pos.x,me.pos.z);
+   if(field)check(dm<1600&&agl<3&&me.onGround&&me.speed===0&&Mi1.onField,b+': the player starts on his aerodrome, on the ground, as the file has him take off ('+Math.round(dm)+' m, '+agl.toFixed(1)+' m up)');
+   else check(dm<300&&agl>50,b+': the player starts with his flight, in the air');
    /* a minute on: everything still flying, and any flight due by then come */
    for(let i=0;i<60*20;i++){fight.step(1/20,false,{pitch:0,roll:0,yaw:0,throttle:.8});me.step(1/20,{pitch:0,roll:0,yaw:0,throttle:.8},K.t.heightAt);Mi1.step(1/20);if(Mi1.over)break;}
    check(Math.abs(Mi1.clock-(T0+Mi1.time*1000))<1&&Mi1.pending.every(f=>f.waypoints[0].ms>Mi1.clock),b+': the mission\'s clock runs from the player\'s setting out ('+C.dateText(C.fromJulian(m.dat.day))+', '+(T0/36e5).toFixed(2)+' h)');
