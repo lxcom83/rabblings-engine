@@ -259,10 +259,42 @@ Realism (0x66A6 to 0x6AEF): a word of bits, 0 to 7 the boxes in the order of REA
 11 the Combat Level, 12 to 14 the Sailing Model; the factor (0x6919) starts at 100 and each box left off multiplies it by
 its share (0x45ACC), then the two levels' (0x45ADC, 0x45AE4); the three defaults are the words at 0x45AA4.
 
+## The simulator's rules read so far (`SIM/SUBSIM.EXE`)
+
+An X-32 program like the menus'; here code and data both lie at the file's offset less 0x486A. The tables are loaded into
+one object (0x2A660 on): ESCORT.DAT at +0x215, MERCHANT.DAT at +0x426, WARSHIP.DAT at +0x59D, TORPEDO.DAT at +0x74B.
+The throw is the menus' own (0x43BE8).
+
+- **The torpedoes a boat sails with** (0x1B71C): LOADOUT.DAT row = the boat's class (0x78030: 0, 0, 1, 1, 1, 2, 2 for
+  the seven types) x 8 + the part of the war; its 24 bytes are slots: 4 bow tubes, 2 stern tubes, 6 bow reloads, 2
+  stern reloads, 6 outside fore, 4 outside aft (our reading, matched to SUB.DAT's tube counts for every type); 0 empty,
+  else the TORPEDO.DAT row plus one. SUB.DAT's tube bytes 44 to 49 are copied in beside it.
+- **Escorts** (0x197A2, 0x1980C): a row is thrown until its byte 8, the first part of the war it serves in, has come, and
+  its speed (byte 20) is at least the convoy's; a second chooser wants a destroyer (class 1). Hunting groups (0x19884)
+  take the sloop or the Captains from their parts of the war.
+- **Warships** (0x19A1C): rows of class 0 or 1 whose bytes 8 and 10 (first and last part of the war) take in the date.
+- **Air cover** (0x19944): from the third part of the war, or asked for: throw & 1023 under 24 x part of the war,
+  heavy; under 48 x, light; else none.
+- **A merchant's tonnage** (0x2FC00): u32 tons at 6 plus throw % the spread at 10; at least 2,000; three times in four
+  (throw & 3) put to ((tons / 1000) + (throw & 3)) x 1000 - 1000. A tanker's figure at +0x58 is 10, others 8.
+- **Torpedoes**: byte 10 of TORPEDO.DAT is the first part of the war a type is issued (0x1D4B7); the three settings are
+  (u16 knots, u32 metres) at 18, 24, 30 (0x1C470).
+
+Not read yet: detection (eye, radar, ASDIC, hydrophones), the escorts' hunt and patterns, depth charges' damage, dud
+torpedoes, the firing computer's errors, sinking, the deck gun.
+
+## Music
+
+`.HMP` events (above) run at about 120 a second: every song's last event over its own length in seconds (the u32 at 0x3C)
+comes to 120 to 126. The instruments are AdLib's own `.BNK` layout (MELODIC.BNK programs 0 to 127, DRUM.BNK by note):
+`ADLIB-` at 2, u16 used, u16 instruments, u32 the names' place, u32 the data's; names of 12 bytes; data of 30: 2 bytes,
+two operators of 13 (key scale, multiple, feedback, attack, sustain, sustaining, decay, release, level, tremolo, vibrato,
+key-scale rate, connection) and two wave bytes. Read by `aotd/aotdsound.js` for the shared AdLib player.
+
 ## Not read yet
 
 The chart's own colours; face types 1, 16 against 17; which end of a ramp is full light; the tables' remaining fields (LOADOUT.DAT, ACCEL, BEARING, RADAR, DETECT, EYBALL, MERIPAR, TONNAGE, U_TANKER); the simulator's own
-rules in SIM/SUBSIM.EXE (detection, escorts, depth charges, damage, torpedo failures); `ACONVOYS.DAT` and the historical missions' set-up (the shapes' flags not checked for symbols); `SIMIN.DAT` and `SIMOUT.DAT` beyond the sinkings' records; the career and
+the rest of SIM/SUBSIM.EXE's rules (above); `ACONVOYS.DAT` (neither program names it: perhaps unused) and the historical missions' set-up (the menus only show HISTORIC.LST's articles; the simulator's set-up for each was not found); `SIMIN.DAT` and `SIMOUT.DAT` beyond the sinkings' records; the career and
 hall-of-fame files; `RADIOLOG.DAT` and `RUMORLOG.DAT` (scrambled); `DDA` animations beyond the header; `BMD` effect
 scripts; the SW_PROP font; the looks' own numbers (matched by eye instead); `COMMON.ALI` and the `.SHD` tables' use; the binoculars' edge; the base
 colour of the SCN pictures other than the chart (the conning tower, the crosshairs).

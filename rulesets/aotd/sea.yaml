@@ -26,3 +26,13 @@ patrol:
 loadout:
   boat_class: [0, 0, 1, 1, 1, 2, 2]   # (game: SUBSIM.EXE 0x78030) the row group of LOADOUT.DAT for each boat type
   slots: [["bow", 4], ["stern", 2], ["bowReload", 6], ["sternReload", 2], ["outFore", 6], ["outAft", 4]]   # (reading: the 24 bytes, matched to SUB.DAT's tubes for every type)
+merchant_tons:                     # (game: SUBSIM.EXE 0x2FC00) a merchant's own tonnage: its row's tons plus up to its spread
+  least: 2000                      # (game) never under this
+  round_in: 4                      # (game) three throws in four put it to a round thousand (rand & 3 not 0) ...
+  round_to: 1000                   # (game) ... of the thousands, a thousand under to two over
+air_cover:                         # (game: SUBSIM.EXE 0x19944) over a convoy
+  from_period: 2                   # (game) from the third part of the war, or when the mission asks for it
+  throw: 1023                      # (game) a throw of 0 to 1023 ...
+  heavy_per_period: 24             # (game) ... under this times the part of the war: heavy cover
+  light_per_period: 48             # (game) ... under this times it: light cover
+  minutes_between: 60              # (ours) how often an aircraft comes over a covered convoy, at light cover

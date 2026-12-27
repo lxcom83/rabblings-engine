@@ -35,7 +35,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   wo.vis=box('limited-visibility')?wo.vis:1;
   const W=WD.create(wo);W.open=M.kind==='patrol';
   /* each merchant's own tonnage, as the simulator throws it (aotdgame.js merchantTons) */
-  const tonsOf=s=>{if(s.kind==='merchant'&&s.spec&&s.spec.spread!==undefined)s.tons=GM.merchantTons(s.spec,R);};for(const s of W.ships)tonsOf(s);
+  const tonsOf=s=>{if(s.kind==='merchant'&&s.spec&&s.spec.spread!==undefined)s.tons=GM.merchantTons(s.spec,R,SEA.merchant_tons);};for(const s of W.ships)tonsOf(s);
   {const add=W.addConvoy;W.addConvoy=co=>{const C=add(co);for(const s of C.ships)tonsOf(s);return C;};}
   const B=W.boat,type=career?career.type:ch.sub===undefined?3:ch.sub;
   if(!box('limited-battery'))B.spec.endurance=B.spec.endurance.map(([k,h])=>[k,h*1e4]);
@@ -73,8 +73,8 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
         if(spec){const ang=R()*TAU;W.addPlane(AIR.plane({name:spec.name,kmh:spec.kmh,charges:spec.charges||4,stick:2},{x:B.x+Math.sin(ang)*9000,z:B.z-Math.cos(ang)*9000,heading:ang+Math.PI,alt:600,time:2400}));}}}
     if(W.time/86400>(PA.limit_days||60)&&!P.calledHome){P.calledHome=true;say('BdU: return to base.','radio');}}
   /* ---- air cover over a convoy: the simulator's level (aotdgame.js airCover); how often an aircraft comes is ours */
-  const cover=M.kind==='patrol'?0:(wo.air|0);let nextCover=cover?1800/cover:1e12;
-  function coverStep(dt){if(!cover||!W.convoy)return;nextCover-=dt;if(nextCover>0)return;nextCover=(3600/cover)*(.6+R()*.8);if(W.planes.length>=cover)return;
+  const cover=M.kind==='patrol'?0:(wo.air|0);const gap=((SEA.air_cover||{}).minutes_between||60)*60;let nextCover=cover?gap/2/cover:1e12;
+  function coverStep(dt){if(!cover||!W.convoy)return;nextCover-=dt;if(nextCover>0)return;nextCover=(gap/cover)*(.6+R()*.8);if(W.planes.length>=cover)return;
     const spec=G.planes.find(p=>p.charges>0)||G.planes[0];if(!spec)return;const C=W.convoy,a=R()*TAU;
     W.addPlane(AIR.plane({name:spec.name,kmh:spec.kmh,charges:spec.charges||4,stick:2},{x:C.x+Math.sin(a)*6000,z:C.z-Math.cos(a)*6000,heading:a+Math.PI,alt:500,time:2400}));}
   P.cover=cover;

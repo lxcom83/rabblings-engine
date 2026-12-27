@@ -117,10 +117,10 @@ function escortsFor(G,period){const L=G.escorts.filter(e=>(e.from|0)<=period);re
 function warshipsFor(G,period){const L=G.warships.filter(w=>(w.from|0)<=period&&period<=(w.until===undefined?7:w.until));return L.length?L:G.warships;}
 /* a merchant's own tonnage (game: SUBSIM.EXE 0x2FC00): its row's tons, and up to its spread more; never under 2,000;
    three times in four put to a round thousand, a thousand under to two thousand over */
-function merchantTons(m,R){const r=()=>Math.floor(R()*32768);let t=(m.tons|0)+(m.spread?r()%m.spread:0);if(t<2000)t=2000;if(r()&3)t=(Math.trunc(t/1000)+(r()&3))*1000-1000;return t;}
+function merchantTons(m,R,Y){Y=Y||{};const r=()=>Math.floor(R()*32768),k=Y.round_to||1000;let t=(m.tons|0)+(m.spread?r()%m.spread:0);if(t<(Y.least||2000))t=Y.least||2000;if(r()%(Y.round_in||4))t=(Math.trunc(t/k)+(r()&3))*k-k;return t;}
 /* air cover over a convoy (game: SUBSIM.EXE 0x19944): from the third part of the war, or asked for, a throw of 0 to 1023
    under 24 times the part of the war gives heavy cover (2), under 48 times light (1), else none */
-function airCover(period,asked,R){if(!(period>=2||asked))return 0;const r=Math.floor(R()*32768)&0x3ff;return period*24>r?2:period*48>r?1:0;}
+function airCover(period,asked,R,Y){Y=Y||{};if(!(period>=(Y.from_period===undefined?2:Y.from_period)||asked))return 0;const r=Math.floor(R()*32768)&(Y.throw||1023);return period*(Y.heavy_per_period||24)>r?2:period*(Y.light_per_period||48)>r?1:0;}
 function mission(G,kind,ch,rules,seed){rules=rules||{};const R=rng(seed||1),pick=a=>a[Math.floor(R()*a.length)];ch=ch||{};
   const period=ch.period|0,type=ch.sub===undefined?3:ch.sub,crew=ch.crew|0,M=rules.mission||{};
   const hours=M.hours||[5.5,10,18.5,23],seas=M.weather_sea||[.2,.35,.5,.8];
@@ -139,7 +139,7 @@ function mission(G,kind,ch,rules,seed){rules=rules||{};const R=rng(seed||1),pick
   const st=['ahead','port','starboard','astern','portbow','starboardbow'];
   o.convoy={cols,rows:rowsN,mix:Array.from({length:cols*rowsN},()=>pick(mer)),escorts:Array.from({length:nEsc},(x,k)=>({type:pick(es),station:st[k%st.length]}))};
   o.convoy.escorts.forEach(e=>{e.name=e.type.name;});
-  o.air=airCover(period,ch.air===0,R);   /* AIR.ST#: yes, no */
+  o.air=airCover(period,ch.air===0,R,rules.air_cover);   /* AIR.ST#: yes, no */
   return o;}
 const TAU=Math.PI*2;
 /* a war patrol's area: weighted by the boat's kind and the part of the war (VIIPATRL.DAT for the Type VIIs and IIs,
