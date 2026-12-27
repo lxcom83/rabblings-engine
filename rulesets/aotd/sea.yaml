@@ -76,3 +76,12 @@ deck_gun:                          # (game: SUBSIM.EXE 0x1311C, called from 0x12
   per_metre: 7.65625               # (reading: the program's 0x3D4/128 of elevation per unit of range, taken as metres)
   range_m: 6000                    # (ours) the longest shot
   seconds: 6                       # (ours) between rounds (the program's 0x88 of its clock: its clock's unit not yet known)
+sinking:                           # (game: SUBSIM.EXE) a ship's strength and what a hit takes off it
+  tons_per_point: 8                # (game: 0x2FD3F) strength = tons / 8 = s, then s - s/3 + a throw under s/2 (a merchant's; ours for escorts and warships)
+  torpedo_base: 800                # (game: 0x238F1) a torpedo takes 800 ...
+  torpedo_throw: 400               # (game) ... and a throw under 400
+  torpedo_by_level: [200, 100, 0, -100]   # (game) more or less by the Combat Level (Easy, Medium, Hard, Expert)
+  sink_chance: [25, 20, 15, 10]    # (game) a ship still afloat sinks anyway when a throw under 100 is below this
+  shell_base: 20                   # (game: 0x23AC0) a deck gun's shell takes 20 ...
+  shell_throw: 20                  # (game) ... and a throw under 20
+  shell_by_level: [10, 5, 0, -5]   # (game)

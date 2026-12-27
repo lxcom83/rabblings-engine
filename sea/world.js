@@ -113,7 +113,7 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
       for(const s of W.ships){if(s.gone||t.done)continue;const h=TP.strike(t,s,W.sea);if(!h)continue;
         if(h.under){if(!t.under){t.under=true;ev('under',{id:s.id,x:h.x,z:h.z});}continue;}
         if(h.dud){W.score.duds++;ev('dud',{id:s.id,x:h.x,z:h.z});W.alert=true;continue;}
-        W.score.hits++;const r=s.hit(h.at,(W.TYPES[t.type]||{}).warhead||280);ev('hit',{id:s.id,x:h.x,z:h.z,at:h.at,fire:r.fire,name:s.name});W.alert=true;
+        W.score.hits++;const r=s.hit(h.at,(W.TYPES[t.type]||{}).warhead||280,W.hitRule?W.hitRule(s,'torpedo',t):undefined);   /* W.hitRule: a game's own sinking rule */ev('hit',{id:s.id,x:h.x,z:h.z,at:h.at,fire:r.fire,name:s.name});W.alert=true;
         if(s.convoy){s.convoy.hitAlarm=900;W.alarm={x:b.x+(R()-.5)*1800,z:b.z+(R()-.5)*1800,reach:6000};}
         else W.alarm={x:b.x+(R()-.5)*1500,z:b.z+(R()-.5)*1500,reach:5000};}
       if(t.done==='ran out')ev('miss',{id:t.id});

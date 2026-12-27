@@ -39,7 +39,10 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   wo.vis=box('limited-visibility')?wo.vis:1;
   const W=WD.create(wo);W.open=M.kind==='patrol';
   /* each merchant's own tonnage, as the simulator throws it (aotdgame.js merchantTons) */
-  const tonsOf=s=>{if(s.kind==='merchant'&&s.spec&&s.spec.spread!==undefined)s.tons=GM.merchantTons(s.spec,R,SEA.merchant_tons);};for(const s of W.ships)tonsOf(s);
+  /* a ship's strength (game: SUBSIM.EXE 0x2FD3F, a merchant's): tons / 8 = s, then s - s/3 + a throw under s/2; ours: the
+     same for escorts and warships (their own rule not found yet) */
+  const SK=SEA.sinking||{},strengthOf=s=>{const q=Math.trunc((s.tons||1000)/(SK.tons_per_point||8)),h=q>>1;s.strength=q-Math.trunc(q/3)+(h>0?Math.floor(R()*h):0);s.strength0=s.strength;};
+  const tonsOf=s=>{if(s.kind==='merchant'&&s.spec&&s.spec.spread!==undefined)s.tons=GM.merchantTons(s.spec,R,SEA.merchant_tons);strengthOf(s);};for(const s of W.ships)tonsOf(s);
   {const add=W.addConvoy;W.addConvoy=co=>{const C=add(co);for(const s of C.ships)tonsOf(s);return C;};}
   const B=W.boat,type=career?career.type:ch.sub===undefined?3:ch.sub;
   if(!box('limited-battery'))B.spec.endurance=B.spec.endurance.map(([k,h])=>[k,h*1e4]);
@@ -104,13 +107,21 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   W.onBlast=(c,r)=>{if(B.invulnerable)return;if(!(r.r<60))return;
     const lx=c.x-B.x,lz=c.z-B.z,cs=Math.cos(B.heading),sn=Math.sin(B.heading),along=-(lx*sn-lz*cs),across=lx*cs+lz*sn;
     for(const e of D.burst([across,B.depth-c.y,along],Math.min(100,900/Math.max(5,r.r))*W.damageScale,7))if(e.level>0)say((e.name||e.part)+' '+['','','',''][e.level]+'damaged!','damage');};
+  /* a torpedo's hit on a ship (game: 0x238F1): 800 and a throw under 400 off her strength, Easy 200 more, Medium 100, Expert
+     100 less; at nothing she sinks, else a throw under 100 sinks her anyway below 15 (Easy 25, Medium 20, Expert 10). A
+     shell (game: 0x23AC0): 20 and a throw under 20, Easy 10 more, Medium 5, Expert 5 less */
+  const lvS=real.combat===undefined?3:clamp(real.combat|0,0,3),at2=(a,i,d)=>Array.isArray(a)&&a[i]!==undefined?a[i]:d;
+  W.hitRule=(s,what)=>{if(s.strength===undefined)strengthOf(s);
+    if(what==='shell'){s.strength-=(SK.shell_base||20)+Math.floor(R()*(SK.shell_throw||20))+at2(SK.shell_by_level,lvS,[10,5,0,-5][lvS]);return s.strength<=0?{sink:true}:{sink:false};}
+    s.strength-=(SK.torpedo_base||800)+Math.floor(R()*(SK.torpedo_throw||400))+at2(SK.torpedo_by_level,lvS,[200,100,0,-100][lvS]);
+    if(s.strength<=0)return {sink:true};return Math.floor(R()*100)<at2(SK.sink_chance,lvS,[25,20,15,10][lvS])?{sink:true}:{sink:false};};
   /* ---- the deck gun. The aim is the program's (SUBSIM.EXE 0x1311C, a shot every 0x88 of its clock while the gun fires, from
      0x12D1F): no shot when the gun's damage is over 90; the Combat Level adds a throw of error to the gun's elevation (Expert
      +-1000, Hard +-500, Medium +-200, Easy none) and to its bearing (Expert +-455, Hard +-273 of 65536 a turn); the gun's own
      damage adds +-10 of each per point. Ours: the elevation's error turned into metres of range (the program's 0x3D4/128 per
      unit of range, reading: per metre), the crew's spread with the sea and time compression (poorer under time compression,
      as the release notes say: documented), and a hit where the shell falls within the target's side or short of it by
-     what its freeboard hides at that fall (a shell does a tenth of a torpedo, ours) */
+     what its freeboard hides at that fall; what a shell does: W.hitRule (game) */
   const GA=SEA.deck_gun||{},GE=GA.elevation_error||[0,200,500,1000],GB=GA.bearing_error||[0,0,273,455],GPER=GA.per_metre||(0x3d4/128);
   function gunStep(dt){const g=P.gun;if(!g.manned)return;if(!B.surfaced){g.manned=false;return;}g.reload=Math.max(0,g.reload-dt);
     if(g.firing&&g.reload===0&&g.rounds>0){const t=W.ships.find(s=>s.id===W.tdc.id)||null;if(!t||t.gone){g.firing=false;return;}const d=Math.hypot(t.x-B.x,t.z-B.z);
@@ -121,7 +132,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
       const los=Math.atan2(t.x-B.x,-(t.z-B.z)),a=TP.angDiff(t.heading,los),side=t.length*Math.abs(Math.sin(a))+t.spec.beam*Math.abs(Math.cos(a)),deep=t.length*Math.abs(Math.cos(a))+t.spec.beam*Math.abs(Math.sin(a));
       const fall=clamp(d*2e-5,.01,.5),hide=Math.min(d*.5,(t.spec.freeboard||5)/Math.tan(fall));
       const fx=B.x+Math.sin(los+bErr)*(d+rErr),fz=B.z-Math.cos(los+bErr)*(d+rErr);
-      W.events.push({type:'gun',x:fx,z:fz,own:true});if(Math.abs(bErr*d)<side/2&&rErr>-hide&&rErr<deep){t.hit((R()-.5)*1.6,28);W.events.push({type:'shell hit',x:t.x,z:t.z,id:t.id});W.alert=true;}}}
+      W.events.push({type:'gun',x:fx,z:fz,own:true});if(Math.abs(bErr*d)<side/2&&rErr>-hide&&rErr<deep){t.hit((R()-.5)*1.6,28,W.hitRule(t,'shell'));W.events.push({type:'shell hit',x:t.x,z:t.z,id:t.id});W.alert=true;}}}
   /* ---- the crew's reports from the world's events */
   const SAYS={contact:e=>{const s=W.ships.find(q=>q.id===e.id);if(!s)return null;const b=deg(Math.atan2(s.x-B.x,-(s.z-B.z)));return s.kind==='escort'?'Escort spotted, bearing '+b+'!':'Smoke on the horizon, bearing '+b+'.';},
     hit:e=>'Torpedo hit! '+(e.name||''),dud:()=>'Dud!',premature:()=>'Torpedo detonated early!',sinking:e=>'Ship sinking! '+(e.name||''),miss:()=>'Torpedo missed.',detected:()=>'They have found us!',

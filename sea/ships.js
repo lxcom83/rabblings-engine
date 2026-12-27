@@ -8,7 +8,8 @@
        ship.steer(course, kn)  the course and speed it is ordered to make
        ship.step(dt, sea)      sea {W, t} as for the boat: it rides the waves (sea/ocean.js) and, hit, floods, lists, trims
                                by the bow or stern and goes down
-       ship.hit(at, warhead)   a torpedo's hit: at -1 (stern) .. 1 (bow); -> {fire, sinking}
+       ship.hit(at, warhead, rule)   a torpedo's hit: at -1 (stern) .. 1 (bow); -> {fire, sinking}; rule (a game's own):
+                               {sink: true} she goes down, {sink: false} she is hurt but stays afloat
        ship.state: x, z, heading, speed (m/s), flood 0..1, list, trim (radians, bow down positive), sunk 0..1 (how far
                    gone under), down (sinking past saving), gone (under), fires [{at, t}], oil (leaking), heave, pitch, roll
      RabDeepShips.convoy(o) -> convoy   o: {x, z, course, kn, cols, rows, mix: [type...], escorts: [{type, station}], seed}
@@ -37,10 +38,11 @@ function ship(type,o={}){const T=type&&typeof type==='object'?Object.assign({},T
     x:o.x||0,z:o.z||0,heading:o.heading||0,speed:(o.kn||0)*KN,course:o.heading||0,want:(o.kn||0)*KN,rudder:0,
     flood:0,floodRate:0,list:0,trim:0,listDir:R()<.5?-1:1,end:0,sunk:0,down:false,gone:false,fires:[],oil:0,hits:0,heave:0,pitch:0,roll:0,extraDraft:0,R,time:0,
     steer(course,kn){s.course=((course%TAU)+TAU)%TAU;if(kn!==undefined)s.want=clamp(kn,0,T.top)*KN;return s;},
-    hit(at,warhead){s.hits++;const k=(warhead||280)/280,big=Math.pow(s.tons/5000,.35);
+    hit(at,warhead,rule){s.hits++;const k=(warhead||280)/280,big=Math.pow(s.tons/5000,.35);
       s.harm=(s.harm||0)+k*(.75+.65*R())/(T.tough*big);s.floodRate=1/(200*big);s.end=s.end===0?Math.sign(at||.01):s.end;if(Math.abs(at)>.15)s.end=Math.sign(at);
       const fire=R()<T.burns*(s.hits>1?1.3:1);if(fire)s.fires.push({at:clamp(at,-.8,.8),t:0});s.oil=Math.max(s.oil,T.burns>.9?1:.5);
       if(T.kind==='escort'&&R()<.5){s.floodRate*=2.5;s.harm=Math.max(s.harm,1);}   /* a small ship's back is broken */
+      if(rule&&rule.sink===true){s.harm=Math.max(s.harm,1);s.floodRate=Math.max(s.floodRate,1/(160*big));}else if(rule&&rule.sink===false)s.harm=Math.min(s.harm,.9);
       return {fire,sinking:s.harm>=1};},
     step(dt,sea){if(s.gone)return s;s.time+=dt;
       /* flooding: she slows, settles, lists and trims to the end that was hit; past saving, she goes down */

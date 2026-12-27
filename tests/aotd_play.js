@@ -91,6 +91,9 @@ const yl=f=>Y.parse(fs.readFileSync(path.join(__dirname,'../rulesets/aotd/'+f),'
   const m=W3.convoy.merchants[0];m.x=B3.x+300;m.z=B3.z;const h3=ES.hear(e,B3,W3.env());check(W3.env().masked&&h3<h1,'a merchant\'s noise masks the boat');
   P3.order('silent',true);B3.orders.telegraph='flank';B3.orders.depth=60;B3.ballast=1;for(let i=0;i<120;i++){B3.step(1,{W:W3.W,t:i});}check(B3.kn<=2.05,'silent running holds her to about 2 knots ('+B3.kn.toFixed(1)+')');P3.order('silent',false);
   check(W3.mods.radar>0&&ES.sight(e,Object.assign(Object.create(B3),{surfaced:true,lost:null,wake:()=>0,scope:{}}),{light:0,sea:0,vis:1,mods:W3.mods})>=W3.mods.radar*.99,'late in the war an escort\'s radar finds a surfaced boat at night');
+  {const m2=W3.convoy.merchants[1],q=Math.trunc(m2.tons/8);check(m2.strength>=q-Math.trunc(q/3)&&m2.strength<q-Math.trunc(q/3)+(q>>1),'a merchant\'s strength by the simulator\'s rule ('+m2.strength+' for '+m2.tons+' tons)');
+   const r=W3.hitRule(m2,'torpedo');check(r.sink===true,'one torpedo sinks a '+m2.tons+'-ton merchant (800 and up off her strength)');
+   const m3=W3.convoy.merchants[2],s0=m3.strength;W3.hitRule(m3,'shell');check(s0-m3.strength>=15&&s0-m3.strength<35,'a shell takes 15 to 34 off on Expert ('+(s0-m3.strength)+')');}
   const P0=mk(0,2);check(P0.world.damageScale<W3.damageScale&&P0.world.tdc.skill.err<W3.tdc.skill.err&&P0.world.mods.sight<W3.mods.sight&&P0.chartDetail==='all'&&P3.chartDetail==='contacts','Easy and an elite crew: less damage, a better TDC, the boat harder to see, the whole convoy on the chart');}
  const S=ST.create(SH.assets(()=>null),{words:{}});for(const s of ST.STATIONS){const D=S.draw(s,P,{status:true,menu:-1});check(D.px.length===64000,'the '+s+' station is drawn, with no files');}}
 /* ---- music: an AdLib .BNK of one instrument, and a song of one note */
