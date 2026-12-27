@@ -120,6 +120,7 @@ else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));const sim=R.d
    check(u32(0x36d52)===0x377c9&&u32(0x36d62)===0x58c7&&u32(0x36d67)===0x3d090&&u16(0x167bd)===0x11c7&&u16(0x16811)===0x2d8&&u16(0xba01)===0x7555&&u16(0xba07)===0x8aaa,
      'the ASDIC\'s figures in sea.yaml are the program\'s own (0x36D2C: 22727, 227273, 250000; 0x16774: 25 degrees, the beam\'s 4; 0xB9F8: astern)');
    {const T=[];for(let i=0;i<32;i++)T.push(exe.readInt32LE(at(0x73134)+i*4));check(JSON.stringify(T)===JSON.stringify(RU.sea.hydrophones.reach_cm)&&u16(0x16f2c)===0xfd12,'the hydrophones\' table in sea.yaml is the program\'s (0x73134), and its 7.5 m');}
+   {const st=(a,e)=>exe.readInt32LE(at(0x72c50)+a*64+e*4);check(st(0,7)===2&&st(0,11)===4&&st(2,2)===3&&st(4,13)===6&&st(7,12)===0,'the escorts\' states as the docs give them (0x72C50: a contact puts a quiet escort into SONAR_SEARCH, event 11 into DEPTH_CHARGE_ATTACK)');}
    const AS=RU.sea.asdic;check(AS.least_cm===0x58c7&&AS.steep_cm===0x377c9&&AS.most_cm===0x3d090,'and sea.yaml holds them');}
   check(G.merchants.length===11&&G.escorts.length===10&&G.warships.length===11&&G.planes.length===12,'11 merchants, 10 escorts, 11 warships, 12 aircraft');
   check(G.escorts.find(e=>e.cls==='corvette').charges===72,'the corvette carries 72 depth charges, as the vehicle preview says');
