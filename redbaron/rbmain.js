@@ -173,7 +173,7 @@ function single(s){s=s||{};const has=k=>k!=null&&FILES.has('03'+(+k).toString(16
  if(s.skill&&SKILL[s.skill]!==undefined)$('foe').value=s.skill;
  const m=$('mission'),k=s.kind==='dog'||!s.kind?((s.foes|0)>=2?'dog2':'dog1'):s.kind;if([...m.options].some(o=>o.value===k)){m.value=k;m.dispatchEvent(new Event('change'));}
  if(s.target!=null&&$('rbtarget'))$('rbtarget').value=String(s.target);
- SINGLE={foePlane:has(s.foePlane)?+s.foePlane:null,foes:s.foes|0,wingmen:s.wingmen==null?null:s.wingmen|0,career:s.squadron!=null&&s.day!=null?{day:s.day,squadron:s.squadron}:null};return fly();}
+ SINGLE={foePlane:has(s.foePlane)?+s.foePlane:null,foes:s.foes|0,wingmen:s.wingmen==null?null:s.wingmen|0,career:s.squadron!=null&&s.day!=null?{day:s.day,squadron:s.squadron}:null,skill:s.skill&&SKILL[s.skill]!==undefined?SKILL[s.skill]:null};return fly();}
 async function fly1(){SND.start();SND.load(FILES);const id=+$('plane').value,mapFile=$('map').value||'BARON0.TED',dog=!CAR&&$('mission').value.startsWith('dog'),freeNow=!CAR&&$('mission').value==='move',nfoe=SINGLE&&SINGLE.foes?Math.min(4,SINGLE.foes):$('mission').value==='dog2'?2:1;$('hud').textContent='Building the map...';await new Promise(r=>setTimeout(r,30));
  try{if(!world||world.file!==mapFile){if(world){scene.remove(world.t.group);dispose(world.t.group,true);if(world.objects){scene.remove(world.objects);dispose(world.objects);}}
    const map=RabRBTed.read(new Uint8Array(await BY.get(mapFile).arrayBuffer())),k=mapFile.match(/(\d)/)[1],lm=FILES.get('lndmrks'+k+'.dat'),marks=lm?RabRB.landmarks(lm):[],geo=marks.length?RabRBFly.fitGeo(map,FILES,marks):null;
@@ -187,7 +187,8 @@ async function fly1(){SND.start();SND.load(FILES);const id=+$('plane').value,map
   if(c){pit=c.group;pit.scale.setScalar(1/RabRBFly.UNIT);}
   /* Easy: the game's older, gentler figures, and a pilot's hand that will not pull the wing past its stall. Real: the Authentic ones, and it will */
   /* (Intermediate flies the Authentic figures with the stall softened: flight/plane.js soft) */
-  await realismRules();const RS=realismNow(),real=RS?RS.model!=='easy':$('feel').value==='real',skill=RS?RS.skill:SKILL[$('foe').value]===undefined?.5:SKILL[$('foe').value];SPECS=real?SETS.real:SETS.easy;
+  await realismRules();const RS=realismNow(),real=RS?RS.model!=='easy':$('feel').value==='real',ownSk=SINGLE&&SINGLE.skill!=null?SINGLE.skill:null,   /* a single mission made with its own enemy skill flies with it */
+   skill=ownSk!=null?ownSk:RS?RS.skill:SKILL[$('foe').value]===undefined?.5:SKILL[$('foe').value];SPECS=real?SETS.real:SETS.easy;
   me=RabRBFly.plane(SPECS[id]||null);me.assist=!real;me.quat=new THREE.Quaternion();
   /* over one of our side's aerodromes, heading for the nearest of theirs */
   const inMap=p=>p&&p[0]>0&&p[1]<0&&(!world.t.size||(p[0]<world.t.size[0]&&-p[1]<world.t.size[1])),field=m=>m.kind==='aerodrome'&&inMap(world.t.place(m.lat,m.lon,true));
@@ -204,7 +205,7 @@ async function fly1(){SND.start();SND.load(FILES);const id=+$('plane').value,map
    if(r2){g=new THREE.Group();r2.group.scale.setScalar(1/RabRBFly.UNIT);g.add(r2.group);scene.add(g);foes.push({model:g,anim:r2.animations});}return fight.addPlane(pl,Object.assign({},o,{side:o.side||SIDE(k),model:g,ai:true,name:o.name||NAMES[k],parts:o.shape?null:RBP(k)}));};
   if(mission){mission.end();mission=null;}if(MIS)MIS.hide();const kindV=CAR?CAR.next.kind:$('mission').value;
   /* the computer's pilots by the game's own rules (rulesets/redbaron/skill.yaml, redbaron/rbskill.js): the Enemy AI setting is the foe choice */
-  const SKR=window.RabRBRules&&window.RabRBSkill?await RabRBRules.skill(MODS):null,SLD=SKR?RabRBSkill.slider(SKR,RS?RS.skill:$('foe').value):null;
+  const SKR=window.RabRBRules&&window.RabRBSkill?await RabRBRules.skill(MODS):null,SLD=SKR?RabRBSkill.slider(SKR,skill):null;
   if(window.RabRBMission&&RabRBMission.wants(kindV)){const data=await RabRBMission.load(async n=>{const f=BY.get(n);return f?new Uint8Array(await f.arrayBuffer()):null;},FILES);
    mission=RabRBMission.start({THREE,scene,world,fight,me:mine,myId:id,side:SIDE(id),map:+mapFile.match(/(\d)/)[1],kind:kindV,target:CAR?CAR.next.target:MIS?MIS.target:3,career:CAR?{day:CAR.next.day,squadron:CAR.next.squadron}:SINGLE&&SINGLE.career,foes:!CAR&&SINGLE?SINGLE.foes||null:null,foePlane:!CAR&&SINGLE?SINGLE.foePlane:null,wingmen:!CAR&&SINGLE?SINGLE.wingmen:null,skill,skillRules:SKR,slider:SLD,data,spawn,names:NAMES,specs:SPECS,has:k=>FILES.has('03'+k.toString(16).padStart(2,'0')+'8000.dts'),ui:CAR?{debrief:M=>CUI.debrief(M)}:MIS});
    camera.position.set(me.pos.x,me.pos.y+3,me.pos.z+15);if(MIS)MIS.show(mission,v=>{paused=v;});}
