@@ -29,6 +29,7 @@ This page is a summary for people. Everything after it is the rules in full, and
 - **Change only what you need.** A mod lays over the game's published rules, entry by entry. The last mod loaded wins, and you set the order with a number on the folder name, like `my-mod~2`.
 - **Say how it should be played.** A mod can set the game's options, say what it needs (keyboard, touch, screen size) and what it was tested on. The player keeps the final say.
 - **Full colour, at 2, 3 or 4 times the original size, or more.** New art isn't held to the old colour limits.
+- **Our 3D models are yours to edit.** Every model has a name; a mod's `.glb` of the same name replaces ours, a new one joins through the game's YAML (`model:`). The conventions are in `docs/MODEL-FORMAT.md`.
 - **Never ship the original's files.** Reworked material is your own responsibility, and the rights stay with the original creator.
 - **We don't list or link mods.** Share yours wherever you like.
 
