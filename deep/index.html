@@ -53,6 +53,7 @@ button:disabled{opacity:.35;cursor:default}
  #tabs{display:flex;position:fixed;z-index:3;left:8px;bottom:calc(14px + var(--panelH,150px));gap:4px}
  #scopectl,#chartctl{top:196px}#log{top:250px;max-width:94%}
  #glass .brg{bottom:calc(var(--panelH,150px) + 64px)}
+ .rab-mic{bottom:calc(14px + var(--panelH,150px))!important}   /* the Mic button (input/voice.js) above the panel, off its buttons */
  button{padding:4px 7px;min-height:34px;font-size:13px}
  .card h1{font-size:28px}}
 /* a low, wide screen (a phone on its side): the middle is kept for the periscope. The gauges stand in a column on the
@@ -66,6 +67,7 @@ button:disabled{opacity:.35;cursor:default}
  #helm .row,#attack .row{width:auto}#tdc{width:auto;flex:1 1 220px;min-height:0}
  #tabs{left:6px;bottom:calc(10px + var(--panelH,100px))}
  #glass .brg{bottom:calc(var(--panelH,100px) + 14px)}
+ .rab-mic{bottom:56px!important}   /* on its side the Mic sits clear of the panel and the right-hand buttons as it is */
  .screen{padding:8px}.card{padding:10px 14px}.card h1{font-size:22px}.card p{margin:4px 0 8px}.card .big{margin:8px 0}.card .big button{min-height:42px;font-size:16px}.card .opt{gap:4px 10px;margin-top:4px}}
 </style></head><body>
 <canvas id="view"></canvas><canvas id="chart" hidden></canvas>
