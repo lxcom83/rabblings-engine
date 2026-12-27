@@ -47,21 +47,26 @@ with sync_playwright() as p:
     shot(pg,'04-realism');button(pg,'Accept');button(pg,'Accept');check(pg.evaluate('aotd.rooms.screen')=='ORDERS','the mission briefing');shot(pg,'05-orders')
     pg.keyboard.press('Enter');pg.evaluate('aotd.frame(2)');check(pg.evaluate('aotd.mode')=='sea','Enter accepts the briefing (the button\'s own key), and the boat is at sea')
     pg.evaluate('aotd.frame(30,1/10)');shot(pg,'06-scope')
-    r=pg.evaluate("""()=>{const P=aotd.sea,W=P.world,B=W.boat,C=W.convoy;P.order('depth','periscope');B.order('telegraph','full');
-      for(let t=0;t<6000;t++){const tg=C.merchants.find(s=>!s.down)||C.merchants[0],d=Math.hypot(tg.x-B.x,tg.z-B.z),brg=Math.atan2(tg.x-B.x,-(tg.z-B.z));
-        B.order('course',d>2600?brg+0.7:brg+Math.PI/2*0.9);P.speed=d>3500?16:1;aotd.frame(1,1);if(d<2600)break;}
+    r=pg.evaluate("""()=>{const P=aotd.sea,W=P.world,B=W.boat,C=W.convoy;B.order('telegraph','flank');
+      /* as the original starts it: surfaced, the convoy 30 km off. Run in on the surface for an hour; then (the test's own short cut
+         for the end-around a captain would steam) the boat is put 6 km ahead of the convoy, off its track, and dives */
+      for(let t=0;t<3600/16;t++){const brg=Math.atan2(C.x-B.x,-(C.z-B.z));B.order('course',brg);P.speed=16;aotd.frame(1,1);}
+      const f=[Math.sin(C.course),-Math.cos(C.course)],sd=[Math.cos(C.course),Math.sin(C.course)];B.x=C.x+f[0]*6000+sd[0]*1500;B.z=C.z+f[1]*6000+sd[1]*1500;
+      B.heading=(C.course+Math.PI*1.5)%(Math.PI*2);P.order('depth','periscope');B.order('telegraph','1/3');
+      for(let t=0;t<120;t++){P.speed=1;aotd.frame(1,1);}P.order('scope',true);
+      for(let t=0;t<3000&&aotd.sea;t++){const tg=C.merchants.find(s=>!s.down)||C.merchants[0],d=Math.hypot(tg.x-B.x,tg.z-B.z);P.speed=d>3000?4:1;aotd.frame(1,1);if(d<2600)break;}
       return {d:Math.round(Math.hypot(C.merchants[0].x-B.x,C.merchants[0].z-B.z)),depth:B.depth,scope:B.scope.up,contacts:W.contacts.size};}""")
     check(r['scope'] and r['depth']<16,'at periscope depth with the scope up (%.1f m), %d contacts'%(r['depth'],r['contacts']))
     for k in ['F2','F3','F5','F6','F1','F7','F8','F9','Digit0','F4']:
         pg.keyboard.press(k);pg.evaluate('aotd.frame(2,1/10)');shot(pg,'07-station-'+k)
         check(pg.evaluate('aotd.ui.station')==['control','scope','uzo','bridge','chart','torpedo','damage','log','notes','radio'][(int(k[-1])+9)%10 if k.startswith('Digit') else int(k[1:])-1],k+' opens its station')
     pg.keyboard.press('F2');pg.evaluate('aotd.frame(2,1/10)')
-    hit=pg.evaluate("""()=>{const P=aotd.sea,W=P.world,B=W.boat;B.order('telegraph','1/3');
+    hit=pg.evaluate("""()=>{const P=aotd.sea;if(!P)return {fired:0,hits:0};const W=P.world,B=W.boat;B.order('telegraph','1/3');
       for(let tries=0;tries<12&&!W.score.hits;tries++){const tg=W.convoy.merchants.filter(s=>!s.down).sort((a,b)=>Math.hypot(a.x-B.x,a.z-B.z)-Math.hypot(b.x-B.x,b.z-B.z))[0];if(!tg)break;
         W.lock(tg.id);for(let i=0;i<150;i++)aotd.frame(1,1);for(let k=0;k<6;k++){const so=W.solution();if(so.ok)break;B.order('course',B.heading+(so.gyro||0));for(let i=0;i<40;i++)aotd.frame(1,1);}P.order('fire','next');P.order('fire','next');for(let i=0;i<400&&!W.score.hits;i++)aotd.frame(1,1);}
       return {fired:W.score.fired,hits:W.score.hits,duds:W.score.duds,log:P.log.slice(-6).map(l=>l.text)};}""")
     check(hit['hits']>0,'a torpedo fired on the TDC\'s solution hits (%d fired, %d hits)'%(hit['fired'],hit['hits']));shot(pg,'08-hit')
-    dc=pg.evaluate("""()=>{const P=aotd.sea,W=P.world,B=W.boat;P.order('depth',60);let n=0;for(let i=0;i<2400&&aotd.sea;i++){aotd.frame(1,1);n=W.events.filter(e=>e.type==='depthcharge').length;if(n>4&&i>200)break;}
+    dc=pg.evaluate("""()=>{const P=aotd.sea;if(!P)return {alive:false,charges:0,hull:0,damaged:0};const W=P.world,B=W.boat;P.order('depth',60);let n=0;for(let i=0;i<2400&&aotd.sea;i++){aotd.frame(1,1);n=W.events.filter(e=>e.type==='depthcharge').length;if(n>4&&i>200)break;}
       return {alive:!!aotd.sea,charges:n,hull:aotd.sea?aotd.sea.world.boat.hull:0,damaged:aotd.sea?aotd.sea.damage.parts.filter(p=>p.damage>0).length:0};}""")
     check(dc['charges']>0 or not dc['alive'],'the escorts hunt and drop depth charges (%d), the boat %s (hull %.2f, %d parts damaged)'%(dc['charges'],'survives' if dc['alive'] else 'is lost',dc['hull'],dc['damaged']))
     pg.keyboard.press('F7');pg.evaluate('aotd.frame(2,1/10)');shot(pg,'09-damage')

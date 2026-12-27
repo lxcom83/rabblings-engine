@@ -280,6 +280,10 @@ The throw is the menus' own (0x43BE8).
 - **Torpedoes**: byte 10 of TORPEDO.DAT is the first part of the war a type is issued (0x1D4B7); the three settings are
   (u16 knots, u32 metres) at 18, 24, 30 (0x1C470).
 
+- **A scatter by the Combat Level** (0x1311C, purpose not yet sure): a range and a bearing, each given a throw of error by
+  the realism word's Combat Level bits: Expert (0x800) up to 1,000 and 455, Hard (0x400) 500 and 273, Medium (0x200) 200
+  and none, Easy none; the range itself capped at 50,000. It is not used in ours until what it aims is known.
+
 Not read yet: detection (eye, radar, ASDIC, hydrophones), the escorts' hunt and patterns, depth charges' damage, dud
 torpedoes, the firing computer's errors, sinking, the deck gun.
 
