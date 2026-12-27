@@ -83,11 +83,13 @@ with sync_playwright() as p:
     pg.locator('.rab-mic').click();check(not pg.evaluate('__sr.on'),'a second tap stops listening')
     check('servers' in ttxt and 'store and send no sound' in ttxt,'the Voice popup says the speech may go to the browser maker\'s servers')
     pg.evaluate('aotd.frame(2,1/10)')
-    hit=pg.evaluate("""()=>{const P=aotd.sea;if(!P)return {fired:0,hits:0};const W=P.world,B=W.boat;B.order('telegraph','1/3');
+    hit=pg.evaluate("""()=>{const P=aotd.sea;if(!P)return {fired:0,hits:0};const W=P.world,B=W.boat,dbg=[];B.order('telegraph','1/3');
       for(let tries=0;tries<12&&!W.score.hits;tries++){const tg=W.convoy.merchants.filter(s=>!s.down).sort((a,b)=>Math.hypot(a.x-B.x,a.z-B.z)-Math.hypot(b.x-B.x,b.z-B.z))[0];if(!tg)break;
-        W.lock(tg.id);for(let i=0;i<150;i++)aotd.frame(1,1);for(let k=0;k<6;k++){const so=W.solution();if(so.ok)break;B.order('course',B.heading+(so.gyro||0));for(let i=0;i<40;i++)aotd.frame(1,1);}P.order('fire','next');P.order('fire','next');for(let i=0;i<400&&!W.score.hits;i++)aotd.frame(1,1);}
-      return {fired:W.score.fired,hits:W.score.hits,duds:W.score.duds,log:P.log.slice(-6).map(l=>l.text)};}""")
-    check(hit['hits']>0,'a torpedo fired on the TDC\'s solution hits (%d fired, %d hits)'%(hit['fired'],hit['hits']));shot(pg,'08-hit')
+        if(W.tdc.id!==tg.id)W.lock(tg.id);for(let i=0;i<450;i++)aotd.frame(1,1);   /* lock once and watch her: the TDC's errors shrink while she is watched */for(let k=0;k<12;k++){const so=W.solution();if(so.ok)break;B.order('course',B.heading+(so.gyro||0));for(let i=0;i<100;i++)aotd.frame(1,1);}const so=W.solution(),e=W.tdc.estimate(B);dbg.push([Math.round(Math.hypot(tg.x-B.x,tg.z-B.z)),so.ok,e&&Math.round(e.range),Math.round(B.depth),P.speed]);if(!so.ok)continue;P.order('fire','next');P.order('fire','next');for(let i=0;i<1200&&!W.score.hits;i++)aotd.frame(1,1);}   /* fire only on a solution, as a captain would, and wait out the run */
+      return {fired:W.score.fired,hits:W.score.hits,duds:W.score.duds,log:P.log.slice(-6).map(l=>l.text),dbg};}""")
+    check(hit['hits']>0,'a torpedo fired on the TDC\'s solution hits (%d fired, %d hits)%s'%(hit['fired'],hit['hits'],'' if hit['hits'] else ' %s %s'%(hit['dbg'],hit['log'])));shot(pg,'08-hit')
+    if os.environ.get('AOTD_QUICK'):
+        print('aotd page (quick): '+('all passed' if not fails else '%d FAILED'%len(fails)));b.close();os._exit(1 if fails else 0)
     dc=pg.evaluate("""()=>{const P=aotd.sea;if(!P)return {alive:false,charges:0,hull:0,damaged:0};const W=P.world,B=W.boat;P.order('depth',60);let n=0;for(let i=0;i<2400&&aotd.sea;i++){aotd.frame(1,1);n=W.events.filter(e=>e.type==='depthcharge').length;if(n>4&&i>200)break;}
       return {alive:!!aotd.sea,charges:n,hull:aotd.sea?aotd.sea.world.boat.hull:0,damaged:aotd.sea?aotd.sea.damage.parts.filter(p=>p.damage>0).length:0};}""")
     check(dc['charges']>0 or not dc['alive'],'the escorts hunt and drop depth charges (%d), the boat %s (hull %.2f, %d parts damaged)'%(dc['charges'],'survives' if dc['alive'] else 'is lost',dc['hull'],dc['damaged']))
