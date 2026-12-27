@@ -37,7 +37,8 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
   W.W=OC.spectrum(W.sea,{seed:(o.seed||1)*7+3,wind:o.wind===undefined?.5+R()*1.5:o.wind});
   W.light=()=>daylight(W.hour);
   /* W.mods: a game's own detection figures (sea/escort.js); masked: a merchant within W.mods.maskM of the boat, her noise hiding the boat's */
-  W.env=()=>{const e={light:W.light(),sea:W.sea,vis:W.vis};if(W.mods){e.mods=W.mods;const b=W.boat,m=W.mods.maskM||0;e.masked=m>0&&W.ships.some(s=>!s.gone&&s.kind==='merchant'&&Math.hypot(s.x-b.x,s.z-b.z)<m);}return e;};
+  W.blasts=[];   /* the last ten explosions under water: a game's ASDIC is stirred by them */
+  W.env=()=>{const e={light:W.light(),sea:W.sea,vis:W.vis};if(W.mods){e.mods=W.mods;e.blasts=W.blasts;e.time=W.time;const b=W.boat,m=W.mods.maskM||0;e.masked=m>0&&W.ships.some(s=>!s.gone&&s.kind==='merchant'&&Math.hypot(s.x-b.x,s.z-b.z)<m);}return e;};
   W.boat=BT.boat(o.boat||null,{x:o.bx||0,z:o.bz||0,heading:o.heading||0,depth:o.depth});
   W.TYPES=Object.assign({},TP.TYPES,o.torpedoes||{});
   W.tubes=o.tubes||[{n:1,bow:true,load:'G7e',reload:0},{n:2,bow:true,load:'G7e',reload:0},{n:3,bow:true,load:'G7a',reload:0},{n:4,bow:true,load:'G7a',reload:0},{n:5,bow:false,load:'G7e',reload:0}];
@@ -120,7 +121,7 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
       if(t.done==='premature'&&!t.told){t.told=1;ev('premature',{id:t.id,x:t.x,z:t.z});W.alert=true;W.alarm={x:t.x,z:t.z,reach:4000};}}
     W.torps=W.torps.filter(t=>!t.done||W.time-(t.doneAt||(t.doneAt=W.time))<5);
     /* depth charges sink to their depth and go off */
-    for(const c of W.charges){if(c.done)continue;c.t+=dt;c.y+=ES.SINK*dt;if(c.y>=c.set){c.done=true;const r=ES.blast(c,b);ev('depthcharge',{x:c.x,z:c.z,y:c.y,shake:r.shake,damage:r.damage,r:r.r,air:!!c.air});if(W.onBlast)W.onBlast(c,r);
+    for(const c of W.charges){if(c.done)continue;c.t+=dt;c.y+=ES.SINK*dt;if(c.y>=c.set){c.done=true;W.blasts.push({t:W.time,x:c.x,z:c.z});if(W.blasts.length>10)W.blasts.shift();const r=ES.blast(c,b);ev('depthcharge',{x:c.x,z:c.z,y:c.y,shake:r.shake,damage:r.damage,r:r.r,air:!!c.air});if(W.onBlast)W.onBlast(c,r);
         if(r.damage>0){b.damage(r.damage*(W.damageScale===undefined?1:W.damageScale),'sunk by depth charges');W.alert=true;}if(r.shake>.2)W.alert=true;}}
     W.charges=W.charges.filter(c=>!c.done);
     /* sinking and the score */

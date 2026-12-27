@@ -94,6 +94,9 @@ const yl=f=>Y.parse(fs.readFileSync(path.join(__dirname,'../rulesets/aotd/'+f),'
   {const m2=W3.convoy.merchants[1],q=Math.trunc(m2.tons/8);check(m2.strength>=q-Math.trunc(q/3)&&m2.strength<q-Math.trunc(q/3)+(q>>1),'a merchant\'s strength by the simulator\'s rule ('+m2.strength+' for '+m2.tons+' tons)');
    const r=W3.hitRule(m2,'torpedo');check(r.sink===true,'one torpedo sinks a '+m2.tons+'-ton merchant (800 and up off her strength)');
    const m3=W3.convoy.merchants[2],s0=m3.strength;W3.hitRule(m3,'shell');check(s0-m3.strength>=15&&s0-m3.strength<35,'a shell takes 15 to 34 off on Expert ('+(s0-m3.strength)+')');}
+  {const G=W3.mods.asdic,e2={x:0,z:0,heading:0,speed:3},b2={x:0,z:-1500,depth:60,heading:Math.PI/2,surfaced:false,lost:null},env={sea:0,mods:W3.mods,blasts:[],time:0};
+   const beam=ES.asdicGame(e2,b2,env,G);b2.heading=0;const end=ES.asdicGame(e2,b2,env,G);env.blasts=[{t:0,x:0,z:-1400}];const st=ES.asdicGame(e2,b2,env,G);b2.depth=1500;const steep=ES.asdicGame(e2,b2,{sea:0},G);
+   check(Math.abs(beam-2500)<1&&end>227&&end<400&&st<end*.6&&steep===0,'the program\'s ASDIC: 2,500 m beam-on, about '+Math.round(end)+' m end-on near the surface, less in water stirred by a charge, none steeper than 25 degrees');}
   const P0=mk(0,2);check(P0.world.damageScale<W3.damageScale&&P0.world.tdc.skill.err<W3.tdc.skill.err&&P0.world.mods.sight<W3.mods.sight&&P0.chartDetail==='all'&&P3.chartDetail==='contacts','Easy and an elite crew: less damage, a better TDC, the boat harder to see, the whole convoy on the chart');}
  const S=ST.create(SH.assets(()=>null),{words:{}});for(const s of ST.STATIONS){const D=S.draw(s,P,{status:true,menu:-1});check(D.px.length===64000,'the '+s+' station is drawn, with no files');}}
 /* ---- music: an AdLib .BNK of one instrument, and a song of one note */
@@ -109,6 +112,10 @@ else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));const sim=R.d
   const G=GM.read(get,RU.sea);check(!G.warnings.length,'every table read ('+G.warnings.join(' ')+')');
   const vii=G.boats[3];check(vii.name==='Type VIIC'&&Math.abs(vii.length-67.1)<.1&&vii.surfKn===17.7&&vii.subKn===7.6&&vii.fuel===113&&vii.tubes.bow===4&&vii.tubes.stern===1,'the Type VIIC from its table: 67.1 m, 17.7 and 7.6 knots, 113 t of fuel, four bow tubes and one stern');
   check(G.torpedoes.length===5&&G.torpedoes[0].wake&&!G.torpedoes[2].wake&&G.torpedoes[0].settings.length===3,'five torpedoes: the steam one with a trail and three settings, the electric ones without');
+  {const exe=fs.readFileSync(path.join(dir,'SIM/SUBSIM.EXE')),at=a=>a+0x486a,u32=a=>exe.readUInt32LE(at(a)),u16=a=>exe.readUInt16LE(at(a));
+   check(u32(0x36d52)===0x377c9&&u32(0x36d62)===0x58c7&&u32(0x36d67)===0x3d090&&u16(0x167bd)===0x11c7&&u16(0x16811)===0x2d8&&u16(0xba01)===0x7555&&u16(0xba07)===0x8aaa,
+     'the ASDIC\'s figures in sea.yaml are the program\'s own (0x36D2C: 22727, 227273, 250000; 0x16774: 25 degrees, the beam\'s 4; 0xB9F8: astern)');
+   const AS=RU.sea.asdic;check(AS.least_cm===0x58c7&&AS.steep_cm===0x377c9&&AS.most_cm===0x3d090,'and sea.yaml holds them');}
   check(G.merchants.length===11&&G.escorts.length===10&&G.warships.length===11&&G.planes.length===12,'11 merchants, 10 escorts, 11 warships, 12 aircraft');
   check(G.escorts.find(e=>e.cls==='corvette').charges===72,'the corvette carries 72 depth charges, as the vehicle preview says');
   check(G.patrols.length===16&&G.routes.size===43&&G.convoyRules.length===84,'16 patrol areas, 43 routes, 84 convoy rules');
