@@ -1,0 +1,164 @@
+/* Rabblings Engine: Aces of the Deep, the menus as the original moves between them. Our own code. Each screen is one of
+   the game's own layouts (aotd/aotdshell.js draws it); a button leads to the screen whose number it carries, as the
+   layouts say, and what each screen does with its choices is followed from the original running (DOSBox, the player's
+   own copy) and its program. The words are the game's own (SHELL/SW/SHELL.TXT, the word lists, the articles), never ours.
+   No DOM: the page gives it a canvas's pixels and the pointer and keys (aotd/aotdmain.js); node walks it in the tests.
+
+     RabAotdRooms.create({A, words: SHELL.TXT's lines, game: RabAotdGame.read(...), rules: {career, realism, sea}, keep, start(mission), leave()})
+       -> rooms: {screen, draw() -> {px, pal}, click(x, y, button), key(code, ch), move(x, y), go(name), back(), state, career}
+     mission given to start(): {kind: 'convoy'|'warship'|'historic'|'training'|'patrol', choices, realism, career, orders}
+     rooms.result(report)   the mission's end, from the sea (aotd/aotdsea.js): {sinkings, days, lost, early, score}
+   keep: {get(k), set(k, v)} the page's store (careers, hall of fame, realism) */
+(function(root){
+'use strict';
+const S=root.RabAotdShell||require('./aotdshell.js');
+const C=root.RabAotdCareer||require('./aotdcareer.js');
+const NAMES={1000:'MAIN',1001:'MAIN_CD',2000:'SINGLE',2010:'TRAINING',2100:'HISTORIC',2200:'CONVOY',2300:'WARSHIP',2500:'REALISM',2600:'ORDERS',2700:'DEBRIEF',2800:'PATROLB',
+  3000:'CARDIALO',3050:'NEWCARE',3100:'CAREER',3110:'TONNAGE',3200:'SAVECAR',3300:'STARTCA',3350:'CAREERC',3500:'RUMORS',4000:'BEST',4200:'TOPSCOR',4210:'DETAIL',4300:'TOPCOMM',5000:'VEHICLE',6000:'OPTIONS'};
+const MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+/* words wrapped to a width in the small font, for the briefings and summaries */
+function wrap(A,font,t,w){const out=[];for(const para of String(t).split('\n')){let line='';for(const word of para.split(/\s+/)){const tryL=line?line+' '+word:word;if(S.measure(A,font,tryL)>w&&line){out.push(line);line=word;}else line=tryL;}out.push(line);}return out;}
+function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>null,set:()=>{}},T=n=>(o.words||[])[n-1]||'';
+  const R={screen:'MAIN',stack:[],state:{},hover:-1,down:-1,dialog:null,career:null,mission:null,last:null};
+  const L=n=>S.layout(A,n);
+  const choices=it=>A.words(it.list)||[];
+  const fmt=(s,...a)=>{let i=0;return String(s).replace(/%(\d*)l?[sdi]/g,()=>{const v=a[i++];return v===undefined?'':String(v);});};
+  /* the realism settings, kept (rulesets/aotd/realism.yaml) */
+  const REAL=RU.realism||{boxes:[],combat_level:[100],sailing_model:[100]};
+  const realGet=()=>{const k=keep.get('realism');if(k)return k;const d=(REAL.defaults||[]).find(x=>x.id===REAL.start)||{boxes:[],combat:0,sailing:0};return {boxes:Object.fromEntries((d.boxes||[]).map(b=>[b,true])),combat:d.combat,sailing:d.sailing};};
+  R.realism=realGet;
+  const picks={};   /* the single missions' choices, kept as the original keeps them while it runs */
+  function enter(name,state){R.screen=name;R.state=state||{};R.hover=-1;R.down=-1;const Ly=L(name);if(!Ly){R.screen='MAIN';return;}
+    const st=R.state;st.picks=st.picks||{};st.checks=st.checks||{};st.texts=st.texts||{};st.lists=st.lists||{};
+    for(const it of Ly.items)if(it.type===17&&st.picks[it.name]===undefined)st.picks[it.name]=picks[name+'.'+it.name]!==undefined?picks[name+'.'+it.name]:it.pick||0;
+    (ON[name]||{}).enter&&ON[name].enter(st,Ly);}
+  R.go=(name,state)=>{R.stack.push({screen:R.screen,state:R.state});enter(name,state);};
+  R.back=()=>{const p=R.stack.pop();if(p){R.screen=p.screen;R.state=p.state;R.hover=-1;R.down=-1;const h=ON[p.screen];if(h&&h.back)h.back(R.state);}else enter('MAIN');};
+  R.home=n=>{R.stack.length=0;enter(n||'MAIN');};
+  const careers=()=>keep.get('careers')||[];
+  const saveCareers=l=>keep.set('careers',l);
+  const rankName=r=>T(27+r),medalName=m=>m>0?T(31+m):'',typeName=t=>T(20+t),baseName=b=>T(37+b),flotName=f=>T(46+f),periodName=p=>T(12+p);
+  const when=d=>{const D=C.date(d);return MON[D.m-1]+' '+D.d+', '+D.y;};
+  R.names={rankName,medalName,typeName,baseName,flotName,periodName,when};
+  /* ---- what each screen does: its items by name or by words */
+  const textOf=it=>it.text||'';
+  const ON={
+    MAIN:{},
+    REALISM:{enter(st,Ly){const r=realGet();st.r=JSON.parse(JSON.stringify(r));for(const b of REAL.boxes||[])st.checks[b.tem]=!!st.r.boxes[b.id];st.picks.COM_LEV=st.r.combat;st.picks.SAI_MOD=st.r.sailing;upd(st);},
+      pick(st,it){if(it.name==='COM_LEV')st.r.combat=st.picks.COM_LEV;if(it.name==='SAI_MOD')st.r.sailing=st.picks.SAI_MOD;
+        if(it.name==='REA_DEF'){const d=(REAL.defaults||[])[st.picks.REA_DEF];if(d){st.r={boxes:Object.fromEntries(d.boxes.map(b=>[b,true])),combat:d.combat,sailing:d.sailing};for(const b of REAL.boxes)st.checks[b.tem]=!!st.r.boxes[b.id];st.picks.COM_LEV=d.combat;st.picks.SAI_MOD=d.sailing;}}upd(st);},
+      check(st,it){const b=(REAL.boxes||[]).find(x=>x.tem===it.name);if(b)st.r.boxes[b.id]=!!st.checks[it.name];upd(st);},
+      button(st,it){if(it.text==='Accept')keep.set('realism',st.r);R.back();return true;}},
+    CONVOY:{enter(st){diff(st);},pick(st){diff(st);},button(st,it){if(it.action===2600){R.mission={kind:'convoy',choices:mineOf(st,'CONVOY')};R.go('ORDERS');return true;}}},
+    WARSHIP:{enter(st){diff(st);},pick(st){diff(st);},button(st,it){if(it.action===2600){R.mission={kind:'warship',choices:mineOf(st,'WARSHIP')};R.go('ORDERS');return true;}}},
+    HISTORIC:{enter(st,Ly){const a=A.file('historic.lst')?(root.RabAotd||require('./aotdfiles.js')).articles(A.file('historic.lst')):[];st.arts=a;st.lists.list={rows:a.map(x=>x.title),top:0,sel:0};show(st);},
+      list(st){show(st);},button(st,it){if(it.name==='Up'){st.lists.list.sel=Math.max(0,st.lists.list.sel-1);fit(st.lists.list,5);show(st);return true;}if(it.name==='Down'){st.lists.list.sel=Math.min(st.arts.length-1,st.lists.list.sel+1);fit(st.lists.list,5);show(st);return true;}
+        if(it.action===2600){R.mission={kind:'historic',choices:{mission:st.lists.list.sel,title:(st.arts[st.lists.list.sel]||{}).title}};R.go('ORDERS');return true;}}},
+    TRAINING:{},
+    ORDERS:{enter(st){const M=R.mission||{kind:'convoy',choices:{}},ch=M.choices||{};const day=C.dayOf(...((RU.career&&RU.career.periods||[])[ch.period|0]||{start:[1940,4,1]}).start)+Math.floor(Math.random()*60);
+        M.day=day;const grid=(G&&G.grid.length?G.grid[Math.floor(Math.random()*G.grid.length)].name:'AL')+String(Math.floor(Math.random()*90+10));M.grid=grid;
+        const D=C.date(day),what=M.kind==='warship'?T(89+(ch.target|0)):T(145);
+        st.brief=M.kind==='historic'&&st.arts?'':fmt(T(6),MON[D.m-1],D.d,D.y%100,what,grid,M.kind==='warship'?T(147):T(146),T(56),rankName(1));
+        if(M.kind==='historic'){const a=(R.stack.find(x=>x.screen==='HISTORIC')||{}).state;st.brief=a&&a.arts?(a.arts[ch.mission|0]||{}).text||'':'';}
+        st.lines=wrap(A,'sw_sml4.fnt',st.brief,132);},
+      button(st,it){if(it.text==='Accept'){o.start(Object.assign({},R.mission,{realism:realGet()}));return true;}}},
+    /* ---- the career */
+    CARDIALO:{enter(st){const l=careers();st.lists.saved={rows:l.map(c=>c?c.name+' - '+rankName(c.rank)+' U-'+c.number:T(123)),top:0,sel:0};},
+      button(st,it){const l=careers(),sel=st.lists.saved.sel;
+        if(it.text==='New'){R.go('NEWCARE');return true;}
+        if(it.text==='Load'&&l[sel]){R.career=l[sel];R.careerSlot=sel;R.home('CAREER');return true;}
+        if(it.name==='Up'){st.lists.saved.sel=Math.max(0,sel-1);return true;}if(it.name==='Down'){st.lists.saved.sel=Math.min(Math.max(0,l.length-1),sel+1);return true;}
+        if(it.text==='Detail'&&l[sel]){R.career=l[sel];R.careerSlot=sel;R.go('DETAIL');return true;}}},
+    NEWCARE:{enter(st){st.texts['Player Name']=st.texts['Player Name']||'';st.caretItem='Player Name';st.emblem=0;},
+      button(st,it,i,Ly){const btns=Ly.items.filter(x=>x.type===1&&!x.text);if(it===btns[0]){st.emblem=(st.emblem+22)%23;return true;}if(it===btns[1]){st.emblem=(st.emblem+1)%23;return true;}
+        if(it.text==='Select'){const name=(st.texts['Player Name']||'').trim()||'Kaleun';R.career=C.create(RU.career||{},{name,period:st.picks.Period|0,emblem:st.emblem,seed:(Date.now()&0x7fffffff)});
+          const l=careers();let slot=l.findIndex(x=>!x);if(slot<0)slot=l.length;l[slot]=R.career;R.careerSlot=slot;saveCareers(l);R.home('STARTCA');return true;}}},
+    STARTCA:{enter(st){const c=R.career;st.lines=c?wrap(A,'sw_sml4.fnt',fmt(T(3),rankName(c.rank),c.name,c.number,typeName(c.type),flotName(c.flotilla),baseName(c.base))+'  '+T(9),118):[];},
+      button(st,it){if(it.text==='Continue'){R.home('CAREER');return true;}if(it.text==='Cancel'){R.home('CARDIALO');return true;}}},
+    CAREERC:{enter(st){st.lines=wrap(A,'sw_sml4.fnt',R.newOrders||'',118);},button(st,it){R.home('CAREER');return true;}},
+    CAREER:{button(st,it){const t=it.text;if(t==='WAR PATROL'){R.go('PATROLB');return true;}if(t==='TONNAGE LEADERS'){R.go('TONNAGE');return true;}if(t==='NIGHTCLUB'){R.go('RUMORS');return true;}
+        if(t==='SAVE GAME'){store();R.go('SAVECAR');return true;}if(t==='VIEW CAREER'){R.go('DETAIL');return true;}if(t==='RETURN TO MAIN'){store();R.home('MAIN');return true;}}},
+    PATROLB:{enter(st){const c=R.career;if(!c)return;const Gm=root.RabAotdGame||require('./aotdgame.js');const area=G?Gm.patrolArea(G,c.type,Math.min(7,c.period),Math.random):{grid:'AM'};
+        c.orders={area:area.id,grid:(area.grid||'AM')+String(Math.floor(Math.random()*90+10)),centre:area.centre};
+        const greet=Math.random()<.5?T(55):T(56),rem=T(57+4*Math.min(7,c.period)+Math.floor(Math.random()*3));
+        const D=C.date(c.day);st.lines=wrap(A,'sw_sml4.fnt',MON[D.m-1]+' '+D.d+', '+D.y+'.  '+fmt(T(10),greet+',',rem+'  ',c.orders.grid,T(57+4*Math.min(7,c.period)+3)),130);},
+      button(st,it){if(it.text==='Accept'){R.mission={kind:'patrol'};o.start({kind:'patrol',career:R.career,orders:R.career.orders,realism:realGet()});return true;}if(it.text==='Realism'){R.go('REALISM');return true;}}},
+    DEBRIEF:{enter(st){st.lines=wrap(A,'sw_sml4.fnt',R.summary||'',134);},button(st){const n=R.after||'CAREER';R.after=null;R.home(n);return true;}},
+    TONNAGE:{enter(st){const l=careers().filter(Boolean).sort((a,b)=>b.tons-a.tons).slice(0,9);for(let k=0;k<9;k++){st.texts['N'+(k+1)]=l[k]?rankName(l[k].rank).slice(0,3)+'. '+l[k].name:'';st.texts['T'+(k+1)]=l[k]?String(l[k].tons):'';}
+        const d=R.career?C.date(R.career.day):null;st.texts.D1=d?MON[d.m-1]:'';st.texts.D2=d?String(d.d):'';st.texts.D3=d?String(d.y):'';}},
+    RUMORS:{enter(st){st.lines=wrap(A,'sw_sml4.fnt',T(168),200);}},
+    SAVECAR:{enter(st){const l=careers();st.lists.saved={rows:l.map((c,i)=>c?c.name+' - '+rankName(c.rank):T(123)),top:0,sel:R.careerSlot||0};},
+      button(st,it){if(it.text==='Save'){store();R.back();return true;}if(it.text==='Delete'){const l=careers();l[st.lists.saved.sel]=null;saveCareers(l);ON.SAVECAR.enter(st);return true;}}},
+    DETAIL:{enter(st){const c=R.career;if(!c)return;st.lines=[c.name,rankName(c.rank)+'   U-'+c.number+', '+typeName(c.type),medalName(c.medal),flotName(c.flotilla)+' Flotilla, '+baseName(c.base),
+        T(141)+': '+c.tons,T(142)+': '+c.score,T(140)+': '+(c.sunk||[]).length,when(c.day)];}},
+    BEST:{button(st,it){if(it.text==='TOP MISSIONS'){R.go('TOPSCOR',{top:'missions'});return true;}if(it.text==='TOP CAREERS'){R.go('TOPSCOR',{top:'careers'});return true;}if(it.text==='HISTORIC ACES'){R.go('TOPCOMM');return true;}}},
+    TOPSCOR:{enter(st){const l=(st.top==='careers'?(careers().filter(Boolean).map(c=>({name:c.name,tons:c.tons,sunk:(c.sunk||[]).length,score:c.score}))):(keep.get('topMissions')||[])).sort((a,b)=>b.score-a.score).slice(0,10);
+        st.texts.top=st.top==='careers'?T(149):T(150);for(const [k,f] of [['name','name'],['tonnage','tons'],['sunk','sunk'],['score','score']])st.lists[k]={rows:l.map(x=>String(x[f])),top:0,sel:-1};}},
+    TOPCOMM:{enter(st){const f=A.file('top_comm.lst'),a=f?(root.RabAotd||require('./aotdfiles.js')).articles(f):[];st.arts=a;st.k=0;st.lines=a[0]?wrap(A,'sw_sml4.fnt',a[0].title+'\n'+a[0].text,260):[];}},
+    VEHICLE:{enter(st){const f=A.file('vehicle.lst');st.arts=f?(root.RabAotd||require('./aotdfiles.js')).articles(f):[];st.k=st.k||0;st.stats=false;showV(st);},
+      button(st,it){if(it.name==='next'){st.k=(st.k+1)%st.arts.length;showV(st);return true;}if(it.name==='previous'){st.k=(st.k+st.arts.length-1)%st.arts.length;showV(st);return true;}
+        if(it.name==='stats'){st.stats=!st.stats;showV(st);return true;}if(it.text==='Done'||it.name==='Button'&&!it.text&&false){R.back();return true;}
+        if(it.name==='Button'&&!it.text){st.turn=(st.turn||0)+1;return true;}}},
+    OPTIONS:{}};
+  function showV(st){const a=st.arts[st.k];if(!a)return;const L2=a.text.split('\n');st.texts.name=(L2[0]||a.title).trim();st.vehicle=a.title.toLowerCase();
+    const body=st.stats?(L2[1]||'').split('|').join('\n'):L2.slice(2).join(' ');st.lines=wrap(A,'sw_sml4.fnt',body,212);st.texts.description='';}
+  function fit(Ls,n){if(Ls.sel<Ls.top)Ls.top=Ls.sel;if(Ls.sel>=Ls.top+n)Ls.top=Ls.sel-n+1;}
+  function show(st){const a=st.arts[st.lists.list.sel];st.lines=a?wrap(A,'sw_sml4.fnt',a.text,250):[];}
+  function mineOf(st,name){const ch={};for(const [k,v] of Object.entries(st.picks)){picks[name+'.'+k]=v;}const p=st.picks;
+    return {sub:p.sub,crew:p.crew,pack:p.pack,convoy:p.convoy,escort:p.escort,air:p.air,time:p.time,weather:p.weather,period:p.period,target:p.target!==undefined?p.target:p.warship};}
+  /* the mission's difficulty (ours: the original's sum is not read yet): the escorts, air cover, the crew and the light */
+  function diff(st){const p=st.picks,f=C.factor(REAL,realGet());let d=40+((p.escort|0)*12)+(p.air===0?10:0)-((p.crew|0)*8)+((p.time|0)===1?10:0)+((p.weather|0)*3)+((p.convoy|0)*-3);
+    st.texts.difficulty=Math.max(1,Math.min(100,Math.round(d*f/100)))+'%';}
+  function upd(st){st.texts.difficulty=C.factor(REAL,st.r)+'%';}
+  function store(){if(!R.career)return;const l=careers();l[R.careerSlot===undefined?l.length:R.careerSlot]=R.career;saveCareers(l);}
+  R.store=store;
+  /* the end of a mission or a patrol (aotd/aotdsea.js) */
+  R.result=rep=>{rep=rep||{};const f=C.factor(REAL,realGet());
+    if(R.mission&&R.mission.kind!=='patrol'||!R.career){const sc=C.score(RU.career||{},rep.sinkings||[]);const s=Math.trunc(sc.score*f/100);
+      const top=keep.get('topMissions')||[];top.push({name:R.career?R.career.name:'Kaleun',tons:sc.tons,sunk:(rep.sinkings||[]).length,score:s});keep.set('topMissions',top.sort((a,b)=>b.score-a.score).slice(0,10));
+      R.summary=T(140)+': '+(rep.sinkings||[]).length+'\n'+T(141)+': '+sc.tons+'\n'+T(142)+': '+s+(rep.lost?'\n'+T(115):'')+(C.singleMedal(RU.career||{},s,rep.lost)>0?'\n'+medalName(C.singleMedal(RU.career||{},s,rep.lost)):'');
+      R.after='SINGLE';R.home('DEBRIEF');return;}
+    const c=R.career,r=C.endPatrol(RU.career||{},c,{sinkings:rep.sinkings,days:rep.days,lost:rep.lost,early:rep.early,factor:f,damage:rep.damage});R.lastReport=r;
+    const sc=C.score(RU.career||{},rep.sinkings||[]);
+    let s=T(140)+': '+(rep.sinkings||[]).length+'\n'+T(141)+': '+sc.tons+'\n'+T(143)+': '+c.tons+'\n'+T(144)+': '+c.score+'\n';
+    if(r.over==='lost with the boat')s+='\n'+c.name+T(108);else{if(r.medal>0)s+='\n'+c.name+T(111)+' '+medalName(r.medal)+'.';if(r.rank>0)s+='\n'+c.name+T(112)+' '+rankName(r.rank)+'.';
+      s+='\n'+fmt(T(r.boat>=0?8:7),r.port);if(r.over)s+='\n'+T(113);}
+    R.summary=s;store();
+    R.newOrders=r.boat>=0?fmt(T(4),c.number,typeName(c.type)):'';if(r.lines.find(l=>l[0]==='flotilla'&&l[1]!==l[2]))R.newOrders+=(R.newOrders?'  ':'')+fmt(T(121),flotName(c.flotilla),baseName(c.base));
+    R.after=c.over?'MAIN':R.newOrders?'CAREERC':'CAREER';R.home('DEBRIEF');};
+  /* ---- input */
+  const items=()=>(L(R.screen)||{items:[]}).items;
+  R.draw=()=>{const Ly=L(R.screen);if(!Ly)return null;const st=R.state;const extra=[];
+    const D=S.draw(A,Ly,{texts:st.texts,picks:st.picks,checks:st.checks,lists:st.lists,hover:R.hover,down:R.down,caret:st.caretItem?Ly.items.findIndex(x=>x.name===st.caretItem):-1,
+      after(px){if(st.lines){const box=Ly.items.find(x=>x.type===2&&/brief|summary|Orders|text|description/i.test(x.name))||Ly.items.find(x=>x.type===8&&x.w>100&&x.h>60);
+          if(box){st.lines.forEach((l,k)=>{const y=box.y+3+k*10;if(y+9<=box.y+box.h+(R.screen==='VEHICLE'?4:0))S.text(A,px,'sw_sml4.fnt',l,box.x+3,y,[0,188,184,178]);});}}
+        if(R.screen==='NEWCARE'){const P=A.pics('emblem2.bmp'),p=P&&P[st.emblem|0],it=Ly.items.find(x=>x.name==='Emblem');if(p&&it){S.rect(px,it.x,it.y,it.w,it.h,176);S.blit(px,p,it.x+Math.round((it.w-p.w)/2),it.y+Math.round((it.h-p.h)/2));}}
+        if(o.decorate)o.decorate(R.screen,px,st,Ly);}});
+    return D;};
+  R.move=(x,y)=>{R.hover=S.hit(L(R.screen)||{items:[]},x,y);};
+  R.click=(x,y,btn)=>{const Ly=L(R.screen);if(!Ly)return;const i=S.hit(Ly,x,y);if(i<0)return;const it=Ly.items[i],st=R.state,h=ON[R.screen]||{};
+    if(it.type===17){const n=choices(it).length||1;st.picks[it.name]=((st.picks[it.name]|0)+(btn===2?n-1:1))%n;if(h.pick)h.pick(st,it);return;}
+    if(it.type===14){st.checks[it.name]=!(st.checks[it.name]!==undefined?st.checks[it.name]:it.checked);if(h.check)h.check(st,it);return;}
+    if(it.type===15){st.caretItem=it.name;return;}
+    if(it.type===9){const Ls=st.lists[it.name];if(Ls){const F=A.font('sw_sml4.fnt'),k=Math.floor((y-it.y)/(F?F.h:10))+(Ls.top||0);if(k<Ls.rows.length){Ls.sel=k;if(h.list)h.list(st,it);}}return;}
+    if(it.type===1)press(it,i,Ly);};
+  function press(it,i,Ly){const st=R.state,h=ON[R.screen]||{};if(h.button&&h.button(st,it,i,Ly))return;
+    if(it.action===104){if(o.leave)o.leave();return;}
+    if(/^(Cancel|Done|RETURN TO MAIN|Return)$/i.test(it.text||'')){R.back();return;}
+    const to=NAMES[it.action];if(to&&L(to)){if(to==='MAIN')R.home('MAIN');else R.go(to);}}
+  R.key=(code,ch)=>{const Ly=L(R.screen);if(!Ly)return;const st=R.state;
+    if(st.caretItem&&(ch&&ch.length===1&&/[ -~]/.test(ch)||code==='Backspace')){const k=st.caretItem,v=st.texts[k]||'';st.texts[k]=code==='Backspace'?v.slice(0,-1):(v+ch).slice(0,20);return;}
+    const want=code==='Enter'?13:code==='Escape'?27:0;
+    if(want){const b=Ly.items.find(x=>x.type===1&&x.key===want);if(b){press(b,Ly.items.indexOf(b),Ly);return;}
+      if(want===27){if(R.screen!=='MAIN')R.back();return;}
+      if(want===13&&st.caretItem){const s=Ly.items.find(x=>x.type===1&&/^(Select|OK|Accept)$/.test(x.text||''));if(s)press(s,Ly.items.indexOf(s),Ly);return;}}
+    /* arrows and Enter walk the buttons, for a keyboard alone */
+    const btns=Ly.items.map((x,i)=>[x,i]).filter(([x])=>x.type===1||x.type===17||x.type===14);if(!btns.length)return;
+    if(code==='ArrowDown'||code==='ArrowUp'||code==='Tab'){let k=btns.findIndex(([,i])=>i===R.hover);k=(k+(code==='ArrowUp'?btns.length-1:1))%btns.length;if(k<0)k=0;R.hover=btns[k][1];return;}
+    if((code==='Enter'||code===' ')&&R.hover>=0){const it=Ly.items[R.hover];R.click(it.x+1,it.y+1,1);}};
+  R.items=items;R.enter=enter;R.ON=ON;R.T=T;
+  enter('MAIN');
+  return R;}
+const api={create,NAMES,wrap};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdRooms=api;
+})(typeof window!=='undefined'?window:globalThis);

@@ -17,6 +17,7 @@
 (function(root){
 'use strict';
 const R=root.RabAotd||require('./aotdfiles.js');
+const MK=root.RabAotdMask||require('./aotdmask.js');   /* the original's Nazi symbols left off, on both sides (aotd/aotdmask.js) */
 const W=320,H=200;
 /* ---- the looks. Boxes (.XDF): the frame's sides and its fill; buttons (.DEF): three rings of bevel, a face and the
    words' colours; words (.ADF): a font and the colours of its four shades. The colours here were matched to the
@@ -38,8 +39,8 @@ function assets(get){const cache=new Map(),A={get,cache};
   A.file=file;
   A.font=n=>one('f:'+n,()=>{const b=file(n);return b?R.font(b):null;});
   A.pal=n=>one('p:'+n,()=>{n=String(n).toLowerCase();if(!/\.pal$/.test(n))n+='.pal';const b=file(n);return b?R.palette(b):null;});
-  A.scr=n=>one('s:'+n,()=>{n=String(n).toLowerCase();if(!n)return null;if(!/\.scr$/.test(n))n+='.scr';const b=file(n);return b?R.screen(b):null;});
-  A.pics=n=>one('b:'+n,()=>{const b=file(n);return b?R.pictures(b):null;});
+  A.scr=n=>one('s:'+n,()=>{n=String(n).toLowerCase();if(!n)return null;if(!/\.scr$/.test(n))n+='.scr';const b=file(n);if(!b)return null;const S=R.screen(b);MK.screen(n,S.px);return S;});
+  A.pics=n=>one('b:'+n,()=>{const b=file(n);if(!b)return null;return R.pictures(b).map((P,k)=>MK.picture(n,k,P)?P:Object.assign({},P,{px:new Uint8Array(P.w*P.h).fill(P.kind==='scn'?255:0)}));});
   A.words=n=>one('w:'+n,()=>{n=String(n).toLowerCase();if(!/\.st#$/.test(n))n+='.st#';const b=file(n);return b?R.strings(b):null;});
   return A;}
 function layout(A,name){return A.cache.get('l:'+name)||(()=>{const base=String(name).toUpperCase().replace(/\.TEM$/,''),t=A.file(base+'.tem');if(!t)return null;
@@ -71,7 +72,7 @@ function draw(A,L,state,under){state=state||{};const px=new Uint8Array(W*H);let 
     if(it.type===4||it.type===5){const P=A.pics(it.file),p=P&&(P[it.frame||0]||P[0]);if(p)blit(px,p,it.x+Math.round((it.w-p.w)/2),it.y+Math.round((it.h-p.h)/2));}   /* centred in its place (reading) */
     else if(it.type===8){const B=LOOKS.box[it.look]||LOOKS.box[2020];if(B.fill<0)return;rect(px,it.x,it.y,it.w,it.h,B.fill);ring(px,it.x,it.y,it.w,it.h,[B.top,B.side,B.bottom,B.side]);}
     else if(it.type===6){rect(px,it.x,it.y+Math.floor(it.h/2),it.w>it.h?it.w:1,it.w>it.h?1:it.h,it.colour||168);}
-    else if(it.type===2){const K=Object.assign({},LOOKS.words[it.look]||LOOKS.words[1000]);const wd=tx(it,i,it.text||'');if(wd)words(A,px,K,wd,it,[it.x,it.y,Math.min(W,it.x+it.w+40),it.y+it.h+2]);}
+    else if(it.type===2){const K=Object.assign({},LOOKS.words[it.look]||LOOKS.words[1000]);const wd=tx(it,i,/^(This should not be here|War patrol briefing|Dialog Title|Ship description|SHIP NAME)$/.test(it.text||'')?'':it.text||'');if(wd)words(A,px,K,wd,it,[it.x,it.y,Math.min(W,it.x+it.w+40),it.y+it.h+2]);}
     else if(it.type===1||it.type===17||it.type===14){const B=LOOKS.button[it.look]||LOOKS.button[it.type===17?3000:2000],dn=state.down===i||(it.type===14&&false);
       if(B.check){const on=state.checks&&state.checks[it.name]!==undefined?state.checks[it.name]:it.checked;const bx=it.x,by=it.y+Math.floor((it.h-9)/2);
         rect(px,bx,by,9,9,180);ring(px,bx,by,9,9,[176,176,191,191]);if(on){for(let k=0;k<5;k++){rect(px,bx+2+k,by+2+k,1,1,146);rect(px,bx+6-k,by+2+k,1,1,146);}}
