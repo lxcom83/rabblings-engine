@@ -6,6 +6,9 @@
      RabRBPit.pictures(nation, kind) -> the game's picture names for an instrument (face first, then any moving part)
      RabRBPit.angle(kind, value, nation) -> where a needle points, degrees clockwise from twelve (our reading of the dials)
      RabRBPit.fly({...}), .frame(dt, state), .hide()   the page's hooks (rbmain.js): build, draw each frame, put away
+     RabRBPit.faces             what the panel last drew: [{kind, ours: our face's name, or null for the game's own}]
+   On the Rabblings side of the look's Dials option our own faces and needles stand in for the game's (see "our own dial
+   faces" below); Classic draws the game's own.
 
    The game draws its instruments in 2D: a dashboard picture (gdd, add, fdd: German, Allied, French) with each dial's
    picture set on it at the place its panel file gives, and the needles drawn over them. Here that panel is drawn on a
@@ -73,7 +76,7 @@ function pitFor(id,side,files){const hx=n=>'03'+n.toString(16).padStart(2,'0'),o
 /* ---------------- the page's part: drawing and looking ---------------- */
 const S=2;   /* the canvas is drawn at twice the game's 640 by 480 */
 let T=null,st=null;const look={yaw:0,pitch:0,ty:0,tp:0,quick:null,drag:null,pad:false};const held={};
-const api={get active(){return !!(st&&st.active);},fit:1.05,pitFor,panel,cockpits,pictures,angle,KINDS,which,rudder:0,twoFinger:false,look,level:'E',fly,frame,hide};
+const api={get active(){return !!(st&&st.active);},get faces(){return st&&st.faces?st.faces.slice():null;},get canvas(){return st?st.canvas:null;},get ours(){return OURS;},fit:1.05,pitFor,panel,cockpits,pictures,angle,KINDS,which,rudder:0,twoFinger:false,look,level:'E',fly,frame,hide};
 function img(files,by,pal,name){const R=root.RabRB,b=files.get(name+'.bmp');if(!b)return null;let p;try{p=R.bitmap(b);}catch(e){return null;}
   const P=p.pal||pal,c=document.createElement('canvas');c.width=p.w;c.height=p.h;const g=c.getContext('2d'),d=g.createImageData(p.w,p.h);
   let sum=0,cnt=0;const cx=p.w/2,cy=p.h/2,r=Math.min(p.w,p.h)*.3;
@@ -139,7 +142,9 @@ function needle(g,x,y,a,len,light,w){const r=(a-90)*Math.PI/180,c=Math.cos(r),s=
   g.beginPath();g.arc(0,0,w*1.2,0,7);g.fill();g.restore();void c;void s;}
 function draw(){const g=st.g,W=st.canvas.width,Hh=st.canvas.height;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,Hh);g.setTransform(S,0,0,S,0,0);g.imageSmoothingEnabled=true;
   if(st.dash)g.drawImage(st.dash,st.dd.x||0,0);
+  const mine=dialsOn();st.faces=[];
   for(const it of st.list){const p=it.pics[0];if(!p)continue;const x=it.x,y=it.y,w=p.width,h=p.height,cx=x+w/2,cy=y+h/2,k=it.kind,R=Math.min(w,h)*.5;
+    if(mine&&ourDial(g,it,p)){st.faces.push({kind:k,ours:faceOf(it)});continue;}st.faces.push({kind:k,ours:null});
     if(k===11||k===12){/* the card seen through the window: the strip compas2, 175 of its columns to a turn, N at 0, numbers falling to the right */
       const strip=it.pics[1],hd=k===12?st.comp:st.hd;if(strip){let sx=((360-hd)%360)*175/360;if(sx<40)sx+=175;g.save();g.beginPath();g.arc(cx,y+h*.5,R*.72,0,7);g.clip();g.drawImage(strip,sx-R*.8,25,R*1.6,24,cx-R*.8,cy-R*.62,R*1.6,24);g.restore();}
       g.drawImage(p,x,y);continue;}
@@ -158,6 +163,38 @@ function draw(){const g=st.g,W=st.canvas.width,Hh=st.canvas.height;g.setTransfor
   /* soften the picture's square edges into the 3D cockpit around it */
   g.globalCompositeOperation='destination-out';const E=34,hh=Hh/S;for(const [x0,x1] of [[0,E],[640,640-E]]){const gr=g.createLinearGradient(x0,0,x1,0);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(Math.min(x0,x1),0,E,hh);}
   {const gr=g.createLinearGradient(0,hh,0,hh-14);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,hh-14,640,14);}g.globalCompositeOperation='source-over';}
+/* ---------- our own dial faces (the look's Dials option, Rabblings side): art/redbaron's faces, drawn by
+   tools/rabblings_insignia.py, at redbaron/art/gauge-*.png, with our needles (needle-*.png); art/gauges.json gives each
+   face's needle angle at its lowest and highest mark. Each is drawn where the game's own dial is and at its size; a dial we
+   have no face for stays the game's. */
+const FACE={0:'clock',1:'altimeter',3:'airspeed',4:'rpm',5:'rpm',8:'fuel',9:'slip',10:'tilt',11:'compass',12:'compass',13:'compass',15:'oil'};
+const faceOf=it=>it.kind===2?(it.nation==='f'?'altimeter':null):FACE[it.kind]||null;   /* the French fit their ordinary altimeter for the sensitive one */
+const OURS={ready:false,faces:{},needles:{},sweep:null,pivots:null,tried:false};
+const ART=(()=>{try{const x=root.document&&[...document.scripts].find(s=>/rbpit\.js/.test(s.src));if(x)return x.src.replace(/[^/]*$/,'');}catch(e){}return '';})();
+function loadOurs(){if(OURS.tried||typeof Image==='undefined')return;OURS.tried=true;let left=0;const done=()=>{if(--left===0&&OURS.sweep&&OURS.pivots)OURS.ready=true;};
+  const pic=(n,into,key)=>{left++;const im=new Image();im.onload=done;im.onerror=()=>{into[key]=null;};im.src=ART+'art/'+n;into[key]=im;};
+  for(const n of new Set(Object.values(FACE)))pic('gauge-'+n+'.png',OURS.faces,n);for(const n of ['black','brass'])pic('needle-'+n+'.png',OURS.needles,n);
+  left++;fetch(ART+'../art/gauges.json').then(r=>r.json()).then(j=>{OURS.sweep=j.redbaron;done();}).catch(()=>{});
+  left++;fetch(ART+'art/needles.json').then(r=>r.json()).then(j=>{OURS.pivots=j;done();}).catch(()=>{});}
+const dialsOn=()=>{const L=root.RabRBLook;if(!L||!L.on||!L.on('dials'))return false;loadOurs();return OURS.ready;};
+/* where our needle points on our face: degrees clockwise from twelve, from the face's lowest and highest marks */
+function sweep(name,v){const f=OURS.sweep&&OURS.sweep[name];if(!f||f.lowest===undefined)return 0;const t=Math.max(0,Math.min(1,(v-f.lowest)/(f.highest-f.lowest)));return f.from+(f.to-f.from)*t;}
+function ourNeedle(g,a,len,kind){const N=OURS.needles[kind],P=OURS.pivots&&OURS.pivots[kind];if(!N||!N.complete||!P)return;const k=len/(P.tip[0]-P.pivot[0]);
+  g.save();g.translate(256,256);g.rotate((a-90)*Math.PI/180);g.scale(k,k);g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=6/k;g.shadowOffsetY=3/k;g.drawImage(N,-P.pivot[0],-P.pivot[1]);g.restore();}
+function ourDial(g,it,p){const name=faceOf(it),F=name&&OURS.faces[name];if(!F||!F.complete||!F.naturalWidth)return false;
+  if(it.kind!==0&&Math.max(p.width,p.height)>Math.min(p.width,p.height)*1.3)return false;   /* not a round dial in the game (a level's tube): it stays the game's */
+  const drop=it.kind===0?clockDrop(it):0,D=it.kind===0&&drop?p.width:Math.min(p.width,p.height),cx=it.x+p.width/2,cy=it.y+p.height/2+drop;
+  g.save();g.translate(cx,cy);g.scale(D/512,D/512);g.translate(-256,-256);
+  if(name==='compass'){const hd=it.kind===12?st.comp:st.hd;g.save();g.translate(256,256);g.rotate(-hd*Math.PI/180);g.drawImage(F,-256,-256,512,512);g.restore();   /* the card turns; the mark at the top stays */
+    g.fillStyle='#c9a04a';g.strokeStyle='#3a2a10';g.lineWidth=3;g.beginPath();g.moveTo(256,40);g.lineTo(240,8);g.lineTo(272,8);g.closePath();g.fill();g.stroke();}
+  else g.drawImage(F,0,0,512,512);
+  const L=200;
+  if(name==='clock'){const t=st.clock%43200;ourNeedle(g,t/43200*360,L*.6,'black');ourNeedle(g,(t%3600)/3600*360,L*.92,'brass');}
+  else if(name==='slip'){const v=Math.max(-1,Math.min(1,st.slip)),bx=256+v*120,by=349-29*v*v;   /* the ball in its bent tube (gauges.json) */
+    const gr=g.createRadialGradient(bx-5,by-6,2,bx,by,17);gr.addColorStop(0,'#666');gr.addColorStop(1,'#0c0c0c');g.fillStyle=gr;g.beginPath();g.arc(bx,by,16,0,7);g.fill();}
+  else if(name==='tilt')ourNeedle(g,sweep('tilt',Math.max(-30,Math.min(30,-st.bank))),L,'black');
+  else if(name!=='compass'){const v={altimeter:st.alt,airspeed:st.mph,rpm:st.rpm,fuel:st.fuel*4,oil:st.oil*.4}[name];ourNeedle(g,sweep(name,v||0),L,'black');}
+  g.restore();return true;}
 const clockDrop=it=>it.pics[0].height>it.pics[0].width*1.15?it.pics[0].height*.12:0;   /* the Allied stop-watch hangs from its ring */
 function cardWidth(c){if(c.cw)return c.cw;const w=c.width,h=c.height,px=c.px;let x=10;for(;x<w;x++){let any=false;for(let y=0;y<h;y++)if(px[y*w+x]){any=true;break;}if(!any)break;}c.cw=Math.min(x,h);return c.cw;}
 /* the horizon: sky and ground turned with the bank and moved with the pitch, then the game's ring (the left of hzinr) */
