@@ -1,4 +1,4 @@
-/* Rabblings Deep: our own U-boat, a Type VIIC, from its published figures. Our own code; nothing of any game's.
+/* Rabblings Engine, shared by the submarine games (Sea, Aces of the Deep): the submarine. Sea's own boat is, a Type VIIC, from its published figures. Our own code; nothing of any game's.
    Plain JS, no THREE: node tests/deep.js runs it on its own.
 
      RabDeepBoat.VIIC                  the published figures (see below)
@@ -112,5 +112,5 @@ function boat(spec,o={}){const S=Object.assign({},VIIC,spec||{});
       return B;}};
   return B;}
 const api={VIIC,TELE,TELE_ORDER,KN,boat,lerpTable,angDiff};
-if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabDeepBoat=api;
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabSeaSub=root.RabDeepBoat=api;
 })(typeof window!=='undefined'?window:globalThis);

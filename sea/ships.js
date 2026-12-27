@@ -1,4 +1,4 @@
-/* Rabblings Deep: the surface ships, their way through the water, how they take a hit and how they sink, and the convoy
+/* Rabblings Engine, shared by the submarine games: the surface ships, their way through the water, how they take a hit and how they sink, and the convoy
    that zig-zags with its escorts. Our own designs, with sizes, speeds and tonnages of the period's published kinds. Plain JS.
 
      RabDeepShips.TYPES        freighter, tanker, corvette (Flower class), destroyer: length, beam, draught (m), tons
@@ -15,7 +15,7 @@
        convoy.ships, convoy.merchants, convoy.escorts, convoy.leg (the zig-zag), convoy.step(dt, sea)
        The merchants sail in columns 900 m apart, 550 m between ships, and turn together on the zig-zag plan (legs of
        eight to fourteen minutes, up to 35 degrees off the base course); the escorts keep stations ahead, on the bows,
-       on the beams and astern, unless deep/escort.js has them hunting. */
+       on the beams and astern, unless sea/escort.js has them hunting. */
 (function(root){
 'use strict';
 const KN=1852/3600,TAU=Math.PI*2,clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -83,5 +83,5 @@ function convoy(o={}){const R=rng(o.seed||11),cols=o.cols||3,rows=o.rows||3,kn=o
     for(const s of C.ships)s.step(dt,sea);};
   return C;}
 const api={TYPES,KN,ship,convoy,ZIG,NAMES,angDiff};
-if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabDeepShips=api;
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabSeaShips=root.RabDeepShips=api;
 })(typeof window!=='undefined'?window:globalThis);

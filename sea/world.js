@@ -1,13 +1,13 @@
-/* Rabblings Deep: the world of one patrol, with nothing drawn: the boat, the ships, the torpedoes and depth charges, the
+/* Rabblings Engine, shared by the submarine games: the world of one patrol, with nothing drawn: the boat, the ships, the torpedoes and depth charges, the
    sea and sky's effect on sight and hearing, what the boat knows of the ships about it, the time of day, and the score.
    Our own code. Plain JS: node tests/deep.js runs whole attacks with it; deep/dpmain.js draws it.
 
      RabDeepSim.create({mode: 'patrol' | 'free', seed, hour, sea 0..1, target, escort}) -> world
        world.step(dt)            seconds of game time (any length: it is cut into steps of at most a quarter second)
-       world.boat                deep/boat.js; world.ships (every ship), world.convoy (patrol), world.torps, world.charges
+       world.boat                sea/sub.js; world.ships (every ship), world.convoy (patrol), world.torps, world.charges
        world.tubes               [{n, bow, load ('G7a' | 'G7e' | null), reload (s left)}], world.stock {bow: {G7a, G7e}, stern}
        world.set                 the torpedo settings: {type for the next reload, speed (G7a's setting 0..2), depth (m)}
-       world.lock(id)            the target for the TDC; world.tdc (deep/torpedo.js); world.solution()
+       world.lock(id)            the target for the TDC; world.tdc (sea/torpedo.js); world.solution()
        world.fire(n)             fire tube n on the TDC's solution (straight ahead with none); -> the torpedo or {why}
        world.contacts            Map id -> {id, via ('sight' | 'sound' | 'report'), x, z, bearing, t (since last), ship}
        world.events              what happened since last read (for sounds, pictures and the log): take() empties it
@@ -18,7 +18,7 @@
 (function(root){
 'use strict';
 const need=(g,p)=>root[g]||require(p);
-const OC=need('RabOcean','../sea/ocean.js'),BT=need('RabDeepBoat','./boat.js'),TP=need('RabDeepTorpedo','./torpedo.js'),SH=need('RabDeepShips','./ships.js'),ES=need('RabDeepEscort','./escort.js');
+const OC=need('RabOcean','./ocean.js'),BT=need('RabSeaSub','./sub.js'),TP=need('RabSeaTorpedo','./torpedo.js'),SH=need('RabSeaShips','./ships.js'),ES=need('RabSeaEscort','./escort.js');
 if(!root.RabOcean)root.RabOcean=OC;
 const KN=BT.KN,TAU=Math.PI*2,clamp=(v,a,b)=>v<a?a:v>b?b:v;
 function rng(seed){let s=(Math.imul((seed>>>0)^0x9e3779b9,0x85ebca6b)^((seed>>>0)>>>13))>>>0||5;for(let i=0;i<4;i++){s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;}return ()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
@@ -122,5 +122,5 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
   W.step=dt=>{if(W.over&&W.over.lost)return W;let left=dt;while(left>1e-6){const h=Math.min(.25,left);tick(h);left-=h;}return W;};
   return W;}
 const api={create,daylight};
-if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabDeepSim=api;
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabSeaWorld=root.RabDeepSim=api;
 })(typeof window!=='undefined'?window:globalThis);

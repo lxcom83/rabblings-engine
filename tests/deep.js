@@ -2,7 +2,7 @@
    depth charges, ships sinking, and whole attacks. Run: node tests/deep.js [-v]
    The figures are the Type VIIC's and the torpedoes' published ones, not any game's. */
 global.window=global;global.RabOcean=require('../sea/ocean.js');
-const BT=require('../deep/boat.js'),TP=require('../deep/torpedo.js'),SH=require('../deep/ships.js'),ES=require('../deep/escort.js'),SIM=require('../deep/sim.js');
+const BT=require('../sea/sub.js'),TP=require('../sea/torpedo.js'),SH=require('../sea/ships.js'),ES=require('../sea/escort.js'),SIM=require('../sea/world.js');
 const KN=BT.KN,TAU=Math.PI*2;
 let n=0,bad=0;const loud=process.argv.includes('-v'),check=(ok,what)=>{n++;if(!ok){bad++;console.log('FAIL  '+what);}else if(loud)console.log('ok    '+what);};
 const run=(b,secs,dt,sea)=>{for(let t=0;t<secs;t+=dt)b.step(dt,sea||null);return b;};

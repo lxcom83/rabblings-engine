@@ -1,6 +1,6 @@
 /* Rabblings Deep: the ships and the boat as simple low-poly models, made here in code: the fallback, drawn until the models from
    tools/rabblings_ship.py (deep/models/*.glb) are in, or if they cannot be fetched. Our own designs to the published
-   sizes (deep/ships.js, deep/boat.js); flat-shaded, coloured per face, one mesh (one draw) each.
+   sizes (sea/ships.js, sea/sub.js); flat-shaded, coloured per face, one mesh (one draw) each.
 
      RabDeepModels.ship(THREE, type) -> THREE.Group   freighter, tanker, corvette, destroyer
      RabDeepModels.uboat(THREE) -> THREE.Group         the Type VIIC
@@ -114,7 +114,7 @@ function uboat(b){const L=67.1,R=2.35,yc=-2.45;
 const MADE={};
 function material(THREE){return new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});}
 let MAT=null;
-function ship(THREE,type){const T=(root.RabDeepShips||require('./ships.js')).TYPES[type]||null;if(!T)return null;
+function ship(THREE,type){const T=(root.RabDeepShips||require('../sea/ships.js')).TYPES[type]||null;if(!T)return null;
   if(!MADE[type]){const b=B();({freighter,tanker,corvette,destroyer,trawler:corvette})[type](b,T);MADE[type]=b.mesh(THREE);}
   if(!MAT)MAT=material(THREE);const g=new THREE.Group(),m=new THREE.Mesh(MADE[type],MAT);m.name='hull';g.add(m);g.name=type;g.userData.spec=T;return g;}
 function uboatModel(THREE){if(!MADE.uboat){const b=B();uboat(b);MADE.uboat=b.mesh(THREE);}if(!MAT)MAT=material(THREE);const g=new THREE.Group();g.add(new THREE.Mesh(MADE.uboat,MAT));g.name='uboat';return g;}

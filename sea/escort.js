@@ -1,4 +1,4 @@
-/* Rabblings Deep: the escorts' hunt. How an escort finds the boat (by eye on the surface, by ASDIC under it, by its
+/* Rabblings Engine, shared by the submarine games: the escorts' hunt. How an escort finds the boat (by eye on the surface, by ASDIC under it, by its
    hydrophones hearing it), how it runs in and drops a pattern of depth charges, and what a charge does to the boat.
    Our own code, from the published workings of the period's gear. Plain JS.
 
@@ -72,5 +72,5 @@ function hunt(e,b,env,dt,W){if(e.gone||e.flood>.25)return;const A=e.ai||(e.ai={m
     if(A.t>1500){A.mode='station';A.contact=null;A.t=0;}}
   else if(A.mode==='station'&&W.alarm&&!A.contact){const d=Math.hypot(W.alarm.x-e.x,W.alarm.z-e.z);if(d<W.alarm.reach){A.mode='search';A.t=0;A.contact={x:W.alarm.x,z:W.alarm.z,depth:60,kn:0,heading:0,age:0};A.lastSeen=0;}}}
 const api={sight,asdic,hear,detect,charge,blast,hunt,SINK,LETHAL,HEAVY};
-if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabDeepEscort=api;
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabSeaEscort=root.RabDeepEscort=api;
 })(typeof window!=='undefined'?window:globalThis);

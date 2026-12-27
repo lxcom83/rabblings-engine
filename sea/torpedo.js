@@ -1,4 +1,4 @@
-/* Rabblings Deep: torpedoes and the torpedo data computer (TDC). Our own code, from the published figures. Plain JS.
+/* Rabblings Engine, shared by the submarine games: torpedoes and the torpedo data computer (TDC). Our own code, from the published figures. Plain JS.
 
      RabDeepTorpedo.TYPES   G7a (steam: 44, 40 or 30 kn for 5, 7.5 or 12.5 km, and a trail of bubbles)
                             G7e (electric: 30 kn for 5 km, no trail); both a 280 kg warhead, armed after 300 m
@@ -81,5 +81,5 @@ function tdc(o={}){const R=rng(o.seed||4242),g=()=>{let s=0;for(let i=0;i<6;i++)
     solution(own,speed,o){const e=C.estimate(own);if(!e)return {ok:false,why:'no target'};const s=solve(own,e,speed,o);s.est=e;return s;}};
   return C;}
 const api={TYPES,KN,fire,strike,solve,tdc,angDiff};
-if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabDeepTorpedo=api;
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabSeaTorpedo=root.RabDeepTorpedo=api;
 })(typeof window!=='undefined'?window:globalThis);
