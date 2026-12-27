@@ -678,8 +678,14 @@ Read by `redbaron/rbshell.js`, `lib/fli.js` and `lib/avi.js`; the names are the 
   of other sizes. No sound is kept in them.
 - **`SIERRA.AVI`**: 640 by 480 Cinepak at 15 a second, 76 pictures, with 5 s of Microsoft ADPCM (22,050 a second, mono).
   Played at the start. **`INTRO.AVI`**: the game's intro, 1,002 pictures of 320 by 240 in Indeo 4 (`IV41`) with 66.8 s of
-  stereo ADPCM. The sound reads; the pictures are not drawn yet (Indeo 4 is a wavelet coding of its own, a decoder still
-  to be written).
+  stereo ADPCM. The sound reads; **the pictures are not decoded, and decoding them is not practical here.** Indeo 4 is
+  Intel's own coding: the pictures are split into bands and packed with code tables that live in Intel's codec, not in
+  the file, so the film alone does not say how to unpack it, and learning it from someone else's decoder would break the
+  rule that we learn only from the player's own copy. What we show instead: the start goes from the Sierra film straight
+  to the game's title picture (`title.bmp`), and on the Rabblings side our own painted title; the intro is left out, its
+  sound with it (a soundtrack over a still picture for a minute would be no intro). A player with a copy of the film in
+  a coding we read (Cinepak, as `SIERRA.AVI` is) could add it as a mod's `INTRO.AVI` and it would be played; that is not
+  wired yet.
 - **Which film is which**, by the game's names and our look at them: `RMMAIN`, `RMSINGLE`, `RMCAMPGN`, `RMCHALNG`, `RMPREF`,
   `RMKILL` the rooms' own moving parts (RMMAIN, 320 by 222, a dogfight over the aerodrome, sits at 164, 48 of `rmmain.bmp`
   frame for frame on it, and loops); `GERDEATH`, `ALYDEATH`, `USDEATH` the pilot's funeral; `GERPROMO`, `ALYPROMO`
