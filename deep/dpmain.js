@@ -31,14 +31,14 @@ document.addEventListener('pointerup',()=>{clearTimeout(popT);setTimeout(()=>{if
 function showTip(el){pop.textContent=el.dataset.tip;pop.style.display='block';const r=el.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;
   let x=r.left+r.width/2-pw/2,y=r.top-ph-8;if(y<4)y=r.bottom+8;x=clamp(x,4,innerWidth-pw-4);pop.style.left=x+'px';pop.style.top=y+'px';pop.dataset.touch='1';}
 /* ---------------------------------------------------------------- the menu */
-const OPT={time:KEEP.get('time','day'),sea:KEEP.get('sea','moderate'),target:KEEP.get('target','freighter'),escort:KEEP.get('escort','none'),qual:QUAL.get()};
+const OPT={time:KEEP.get('time','day'),sea:KEEP.get('sea','moderate'),target:KEEP.get('target','freighter'),escort:KEEP.get('escort','none'),qual:QUAL.get(),voice:KEEP.get('voice','off')};
 /* a setting comes from what was kept on this device or from the address (?target=...): only the values the menu itself
    offers are taken, anything else falls back to the first choice (an unknown target had no model: a null error) */
 const CHOICES={time:['day','dusk','night'],sea:['moderate','calm','rough'],target:['freighter','tanker'],escort:['none','corvette']};
 for(const k of ['time','sea','target','escort']){if(Q.get(k))OPT[k]=Q.get(k);if(!CHOICES[k].includes(OPT[k]))OPT[k]=CHOICES[k][0];}
 function optRow(id,k){const box=$(id);const mark=()=>{for(const b of box.querySelectorAll('button'))b.classList.toggle('on',b.dataset.v===OPT[k]);};
-  for(const b of box.querySelectorAll('button'))b.onclick=()=>{OPT[k]=b.dataset.v;if(k==='qual'){QUAL.set(OPT.qual);remakeSea();}else KEEP.set(k,OPT[k]);mark();if(k==='sea'||k==='time')menuWorld();};mark();}
-optRow('optTime','time');optRow('optSea','sea');optRow('optTarget','target');optRow('optEscort','escort');optRow('optQual','qual');
+  for(const b of box.querySelectorAll('button'))b.onclick=()=>{OPT[k]=b.dataset.v;if(k==='qual'){QUAL.set(OPT.qual);remakeSea();}else KEEP.set(k,OPT[k]);mark();if(k==='sea'||k==='time')menuWorld();if(k==='voice')voiceShow();};mark();}
+optRow('optTime','time');optRow('optSea','sea');optRow('optTarget','target');optRow('optEscort','escort');optRow('optQual','qual');optRow('optVoice','voice');
 function remakeSea(){const W0=sea.W;sea.dispose();sea=RabOcean.create(THREE,scene,{quality:QUAL.get()});sea.waves(W0);QUAL.pixels(renderer);}
 const HOURS={day:10,dusk:17.6,night:23.2},SEAS={calm:.06,moderate:.4,rough:.85};
 $('goPatrol').onclick=()=>start('patrol');$('goFree').onclick=()=>start('free');
@@ -70,7 +70,7 @@ function animate(g,speed,rudder,t,planes){if(!g.userData.parts)return;const spin
 function menuWorld(){W=RabDeepSim.create({mode:'free',seed:3,hour:HOURS[OPT.time],sea:SEAS[OPT.sea],range:900,bearing:-.9,tcourse:.4,tkn:7});W.boat.order('telegraph','1/3');sea.waves(W.W);build();view='outside';ext.yaw=2.3;ext.pitch=.12;ext.dist=130;}
 function start(mode){const seed=(Date.now()%100000)+1;
   W=RabDeepSim.create({mode,seed:Q.get('seed')?+Q.get('seed'):seed,hour:HOURS[OPT.time]||10,sea:SEAS[OPT.sea]===undefined?.4:SEAS[OPT.sea],target:OPT.target,escort:OPT.escort==='none'?null:OPT.escort});
-  sea.waves(W.W);build();playing=true;paused=false;tc=1;over=0;overShown=false;view='bridge';look.yaw=0;look.pitch=-.03;scope.brg=0;scope.zoom=1.5;selTube=1;
+  sea.waves(W.W);build();playing=true;paused=false;tc=1;over=0;overShown=false;view='bridge';setTimeout(voiceShow,0);look.yaw=0;look.pitch=-.03;scope.brg=0;scope.zoom=1.5;selTube=1;
   $('menu').hidden=true;$('pause').hidden=true;$('debrief').hidden=true;$('hud').hidden=false;
   $('log').innerHTML='';for(const l of W.log)say(l);setView('bridge');refreshHud(true);SND.play('click');}
 window.deepGame={get world(){return W;},start,setView:v=>setView(v),get view(){return view;},scope,look,ext,set tc(v){tc=v;},get tc(){return tc;},pause:p=>setPause(p),frame:(n,dt)=>{for(let i=0;i<(n||1);i++)frame(dt||1/30,true);},stats:()=>Object.assign({fps:FPS.fps,ms:FPS.ms},sea.stats(),fx.stats()),lock:()=>lockAim(),fire:n=>fireTube(n),shake:a=>{shakeAmp=a;},
@@ -102,7 +102,7 @@ tab('helm');
 function panelH(){const a=$('helm').classList.contains('off')?$('attack'):$('helm'),none=$('helm').classList.contains('off')&&$('attack').classList.contains('off');document.documentElement.style.setProperty('--panelH',(none?0:a.offsetHeight||150)+'px');}
 function depthOrder(d){if(!W)return;W.boat.order('depth',d);if(d==='crash'){SND.play('alarm');say('Crash dive!');}else if(d==='surface'){SND.play('blow');say('Surface!');}else if(d==='periscope')say('Periscope depth');else say('Dive to '+d+' m');refreshHud(true);}
 function setPause(p){if(!playing)return;paused=p;$('pause').hidden=!p;}
-function toMenu(){playing=false;paused=false;$('pause').hidden=true;$('debrief').hidden=true;$('hud').hidden=true;$('glass').hidden=true;$('chart').hidden=true;$('menu').hidden=false;SND.stop();menuWorld();}
+function toMenu(){playing=false;paused=false;if(VOICE)VOICE.enable(false);$('pause').hidden=true;$('debrief').hidden=true;$('hud').hidden=true;$('glass').hidden=true;$('chart').hidden=true;$('menu').hidden=false;SND.stop();menuWorld();}
 function setView(v){if(v==='uzo'&&W&&!W.boat.surfaced){say('Surface for the UZO');v='scope';}
   view=v;for(const b of document.querySelectorAll('[data-view]'))b.classList.toggle('on',b.dataset.view===v);
   $('chart').hidden=v!=='chart';$('glass').hidden=!(v==='scope'||v==='uzo');$('scopectl').hidden=!(v==='scope'||v==='uzo');$('sup').hidden=v==='uzo';
@@ -317,6 +317,18 @@ function loop(now){const dt=Math.min(.25,(now-last)/1000);last=now;const t0=perf
   const ms=performance.now()-t0;FPS.n++;FPS.acc+=ms;FPS.t+=dt;if(FPS.t>=1){FPS.fps=FPS.n/FPS.t;FPS.ms=FPS.acc/FPS.n;FPS.n=0;FPS.t=0;FPS.acc=0;}
   if(!Q.has('still'))requestAnimationFrame(loop);}
 menuWorld();resize();
+/* spoken orders (input/voice.js, the shared word list input/voice.yaml): off until the player turns Voice on in the menu */
+let VOICE=null;
+function voiceShow(){if(VOICE)VOICE.enable(OPT.voice==='on'&&playing);}
+function voiceAct(id,n){if(!W||!playing||paused)return false;const b=W.boat;
+  switch(id){case 'crash':depthOrder('crash');return true;case 'dive':depthOrder(setDepth=Math.max(40,Math.round(b.depth)+30));return true;case 'periscope':depthOrder('periscope');return true;case 'surface':depthOrder('surface');return true;
+    case 'fire':fireTube(n||selTube);return true;case 'telegraph':b.order('telegraph',n);break;case 'silent':if(n)b.order('telegraph','1/3');say(n?'Silent running':'Secure from silent running');break;
+    case 'scope':b.order('scope',!!n);break;case 'rudder':b.order('rudder',+n||0);break;case 'lock':lockAim();break;
+    case 'time':tc=n===1?1:[1,8,32,128][Math.max(0,Math.min(3,[1,8,32,128].indexOf(tc)+(n>0?1:-1)))];break;
+    case 'station':setView({control:'bridge',chart:'chart',bridge:'bridge',torpedo:'bridge'}[n]||'bridge');break;default:return false;}
+  refreshHud(true);return true;}
+(async()=>{if(!window.RabVoice||!window.RabYaml)return;try{const r=await fetch('../input/voice.yaml');if(!r.ok)return;const Y=RabYaml.parse(await r.text()),Ls=Y.languages||{},L=Ls[(navigator.language||'en').slice(0,2).toLowerCase()]||Ls[Y.default||'en'];
+  if(!L)return;VOICE=RabVoice.create({orders:L.orders,lang:L.lang,act:voiceAct,toast:say});voiceShow();window.deepGame.voice=VOICE;}catch(e){console.warn(e);}})();
 if(Q.get('mode')==='patrol'||Q.get('mode')==='free')start(Q.get('mode'));
 requestAnimationFrame(loop);
 })();

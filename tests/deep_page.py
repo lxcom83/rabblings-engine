@@ -150,6 +150,20 @@ with sync_playwright() as p:
     check(s['tabs']['shown'] and s['helm']['shown'] and not s['attack']['shown'] and all(s[k]['box'][0] >= 0 and s[k]['box'][2] <= 390 for k in ('gauges', 'bar', 'helm')), 'upright it has the tabbed layout, inside the screen')
     pg5.evaluate("deepGame.setView('scope'); deepGame.frame(3)"); shot(pg5, '11-upright-periscope')
     check(not errs5, 'no page errors upright: %s' % errs5[:5]); pg5.context.close()
+    # ---------- spoken orders: off by default; the Voice option on the menu; the Mic button; a fake recognition source ----------
+    FAKE = """window.__sr={on:false,say(t){const r=this.rec;if(!r||!this.on)return false;const a=[{transcript:t,confidence:.9}];a.isFinal=true;r.onresult({resultIndex:0,results:[a]});return true;}};
+      window.SpeechRecognition=class{constructor(){window.__sr.rec=this;}start(){window.__sr.on=true;}stop(){window.__sr.on=false;}abort(){window.__sr.on=false;}};"""
+    pg6, errs6, _ = page(before=FAKE)
+    tipv = pg6.get_attribute('#optVoice [data-v=on]', 'data-tip') or ''
+    check('servers' in tipv and 'store and send no sound' in tipv, 'the Voice option\'s popup says the speech may go to the browser maker\'s servers')
+    pg6.click('#goFree'); pg6.evaluate('deepGame.frame(3)'); check(not pg6.is_visible('.rab-mic'), 'Voice is off by default: no Mic button at sea')
+    pg6.evaluate('deepGame.pause(true)'); pg6.click('#tomenu'); pg6.click('#optVoice [data-v=on]'); pg6.click('#goFree'); pg6.evaluate('deepGame.frame(3)')
+    check(pg6.is_visible('.rab-mic'), 'Voice on in the menu: the Mic button shows at sea')
+    pg6.click('.rab-mic'); check(pg6.evaluate('__sr.on'), 'a tap on Mic starts listening')
+    v = pg6.evaluate("""(()=>{const b=deepGame.world.boat,o={};__sr.say('ahead full');o.t=b.orders.telegraph;__sr.say('periscope depth');o.d=b.orders.depth;__sr.say('chart');o.v=deepGame.view;__sr.say('bridge');o.v2=deepGame.view;return o;})()""")
+    check(v['t'] == 'full' and v['d'] == 'periscope' and v['v'] == 'chart' and v['v2'] == 'bridge', 'spoken orders steer the boat and change the view: %s' % v)
+    pg6.click('.rab-mic'); check(not pg6.evaluate('__sr.on'), 'a second tap stops listening')
+    check(not errs6, 'no page errors with Voice: %s' % errs6[:4]); pg6.context.close()
     b.close()
 print('deep page: ' + ('all passed' if not fails else '%d FAILED' % len(fails)))
 sys.exit(1 if fails else 0)
