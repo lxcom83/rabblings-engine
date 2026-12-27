@@ -26,11 +26,12 @@ let NEXT=1;
 /* o.spec: a game's own torpedo in TYPES' shape ({name, settings: [{kn, range}], wake, warhead, arm}) instead of a name */
 function fire(o){const T=o.spec||TYPES[o.type]||TYPES.G7e,set=T.settings[clamp(o.setting|0,0,T.settings.length-1)],R=rng(o.seed||Math.floor(Math.random()*1e9));
   const t={id:NEXT++,type:T.name,wake:T.wake,speed:set.kn*KN,range:set.range,arm:T.arm,x:o.x,z:o.z,heading:o.heading,course:o.course===undefined?o.heading:o.course,
-    depth:clamp(o.depth===undefined?3:o.depth,.5,15),run:0,done:null,broached:false,dud:R()<(o.dud===undefined?.08:o.dud),R,px:o.x,pz:o.z,
+    depth:clamp(o.depth===undefined?3:o.depth,.5,15),run:0,done:null,broached:false,dud:R()<(o.dud===undefined?.08:o.dud),R,px:o.x,pz:o.z,prem:R()<(o.premature||0)?(T.arm||300)+R()*Math.max(1,set.range*.5-(T.arm||300)):Infinity,   /* o.premature: the share that go off on the way (a game's own) */
     step(dt,sea){if(t.done)return t;t.px=t.x;t.pz=t.z;const d=t.speed*dt,turn=t.run<STRAIGHT?0:clamp(angDiff(t.course,t.heading),-d/TURN_R,d/TURN_R);   /* runs straight 12 m, then turns on a 95 m radius */
       t.heading+=turn;t.x+=Math.sin(t.heading)*d;t.z-=Math.cos(t.heading)*d;t.run+=d;
       /* set too shallow in a rough sea, it may break the surface and run wild */
       if(!t.broached&&t.depth<2.5&&(sea||0)>.45&&R()<dt*.004*(sea*10)*(2.5-t.depth)){t.broached=true;t.course=t.heading+(R()-.5)*1.2;}
+      if(t.run>=t.prem){t.done='premature';return t;}
       if(t.run>=t.range){t.done='ran out';const over=t.run-t.range;t.x-=Math.sin(t.heading)*over;t.z+=Math.cos(t.heading)*over;t.run=t.range;}return t;}};
   return t;}
 /* the torpedo's way this step against the ship's hull, a box of its length and beam, turned to its heading */

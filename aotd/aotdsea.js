@@ -30,7 +30,11 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
     wo.hour=8+R()*8;}
   else if(M.kind==='historic'){wo=GM.mission(G,'convoy',{sub:3,crew:1,period:[0,1,2,3,4,5,6,7][(ch.mission|0)%8],convoy:1,escort:(ch.mission|0)%4,time:(ch.mission|0)%4,weather:0},SEA,seed);}
   else wo=GM.mission(G,M.kind==='warship'?'warship':'convoy',ch,SEA,seed);
-  if(!box('dud-torpedoes'))wo.dud=0;else wo.dud=MI.dud===undefined?.08:MI.dud;
+  /* dud torpedoes (game: SUBSIM.EXE 0x23754 and 0x2AF70): the part of the war's figure out of 1024 (0x793B0); three quarters
+     of it is the share that strike and do not go off, a quarter the share that go off on the way; the Combat Level takes
+     off a half on Easy, a quarter on Medium, an eighth on Hard, nothing on Expert. Dud Torpedoes off: none */
+  {const DT=SEA.duds||{},x=(DT.per_period||[700,200,100,48,32,32,32,32])[Math.min(7,period)],cut=[1/2,1/4,1/8,0][real.combat===undefined?3:real.combat|0];
+   const lvl=v=>v-Math.trunc(v*cut);wo.dud=box('dud-torpedoes')?lvl(x-(x>>2))/1024:0;wo.premature=box('dud-torpedoes')?lvl(x>>2)/1024:0;}
   if(!box('slow-reload'))wo.reload=(wo.reload||540)/2;
   wo.vis=box('limited-visibility')?wo.vis:1;
   const W=WD.create(wo);W.open=M.kind==='patrol';
@@ -94,7 +98,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
       W.events.push({type:'gun',x:t.x+(R()-.5)*60,z:t.z+(R()-.5)*60,own:true});if(R()<p){const r=t.hit((R()-.5)*1.6,28);W.events.push({type:'shell hit',x:t.x,z:t.z,id:t.id});W.alert=true;}}}
   /* ---- the crew's reports from the world's events */
   const SAYS={contact:e=>{const s=W.ships.find(q=>q.id===e.id);if(!s)return null;const b=deg(Math.atan2(s.x-B.x,-(s.z-B.z)));return s.kind==='escort'?'Escort spotted, bearing '+b+'!':'Smoke on the horizon, bearing '+b+'.';},
-    hit:e=>'Torpedo hit! '+(e.name||''),dud:()=>'Dud!',sinking:e=>'Ship sinking! '+(e.name||''),miss:()=>'Torpedo missed.',detected:()=>'They have found us!',
+    hit:e=>'Torpedo hit! '+(e.name||''),dud:()=>'Dud!',premature:()=>'Torpedo detonated early!',sinking:e=>'Ship sinking! '+(e.name||''),miss:()=>'Torpedo missed.',detected:()=>'They have found us!',
     'crash dive':()=>'Alarm!',surfaced:()=>'Surfaced.',dived:()=>'Dived.',aircraft:()=>'Aircraft!','air attack':()=>'Bombs!','battery low':()=>'Batteries low.',reloaded:e=>'Tube '+e.n+' loaded.'};
   function events(){for(const e of W.events){if(e._s)continue;e._s=1;const f=SAYS[e.type];if(f){const t=f(e);if(t)say(t);}
       if(e.type==='sinking'){const s=W.ships.find(q=>q.id===e.id);if(s)P.sinkings.push({name:s.name,kind:s.kind==='escort'?'escort':s.spec.kind==='warship'?'warship':'merchant',tons:s.tons,cls:s.spec.clsN,day:P.day});}

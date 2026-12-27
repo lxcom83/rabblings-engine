@@ -68,7 +68,7 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
     const type=t.load,set=W.torpSpeed(type),s=W.tdc.id?TP.solve(b,W.tdc.estimate(b),set.kn*KN,{stern:!t.bow,reach:b.spec.length/2}):null;
     const ax=t.bow?b.heading:b.heading+Math.PI,course=s&&s.ok?s.course:(s&&Math.abs(s.gyro||0)<=Math.PI/2?s.course:ax);
     const x=b.x+Math.sin(ax)*b.spec.length/2,z=b.z-Math.cos(ax)*b.spec.length/2;
-    const TT=W.TYPES[type],tp=TP.fire({type,spec:TT,setting:clamp(W.set.speed,0,(TT?TT.settings.length:1)-1),x,z,heading:ax,course,depth:W.set.depth,seed:Math.floor(R()*1e9),dud:o.dud});tp.from=n;tp.target=W.tdc.id;
+    const TT=W.TYPES[type],tp=TP.fire({type,spec:TT,setting:clamp(W.set.speed,0,(TT?TT.settings.length:1)-1),x,z,heading:ax,course,depth:W.set.depth,seed:Math.floor(R()*1e9),dud:typeof o.dud==='function'?o.dud(type):o.dud,premature:typeof o.premature==='function'?o.premature(type):o.premature});tp.from=n;tp.target=W.tdc.id;
     W.torps.push(tp);t.load=null;t.reload=0;W.score.fired++;ev('torpedo',{n,x,z,torp:type,wake:tp.wake,tid:tp.id});
     if(tp.wake&&W.light()>.4)W.wakeSeen={x,z,t:W.time+40+R()*60};   /* a steam torpedo's trail may be seen and followed back */
     return tp;};
@@ -115,7 +115,8 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
         W.score.hits++;const r=s.hit(h.at,(W.TYPES[t.type]||{}).warhead||280);ev('hit',{id:s.id,x:h.x,z:h.z,at:h.at,fire:r.fire,name:s.name});W.alert=true;
         if(s.convoy){s.convoy.hitAlarm=900;W.alarm={x:b.x+(R()-.5)*1800,z:b.z+(R()-.5)*1800,reach:6000};}
         else W.alarm={x:b.x+(R()-.5)*1500,z:b.z+(R()-.5)*1500,reach:5000};}
-      if(t.done==='ran out')ev('miss',{id:t.id});}
+      if(t.done==='ran out')ev('miss',{id:t.id});
+      if(t.done==='premature'&&!t.told){t.told=1;ev('premature',{id:t.id,x:t.x,z:t.z});W.alert=true;W.alarm={x:t.x,z:t.z,reach:4000};}}
     W.torps=W.torps.filter(t=>!t.done||W.time-(t.doneAt||(t.doneAt=W.time))<5);
     /* depth charges sink to their depth and go off */
     for(const c of W.charges){if(c.done)continue;c.t+=dt;c.y+=ES.SINK*dt;if(c.y>=c.set){c.done=true;const r=ES.blast(c,b);ev('depthcharge',{x:c.x,z:c.z,y:c.y,shake:r.shake,damage:r.damage,r:r.r,air:!!c.air});if(W.onBlast)W.onBlast(c,r);

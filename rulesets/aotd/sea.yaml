@@ -13,7 +13,7 @@ mission:
   hours: [5.5, 10, 18.5, 23]       # (ours) TIME.ST#: dawn, day, dusk, night
   weather_sea: [0.2, 0.35, 0.5, 0.8]   # (ours) WEATHER.ST#: clear, overcast, cloudy, stormy
   reload_minutes: [12, 9, 7]       # (ours) a torpedo reloaded by a green, veteran or elite crew; Slow Reload off halves it
-  dud: 0.08                        # (ours) the share of torpedoes that fail with Dud Torpedoes on (none with it off)
+  # dud: see duds below (game)
   deck_gun_rounds: 220             # (game: the patrol notes' own figure for a Type IXB, F9)
   time_compression: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096]   # (game: the release notes, "up to 4096x")
 patrol:
@@ -41,3 +41,5 @@ depth_charges:
   deepest_early: 150               # (documented: below 150 m charges have little chance early in the war; not yet found in the program)
   deeper_from: 5                   # (ours: the manual says only "later in the war")
   deepest_late: 250                # (ours)
+duds:                              # (game: SUBSIM.EXE 0x23754, 0x2AF70) with Dud Torpedoes on
+  per_period: [700, 200, 100, 48, 32, 32, 32, 32]   # (game: 0x793B0) out of 1024: 3/4 strike and fail, 1/4 go off on the way; the Combat Level cuts it by 1/2 (Easy), 1/4 (Medium), 1/8 (Hard), nothing (Expert)
