@@ -103,6 +103,9 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
     silent:(DE.silent_running||{}).noise===undefined?.5:DE.silent_running.noise,maskM:(DE.merchant_mask||{}).within_m||1500,
     mask:{hear:at([(DE.merchant_mask||{}).hear],0,.35),asdic:at([(DE.merchant_mask||{}).asdic],0,.7)},
     deep:{below:(DE.deep_hydrophones||{}).below_m||200,hear:at([(DE.deep_hydrophones||{}).hear],0,.5)}};
+  /* the escorts' ASDIC by the program (SUBSIM.EXE 0x16774, 0x36D2C, 0x38D98, 0xB9F8, 0x16E50: sea.yaml asdic) */
+  if(SEA.asdic)W.mods.asdic=Object.assign({},SEA.asdic,{least_m:(SEA.asdic.least_cm||22727)/100,most_m:(SEA.asdic.most_cm||250000)/100,steep_m:(SEA.asdic.steep_cm||227273)/100});
+  if(SEA.hydrophones&&SEA.hydrophones.reach_cm)W.mods.hydro=SEA.hydrophones;   /* the escorts' hydrophones by the program (0x16F20) */
   W.damageScale=at(CL.damage,lv,1);
   /* the boat's own lookouts (game: SUBSIM.EXE 0xD1E0, the reach of a sighting by the Combat Level: Easy 2.4, Medium 2.2,
      Hard 2.0, Expert 1.8 million of the program's units; used here as shares of Expert's) */

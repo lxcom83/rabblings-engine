@@ -46,7 +46,7 @@ duds:                              # (game: SUBSIM.EXE 0x23754, 0x2AF70) with Du
 # Detection and the Combat Level, by the manual (sierrahelp.com's Aces of the Deep manual [M1], archive.org's Command: Aces of
 # the Deep manual [M2]): each rule (documented, not yet found in the program); where the manual gives no number, the number is (ours)
 detection:
-  asdic_end_on: 0.4                # ASDIC hears an end-on boat less well [M1]; the share of its reach lost end-on (ours)
+  asdic_end_on: 0.4                # ASDIC hears an end-on boat less well [M1]; the share of its reach lost end-on (ours; Aces of the Deep now plays the program's own, asdic below)
   third_speed: 0.6                 # a third speed is quieter [M1]; the hydrophones' share at 1/3, stop or back (ours)
   silent_running:
     kn: 2                          # about 2 knots running silent [M1] (documented)
@@ -89,3 +89,21 @@ sight_reach: [2400000, 2200000, 2000000, 1800000]   # (game: SUBSIM.EXE 0xD1E0) 
 escort_weave:                      # (ours) the escorts sweep across their stations: the original's sweep is wider than the shared convoy's (seen on its chart), its size guessed
   metres: 1400
   seconds: 540
+asdic:                             # (game: SUBSIM.EXE) an escort's ASDIC; the program's lengths in centimetres (reading: its ranges in cm)
+  below_m: 4.5                     # (game: 0x16BC3, -450) the boat must be deeper than this
+  steepest_deg: 25                 # (game: 0x167B9, 0x11C7 of 65536 a turn) no contact steeper down than this
+  least_cm: 22727                  # (game: 0x36D2C) the reach's floor ...
+  steep_cm: 227273                 # (game) ... plus this times the sine of the angle down: the reach end-on
+  most_cm: 250000                  # (game) the reach beam-on; between them by the sine of the boat's aspect
+  weather_cut: 0.5                 # (game: 1 - weather/2048; reading: our sea 0..1 taken as the program's weather 0..1024)
+  ping_s: 5                        # (game: 0x16E50; reading: the clock's 32768 a minute) a ping every 5 s
+  beam_deg: 4                      # (game: 0x1680E, 0x2D8) the beam 4 degrees each side, stepped 5 degrees about its aim (0x16B4E)
+  astern_deg: 15                   # (game: 0xB9F8) astern 15 degrees each side, half the pings lost
+  cone_deg: 80                     # (ours) how far each side of the bow an escort sweeps when it holds no contact
+  held: 0.9                        # (ours) the chance a ping aimed at a held contact finds her
+  stir_m: 2500                     # (game: 0x38D98) an explosion stirs the water this far ...
+  stir_s: 240                      # (game) ... fading over 4 minutes (0x20000 of the clock)
+hydrophones:                       # (game: SUBSIM.EXE 0x16F20) an escort hearing the boat
+  below_m: 7.5                     # (game: -750) only a boat deeper than this
+  # (game: 0x73134) the reach in cm by the boat's speed (in cm/s, (v + 16) / 32, reading) less the same table's figure by her depth ((400 + depth in cm) / 800)
+  reach_cm: [0, 0, 0, 0, 0, 0, 0, 4505, 18984, 35468, 54236, 75604, 99933, 127632, 159169, 195075, 235955, 282499, 335491, 395825, 464518, 542728, 631773, 733154, 848581, 980000, 1129626, 1299981, 1493938, 1714766, 1966188, 2252442]

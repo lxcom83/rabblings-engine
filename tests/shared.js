@@ -202,7 +202,7 @@ await ok('leaving with no room hands over the game as it is now, never an older 
   can=false;const c=K.leave();assert.ok(c.old&&c.file&&/last save/.test(c.why));S.remove('1');const n=K.leave();assert.ok(!n.file&&/lost/.test(n.why));full=false;S.save('1',{at},at);assert.strictEqual(S.unsaved(),null);});
 await ok('spoken orders: the longest phrase wins, numbers as words or digits, other languages',()=>{const V=require('../input/voice.js'),Y=require('../mod/yaml.js'),y=Y.parse(require('fs').readFileSync(require('path').join(__dirname,'../rulesets/aotd/voice.yaml'),'utf8'));
   const O=y.languages.en.orders,m=t=>V.match(O,t);assert.deepStrictEqual([m('Fire tube three!').do,m('Fire tube three!').n],['fire',3]);assert.strictEqual(m('fire 2').n,2);assert.strictEqual(m('fire').n,null);
-  assert.strictEqual(m('secure from silent running').n,0);assert.strictEqual(m('crash dive').do,'crash');assert.strictEqual(m('hello there'),null);assert.strictEqual(V.match(y.languages.de.orders,'Rohr drei los').n,3);
+  assert.strictEqual(m('secure from silent running').n,0);assert.strictEqual(m('crash dive').do,'crash');assert.strictEqual(m('hello there'),null);assert.strictEqual(V.match(y.languages.de.orders,'Rohr drei los').n,3);const ys=Y.parse(require('fs').readFileSync(require('path').join(__dirname,'../input/voice.yaml'),'utf8'));assert.strictEqual(V.match(ys.languages.en.orders,'crash dive').do,'crash');
   let heard=null;const v=V.create({orders:O,act:(id,n)=>{heard=[id,n];}});assert.strictEqual(v.supported,false);assert.strictEqual(v.start(),false);v.hear('all stop');assert.deepStrictEqual(heard,['telegraph','stop']);});
 console.log(process.exitCode?'some tests failed':'all '+n+' passed');
 })();
