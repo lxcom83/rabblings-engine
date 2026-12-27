@@ -41,12 +41,14 @@ async function rules(){const files=['career.yaml','realism.yaml','sea.yaml','dam
 RabLoad.create({box:$('loadbox'),game:'aotd',rules:['aotd'],how:{mode:()=>HOW.mode(),set:v=>HOW.all(v)},
   about:{status:'Early test: the menus, the career, single missions and war patrols play from your own copy; the stations, the torpedo attack, escorts and aircraft are working, with some of the simulator\'s own rules still ours (listed in the game\'s notes).',
     bring:'Your Aces of the Deep folder (the DOS game: AOD.EXE, SHELL, SIM and SOUND).',buy:{label:'Aces of the Deep on GOG',href:'https://www.gog.com/en/game/aces_of_the_deep'}},
-  start:'Start Aces of the Deep',accept:'.dyn,.vol,.tem,.crn,.txt,.dat,.st#,.lst,.fnt,.raw,.zip',
+  start:'Start Aces of the Deep',accept:'.dyn,.vol,.tem,.crn,.txt,.dat,.st#,.lst,.fnt,.raw,.hmp,.bnk,.zip',
   titles:[{id:'aotd',name:'Aces of the Deep',needs:['AOD.DYN','SHAPES.VOL','SHELLVOL.DYN','MAIN.TEM','LANGUAGE.TXT','SHELL.TXT'],note:'The DOS release: choose the folder holding AOD.EXE.'}],
   ruleset:{version:1,files:['career.yaml','realism.yaml','sea.yaml','damage.yaml']},onStart:take});
 /* ---------- the sea */
 function seaPal(){const w=P&&P.world?P.world:null,n=!w?'clear':w.light()<.25?'night':['clear','overcast','cloudy','storm'][P.mission&&P.mission.choices&&P.mission.choices.weather|0]||'clear';return AS.pal(n)||AS.pal('clear');}
 function goSea(m){try{P=RabAotdSea.create({G,mission:m,rules:RU,realism:m.realism,words:{damage:LW.damage,sim:{}},seed:Q.get('seed')?+Q.get('seed'):undefined});}catch(e){console.error(e);toast('The mission could not be set up: '+e.message);return;}
+  /* the station that answers each order, by the voice tube's order (aotd/aotdsound.js) */
+  {const o0=P.order,ST2={depth:1,blow:1,telegraph:2,course:2,rudder:2,lock:5,fire:4,gun:5,silent:1,scope:5};P.order=(w,v)=>{const r=o0(w,v);if(r&&SND&&ST2[w])SND.voice(ST2[w],KEEP.get('voices','E'));return r;};}
   ST=ST||RabAotdStations.create(AS,{words:LW,G,notes,chartPx:()=>{if(!CHARTPX)try{CHARTPX=RabAotd.chart(n=>AS.file(n));}catch(e){CHARTPX={w:1,h:1,px:new Uint8Array(1)};}return CHARTPX;}});
   if(!V)try{V=RabAotdView.create(THREE,view,{G,vol:VOL,pal:seaPal(),clearPal:AS.pal('clear'),ramps:(()=>{const b=AS.file('shades');return b?RabAotd.ramps(b):null;})(),rabblings:HOW.get('look'),models:'../deep/models/'});fit();}catch(e){console.error(e);V=null;}
   else V.setLook(HOW.get('look'),seaPal());
@@ -72,7 +74,7 @@ function blit(D){const d=img.data;for(let i=0;i<64000;i++){const c=D.px[i]*4;d[i
 /* ---------- the loop */
 let last=performance.now();
 function loop(t){const dt=Math.max(0,(t-last)/1000);last=t;if(!window.aotd.still)frame(dt);requestAnimationFrame(loop);}
-function frame(dt){if(mode==='shell'&&ROOMS){const D=ROOMS.draw();if(D)blit(D);}else if(mode==='sea')seaFrame(dt);}
+function frame(dt){if(SND&&!window.aotd.still)SND.music(mode==='shell'?'shell__l.hmp':null);if(mode==='shell'&&ROOMS){const D=ROOMS.draw();if(D)blit(D);}else if(mode==='sea')seaFrame(dt);}
 requestAnimationFrame(loop);
 /* ---------- input: the pointer on the 320 by 200 screen, and keys */
 const at=e=>{const r=scr.getBoundingClientRect();return [Math.floor((e.clientX-r.left)/r.width*320),Math.floor((e.clientY-r.top)/r.height*200)];};

@@ -79,6 +79,11 @@ const yl=f=>Y.parse(fs.readFileSync(path.join(__dirname,'../rulesets/aotd/'+f),'
  check(P.order('lock',t.id)&&W.tdc.id===t.id,'the target locked');for(let i=0;i<120;i++)P.step(1);const so=W.solution();check(so.ok,'the TDC has a solution ('+(so.why||'ok')+')');
  check(P.order('fire','next')&&W.score.fired===1&&W.torps.length===1,'a torpedo fired');let hit=false;for(let i=0;i<200&&!hit;i++){P.step(1);hit=W.score.hits>0;}check(hit,'and it hits');
  const S=ST.create(SH.assets(()=>null),{words:{}});for(const s of ST.STATIONS){const D=S.draw(s,P,{status:true,menu:-1});check(D.px.length===64000,'the '+s+' station is drawn, with no files');}}
+/* ---- music: an AdLib .BNK of one instrument, and a song of one note */
+{global.RabAotd=R;const SN=require('../aotd/aotdsound.js'),rec=new Array(30).fill(0);rec[2+1]=7;rec[2+3]=10;rec[2+8]=5;rec[15+1]=1;rec[15+3]=15;rec[4]=3;rec[29]=2;
+ const bnk=new Uint8Array([0,0,...str('ADLIB-',6),...u16(1),...u16(1),...u32(20),...u32(32),...new Array(12).fill(0),...rec]);const B=SN.bankBNK(bnk,null),p=B.get(0);
+ check(B.size===1&&p.mod[0]===7&&p.mod[1]===5&&p.mod[2]===0xa0&&p.car[2]===0xf0&&p.car[4]===2&&p.fb===7,'an AdLib .BNK instrument read into the shared player\'s registers');
+ const sg=SN.song({tracks:[{events:[{t:0,status:0x90,d1:60,d2:100},{t:120,status:0x80,d1:60,d2:0}]}]});check(sg[0].type==='on'&&sg[0].dur===120&&sg[sg.length-1].type==='end','an HMP note on and off made one note with its length');}
 /* ---- the player's own copy */
 const dir=process.env.AOTD_DIR;
 if(!dir)console.log('AOTD_DIR is not set: the parts that need the game\'s files are skipped.');
