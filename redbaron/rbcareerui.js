@@ -5,6 +5,7 @@
        open()             the pilots' list (Career on the hangar's bar opens it)
        debrief(mission)   after a career mission: the mission's debrief and what it did to the pilot; saved at once
        get pilot          the pilot being flown, or null
+       mount(el), flyNext(), squadron(), record(), transfer(), newPilot(), world()   for the campaign's rooms (rbrooms.js)
      }
    Every action is a button with a short label and its explanation as a hover title. Pilots are kept with RabSaves, one
    place each (pilot-1, pilot-2 ...), in this browser and in a .rabsave file the player keeps. */
@@ -134,7 +135,10 @@ function create(o){if(typeof document==='undefined')return null;
     for(const e of ev){const L=K.letter(W,p,e);if(L){const d=add('div',L,'letter');if(on('rooms'))d.style.backgroundImage='url("'+ART+'letter-'+(PAPER[e.kind]||'03')+'.jpg")';}}
     if(err)add('p',err,'note');
     bar(btn('Continue',p.status==='active'?'Back to the squadron':'Back to the pilots',()=>{if(o.flying())o.back();if(p.status==='active')squadron();else open();},'go'));}
-  return {open,debrief,get pilot(){return P;},get box(){return box;},get room(){return room.hidden?null:roomPic;}};}
+  /* the rooms (rbrooms.js) show these screens inside their own pictures: mount(el) puts the box there, mount(null) back */
+  function mount(at){if(at){at.append(box);box.classList.add('inroom');}else{if(box.parentNode!==document.body)document.body.append(box);box.classList.remove('inroom');box.hidden=true;}}
+  function flyNext(){const p=P;if(p&&p.status==='active'&&p.next){box.hidden=true;o.fly(p.next,p);return true;}return false;}
+  return {open,debrief,mount,flyNext,squadron:()=>P?squadron():open(),record:()=>P?record():open(),transfer:()=>P?transfer():open(),newPilot:async()=>{await world();if(W)newPilot();else open();},world,get pilot(){return P;},get box(){return box;},get room(){return room.hidden?null:roomPic;}};}
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBCareerUI=api;
 })(typeof window!=='undefined'?window:globalThis);

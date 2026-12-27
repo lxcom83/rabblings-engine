@@ -1,0 +1,415 @@
+/* Rabblings Engine: Red Baron 3D's menu rooms, after the main menu. Our own code. Every picture, film and word comes from
+   the player's own install, read in the page (rbshell.vol, Data/Video, the Single folder): see redbaron/FORMATS.md, "The
+   shell's rooms", for where each thing is and how it was found.
+
+     RabRBRooms.ROOMS                 each room: its picture and palette, its plates (PBMA), the heading's place, the film's
+                                      place and the plates' slots, as Baron.exe sets them out (or marked ours)
+     RabRBRooms.slot(n)               a plate's place in the column the game puts them in: [x, y] on the 640 by 480 screen
+     RabRBRooms.singles(name, bytes)  a single mission's description (Single/*.DSC): {name, text, type, squadron}
+     RabRBRooms.previewItems(bytes)   previtem.dat: what the object preview shows, by page
+     RabRBRooms.ART, art(slot)        the pictures for the Rabblings side, slot by slot (see "Art slots" below)
+     RabRBRooms.create(env)           on the page, from rbshell.js: {open(id), close(), get current}
+   Rooms: single (single mission), campaign, prefs (preferences), flynow (Fly Now's settings), realism (realism options),
+   squadron (squadron ops), person (personal record), medals (the medals case), preview (object preview), aces (ace preview).
+   Every plate is a button: a tap or click, Tab and Enter, or its number key; Escape goes back. Words on screen are a word
+   or two; the rest is in the hover titles. */
+(function(root){
+'use strict';
+const slot=n=>[0,78+44*n];   /* (game) the column of plates every room uses: x 0, y 78 + 44 for each slot (Baron.exe 0x506d90) */
+/* the rooms. pic/pal/pba: the room's picture, palette and plates in rbshell.vol (the program's own names for them).
+   head: the heading plate's place (game, English: the program picks it by language). film: the room's own film in
+   Data/Video and its place (game). buttons: [id, plate pair (0 = the first after the heading), slot, tip] (game, where
+   the program lists them; ours where marked) */
+const ROOMS={
+  single:{pic:'rmsingle.bmp',pal:'rmmain.pal',pba:'rmsingle.pba',head:[155,0],film:['RMSINGLE.FLC',203,116],
+    buttons:[['fly',0,0,'Fly the chosen mission'],['brief',1,1,'The chosen mission\'s brief'],['select',2,2,'Choose a mission: the game\'s own, or one you made'],
+      ['new',3,3,'Make a mission: your plane, the enemy, how many, how good, where'],['edit',4,4,'Change the mission you made'],['menu',5,5,'Back to the main menu (Escape)']]},
+  campaign:{pic:'rmcampgn.bmp',pal:'rmmain.pal',pba:'rmcampgn.pba',head:[155,0],film:['RMCAMPGN.FLC',169,49],
+    buttons:[['next',0,0,'Fly your next mission'],['squad',1,1,'Your squadron: its pilots, their scores, transfers'],['intel',2,2,'What is happening at the front'],
+      ['log',3,3,'Your victories, medals and log'],['stats',4,4,'Your personal record'],['medals',5,5,'Your medals'],['newpilot',6,6,'Enlist a new pilot, or choose another'],['menu',7,7,'Back to the main menu (Escape)']]},
+  prefs:{pic:'rmpref.bmp',pal:'rmmain.pal',pba:'rmpref.pba',head:[155,0],film:['RMPREF.FLC',184,49],
+    buttons:[['realism',0,0,'How the planes fly and how good the enemy is'],['graphic',1,1,'Detail, and Classic or Rabblings'],['sound',2,2,'Music, sound, volume and films'],
+      ['flynow',4,3,'What Fly Now gives you: your plane, the enemy, his skill'],['back',5,4,'Back (Escape)']]},   /* slot 4: Single Mission, Campaign or Main Menu, by where you came from (game) */
+  flynow:{pic:'rmflynow.bmp',pal:'pref.pal',pba:'prefflyn.pba',noHead:true,buttons:[]},
+  realism:{pic:'rmreal.bmp',pal:'pref.pal',pba:'rmreal.pba',noHead:true,buttons:[]},
+  squadron:{pic:'rmsquad.bmp',pal:'rmsquad.pal',pba:'rmsquad.pba',head:[160,0],
+    buttons:[['kills',0,0,'The kill board: the squadron\'s pilots and their victories'],['dossiers',1,1,'Each pilot\'s dossier'],['info',2,2,'The squadron: its aerodrome, quality and planes'],
+      ['transfer',3,3,'Ask HQ for a transfer'],['paint',4,4,'Paint shop: not here yet'],['campaign',5,5,'Back to the campaign (Escape)'],['menu',6,6,'The main menu']]},   /* slot 6 ours */
+  person:{pic:'rmperson.bmp',pal:'rmperson.pal',pba:'rmperson.pba',head:[120,0],   /* (ours) the heading's place, and the slots */
+    buttons:[['log',0,0,'Your victories, medals and log'],['stats',1,1,'Your personal record'],['medals',2,2,'Your medals'],['campaign',3,3,'Back to the campaign (Escape)'],['menu',4,4,'The main menu']]},
+  medals:{pic:{german:'medgerm.bmp',allied:'medally.bmp'},pal:{german:'medalgrm.pal',allied:'medally.pal'},pba:'campbttn.pba',platePal:'rmmain.pal',
+    buttons:[['back',3,'free',[480,436],'Back (Escape)']]},   /* the case, by the pilot's side; Done (ours: its place) */
+  preview:{pic:'rmprev.bmp',pal:'rmprev.pal',pba:'rmprev.pba',noHead:true,view:[40,37,596,382],
+    /* (game) the places Baron.exe gives each of the room's buttons (0x48e780 and after) */
+    buttons:[['up',0,'free',[307,362],'Turn it over (Up)'],['left',1,'free',[290,380],'Turn it left (Left)'],['down',2,'free',[308,410],'Turn it back (Down)'],['right',3,'free',[335,381],'Turn it right (Right)'],
+      ['zoom',4,'free',[308,381],'Nearer or further (Z)'],['list',5,'free',[244,433],'Choose what to look at'],['menu',6,'free',[434,433],'Back to the main menu (Escape)'],['specs',7,'free',[53,433],'Its figures and its story']]},
+  aces:{pic:'rmtopace.bmp',pal:'rmtopace.pal',pba:'rmtopace.pba',head:[166,0],film:['RMKILL.FLC',410,236],platePba:'campbttn.pba',platePal:'rmmain.pal',
+    buttons:[['prev',0,'free',[14,436],'The page before'],['nextp',1,'free',[140,436],'The next page'],['menu',3,'free',[266,436],'Back to the main menu (Escape)']]}};   /* the paging plates: ours */
+const FROM={single:'Single Mission',campaign:'Campaign',menu:'Main Menu'};
+
+/* ---------- reading ---------- */
+/* Single/NAME.DSC: 128 bytes of description (ending in 0 or a return), u32 the mission's type (briefstr.dat 300 +
+   type), u32 the player's squadron (SQUADRON.DAT's id), 16 bytes the mission's name */
+function singles(name,bytes){const b=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);if(b.length<140)return null;const v=new DataView(b.buffer,b.byteOffset,b.length);
+  let t='';for(let i=0;i<128&&b[i];i++)t+=String.fromCharCode(b[i]);
+  let n='';for(let i=136;i<Math.min(152,b.length)&&b[i];i++)n+=String.fromCharCode(b[i]);
+  return {name:(n||name).trim(),file:name,text:t.replace(/\s+/g,' ').trim(),type:v.getUint32(128,true),squadron:v.getUint32(132,true)};}
+/* previtem.dat (a dated table of 8-byte records): u32 the page (0 German planes, 1 Allied planes, 2 ground forces,
+   3 structures: rmprev.dat 0 to 3), u8 a kind (1 a plane, 2 a ground thing, 4 a balloon), u8 the shape's class, u8 its
+   number, u8 (planes only: not read) */
+function previewItems(bytes){const b=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes),v=new DataView(b.buffer,b.byteOffset,b.length),n=v.getUint16(20,true),size=v.getUint16(22,true),out=[];
+  for(let r=0;r<n&&100+(r+1)*size<=b.length;r++){const o=100+r*size;out.push({page:v.getUint32(o,true),kind:b[o+4],cls:b[o+5],no:b[o+6]});}return out;}
+/* which of our missions flies a game mission of each type (briefstr.dat 300 + type): (ours), our missions are fewer */
+const KIND_OF=t=>({0:'ground',1:'patrol',2:'ground',3:'patrol',4:'intercept',5:'intercept',6:'balloon',7:'escort',8:'intercept',9:'intercept',10:'ground',11:'patrol',12:'patrol',13:'dog'})[t]||'patrol';
+const KINDS=[['dog','Dogfight','Your flight against theirs, nothing else'],['patrol','Patrol','Along the front, taking on whoever you meet'],['intercept','Intercept','Bring down their two-seaters over our lines'],['escort','Escort','Take our two-seaters over and back'],['balloon','Balloons','Burn their observation balloon'],['ground','Ground attack','Bomb and strafe a target behind their lines']];
+
+/* ---------- art slots: the Rabblings side's own pictures ----------
+   Each slot names one picture. Leave it null and the game's own is drawn; give it a picture (a path under redbaron/art/,
+   or any URL) and the Rabblings side shows ours in its place. backdrop.<room> is the room's whole 640 by 480 picture
+   (medals.german and medals.allied for the two cases); medal.<n> is medal n (planrstr.dat 1100 + n) as it lies in the
+   case, and medalBig.<n> the same medal looked at close. */
+const ART={backdrop:{single:null,campaign:null,prefs:null,flynow:null,realism:null,squadron:null,person:null,'medals.german':null,'medals.allied':null,preview:null,aces:null},medal:{},medalBig:{}};
+for(let i=0;i<16;i++){ART.medal[i]=null;ART.medalBig[i]=null;}
+const ours={on:()=>!!(root.RabRBLook&&root.RabRBLook.on&&root.RabRBLook.on('screens'))};   /* which side is shown: the look's screens option */
+const ART_BASE=()=>{try{const x=[...document.scripts].find(s=>/rbrooms\.js/.test(s.src));if(x)return x.src.replace(/[^/]*$/,'')+'art/';}catch(e){}return 'art/';};
+/* art('backdrop.single'), art('medal.3'): the picture for that slot on the side now shown, or null for the game's own */
+function art(name){if(!ours.on())return null;const [a,...b]=name.split('.'),k=b.join('.'),v=ART[a]&&ART[a][k];if(!v)return null;return /^(https?:|data:|\/)/.test(v)?v:ART_BASE()+v;}
+
+/* ---------- on the page ---------- */
+function create(env){
+  const doc=document,S=env.S,layer=env.layer,g=env.g;
+  const el=(t,css,attrs)=>{const e=doc.createElement(t);if(css)e.style.cssText=css;if(attrs)Object.assign(e,attrs);return e;};
+  if(!doc.getElementById('rbrooms-style')){const s=el('style',null,{id:'rbrooms-style'});s.textContent=
+    '#rbshell .rlayer{position:absolute;inset:0;pointer-events:none}#rbshell .rlayer>*{pointer-events:auto}#rbshell .rlayer img.bd,#rbshell .rlayer .rfield{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}'+
+    '#rbshell .rlayer .plate.free{position:absolute}#rbshell .rlayer .plate:disabled{opacity:.45;cursor:default}'+
+    '#rbshell .rpanel{position:absolute;box-sizing:border-box;overflow:auto;color:#2a1a0a;font:bold calc(13px*var(--k,1) + 2px) "Times New Roman",Times,serif;line-height:1.3}'+
+    '#rbshell .rpanel.paper{background:#ecd9aef2;border:3px ridge #b98b4e;border-radius:4px;padding:calc(10px*var(--k,1)) calc(12px*var(--k,1))}'+
+    '#rbshell .rpanel.dark{color:#f3e2b8}#rbshell .rpanel.bg{background-size:100% 100%;background-repeat:no-repeat}'+
+    '#rbshell .rpanel h3{margin:0 0 .4em;text-align:center;font-size:1.2em;letter-spacing:.04em}#rbshell .rpanel table{border-collapse:collapse;width:100%}#rbshell .rpanel td{padding:1px 6px 1px 0;vertical-align:top}#rbshell .rpanel td.n{text-align:right}'+
+    '#rbshell .rpanel .pick{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #0003;color:inherit;font:inherit;padding:3px 4px;cursor:pointer;min-height:calc(18px*var(--k,1) + 8px)}#rbshell .rpanel .pick:hover,#rbshell .rpanel .pick:focus-visible{background:#a8783e55}#rbshell .rpanel .pick.on{background:#7a1a12;color:#f6e2b0}'+
+    '#rbshell .rpanel .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}#rbshell .rpanel .row>span{flex:0 0 7.5em}'+
+    '#rbshell .rpanel button.ch,#rbshell .rbtn{background:linear-gradient(#e9c98c,#a8783e);color:#2a1a0a;border:1px solid #5a3a1a;border-radius:3px;padding:3px 9px;font:bold 1em "Times New Roman",Times,serif;cursor:pointer;min-height:calc(20px*var(--k,1) + 6px)}#rbshell .rpanel button.ch.on{background:linear-gradient(#7a1a12,#4a0a08);color:#f6e2b0}'+
+    '#rbshell .rpanel select,#rbshell .rpanel input{font:bold 1em "Times New Roman",Times,serif;background:#f6ead0;color:#2a1a0a;border:1px solid #5a3a1a;border-radius:3px;padding:2px 4px;max-width:100%;min-height:calc(20px*var(--k,1) + 6px)}'+
+    '#rbshell .rpanel .dim{opacity:.75;font-weight:normal}#rbshell .rpanel img.pt{float:left;margin:0 10px 6px 0;width:calc(95px*var(--k,1));border:2px solid #5a3a1a}'+
+    '#rbshell .rbox{position:absolute;padding:0;border:0;background:none;cursor:pointer}#rbshell .rbox img{width:100%;height:100%;display:block}#rbshell .rbox:disabled{cursor:default;opacity:.55}#rbshell .rbox:focus-visible{outline:2px solid #7a1a12}'+
+    '@media (pointer:coarse){#rbshell .rbox::after,#rbshell .rmedal::after{content:"";position:absolute;inset:-1px -80px -1px -6px}#rbshell .rmedal::after{inset:-6px}}'+   /* a finger's reach round the small boxes and arrows */
+    '#rbshell .rfield{position:absolute;display:flex;align-items:center;justify-content:center;color:#f3e2b8;font:bold calc(12px*var(--k,1) + 3px) "Times New Roman",Times,serif;pointer-events:none;text-align:center}'+
+    '#rbshell .rmedal{position:absolute;padding:0;border:0;background:none;cursor:pointer}#rbshell .rmedal img{width:100%;height:100%;object-fit:contain;display:block}#rbshell .rmedal:focus-visible{outline:2px solid #f6d27a}'+
+    '#rbshell #rbcareer.inroom{position:absolute;left:0;top:0;transform:none;width:100%;max-height:100%;height:100%;box-sizing:border-box;z-index:1;background:#ecd9aef2;border:3px ridge #b98b4e;border-radius:4px;color:#2a1a0a;font:bold calc(12px*var(--k,1) + 3px)/1.35 "Times New Roman",Times,serif}'+
+    '#rbshell #rbcareer.inroom h3,#rbshell #rbcareer.inroom h4{color:#5a1a0a}#rbshell #rbcareer.inroom .dim,#rbshell #rbcareer.inroom td:first-child{color:#5a4630}#rbshell #rbcareer.inroom .note{color:#7a1a12}#rbshell #rbcareer.inroom .row{border-bottom-color:#0002}'+
+    '#rbshell #rbcareer.inroom button{background:linear-gradient(#e9c98c,#a8783e);color:#2a1a0a;border:1px solid #5a3a1a;border-radius:3px;font:inherit}#rbshell #rbcareer.inroom button.go,#rbshell #rbcareer.inroom button.on{background:linear-gradient(#7a1a12,#4a0a08);color:#f6e2b0}'+
+    '#rbshell #rbcareer.inroom select,#rbshell #rbcareer.inroom input{background:#f6ead0;color:#2a1a0a;border-color:#5a3a1a;font:inherit}';
+    doc.head.appendChild(s);}
+  const vol=env.vol,pals={},plates={},pics={};
+  const pal=n=>{if(!(n in pals)){const b=vol.get(n);pals[n]=b?root.RabRB.palette(b):null;}return pals[n];};
+  const pic=n=>{if(!(n in pics)){const b=vol.get(n);try{pics[n]=b?root.RabRB.bitmap(b):null;}catch(e){pics[n]=null;}}return pics[n];};
+  const pba=n=>{if(!(n in plates)){const b=vol.get(n);try{plates[n]=b?root.RabRBShell.pictures(b):[];}catch(e){plates[n]=[];}}return plates[n];};
+  /* a picture as a data URL; clear: palette colour 0 shows through (the medals, the dossiers' portraits) */
+  const url=(p,P,clear)=>{if(!p||!P)return null;const c=el('canvas');c.width=p.w;c.height=p.h;const x=c.getContext('2d'),im=x.createImageData(p.w,p.h);
+    for(let i=0;i<p.w*p.h;i++){const k=p.px[i]*4;im.data[i*4]=P[k];im.data[i*4+1]=P[k+1];im.data[i*4+2]=P[k+2];im.data[i*4+3]=clear&&!p.px[i]?0:255;}x.putImageData(im,0,0);return c.toDataURL();};
+  const pct=(v,of)=>(v/of*100)+'%';
+  const at=(e,x,y,w,h)=>{e.style.left=pct(x,640);e.style.top=pct(y,480);if(w!=null)e.style.width=pct(w,640);if(h!=null)e.style.height=pct(h,480);return e;};
+  const click=()=>{if(root.RabRBSound&&root.RabRBSound.ui)root.RabRBSound.ui('click');};
+  const W=async()=>{const C=env.career&&env.career();if(!C||!C.world)return null;try{return await C.world();}catch(e){return null;}};
+  const P=()=>{const C=env.career&&env.career();return C?C.pilot:null;};
+  const K=root.RabRBCareer,CP=root.RabRBCampaign;
+  let R=null,id=null,came='menu',film=null,filmOn=false,keyH=null;
+  /* ---- a room: its picture, heading, plates, film ---- */
+  function open(rid,opt={}){click();close(true);const L=ROOMS[rid];if(!L)return;id=rid;if(opt.from)came=opt.from;else if(rid==='single'||rid==='campaign')came=rid==='single'?'single':'campaign';
+    env.hideMain();R=el('div',null,{className:'rlayer'});R.dataset.room=rid;layer.append(R);
+    const side=opt.side||'allied',picName=typeof L.pic==='string'?L.pic:L.pic[side],palName=typeof L.pal==='string'?L.pal:L.pal[side],PL=pal(palName);
+    const mine=art('backdrop.'+(rid==='medals'?'medals.'+side:rid));
+    g.fillStyle='#000';g.fillRect(0,0,640,480);const bp=pic(picName);if(bp&&PL)env.draw(env.sc,bp,PL);
+    if(mine)R.append(el('img',null,{className:'bd',src:mine,alt:''}));
+    const set=pba(L.platePba||L.pba),ppal=pal(L.platePal||palName)||PL;
+    if(L.head&&pba(L.pba)[0]){const h=el('img','position:absolute;pointer-events:none',{src:url(pba(L.pba)[0],pal(palName)),alt:''});at(h,L.head[0],L.head[1],pba(L.pba)[0].w);R.append(h);}
+    const off=L.platePba||L.noHead?0:1,col=env.column();col.innerHTML='';const keys=[];
+    for(const [bid,pair,sl,place,tipIn] of L.buttons.map(b=>b.length===4?[b[0],b[1],b[2],null,b[3]]:b)){
+      let tip=tipIn;const b=el('button',null,{className:'plate',title:tip});b.dataset.id=bid;b.type='button';
+      let pr=pair;
+      if(rid==='prefs'&&bid==='back'){pr=came==='single'?3:came==='campaign'?6:5;b.title='Back to the '+FROM[came].toLowerCase()+' (Escape)';}
+      const u=set[off+pr*2],d=set[off+pr*2+1];
+      if(u&&ppal){b.append(el('img',null,{className:'up',src:url(u,ppal),alt:bid}),el('img',null,{className:'down',src:url(d||u,ppal),alt:''}));b.style.width=pct(u.w,640);b.style.height=pct(u.h,480);}else b.textContent=bid;
+      b.setAttribute('aria-label',tip);
+      if(sl==='free'){b.classList.add('free');at(b,place[0],place[1]);R.append(b);}
+      else{const [x,y]=slot(sl);at(b,x,y);col.append(b);}
+      b.onclick=()=>{click();act(bid);};keys.push(b);}
+    env.fitColumn(col);
+    keyH=e=>{if(S.hidden||env.playing()||!R)return;if(e.target&&/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+      if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();const back=['back','campaign','menu'].map(i=>keys.find(b=>b.dataset.id===i)).find(Boolean)||R.querySelector('.plate[data-id=cancel]');if(panelOpen()){const f=escBack;closePanel();if(f)f();}else if(back)back.click();else menu();return;}
+      const n=/^Digit([1-9])$/.exec(e.code);if(n&&keys[+n[1]-1]&&!keys[+n[1]-1].disabled){e.preventDefault();e.stopImmediatePropagation();keys[+n[1]-1].click();return;}
+      if(id==='preview'){const m={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyZ:'zoom'}[e.code];if(m){e.preventDefault();e.stopImmediatePropagation();act(m);}}};
+    addEventListener('keydown',keyH,true);
+    if(L.film&&!opt.nofilm)startFilm(L.film,bp,PL);
+    ROOM[rid]&&ROOM[rid].open&&ROOM[rid].open(opt);
+    if(keys[0]&&!opt.nofocus)setTimeout(()=>{try{keys[0].focus({preventScroll:true});}catch(e){}},0);}
+  function close(quiet){stopFilm();closePanel();if(env.career&&env.career()&&env.career().mount)env.career().mount(null);if(PV)PV.stop();if(keyH)removeEventListener('keydown',keyH,true);keyH=null;if(R){R.remove();R=null;}const c=env.column(true);if(c)c.innerHTML='';const was=id;id=null;if(!quiet&&was)env.showMain();}
+  function menu(){close();env.menu();}
+  /* the room's film, round and round in its place, as the main room's (frames drawn whole over the picture) */
+  async function startFilm([name,x,y],bp,PL){const b=await env.read(name);if(!b||!R)return;let f;try{f=root.RabFLI.open(b);}catch(e){return;}const room=R;
+    const tmp=el('canvas');tmp.width=f.w;tmp.height=f.h;const tg=tmp.getContext('2d'),im=tg.createImageData(f.w,f.h);film=f;filmOn=true;let t0=performance.now(),shown=-1;
+    const tick=now=>{if(R!==room||!filmOn||film!==f)return;if(!S.hidden&&!env.playing()&&!panelOpen()){const want=Math.floor((now-t0)/(f.speed||70));if(want>shown){shown=want;f.next();for(let i=0;i<f.w*f.h;i++){const c=f.px[i]*3;im.data[i*4]=f.pal[c];im.data[i*4+1]=f.pal[c+1];im.data[i*4+2]=f.pal[c+2];im.data[i*4+3]=255;}tg.putImageData(im,0,0);g.drawImage(tmp,x,y);}}
+      requestAnimationFrame(tick);};requestAnimationFrame(tick);
+    filmRedraw=()=>{if(bp&&PL)env.draw(env.sc,bp,PL);};}
+  let filmRedraw=null;function stopFilm(){filmOn=false;film=null;filmRedraw=null;}
+  /* ---- panels: what a room shows over its picture ---- */
+  let panels=[];
+  const panelOpen=()=>panels.some(p=>!p.dataset.info);
+  let escBack=null;function closePanel(){escBack=null;for(const p of panels)p.remove();panels=[];if(filmRedraw&&R)filmRedraw();}
+  function panel(x,y,w,h,cls,bg){if(!R)return null;const p=el('div',null,{className:'rpanel '+(cls||'paper')});at(p,x,y,w,h);if(bg){p.classList.add('bg');p.style.backgroundImage='url('+bg+')';}R.append(p);panels.push(p);return p;}
+  const add=(p,t,x,cls)=>{const e=el(t);if(x!=null)e.textContent=x;if(cls)e.className=cls;p.append(e);return e;};
+  const table=(p,rows)=>{const t=el('table');for(const r of rows){const tr=el('tr');r.forEach((c,i)=>{const td=el('td');td.textContent=c==null?'':String(c);if(i&&typeof c==='number')td.className='n';tr.append(td);});t.append(tr);}p.append(t);return t;};
+  const choice=(p,label,tip,list,get,set)=>{const r=el('div',null,{className:'row',title:tip});r.append(el('span',null,{textContent:label}));
+    for(const [v,w,t] of list){const b=el('button',null,{className:'ch',textContent:w,title:t||tip,type:'button'});b.classList.toggle('on',get()===v);b.onclick=()=>{click();set(v);for(const x of r.querySelectorAll('button'))x.classList.remove('on');b.classList.add('on');};r.append(b);}p.append(r);return r;};
+  const selectRow=(p,label,tip,opts,val,on)=>{const r=el('div',null,{className:'row',title:tip});r.append(el('span',null,{textContent:label}));const s=el('select',null,{title:tip});
+    for(const [v,w] of opts){const o=el('option',null,{value:String(v),textContent:w});s.append(o);}s.value=String(val);if(!s.value&&opts.length)s.value=String(opts[0][0]);s.onchange=()=>on(s.value);r.append(s);p.append(r);return s;};
+  const btn=(p,word,tip,f)=>{const b=el('button',null,{className:'rbtn',textContent:word,title:tip,type:'button'});b.onclick=()=>{click();f();};p.append(b);return b;};
+  const names=()=>(env.rb()&&env.rb().names)||[];
+  const pname=k=>names()[k]||('Plane '+k);
+  const strings=n=>{const b=vol.get(n);try{return b?CP.strings(b):new Map();}catch(e){return new Map();}};
+  const txt=n=>{const b=vol.get(n);return b?String.fromCharCode(...b).replace(/\r/g,'').trim():'';};
+  const MAPNAMES=['The Marne','Flanders','Verdun','Alsace','The island'];
+
+  /* ---------- the single mission ---------- */
+  const keep=env.keep,J=(k,d)=>{try{const v=keep.get(k,null);return v?JSON.parse(v):d;}catch(e){return d;}},setJ=(k,v)=>keep.set(k,JSON.stringify(v));
+  let SINGLES=null;
+  async function gameSingles(){if(SINGLES)return SINGLES;SINGLES=[];for(const n of env.names().filter(n=>/\.DSC$/i.test(n))){const b=await env.read(n);const d=b&&singles(n.replace(/\.DSC$/i,''),b);if(d&&!/^deleteme$/i.test(d.file))SINGLES.push(d);}
+    SINGLES.sort((a,b)=>a.file.localeCompare(b.file));return SINGLES;}
+  const own=()=>J('single.own',[]);
+  const chosen=()=>J('single.chosen',null);
+  const sideOf=k=>k<19?'german':'allied';
+  const flyable=k=>{const r=env.rb();return r&&r.has&&r.has(k);};
+  /* a game mission flown with ours: its squadron, a day it was at the front on maps 0 to 3, its plane then (ours) */
+  async function fromGame(d){const w=await W();if(!w)return null;const sq=w.sq.get(d.squadron);if(!sq)return null;const days=[];
+    for(let day=sq.bases.length?Math.min(...sq.bases.map(b=>b.day)):CP.day(1916,1,1);day<=CP.day(1918,11,11);day+=15){const b=K.baseOf(w,sq,day);if(b&&b.map<4&&CP.planesOn(sq,day).some(flyable))days.push(day);}
+    if(!days.length)return null;
+    /* (ours) the plane its words name: the day is one when the squadron flew it, and an enemy plane named is the enemy's */
+    const norm=x=>String(x).toLowerCase().replace(/[^a-z0-9]/g,''),said=norm(d.text),named=[];for(let k=0;k<43;k++){const nm=norm(pname(k));if(nm.length>4&&flyable(k)&&said.includes(nm))named.push(k);}
+    const mineNamed=named.filter(k=>sideOf(k)===sq.side&&days.some(x=>CP.planesOn(sq,x).includes(k))),foeNamed=named.filter(k=>sideOf(k)!==sq.side);
+    const fit=mineNamed.length?days.filter(x=>CP.planesOn(sq,x).includes(mineNamed[0])):days;
+    const day=fit[Math.floor(fit.length/2)],planes=CP.planesOn(sq,day).filter(flyable),b=K.baseOf(w,sq,day);
+    return {kind:KIND_OF(d.type),plane:mineNamed.length?mineNamed[0]:planes[planes.length-1],foePlane:foeNamed.length?foeNamed[0]:null,foes:d.type===13?1:null,wingmen:null,skill:keep.get('foe','veteran'),map:b.map,squadron:sq.id,day,target:3,name:d.name,text:d.text,type:d.type,squadronName:K.sqName(sq),base:b.name};}
+  function briefOf(m){const types=strings('briefstr.dat'),out=[];if(!m)return ['No mission chosen.'];
+    out.push(m.name||'Your mission');if(m.text)out.push(m.text);
+    const k=KINDS.find(x=>x[0]===m.kind);const tw=m.type!=null&&types.get(300+m.type)?types.get(300+m.type):k?k[1]:m.kind;out.push(tw[0].toUpperCase()+tw.slice(1)+(m.type!=null&&k?' (flown as our '+k[1].toLowerCase()+')':''));
+    if(m.plane!=null)out.push('Your plane: '+pname(m.plane));if(m.foePlane!=null)out.push('The enemy: '+pname(m.foePlane));
+    if(m.foes)out.push('Enemies: '+m.foes);if(m.wingmen!=null)out.push('Wingmen: '+m.wingmen);
+    if(m.squadronName)out.push('Squadron: '+m.squadronName+(m.base?', '+m.base:''));if(m.day!=null)out.push('Date: '+CP.dateText(m.day));
+    if(m.map!=null)out.push('Over: '+MAPNAMES[m.map]);out.push('Enemy pilots: '+(m.skill||'veteran'));return out;}
+  const ROOM={};
+  ROOM.single={open(){const c=chosen();if(c)showBrief(c,true);},act:{
+    fly(){const m=chosen();if(!m){select();return;}fly(m);},
+    brief(){showBrief(chosen());},select,new:()=>builder(null),edit(){const m=chosen();builder(m&&m.own?m:null);}}};
+  function showBrief(m,small){closePanel();const p=small?panel(352,372,284,104):panel(200,70,420,330);if(!p)return;if(!small)add(p,'h3','Briefing');
+    const lines=briefOf(m);if(small){p.dataset.info='1';add(p,'div',lines[0]);add(p,'div',lines.slice(1).join('. ').slice(0,140),'dim');p.title=lines.join('\n');p.onclick=()=>showBrief(m);p.style.cursor='pointer';return;}
+    for(const l of lines)add(p,'div',l);const r=add(p,'div',null,'row');btn(r,'Fly','Fly this mission',()=>{if(m)fly(m);});btn(r,'Close','Close the brief (Escape)',closePanel);}
+  async function select(){closePanel();const L=await gameSingles(),mine=own(),sl=pba('singlist.pba'),PL=pal('rmmain.pal');const bg=sl[0]&&url(sl[0],PL);
+    const p=panel(196,52,350,360,'dark',bg);if(!p)return;p.style.overflow='hidden';
+    const com=el('div','position:absolute;left:7.5%;top:11.5%;width:84%;height:15%;overflow:auto;font-size:.9em;font-weight:normal',{className:'dim'});
+    const list=el('div','position:absolute;left:9.5%;top:35.5%;width:87.5%;height:55%;overflow:auto');p.append(com,list);
+    const all=[...mine.map(m=>Object.assign({own:true},m)),...L.map(d=>({game:d,name:d.name,text:d.text,type:d.type}))];let pick=null;
+    const types=strings('briefstr.dat'),sqn=d=>{return 'Squadron '+d.squadron;};const w=await W();
+    if(!all.length)add(list,'div','No missions: make one with New, or choose the game\'s Single folder with its files.','dim');
+    for(const m of all){const b=el('button',null,{className:'pick',type:'button'});const sq=m.game&&w&&w.sq.get(m.game.squadron);
+      b.textContent=(m.name||'Mine')+'  '+(m.game?(types.get(300+m.game.type)||'')+(sq?', '+K.sqName(sq):''):'(yours) '+(KINDS.find(x=>x[0]===m.kind)||[0,''])[1]);b.title=m.text||briefOf(m).join('. ');
+      b.onclick=()=>{click();pick=m;for(const x of list.children)x.classList&&x.classList.remove('on');b.classList.add('on');com.textContent=m.text||briefOf(m).slice(1).join('. ');};
+      b.ondblclick=()=>choose();list.append(b);}
+    async function choose(){if(!pick)return;let m=pick;if(m.game){const f=await fromGame(m.game);if(!f){com.textContent='This mission\'s squadron is not at the front on any map we fly.';return;}m=f;}setJ('single.chosen',m);closePanel();showBrief(m,true);}
+    const bar=el('div','position:absolute;left:0;right:0;bottom:2%;display:flex;justify-content:center;gap:2%');p.append(bar);
+    for(const [w2,i,tip,f] of [['select',2,'Choose this mission',choose],['cancel',3,'Close the list (Escape)',()=>{closePanel();const c=chosen();if(c)showBrief(c,true);}],['delete',4,'Delete a mission you made',()=>{if(!pick||!pick.own)return;setJ('single.own',own().filter(x=>x.id!==pick.id));if(chosen()&&chosen().id===pick.id)keep.set('single.chosen','');select();}],['new',5,'Make a new mission',()=>builder(null)]]){
+      const u=sl[5+(i-2)*2]||null;const b=el('button',null,{className:'rbox',title:tip,type:'button'});b.dataset.id='list-'+w2;b.style.cssText='position:relative;width:24%;aspect-ratio:90/26';if(u)b.append(el('img',null,{src:url(u,PL),alt:w2}));else b.textContent=w2;b.onclick=()=>{click();f();};bar.append(b);}}
+  function builder(m){closePanel();const r=env.rb(),ids=[];for(let k=0;k<43;k++)if(flyable(k))ids.push(k);if(!ids.length)return;
+    const s=Object.assign({kind:'dog',plane:ids.includes(+keep.get('plane',''))?+keep.get('plane',''):ids[0],foePlane:null,foes:1,wingmen:0,skill:keep.get('foe','veteran'),map:0,target:3},m||{});
+    const p=panel(176,56,452,404);if(!p)return;add(p,'h3',m?'Edit mission':'New mission');
+    choice(p,'Mission','What to fly',KINDS.map(k=>[k[0],k[1],k[2]]),()=>s.kind,v=>{s.kind=v;tg.parentNode.hidden=v!=='ground';});
+    selectRow(p,'Your plane','The plane you fly',ids.map(k=>[k,pname(k)]),s.plane,v=>{s.plane=+v;fillFoe();});
+    const fs=selectRow(p,'Enemy','The plane the enemy flies: Any gives his squadrons\' own',[],'',v=>{s.foePlane=v===''?null:+v;});
+    function fillFoe(){fs.innerHTML='';fs.append(el('option',null,{value:'',textContent:'Any'}));for(const k of ids)if(sideOf(k)!==sideOf(s.plane))fs.append(el('option',null,{value:String(k),textContent:pname(k)}));fs.value=s.foePlane!=null&&sideOf(s.foePlane)!==sideOf(s.plane)?String(s.foePlane):'';if(fs.value==='')s.foePlane=null;}fillFoe();
+    choice(p,'Enemies','How many enemy fighters',[1,2,3,4].map(n=>[n,String(n)]),()=>s.foes,v=>{s.foes=v;});
+    choice(p,'Wingmen','How many fly with you',[0,1,2,3].map(n=>[n,String(n)]),()=>s.wingmen,v=>{s.wingmen=v;});
+    choice(p,'Enemy skill','How good their pilots are',[['novice','Novice'],['veteran','Veteran'],['ace','Ace']],()=>s.skill,v=>{s.skill=v;});
+    const maps=MAPNAMES.map((n,i)=>[i,n]).filter(([i])=>env.has('BARON'+i+'.TED'));
+    selectRow(p,'Over','Which front',maps,s.map,v=>{s.map=+v;});
+    const tg=selectRow(p,'Target','What to attack',[[3,'Rail yard'],[4,'Bridge'],[5,'Factory'],[0,'Aerodrome'],[2,'Supply dump']],s.target,v=>{s.target=+v;});tg.parentNode.hidden=s.kind!=='ground';
+    const nr=el('div',null,{className:'row'});nr.append(el('span',null,{textContent:'Name'}));const nm=el('input',null,{value:s.name||'',maxLength:20,placeholder:'My mission',title:'A name for the list'});nr.append(nm);p.append(nr);
+    const bar=add(p,'div',null,'row');
+    btn(bar,'Save','Keep this mission and choose it',()=>{s.name=nm.value.trim()||'My mission';s.own=true;s.id=s.id||('m'+Date.now().toString(36));s.squadron=null;s.day=null;const L=own().filter(x=>x.id!==s.id);L.unshift(s);setJ('single.own',L.slice(0,30));setJ('single.chosen',s);closePanel();showBrief(s,true);}).dataset.id='b-save';
+    btn(bar,'Fly','Keep it and fly it now',()=>{bar.querySelector('[data-id=b-save]').click();fly(chosen());}).dataset.id='b-fly';
+    btn(bar,'Cancel','Leave it (Escape)',closePanel);}
+  function fly(m){close(true);env.fly(Object.assign({},m),'single');}
+
+  /* ---------- the campaign ---------- */
+  const CUI=()=>env.career&&env.career();
+  async function careerPanel(view){closePanel();const C=CUI();if(!C)return;const p=panel(170,46,466,430,'');if(!p)return;p.style.overflow='visible';C.mount(p);await (view?C[view]():C.pilot?C.squadron():C.open());}
+  ROOM.campaign={open(o){if(o.view!==false)careerPanel(o.view);},act:{
+    next(){const C=CUI();if(!(C&&C.flyNext()))careerPanel('open');},   /* the page leaves the menus for the flight, and comes back to this room after it (rbmain.js) */
+    squad:()=>open('squadron',{from:'campaign'}),stats:()=>open('person',{from:'campaign'}),log:()=>{const C=CUI();careerPanel(C&&C.pilot?'record':'open');},
+    medals:()=>medalsRoom('campaign'),newpilot:()=>careerPanel('newPilot'),intel}};
+  async function intel(){closePanel();const p=panel(170,46,466,300);if(!p)return;add(p,'h3','Intelligence');const w=await W(),pl=P();
+    if(!w||!pl){add(p,'div','Choose a pilot first: the news is for his front and his day.','dim');return;}
+    const sq=w.sq.get(pl.squadron),b=sq&&K.baseOf(w,sq,pl.day);add(p,'div',CP.dateText(pl.day)+(b?', '+MAPNAMES[b.map]:''));
+    const on=(w.offensives||[]).filter(o=>o.from<=pl.day&&pl.day<=o.to&&(!b||o.map===b.map));
+    if(!on.length)add(p,'div','No great offensive on this front today.','dim');for(const o of on)add(p,'div','An offensive by the '+o.nation[0].toUpperCase()+o.nation.slice(1)+'s, '+CP.dateText(o.from)+' to '+CP.dateText(o.to)+'.');
+    const soon=(w.offensives||[]).filter(o=>o.from>pl.day&&o.from<pl.day+60&&(!b||o.map===b.map));for(const o of soon)add(p,'div','Expected: an offensive by the '+o.nation+'s from '+CP.dateText(o.from)+'.','dim');}
+
+  /* ---------- the squadron ---------- */
+  const postedOn=(a,d)=>{let q=null;for(const s of a.postings)if(s.day<=d&&(!q||s.day>=q.day))q=s;return q&&q.squadron;};
+  const rankAt=(w,a,d)=>{let r=null;for(const x of a.ranks)if(x.day<=d&&(!r||x.day>=r.day))r=x;return r?K.ranks(w,a.nation)[r.rank]:'';};
+  const portrait=a=>{const n='ace'+String(a.no).padStart(2,'0')+'.bmp';return url(pic(n)||pic('ace.bmp'),pal('rmperson.pal'));};
+  async function needPilot(){const w=await W(),pl=P();if(w&&pl)return {w,pl};closePanel();const p=panel(170,120,440,120);if(p){add(p,'h3','No pilot');add(p,'div','Choose or enlist a pilot in the campaign first.','dim');const r=add(p,'div',null,'row');btn(r,'Campaign','The campaign\'s pilots',()=>open('campaign',{view:'open'}));}return null;}
+  ROOM.squadron={open(){kills();},act:{kills,dossiers,info,transfer(){open('campaign',{view:'transfer'});},paint(){},campaign:()=>open('campaign',{view:false})}};
+  async function mates(){const x=await needPilot();if(!x)return null;const {w,pl}=x;const sq=w.sq.get(pl.squadron);
+    const aces=w.pilots.filter(a=>postedOn(a,pl.day)===pl.squadron);return {w,pl,sq,aces};}
+  async function kills(){const x=await mates();if(!x)return;closePanel();const {w,pl,sq,aces}=x;const p=panel(170,46,466,420);if(!p)return;add(p,'h3','Kill board: '+(sq?K.sqName(sq):''));
+    const rows=[[K.abbr(w,pl.nation,pl.rank)+'. '+pl.name+' (you)',pl.victories.length]].concat(aces.map(a=>[rankAt(w,a,pl.day)+' '+a.name,a.kills.filter(k=>k.day<=pl.day).length]));
+    rows.sort((a,b)=>b[1]-a[1]);table(p,[['Pilot','Victories'],...rows]);if(!aces.length)add(p,'div','No ace of the game\'s is with the squadron on this day.','dim');}
+  async function dossiers(){const x=await mates();if(!x)return;closePanel();const {w,pl,aces}=x;const p=panel(170,46,466,420);if(!p)return;add(p,'h3','Pilot dossiers');
+    const list=[{you:true,name:pl.name}].concat(aces);
+    for(const a of list){const b=el('button',null,{className:'pick',type:'button',textContent:a.you?K.abbr(w,pl.nation,pl.rank)+'. '+pl.name+' (you)':rankAt(w,a,pl.day)+' '+a.name});b.onclick=()=>{click();if(a.you)open('person',{from:'squadron'});else dossier(w,a,pl.day,()=>dossiers());};p.append(b);}}
+  function dossier(w,a,day,back){closePanel();const p=id==='aces'?panel(196,56,436,374):panel(170,46,466,420);if(!p)return;escBack=back;const im=portrait(a);if(im)p.append(el('img',null,{className:'pt',src:im,alt:a.name}));
+    add(p,'h3',a.name);const ks=day==null?a.kills:a.kills.filter(k=>k.day<=day),md=day==null?a.medals:a.medals.filter(m=>m.day<=day);
+    const posts=day==null?a.postings:a.postings.filter(s=>s.day<=day);const sqs=[...new Set(posts.map(s=>s.squadron).filter(s=>s!=null))].map(s=>w.sq.get(s)).filter(Boolean).map(K.sqName);
+    table(p,[['Service',a.nation[0].toUpperCase()+a.nation.slice(1)],['Rank',rankAt(w,a,day==null?99999:day)],['Victories',ks.length],['Squadrons',sqs.join(', ')||'none'],['Medals',md.map(m=>K.medalName(w,m.medal)).join(', ')||'none']]);
+    const by=new Map();for(const k of ks)by.set(k.plane,(by.get(k.plane)||0)+1);if(by.size){add(p,'div','Shot down','dim');table(p,[...by].sort((a,b)=>b[1]-a[1]).map(([k,n])=>[pname(k),n]));}
+    const last=a.postings[a.postings.length-1];if(last&&last.squadron==null&&(day==null||last.day<=day))add(p,'div','Left the front on '+CP.dateText(last.day)+'.','dim');
+    const r=add(p,'div',null,'row');btn(r,'Back','Back to the list (Escape)',back);}
+  async function info(){const x=await mates();if(!x)return;closePanel();const {w,pl,sq,aces}=x;const p=panel(170,46,466,420);if(!p)return;const bk=strings('bookstr.dat');
+    add(p,'h3',sq?K.sqName(sq):'Squadron');const b=sq&&K.baseOf(w,sq,pl.day);
+    table(p,[['Aerodrome',b?b.name:'none'],['Region',b?MAPNAMES[b.map]:'none'],['Quality',sq?(bk.get(2000+sq.qualityNo)||sq.quality):''],['Role',sq?sq.role:''],['Planes',sq?CP.planesOn(sq,pl.day).map(pname).join(', '):''],[bk.get(1004)||'Aces:',aces.map(a=>a.name).join(', ')||'none']]);}
+
+  /* ---------- the personal record ---------- */
+  ROOM.person={open(){stats();},act:{log:()=>open('campaign',{view:'record'}),stats,medals:()=>medalsRoom('person'),campaign:()=>open('campaign',{view:false})}};
+  async function stats(){const x=await needPilot();if(!x)return;closePanel();const {w,pl}=x;const p=panel(300,90,330,370);if(!p)return;const sq=w.sq.get(pl.squadron),rk=K.ranks(w,pl.nation);
+    add(p,'h3',K.abbr(w,pl.nation,pl.rank)+'. '+pl.name);
+    const ST={active:'On active service',killed:'Killed in action',maimed:'Disabled, sent home',pow:'Prisoner of war',prison:'Imprisoned',executed:'Executed',retired:'Home after the Armistice'};
+    table(p,[['Status',ST[pl.status]||pl.status],['Service',pl.nation[0].toUpperCase()+pl.nation.slice(1)],['Rank',rk[pl.rank]],['Squadron',sq?K.sqName(sq):'none'],['Enlisted',CP.dateText(pl.enlisted!=null?pl.enlisted:pl.day)],['Today',CP.dateText(pl.day)],
+      ['Missions',pl.missions||0],['Hours',Math.round((pl.hours||0)*10)/10],['Victories',pl.victories.length],['Points',Math.round(pl.points||0)],['Conduct',Math.round(pl.conduct||0)],['Medals',pl.medals.length]]);}
+
+  /* ---------- the medals case ---------- */
+  async function medalsRoom(from){const pl=P();open('medals',{from,side:pl&&pl.nation==='german'?'german':'allied'});}
+  const BOX={german:[150,172,346,208],allied:[150,172,344,208]};   /* the case's felt on the picture, measured on it: where the medals lie (their order and spacing ours) */
+  ROOM.medals={async open(o){const x=await needPilot();if(!x||!R)return;const {w,pl}=x;const side=o.side||'allied',[bx,by,bw,bh]=BOX[side];
+    const got=new Map();for(const m of pl.medals)got.set(m.medal,(got.get(m.medal)||0)+1);
+    const PL=pal(ROOMS.medals.pal[side]);const list=[...got.keys()].sort((a,b)=>a-b);
+    if(!list.length){const p=panel(bx+bw/2-120,by+bh/2-30,240,60);if(p){add(p,'div','No medals yet.');add(p,'div','They are kept here as they are won.','dim');}return;}
+    const n=list.length,cw=bw/Math.min(n,6),ch=n>6?bh/2:bh;
+    list.forEach((m,i)=>{const set=pba('medal'+String(m).padStart(2,'0')+'.pba'),small=set[1],src=art('medal.'+m)||url(small,PL,true);
+      const b=el('button',null,{className:'rmedal',title:K.medalName(w,m)+(got.get(m)>1?' ('+got.get(m)+' times)':'')+': look closer',type:'button'});b.dataset.id='medal-'+m;
+      const k=small?Math.min(1,cw*.9/small.w,ch*.92/small.h):1,sw=small?small.w*k:cw*.6,sh=small?small.h*k:ch*.7;at(b,bx+(i%6)*cw+(cw-sw)/2,by+Math.floor(i/6)*ch+(ch-sh)/2,sw,sh);
+      if(src)b.append(el('img',null,{src,alt:K.medalName(w,m)}));else b.textContent=K.medalName(w,m);b.onclick=()=>{click();closer(w,m,PL);};R.append(b);});}};
+  function closer(w,m,PL){closePanel();const set=pba('medal'+String(m).padStart(2,'0')+'.pba'),big=set[3]||set[1],src=art('medalBig.'+m)||url(big,PL,true);
+    const p=panel(60,30,520,410,'');if(!p)return;p.style.background='#000c';p.style.color='#f3e2b8';p.style.border='2px solid #b98b4e';
+    if(src)p.append(el('img','float:left;height:92%;max-width:40%;object-fit:contain;margin-right:12px',{src,alt:''}));add(p,'h3',K.medalName(w,m));
+    const pl=P(),won=pl&&pl.medals.find(x=>x.medal===m),fill=[pl?K.ranks(w,pl.nation)[pl.rank]:'',pl?pl.name:'',won?CP.dateText(won.day):''];let i=0;const t=txt('medal'+String(m).padStart(2,'0')+'.txt').replace(/%s/g,()=>fill[i++]||'');   /* the letter's blanks: his rank, his name, the day (our reading of their order) */
+    if(t)add(p,'div',t,'dim').style.whiteSpace='pre-wrap';const r=add(p,'div',null,'row');btn(r,'Back','Back to the case (Escape)',closePanel);}
+  ROOM.medals.act={back(){open(came==='person'?'person':'campaign',{from:'campaign',view:false});}};
+
+  /* ---------- the ace preview ---------- */
+  let acePage=0;
+  ROOM.aces={open(){acePage=0;aceList();},act:{prev(){if(acePage>0){acePage--;aceList();}},nextp(){acePage++;aceList();}}};
+  async function aceList(){const w=await W();closePanel();const p=panel(14,60,380,368);if(!p)return;if(!w||!w.pilots||!w.pilots.length){add(p,'div','The aces are read from Pilots.dat, in the game\'s Data folder.','dim');return;}
+    const L=w.pilots.slice().sort((a,b)=>b.kills.length-a.kills.length),per=12,pages=Math.ceil(L.length/per);acePage=Math.max(0,Math.min(acePage,pages-1));
+    add(p,'h3','The aces ('+(acePage+1)+' of '+pages+')');
+    L.slice(acePage*per,acePage*per+per).forEach((a,i)=>{const b=el('button',null,{className:'pick',type:'button',textContent:(acePage*per+i+1)+'. '+a.name+'  '+a.kills.length,title:a.nation[0].toUpperCase()+a.nation.slice(1)+', '+a.kills.length+' victories: his dossier'});b.dataset.id='ace-'+a.no;b.onclick=()=>{click();dossier(w,a,null,aceList);};p.append(b);});}
+
+  /* ---------- the object preview: the game's own shapes, turned in the frame ---------- */
+  let PV=null,items=null,pvAt=0,pvPage=0;
+  ROOM.preview={open(){const b=vol.get('previtem.dat');items=b?previewItems(b):[];const r=env.rb();if(!PV)PV=viewer();PV.start();
+    if(!items.length){const ids=[];for(let k=0;k<43;k++)if(flyable(k))ids.push({page:sideOf(k)==='german'?0:1,kind:1,cls:3,no:k});items=ids;}
+    pvAt=Math.max(0,items.findIndex(x=>x.cls===3&&x.no===+keep.get('plane','-1')));show();},act:{
+    up:()=>PV&&PV.turn(0,.35),down:()=>PV&&PV.turn(0,-.35),left:()=>PV&&PV.turn(-.5,0),right:()=>PV&&PV.turn(.5,0),zoom:()=>PV&&PV.zoom(),list:pvList,specs}};
+  const ents=()=>{if(!ents.m)ents.m=strings('entystrs.dat');return ents.m;};
+  const itemName=it=>it.cls===3?pname(it.no):(ents().get(it.cls*100+it.no)||('Object '+it.cls+'.'+it.no));
+  function show(){const it=items[pvAt];if(!it||!PV)return;PV.show(it);const f=R&&R.querySelector('.rfield.pvname');const t=f||el('div',null,{className:'rfield pvname'});if(!f){at(t,200,40,240,22);R&&R.append(t);}t.textContent=itemName(it);}
+  function pvList(){closePanel();const words=strings('rmprev.dat'),lb=pba('listbox.pba'),PL=pal('rmprev.pal')||pal('rmmain.pal');const p=panel(222,40,195,399,'dark',lb[0]&&url(lb[0],PL));if(!p)return;
+    p.style.padding='6% 6% 4%';const tabs=el('div',null,{className:'row'});p.append(tabs);const box=el('div','overflow:auto;max-height:78%');p.append(box);
+    const fill=()=>{box.innerHTML='';items.forEach((it,i)=>{if(it.page!==pvPage)return;const b=el('button',null,{className:'pick'+(i===pvAt?' on':''),type:'button',textContent:itemName(it)});b.onclick=()=>{click();pvAt=i;closePanel();show();};box.append(b);});};
+    for(let k=0;k<4;k++){const b=el('button',null,{className:'ch'+(k===pvPage?' on':''),type:'button',textContent:['German','Allied','Ground','Buildings'][k],title:words.get(k)||''});b.onclick=()=>{click();pvPage=k;for(const x of tabs.children)x.classList.remove('on');b.classList.add('on');fill();};tabs.append(b);}
+    pvPage=items[pvAt]?items[pvAt].page:0;tabs.children[pvPage]&&tabs.children[pvPage].classList.add('on');fill();}
+  async function specs(){const it=items[pvAt];if(!it)return;await W();if(!R)return;closePanel();const p=panel(60,50,520,320);if(!p)return;add(p,'h3',itemName(it));const r=env.rb(),bk=strings('bookstr.dat'),f=(n,v)=>(bk.get(n)||'%d').replace(/%[\d.]*[du]/,Math.round(v)).replace(/%[\d.]*f/,(+v).toFixed(1));
+    if(it.cls===3){const s=r&&r.specs&&r.specs[it.no];if(s){const rows=[];if(s.power)rows.push(['Engine',f(3000,s.power>3000?s.power/550:s.power)]);rows.push(['Top speed',f(3001,s.top)],['Climb',Math.round(s.climb)+' feet a minute'],['Cruise',f(3003,s.cruise)]);if(s.raw4)rows.push(['Endurance',f(3002,s.raw4/60)]);if(s.weight)rows.push(['Weight',f(3004,s.weight)]);if(s.span)rows.push(['Span',f(3005,s.span)]);table(p,rows);}
+      const t=txt('acdesc'+it.no.toString(16).padStart(2,'0')+'.txt');if(t)add(p,'p',t,'dim');}
+    else{const o=r&&r.objects?r.objects(it.cls,it.no):null;if(o)table(p,[['Strength',o.strength]]);const t=txt('vp'+String(it.cls).padStart(2,'0')+String(it.no).padStart(2,'0')+'.txt');if(t)add(p,'p',t,'dim');}
+    const rr=add(p,'div',null,'row');btn(rr,'Back','Back to the picture (Escape)',closePanel);}
+  /* a small 3D view of its own in the room's frame (the hangar's renderer is behind the menus) */
+  function viewer(){const T=root.THREE;if(!T)return null;const cv=el('canvas','position:absolute;pointer-events:auto;touch-action:none');let rd=null,scene,cam,shown=null,yaw=.7,pitch=.25,far=1,on=false,spin=true,drag=null,host=null;
+    const init=()=>{if(rd)return true;try{rd=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:false});}catch(e){return false;}rd.setPixelRatio(Math.min(2,devicePixelRatio||1));scene=new T.Scene();scene.background=new T.Color(0x0c0c0c);
+      cam=new T.PerspectiveCamera(35,556/345,1,100000);scene.add(new T.HemisphereLight(0xeef2ff,0x6a6250,1.15));const s=new T.DirectionalLight(0xfff2dc,.8);s.position.set(300,600,400);scene.add(s);return true;};
+    cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];spin=false;cv.setPointerCapture(e.pointerId);});cv.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.01;pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY];});
+    for(const ev of ['pointerup','pointercancel'])cv.addEventListener(ev,()=>{drag=null;});
+    let radius=100;const loop=()=>{if(!on)return;if(spin)yaw+=.006;const d=radius*(far?4.4:3.1);   /* the whole shape in the frame, or nearer */cam.position.set(Math.sin(yaw)*Math.cos(pitch)*d,Math.sin(pitch)*d,Math.cos(yaw)*Math.cos(pitch)*d);cam.lookAt(0,0,0);
+      const w=cv.clientWidth|0,h=cv.clientHeight|0;if(w&&h&&(cv.width!==Math.round(w*rd.getPixelRatio())||cv.height!==Math.round(h*rd.getPixelRatio()))){rd.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}rd.render(scene,cam);requestAnimationFrame(loop);};
+    return {start(){if(!init()||!R)return;host=R;const v=ROOMS.preview.view;at(cv,v[0],v[1],v[2]-v[0],v[3]-v[1]);const bd=R.querySelector('img.bd');if(bd)bd.after(cv);else R.prepend(cv);on=true;requestAnimationFrame(loop);},
+      stop(){on=false;if(cv.parentNode)cv.remove();},
+      show(it){if(!rd)return;const r=env.rb(),M=r&&r.model;if(!M)return;if(shown){scene.remove(shown);shown.traverse(n=>{if(n.geometry)n.geometry.dispose();});shown=null;}
+        const hx=v=>v.toString(16).padStart(2,'0');let got=null;try{got=it.cls===3?M.plane(it.no,{detail:0}):M.shape(hx(it.cls)+hx(it.no)+'8000.dts',hx(it.cls)+hx(it.no)+'9000.dml',0,'00');}catch(e){got=null;}
+        if(!got)return;shown=new T.Group();const gr=got.group;gr.rotation.x=0;shown.add(gr);const box=new T.Box3().setFromObject(gr),c=box.getCenter(new T.Vector3());gr.position.sub(c);radius=Math.max(1,box.getSize(new T.Vector3()).length()/2);scene.add(shown);cam.far=radius*40;cam.near=radius/50;cam.updateProjectionMatrix();spin=true;
+        PV.showing=itemName(it);},
+      turn(dy,dp){spin=false;yaw+=dy;pitch=Math.max(-1.2,Math.min(1.2,pitch+dp));},zoom(){far=far?0:1;},get on(){return on;},showing:null};}
+
+  /* ---------- preferences ---------- */
+  const $=i=>doc.getElementById(i),setSel=(i,v)=>{const e=$(i);if(e){e.value=v;e.dispatchEvent(new Event('change'));}};
+  ROOM.prefs={act:{realism:()=>open('realism',{from:came}),graphic,sound,flynow:()=>open('flynow',{from:came})}};
+  function graphic(){closePanel();const p=panel(176,90,430,250);if(!p)return;add(p,'h3','Graphics');
+    choice(p,'Detail','How fine the planes are drawn in the hangar and the list',[['0','Fine'],['1','Less'],['2','Rough']],()=>($('detail')||{}).value,v=>setSel('detail',v));
+    const L=root.RabRBLook;if(L&&L.how)choice(p,'Look','Classic: the game as it was. Rabblings: our improvements (each one can also be set alone with the Rabblings badge)',[['c','Classic'],['r','Rabblings']],()=>L.how.mode(),v=>{L.how.all(v);});
+    const r=add(p,'div',null,'row');btn(r,'Done','Back (Escape)',closePanel);}
+  function sound(){closePanel();env.options(R);}
+  /* the game's realism options, mapped onto ours: the flight model and the enemy's skill. The rest are shown as our flight has them */
+  const REAL=[   /* [x, y] of each box on rmreal.bmp (game: found on the picture), what it is, and ours */
+    ['vuln-on',63,45],['vuln-off',63,64],['coll-on',63,113],['coll-off',63,132],['ord-lim',207,45],['ord-unl',207,64],['glare-on',208,113],['glare-off',208,132],
+    ['fuel-lim',344,45],['fuel-unl',344,64],['jam-on',344,113],['jam-off',344,132],['torque-on',344,203],['torque-off',344,222],
+    ['g-on',479,45],['g-off',479,64],['fm-auth',480,113],['fm-int',480,132],['fm-easy',480,151],['ins-bal',480,204],['ins-auth',480,223]];
+  ROOM.realism={async open(){if(!R)return;const set=pba('rmreal.pba'),PL=pal('pref.pal'),off=url(set[1],PL),onp=url(set[2],PL);
+    const feel=()=>($('feel')||{}).value||'easy',foe=()=>($('foe')||{}).value||'veteran';
+    const state=k=>({'vuln-on':1,'coll-on':1,'ord-lim':1,'glare-off':1,'fuel-unl':1,'jam-off':1,'g-off':1,'ins-bal':1,'torque-on':feel()==='real','torque-off':feel()!=='real','fm-auth':feel()==='real','fm-easy':feel()!=='real'})[k];
+    const TIP={'fm-auth':'Authentic: the game\'s own figures, rotary engines pull and twist, a hard pull stalls the wing','fm-easy':'Easy: the gentler figures, and the wing cannot be pulled past its stall','fm-int':'Intermediate: not in our flight yet'};
+    const boxes=[];
+    for(const [k,x,y] of REAL){const live=k==='fm-auth'||k==='fm-easy';const b=el('button',null,{className:'rbox',type:'button',title:TIP[k]||(k.startsWith('torque')?'Torque goes with the flight model: on with Authentic':'Not a setting in our flight yet: it flies as shown')});b.dataset.id=k;at(b,x,y,14,13);b.disabled=!live;
+      b.append(el('img',null,{src:state(k)?onp:off,alt:''}));if(live)b.onclick=()=>{click();setSel('feel',k==='fm-auth'?'real':'easy');redraw();};R.append(b);boxes.push([k,b]);}
+    /* the enemy skill slider: three places (ours: the game's slider runs smoothly) */
+    const knob=el('button',null,{className:'rbox',type:'button',title:'Enemy skill: Novice, Veteran or Ace (Left and Right)'});knob.dataset.id='skill';const kimg=url(set[0],PL);if(kimg)knob.append(el('img',null,{src:kimg,alt:''}));R.append(knob);
+    const LV=['novice','veteran','ace'],place=()=>{const i=Math.max(0,LV.indexOf(foe()));at(knob,72+i*62,186,15,35);};
+    knob.onclick=()=>{click();setSel('foe',LV[(LV.indexOf(foe())+1)%3]);redraw();};knob.onkeydown=e=>{const d=e.code==='ArrowRight'?1:e.code==='ArrowLeft'?-1:0;if(d){e.preventDefault();setSel('foe',LV[Math.max(0,Math.min(2,LV.indexOf(foe())+d))]);redraw();}};
+    const lbl=el('div',null,{className:'rfield'});at(lbl,68,222,150,16);lbl.style.color='#2a1a0a';R.append(lbl);
+    const sm=el('div',null,{className:'rfield'});at(sm,245,200,74,18);R.append(sm);
+    const w=await W();
+    function redraw(){for(const [k,b] of boxes)b.firstChild.src=state(k)?onp:off;place();lbl.textContent=foe()[0].toUpperCase()+foe().slice(1);
+      sm.textContent=w&&K.modifier?Math.round(K.modifier(w,{feel:feel(),foe:foe()})*100)+'%':'';sm.title='The score modifier: what a career mission\'s score is multiplied by with these settings';}
+    redraw();
+    for(const [bid,i,x,tip] of [['cancel',3,160,'Go back'],['ok',5,334,'Keep these and go back']]){const b=el('button',null,{className:'plate free',type:'button',title:tip});b.dataset.id=bid;const u=set[i],d=set[i+1];
+      if(u){b.append(el('img',null,{className:'up',src:url(u,PL),alt:bid}),el('img',null,{className:'down',src:url(d||u,PL),alt:''}));b.style.width=pct(u.w,640);b.style.height=pct(u.h,480);}at(b,x,262);R.append(b);
+      const was={feel:feel(),foe:foe()};b.onclick=()=>{click();if(bid==='cancel'){setSel('feel',was.feel);setSel('foe',was.foe);}open('prefs',{from:came});};}}};
+  /* Fly Now's settings: the plane, the enemy's, his skill, minutes before a new enemy and the time, weather and season */
+  ROOM.flynow={open(){if(!R)return;const set=pba('prefflyn.pba'),PL=pal('pref.pal');const ids=[];for(let k=0;k<43;k++)if(flyable(k))ids.push(k);
+    const s=Object.assign({plane:ids.includes(+keep.get('plane',''))?+keep.get('plane',''):ids[0],foePlane:null,skill:keep.get('foe','veteran'),minutes:2,hour:11,weather:0,season:0},J('flynow',{}));
+    const list=(x,which)=>{const name=el('div',null,{className:'rfield'});at(name,24,46,164,16);name.style.left=pct(x+4,640);R.append(name);
+      const box=el('div','position:absolute;overflow:auto',{className:'rpanel dark'});at(box,x+21,84,154,114);box.style.padding='2px';box.dataset.id='list-'+which;R.append(box);
+      const fill=()=>{box.innerHTML='';const opts=which==='foe'?[null].concat(ids.filter(k=>sideOf(k)!==sideOf(s.plane))):ids;
+        for(const k of opts){const b=el('button',null,{className:'pick',type:'button',textContent:k==null?'Any':pname(k)});const cur=which==='foe'?s.foePlane:s.plane;b.classList.toggle('on',k===cur);b.onclick=()=>{click();if(which==='foe')s.foePlane=k;else{s.plane=k;if(s.foePlane!=null&&sideOf(s.foePlane)===sideOf(k))s.foePlane=null;}lists.forEach(f=>f());};box.append(b);}
+        name.textContent=which==='foe'?(s.foePlane==null?'Any':pname(s.foePlane)):pname(s.plane);};return fill;};
+    const lists=[list(18,'mine'),list(233,'foe')];lists.forEach(f=>f());
+    const tick=(x,y,on,tip,f,k)=>{const b=el('button',null,{className:'rbox',type:'button',title:tip});b.dataset.id=k;at(b,x,y,14,13);b.append(el('img',null,{src:url(set[on?5:4],PL),alt:''}));b.onclick=()=>{click();f();};R.append(b);return b;};
+    const WEA=['Clear','High clouds','Partly cloudy','Cloudy','Stormy'],SEA=['Summer','Autumn','Winter','Spring'];const ticks=[];
+    const redrawT=()=>{for(const [b,on] of ticks)b.firstChild.src=url(set[on()?5:4],PL);};
+    WEA.forEach((w,i)=>ticks.push([tick(448,40+16*i,s.weather===i,w+': kept for Fly Now (our sky does not follow it yet)',()=>{s.weather=i;redrawT();},'wea-'+i),()=>s.weather===i]));
+    [169,184,199,215].forEach((y,i)=>ticks.push([tick(448,y,s.season===i,SEA[i]+': kept for Fly Now (our ground does not follow it yet)',()=>{s.season=i;redrawT();},'sea-'+i),()=>s.season===i]));
+    const field=(x,get,tip,step,k)=>{const f=el('div',null,{className:'rfield'});at(f,x,291,130,19);R.append(f);f.dataset.id=k;
+      for(const [d,i,y] of [[1,8,281],[-1,6,309]]){const b=el('button',null,{className:'rbox',type:'button',title:tip+(d>0?': up':': down')});b.dataset.id=k+(d>0?'-up':'-down');at(b,x-33,y,20,20);if(set[i])b.append(el('img',null,{src:url(set[i],PL),alt:''}));b.onclick=()=>{click();step(d);f.textContent=get();};R.append(b);}
+      f.textContent=get();};
+    const LV=['novice','veteran','ace'];
+    field(52,()=>s.skill[0].toUpperCase()+s.skill.slice(1),'How good the enemy is',d=>{s.skill=LV[Math.max(0,Math.min(2,LV.indexOf(s.skill)+d))];},'ai');
+    field(266,()=>String(s.minutes),'Minutes before a new enemy comes: kept (our dogfight sends one flight)',d=>{s.minutes=Math.max(1,Math.min(10,s.minutes+d));},'min');
+    field(483,()=>String(s.hour).padStart(2,'0')+':00','The time of day: kept (our sky does not follow it yet)',d=>{s.hour=Math.max(5,Math.min(20,s.hour+d));},'hour');
+    for(const [bid,i,x,tip] of [['ok',13,156,'Keep these for Fly Now'],['cancel',11,330,'Go back without them']]){const b=el('button',null,{className:'plate free',type:'button',title:tip});b.dataset.id=bid;const u=set[i];
+      if(u){b.append(el('img',null,{className:'up',src:url(u,PL),alt:bid}),el('img',null,{className:'down',src:url(set[i+1]||u,PL),alt:''}));b.style.width=pct(u.w,640);b.style.height=pct(u.h,480);}at(b,x,340);R.append(b);
+      b.onclick=()=>{click();if(bid==='ok'){setJ('flynow',s);keep.set('plane',String(s.plane));setSel('foe',s.skill);}open('prefs',{from:came});};}}};
+
+  function act(bid){const r=ROOM[id];if(bid==='menu'){menu();return;}if(bid==='back'){if(id==='prefs'){if(came==='single')open('single');else if(came==='campaign')open('campaign',{view:false});else menu();}else if(r&&r.act&&r.act.back)r.act.back();else menu();return;}
+    if(bid==='campaign'&&!(r&&r.act&&r.act.campaign)){open('campaign',{view:false});return;}
+    if(r&&r.act&&r.act[bid])r.act[bid]();}
+  return {open,close,menu,get current(){return id;},get panel(){return panels[0]||null;},get viewer(){return PV;},act:b=>act(b)};}
+
+const api={ROOMS,slot,singles,previewItems,KIND_OF,KINDS,ART,art,ours,create};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBRooms=api;
+})(typeof window!=='undefined'?window:globalThis);

@@ -79,6 +79,17 @@ const flat=MF.flat();
 for(const kind of Mi.KINDS.map(k=>k.id))for(const [plane,side] of [[10,'german'],[36,'allied']]){
   const M=MF.fly(kind,flat.world,flat.data,{plane,side,map:0,limit:900,target:3,home:M=>M.home.clone()});
   check(M&&M.result&&M.result.success,'a '+kind+' mission ('+side+', our own flat world) starts and a script wins it: '+(M&&M.result?M.result.lines[0]+' '+JSON.stringify(M.result.numbers):'no mission'));}
+/* the menu rooms (redbaron/rbrooms.js): their layout, and the files they read, on data made here */
+{const Ro=require('../redbaron/rbrooms.js');
+ check(Ro.slot(0)[0]===0&&Ro.slot(0)[1]===78&&Ro.slot(7)[1]===386,'the rooms\' column of plates: x 0, from y 78, 44 a slot');
+ check(Object.values(Ro.ROOMS).every(r=>r.buttons.every(b=>typeof b[0]==='string'&&b[b.length-1].length>3)),'every plate of every room has a hover title');
+ const dsc=new Uint8Array(152);const t='Patrol the area.';for(let i=0;i<t.length;i++)dsc[i]=t.charCodeAt(i);const dv=new DataView(dsc.buffer);dv.setUint32(128,12,true);dv.setUint32(132,109,true);'MINE1'.split('').forEach((c,i)=>dsc[136+i]=c.charCodeAt(0));
+ const sd=Ro.singles('MINE1',dsc);check(sd&&sd.text==='Patrol the area.'&&sd.type===12&&sd.squadron===109&&sd.name==='MINE1'&&Ro.KIND_OF(12)==='patrol'&&Ro.KIND_OF(13)==='dog','a single mission\'s description (.DSC): its words, its type, its squadron and its name');
+ const pi=new Uint8Array(100+3*8),pv=new DataView(pi.buffer);pv.setUint16(20,3,true);pv.setUint16(22,8,true);[[0,1,3,10],[1,1,3,36],[3,2,9,27]].forEach(([pg,k,c,no],i)=>{pv.setUint32(100+i*8,pg,true);pi[104+i*8]=k;pi[105+i*8]=c;pi[106+i*8]=no;});
+ const items=Ro.previewItems(pi);check(items.length===3&&items[0].page===0&&items[0].no===10&&items[2].page===3&&items[2].cls===9&&items[2].no===27,'previtem.dat: what the object preview shows, page by page');
+ check(Ro.art('backdrop.single')===null&&Object.keys(Ro.ART.medal).length===16,'the Rabblings side\'s art slots: empty until filled, one for each room and medal');}
+{const M=MF.fly('patrol',flat.world,flat.data,{plane:10,side:'german',map:0,limit:5,target:3,foes:4,wingmen:3,foePlane:36,home:M=>M.home.clone()});
+ check(M&&M.theirs.length===4&&M.theirs.every(e=>e.planeId===36)&&M.ours.length===3,'a single mission made in the rooms: four enemies of the plane chosen, three wingmen');}
 const dir=process.argv[2];
 if(!dir||!fs.existsSync(path.join(dir,'rb.vol')))console.log('(no game folder given: the readers were not tried on the game\'s files)');
 else (async()=>{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'));const p3=fs.existsSync(path.join(dir,'3dpatch','3dpatch.vol'))?R.vol(D('3dpatch/3dpatch.vol')):null;
@@ -165,6 +176,11 @@ else (async()=>{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'
   const at=C.at({squadrons:S,aerodromes:aer},C.day(1917,4,23));check(at.length>40&&at.some(x=>x.sq.name==='Jasta 11'&&x.planes.includes(6)),'on 23 April 1917 Jasta 11 is at the front with the Albatros D.III');
   const O=C.offensives(rb.get('offense.dat'));check(O.length===41&&O.some(o=>o.map===2&&o.nation==='german'&&o.from<=C.day(1916,3,10)&&o.to>=C.day(1916,3,10)),'offense.dat: 41 offensives, Verdun 1916 by the Germans among them');
   const dv=C.divisions(rb.get('brigade2.dat'));check(dv.length===37&&dv.some(d=>d.nation==='american')&&dv.some(d=>d.side==='german'),'brigade2.dat: the divisions on the Verdun front, American and German among them');
+  {const Ro=require('../redbaron/rbrooms.js'),it=Ro.previewItems(sh.get('previtem.dat'));check(it.length===83&&[0,1,2,3].every(p=>it.some(x=>x.page===p))&&it.filter(x=>x.page<2).every(x=>x.cls===3),'previtem.dat: 83 things on four pages, the planes on the first two');
+   const RM=Ro.ROOMS,pics=Object.values(RM).flatMap(r=>[].concat(typeof r.pic==='string'?r.pic:Object.values(r.pic),typeof r.pal==='string'?r.pal:Object.values(r.pal),r.pba,r.platePba||[],r.platePal||[]));
+   check(pics.every(n=>sh.has(n)),'every room\'s picture, palette and plates are in rbshell.vol: '+pics.filter(n=>!sh.has(n)).join(', '));
+   const sf=path.join(dir,'..','Single');if(fs.existsSync(sf)){const L=fs.readdirSync(sf).filter(f=>/\.dsc$/i.test(f)).map(f=>Ro.singles(f,fs.readFileSync(path.join(sf,f))));
+     check(L.length>10&&L.every(d=>d&&d.text&&S.some(q=>q.id===d.squadron)&&d.type<14),'the game\'s single missions (Single/*.DSC): '+L.length+', each with words, a type and a squadron of SQUADRON.DAT');}}
   const sv=C.service(sh.get('germanac.dat'));check(sv.find(x=>x.plane===10).from===C.day(1917,8,13),'germanac.dat: the Dr.I at the front from 13 August 1917');
   {const hx=n=>n.toString(16).padStart(2,'0');let all=0,laid=0,own=0;for(let k=0;k<4;k++)for(const d of C.divisions(rb.get('brigade'+k+'.dat'))){all++;const f='lo01'+hx(d.layout)+'00.dat';if(!rb.has(f))continue;laid++;const L=R.layout(rb.get(f));if(L.length&&L.every(o=>o.cls===0x13&&(d.side==='allied'?o.no<=1:o.no>=2)))own++;}
    check(all>100&&laid===all&&own>=all-3,'every division of the front has its own layout lo01 NN 00 ('+laid+' of '+all+'), groups of its own side in nearly all ('+own+')');}

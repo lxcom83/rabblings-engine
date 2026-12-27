@@ -746,6 +746,60 @@ On the page: SIERRA.AVI, then `title.bmp`, then the main room with its film and 
 click); our plates (the game's Fly Now plate with its word brushed out and ours set on it: Fly, Missions, Hangar, Options)
 lead to the hangar. After a mission the funeral film when shot down, the promotion film on a success, with `DEBRIEF.WAV`.
 
+## The shell's rooms (`rbshell.vol`, `Data/Video`, the `Single` folder)
+Read by `redbaron/rbrooms.js`, from `Baron.exe` (2.1.0.24) and the pictures themselves. How sure, as above: **certain** (the
+program's code was followed, or the pictures line up exactly), **reading**, **ours**. No figure of the game's tables is here;
+the places on the screen are the program's layout, kept in `RabRBRooms.ROOMS`.
+
+- **A room** (certain, 0x506870): the program loads each room from five names: its picture (640 by 480 PBMP), its plates
+  (a PBMA), its palette, its font (`.pft`, not read) and its words (a string table). The rooms and their names: the main
+  menu `rmMain`; single mission `rmSingle` (palette `rmmain.pal`); campaign `rmCampgn` (`rmmain.pal`, words `rmcampgn.dat`);
+  preferences `rmPref` (`rmmain.pal`); the realism options `rmreal` and Fly Now's settings `rmflynow` (both `pref.pal`, words
+  `rmpref.dat`, plates `rmreal.pba` and `prefflyn.pba`); squadron ops `rmsquad` (`rmSquad.pal`, `rmsquad.dat`); the top aces
+  `RMtopace` (`RMTopAce.pal`); the object preview `rmPrev` (words `rmPrev.dat`, the list `previtem.dat`). The case for
+  medals is one of `bigGerm`, `medGerm`, `smalGerm` and the Allied ones, chosen by how many medals there are, each with a
+  film of the same name; `medally.bmp` and `medgerm.bmp` with `medally.pal` and `medalgrm.pal` are the open cases we use
+  (reading). The personal record's room is `rmperson.bmp` with `rmperson.pal` and `rmperson.pba` (reading: their use was
+  not followed in the program; the program names only the palette).
+- **The heading and the plates** (certain): a room's PBMA holds its heading first, then each plate bright and dark. The
+  program sets the heading at a place it picks by language (0x506e40; the English places: main menu 166, single mission
+  155, campaign 155, preferences 155, squadron 160, top aces 166, all at the top), and each plate in a slot of one column:
+  x 0, y 78 + 44 for each slot (0x506d90, which takes the plate's number and its slot). The campaign's picture with its
+  plates drawn in (`rmcamp2.bmp`) has them exactly there. The main menu: Fly Now to Quit Game in slots 0 to 6. Single
+  mission: Fly Mission, View Briefing, Select Mission, New Mission, Edit Mission, Main Menu. Campaign: Next Mission,
+  Squadron Ops, Intelligence, Pilot Log, Personal Stats, Medals/Awards, New Pilot, Main Menu. Preferences: Realism,
+  Graphic, Sound and Fly Now Setting, then in slot 4 Single Mission, Campaign or Main Menu, by the room it was opened
+  from. Squadron ops: Kill Board, Pilot Dossiers, Squadron Info, Transfer, Paint Shop, Campaign in slots 0 to 5.
+- **A room's film** (certain, 0x506a80): drawn at a place in the room: `rmMain.flc` 165, 49 (the frames sit one dot up
+  and left of that on the picture, as we had them); `rmSingle.flc` 203, 116; `rmCampgn.flc` 169, 49; `rmpref.flc` 184, 49;
+  `RMKill.flc` 410, 236 in the top aces' room.
+- **The object preview** (certain, 0x48e780 and after): its plates are placed one by one, not in the column: the four
+  arrows round the zoom plate under the frame, and List, Main Menu and Specifications along the bottom. The picture's
+  frame is black inside (measured on `rmprev.bmp`); the program draws the shapes there in 3D. `previtem.dat` (a dated
+  table, 8-byte records): u32 the page (0 German planes, 1 Allied planes, 2 ground forces, 3 structures: `rmPrev.dat` 0 to
+  3), u8 a kind (1 a plane, 2 a ground thing, 4 a balloon), u8 the shape's class, u8 its number, u8 (planes only, not
+  read). The words: `acdescNN.txt` for plane NN (in hex), `vpCCNN.txt` for class CC, number NN (in decimal); the
+  figures' formats are `bookstr.dat` 3000 on (feet and pounds) and 3010 on (metric).
+- **The realism options** (certain for the places, found on `rmreal.bmp` by the empty box picture of `rmreal.pba`): 21
+  boxes in four columns, for vulnerability, ordnance, fuel, g-force effects, collisions, sun glare, gun jams, the flight
+  model (Authentic, Intermediate, Easy), torque effects and instruments; the enemy skill factor's slider and the score
+  modifier's box under them. `rmreal.pba`: the slider's knob, the box empty and crossed, Cancel and OK bright and dark.
+  The words are `rmpref.dat` 300 to 309.
+- **Fly Now's settings** (certain for the places, found the same way on `rmflynow.bmp`): the player's and the enemy's
+  plane, each a name over a list; five boxes for the weather and four for the season; the enemy's AI level, the
+  minutes before a new enemy and the time of day, each a field with arrows. `prefflyn.pba`: small Cancel and Select
+  plates, the box empty and crossed, the arrows down and up, a knob, then Cancel and OK.
+- **Single missions** (`Single/NAME.DSC`, `.MIS`, `.DAT`; certain for the DSC): 128 bytes of description (ending in 0 or
+  a return), u32 the mission's type (`briefstr.dat` 300 + type), u32 the player's squadron (SQUADRON.DAT's id), 16 bytes the
+  mission's name (152 bytes). The `.MIS` holds the flights and their waypoints and the `.DAT` the pilot (both not read).
+  `singlist.pba`: the list's panel (Mission Comments, Filename, Type, Squadron), its arrows, Select, Cancel, Delete, New.
+- **Medals** (reading): `medalNN.pba`, one for each of the 16 medals (`planrstr.dat` 1100 + NN): the medal lying in its
+  box, upright, smaller, and large; colour 0 shows through. Their palette is the case's. `medalNN.txt` is the citation,
+  with three blanks (`%s`) that we fill with his rank, his name and the day (our reading of their order).
+- **Aces** (certain): `aceNN.bmp` (95 by 105) is the portrait of the ace PILOTS.DAT numbers NN, `ace.bmp` the picture
+  for none; drawn here in `rmperson.pal`. `bookstr.dat` 2000 to 2004 are a squadron's quality in words, 1001 to 1004 its
+  dossier's lines.
+
 ## Sounds (`rb.vol`'s numbered `.wav` files; the shell's in `rbshell.vol`)
 Read by `redbaron/rbsound.js`. Which file plays for which event, and every figure the game plays them by, is in the
 ruleset `rulesets/redbaron/sounds.yaml`, worked out from `Baron.exe` and marked there line by line as certain (the code
@@ -807,7 +861,8 @@ file has a sound of ours in its place. Sound and Volume are in the Options; Soun
 Classic / Rabblings option: Rabblings (to begin with) keeps a sound silent past where it reached nothing; Original plays
 the program's rule.
 
-## Not read yet (sound)
-The intro's Indeo 4 pictures (not practical: see the shell above),
-what the multiplayer program (`Baronmmp.exe`) does with the sounds, and the further test the program makes before the
+## Not read yet
+The single missions' own flights and waypoints (`.MIS`) and pilot (`.DAT`), the campaign's news and history, the intro's
+Indeo 4 pictures (not practical: see the shell above), the small (320-wide) panel and the 2D cockpit's other pictures
+(worked out but not drawn, as above), what the multiplayer program (`Baronmmp.exe`) does with the sounds, and the further test the program makes before the
 wheels' touchdown is heard. The planes' damage tables are read (`rbdamage.js`) but the fight does not use them yet.

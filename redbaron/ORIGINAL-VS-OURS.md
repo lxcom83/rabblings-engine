@@ -2,7 +2,7 @@
 
 Release built against: the GOG release of Red Baron 3D (2.1.0.24: `Baron.exe`, `Data/rb.vol`, `Data/rbshell.vol`, `SQUADRON.DAT`, `PILOTS.DAT`, `RB3D.HLP`).
 
-**This document covers the pilot's career only.** The flying, the fight, the damage, the look and the sounds have their own notes in `FORMATS.md` and are not compared here yet.
+**This document covers the pilot's career and the menu rooms.** The flying, the fight, the damage, the look and the sounds have their own notes in `FORMATS.md` and are not compared here yet.
 
 **The original was not run beside ours for the career.** The install has no saved pilot, and no campaign was played in it. Everything below marked "program" was learned by following the game's own program and reading its tables; nothing was checked by playing the original and watching the result. That comparison is still to do.
 
@@ -47,7 +47,7 @@ Each of these is marked (ours) or (reading) in `rulesets/redbaron/career.yaml` a
 | The war's end | Shows "a celebrated Ace" to every pilot under the higher figure: it fetches "an honored veteran" and throws it away | Three outcomes, as the phrases and the two figures plainly mean | A slip in the original. Say if you want the slip copied |
 | Squadron gone from the front | HQ sends him to an equal squadron nearer the fighting | The same rule as the Lafayette's move: the best not better than his own | The routine for it was not followed; the words are `sqdisp.dat`'s |
 | An older save's offer | No offers: HQ orders | A pilot kept by the release before who was holding an offer can still take or leave it | So nothing kept is lost |
-| Screens, films, the dossier | The game's own rooms | Our own plain screens | Stage 4 |
+| Screens, films, the dossier | The game's own rooms | The game's own rooms, from its own pictures (see "The menu rooms" below); the career's screens are shown inside the campaign's room, on the rooms' paper | The career's own screens were not drawn by the game this way |
 | Medals and ranks shown | The game's own pictures in its rooms | Classic: the names only. Rabblings (Medals): our own drawn medals and rank badges beside the names | Our own art (`redbaron/art/README.md`); see "Our medals for the game's" below |
 
 ## What needs the missions' help
@@ -84,3 +84,34 @@ Followed in the program (`FORMATS.md`, "Pilot skill"); the original was not run 
 | His nerve during the fight | Falls and recovers | Stays as it began | Not followed |
 | The second pair of Enemy AI figures | Scales something in the fight | Not used | Not followed |
 | Our wingmen | Crewed from the day's roster | Generic pilots of our squadron's quality | The roster is not followed |
+
+## The menu rooms
+
+`redbaron/rbrooms.js`, with the main menu in `rbshell.js`. Each room is drawn on the Classic side from the player's own
+pictures, palettes and plates in `rbshell.vol`, its film from `Data/Video`, at the places the program gives them (see
+`FORMATS.md`, "The shell's rooms"). The original was **not run beside ours** for any room: the places were read from the
+program and checked against the pictures where the game draws a room with its plates in (`rmcamp2.bmp`); our own
+screenshots were looked at, the original's were not taken. That side-by-side comparison is still to do.
+
+| Room | The original | Ours | Why |
+|---|---|---|---|
+| Main menu | Seven plates in the column, the heading, the film | The same, at the same places. Quit Game leaves the menus for the hangar | A page cannot quit |
+| Single mission | Fly, Briefing, Select, New, Edit, Main Menu; the game's missions from `Single` | The same plates. Select lists the game's own missions (their words, type and squadron from the `.DSC`) and the ones made here | |
+| Single mission: a game mission | Flown from its `.MIS`: its own flights, date, waypoints, pilot | Flown as our mission of that type (`RabRBRooms.KIND_OF`, ours) from its own squadron, on a day the squadron was at the front with the plane its words name (ours), against the enemy plane they name | The `.MIS` and `.DAT` were not read |
+| Single mission: New and Edit | The mission builder: a map with flights and waypoints (`planmap`, `kneebrd`) | Our builder in a panel: the mission, your plane, the enemy's, how many enemies and wingmen, their skill, the front, the target | The builder's map was not read |
+| Campaign | Its plates; the pilot's dossier and the rest in the game's books | The plates; the career's screens (`rbcareerui.js`) in the room, on its paper | |
+| Campaign: Intelligence | Films, spoken reports and texts (`a_*.txt`, `A1.WAV` ...) | The great offensives on the pilot's front that day and soon, in words | Not followed |
+| Preferences | Realism, Graphic, Sound, Fly Now, back | The same plates and back to where you came from, as the program does | |
+| Realism | A Low to High slider panel, then Realism Options | Straight to the options page (`rmreal.bmp`): the flight model (Authentic is our Real, Easy our Easy; Intermediate is not there) and the enemy skill slider (three places, ours: the game's runs smoothly) work; the score modifier is the career's own; the other boxes show how our flight flies and cannot be changed | Our flight has no setting for them yet |
+| Graphic | A slider and the game's graphic options | Detail, and Classic or Rabblings (the slider stays in charge of every improvement) | Our renderer's options are not the game's |
+| Sound | Three sliders and mutes | The menus' Sound panel: music, sound, volume, films | |
+| Fly Now settings | Both planes, weather, season, AI level, new enemy after minutes, time of day | All kept; both planes and the AI level are flown. Weather, season, minutes and the time are kept but not flown | Our sky, ground and dogfight do not follow them yet |
+| Fly Now | The settings above | A dogfight with them, one enemy | |
+| Squadron ops | Kill board, dossiers, info, transfer, paint shop, all the squadron's pilots | The same plates; the pilots are the player and the game's aces posted there that day (`PILOTS.DAT`), their victories to date. Paint Shop is not here | Our career has no other squadron pilots |
+| Personal record | The pilot's book (`statbook.pba`, `pilotlog.pba`) | The plates; his figures on the rooms' paper; the pilot log is the career's record | The books' pages were not read |
+| Medals | The case chosen by how many he has, with its film | The open case of his side (`medally.bmp`, `medgerm.bmp`), his medals in it (each its own picture, `medalNN.pba`), a closer look with the citation | The cases' films were not used |
+| Object preview | The shape turned in the frame, its list and figures | The same: the game's shapes in a small 3D view in the frame, the list by the game's four pages, the figures from the flight files and the words from `acdescNN.txt`, `vpCCNN.txt` | |
+| Ace preview | The top aces' room with its film | The room and film; the aces from `PILOTS.DAT`, a page of twelve at a time, each with his portrait and dossier. The paging plates' places are ours | Their places were not read |
+
+**The Rabblings side.** Each room's backdrop and each medal's picture is a slot of its own (`RabRBRooms.ART`, filled by
+whoever has made ours); with a slot empty the game's own is shown on both sides.

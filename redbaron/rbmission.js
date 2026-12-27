@@ -9,6 +9,7 @@
      RabRBMission.start(ctx) -> mission       sets the mission up in the air; mission.step(dt), line(), over, finish(),
                                               result (the debrief), end()
    ctx: {THREE, scene, world, fight, me (the player's entry in the fight), myId, side, map (0 to 4), kind, target, data,
+         foes, foePlane, wingmen (optional: how many enemy fighters, their plane, how many fly with him: a single mission's),
          career (optional: {day, squadron}, the career's own date and squadron, redbaron/rbcareer.js),
          spawn(planeId, opts) -> fight entry, names, specs, has(planeId), rnd (optional, for tests), ui (optional),
          skillRules (optional: skill.yaml as read, redbaron/rbskill.js) and slider (the Enemy AI setting, 0 to 1): with them
@@ -121,7 +122,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
     const e=spawn(ctx.myId,Object.assign({pos:lead.p.pos.clone().add(V(T,sl.x,sl.y,sl.z).applyQuaternion(lead.p.quat)),quat:lead.p.quat.clone(),side:mySide,lead,slot:sl,skill:ace?Math.min(1,ace.skills.reduce((a,b)=>a+b,0)/5e5):.55,ace},crew(ctx,{ace,level:mine?mine.sq.qualityNo:null},rnd)||{}));
     if(e){e.pilot=ace?ace.name:nm?pick(nm.first)+' '+pick(nm.last):'';if(e.pilot&&!ace)e.name=(ctx.names[ctx.myId]||'')+' ('+e.pilot+')';M.ours.push(e);}}};
   const enemy=(ids,n,pos,q,o)=>{const ace=aces.length&&ids===foeFighters&&rnd()<.6?pick(aces):null,fsq=foeSq.length?pick(foeSq).sq:null;   /* a generic pilot is his squadron's quality (the game's rule) */
-    const out=flight(ids,n,pos,q,foeSide,(i,prev)=>Object.assign({skill:i===0&&ace?Math.min(1,ace.skills.reduce((a,b)=>a+b,0)/5e5):Math.max(0,Math.min(1,(ctx.skill==null?.45:ctx.skill)+(rnd()-.5)*.2)),ace:i===0?ace:null,lead:i?prev[0]:null,slot:{x:(i%2?1:-1)*35,y:5,z:35}},crew(ctx,{ace:i===0?ace:null,level:fsq?fsq.qualityNo:null},rnd)||{},o||{}));M.theirs.push(...out);if(ace)M.ace=ace.name;return out;};
+    if(ids===foeFighters){if(ctx.foePlane!=null&&flyable(ctx.foePlane))ids=[ctx.foePlane];if(ctx.foes>0)n=Math.min(4,ctx.foes|0);}   /* a single mission made in the rooms (rbrooms.js): its enemy plane and how many */const out=flight(ids,n,pos,q,foeSide,(i,prev)=>Object.assign({skill:i===0&&ace?Math.min(1,ace.skills.reduce((a,b)=>a+b,0)/5e5):Math.max(0,Math.min(1,(ctx.skill==null?.45:ctx.skill)+(rnd()-.5)*.2)),ace:i===0?ace:null,lead:i?prev[0]:null,slot:{x:(i%2?1:-1)*35,y:5,z:35}},crew(ctx,{ace:i===0?ace:null,level:fsq?fsq.qualityNo:null},rnd)||{},o||{}));M.theirs.push(...out);if(ace)M.ace=ace.name;return out;};
   let startAt,startTo;
   if(kind==='patrol'){const F1=along(F0,4000),F2=along(F1,4000);M.wps=[F0,F1,F2].map(f=>air(f,1200));startAt=into(F0,mySide,3000);startTo=F0;
     const E=into(F1,foeSide,5000),q=facing(E,F2);enemy(foeFighters,2+(rnd()<.5?1:0),air(E,1300),q,{route:[air(F2,1200),air(F0,1200)],loop:true,sight:3000});}
@@ -168,7 +169,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
   {const f=toFront(startAt[0],startAt[1]).p,h=sideAt(startAt[0],startAt[1])===mySide&&toFront(startAt[0],startAt[1]).d>2000?startAt:into(f,mySide,3000);M.home=air(h,1100);}
   me.p.pos.copy(air(startAt,1100));me.p.quat.copy(facing(startAt,startTo));me.p.speed=Math.max(me.p.speed,me.p.vstall*1.6);
   if(kind==='escort'){const a=M.escorts[0];if(a){me.p.pos.copy(a.p.pos).add(V(T,-60,250,180).applyQuaternion(a.p.quat));me.p.quat.copy(a.p.quat);}}
-  const nw=kind==='balloon'||kind==='intercept'?1:2;wing(nw,me,[{x:-45,y:-10,z:35},{x:45,y:-15,z:40}]);
+  const nw=ctx.wingmen!=null?Math.max(0,Math.min(3,ctx.wingmen|0)):kind==='balloon'||kind==='intercept'?1:2;wing(nw,me,[{x:-45,y:-10,z:35},{x:45,y:-15,z:40},{x:0,y:-20,z:75}]);
   if(kind==='ground'){ground.setBombs(me,isFighter(ctx.myId)?4:8);for(const a of M.aa)ground.flak(me,a,()=>!a.dead);}
   else if(kind==='balloon'||kind==='patrol'){/* their guns along the front near the balloons */}
   M.bombsFull=ground.bombs(me);M.targets=ground.targets.length;
@@ -273,6 +274,6 @@ function install(ui){if(typeof document==='undefined'||!ui||!ui.mission)return n
   const P=root.RabFlyMissionUI.create({flybar:ui.flybar,again:ui.again,back:ui.back,prefix:'rb'});
   return {show:P.show,debrief:P.debrief,hide:P.hide,get target(){return +tg.value;},get briefing(){return P.briefing;}};}
 
-const api={crew:(ctx,o,rnd)=>crew(ctx,o,rnd),KINDS,TARGETS,wants,load,start,install,layoutObjects};
+const api={crew:(ctx,o,rnd)=>crew(ctx,o,rnd),KINDS,TARGETS,wants,load,start,install,layoutObjects,get cached(){return cache?cache.data:null;}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBMission=api;
 })(typeof window!=='undefined'?window:globalThis);
