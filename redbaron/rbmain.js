@@ -23,7 +23,7 @@ function realSync(){const S=realismNow();if(!S)return;const f=$('feel'),e=$('foe
   if(e){let b='veteran',bd=9;for(const [k,v] of Object.entries(SKILL))if(Math.abs(v-S.skill)<bd){bd=Math.abs(v-S.skill);b=k;}e.value=b;}}
 /* what the flight flies by: the game ties Torque to the Authentic flight, and a plane that cannot be hurt does not collide (rulesets/redbaron/realism.yaml) */
 function realismFlown(S){if(!S)return null;const o=Object.assign({},S),Y=RLY||{};if(Y.torque_needs_authentic!==false&&o.model!=='authentic')o.torque='off';if(Y.invulnerable_no_collisions!==false&&o.vulnerable==='off')o.collisions='off';return o;}
-const RVIEW=RLZ?RLZ.overlay(document):null,sunDir=new THREE.Vector3();
+let RVIEW=null;const sunDir=new THREE.Vector3();   /* the view's blackouts, glare and readout: made once the canvas is (below) */
 /* named from their own landmarks: map 0 holds Chalons, Epernay and Chateau Thierry; map 2 Toul and Bar le Duc */
 const MAPS=[['BARON0.TED','The Marne'],['BARON1.TED','Flanders'],['BARON2.TED','Verdun'],['BARON3.TED','Alsace'],['BARON4.TED','The island']];
 /* the loose files that replace archived ones: the program looks for a file loose (in Data, Data/Simpatch, Data/Shellpat,
@@ -66,6 +66,7 @@ RabLoad.create({box:$('loadbox'),game:'redbaron3d',rules:['redbaron'],how:{mode:
 
 /* ---------- one renderer for the hangar and the sky ---------- */
 const cv=$('view'),renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));
+RVIEW=RLZ?RLZ.overlay(document,{after:renderer.domElement}):null;
 if('outputEncoding' in renderer&&THREE.sRGBEncoding)renderer.outputEncoding=THREE.sRGBEncoding;
 const scene=new THREE.Scene(),SKY=new THREE.Color(0x8fb0d4);scene.background=SKY;
 const camera=new THREE.PerspectiveCamera(55,1,.3,60000);
@@ -303,6 +304,6 @@ function backdrop(){const want=mode==='hangar'&&RabRBLook.on('rooms');
     scene.background=HB;floor.visible=false;}
   else{if(scene.background===HB&&HB)scene.background=SKY;floor.visible=true;}}
 scene.add(camera);loop();
-window.rb={single,realism:{get:()=>realismNow(),set:setRealism,rules:realismRules,flown:()=>realismFlown(realismNow()),modifier:s=>{const W=CWORLD&&CWORLD.W;return W&&window.RabRBCareer?RabRBCareer.modifier(W,s):null;}},get names(){return NAMES;},has:k=>k<43&&!!FILES&&FILES.has('03'+k.toString(16).padStart(2,'0')+'8000.dts')&&!!SPECS[k],
+window.rb={single,realism:{view:()=>RVIEW,get:()=>realismNow(),set:setRealism,rules:realismRules,flown:()=>realismFlown(realismNow()),modifier:s=>{const W=CWORLD&&CWORLD.W;return W&&window.RabRBCareer?RabRBCareer.modifier(W,s):null;}},get names(){return NAMES;},has:k=>k<43&&!!FILES&&FILES.has('03'+k.toString(16).padStart(2,'0')+'8000.dts')&&!!SPECS[k],
  objects:(c,n)=>{const d=window.RabRBMission&&RabRBMission.cached;return d&&d.objects?d.objects.get(c,n):null;},get shell(){return SHELL;},get career(){return CUI;},get backdrop(){return scene.background===HB&&!!HB?'hangar':null;},get car(){return CAR;},stepFor,get paused(){return paused;},set paused(v){paused=!!v;},get specs(){return SPECS;},get sets(){return SETS;},set pitY(v){PIT_Y=v;},get fight(){return fight;},get mission(){return mission;},MAPS,get files(){return FILES;},get model(){return MODEL;},get me(){return me;},get world(){return world;},fly,back,keys,set view(v){view=v;},scene,camera,renderer};
 })();

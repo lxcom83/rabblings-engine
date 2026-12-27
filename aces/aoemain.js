@@ -155,7 +155,7 @@ function fightLine(){const up=fight.planes.filter(q=>q.ai&&!q.dead).length,mine=
   return 'Damage '+Math.round((24-mine.hp)/24*100)+'%   Kills '+fight.kills+'   Enemies up '+up+(near?'   Nearest: '+near.name+' '+Math.round(nd)+' m':'')+(fight.over==='won'?'\nAll down. Well flown. Again for another fight.':fight.over==='lost'?'\nShot down. Again to fly again.':'');}
 let last=0;
 /* Realism: the player's own difficulty, on the hangar bar (flight/realism.js; our own figures until the game's are read); the view's blackouts, glare and readout */
-const REAL=window.RabFlyRealism||null,RVIEW=REAL?REAL.overlay(document):null,sunDir=new THREE.Vector3();if(REAL)REAL.button($('bar'),{game:'acesovereurope'});
+const REAL=window.RabFlyRealism||null,RVIEW=REAL?REAL.overlay(document,{after:renderer.domElement}):null,sunDir=new THREE.Vector3();if(REAL)REAL.button($('bar'),{game:'acesovereurope'});
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||0);last=now;
   if(mode==='hangar'&&shown){turn+=dt*.4;const d=Math.max(9,new THREE.Box3().setFromObject(shown).getSize(tmp).length()*1.1);
     camera.position.set(Math.sin(turn)*d,d*.35,Math.cos(turn)*d);camera.lookAt(0,0,0);for(const p of shown.userData.props)p.group.rotateOnAxis(p.axis,dt*9);}
@@ -165,5 +165,5 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   if(mode!=='none')renderer.render(scene,camera);
   if(RVIEW)RVIEW.update(mode==='fly'&&fight?{fight,camera,sun:sunDir.copy(sun.position).normalize()}:{});}
 requestAnimationFrame(frame);
-window.RabAcesPage={fly,hangar,controls:C,renderer,scene,camera,get fight(){return fight;},get me(){return me;},get mission(){return mission;},get data(){return MD;},get world(){return world;},set paused(v){paused=!!v;},set view(v){view=v;},get sound(){return SND;},state:()=>({mode,objects:world?world.count:0,pos:me?me.pos.toArray():null,speed:me?me.speed:0,foes:foes.length,from:me?me.where:''})};
+window.RabAcesPage={get realismView(){return RVIEW;},fly,hangar,controls:C,renderer,scene,camera,get fight(){return fight;},get me(){return me;},get mission(){return mission;},get data(){return MD;},get world(){return world;},set paused(v){paused=!!v;},set view(v){view=v;},get sound(){return SND;},state:()=>({mode,objects:world?world.count:0,pos:me?me.pos.toArray():null,speed:me?me.speed:0,foes:foes.length,from:me?me.where:''})};
 })();

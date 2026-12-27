@@ -162,7 +162,7 @@ async function fly(){const m=missions[+$('mission').value];if(!m)return;const n=
   catch(e){console.error(e);msg(e.message);menu();}}
 $('fly').onclick=fly;$('back').onclick=menu;$('again').onclick=fly;
 /* Realism: the player's own difficulty, on the menu beside Fly (flight/realism.js); the view's blackouts, glare and readout */
-const REAL=window.RabFlyRealism||null,RVIEW=REAL?REAL.overlay(document):null;if(REAL)REAL.button($('fly').parentNode,{game:'skies'});
+const REAL=window.RabFlyRealism||null,RVIEW=REAL?REAL.overlay(document,{after:renderer.domElement}):null;if(REAL)REAL.button($('fly').parentNode,{game:'skies'});
 const toggleView=()=>{view=view==='chase'?'cockpit':'chase';},pause=()=>{paused=!paused;$('pauseb').classList.toggle('on',paused);},hide=()=>document.body.classList.toggle('bare');
 const toggleGear=()=>{if(!me||me.info.fixedGear||(me.onGround&&gear>.5))return;gear=gear>.5?0:1;},toggleFlaps=()=>{if(me&&me.info.noFlaps)return;flaps=flaps>.5?0:1;};
 $('dmgb').onclick=()=>dmgShow();$('dmgpanel').onclick=()=>dmgShow(false);$('viewb').onclick=toggleView;$('pauseb').onclick=pause;$('hideb').onclick=hide;$('unhide').onclick=hide;$('gearb').onclick=toggleGear;$('flapb').onclick=toggleFlaps;
@@ -222,7 +222,7 @@ requestAnimationFrame(frame);
 /* for the page's tests: step the game by hand with the clock stopped */
 window.RabSkies={fly,menu,controls:C,renderer,scene,camera,get world(){return world;},get me(){return me;},get mine(){return mine;},get fight(){return fight;},get mission(){return mission;},get foo(){return mission&&mission.foo;},get fooPick(){return fooPick;},get markings(){return marks;},set markings(v){if(MARKS_OFF||!MK)return;marks=MK.mode(KEEP,v);markLabel();markAll();},planes,get missions(){return missions;},get era(){return era;},set era(v){era=v;about(true);},
   set paused(v){paused=!!v;},get paused(){return paused;},set view(v){view=v;},get view(){return view;},get ui(){return UI;},set gear(v){gear=v;},set flaps(v){flaps=v;},
-  stop(){running=false;},step(dt,n,draw){for(let i=0;i<(n||1);i++){flyStep(dt);look(dt);FX.update(dt,camera,{fight,heightAt:world.heightAt,rich:true,paused});FX.endShadows();}if(draw!==false)renderer.render(scene,camera);},
+  stop(){running=false;},step(dt,n,draw){for(let i=0;i<(n||1);i++){flyStep(dt);look(dt);FX.update(dt,camera,{fight,heightAt:world.heightAt,rich:true,paused});FX.endShadows();}if(draw!==false){renderer.render(scene,camera);if(RVIEW)RVIEW.update(mode==='fly'?{fight,camera,sun:sunDir.copy(sun.position).normalize()}:{});}},get realismView(){return RVIEW;},
   state:()=>({mode,pos:me?me.pos.toArray():null,speed:me?me.speed:0,onGround:me?me.onGround:null,crashed:me?me.crashed:null,planes:planes.length,over:mission?mission.over:null,result:mission&&mission.result?mission.result.short:null})};
 CAMP.init(window.RabSkies,{listMissions,about,PAGE,$,say:msg});
 boot();

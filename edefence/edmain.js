@@ -265,7 +265,7 @@ addEventListener('keydown',e=>{const tag=document.activeElement&&document.active
 /* ---------- each frame ---------- */
 let last=0,running=true;
 /* Realism: the player's own difficulty, on the menu (flight/realism.js); the view's blackouts, glare and readout in the air */
-const REAL=window.RabFlyRealism||null,RVIEW=REAL?REAL.overlay(document):null,sunDir=new THREE.Vector3();if(REAL)REAL.button($('newb').parentNode,{game:'edefence'});
+const REAL=window.RabFlyRealism||null,RVIEW=REAL?REAL.overlay(document,{after:renderer.domElement}):null,sunDir=new THREE.Vector3();if(REAL)REAL.button($('newb').parentNode,{game:'edefence'});
 function frame(now){if(running)requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||0);last=now;tick(dt,true);}
 function tick(dt,draw){if(RVIEW&&draw!==false)RVIEW.update(mode==='air'&&A?{fight:A.fight,camera:air.camera,sun:sunDir.copy(sun.position).normalize()}:{});
   if(mode==='globe'){globeStep(dt);if(draw)renderer.render(G.scene,G.camera);}
@@ -280,5 +280,5 @@ requestAnimationFrame(frame);
 window.RabED={renderer,globe:G,air,controls:C,newGame,menu,startAir,intercept,back,fireMissile,nextArms,openMod,carryOn,save,
   get state(){return S;},set state(v){S=v;},get rules(){return rules;},get mode(){return mode;},get A(){return A;},get sel(){return sel;},set sel(v){sel=v;panel();},get mod(){return mod;},get modReport(){return modReport;},
   set paused(v){paused=!!v;},get paused(){return paused;},set view(v){if(A){A.view=v;A.snap=true;}},snap(){if(A)A.snap=true;},set cam(v){if(A)A.cam=v;},mend(){if(!A)return;const m=A.mine;m.dead=false;m.falling=false;m.hp=m.hp0;A.me.crashed=false;A.me.onGround=false;if(A.end&&A.end.outcome==='lost')A.end=null;},setSpeed,panel,
-  stop(){running=false;},step(dt,n,draw){for(let i=0;i<(n||1);i++)tick(dt,false);if(draw!==false){if(mode==='air')renderer.render(air.scene,air.camera);else renderer.render(G.scene,G.camera);}}};
+  stop(){running=false;},step(dt,n,draw){for(let i=0;i<(n||1);i++)tick(dt,false);if(draw!==false){if(mode==='air')renderer.render(air.scene,air.camera);else renderer.render(G.scene,G.camera);if(RVIEW)RVIEW.update(mode==='air'&&A?{fight:A.fight,camera:air.camera,sun:sunDir.copy(sun.position).normalize()}:{});}},get realismView(){return RVIEW;}};
 })();

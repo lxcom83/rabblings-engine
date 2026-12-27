@@ -20,8 +20,9 @@
      RabFlyRealism.jamStep(gun, dt, firing, g, s, rnd)   -> true while that gun is jammed (gun jams)
      RabFlyRealism.glare(view, sun)      -> 0 to 1, how far the sun whites out a view looking that way (unit vectors)
      RabFlyRealism.inSun(eye, at, sun)   -> true when something at 'at' is lost in the sun's glare seen from 'eye'
-     RabFlyRealism.overlay(doc)          -> {update({fight, camera, sun}), el}: the darkening, reddening and glare on screen,
-                                         and the plain readout when Instruments is set to it
+     RabFlyRealism.overlay(doc, o)       -> {update({fight, camera, sun}), el}: the darkening, reddening and glare on screen,
+                                         and the plain readout when Instruments is set to it. o.after: the game's 3D canvas;
+                                         the overlay sits just above it, under the game's own buttons and panels
      RabFlyRealism.panel(host, o)        the Realism panel: the slider, every setting, the score factor; changes kept and
                                          put into effect at once (o: {game, places, keep, start, table, settings, onChange(s), close})
      RabFlyRealism.button(row, o)        a Realism button on a game's start screen that opens the panel
@@ -111,14 +112,15 @@ function glare(v,sun){if(!v||!sun||sun.y<=-.02)return 0;const d=clamp(v.x*sun.x+
 function inSun(eye,at,sun){if(!sun||sun.y<=0)return false;const x=at.x-eye.x,y=at.y-eye.y,z=at.z-eye.z,l=Math.hypot(x,y,z)||1;const d=clamp((x*sun.x+y*sun.y+z*sun.z)/l,-1,1);return Math.acos(d)<GLARE.lost;}
 
 /* ---------- on screen ---------- */
-function overlay(doc){doc=doc||root.document;if(!doc)return null;const el=doc.createElement('div');el.className='rab-realism-view';
-  el.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:5;opacity:1';
+function overlay(doc,o){doc=doc||root.document;if(!doc)return null;o=o||{};const el=doc.createElement('div');el.className='rab-realism-view';
+  const after=o.after&&o.after.parentNode?o.after:null,zc=after&&doc.defaultView?doc.defaultView.getComputedStyle(after).zIndex:'auto';
+  el.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:'+(zc&&zc!=='auto'?zc:'0')+';opacity:1';
   const dark=doc.createElement('div'),red=doc.createElement('div'),sun=doc.createElement('div'),read=doc.createElement('div');
   dark.style.cssText='position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,.35) 0%,#000 70%);opacity:0';
   red.style.cssText='position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(140,0,0,.45) 0%,#5a0000 75%);opacity:0';
   sun.style.cssText='position:absolute;width:0;height:0;border-radius:50%;opacity:0;background:radial-gradient(circle,#fff 0%,#fff 22%,rgba(255,252,236,.85) 45%,rgba(255,250,230,0) 72%)';
   read.style.cssText='position:absolute;left:8px;bottom:70px;font:13px/1.35 system-ui,sans-serif;color:#f4efe0;background:rgba(20,18,12,.55);padding:3px 8px;border-radius:4px;display:none;white-space:pre';
-  read.className='rab-readout';el.append(sun,dark,red,read);(doc.body||doc.documentElement).append(el);
+  read.className='rab-readout';el.append(sun,dark,red,read);if(after)after.after(el);else (doc.body||doc.documentElement).append(el);
   const T=()=>root.THREE;let v=null,w=null;
   return {el,state:{black:0,red:0,glare:0},
     update(o){o=o||{};const F=o.fight,me=F&&F.planes?F.planes.find(q=>!q.ai):null,cam=o.camera,S=me&&F.realism?normal(F.realism):null;
