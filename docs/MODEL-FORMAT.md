@@ -135,6 +135,19 @@ roster that names each model, and let the shared mod loader (`mod/mods.js`) take
 Defence's loader does now (opening nothing but the file itself). Until then, the names and conventions on this page are
 already the ones every new model of ours is made to.
 
+## Water, crossings and trenches (planned, 27 Dec 2026)
+
+Rivers and trench lines are to be rebuilt as real 3D terrain, and set up now so that land vehicles and troops can use them later without rework. Every stretch of water in a map carries a kind, and every kind says who can cross it:
+
+| Kind | Looks like | Crossing |
+| --- | --- | --- |
+| `bank` | a river with sloped or steep banks, reeds and mud | not crossed except at a ford or bridge |
+| `deep` | wide river, canal with stone sides, lock | boats only; land units need a bridge |
+| `ford` | shallow causeway with tracks leading to it | troops and vehicles cross, slowly |
+| `bridge` | stone arch, timber trestle, iron girder, rail, pontoon, footbridge | crosses for what it was built for (a footbridge takes troops, a rail bridge trains); a blown bridge crosses nothing |
+
+Trenches carry their line (front, support, reserve, communication), and wire and craters mark ground that troops cross slowly. Flight games only draw these; the crossing rules are there for the land games. A mod sets a stretch's kind in YAML (`water: ford`), and a bridge or ford is a named target a mission can point at.
+
 ## When we make a model
 
 Each new model of ours (the weekly list: Drive, Rabblings Master Files / Games and engine / 3D models to make) lands with:
