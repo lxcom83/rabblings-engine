@@ -74,7 +74,7 @@ const yl=f=>Y.parse(fs.readFileSync(path.join(__dirname,'../rulesets/aotd/'+f),'
    warships:[],planes:[],ports:[],airbases:[],grid:[],patrols:[],routes:new Map(),convoyRules:[],weights:{vii:[],ix:[]}};
  const P=SEA.create({G,mission:{kind:'convoy',choices:{sub:3,crew:1,convoy:0,escort:1,time:1,weather:0,period:2}},rules:RU,realism:{boxes:{}},seed:3}),W=P.world,B=W.boat;
  check(W.convoy&&W.convoy.merchants.length===6&&W.convoy.escorts.length===2&&W.tubes.length===5,'a small convoy with a light escort, and the boat\'s five tubes');
- P.order('depth','periscope');for(let i=0;i<120;i++)P.step(1);check(B.depth>12&&B.depth<15,'at periscope depth ('+B.depth.toFixed(1)+' m)');
+ P.order('telegraph','1/3');P.order('depth','periscope');for(let i=0;i<120;i++)P.step(1);check(B.depth>12&&B.depth<15,'at periscope depth ('+B.depth.toFixed(1)+' m)');
  const t=W.convoy.merchants[0];B.x=t.x+Math.cos(t.heading)*1200;B.z=t.z+Math.sin(t.heading)*1200;B.heading=(t.heading+Math.PI*1.5)%(Math.PI*2);P.order('scope',true);P.step(2);
  check(P.order('lock',t.id)&&W.tdc.id===t.id,'the target locked');for(let i=0;i<120;i++)P.step(1);const so=W.solution();check(so.ok,'the TDC has a solution ('+(so.why||'ok')+')');
  check(P.order('fire','next')&&W.score.fired===1&&W.torps.length===1,'a torpedo fired');let hit=false;for(let i=0;i<200&&!hit;i++){P.step(1);hit=W.score.hits>0;}check(hit,'and it hits');

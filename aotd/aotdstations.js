@@ -57,7 +57,7 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
       for(let x=box[0];x<box[2];x++)if(clear[cy*W+x])px[cy*W+x]=dark,clear[cy*W+x]=0;for(let y=box[1];y<box[3];y++)if(clear[y*W+cx])px[y*W+cx]=dark,clear[y*W+cx]=0;
       for(let k=-6;k<=6;k++){const x=cx+k*12;for(let j=-2;j<=2;j++){const i=(cy+j)*W+x;if(clear[i]){px[i]=dark;clear[i]=0;}}}
       const brg=deg(B.heading+(ui.look||0));words(px,String(brg).padStart(3,'0'),cx-8,name==='scope'?132:141,name==='scope'?white:white);
-      if(name==='scope'){words(px,ui.zoom>3?'6x':'1.5x',8,ui.zoom>3?104:120,yel);if(!B.scope.up){for(let i=0;i<W*H;i++)if(clear[i]){clear[i]=0;px[i]=dark;}words(px,'Scope down',190,70,white);}}
+      if(name==='scope'){words(px,ui.zoom>3?'6x':'1.5x',8,ui.zoom>3?104:120,yel);if(!B.scope.up&&!B.surfaced){for(let i=0;i<W*H;i++)if(clear[i]){clear[i]=0;px[i]=dark;}words(px,'Scope down',190,70,white);}}
       if(WW.tdc.id){const e=WW.tdc.estimate(B);if(e)words(px,'R '+Math.round(e.range)+' m',box[0]+8,box[1]+4,yel);}}
     if(name==='bridge'){/* the open bridge (F4): the world itself, as the original shows it, with no picture over it (reading) */px.fill(0);clear.fill(1);}
     if(name==='control'){const p=clamp(ui.pan===undefined?1:ui.pan,0,2);
@@ -77,22 +77,23 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
     for(let i=0;i<W*H;i++)if(clear[i]&&px[i]!==0)clear[i]=0;
     return {px,pal,clear};}
   /* ---- the chart: the plot around the boat (the tactical world), or the game's own chart of the ocean (a war patrol) */
-  function chart(px,pal,P,ui,c){const [x0,y0,x1,y1]=CHART,B=P.world.boat,WW=P.world,cx=(x0+x1)>>1,cy=(y0+y1)>>1,z=ui.chartZoom===undefined?2:ui.chartZoom;
-    if(z>=4&&o.chartPx&&P.lat){/* the game's chart: 2240 by 1400, its own codes in our colours (docs/AOTD-FORMATS.md) */
-      const C=o.chartPx(),Ra=root.RabAotd,[bx,by]=Ra.project(P.lat,P.lon),k=z===4?1:.5;const sea=[ink(pal,[60,110,170]),ink(pal,[80,140,195]),ink(pal,[105,165,210])],land=ink(pal,[150,140,100]),ice=white(pal);
+  function chart(px,pal,P,ui,c){const [x0,y0,x1,y1]=CHART,B=P.world.boat,WW=P.world,cx=(x0+x1)>>1,cy=(y0+y1)>>1,z=ui.chartZoom===undefined?4:ui.chartZoom;
+    if(z>=5&&o.chartPx&&P.lat){/* the game's chart: 2240 by 1400, its own codes in our colours (docs/AOTD-FORMATS.md) */
+      const C=o.chartPx(),Ra=root.RabAotd,[bx,by]=Ra.project(P.lat,P.lon),k=z===5?1:.5;const sea=[ink(pal,[60,110,170]),ink(pal,[80,140,195]),ink(pal,[105,165,210])],land=ink(pal,[150,140,100]),ice=white(pal);
       for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const qx=Math.round(bx+(x-cx)/k),qy=Math.round(by+(y-cy)/k);if(qx<0||qy<0||qx>=C.w||qy>=C.h)continue;const v=C.px[qy*C.w+qx];
         px[y*W+x]=Ra.CHART_LAND.includes(v)?land:v===Ra.CHART_ICE?ice:sea[Math.min(2,Ra.CHART_SEA.indexOf(v)>3?2:Ra.CHART_SEA.indexOf(v)>1?1:0)];}
       for(const g of (o.G&&o.G.grid)||[]){const [gx,gy]=Ra.project(g.lat,g.lon),sx=Math.round(cx+(gx-bx)*k),sy=Math.round(cy+(gy-by)*k);if(sx>x0&&sx<x1-12&&sy>y0&&sy<y1-8)words(px,g.name,sx+1,sy+1,c.ink2);}
       if(P.mission&&P.mission.orders&&P.mission.orders.centre){const [ox,oy]=Ra.project(...P.mission.orders.centre);circle(px,cx+(ox-bx)*k,cy+(oy-by)*k,6,c.red,[x0,y0,x1,y1]);}
       line(px,cx-3,cy,cx+3,cy,c.yel);line(px,cx,cy-3,cx,cy+3,c.yel);words(px,(P.lat>=0?'N ':'S ')+P.lat.toFixed(1)+'  '+(P.lon<0?'W ':'E ')+Math.abs(P.lon).toFixed(1),x0+4,y1-12,c.white);}
-    else{const m=[1500,4000,10000,25000][z]||10000,k=(x1-x0)/2/m,to=(x,y)=>[Math.round(cx+(x-B.x)*k),Math.round(cy+(y-B.z)*k)],inC=(x,y)=>x>x0&&y>y0&&x<x1&&y<y1;
-      circle(px,cx,cy,Math.min(80,8000*k*WW.vis),c.red,[x0,y0,x1,y1]);
+    else{const m=[1500,4000,10000,24400,48800][z]||48800,k=(x1-x0)/2/m,to=(x,y)=>[Math.round(cx+(x-B.x)*k),Math.round(cy+(y-B.z)*k)],inC=(x,y)=>x>x0&&y>y0&&x<x1&&y<y1;
+      circle(px,cx,cy,28000*k*WW.vis,c.red,[x0,y0,x1,y1]);   /* the original's red ring: 28 km in clear weather (reading, matched on its chart) */
       for(const t of WW.torps){if(t.done)continue;const [a,b]=to(t.x,t.z);if(inC(a,b))line(px,a,b,a-Math.round(Math.sin(t.heading)*4),b+Math.round(Math.cos(t.heading)*4),c.white);}
-      for(const s of WW.ships){if(s.gone)continue;const cn=WW.contacts.get(s.id);if(!cn)continue;if(cn.via==='sight'){const [a,b]=to(s.x,s.z);if(inC(a,b)){const col=s.id===WW.tdc.id?c.yel:s.kind==='escort'?c.red:c.white;for(let j=-1;j<=1;j++)line(px,a-2,b+j,a+2,b+j,col);}}
+      for(const s of WW.ships){if(s.gone)continue;let cn=WW.contacts.get(s.id);if(!cn&&(WW.contacts.has('convoy')||P.mission&&P.mission.kind!=='patrol')&&Math.hypot(s.x-B.x,s.z-B.z)<60000)cn={via:'sight'};   /* a reported convoy is plotted whole, as the original plots it (reading) */
+        if(!cn)continue;if(cn.via==='sight'){const [a,b]=to(s.x,s.z);if(inC(a,b)){/* a ship as a short stroke along her heading, white, as the original plots her; the target yellow */const col=s.id===WW.tdc.id?c.yel:c.white,L=Math.max(2,Math.min(5,s.length*k*2));line(px,a-Math.round(Math.sin(s.heading)*L/2),b+Math.round(Math.cos(s.heading)*L/2),a+Math.round(Math.sin(s.heading)*L/2),b-Math.round(Math.cos(s.heading)*L/2),col);}}
         else{line(px,cx,cy,Math.round(cx+Math.sin(cn.bearing)*80),Math.round(cy-Math.cos(cn.bearing)*80),c.grn);}}
       for(const p of WW.planes){const [a,b]=to(p.x,p.z);if(inC(a,b))words(px,'+',a-2,b-4,c.red);}
-      line(px,cx-3,cy,cx+3,cy,c.yel);line(px,cx,cy-3,cx,cy+3,c.yel);line(px,cx,cy,cx+Math.round(Math.sin(B.heading)*8),cy-Math.round(Math.cos(B.heading)*8),c.yel);
-      line(px,x0+10,y1-14,x0+60,y1-14,c.dark);words(px,Math.round(50/k)+' M',x0+14,y1-12,c.dark);}
+      line(px,cx-2,cy,cx+2,cy,c.dark);line(px,cx,cy-2,cx,cy+2,c.dark);
+      {const bl=[1000,2000,5000,10000,20000,50000].reduce((a,v)=>v*k<=60?v:a,1000),w=Math.round(bl*k);line(px,x0+13,y1-30,x0+13+w,y1-30,c.dark);line(px,x0+13,y1-32,x0+13,y1-28,c.dark);line(px,x0+13+w,y1-32,x0+13+w,y1-28,c.dark);words(px,bl+' M',x0+18,y1-27,c.dark);}}
     /* the panel: U-BOAT speed, course, depth; TARGET speed, course, range (the TDC's estimate) */
     const s=P.status();words(px,String(Math.round(B.kn)),300,50,c.dark);words(px,String(s.course),296,68,c.dark);words(px,String(s.depth),300,86,c.dark);
     if(WW.tdc.id){const e=WW.tdc.estimate(B);if(e){words(px,String(Math.round(e.speed/0.5144)),300,122,c.dark);words(px,String(deg(e.course)),296,140,c.dark);words(px,String(Math.round(e.range)),286,158,c.dark);}}}
@@ -110,7 +111,7 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
       if(x>=mx&&x<mx+90&&y>=my&&y<my+h){const k=Math.floor((y-my-3)/10),it=L[clamp(k,0,L.length-1)];return {pick:TABS[ui.menu].id,value:it[1],menu:-1};}return {menu:-1};}
     if(name==='scope'&&x<40&&y>95&&y<130)return {ui:{zoom:y<114?6:1.5}};
     if(name==='scope'&&x>=40&&x<80&&y>100&&y<140)return {order:'scope',value:!P.world.boat.orders.scope};
-    if(name==='chart'){if(x>=258&&x<278&&y<24)return {ui:{chartZoom:Math.max(0,(ui.chartZoom===undefined?2:ui.chartZoom)-1)}};if(x>=280&&x<302&&y<24)return {ui:{chartZoom:Math.min(5,(ui.chartZoom===undefined?2:ui.chartZoom)+1)}};
+    if(name==='chart'){if(x>=258&&x<278&&y<24)return {ui:{chartZoom:Math.max(0,(ui.chartZoom===undefined?4:ui.chartZoom)-1)}};if(x>=280&&x<302&&y<24)return {ui:{chartZoom:Math.min(6,(ui.chartZoom===undefined?4:ui.chartZoom)+1)}};
       const [x0,y0,x1,y1]=CHART;if(x>x0&&x<x1&&y>y0&&y<y1)return {order:'course',value:(Math.atan2(x-((x0+x1)>>1),-(y-((y0+y1)>>1)))+TAU)%TAU};}
     if(name==='torpedo'){if(y>=108&&y<182){if(x>=80&&x<155)return {torp:0};if(x>=158&&x<232)return {torp:1};}}
     if(name==='control'){if(x<24)return {ui:{pan:Math.max(0,(ui.pan===undefined?1:ui.pan)-1)}};if(x>W-24)return {ui:{pan:Math.min(2,(ui.pan===undefined?1:ui.pan)+1)}};}
