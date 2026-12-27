@@ -46,7 +46,7 @@ RabLoad.create({box:$('loadbox'),game:'aotd',rules:['aotd'],how:{mode:()=>HOW.mo
   ruleset:{version:1,files:['career.yaml','realism.yaml','sea.yaml','damage.yaml']},onStart:take});
 /* ---------- the sea */
 function seaPal(){const w=P&&P.world?P.world:null,n=!w?'clear':w.light()<.25?'night':['clear','overcast','cloudy','storm'][P.mission&&P.mission.choices&&P.mission.choices.weather|0]||'clear';return AS.pal(n)||AS.pal('clear');}
-function goSea(m){try{P=RabAotdSea.create({G,mission:m,rules:RU,realism:m.realism,words:{damage:LW.damage,sim:{}}});}catch(e){console.error(e);toast('The mission could not be set up: '+e.message);return;}
+function goSea(m){try{P=RabAotdSea.create({G,mission:m,rules:RU,realism:m.realism,words:{damage:LW.damage,sim:{}},seed:Q.get('seed')?+Q.get('seed'):undefined});}catch(e){console.error(e);toast('The mission could not be set up: '+e.message);return;}
   ST=ST||RabAotdStations.create(AS,{words:LW,G,notes,chartPx:()=>{if(!CHARTPX)try{CHARTPX=RabAotd.chart(n=>AS.file(n));}catch(e){CHARTPX={w:1,h:1,px:new Uint8Array(1)};}return CHARTPX;}});
   if(!V)try{V=RabAotdView.create(THREE,view,{G,vol:VOL,pal:seaPal(),clearPal:AS.pal('clear'),ramps:(()=>{const b=AS.file('shades');return b?RabAotd.ramps(b):null;})(),rabblings:HOW.get('look'),models:'../deep/models/'});fit();}catch(e){console.error(e);V=null;}
   else V.setLook(HOW.get('look'),seaPal());

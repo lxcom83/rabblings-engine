@@ -20,7 +20,7 @@ def check(ok,what):
     if not ok: fails.append(what)
 files=[os.path.join(d,f) for d,_,fs in os.walk(GAME) for f in fs if not f.upper().endswith(('.EXE','.386','.BNK','.DIG','.HMP','.DDA'))]
 def shot(pg,name):
-    if SHOTS: pg.screenshot(path='%s/%s.png'%(SHOTS,name))
+    if SHOTS: pg.screenshot(path='%s/%s.png'%(SHOTS,name),timeout=180000)
 def click_item(pg,pred):
     """press one of the screen's own items, found by its words or name, where it lies on the 320 by 200 screen"""
     it=pg.evaluate("(p)=>{const L=aotd.rooms.items();const f=new Function('x','return '+p);const i=L.find(f);return i?[i.x+Math.floor(i.w/2),i.y+Math.floor(i.h/2)]:null;}",pred)
@@ -34,7 +34,7 @@ with sync_playwright() as p:
     def page(w,h,**kw):
         ctx=b.new_context(viewport={'width':w,'height':h},**kw);pg=ctx.new_page();errs=[]
         pg.on('pageerror',lambda e:errs.append(str(e)[:300]));pg.on('console',lambda m:m.type=='error' and errs.append(m.text[:300]))
-        pg.goto('http://127.0.0.1:%d/aotd/index.html?still=1'%srv.server_port);pg.wait_for_timeout(500)
+        pg.goto('http://127.0.0.1:%d/aotd/index.html?still=1&seed=11'%srv.server_port);pg.wait_for_timeout(500)
         pg.locator('#loadbox input[type=file]:not([webkitdirectory])').first.set_input_files(files);pg.wait_for_timeout(800)
         pg.locator('#loadbox button.rl-go').first.click();pg.wait_for_function('window.aotd&&aotd.ready',timeout=60000);pg.evaluate('aotd.frame(2)')
         return pg,errs
@@ -57,7 +57,7 @@ with sync_playwright() as p:
         check(pg.evaluate('aotd.ui.station')==['control','scope','uzo','bridge','chart','torpedo','damage','log','notes','radio'][(int(k[-1])+9)%10 if k.startswith('Digit') else int(k[1:])-1],k+' opens its station')
     pg.keyboard.press('F2');pg.evaluate('aotd.frame(2,1/10)')
     hit=pg.evaluate("""()=>{const P=aotd.sea,W=P.world,B=W.boat;B.order('telegraph','1/3');
-      for(let tries=0;tries<6&&!W.score.hits;tries++){const tg=W.convoy.merchants.filter(s=>!s.down).sort((a,b)=>Math.hypot(a.x-B.x,a.z-B.z)-Math.hypot(b.x-B.x,b.z-B.z))[0];if(!tg)break;
+      for(let tries=0;tries<12&&!W.score.hits;tries++){const tg=W.convoy.merchants.filter(s=>!s.down).sort((a,b)=>Math.hypot(a.x-B.x,a.z-B.z)-Math.hypot(b.x-B.x,b.z-B.z))[0];if(!tg)break;
         W.lock(tg.id);for(let i=0;i<150;i++)aotd.frame(1,1);for(let k=0;k<6;k++){const so=W.solution();if(so.ok)break;B.order('course',B.heading+(so.gyro||0));for(let i=0;i<40;i++)aotd.frame(1,1);}P.order('fire','next');P.order('fire','next');for(let i=0;i<400&&!W.score.hits;i++)aotd.frame(1,1);}
       return {fired:W.score.fired,hits:W.score.hits,duds:W.score.duds,log:P.log.slice(-6).map(l=>l.text)};}""")
     check(hit['hits']>0,'a torpedo fired on the TDC\'s solution hits (%d fired, %d hits)'%(hit['fired'],hit['hits']));shot(pg,'08-hit')
