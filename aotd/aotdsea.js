@@ -79,7 +79,8 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
     W.addPlane(AIR.plane({name:spec.name,kmh:spec.kmh,charges:spec.charges||4,stick:2},{x:C.x+Math.sin(a)*6000,z:C.z-Math.cos(a)*6000,heading:a+Math.PI,alt:500,time:2400}));}
   P.cover=cover;
   /* ---- the blast of a depth charge or a bomb on the boat's parts (sea/damage.js), Vulnerable Boat off: no damage */
-  W.onBlast=(c,r)=>{if(!box('vulnerable-boat')){if(r.damage>0)B.hull=Math.min(1,B.hull+r.damage);return;}if(!(r.r<60))return;
+  B.invulnerable=!box('vulnerable-boat');   /* Vulnerable Boat off: nothing hurts the boat (the sea's depth still does) */
+  W.onBlast=(c,r)=>{if(B.invulnerable)return;if(!(r.r<60))return;
     const lx=c.x-B.x,lz=c.z-B.z,cs=Math.cos(B.heading),sn=Math.sin(B.heading),along=-(lx*sn-lz*cs),across=lx*cs+lz*sn;
     for(const e of D.burst([across,B.depth-c.y,along],Math.min(100,900/Math.max(5,r.r)),7))if(e.level>0)say((e.name||e.part)+' '+['','','',''][e.level]+'damaged!','damage');};
   /* ---- the deck gun (ours: hits by range and the sea, a shell does a tenth of a torpedo) */

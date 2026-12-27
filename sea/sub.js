@@ -52,7 +52,7 @@ function boat(spec,o={}){const S=Object.assign({},VIIC,spec||{});
     target(){const d=B.orders.depth;return d==='surface'?S.draft:d==='periscope'?S.periscopeDepth:d==='crash'?Math.max(S.periscopeDepth,40):d;},
     noise(){if(B.lost)return 0;const f=B.speed/(S.subKn*KN);return B.engine==='diesel'?1:B.engine==='electric'?clamp(.05+.95*Math.pow(Math.abs(f),2.2),0,1):0;},
     wake(){const near=clamp(1-(B.depth-S.draft)/9,0,1);return near*clamp(Math.abs(B.speed)/(S.surfKn*KN),0,1);},
-    damage(a,why){if(B.lost||!(a>0))return;B.hull=Math.max(0,B.hull-a);B.leak=Math.max(B.leak,clamp((.75-B.hull)*.5,0,.4));B.events.push(a>.15?'heavy damage':'damage');if(B.hull<=0)B.lost=why||'the hull gave way';},
+    damage(a,why){if(B.lost||!(a>0)||B.invulnerable)return;   /* invulnerable: a game's realism setting (Aces of the Deep's Vulnerable Boat off) */B.hull=Math.max(0,B.hull-a);B.leak=Math.max(B.leak,clamp((.75-B.hull)*.5,0,.4));B.events.push(a>.15?'heavy damage':'damage');if(B.hull<=0)B.lost=why||'the hull gave way';},
     step(dt,sea){if(!(dt>0))return B;B.time+=dt;if(B.lost){B.speed*=Math.exp(-dt/20);B.vz=Math.min(1.5,B.vz+dt*.05);B.depth+=B.vz*dt;return B;}
       const O=B.orders,tgt=B.target(),under=B.depth>S.draft+2.5||B.ballast>.5;
       /* ---- engines: the diesels on the surface, the motors under it (and on the surface if the fuel is gone) */
