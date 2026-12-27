@@ -51,7 +51,7 @@ async function take(got){SND.reset();$('loadmsg').textContent='Reading your Red 
   /* the archives in the game's order: the main one, then lowres.vol (where patches put new planes, paint and sounds), then the 3D patch */
   const vols=[RabRB.vol(await read('RB.VOL'))];for(const n of ['LOWRES.VOL','3DPATCH.VOL'])if(pick(n))vols.push(RabRB.vol(await read(n)));
   if(pick('LOWRES.VOL')&&!MODDED.includes('LOWRES.VOL'))MODDED.push('LOWRES.VOL');
-  FILES=RabRB.layers(vols);await looseOver(got,fromMods);
+  FILES=RabRB.layers(vols);VOLS=vols;SEASONED.clear();await looseOver(got,fromMods);
   for(const n of ['summer.pal','pnames.dat'])if(!FILES.get(n))throw new Error(n+' was not found in RB.VOL.');PAL=RabRB.palette(FILES.get('summer.pal'));NAMES=RabRB.planeNames(FILES.get('pnames.dat'));
   /* the game's two flight models, as its own Easy and Authentic settings pair them: FMPARAMS with ACSPECS, and FMPARAM3 with
      ACSPECS3. Either stands in for the other if the copy has only one. */
@@ -164,6 +164,22 @@ function mergeGeos(list){let count=0;for(const x of list)count+=x.attributes.pos
 let PIT_Y=-.05;   /* the cockpit's height: its gun sights line up with where the rounds go */const PLANES_GERMAN=19,SIDE=id=>id<PLANES_GERMAN?'german':'allied';   /* shapes 03 00 to 03 12 are German, 03 13 onward Allied (pnames.dat) */
 let WRECK=null,world=null,me=null,meModel=null,pit=null,view='chase',paused=false,fight=null,foes=[],free=false,yawF=0,pitchF=0,upHeld=0,mission=null,MIS=null;const keys={};
 const sky=new THREE.Group();scene.add(sky);
+/* ---------- the season's ground, the hour and the weather (rbsim.js, flight/daylight.js) ---------- */
+let VOLS=[],SKYR=null,CARR=null,DOGC=null;const SEASONED=new Map(),SHEETS=new Map();
+/* the ground's pictures for a season: Classic lays the game's own season archive over the rest, as the patch's season folders
+   are laid over the 3D patch (3dfall.vol, 3dwinter.vol); Rabblings lays our fill-in from the Promised Land graphics
+   (art/pl/, CC BY 3.0) over it for autumn, winter and spring, until our own are made */
+async function groundFiles(g,pl){const k=g+(pl?'+pl':'');if(SEASONED.has(k))return SEASONED.get(k);let out=FILES;
+  const sv={f:'3DFALL.VOL',w:'3DWINTER.VOL'}[g];const L=VOLS.slice();
+  if(sv&&BY.get(sv))try{L.push(RabRB.vol(new Uint8Array(await BY.get(sv).arrayBuffer())));}catch(e){console.warn('The season\'s archive could not be read: '+e.message);}
+  if(pl&&window.RabRBPL)try{const P=await RabRBPL.load(pl);if(P)L.push(P);}catch(e){console.warn('The fill-in ground could not be read: '+e.message);}
+  if(L.length>VOLS.length)out=RabRB.layers(L);SEASONED.set(k,out);return out;}
+/* the weather's cloud sheet in the game's own pictures (csheetN.bmp with its alpha, csheetN.aph), for the Classic sky */
+function sheetTex(n){const F=world&&world.gfiles||FILES;const k=n+':'+(world&&world.gkey||'');if(SHEETS.has(k))return SHEETS.get(k);let t=null;
+  try{const b=F.get('csheet'+n+'.bmp'),a=F.get('csheet'+n+'.aph');if(b){const bm=RabRB.bitmap(b),al=a?RabRB.bitmap(a):null,P=bm.pal||PAL,px=new Uint8Array(bm.w*bm.h*4);let mx=1;if(al)for(const v of al.px)mx=Math.max(mx,v);
+    for(let i=0;i<bm.w*bm.h;i++){const c=bm.px[i];px[i*4]=P[c*4];px[i*4+1]=P[c*4+1];px[i*4+2]=P[c*4+2];px[i*4+3]=al?Math.round(al.px[i]/mx*255):255;}
+    t=new THREE.DataTexture(px,bm.w,bm.h,THREE.RGBAFormat);t.needsUpdate=true;t.magFilter=THREE.LinearFilter;}}catch(e){t=null;}
+  SHEETS.set(k,t);return t;}
 let flying=false;async function fly(){if(flying)return;if(SHELL&&SHELL.shown)SHELL.leaveFor(SHELL.room);flying=true;try{await fly1();}finally{flying=false;}}   /* begun from a room (the career's Fly): back to it afterwards */
 /* a single mission or Fly Now from the rooms (rbrooms.js): {kind ('dog' or one of RabRBMission.KINDS), plane, foePlane, foes,
    wingmen, skill, map (0 to 4), target, squadron and day} or, for a mission of the game's own, {file: its name in the Single
@@ -181,9 +197,14 @@ async function single(s){s=s||{};const has=k=>k!=null&&FILES.has('03'+(+k).toStr
  if(s.target!=null&&$('rbtarget'))$('rbtarget').value=String(s.target);
  SINGLE={file,id:s.id||null,name:s.name||'',text:s.text||'',kind:s.kind,foePlane:has(s.foePlane)?+s.foePlane:null,foes:s.foes|0,wingmen:s.wingmen==null?null:s.wingmen|0,career:!file&&s.squadron!=null&&s.day!=null?{day:s.day,squadron:s.squadron}:null,skill:s.skill&&SKILL[s.skill]!==undefined?SKILL[s.skill]:null};return fly();}
 async function fly1(){SND.start();SND.load(FILES);const id=+$('plane').value,mapFile=$('map').value||'BARON0.TED',dog=!CAR&&$('mission').value.startsWith('dog'),freeNow=!CAR&&$('mission').value==='move',nfoe=SINGLE&&SINGLE.foes?Math.min(4,SINGLE.foes):$('mission').value==='dog2'?2:1;$('hud').textContent='Building the map...';await new Promise(r=>setTimeout(r,30));
- try{if(!world||world.file!==mapFile){if(world){scene.remove(world.t.group);dispose(world.t.group,true);if(world.objects){scene.remove(world.objects);dispose(world.objects);}}
+ try{/* the season of the day flown (rbsim.js): the game's own season archive (Classic), our fill-in for it (Rabblings) */
+  if(window.RabRBRules&&!SKYR)SKYR=await RabRBRules.sky(MODS);if(window.RabRBRules&&!CARR)try{CARR=await RabRBRules.career(MODS);}catch(e){CARR=null;}
+  const FN=(()=>{try{return JSON.parse(keep.get('flynow','{}'))||{};}catch(e){return {};}})(),gday=SINGLE&&SINGLE.file?RabRBCampaign.fromJulian(SINGLE.file.dat.day):CAR?CAR.next.day:null;
+  let g='s',spring=false;if(SKYR&&window.RabRBSim){if(gday!=null){g=RabRBSim.season(SKYR,gday).ground;const d=RabRBCampaign.dateOf(gday);spring=g==='s'&&(d.m<6);}else if(dog&&SINGLE){const n=FN.season|0;g=['s','f','w','s'][n]||'s';spring=n===3;}}
+  const plKey=RabRBLook.on('ground')&&window.RabRBPL?({f:'fall',w:'winter'}[g]||(spring?'spring':null)):null,gkey=mapFile+':'+g+':'+(plKey||'');
+  if(!world||world.key!==gkey){if(world){scene.remove(world.t.group);dispose(world.t.group,true);if(world.objects){scene.remove(world.objects);dispose(world.objects);}}
    const map=RabRBTed.read(new Uint8Array(await BY.get(mapFile).arrayBuffer())),k=mapFile.match(/(\d)/)[1],lm=FILES.get('lndmrks'+k+'.dat'),marks=lm?RabRB.landmarks(lm):[],geo=marks.length?RabRBFly.fitGeo(map,FILES,marks):null;
-   const t=RabRBFly.terrain(THREE,FILES,map,{pal:PAL,geo});scene.add(t.group);const t0=performance.now();world={file:mapFile,t,marks,geo,objects:places(t,marks,FILES.has('brigade'+k+'.dat')&&window.RabRBCampaign?RabRBCampaign.divisions(FILES.get('brigade'+k+'.dat')):[])};rb.lastBuildMs=Math.round(performance.now()-t0);scene.add(world.objects);}
+   const GF=await groundFiles(g,plKey),t=RabRBFly.terrain(THREE,GF,map,{pal:PAL,geo,season:g});scene.add(t.group);const t0=performance.now();world={file:mapFile,key:gkey,gfiles:GF,gkey,t,marks,geo,objects:places(t,marks,FILES.has('brigade'+k+'.dat')&&window.RabRBCampaign?RabRBCampaign.divisions(FILES.get('brigade'+k+'.dat')):[])};rb.lastBuildMs=Math.round(performance.now()-t0);scene.add(world.objects);}
   if(meModel){scene.remove(meModel);dispose(meModel);}
   world.t.group.visible=true;if(world.objects)world.objects.visible=true;lastShots=myShots=0;
   const r=MODEL.plane(id,{detail:0,scheme:$('scheme').value});if(!r)throw new Error('this plane is in an older form that is not drawn yet');meModel=new THREE.Group();const inner=r.group;inner.scale.setScalar(1/RabRBFly.UNIT);meModel.add(inner);scene.add(meModel);
@@ -213,8 +234,11 @@ async function fly1(){SND.start();SND.load(FILES);const id=+$('plane').value,map
   /* the computer's pilots by the game's own rules (rulesets/redbaron/skill.yaml, redbaron/rbskill.js): the Enemy AI setting is the foe choice */
   const SKR=window.RabRBRules&&window.RabRBSkill?await RabRBRules.skill(MODS):null,SLD=SKR?RabRBSkill.slider(SKR,skill):null;
   if(window.RabRBMission&&RabRBMission.wants(kindV)){const data=await RabRBMission.load(async n=>{const f=BY.get(n);return f?new Uint8Array(await f.arrayBuffer()):null;},FILES);
-   mission=RabRBMission.start({THREE,scene,world,fight,me:mine,myId:id,side:SIDE(id),map:+mapFile.match(/(\d)/)[1],kind:kindV,target:CAR?CAR.next.target:MIS?MIS.target:3,career:CAR?{day:CAR.next.day,squadron:CAR.next.squadron}:SINGLE&&SINGLE.career,file:!CAR&&SINGLE?SINGLE.file:null,foes:!CAR&&SINGLE?SINGLE.foes||null:null,foePlane:!CAR&&SINGLE?SINGLE.foePlane:null,wingmen:!CAR&&SINGLE?SINGLE.wingmen:null,skill,skillRules:SKR,slider:SLD,data,spawn,names:NAMES,specs:SPECS,has:k=>FILES.has('03'+k.toString(16).padStart(2,'0')+'8000.dts'),ui:CAR?{debrief:M=>CUI.debrief(M)}:MIS});
+   mission=RabRBMission.start({THREE,scene,world,fight,me:mine,myId:id,side:SIDE(id),map:+mapFile.match(/(\d)/)[1],kind:kindV,target:CAR?CAR.next.target:MIS?MIS.target:3,career:CAR?{day:CAR.next.day,squadron:CAR.next.squadron}:SINGLE&&SINGLE.career,file:!CAR&&SINGLE?SINGLE.file:null,foes:!CAR&&SINGLE?SINGLE.foes||null:null,foePlane:!CAR&&SINGLE?SINGLE.foePlane:null,wingmen:!CAR&&SINGLE?SINGLE.wingmen:null,skill,skillRules:SKR,slider:SLD,data,spawn,sky:SKYR,sun:CARR&&CARR.days&&CARR.days.seasons,losses:CARR&&CARR.losses,weather:CAR?(CAR.pilot.weather|0):(FN.weather|0),groundStart:!RabRBLook.on('start'),names:NAMES,specs:SPECS,has:k=>FILES.has('03'+k.toString(16).padStart(2,'0')+'8000.dts'),ui:CAR?{debrief:M=>CUI.debrief(M)}:MIS});
+   if(mission.onField){thr=0;me.throttle=0;}   /* on the field the engine is at idle until he opens the throttle */
    camera.position.set(me.pos.x,me.pos.y+3,me.pos.z+15);if(MIS)MIS.show(mission,v=>{paused=v;});}
+  /* Fly Now: its own hour, weather and season (the program's Fly Now settings) */
+  if(dog&&SKYR&&window.RabRBSim&&SINGLE){const d0=gday!=null?gday:RabRBCampaign.day(1917,[6,10,1,4][FN.season|0]||6,15);DOGC=RabRBSim.conditions({sky:SKYR,day:d0,hour:FN.hour==null?11:+FN.hour,weather:FN.weather|0,sun:CARR&&CARR.days&&CARR.days.seasons});}else DOGC=null;
   if(dog){/* two of the other side, a mile ahead and coming the other way */const ids=[];for(let k=0;k<NAMES.length&&k<43;k++)if(SIDE(k)!==SIDE(id)&&FILES.has('03'+k.toString(16).padStart(2,'0')+'8000.dts')&&SPECS[k]&&SPECS[k].top>80)ids.push(k);
    if(SINGLE&&SINGLE.foePlane!=null&&SPECS[SINGLE.foePlane])ids.splice(0,ids.length,SINGLE.foePlane);
    const pick=[];for(let i=0;i<nfoe&&ids.length;i++)pick.push(ids[Math.floor(Math.random()*ids.length)]);
@@ -321,7 +345,7 @@ const padFire=()=>{if(window.RabSticks)return RabSticks.read().fire;const pads=n
 let last=0;function loop(t=0){const dt=Math.min(.05,(t-last)/1000||0);last=t;
  if(mode==='hangar'){if(spin&&!drag)yaw+=dt*.35;camera.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,40+Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist);camera.lookAt(0,40,0);if(camera.parent!==scene)scene.add(camera);}
  else if(mode==='fly'){if(camera.parent!==scene)scene.add(camera);flyStep(dt);}
- RabRBLook.frame(renderer,scene,camera,mode==='fly'&&world?world.t.land:null,{objects:mode==='fly'&&world?world.objects:null,fight,paused});   /* the ground and its buildings kept up with the plane; the sky, light, haze, planes' look and effects (rblook.js) */
+ RabRBLook.frame(renderer,scene,camera,mode==='fly'&&world?world.t.land:null,{objects:mode==='fly'&&world?world.objects:null,fight,paused,sim:mode==='fly'?(mission&&mission.conditions)||DOGC:null,sheet:sheetTex});   /* the ground and its buildings kept up with the plane; the sky, light, haze, planes' look and effects (rblook.js) */
  backdrop();renderer.render(scene,camera);
  if(RVIEW)RVIEW.update(mode==='fly'&&fight?{fight,camera,sun:sunDir.copy(sun.position).normalize()}:{});requestAnimationFrame(loop);}
 /* the look's Rooms option, Rabblings side: our painted hangar (redbaron/art/hangar.jpg) behind the aircraft, filling the screen

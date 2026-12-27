@@ -571,7 +571,7 @@ for an escort the share of the escorted flight's strength lost (0x46d0f0). Losse
 counts whole when destroyed, in part when badly hit, his own whole when he is taken prisoner; a small flight with little
 lost is counted as a larger one. An attack whose flight never came within a set distance of its target has failed
 whatever else (0x46c140, by the track's points), and so has an escort that missed its meeting or whose charges never
-reached theirs (0x46ca40). What the defence and support tables' rows count was not followed.
+reached theirs (0x46ca40). What the defence and support tables count is under "Grading a single mission" below.
 
 **The score** (certain, 0x46ab60, in a campaign only): the sum of three counts over the mission's events and the result.
 (1) His guns', rockets' and fragments' events on aircraft (0x5396d0): the victim's kill points times the share of its
@@ -749,13 +749,59 @@ decodes to its last byte, writes back byte for byte, and makes sense against the
 - **What a mission type asks** (reading, from the 27 missions): the target waypoint's action is the type's own (attack
   for bombing, attack and balloon attack; patrol for combat air patrol and lone wolf; patrol the front for barrage
   patrol; loiter for offensive patrol; escort; defend balloons; defend infantry; reconnaissance).
-- **Not stored**: the weather (none of the three files has it: unknown what the program uses for a single mission), and
-  any heading (each flight sets out towards its next waypoint).
+- **Not stored**: the weather (none of the three files has it: the program flies a single mission in the Fly Now weather,
+  below, "Weather, season and the hour"), and any heading (each flight sets out towards its next waypoint).
 - **Our own missions in this form** (`RabRBSingle.fromAir`, reading): the flights in the air when one of ours is flown,
   each leader and his followers a flight, his route its waypoints, each place named by the nearest landmark, a squadron
   of `SQUADRON.DAT` of the flight's side that flew the plane on the day (so the program can find the planes), the times
   from the distances at our own speed and ten in the morning (ours). The original was not run, so it is not known that
   it takes them; it reads them by the same layout as its own.
+
+## Formations (`FORMATNS.DAT`, in the Data folder)
+Read by `redbaron/rbsim.js` (`formations`), found from `Baron.exe` (0x4d1860 reads it, 0x4d17a0 and 0x4d17e0 place a plane,
+0x523a00 turns the figures into a place). Certain unless marked. A dated table: u16 count at 20 (17), u16 record size at 22
+(147), records from byte 100, in the order of `briefstr.dat` 500 + number (echelon right to vic stack up). A record: u8 the
+fewest planes, u8 the most, u8 (read by 0x4d16e0: unknown), u8 1 when only an even step up from the fewest will do
+(0x4d1690); then eleven entries of 13 bytes, for the second plane to the twelfth: u8 the plane it keeps station on (1 the
+leader; kept less one), float bearing from that plane's nose (degrees, clockwise), float elevation (degrees), float
+distance. A plane's place is its own figures added to its reference plane's, so a chain (echelon) runs down the line. The
+distance is multiplied by one of five spacings (the program's table at 0x585cd0, `sky.yaml`), chosen by a figure of the
+flight's own (reading; the missions keep none) and then by 8 to the map's units: the distances are feet. A waypoint's 0x22
+is the formation on the way to it and 0x28 the one there (reading, confirmed by the missions: strafe at an attack's
+target, escort at an escort's).
+
+## Weather, season and the hour
+Found from `Baron.exe`; the figures are in `rulesets/redbaron/sky.yaml`, used by `rbsim.js` and `flight/daylight.js`.
+- **Where a flight's weather comes from** (certain, 0x4176a1): in a career, the career's weather (0x4a6460, `career.yaml`);
+  otherwise the Fly Now setting's weather (preference 0x2d, set by the Fly Now screen, 0x489600: 0x2d weather, 0x2e season,
+  0x2f the AI, 0x30 the minutes, 0x31 the hour), or a random one when the game was started with DEMO. The mission builder
+  keeps a weather of its own while it is open (+0xa50c) but writes none to the files. The state is set by 0x4a66d0, which
+  also sets the two winds (0x4a63a0, 0x4a6400).
+- **Five states** (certain): `buildstr.dat` 500 to 504, Clear, High Clouds, Partly Cloudy, Cloudy, Storm Pending.
+- **The cloud layers** (certain, 0x4bda40 and 0x4bd710): by the state, none, one, two or three layers at fixed heights. Each
+  layer is a grid of 4 by 4 cells of 2^17 units (16,384 feet) round the plane; in each a throw decides none, one, two or
+  three clouds (none only below the Cloudy state), each the picture `csheet<state>.bmp` with its alpha `csheet<state>.aph`
+  (an 8-bit picture whose numbers are the alpha), set at random in the cell, turned at random and up or down from the layer.
+  `hz-cld<state>` are bands of cloud for the horizon (reading; not drawn yet).
+- **The haze** (certain, 0x43f18d): from Cloudy on, the haze's two distances are cut by a factor each (reading: its start
+  and its end).
+- **The season** (certain, 0x4efb60 for a single mission, 0x50b8e0 for a career): winter to 19 March and from 21
+  December, summer from 20 March, autumn from 20 September. The maps name only their summer list (`sbaron.dml`); the
+  season's is the same name with its letter (`fbaron.dml`, `wbaron.dml` in `rb.vol`, naming `autumn*.bmp`, `snow*.bmp`),
+  whose pictures the 3D patch's season archives (`3dpatch/3dfall.vol`, `3dwinter.vol`) replace.
+- **The hour**: the flight's own (a single mission's first waypoint's time). The program's light by the hour was not followed.
+
+## Grading a single mission
+The debrief's result (0x46c280, "The career" above) is worked for every mission, not only a career's. By type: attack
+(2, 6) by `mrattack`, defence (4, 8, 9) by `mrdefens`, patrols (5, 12, 13) by `mrpatrol`, escort (7) by `mrescort`, support
+(10, 11) by `mrsuppor`; 0, 1 and 3 not rated. Followed now (certain unless marked):
+- **Defence** (0x46c5e0): failed unless the flight came within two miles of its target within ten minutes of the target
+  waypoint's time (0x46c140 with 10: the track's times by 1/60,000, minutes). Then the row is a figure the debrief keeps
+  (+0x98; reading: the share of the place defended that was lost, which the table's rows, none to all, bear out) and the
+  column the flight's kills against its losses (0x46d8f0: a plane destroyed or wholly hit counts one lost, one half hit a
+  half; with none lost twice the kills; with neither, one).
+- **Support** (0x46c820): the same ten-minute test, then the row the kills of the whole flight (0x46d8d0) and the column
+  its losses (0x46d030), as a patrol.
 
 ## Not read yet
 The units of a division's record in a single mission's `.DAT` (above), the campaign's news and history (`report.dat`, `camphist.dat`, the

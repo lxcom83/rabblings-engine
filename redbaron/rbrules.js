@@ -4,7 +4,8 @@
    engine's standard way (mod/mods.js: a MODS folder, one folder a mod, a file of a ruleset file's name lays over it, lists
    merge by id). Nothing here knows a rule: redbaron/rbcareer.js plays by what this hands it.
 
-     RabRBRules.FILES                      the ruleset's files: ['career.yaml', 'skill.yaml', 'realism.yaml']
+     RabRBRules.FILES                      the ruleset's files: ['career.yaml', 'skill.yaml', 'realism.yaml', 'sky.yaml']
+     RabRBRules.sky(mods)                  -> Promise of sky.yaml as read (weather, seasons, formations, take-off), or null
      RabRBRules.ruleset                    {version, files} for the loading screen's mod checks (version filled in when read)
      RabRBRules.read(texts, mods, check)   -> {rules:{file: data}, version, report:[]}: texts is {file: YAML text}; a mod that
                                            leaves a file the game cannot play by is left off that file, and the report says so
@@ -17,11 +18,12 @@
                                            that replace the game's): each has arrayBuffer(), as a picked file has */
 (function(root){
 'use strict';
-const FILES=['career.yaml','skill.yaml','realism.yaml'],NEED=['career.yaml'],ruleset={version:null,files:FILES.slice()};   /* without skill.yaml the fight plays by its own one figure */
+const FILES=['career.yaml','skill.yaml','realism.yaml','sky.yaml'],NEED=['career.yaml'],ruleset={version:null,files:FILES.slice()};   /* without skill.yaml the fight plays by its own one figure */
 const Y=()=>root.RabYaml||(typeof require!=='undefined'?require('../mod/yaml.js'):null),M=()=>root.RabMods||(typeof require!=='undefined'?require('../mod/mods.js'):null);
 /* the checks a file must pass to be played by: the career's own */
 const CHECKS={'career.yaml':r=>{const K=root.RabRBCareer||(typeof require!=='undefined'?require('./rbcareer.js'):null);return K?K.check(r):[];},
   'skill.yaml':r=>{const K=root.RabRBSkill||(typeof require!=='undefined'?require('./rbskill.js'):null);return K?K.check(r):[];},
+  'sky.yaml':r=>{const K=root.RabRBSim||(typeof require!=='undefined'?require('./rbsim.js'):null);return K?K.check(r):[];},
   'realism.yaml':r=>checkRealism(r)};
 /* realism.yaml: five places, each a whole set of the shared settings, and where the slider starts */
 function checkRealism(r){const out=[],F=root.RabFlyRealism||(typeof require!=='undefined'?(()=>{try{return require('../flight/realism.js');}catch(e){return null;}})():null);
@@ -47,9 +49,10 @@ async function load(mods){if(!texts){const t={};for(const f of FILES){let r;try{
 async function career(mods){return (await load(mods)).rules['career.yaml'];}
 /* skill.yaml as the fight wants it, or null (the fight then plays by its own one figure) */
 async function skill(mods){try{return (await load(mods)).rules['skill.yaml']||null;}catch(e){return null;}}
+async function sky(mods){try{return (await load(mods)).rules['sky.yaml']||null;}catch(e){return null;}}
 async function realism(mods){try{return (await load(mods)).rules['realism.yaml']||null;}catch(e){return null;}}
 function replacements(mods){const out=[];for(const m of mods||[])for(const [path,r] of m.resources||[]){const n=String(path).split('/').pop().toUpperCase();
     out.push([n,{name:n,size:r.size,arrayBuffer:async()=>{const b=await r.read();return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);}}]);}return out;}
-const api={FILES,ruleset,read,load,career,skill,realism,checkRealism,replacements};
+const api={FILES,ruleset,read,load,career,skill,sky,realism,checkRealism,replacements};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBRules=api;
 })(typeof window!=='undefined'?window:globalThis);

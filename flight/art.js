@@ -252,9 +252,11 @@ function skyLook(game,o){const KEEP=root.RabOptions&&root.RabOptions.store?root.
   const freeCumulus=S=>{if(S.cumulus){S.cumulus.userData.dispose();S.cumulus=null;}};
   function hide(S){if(S.dome){S.dome.visible=false;S.clouds.visible=false;}freeCumulus(S);}
   function dispose(S){freeCumulus(S);for(const k of ['dome','clouds'])if(S[k]){if(S[k].parent)S[k].parent.remove(S[k]);S[k].geometry.dispose();S[k].material.dispose();S[k]=null;}}
-  function apply(S,THREE,scene,camera,dt){if(!root.document)return;
+  /* force (optional): a sky to show this once in place of the one chosen (a mission's weather), or null for none: the drawn
+     sky (render/sky.js) shows instead, for the night and the twilight */
+  function apply(S,THREE,scene,camera,dt,force){if(!root.document)return;
     if(!S.dome){S.dome=dome(THREE);S.clouds=cloudLayer(THREE);S.land.group.add(S.dome,S.clouds);}
-    const k=S.dome.userData.use(v),ok=!!k;S.dome.visible=ok;S.clouds.visible=ok;if(S.sky)S.sky.mesh.visible=!ok;if(!ok){freeCumulus(S);return;}
+    const k=force===null?null:S.dome.userData.use(force||v),ok=!!k;S.dome.visible=ok;S.clouds.visible=ok;if(S.sky)S.sky.mesh.visible=!ok;if(!ok){freeCumulus(S);return;}
     const {sun,hemi}=o.lights(scene),up=k.up*Math.PI/180;
     if(sun){const p=sun.position,az=Math.atan2(p.z,p.x),c=Math.cos(up);sun.position.set(Math.cos(az)*c,Math.sin(up),Math.sin(az)*c).multiplyScalar(1000);
       S.dome.userData.turn([sun.position.x,sun.position.y,sun.position.z]);sun.color.setRGB(k.sun[0],k.sun[1],k.sun[2]);sun.intensity*=k.power;}

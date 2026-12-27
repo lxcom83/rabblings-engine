@@ -40,6 +40,7 @@ const OPTS=[{k:'ground',start:'r',name:'Ground',c:'Original',r:'Detailed',why:'F
             {k:'screens',start:'r',name:'Title',c:'Original',r:'Painted',why:'A painted Rabblings title picture after the game\'s own title.'},
             {k:'rooms',start:'r',name:'Rooms',c:'Plain',r:'Painted',why:'Painted rooms and papers: the hangar behind the aircraft, the squadron office, map paper under the brief, letter paper, and a picture of how a pilot came down.'},
             {k:'medals',start:'r',name:'Medals',c:'Names',r:'Pictures',why:'Our own drawn medals and rank badges beside their names on the career\'s screens.'},
+            {k:'start',start:'c',name:'Start',c:'On the field',r:'In the air',why:'Where a mission that begins with a take-off starts you. The original puts you on your aerodrome to take off; In the air starts you just above it, already flying.'},
             {k:'fade',start:'r',name:'Sound fade',c:'Original',r:'Smooth',why:'Sounds fade away steadily with distance. The original\'s rule lets a quiet sound die out part-way and grow loud again near the edge of its range, so a far engine can sound as near as a close one.'}];
 const FL=root.RabFlyLook||require('../flight/look.js');
 let HOW=null,dirty=true,BTN=null;const label=()=>{if(BTN)BTN.label();};
@@ -50,6 +51,7 @@ const on=k=>!!(HOW&&HOW.get(k));
 const HOUR=9.2,CLOUDS=.34,HAZE=.000042,FAR_R=52000;
 
 const detail=FL.detail;
+const DAY=()=>root.RabFlyDay||(typeof require!=='undefined'?(()=>{try{return require('../flight/daylight.js');}catch(e){return null;}})():null);
 const ART=root.RabFlyArt||(typeof require!=='undefined'?require('../flight/art.js'):null);
 
 /* the ground's Rabblings material: the same lit atlas, with grain, colour and cloud shadows worked into its colour */
@@ -85,8 +87,8 @@ const ATM=FL.atmosphere({hour:HOUR,clouds:CLOUDS,haze:HAZE,seed:7,wind:[.004,.00
 function frame(renderer,scene,camera,land,extra){const THREE=root.THREE,now=(root.performance?performance.now():Date.now())/1000,dt=Math.min(.1,Math.max(0,now-(lastT||now)));lastT=now;
   {const want=on('cockpit')?QUALITY:'';for(const c of camera.children){const P=c.userData&&c.userData.rbPit;if(P&&c.userData.crispOn!==want){c.userData.crispOn=want;P.crisp(!!want,want==='low');}}}   /* on Low the cockpit's pictures are enlarged twice, not four times */
   const X=extra||{};pixels(renderer);planes(THREE,scene,land,dt,X);
-  for(let i=lands.length-1;i>=0;i--)if(!lands[i].land.group.parent){const L=lands.splice(i,1)[0];if(L.rab)L.rab.dispose();SKY.dispose(L);}   /* a map thrown away: its Rabblings material goes too */
-  if(!land||!land.group.parent||!land.group.visible){restore(scene);return;}
+  for(let i=lands.length-1;i>=0;i--)if(!lands[i].land.group.parent){const L=lands.splice(i,1)[0];if(L.day)L.day.clear(scene);if(L.rab)L.rab.dispose();SKY.dispose(L);}   /* a map thrown away: its Rabblings material goes too */
+  if(!land||!land.group.parent||!land.group.visible){restore(scene);for(const L of lands)if(L.day)L.day.clear(scene);return;}
   let S=lands.find(L=>L.land===land);if(!S){S={land,classic:land.material,rab:null,U:{value:new THREE.Vector4(0,0,.3,0)},CAM:{value:new THREE.Vector3()},sky:null,far:null,state:''};lands.push(S);}
   S.renderer=renderer;
   const sky=on('sky'),ground=on('ground'),want=(sky?'s':'')+(ground?'g':'');
@@ -96,8 +98,14 @@ function frame(renderer,scene,camera,land,extra){const THREE=root.THREE,now=(roo
     if(sky)ATM.ensure(S,THREE,land);
     ATM.show(S,sky);
     if(!sky)restore(scene);}
-  if(sky&&S.sky){const L=ATM.light(S,THREE,scene,dt);art(S,THREE,scene,camera,dt,L);}else SKY.hide(S);
-  if(S.rab&&S.rab.userData.art)S.rab.userData.art.value=S.rab.userData.artReady()&&QUALITY!=='low'?1:0;   /* our ground pictures are left out on Low, for phones */
+  /* the mission's hour, weather and season (flight/daylight.js, from rbsim.js): the drawn sky set to the hour; by day the
+     panorama (overcast in cloudy weather), at night and in the twilight the drawn sky with its moon and stars */
+  const C=X.sim||null,DL=C&&DAY()?DAY().light(C):null;
+  if(C&&S.sky){S.sky.hour=DAY().skyHour(C);S.sky.clouds=DAY().cover(C);}
+  if(sky&&S.sky){const L=ATM.light(S,THREE,scene,dt);const force=DL?(DL.night>.02||DL.height<.18?null:C.weather>=3?'overcast':undefined):undefined;
+    if(force===null){SKY.hide(S);S.sky.mesh.visible=true;}else SKY.apply(S,THREE,scene,camera,dt,force);}else SKY.hide(S);
+  if(C&&DAY()){if(!S.day)S.day=DAY().create(THREE);S.day.apply(scene,camera,C,{classic:!sky,low:QUALITY==='low',sheet:sky?null:X.sheet||null});}else if(S.day)S.day.clear(scene);
+  if(S.rab&&S.rab.userData.art)S.rab.userData.art.value=S.rab.userData.artReady()&&QUALITY!=='low'&&!(X.sim&&X.sim.ground!=='s')?1:0;   /* our ground pictures are left out on Low, for phones, and in autumn and winter (our summer grass over snow and leaves) */
   S.CAM.value.copy(camera.position);S.U.value.x+=dt*9;S.U.value.y+=dt*5;S.U.value.w+=dt;S.U.value.z=sky?.3:.2;
   const far=sky?FAR_R:scene.fog&&scene.fog.far?scene.fog.far:camera.far;land.update(camera,far);
   if(X.objects&&X.objects.userData.update)X.objects.userData.update(camera);}

@@ -63,6 +63,9 @@ async function load(get,files){if(cache&&cache.files===files)return cache.data;c
     /* fnames0..3.txt and lnames0..3.txt: the first and last names the game gives its own pilots, by nation */
     const lines=b=>String.fromCharCode(...b).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
     d.names=[0,1,2,3].map(i=>shell.has('fnames'+i+'.txt')&&shell.has('lnames'+i+'.txt')?{first:lines(shell.get('fnames'+i+'.txt')),last:lines(shell.get('lnames'+i+'.txt'))}:null);}
+  /* the game's formations (FORMATNS.DAT, in the Data folder) and its rating tables and debrief's words (rbshell.vol): rbsim.js */
+  {const RS=root.RabRBSim||(typeof require!=='undefined'?require('./rbsim.js'):null),fo=await bytes('FORMATNS.DAT');if(RS&&fo)try{d.formations=RS.formations(fo);}catch(e){d.formations=null;}
+   if(RS&&shell){d.ratings=RS.ratings(n=>shell.has(n)?shell.get(n):null);if(shell.has('debrfstr.dat'))d.debrief=C.strings(shell.get('debrfstr.dat'));}}
   for(let k=0;k<5;k++){d.divisions[k]=files.has('brigade'+k+'.dat')?C.divisions(files.get('brigade'+k+'.dat')):[];}
   if(files.has('offense.dat'))d.offensives=C.offensives(files.get('offense.dat'));
   cache={files,data:d};return d;}
@@ -123,6 +126,11 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
   const kind=FILE?fileKind(FILE,FT,data,mySide):ctx.kind,K=KINDS.find(x=>x.id===kind)||KINDS[0];const M={kind,label:K.label,game:FILE?(data.briefs.get(300+FT.type)||K.label.toLowerCase()):ctx.data&&data.briefs.get(K.game)||K.label.toLowerCase(),day,date:C.dateText(day),squadron:mine?mine.sq.name:'',base:mine&&mine.aero?mine.aero.m.name:'',
     over:false,done:false,result:null,time:0,wps:[],wp:0,ours:[],theirs:[],escorts:[],balloons:[],recon:[],target:null,aa:[],
     lostOurs:0,lostEscort:0,lostTheirs:0};
+  /* what the flight is flown in (rbsim.js, sky.yaml): the season by the day, the light by the hour, the weather. A game's
+     mission sets out at its own hour; a career's at the career's; ours at ten (ours). The weather is the page's to give: a
+     single mission's is the Fly Now setting's, as the program has it; a career's the career's */
+  {const RS=root.RabRBSim||(typeof require!=='undefined'?require('./rbsim.js'):null);M.hour0=FILE?FT.start/36e5:ctx.career&&ctx.career.hour!=null?ctx.career.hour:ctx.hour!=null?ctx.hour:10;
+   if(RS&&ctx.sky)M.conditions=RS.conditions({sky:ctx.sky,day,hour:M.hour0,weather:ctx.weather|0,sun:ctx.sun});}
   const ground=FM.create(T,scene,{heightAt:hAt,fight});M.ground=ground;if(fight.setGround)fight.setGround(ground.hitGround);
   const spawn=(id,o)=>{const e=ctx.spawn(id,o);if(e){e.planeId=id;if(o.ace){e.name=(ctx.names[id]||'')+' ('+o.ace.name+')';e.isAce=true;e.aceNo=o.ace.no;}}return e;};
   const flight=(ids,n,pos,q,side,opt)=>{const out=[];for(let i=0;i<n;i++){const id=pick(ids);const off=V(T,(i%2?1:-1)*(25+18*i),(i?-8*i:0),20*i).applyQuaternion(q);
@@ -149,32 +157,64 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
     const objectsAt=at=>{const by=world.objects&&world.objects.userData&&world.objects.userData.byMark;if(!at)return [];
       if(at.landmark!=null)return (by&&by.get(at.landmark))||(ctx.objectsOf?ctx.objectsOf(at.landmark):null)||[];return (by&&by.get('division'+at.division))||[];};
     M.flights=[];M.pending=[];M.clock=T0;M.file=FILE;
+    const AF=root.RabFlyAirfield||(typeof require!=='undefined'?require('../flight/airfield.js'):null),RS=root.RabRBSim||(typeof require!=='undefined'?require('./rbsim.js'):null);
+    const SKY=ctx.sky||null,AFR=Object.assign({stagger:6,climb:150,gate:2500,gate_step:1400,park_side:28,park_back:30},SKY&&SKY.airfield||{});
+    /* a waypoint's field: the aerodrome it names, at our own place for it on the map (the middle of its own field), else the point */
+    const fieldOf=w=>{const at=S.place(w.place,nDiv);if(at.landmark!=null){const m=marks[at.landmark];if(m&&m.kindNo===0){const p=t.place(m.lat,m.lon,true);if(p&&inMap(p))return p;}}return W(w.x,w.y);};
+    /* where each plane keeps station: the file's formation (FORMATNS.DAT, by the waypoint), else ours */
+    const oldSlot=i=>({x:(i%2?1:-1)*(30+20*Math.floor((i+1)/2)),y:-6*i,z:28*i});
+    const slotsFor=(n,no)=>{const s=data.formations&&RS?RS.slots(data.formations,no,n,SKY):null;return i=>s&&s[i]?s[i]:oldSlot(i);};
     const make=(f,when)=>{const side=sideOf(f),sq=sqOf(f.squadron),W2=f.waypoints,a=S.at(f,when);if(!a||a.after)return null;
       let i0=Math.max(0,a.leg|0);if(i0>=W2.length)i0=W2.length-1;   /* the waypoint it is heading for */
+      /* a flight caught holding a waypoint (a patrol, a loiter) holds it for what is left of its time */
+      let j0=i0,held0=0;if(a.wait&&i0>0&&(W2[i0-1].hold||0)>0&&W2[i0-1].action!==11&&when>W2[i0-1].ms){j0=i0-1;held0=(when-W2[i0-1].ms)/1000;}
+      const RW=W2.slice(j0).filter(w=>w.action!==11&&w.action!==12),landW=W2.length>1&&W2[W2.length-1].action===12?W2[W2.length-1]:null;
+      /* on its field: its first waypoint a take-off it has not yet made (the player's too, unless he chose to start in the air) */
+      const onField=!!AF&&W2[0].action===11&&i0<=1&&when<=W2[0].ms+1000&&(f!==FT||ctx.groundStart!==false);
       const P=W(a.x,a.y);let pos=V(T,P[0],a.alt/MU,P[1]);const g=hAt(P[0],P[1]);
-      if(a.wait&&i0>0&&W2[i0-1].action===11||(i0<=1&&W2[0].action===11&&pos.y<g+150))pos.y=Math.max(pos.y,g+120);   /* (ours) a flight still at its aerodrome is begun just above it: the game begins it on the field */
+      if(a.wait&&i0>0&&W2[i0-1].action===11||(i0<=1&&W2[0].action===11&&pos.y<g+150))pos.y=Math.max(pos.y,g+120);   /* (ours) a flight begun in the air at its aerodrome: just above it */
       pos.y=Math.max(pos.y,g+60);
-      const route=W2.slice(i0).filter(w=>w.action!==11).map(pt);const nxt=route[0]||pos;const q=facing([pos.x,pos.z],[nxt.x,nxt.z]);
-      const two=f.role!==1,mineF=f===FT,out=[],tgt=targetOf(f);
+      const route=RW.map(w=>{const v=pt(w);v.hold=(w.hold||0)/1000;v.wpt=w;return v;});const nxt=route[0]||pos;let q=facing([pos.x,pos.z],[nxt.x,nxt.z]);
+      let fld=null,hd=0;if(onField){fld=fieldOf(W2[0]);hd=AF.headingTo(fld[0],fld[1],nxt.x,nxt.z);q=facing(fld,[nxt.x,nxt.z]);}
+      const parkAt=i=>{const fx=-Math.sin(hd),fz=-Math.cos(hd),k=Math.ceil(i/2),sd=(i%2?1:-1)*AFR.park_side*k,bk=120+AFR.park_back*i;return [fld[0]-fx*bk-fz*sd,fld[1]-fz*bk+fx*sd];};   /* (ours) the flight lined up behind its leader on the field */
+      const two=f.role!==1,mineF=f===FT,out=[],tgt=targetOf(f),slot=slotsFor(f.count,RW[0]?(held0?RW[0].formation:RW[0].enroute):0);
       for(let i=0;i<f.count;i++){const isMe=mineF&&i===MIS.player.position;let id=f.planes[i];if(!(id>=0&&flyable(id)))id=isMe?ctx.myId:(f.planes.find(flyable)!=null?f.planes.find(flyable):null);
         if(isMe){out.push(me);continue;}if(id==null)continue;
         const who=S.pilot(f.seats[i],{pilots:data.pilots,extras:FILE.dat.extras}),ace=who.kind==='ace'?Object.assign({},who.pilot,{name:who.name,skills:who.skills}):who.kind==='generic'?{name:'',skills:who.skills,generic:true}:null;
-        const lead=out[0]||null,sl={x:(i%2?1:-1)*(30+20*Math.floor((i+1)/2)),y:-6*i,z:28*i};
+        const lead=out[0]||null,sl=slot(i);
         const off=lead?V(T,sl.x,sl.y,sl.z).applyQuaternion(q):V(T,0,0,0);
-        const e=spawn(id,Object.assign({pos:pos.clone().add(off),quat:q.clone(),side,lead,slot:lead?sl:null,route:lead?null:route.map(p=>p.clone()),passive:two,gunner:two,sight:two?1:3000,
+        const e=spawn(id,Object.assign({pos:pos.clone().add(off),quat:q.clone(),side,lead,slot:lead?sl:null,route:lead?null:route.map(p=>{const v=p.clone();v.hold=p.hold;v.wpt=p.wpt;return v;}),passive:two,gunner:two,sight:two?1:3000,
           ace:ace&&!ace.generic?ace:null,skill:ace?Math.min(1,ace.skills.reduce((x,y)=>x+y,0)/5e5):Math.max(0,Math.min(1,(ctx.skill==null?.45:ctx.skill)))},
           crew(ctx,{ace:ace,level:sq?sq.qualityNo:null},rnd)||{}));
-        if(!e)continue;e.flightId=f.id;e.flightNo=flights.indexOf(f);e.seat=i;e.pilotKind=who.kind;if(ace&&ace.generic)e.pilot=ace.name;if(ace&&!ace.generic)e.pilot=ace.name;out.push(e);}
+        if(!e)continue;e.flightId=f.id;e.flightNo=flights.indexOf(f);e.seat=i;e.pilotKind=who.kind;if(ace&&ace.generic)e.pilot=ace.name;if(ace&&!ace.generic)e.pilot=ace.name;
+        if(!lead&&held0>0&&route[0]&&route[0].hold>0){e.holding=true;e.held=held0;}
+        if(onField){const pp=parkAt(i);AF.park(e.p,{x:pp[0],z:pp[1],heading:hd,heightAt:hAt});AF.takeoff(e,{heading:hd,wait:mineF?Infinity:i*AFR.stagger,climb:AFR.climb});}   /* the player's wingmen wait for him to roll */
+        out.push(e);}
       /* the player's place: his seat, his flight leading off from it; his wingmen fly on whoever leads */
       if(mineF){const myAt=out.indexOf(me),lead=out[0]===me?null:out[0];
-        if(lead){const sl={x:-40,y:-8,z:32};me.p.pos.copy(lead.p.pos.clone().add(V(T,sl.x,sl.y,sl.z).applyQuaternion(q)));}else me.p.pos.copy(pos);
-        me.p.quat.copy(q);me.p.speed=Math.max(me.p.speed,me.p.vstall*1.6);
-        for(const e of out)if(e!==me){if(!lead&&e.lead==null){e.lead=me;e.slot={x:(e.seat%2?1:-1)*(30+20*Math.floor((e.seat+1)/2)),y:-6*e.seat,z:28*e.seat};e.route=null;}if(e.lead===out[0]&&out[0]===me)e.lead=me;}
-        M.wps=route.filter((p,j)=>W2.slice(i0).filter(w=>w.action!==11)[j].action!==12);if(!M.wps.length)M.wps=route.slice(0,1);
+        if(onField){const pp=parkAt(Math.max(0,MIS.player.position));AF.park(me.p,{x:pp[0],z:pp[1],heading:hd,heightAt:hAt});M.onField=true;}
+        else{if(lead){const sl={x:-40,y:-8,z:32};me.p.pos.copy(lead.p.pos.clone().add(V(T,sl.x,sl.y,sl.z).applyQuaternion(q)));}else me.p.pos.copy(pos);
+          me.p.quat.copy(q);me.p.speed=Math.max(me.p.speed,me.p.vstall*1.6);}
+        for(const e of out)if(e!==me){if(!lead&&e.lead==null){e.lead=me;e.slot=slot(e.seat);e.route=null;}if(e.lead===out[0]&&out[0]===me)e.lead=me;}
+        M.wps=route.slice();if(!M.wps.length)M.wps=[pos.clone()];
         M.myIndex=myAt;}
-      const rec={f,side,sq,planes:out,target:tgt,two,mine:mineF,route};M.flights.push(rec);
+      const rec={f,side,sq,planes:out,target:tgt,two,mine:mineF,route,RW,landW,onField,form:-1,landing:false};M.flights.push(rec);
       for(const e of out){if(e===me)continue;if(side===mySide)M.ours.push(e);else M.theirs.push(e);}
       return rec;};
+    /* each step, for each flight: its formation by the waypoint its leader is making for (the formation on the way) or
+       holding (the formation there); a new leader when the leader is down; and home to land when its route is flown */
+    M.fileStep=dt=>{for(const r of M.flights){const live=r.planes.filter(e=>!e.dead&&!e.down&&!e.gone);if(!live.length)continue;
+        if(r.mine){const w=M.wps[M.myLeg|0];if(w&&Math.hypot(w.x-me.p.pos.x,w.z-me.p.pos.z)<900&&(M.myLeg|0)<M.wps.length-1)M.myLeg=(M.myLeg|0)+1;
+          if(r.onField&&!r.rolled&&me.p.speed>8){r.rolled=true;for(const e of r.planes)if(e!==me&&e.phase&&e.phase.wait===Infinity)e.phase.wait=e.phase.t+2+AFR.stagger*.5*(e.seat|0);}}
+        let L=r.mine?(r.planes[0]===me?me:r.planes[0]):r.planes[0];
+        if(!r.mine&&(L.dead||L.down||L.gone)&&!r.landing){const n=live.find(e=>!e.phase);if(n){n.route=L.route?L.route.slice(Math.min(L.wp|0,L.route.length)):r.route.slice();n.wp=0;n.lead=null;n.slot=null;for(const e of live)if(e!==n&&!e.phase)e.lead=n;r.planes.splice(r.planes.indexOf(n),1);r.planes.unshift(n);L=n;}}
+        /* the formation */
+        const k=r.mine?(M.myLeg|0):L.route?Math.min(L.wp|0,r.RW.length-1):0,w=r.RW[Math.max(0,Math.min(k,r.RW.length-1))];
+        if(w){const wp=r.mine?M.wps[k]:L.route&&L.route[Math.min(L.wp|0,L.route.length-1)],near=wp&&Math.hypot(wp.x-L.p.pos.x,wp.z-L.p.pos.z)<1500,no=L.holding||near?w.formation:w.enroute;   /* (reading) the formation there from 1.5 km out (ours), the one on the way before */
+          if(no!==r.form){r.form=no;const sl=slotsFor(r.planes.length,no);r.planes.forEach((e,i)=>{if(e!==L&&e!==me&&e.lead)e.slot=sl(i);});r.formName=data.formations&&data.formations[no]?data.formations[no].name:null;}}
+        /* home to land: the flight's route flown and a landing at the end of it */
+        if(!r.mine&&r.landW&&!r.landing&&AF&&!L.phase&&(L.routeDone||!L.route||!L.route.length)){r.landing=true;const fl=fieldOf(r.landW);
+          live.forEach((e,i)=>{e.lead=null;e.route=null;AF.land(e,{x:fl[0],z:fl[1],heightAt:hAt,gate:AFR.gate+AFR.gate_step*i,done:x=>{x.landedAt=M.time;if(AF.leave)AF.leave(fight,x);}});});}}};
     /* each flight where the file has it when the player's flight sets out; those that set out later come at their time */
     for(const f of flights){if(f===FT)continue;if(f.waypoints.length&&f.waypoints[0].ms>T0)M.pending.push(f);}
     make(FT,T0);for(const f of flights)if(f!==FT&&!M.pending.includes(f))make(f,T0);
@@ -187,7 +227,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
       if(r.side!==mySide&&r.planes.some(e=>e.isAce))M.ace=r.planes.find(e=>e.isAce).pilot;}
     for(const r of M.flights)arm(r);
     if(tg){const P=W(tg.w.x,tg.w.y),lm=tg.at.landmark!=null?marks[tg.at.landmark]:null,dv=tg.at.division!=null?(data.divisions[k]||[])[tg.at.division]:null;
-      M.target={name:lm?lm.name:dv?dv.name:'',m:lm||null,kind:lm?lm.kindNo:null,p:P,place:tg.at,action:tg.w.action};
+      M.target={name:lm?lm.name:dv?dv.name:'',m:lm||null,kind:lm?lm.kindNo:null,p:P,place:tg.at,action:tg.w.action,w0:tg.w.ms};
       if(kind==='ground'){const FTm=.3048;for(const ob of objectsAt(tg.at)){const od=data.objects&&data.objects.get(ob.cls,ob.no),str=od?od.strength:(ob.cls===9?5000:1000);if(!(str>0))continue;if(Math.hypot(ob.x-P[0],ob.z-P[1])>2500)continue;
           const box=od?od.box.map(v=>v*FTm):[-4,-4,0,4,4,4];const t2=ground.addTarget({x:ob.x,y:ob.y,z:ob.z,heading:ob.heading,box,strength:str,group:'target',name:ob.cls+'.'+ob.no,onDie:()=>squash(ob)});
           if((ob.cls===7&&(ob.no>=1&&ob.no<=3||ob.no===6||ob.no===7))||(ob.cls===6&&ob.no===0))M.aa.push(t2);}
@@ -253,7 +293,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
   else if(kind==='balloon'||kind==='patrol'){/* their guns along the front near the balloons */}
   M.bombsFull=ground.bombs(me);M.targets=ground.targets.length;
   M.myKills=[];M.aceKills=0;M.killAt=[];M.myFriendly=[];M.friendlyAt=[];M.flightKills=0;   /* the last four: what the career's conduct and rating rules ask (rbcareer.js) */
-  fight.onKill=(v,by)=>{if(v.side===mySide){if(M.escorts.includes(v))M.lostEscort++;else if(v!==me)M.lostOurs++;if(by===me&&v!==me&&v.planeId!=null){M.myFriendly.push(v.planeId);M.friendlyAt.push(M.time);}}else{M.lostTheirs++;if(by===me||M.ours.includes(by))M.flightKills++;if(by===me&&v.planeId!=null){M.myKills.push(v.planeId);M.killAt.push(M.time);if(v.isAce)M.aceKills++;}}};
+  fight.onKill=(v,by)=>{if(v.side===mySide){if(M.escorts.includes(v))M.lostEscort++;else if(v!==me)M.lostOurs++;if(by===me&&v!==me&&v.planeId!=null){M.myFriendly.push(v.planeId);M.friendlyAt.push(M.time);}}else{M.lostTheirs++;if(by===me||M.ours.includes(by))M.flightKills++;if(by&&M.flights&&M.flights.some(r=>r.mine&&r.planes.includes(by)))M.myFlightKills=(M.myFlightKills|0)+1;if(by===me&&v.planeId!=null){M.myKills.push(v.planeId);M.killAt.push(M.time);if(v.isAce)M.aceKills++;}}};
   /* how good the enemy's squadrons here are (SQUADRON.DAT 0 novice to 4 elite), for a career's points */
   M.quality=foeSq.length?Math.round(foeSq.reduce((a,x)=>a+x.sq.qualityNo,0)/foeSq.length):2;
   /* balloon cables */
@@ -282,8 +322,8 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
   /* ----- each frame ----- */
   let foesSpawned=kind!=='escort'||!!FILE;
   const foesToCome=()=>!!(FILE&&M.pending.some(f=>{const s=data.squadrons.find(x=>x.id===f.squadron),sd=s?s.side:(f.planes[0]<19?'german':'allied');return sd===foeSide&&f.role!==1;}));
-  M.step=dt=>{if(M.over)return;M.time+=dt;if(FILE){M.clock=FT.start+M.time*1000;if(M.pending.length)M.spawnAt(M.clock);}ground.step(dt);for(const c of cables)c.l.visible=!c.b.dead;
-    const P=me.p.pos;if(M.target&&M.target.p){const d=Math.hypot(M.target.p[0]-P.x,M.target.p[1]-P.z);if(!(M.nearest<=d))M.nearest=d;}   /* how near he came to the target */
+  M.step=dt=>{if(M.over)return;M.time+=dt;if(FILE){M.clock=FT.start+M.time*1000;if(M.pending.length)M.spawnAt(M.clock);if(M.fileStep)M.fileStep(dt);}if(M.conditions)M.conditions.hour=M.hour0+M.time/3600;ground.step(dt);for(const c of cables)c.l.visible=!c.b.dead;
+    const P=me.p.pos;if(M.target&&M.target.p){const d=Math.hypot(M.target.p[0]-P.x,M.target.p[1]-P.z);if(!(M.nearest<=d))M.nearest=d;if(FILE&&M.target.w0!=null&&d<(ctx.losses&&ctx.losses.reach_miles||2)*1609.344&&Math.abs(M.clock-M.target.w0)<6e5)M.onTime=true;}   /* how near he came to the target */
     if(kind==='patrol'||kind==='escort'){const w=M.wps[M.wp];if(kind==='patrol'&&w&&Math.hypot(w.x-P.x,w.z-P.z)<900)M.wp++;}
     if(kind==='escort'){const live=M.escorts.filter(e=>!e.dead);if(!foesSpawned&&live.some(e=>sideAt(e.p.pos.x,e.p.pos.z)===foeSide)){foesSpawned=true;M.spawnFoes();}
       for(const e of live){if(!e.reached&&e.wp>=(e.tgtIdx||1))e.reached=true;if(e.reached&&e.routeDone)e.home=true;}
@@ -323,6 +363,13 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
     lines.unshift(S(1)+' '+S(grade));
     lines.push(M.lostOurs?S(16)+' '+S(loss(M.lostOurs)):S(25));
     lines.push(S(38)+' '+S(M.lostTheirs>=4?39:M.lostTheirs>=2?42:M.lostTheirs===1?40:41));
+    /* a mission of the game's own is graded by the game's own table for its type (rbsim.js, 0x46c280), read from the
+       player's rbshell.vol; bombing, reconnaissance and artillery spotting, which the game does not rate, keep ours */
+    M.gameResult=null;{const RS=root.RabRBSim||(typeof require!=='undefined'?require('./rbsim.js'):null),mf=FILE&&M.flights&&M.flights.find(r=>r.mine);
+     if(RS&&mf&&data.ratings&&data.ratings.length){const lostOf=e=>e.dead||(e===me&&dead)?1:e.hp0?Math.max(0,Math.min(1,1-e.hp/e.hp0)):0,g=ground.groupState('target'),bl=M.balloons,es=M.escorts,reach=(ctx.losses&&ctx.losses.reach_miles||2)*1609.344;
+      const tbl=RS.TABLE[FT.type],achieved=tbl==='escort'?(es.length?es.reduce((a,e)=>a+lostOf(e),0)/es.length:0):bl.length?bl.filter(e=>e.dead).length/bl.length:g.share;
+      const r=RS.grade(data.ratings,FT.type,{flight:mf.planes.map(lostOf),kills:M.myFlightKills|0,achieved,lostShare:0,reached:tbl==='escort'?es.some(e=>e.reached):M.nearest!=null&&M.nearest<=reach,onTime:!!M.onTime},ctx.losses);
+      if(r!=null){M.gameResult=r;const w=(data.debrief&&data.debrief.get(401+r))||['mission failed','mission ineffective','mission successful','excellent'][r+1];lines[0]=w[0].toUpperCase()+w.slice(1)+'.';grade=[2,4,5,7][r+1];}}}
     const n=[['Kills',kills],['Hits',(fight.planes[0].hits||0)+tl.hits],['Wingmen lost',M.lostOurs+' of '+M.ours.length]];
     if(kind==='ground'){const g=ground.groupState('target');n.push(['Targets',g.dead+' of '+g.of+' destroyed'],['Bombs',tl.dropped+' dropped, '+tl.bombHits+' on target']);}
     if(kind==='escort')n.push(['Two-seaters home',M.escorts.filter(e=>e.home).length+' of '+M.escorts.length]);
