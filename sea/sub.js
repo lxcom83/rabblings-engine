@@ -56,7 +56,8 @@ function boat(spec,o={}){const S=Object.assign({},VIIC,spec||{});
     step(dt,sea){if(!(dt>0))return B;B.time+=dt;if(B.lost){B.speed*=Math.exp(-dt/20);B.vz=Math.min(1.5,B.vz+dt*.05);B.depth+=B.vz*dt;return B;}
       const O=B.orders,tgt=B.target(),under=B.depth>S.draft+2.5||B.ballast>.5;
       /* ---- engines: the diesels on the surface, the motors under it (and on the surface if the fuel is gone) */
-      const share=TELE[O.telegraph];let engine=share===0?'none':(!under&&B.fuel>0?'diesel':'electric');
+      /* a game's own telegraph (S.tele on the diesels, S.teleSub on the motors: each order's share of the top speed) or ours */
+      const T0=(under||B.fuel<=0)&&S.teleSub?S.teleSub:S.tele||TELE,share=T0[O.telegraph]!==undefined?T0[O.telegraph]:TELE[O.telegraph];let engine=share===0?'none':(!under&&B.fuel>0?'diesel':'electric');
       if(engine==='electric'&&B.battery<=0)engine='none';
       B.engine=engine;
       const top=(engine==='diesel'?S.surfKn:S.subKn)*KN,hurt=.55+.45*B.hull,want=engine==='none'?0:share*top*hurt;

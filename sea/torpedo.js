@@ -23,7 +23,8 @@ const TYPES={G7a:{name:'G7a',why:'Steam: fast, long-ranged, leaves a trail of bu
 function rng(seed){let s=(Math.imul((seed>>>0)^0x9e3779b9,0x85ebca6b)^((seed>>>0)>>>13))>>>0||7;for(let i=0;i<4;i++){s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;}return ()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
 const angDiff=(a,b)=>{let d=(a-b)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return d;};
 let NEXT=1;
-function fire(o){const T=TYPES[o.type]||TYPES.G7e,set=T.settings[clamp(o.setting|0,0,T.settings.length-1)],R=rng(o.seed||Math.floor(Math.random()*1e9));
+/* o.spec: a game's own torpedo in TYPES' shape ({name, settings: [{kn, range}], wake, warhead, arm}) instead of a name */
+function fire(o){const T=o.spec||TYPES[o.type]||TYPES.G7e,set=T.settings[clamp(o.setting|0,0,T.settings.length-1)],R=rng(o.seed||Math.floor(Math.random()*1e9));
   const t={id:NEXT++,type:T.name,wake:T.wake,speed:set.kn*KN,range:set.range,arm:T.arm,x:o.x,z:o.z,heading:o.heading,course:o.course===undefined?o.heading:o.course,
     depth:clamp(o.depth===undefined?3:o.depth,.5,15),run:0,done:null,broached:false,dud:R()<(o.dud===undefined?.08:o.dud),R,px:o.x,pz:o.z,
     step(dt,sea){if(t.done)return t;t.px=t.x;t.pz=t.z;const d=t.speed*dt,turn=t.run<STRAIGHT?0:clamp(angDiff(t.course,t.heading),-d/TURN_R,d/TURN_R);   /* runs straight 12 m, then turns on a 95 m radius */

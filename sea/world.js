@@ -3,6 +3,10 @@
    Our own code. Plain JS: node tests/deep.js runs whole attacks with it; deep/dpmain.js draws it.
 
      RabDeepSim.create({mode: 'patrol' | 'free', seed, hour, sea 0..1, target, escort}) -> world
+       A game with its own figures also gives: boat (the submarine's figures, sea/sub.js's shape), tubes, stock, torpedoes
+       ({name: TYPES-shaped figures}), convoy (sea/ships.js convoy's options: its ships may be figures), ships (a list of
+       [figures, {x, z, heading, kn, name}]), dud (the share of torpedoes that fail), reload (seconds a torpedo), skill
+       (the escorts' 0..1), air (aircraft: sea/air.js)
        world.step(dt)            seconds of game time (any length: it is cut into steps of at most a quarter second)
        world.boat                sea/sub.js; world.ships (every ship), world.convoy (patrol), world.torps, world.charges
        world.tubes               [{n, bow, load ('G7a' | 'G7e' | null), reload (s left)}], world.stock {bow: {G7a, G7e}, stern}
@@ -32,16 +36,18 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
   W.W=OC.spectrum(W.sea,{seed:(o.seed||1)*7+3,wind:o.wind===undefined?.5+R()*1.5:o.wind});
   W.light=()=>daylight(W.hour);
   W.env=()=>({light:W.light(),sea:W.sea,vis:W.vis});
-  W.boat=BT.boat(null,{x:0,z:0,heading:o.heading||0});
-  W.tubes=[{n:1,bow:true,load:'G7e',reload:0},{n:2,bow:true,load:'G7e',reload:0},{n:3,bow:true,load:'G7a',reload:0},{n:4,bow:true,load:'G7a',reload:0},{n:5,bow:false,load:'G7e',reload:0}];
-  W.stock={bow:{G7a:3,G7e:5},stern:{G7a:0,G7e:1}};
+  W.boat=BT.boat(o.boat||null,{x:o.bx||0,z:o.bz||0,heading:o.heading||0,depth:o.depth});
+  W.TYPES=Object.assign({},TP.TYPES,o.torpedoes||{});
+  W.tubes=o.tubes||[{n:1,bow:true,load:'G7e',reload:0},{n:2,bow:true,load:'G7e',reload:0},{n:3,bow:true,load:'G7a',reload:0},{n:4,bow:true,load:'G7a',reload:0},{n:5,bow:false,load:'G7e',reload:0}];
+  W.stock=o.stock||{bow:{G7a:3,G7e:5},stern:{G7a:0,G7e:1}};W.reloadTime=o.reload||540;W.skill=o.skill===undefined?.5:o.skill;
   W.tdc=TP.tdc({seed:(o.seed||1)*13+1});
-  if(mode==='patrol'){
+  if(o.ships){for(const [spec,p] of o.ships){const s=SH.ship(spec,Object.assign({seed:Math.floor(R()*1e9)},p));s.steer(s.heading,p.kn||0);if(s.kind==='escort')s.ai={mode:'station',t:0};W.ships.push(s);}W.target=W.ships[0];}
+  else if(mode==='patrol'){
     /* the convoy, reported: 9 merchants in three columns, a destroyer and three corvettes, sailing east across the boat's front */
-    const C=SH.convoy({x:o.cx===undefined?-17000:o.cx,z:o.cz===undefined?-9000:o.cz,course:o.course===undefined?Math.PI/2:o.course,kn:o.kn||7.5,seed:(o.seed||1)*31,
-      escorts:o.escorts});W.convoy=C;W.ships.push(...C.ships);
+    const C=SH.convoy(Object.assign({x:o.cx===undefined?-17000:o.cx,z:o.cz===undefined?-9000:o.cz,course:o.course===undefined?Math.PI/2:o.course,kn:o.kn||7.5,seed:(o.seed||1)*31,
+      escorts:o.escorts},o.convoy||{}));W.convoy=C;W.ships.push(...C.ships);
     W.contacts.set('convoy',{id:'convoy',via:'report',x:C.x,z:C.z,course:C.base,t:0,bearing:Math.atan2(C.x,-C.z)});
-    W.boat.heading=0;W.log.push('Convoy reported to the north-west, sailing east at about 7 knots.');}
+    W.boat.heading=o.heading||0;if(!o.convoy)W.log.push('Convoy reported to the north-west, sailing east at about 7 knots.');}
   else{const tt=o.target||'freighter',d=o.range||3500,b=o.bearing===undefined?Math.PI/4:o.bearing;
     const s=SH.ship(tt,{x:Math.sin(b)*d,z:-Math.cos(b)*d,heading:o.tcourse===undefined?Math.PI*1.5:o.tcourse,kn:o.tkn||8,name:SH.NAMES[Math.floor(R()*SH.NAMES.length)],seed:(o.seed||1)*17});
     s.steer(s.heading,o.tkn||8);W.ships.push(s);W.target=s;
@@ -51,7 +57,7 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
   const ev=(type,x)=>{const e=Object.assign({type,t:W.time},x||{});W.events.push(e);return e;};
   W.take=()=>W.events.splice(0);
   W.lock=id=>{const s=W.ships.find(q=>q.id===id);if(!s){W.tdc.unlock();return false;}W.tdc.lock(id,{x:s.x,z:s.z,course:s.heading,speed:s.speed},W.boat);ev('lock',{id});return true;};
-  W.torpSpeed=type=>{const T=TP.TYPES[type||'G7e'];return T.settings[type==='G7a'?clamp(W.set.speed,0,2):0];};
+  W.torpSpeed=type=>{const T=W.TYPES[type||'G7e']||TP.TYPES.G7e;return T.settings[clamp(W.set.speed,0,T.settings.length-1)];};
   W.solution=n=>{const tube=W.tubes.find(t=>t.n===(n||W.nextTube()))||W.tubes[0],type=tube.load||W.set.type,set=W.torpSpeed(type);
     return W.tdc.solution(W.boat,set.kn*KN,{stern:!tube.bow,reach:W.boat.spec.length/2,maxRange:set.range});};
   W.nextTube=bow=>{const t=W.tubes.find(t=>t.load&&(bow===undefined||t.bow===bow));return t?t.n:null;};
@@ -61,7 +67,7 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
     const type=t.load,set=W.torpSpeed(type),s=W.tdc.id?TP.solve(b,W.tdc.estimate(b),set.kn*KN,{stern:!t.bow,reach:b.spec.length/2}):null;
     const ax=t.bow?b.heading:b.heading+Math.PI,course=s&&s.ok?s.course:(s&&Math.abs(s.gyro||0)<=Math.PI/2?s.course:ax);
     const x=b.x+Math.sin(ax)*b.spec.length/2,z=b.z-Math.cos(ax)*b.spec.length/2;
-    const tp=TP.fire({type,setting:type==='G7a'?W.set.speed:0,x,z,heading:ax,course,depth:W.set.depth,seed:Math.floor(R()*1e9),dud:o.dud});tp.from=n;tp.target=W.tdc.id;
+    const TT=W.TYPES[type],tp=TP.fire({type,spec:TT,setting:clamp(W.set.speed,0,(TT?TT.settings.length:1)-1),x,z,heading:ax,course,depth:W.set.depth,seed:Math.floor(R()*1e9),dud:o.dud});tp.from=n;tp.target=W.tdc.id;
     W.torps.push(tp);t.load=null;t.reload=0;W.score.fired++;ev('torpedo',{n,x,z,torp:type,wake:tp.wake,tid:tp.id});
     if(tp.wake&&W.light()>.4)W.wakeSeen={x,z,t:W.time+40+R()*60};   /* a steam torpedo's trail may be seen and followed back */
     return tp;};
@@ -98,7 +104,7 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
       for(const s of W.ships){if(s.gone||t.done)continue;const h=TP.strike(t,s,W.sea);if(!h)continue;
         if(h.under){if(!t.under){t.under=true;ev('under',{id:s.id,x:h.x,z:h.z});}continue;}
         if(h.dud){W.score.duds++;ev('dud',{id:s.id,x:h.x,z:h.z});W.alert=true;continue;}
-        W.score.hits++;const r=s.hit(h.at,280);ev('hit',{id:s.id,x:h.x,z:h.z,at:h.at,fire:r.fire,name:s.name});W.alert=true;
+        W.score.hits++;const r=s.hit(h.at,(W.TYPES[t.type]||{}).warhead||280);ev('hit',{id:s.id,x:h.x,z:h.z,at:h.at,fire:r.fire,name:s.name});W.alert=true;
         if(W.convoy){W.convoy.hitAlarm=900;W.alarm={x:b.x+(R()-.5)*1800,z:b.z+(R()-.5)*1800,reach:6000};}
         else W.alarm={x:b.x+(R()-.5)*1500,z:b.z+(R()-.5)*1500,reach:5000};}
       if(t.done==='ran out')ev('miss',{id:t.id});}
@@ -111,13 +117,13 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
     for(const s of W.ships){if(s.down&&!s.counted){s.counted=true;W.score.sunk.push({name:s.name,type:s.spec.name,tons:s.tons,kind:s.kind});W.score.tons+=s.kind==='merchant'?s.tons:0;W.score.warships=(W.score.warships||0)+(s.kind==='escort'?1:0);ev('sinking',{id:s.id,name:s.name,x:s.x,z:s.z});W.alert=true;}}
     /* reloading: one tube at a time in each room, about nine minutes a torpedo */
     for(const room of [true,false]){const t=W.tubes.find(q=>q.bow===room&&!q.load&&(q.reload>0||stockOf(room)>0));if(!t)continue;if(b.depth>200)continue;
-      t.reload+=dt;if(t.reload>=540){const st=room?W.stock.bow:W.stock.stern,want=st[W.set.type]>0?W.set.type:(st.G7e>0?'G7e':'G7a');if(st[want]>0){st[want]--;t.load=want;t.reload=0;ev('reloaded',{n:t.n,torp:want});}}}
+      t.reload+=dt;if(t.reload>=W.reloadTime){const st=room?W.stock.bow:W.stock.stern,want=st[W.set.type]>0?W.set.type:Object.keys(st).find(k=>st[k]>0);if(st[want]>0){st[want]--;t.load=want;t.reload=0;ev('reloaded',{n:t.n,torp:want});}}}
     sense(dt);
     if(b.lost&&!W.over){W.over={why:'Boat lost: '+b.lost,won:false,lost:true,time:W.time};ev('lost');}
     if(!W.over){if(W.mode==='free'&&W.target&&W.target.gone&&W.ships.every(s=>s.kind!=='escort'||true))W.over={why:'Target sunk',won:true,time:W.time};
       if(W.convoy){const live=W.convoy.merchants.filter(s=>!s.down),far=live.every(s=>Math.hypot(s.x-b.x,s.z-b.z)>45000);
         if(!live.length)W.over={why:'The whole convoy sunk',won:true,time:W.time};else if(far&&W.time>600)W.over={why:'The convoy got away',won:W.score.tons>0,time:W.time};}}}
-  const stockOf=bow=>{const s=bow?W.stock.bow:W.stock.stern;return s.G7a+s.G7e;};
+  const stockOf=bow=>{const s=bow?W.stock.bow:W.stock.stern;let n=0;for(const k in s)n+=s[k];return n;};
   W.stockOf=stockOf;
   W.step=dt=>{if(W.over&&W.over.lost)return W;let left=dt;while(left>1e-6){const h=Math.min(.25,left);tick(h);left-=h;}return W;};
   return W;}

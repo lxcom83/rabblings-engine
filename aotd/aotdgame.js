@@ -1,0 +1,140 @@
+/* Rabblings Engine: Aces of the Deep, the game's own figures from the player's tables, made into what the shared sea
+   parts take (sea/sub.js, sea/ships.js, sea/torpedo.js, sea/world.js). Our own code. Nothing of the game is kept here:
+   every figure is read from the player's SIM/AOD.DYN as the game starts; the rules for using them are in
+   rulesets/aotd/ (sea.yaml), each marked (game), (reading) or (ours).
+
+     RabAotdGame.read(get, rules) -> G      get(name) -> bytes of AOD.DYN (or the loose files); rules: rulesets/aotd/sea.yaml
+       G.boats     [{id, name, length, beam, draft, crush, test, fuel, surfKn, subKn, tele, endurance, tubes: {bow, bowReload,
+                     stern, sternReload, outFore, outAft}, shape, torpedoes}]   (SUB.DAT, DSPEEDS, ESPEEDS, SUBTYPE.ST#)
+       G.torpedoes [{id, name, settings: [{kn, range}], wake, warhead, arm}]  (TORPEDO.DAT)
+       G.merchants, G.escorts, G.warships  [{id, cls, name, kind, length, beam, draft, tons, top, cruise, turn, tough, burns,
+                     freeboard, shape, charges, hedgehog, ...}]   (MERCHANT.DAT, ESCORT.DAT, WARSHIP.DAT, VEHICLE.LST's titles)
+       G.planes    [{id, name, kmh, ceiling, range, shape}]          (PLANE.DAT)
+       G.ports, G.airbases, G.grid, G.patrols, G.routes, G.convoyRules, G.weights {vii, ix}   the strategic map
+       G.shapes    SHAPE.LST's names, in the tables' order
+     RabAotdGame.boat(G, type, crew) -> figures for sea/sub.js
+     RabAotdGame.mission(G, kind, choices, rules, seed) -> options for sea/world.js create()   a single mission: 'convoy',
+                     'warship', 'training' (choices from the menus: sub, crew, pack, convoy, escort, air, time, weather, period)
+     RabAotdGame.patrolArea(G, type, period, R) -> {id, corners, centre, grid}   a war patrol's orders (VIIPATRL / IXPATROL)
+     RabAotdGame.convoyOnRoute(G, period, R) -> {route, from, to, points}        a convoy for the war patrol (CONGEN, ROUTE)
+     RabAotdGame.metres(lat0, lon0, lat, lon) -> [x east, z south]               a place near another, in metres */
+(function(root){
+'use strict';
+const A=root.RabAotd||require('./aotdfiles.js');
+const D=root.RabDyn||require('../dynamix/files.js');
+const {U16,I16,U32,text}=D;
+const deg=(r,o)=>I16(r,o)+I16(r,o+2)/60;
+function rows(get,n){const b=get(n);if(!b)return null;try{return A.table(b).rows;}catch(e){return null;}}
+function read(get,rules){rules=rules||{};const G={warnings:[]};
+  const need=n=>{const r=rows(get,n);if(!r)G.warnings.push(n+' was not found or could not be read.');return r||[];};
+  const lst=get('shape.lst');G.shapes=lst?String.fromCharCode(...lst).replace(/\r/g,'').split('\n').map(s=>s.trim()).filter(Boolean):[];
+  /* the vehicle preview's titles, by shape name (VEHICLE.LST, the menus' own) */
+  const vl=get('vehicle.lst');G.titles={};if(vl)for(const a of A.articles(vl)){const L=(a.text||'').split('\n');G.titles[a.title.toLowerCase()]=(L[0]||a.title).trim();}
+  const subNames=get('subtype.st#')?A.strings(get('subtype.st#')):['Type IIC','Type IID','Type VIIB','Type VIIC','Type VIIC/41','Type IXB','Type IXC/40'];
+  /* ---- the torpedoes: TORPEDO.DAT, 40 bytes a type: u16 number ... u16 at 16 1 for an electric one (no trail), then three
+     settings of (u16 knots, u16 metres, u16 0) at 18, u16 warhead (kg) at 36, u16 at 38 (reading: the arming run, m) */
+  const TN=rules.torpedo_names||['T I','T II','T III','T IV','T V'];
+  G.torpedoes=need('torpedo.dat').map((r,i)=>({id:'t'+(i+1),name:TN[i]||('T '+(i+1)),settings:[0,1,2].map(k=>({kn:U16(r,18+k*6),range:U16(r,20+k*6)})).filter((s,k,a)=>s.kn>0&&a.findIndex(q=>q.kn===s.kn&&q.range===s.range)===k).sort((a,b)=>a.kn-b.kn),
+    wake:U16(r,16)===0,warhead:U16(r,36),arm:U16(r,38)||300,electric:U16(r,16)!==0}));
+  /* ---- speeds: DSPEEDS (diesels), ESPEEDS (motors), SSPEEDS (the snorkel), 66 bytes a type: eleven orders of (i16 speed in
+     hundredths of a knot, i16 fuel, i16 battery: the battery's change for that order (reading)) */
+  const sp=n=>need(n).map(r=>{const o=[];for(let k=0;k<11;k++)o.push({kn:I16(r,k*6)/100,fuel:I16(r,k*6+2),battery:I16(r,k*6+4)});return o;});
+  const DS=sp('dspeeds.dat'),ES=sp('espeeds.dat'),SS=sp('sspeeds.dat');
+  /* ---- the boats: SUB.DAT, 76 bytes a type (docs/AOTD-FORMATS.md) */
+  G.boats=need('sub.dat').map((r,i)=>{const t=b=>r[44+b],len=U16(r,6)/100,beam=U16(r,8)/100,ds=DS[i]||[],es=ES[i]||[];
+    const surf=Math.max(0,...ds.map(s=>s.kn)),sub=Math.max(0,...es.map(s=>s.kn)),flank=Math.max(1,...es.map(s=>-s.battery));
+    const shareOf=(L,top,k)=>L[k]&&top?L[k].kn/top:0;
+    return {id:'b'+i,index:i,name:subNames[i]||('Type '+i),length:len,beam,draft:+(len*.0706).toFixed(2),   /* the draught: (ours) the Type VIIC's 4.74 m to her length */
+      crush:U16(r,28)/100,test:Math.round(U16(r,28)/100*.85),fuel:U16(r,50),surfKn:surf,subKn:sub,
+      /* the telegraph's orders as the tables have them (reading): 0 stop, 1 slow, 2 1/3, 3 2/3, 4 standard, 5 full, 6 the
+         seventh (half again of 1/3), 7 to 10 astern */
+      orders:{diesel:ds,electric:es,snorkel:SS[i]||[]},
+      tele:{back:-(ds[8]?Math.abs(ds[8].kn)/surf:.28),stop:0,'1/3':shareOf(ds,surf,2),'2/3':shareOf(ds,surf,3),full:shareOf(ds,surf,4),flank:1},
+      teleSub:{back:-(es[8]?Math.abs(es[8].kn)/sub:.28),stop:0,'1/3':shareOf(es,sub,2),'2/3':shareOf(es,sub,3),full:shareOf(es,sub,4),flank:1},
+      /* hours the battery lasts at each speed (reading: the motors' battery figure taken against the flank speed's, which
+         runs the battery flat in the published hour and a quarter of a Type VIIC) */
+      endurance:es.slice(0,6).filter(s=>s.kn>=0).map(s=>[s.kn,s.battery<0?1.25*flank/-s.battery:120]).sort((a,b)=>a[0]-b[0]).filter((s,k,a)=>!k||s[0]>a[k-1][0]),
+      tubes:{bow:t(0),bowReload:t(1),stern:t(2),sternReload:t(3),outFore:t(4),outAft:t(5)},shape:U16(r,58),snorkel:i===4||i===6};});
+  for(const b of G.boats){if(!b.endurance.length||b.endurance[0][0]>0)b.endurance.unshift([0,110]);if(b.endurance.length<2)b.endurance.push([b.subKn||7,1.25]);}
+  /* ---- the ships: MERCHANT.DAT (34 bytes), ESCORT.DAT (48), WARSHIP.DAT (39) */
+  const title=n=>{const s=G.shapes[n]||'';return (G.titles[s]||s||'').replace(/\b\w+/g,w=>w[0]+w.slice(1).toLowerCase());};
+  const MK=rules.merchant_classes||['freighter','tanker','troopship'];
+  G.merchants=need('merchant.dat').map((r,i)=>({id:'m'+i,cls:MK[U16(r,0)]||'freighter',name:title(U16(r,4)),kind:'merchant',shape:U16(r,4),tons:U16(r,6),
+    length:U16(r,12)/100,beam:U16(r,14)/100,draft:U16(r,16)/100,top:U16(r,18)/100,cruise:U16(r,18)/100*.75,turn:U16(r,12)/100*3,strength:U32(r,24),
+    tough:Math.max(.4,U32(r,24)/50000),burns:U16(r,0)===1?1:.6,freeboard:Math.max(2,U16(r,16)/100*.7)}));
+  const EK=rules.escort_classes||[null,'destroyer','frigate','corvette','sloop'];
+  G.escorts=need('escort.dat').map((r,i)=>({id:'e'+i,cls:EK[U16(r,0)]||'destroyer',name:title(U16(r,6)),kind:'escort',shape:U16(r,6),tons:U16(r,10),
+    length:U16(r,14)/100,beam:U16(r,16)/100,draft:U16(r,18)/100,top:U16(r,20)/100,cruise:Math.min(16,U16(r,20)/100*.5),turn:U16(r,14)/100*2.6,
+    launchers:U16(r,36),charges:U16(r,40),hedgehog:U16(r,42),asdicRange:U16(r,44),hearRange:U16(r,46),asdic:1,pattern:Math.max(3,Math.min(10,U16(r,36))),tough:.6,burns:.4,freeboard:4})).filter(e=>e.tons>0);
+  const WK=rules.warship_classes||['light cruiser','heavy cruiser','battleship','aircraft carrier','patrol boat','escort carrier'];
+  G.warships=need('warship.dat').map((r,i)=>({id:'w'+i,cls:WK[U16(r,0)]||'cruiser',clsN:U16(r,0),name:title(U16(r,6)),kind:'warship',shape:U16(r,6),
+    length:U16(r,12)/100,beam:U16(r,14)/100,tons:U16(r,16),top:U16(r,20)/100,cruise:U16(r,20)/100*.6,draft:Math.max(2,U16(r,14)/100*.33),turn:U16(r,12)/100*3,tough:2+U16(r,16)/12000,burns:.5,freeboard:8}));
+  /* ---- the aircraft: PLANE.DAT, 48 bytes */
+  G.planes=need('plane.dat').map((r,i)=>({id:U16(r,0),name:title(U16(r,12)),shape:U16(r,12),kmh:U16(r,14),ceiling:U16(r,18),range:U16(r,22),charges:U16(r,40),rockets:U16(r,38),cannon:U16(r,36)}));
+  /* ---- the strategic map */
+  const tb=n=>{const b=get(n);return b?b:null;};
+  try{G.ports=A.ports(tb('sub_port.dat'));}catch(e){G.ports=[];G.warnings.push('SUB_PORT.DAT could not be read.');}
+  try{G.airbases=A.airbases(tb('airbase.dat'));}catch(e){G.airbases=[];}
+  try{G.grid=A.gridSquares(tb('grid.dat'));}catch(e){G.grid=[];}
+  /* PATROLS.DAT: sixteen areas of four corners (degrees and minutes); VIIPATRL / IXPATROL: for each area eight weights,
+     one for each part of the war (reading: shares of 1024) */
+  G.patrols=need('patrols.dat').map((r,i)=>({id:i,corners:[0,1,2,3].map(k=>[deg(r,k*8),deg(r,k*8+4)])}));
+  const wt=n=>need(n).map(r=>{const o=[];for(let k=0;k<8;k++)o.push(U16(r,k*2));return o;});
+  G.weights={vii:wt('viipatrl.dat'),ix:wt('ixpatrol.dat')};
+  /* ROUTE.DAT: u16 number, u16, u16 points, then points of degrees and minutes; CONGEN.DAT: from port, to port, the first and
+     last part of the war it sails in, its route (reading) */
+  G.routes=new Map(need('route.dat').map(r=>{const n=U16(r,4),pts=[];for(let k=0;k<n&&10+k*8<=r.length;k++)pts.push([deg(r,6+k*8),deg(r,10+k*8)]);return [U16(r,0),pts];}));
+  G.convoyRules=need('congen.dat').map(r=>({from:I16(r,0),to:I16(r,4),first:I16(r,8),last:I16(r,10),route:I16(r,12),kind:I16(r,16)}));
+  return G;}
+/* the boat for sea/sub.js: the game's figures, and (ours) what the tables do not hold */
+function boat(G,type,crew){const B=G.boats[type]||G.boats[3]||G.boats[0];if(!B)return null;const c=[1.15,1,.88][crew|0]||1;   /* (ours) a green crew is slower to dive */
+  return {name:B.name,length:B.length,beam:B.beam,draft:B.draft,surfKn:B.surfKn||17,subKn:B.subKn||7.5,fuel:B.fuel||100,range:{kn:10,nmi:8500*(B.fuel||113)/113.5},
+    endurance:B.endurance,testDepth:B.test,crushDepth:B.crush,crashTime:30*c,tele:B.tele,teleSub:B.teleSub,turnDiameter:B.length*4.2,turnDiameterSub:B.length*4.5,
+    tubes:{bow:B.tubes.bow,stern:B.tubes.stern},torpedoes:B.tubes.bow+B.tubes.bowReload+B.tubes.stern+B.tubes.sternReload+B.tubes.outFore+B.tubes.outAft,gameType:type};}
+function rng(seed){let s=(seed>>>0)||1;return ()=>{s=(Math.imul(s,0x41c64e6d)+0x3039)>>>0;return ((s>>>16)&0x7fff)/32768;};}   /* the menus' own throw (PS.EXE) */
+/* the torpedoes a boat sails with (ours until LOADOUT.DAT is read): steam T I, and electric T III from the second part of
+   the war, half and half in the tubes */
+function loadout(G,type,period,rules){const B=G.boats[type];const steam=(G.torpedoes[0]||{}).name||'T I',el=(G.torpedoes[period>=1?2:1]||G.torpedoes[0]||{}).name||'T III';
+  const tubes=[];let n=1;for(let k=0;k<B.tubes.bow;k++)tubes.push({n:n++,bow:true,load:k%2?el:steam,reload:0});for(let k=0;k<B.tubes.stern;k++)tubes.push({n:n++,bow:false,load:el,reload:0});
+  const half=x=>[Math.ceil(x/2),Math.floor(x/2)];const [bs,be]=half(B.tubes.bowReload+B.tubes.outFore),[ss,se]=half(B.tubes.sternReload+B.tubes.outAft);
+  const stock={bow:{[steam]:bs,[el]:be},stern:{[steam]:ss,[el]:se}};if(steam===el){stock.bow={[steam]:bs+be};stock.stern={[steam]:ss+se};}
+  return {tubes,stock};}
+function torpTypes(G){const o={};for(const t of G.torpedoes)o[t.name]={name:t.name,settings:t.settings.length?t.settings:[{kn:30,range:5000}],wake:t.wake,warhead:t.warhead||280,arm:t.arm||300};return o;}
+/* which escorts and merchants sail in each part of the war (ours: the tables do not say; by the vehicle preview's own
+   history, the older destroyers and corvettes first, the frigates and sloops from 1942) */
+function escortsFor(G,period,rules){const late=['frigate','sloop'],early=['destroyer','corvette'];const L=G.escorts.filter(e=>period>=4?true:!late.includes(e.cls));return L.length?L:G.escorts;}
+function mission(G,kind,ch,rules,seed){rules=rules||{};const R=rng(seed||1),pick=a=>a[Math.floor(R()*a.length)];ch=ch||{};
+  const period=ch.period|0,type=ch.sub===undefined?3:ch.sub,crew=ch.crew|0,M=rules.mission||{};
+  const hours=M.hours||[5.5,10,18.5,23],seas=M.weather_sea||[.2,.35,.5,.8];
+  const o={mode:'patrol',seed:seed||1,hour:hours[ch.time|0],sea:seas[ch.weather|0],vis:[1,.8,.7,.45][ch.weather|0],boat:boat(G,type,crew),torpedoes:torpTypes(G),
+    reload:(M.reload_minutes||[12,9,7])[crew]*60,skill:[.35,.55,.75][Math.min(2,(ch.escort|0))]||.5,heading:Math.PI/2,dud:M.dud===undefined?.08:M.dud};
+  Object.assign(o,loadout(G,type,period,rules));
+  if(kind==='warship'){const W=G.warships.filter(w=>w.clsN===[0,2,3][ch.target|0]||(ch.target===0&&w.clsN===1));const t=W.length?pick(W):G.warships[0];
+    const es=escortsFor(G,period),n=[2,3,4][ch.escort|0]||3,ships=[[t,{x:-9000,z:-6000,heading:Math.PI/2,kn:Math.min(t.top,18)*.8,name:t.name}]];
+    for(let k=0;k<n;k++){const e=pick(es),a=k*TAU/n;ships.push([e,{x:-9000+Math.cos(a)*1800,z:-6000+Math.sin(a)*1800,heading:Math.PI/2,kn:Math.min(t.top,18)*.8,name:e.name}]);}
+    o.ships=ships;o.screen=true;return o;}
+  if(kind==='training'){const m=G.merchants.slice().sort((a,b)=>a.tons-b.tons);const n=ch.lesson===0?0:3;o.ships=[];for(let k=0;k<n;k++){const s=m[k%m.length];o.ships.push([s,{x:-1200+k*1500,z:-4000-k*600,heading:0,kn:0,name:s.name}]);}
+    o.sea=.15;o.hour=10;if(!n)o.mode='free';return o;}
+  /* a convoy encounter: sizes (ours: the program's numbers are not read yet) */
+  const cols=[2,3,4][ch.convoy|0]||3,rowsN=[3,4,5][ch.convoy|0]||3,nEsc=[0,2,4,6][ch.escort===undefined?1:ch.escort|0];
+  const es=escortsFor(G,period),mer=G.merchants.filter(m=>m.cls!=='troopship'||period>=3);
+  const st=['ahead','port','starboard','astern','portbow','starboardbow'];
+  o.convoy={cols,rows:rowsN,mix:Array.from({length:cols*rowsN},()=>pick(mer)),escorts:Array.from({length:nEsc},(x,k)=>({type:pick(es),station:st[k%st.length]}))};
+  o.convoy.escorts.forEach(e=>{e.name=e.type.name;});
+  o.air=!!ch.air&&ch.air!==1;   /* AIR.ST#: yes, no */
+  return o;}
+const TAU=Math.PI*2;
+/* a war patrol's area: weighted by the boat's kind and the part of the war (VIIPATRL.DAT for the Type VIIs and IIs,
+   IXPATROL.DAT for the IXs: reading), then a grid square inside it */
+function patrolArea(G,type,period,R){R=R||Math.random;const W=(type>=5?G.weights.ix:G.weights.vii)||[],ws=W.map(r=>r[period]||0),sum=ws.reduce((a,b)=>a+b,0);
+  let k=0;if(sum>0){let t=R()*sum;for(k=0;k<ws.length;k++){t-=ws[k];if(t<0)break;}k=Math.min(k,ws.length-1);}else k=Math.floor(R()*G.patrols.length);
+  const P=G.patrols[k]||{corners:[[50,-20],[50,-10],[45,-10],[45,-20]]},lat=P.corners.reduce((a,c)=>a+c[0],0)/4,lon=P.corners.reduce((a,c)=>a+c[1],0)/4;
+  const inside=G.grid.filter(g=>{const la=(g.lat+g.lat2)/2,lo=(g.lon+g.lon2)/2;const las=P.corners.map(c=>c[0]),los=P.corners.map(c=>c[1]);return la<=Math.max(...las)&&la>=Math.min(...las)&&lo<=Math.max(...los)&&lo>=Math.min(...los);});
+  const g=inside.length?inside[Math.floor(R()*inside.length)]:null;
+  return {id:k,corners:P.corners,centre:g?[(g.lat+g.lat2)/2,(g.lon+g.lon2)/2]:[lat,lon],grid:g?g.name:null};}
+function convoyOnRoute(G,period,R){R=R||Math.random;const L=G.convoyRules.filter(c=>period>=c.first&&period<=Math.max(c.first,c.last)&&G.routes.has(c.route));
+  const c=L.length?L[Math.floor(R()*L.length)]:null;if(!c)return null;let pts=G.routes.get(c.route).slice();if(c.kind===1)pts.reverse();return {route:c.route,from:c.from,to:c.to,points:pts};}
+function metres(lat0,lon0,lat,lon){const k=111320;return [(lon-lon0)*k*Math.cos(lat0*Math.PI/180),-(lat-lat0)*k];}
+const api={read,boat,mission,loadout,torpTypes,patrolArea,convoyOnRoute,metres,rng};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdGame=api;
+})(typeof window!=='undefined'?window:globalThis);

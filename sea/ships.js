@@ -30,7 +30,9 @@ const ESC_NAMES=['Hedgewort','Fernbell','Saltmarrow','Larkwort','Brackenrose','M
 function rng(seed){let s=(Math.imul((seed>>>0)^0x9e3779b9,0x85ebca6b)^((seed>>>0)>>>13))>>>0||3;for(let i=0;i<4;i++){s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;}return ()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
 const angDiff=(a,b)=>{let d=(a-b)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return d;};
 let NEXT=1;
-function ship(type,o={}){const T=TYPES[type]||TYPES.freighter,R=rng(o.seed||NEXT*977);
+/* a type is one of TYPES by name, or a game's own figures in the same shape ({name, kind, length, beam, draft, tons, top,
+   cruise, turn, tough, burns, freeboard, and for an escort asdic, charges, pattern}): Aces of the Deep's come from its tables */
+function ship(type,o={}){const T=type&&typeof type==='object'?Object.assign({},TYPES[type.kind==='escort'?'corvette':'freighter'],type):TYPES[type]||TYPES.freighter,R=rng(o.seed||NEXT*977);if(type&&typeof type==='object')type=T.id||T.name;
   const s={id:o.id||('s'+(NEXT++)),type,spec:T,name:o.name||T.name,kind:T.kind,length:T.length,beam:T.beam,draft:T.draft,tons:T.tons,
     x:o.x||0,z:o.z||0,heading:o.heading||0,speed:(o.kn||0)*KN,course:o.heading||0,want:(o.kn||0)*KN,rudder:0,
     flood:0,floodRate:0,list:0,trim:0,listDir:R()<.5?-1:1,end:0,sunk:0,down:false,gone:false,fires:[],oil:0,hits:0,heave:0,pitch:0,roll:0,extraDraft:0,R,time:0,
@@ -63,12 +65,13 @@ function convoy(o={}){const R=rng(o.seed||11),cols=o.cols||3,rows=o.rows||3,kn=o
   const C={x:o.x||0,z:o.z||0,base,kn,course:base,ships:[],merchants:[],escorts:[],leg:0,legT:0,legLen:(8+R()*6)*60,zig:o.zig!==false,hitAlarm:0,time:0};
   const fx=Math.sin(base),fz=-Math.cos(base),rx=Math.cos(base),rz=Math.sin(base);
   const slot=(across,along)=>[C.x+rx*across+fx*along,C.z+rz*across+fz*along];
-  let ni=Math.floor(R()*NAMES.length);
+  const names=o.names||NAMES;let ni=Math.floor(R()*names.length);
   for(let c=0;c<cols;c++)for(let r=0;r<rows;r++){const type=mix[(c*rows+r+Math.floor(R()*2))%mix.length],across=(c-(cols-1)/2)*900,along=-r*550,[x,z]=slot(across,along);
-    const s=ship(type,{x,z,heading:base,kn,name:NAMES[ni++%NAMES.length],seed:R()*1e9});s.slot={across,along};C.ships.push(s);C.merchants.push(s);}
+    const s=ship(type,{x,z,heading:base,kn,name:names[ni++%names.length],seed:R()*1e9});s.slot={across,along};C.ships.push(s);C.merchants.push(s);}
+  if(o.spacing){}   /* (the columns and rows are 900 m and 550 m apart whatever the game) */
   const width=(cols-1)*450,len=(rows-1)*550,ST={ahead:[0,2600],port:[-width-2200,-len*.3],starboard:[width+2200,-len*.3],portbow:[-width-1600,1500],starboardbow:[width+1600,1500],astern:[0,-len-2200]};
   let ei=0,di=0;for(const e of (o.escorts||[{type:'destroyer',station:'ahead'},{type:'corvette',station:'port'},{type:'corvette',station:'starboard'},{type:'trawler',station:'astern'}])){
-    const st=ST[e.station]||ST.ahead,[x,z]=slot(st[0],st[1]);const s=ship(e.type,{x,z,heading:base,kn,name:e.type==='destroyer'?DD_NAMES[di++%DD_NAMES.length]:e.type==='trawler'?['Kittiwake Bay','Dunlin Ness','Greyskerry'][ei++%3]:ESC_NAMES[ei++%ESC_NAMES.length],seed:R()*1e9});
+    const st=ST[e.station]||ST.ahead,[x,z]=slot(st[0],st[1]);const s=ship(e.type,{x,z,heading:base,kn,name:e.name?e.name:e.type==='destroyer'?DD_NAMES[di++%DD_NAMES.length]:e.type==='trawler'?['Kittiwake Bay','Dunlin Ness','Greyskerry'][ei++%3]:ESC_NAMES[ei++%ESC_NAMES.length],seed:R()*1e9});
     s.slot={across:st[0],along:st[1]};s.station=e.station;s.ai={mode:'station',t:0};C.ships.push(s);C.escorts.push(s);}
   /* where a ship's place in the convoy is now: the formation keeps its shape as all turn together */
   C.place=s=>slot(s.slot.across,s.slot.along);
