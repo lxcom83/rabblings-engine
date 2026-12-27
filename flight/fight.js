@@ -51,6 +51,8 @@
 (function(root){
 'use strict';
 const DMG=()=>root.RabFlyDamage||(typeof require!=='undefined'?(()=>{try{return require('./damage.js');}catch(e){return null;}})():null);
+/* take-off and landing (flight/airfield.js) and a flight's plan, holds and formations (flight/flightplan.js), when loaded */
+const opt=(g,f)=>()=>root[g]||(typeof require!=='undefined'?(()=>{try{return require(f);}catch(e){return null;}})():null),AIR=opt('RabFlyAirfield','./airfield.js'),PLAN=opt('RabFlyPlan','./flightplan.js');
 const airOf=y=>Math.sqrt(Math.pow(Math.max(.2,1-2.25577e-5*Math.max(-500,y)),4.2559));   /* true speed to what the airspeed indicator shows */
 function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];let kills=0,over='';
   const tracerGeo=new THREE.BufferGeometry();const MAX=400,pos=new Float32Array(MAX*6);tracerGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));
@@ -104,6 +106,7 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
   function pick(e){if(e.passive)return null;let best=null,bd=e.sight;for(const q of planes){if(!enemyOf(e,q)||(q.still&&!(e.bust&&e.bust.has(q.unit))))continue;const d=q.p.pos.distanceTo(e.p.pos);if(d<bd){bd=d;best=q;}}return best;}
   /* the AI's hands on the stick */
   function think(e,dt){const p=e.p,q=p.quat,inv=q.clone().invert(),M=e.mind;
+    {const FP=PLAN();if(FP)FP.tick(e,dt);const AF=e.phase?AIR():null;if(AF){const r=AF.think(e,dt,heightAt);if(r)return r;}}   /* on the ground, taking off or landing: airfield.js has the stick */
     const alt=p.pos.y-heightAt(p.pos.x,p.pos.z),f=fwdOf(q);const inp={pitch:0,roll:0,yaw:0,throttle:1};let shoot=false;const sk=Math.max(0,Math.min(1,e.skill));
     const S=e.skills||{},sa=k=>S[k]==null?sk:Math.max(0,Math.min(1,S[k]));   /* a game's own skills for each part, where it gives them */
     /* a plane with parts, hurt: with no engine he glides down, wings level; on fire he shuts the throttle and dives */
@@ -129,6 +132,7 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
       if(e.lead&&!e.lead.dead){/* keep my place on the leader: right, up and back of him, as he is turned */const L=e.lead.p,sl=e.slot||{x:30,y:0,z:30},yq=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(-fwdOf(L.quat).x,-fwdOf(L.quat).z));
         const spot=new THREE.Vector3(sl.x,sl.y,sl.z).applyQuaternion(yq).add(L.pos);aim=spot.clone().addScaledVector(fwdOf(L.quat),80).sub(p.pos);
         const along=spot.clone().sub(p.pos).dot(fwdOf(L.quat));inp.throttle=Math.max(.35,Math.min(1,L.throttle+along*.01));}
+      else if(e.route&&e.route.length&&PLAN()&&e.route.some(w=>w.hold>0)){const g=PLAN().follow(e,dt);aim=g.aim;inp.throttle=g.throttle;}   /* a route with a waypoint held for a time */
       else if(e.route&&e.route.length){const w=e.route[Math.min(e.wp,e.route.length-1)],d=Math.hypot(w.x-p.pos.x,w.z-p.pos.z);if(d<350){if(e.wp<e.route.length-1)e.wp++;else if(e.loop)e.wp=0;else e.routeDone=true;}aim=w.clone().sub(p.pos);inp.throttle=.85;}
       else{/* nobody to fight and nowhere to go: wings level and a gentle climb */
         const r=new THREE.Vector3(1,0,0).applyQuaternion(q),u=new THREE.Vector3(0,1,0).applyQuaternion(q),bank=Math.atan2(r.y,u.y);inp.roll=Math.max(-1,Math.min(1,bank*2.5));
