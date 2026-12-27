@@ -8,6 +8,22 @@ let FILES=null,PAL=null,NAMES=[],MODEL=null,BY=null,SPECS=[],SETS={},MODDED=[],A
 /* the hangar's choices, kept for next time where the browser lets us */
 const keep={get(k,d){try{return localStorage.getItem('rb3d.'+k)||d;}catch(e){return d;}},set(k,v){try{localStorage.setItem('rb3d.'+k,v);}catch(e){}}};
 const SKILL={novice:.15,veteran:.5,ace:.9};
+/* ---------- realism: the shared standard (flight/realism.js) by the game's own places (rulesets/redbaron/realism.yaml) ----------
+   kept on this device for this game; the Realism room's slider and options set it (rbrooms.js), the hangar's Flying and
+   Enemy choices follow it both ways, a flight flies by it, the career's score modifier counts it */
+const RLZ=window.RabFlyRealism||null,RGAME='redbaron3d';let RLY=null,REAL=null;
+async function realismRules(){if(!RLY&&window.RabRBRules)RLY=await RabRBRules.realism(MODS);return RLY;}
+function realismNow(){if(!RLZ)return null;if(!REAL){const K=window.RabOptions&&RabOptions.store?RabOptions.store(RGAME):null,had=K&&K.get('realism',null);
+   REAL=RLZ.load(RGAME,RLY?{places:RLY.places,start:RLY.start}:{places:RLZ.PLACES,start:4});
+   if(!had){const f=keep.get('feel',''),e=keep.get('foe','');if(f)REAL.model=f==='real'?'authentic':f==='mid'?'intermediate':'easy';if(SKILL[e]!==undefined)REAL.skill=SKILL[e];}}   /* a player of the older page keeps his Flying and Enemy */
+  return REAL;}
+function setRealism(s){if(!RLZ)return;REAL=RLZ.normal(s);RLZ.save(RGAME,REAL);realSync();}
+/* the hangar's two quick choices, from the settings */
+function realSync(){const S=realismNow();if(!S)return;const f=$('feel'),e=$('foe');if(f)f.value=S.model==='easy'?'easy':S.model==='intermediate'?'mid':'real';
+  if(e){let b='veteran',bd=9;for(const [k,v] of Object.entries(SKILL))if(Math.abs(v-S.skill)<bd){bd=Math.abs(v-S.skill);b=k;}e.value=b;}}
+/* what the flight flies by: the game ties Torque to the Authentic flight, and a plane that cannot be hurt does not collide (rulesets/redbaron/realism.yaml) */
+function realismFlown(S){if(!S)return null;const o=Object.assign({},S),Y=RLY||{};if(Y.torque_needs_authentic!==false&&o.model!=='authentic')o.torque='off';if(Y.invulnerable_no_collisions!==false&&o.vulnerable==='off')o.collisions='off';return o;}
+const RVIEW=RLZ?RLZ.overlay(document):null,sunDir=new THREE.Vector3();
 /* named from their own landmarks: map 0 holds Chalons, Epernay and Chateau Thierry; map 2 Toul and Bar le Duc */
 const MAPS=[['BARON0.TED','The Marne'],['BARON1.TED','Flanders'],['BARON2.TED','Verdun'],['BARON3.TED','Alsace'],['BARON4.TED','The island']];
 /* the loose files that replace archived ones: the program looks for a file loose (in Data, Data/Simpatch, Data/Shellpat,
@@ -65,7 +81,9 @@ function hangar(){MODEL=RabRBModel.create(THREE,FILES,{pal:PAL});const sel=$('pl
  for(let id=0;id<NAMES.length;id++){if(!FILES.has('03'+id.toString(16).padStart(2,'0')+'8000.dts'))continue;const o=document.createElement('option');o.value=id;o.textContent=NAMES[id]||('Shape '+id);sel.append(o);}
  sel.value=String(Math.max(0,NAMES.indexOf('Fokker Dr.I')));sel.onchange=()=>{schemes();show();};$('scheme').onchange=show;$('detail').onchange=show;
  const ms=$('map');ms.innerHTML='';for(const [f,n] of MAPS)if(BY.get(f)){const o=document.createElement('option');o.value=f;o.textContent=n;ms.append(o);}
- for(const [id,d] of [['feel','easy'],['foe','veteran']]){const e=$(id);e.value=keep.get(id,d);if(!e.value)e.value=d;e.onchange=()=>keep.set(id,e.value);}
+ for(const [id,d] of [['feel','easy'],['foe','veteran']]){const e=$(id);e.value=keep.get(id,d);if(!e.value)e.value=d;
+  e.onchange=()=>{keep.set(id,e.value);const S=realismNow();if(!S)return;const n=Object.assign({},S);if(id==='feel')n.model=e.value==='real'?'authentic':e.value==='mid'?'intermediate':'easy';else if(SKILL[e.value]!==undefined)n.skill=SKILL[e.value];setRealism(n);};}
+ realismRules().then(()=>{REAL=null;realSync();}).catch(()=>{});realSync();
  $('spin').onclick=()=>{spin=!spin;$('spin').classList.toggle('on',spin);};$('fly').onclick=()=>{SINGLE=null;fly();};
  if(window.RabRBMission&&!MIS)MIS=RabRBMission.install({bar:$('bar'),flybar:$('flybar'),mission:$('mission'),again:()=>fly(),back:()=>back()});
  if(window.RabRBCareerUI&&!CUI)careerUI();   /* the career: redbaron/rbcareer.js and rbcareerui.js */   /* missions: redbaron/rbmission.js */$('bar').hidden=false;schemes();show();mode='hangar';
@@ -167,7 +185,8 @@ async function fly1(){SND.start();SND.load(FILES);const id=+$('plane').value,map
   const c=MODEL.shape('03'+pid.toString(16).padStart(2,'0')+'8f00.dts','03'+pid.toString(16).padStart(2,'0')+'9f00.dml',pid,pid===id?$('scheme').value:'00');
   if(c){pit=c.group;pit.scale.setScalar(1/RabRBFly.UNIT);}
   /* Easy: the game's older, gentler figures, and a pilot's hand that will not pull the wing past its stall. Real: the Authentic ones, and it will */
-  const real=$('feel').value==='real',skill=SKILL[$('foe').value]===undefined?.5:SKILL[$('foe').value];SPECS=real?SETS.real:SETS.easy;
+  /* (Intermediate flies the Authentic figures with the stall softened: flight/plane.js soft) */
+  await realismRules();const RS=realismNow(),real=RS?RS.model!=='easy':$('feel').value==='real',skill=RS?RS.skill:SKILL[$('foe').value]===undefined?.5:SKILL[$('foe').value];SPECS=real?SETS.real:SETS.easy;
   me=RabRBFly.plane(SPECS[id]||null);me.assist=!real;me.quat=new THREE.Quaternion();
   /* over one of our side's aerodromes, heading for the nearest of theirs */
   const inMap=p=>p&&p[0]>0&&p[1]<0&&(!world.t.size||(p[0]<world.t.size[0]&&-p[1]<world.t.size[1])),field=m=>m.kind==='aerodrome'&&inMap(world.t.place(m.lat,m.lon,true));
@@ -176,7 +195,7 @@ async function fly1(){SND.start();SND.load(FILES);const id=+$('plane').value,map
   me.pos=new THREE.Vector3(at[0],0,at[1]);me.pos.y=world.t.heightAt(me.pos.x,me.pos.z)+900;if(to)me.quat.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(-(to[0]-at[0]),-(to[1]-at[1])));
   me.anim=r.animations;camera.position.set(me.pos.x,me.pos.y+3,me.pos.z+15);camera.lookAt(me.pos);
   if(fight){fight.clear();for(const f of foes){scene.remove(f.model);dispose(f.model);}foes=[];fight=null;}if(WRECK){WRECK.clear();WRECK=null;}
-  fight=RabFlyFight.create(THREE,scene,{heightAt:world.t.heightAt});const RBP=k=>window.RabRBParts?RabRBParts.parts(FILES,k,SPECS[k]):null;const mine=fight.addPlane(me,{side:SIDE(id),name:NAMES[id],parts:RBP(id)});mine.ownStep=true;mine.planeId=id;
+  fight=RabFlyFight.create(THREE,scene,{heightAt:world.t.heightAt,realism:realismFlown(RS),realismSkill:false});const RBP=k=>window.RabRBParts?RabRBParts.parts(FILES,k,SPECS[k]):null;const mine=fight.addPlane(me,{side:SIDE(id),name:NAMES[id],parts:RBP(id)});mine.ownStep=true;mine.planeId=id;
   /* a plane shot down breaks into the game's own pieces of wreckage, painted as it was (rbwreck.js) */
   if(window.RabRBWreck)WRECK=RabRBWreck.create(THREE,scene,{heightAt:world.t.heightAt,drop:g=>dispose(g),make:(nm,pid)=>{const r=MODEL.shape(nm+'.dts',nm.replace(/8(0[0-9a-f])$/,'9$1')+'.dml',pid,'00');if(!r)return null;const g=new THREE.Group();r.group.scale.setScalar(1/RabRBFly.UNIT);g.add(r.group);return g;}});
   /* a plane flown by the shared AI, for missions: its model, its propeller, its place in the fight */
@@ -184,7 +203,7 @@ async function fly1(){SND.start();SND.load(FILES);const id=+$('plane').value,map
    if(r2){g=new THREE.Group();r2.group.scale.setScalar(1/RabRBFly.UNIT);g.add(r2.group);scene.add(g);foes.push({model:g,anim:r2.animations});}return fight.addPlane(pl,Object.assign({},o,{side:o.side||SIDE(k),model:g,ai:true,name:o.name||NAMES[k],parts:o.shape?null:RBP(k)}));};
   if(mission){mission.end();mission=null;}if(MIS)MIS.hide();const kindV=CAR?CAR.next.kind:$('mission').value;
   /* the computer's pilots by the game's own rules (rulesets/redbaron/skill.yaml, redbaron/rbskill.js): the Enemy AI setting is the foe choice */
-  const SKR=window.RabRBRules&&window.RabRBSkill?await RabRBRules.skill(MODS):null,SLD=SKR?RabRBSkill.slider(SKR,$('foe').value):null;
+  const SKR=window.RabRBRules&&window.RabRBSkill?await RabRBRules.skill(MODS):null,SLD=SKR?RabRBSkill.slider(SKR,RS?RS.skill:$('foe').value):null;
   if(window.RabRBMission&&RabRBMission.wants(kindV)){const data=await RabRBMission.load(async n=>{const f=BY.get(n);return f?new Uint8Array(await f.arrayBuffer()):null;},FILES);
    mission=RabRBMission.start({THREE,scene,world,fight,me:mine,myId:id,side:SIDE(id),map:+mapFile.match(/(\d)/)[1],kind:kindV,target:CAR?CAR.next.target:MIS?MIS.target:3,career:CAR?{day:CAR.next.day,squadron:CAR.next.squadron}:SINGLE&&SINGLE.career,foes:!CAR&&SINGLE?SINGLE.foes||null:null,foePlane:!CAR&&SINGLE?SINGLE.foePlane:null,wingmen:!CAR&&SINGLE?SINGLE.wingmen:null,skill,skillRules:SKR,slider:SLD,data,spawn,names:NAMES,specs:SPECS,has:k=>FILES.has('03'+k.toString(16).padStart(2,'0')+'8000.dts'),ui:CAR?{debrief:M=>CUI.debrief(M)}:MIS});
    camera.position.set(me.pos.x,me.pos.y+3,me.pos.z+15);if(MIS)MIS.show(mission,v=>{paused=v;});}
@@ -202,7 +221,7 @@ let CUI=null,CAR=null,CSAVES=null,CWORLD=null;
 function careerUI(){if(!window.RabSaves)return;const b=document.createElement('button');b.id='career';b.textContent='Career';b.title='A pilot\'s career: enlist, fly your squadron\'s missions, win promotion and medals';$('fly').after(b);
  CUI=RabRBCareerUI.create({names:()=>NAMES,flying:()=>mode==='fly',back:()=>back(),
   store(){if(CSAVES)return CSAVES;try{CSAVES=RabSaves.open({game:'redbaron3d',id:'career',version:1,ruleset:{version:RabRBRules.ruleset.version||1},mods:MODS});}catch(e){return null;}return CSAVES;},
-  settings:()=>({feel:$('feel').value,foe:$('foe').value}),   /* what the score modifier goes by (rbcareer.js) */
+  settings:()=>realismNow()||{feel:$('feel').value,foe:$('foe').value},   /* what the score modifier goes by (rbcareer.js): every realism setting */
   async world(){if(CWORLD&&CWORLD.files===FILES)return CWORLD.W;const get=async n=>{const f=BY.get(n);return f?new Uint8Array(await f.arrayBuffer()):null;};
    const data=await RabRBMission.load(get,FILES),shb=await get('RBSHELL.VOL');let sh=null;try{sh=shb&&RabRB.vol(shb);}catch(e){}
    const marks=[0,1,2,3].map(k=>{const f=FILES.get('lndmrks'+k+'.dat');return f&&BY.get(MAPS[k][0])?RabRB.landmarks(f):[];});
@@ -273,7 +292,8 @@ let last=0;function loop(t=0){const dt=Math.min(.05,(t-last)/1000||0);last=t;
  if(mode==='hangar'){if(spin&&!drag)yaw+=dt*.35;camera.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,40+Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist);camera.lookAt(0,40,0);if(camera.parent!==scene)scene.add(camera);}
  else if(mode==='fly'){if(camera.parent!==scene)scene.add(camera);flyStep(dt);}
  RabRBLook.frame(renderer,scene,camera,mode==='fly'&&world?world.t.land:null,{objects:mode==='fly'&&world?world.objects:null,fight,paused});   /* the ground and its buildings kept up with the plane; the sky, light, haze, planes' look and effects (rblook.js) */
- backdrop();renderer.render(scene,camera);requestAnimationFrame(loop);}
+ backdrop();renderer.render(scene,camera);
+ if(RVIEW)RVIEW.update(mode==='fly'&&fight?{fight,camera,sun:sunDir.copy(sun.position).normalize()}:{});requestAnimationFrame(loop);}
 /* the look's Rooms option, Rabblings side: our painted hangar (redbaron/art/hangar.jpg) behind the aircraft, filling the screen
    as a picture does (cut, not stretched), and no green floor; Classic and the sky keep the plain colour */
 let HB=null,HBready=false;
@@ -283,6 +303,6 @@ function backdrop(){const want=mode==='hangar'&&RabRBLook.on('rooms');
     scene.background=HB;floor.visible=false;}
   else{if(scene.background===HB&&HB)scene.background=SKY;floor.visible=true;}}
 scene.add(camera);loop();
-window.rb={single,get names(){return NAMES;},has:k=>k<43&&!!FILES&&FILES.has('03'+k.toString(16).padStart(2,'0')+'8000.dts')&&!!SPECS[k],
+window.rb={single,realism:{get:()=>realismNow(),set:setRealism,rules:realismRules,flown:()=>realismFlown(realismNow()),modifier:s=>{const W=CWORLD&&CWORLD.W;return W&&window.RabRBCareer?RabRBCareer.modifier(W,s):null;}},get names(){return NAMES;},has:k=>k<43&&!!FILES&&FILES.has('03'+k.toString(16).padStart(2,'0')+'8000.dts')&&!!SPECS[k],
  objects:(c,n)=>{const d=window.RabRBMission&&RabRBMission.cached;return d&&d.objects?d.objects.get(c,n):null;},get shell(){return SHELL;},get career(){return CUI;},get backdrop(){return scene.background===HB&&!!HB?'hangar':null;},get car(){return CAR;},stepFor,get paused(){return paused;},set paused(v){paused=!!v;},get specs(){return SPECS;},get sets(){return SETS;},set pitY(v){PIT_Y=v;},get fight(){return fight;},get mission(){return mission;},MAPS,get files(){return FILES;},get model(){return MODEL;},get me(){return me;},get world(){return world;},fly,back,keys,set view(v){view=v;},scene,camera,renderer};
 })();

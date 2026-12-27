@@ -146,7 +146,7 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.ge
       for(const [v,w,t] of choices){const b=el('button',null,{textContent:w,title:t||tip});b.classList.toggle('on',get()===v);b.onclick=()=>{set(v);for(const x of r.querySelectorAll('button'))x.classList.remove('on');b.classList.add('on');};r.append(b);}opts.append(r);};
     const sel=id=>({get:()=>$(id)?$(id).value:'',set:v=>{if($(id)){$(id).value=v;change($(id));}}});
     const F=sel('feel'),E=sel('foe');
-    if(!into)row('Flying','How the planes fly',[['easy','Easy','The game\'s gentler flight model; the wing cannot be pulled past its stall'],['real','Real','The game\'s Authentic figures: rotary engines pull and twist, a hard pull stalls the wing']],F.get,F.set);
+    if(!into)row('Flying','How the planes fly',[['easy','Easy','The game\'s gentler flight model; the wing cannot be pulled past its stall'],['mid','Mid','Intermediate: the Authentic figures with the stall softened'],['real','Real','The game\'s Authentic figures: rotary engines pull and twist, a hard pull stalls the wing']],F.get,F.set);
     if(!into)row('Enemy','How good the enemy\'s pilots are',[['novice','Novice'],['veteran','Veteran'],['ace','Ace']],E.get,E.set);
     row('Music','The menu\'s music',[['on','On'],['off','Off']],()=>keep.get('music','on'),v=>{keep.set('music',v);if(v==='off')stopMusic();else playMusic();});
     if(root.RabRBSound&&root.RabRBSound.options)root.RabRBSound.options(row);   /* Sound and Volume: redbaron/rbsound.js */

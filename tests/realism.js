@@ -4,7 +4,7 @@
    takes no damage, unlimited fuel never burns, a sustained hard pull blacks the pilot out and he comes back when it
    eases, Collisions Off lets two planes pass, the sun's glare, jams in long bursts, the Intermediate flight model between
    Easy and Authentic in a stall, Torque Off takes the swing away, the slider's places set the right settings, and the
-   score factor. Also that our published figures (rulesets/flight/realism.yaml) are the code's. */
+   score factor. Also that our published figures (flight/realism.yaml) are the code's. */
 global.window=global;global.THREE=global.THREE||require('../lib/three/three.min.js');
 const PL=require('../flight/plane.js'),PS=require('../flight/planes.js'),Fi=require('../flight/fight.js'),R=require('../flight/realism.js'),D=require('../flight/damage.js'),Y=require('../mod/yaml.js'),fs=require('fs'),path=require('path');
 const V=process.argv.includes('-v');let n=0,bad=0;
@@ -100,7 +100,7 @@ check(R.PLACES.length===5&&R.placeOf(R.preset(0))===0&&R.placeOf(R.preset(4))===
  check(JSON.stringify(R.load('testgame'))===JSON.stringify(R.PLACES[R.START]),'nothing kept: the start place');R.save('testgame',S({glare:'off'}));
  check(R.load('testgame').glare==='off'&&R.load('othergame').glare===R.PLACES[R.START].glare&&mem['rabblings.testgame.settings'],'kept for that game only, in its own settings key');}
 /* ---- our published figures are the code's ---- */
-{const y=Y.parse(fs.readFileSync(path.join(__dirname,'..','rulesets','flight','realism.yaml'),'utf8'));
- check(JSON.stringify(y.score)===JSON.stringify(R.OURS),'rulesets/flight/realism.yaml\'s score figures are the code\'s');
+{const y=Y.parse(fs.readFileSync(path.join(__dirname,'..','flight','realism.yaml'),'utf8'));
+ check(JSON.stringify(y.score)===JSON.stringify(R.OURS),'flight/realism.yaml\'s score figures are the code\'s');
  check(y.places.length===5&&y.places.every((p,i)=>JSON.stringify(R.normal(p))===JSON.stringify(R.PLACES[i]))&&y.start===R.START,'and its places and start');}
 console.log((bad?'FAILED ':'')+(n-bad)+' of '+n+' realism checks passed');if(bad)process.exit(1);
