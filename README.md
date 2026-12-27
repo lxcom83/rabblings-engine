@@ -70,6 +70,7 @@ node tests/rbcareer.js [Data folder]                    # Red Baron 3D: the pilo
 RB3D_DATA=<Data folder> node tests/rbdamage.js          # Red Baron 3D: the planes' damage tables and their turning into rabblings-damage/1 (skips the game's own without RB3D_DATA)
 node tests/rbsound.js [Data folder]                     # Red Baron 3D: its sounds' rules and ruleset on made-up sounds; the Data folder checks every file it names
 python3 tests/rbsound_page.py <game folder>             # Red Baron 3D's sounds in a real browser, on a desktop and a phone (the folder holding Data)
+python3 tests/rbrooms_page.py <game folder> [--shots DIR]   # Red Baron 3D's menu rooms in a real browser: every room used, a single mission flown, desktop and phone
 node tests/xint.js                                      # X-COM Interceptor's readers on made-up files; XINT_DIR=<game folder> adds the player's own copy
 node tests/thunder.js
 node tests/quarantine.js
