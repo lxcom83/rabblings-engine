@@ -87,7 +87,7 @@ const ATM=FL.atmosphere({hour:HOUR,clouds:CLOUDS,haze:HAZE,seed:7,wind:[.004,.00
 function frame(renderer,scene,camera,land,extra){const THREE=root.THREE,now=(root.performance?performance.now():Date.now())/1000,dt=Math.min(.1,Math.max(0,now-(lastT||now)));lastT=now;
   {const want=on('cockpit')?QUALITY:'';for(const c of camera.children){const P=c.userData&&c.userData.rbPit;if(P&&c.userData.crispOn!==want){c.userData.crispOn=want;P.crisp(!!want,want==='low');}}}   /* on Low the cockpit's pictures are enlarged twice, not four times */
   const X=extra||{};pixels(renderer);planes(THREE,scene,land,dt,X);
-  for(let i=lands.length-1;i>=0;i--)if(!lands[i].land.group.parent){const L=lands.splice(i,1)[0];if(L.rab)L.rab.dispose();SKY.dispose(L);}   /* a map thrown away: its Rabblings material goes too */
+  for(let i=lands.length-1;i>=0;i--)if(!lands[i].land.group.parent){const L=lands.splice(i,1)[0];if(L.day)L.day.clear(scene);if(L.rab)L.rab.dispose();SKY.dispose(L);}   /* a map thrown away: its Rabblings material goes too */
   if(!land||!land.group.parent||!land.group.visible){restore(scene);for(const L of lands)if(L.day)L.day.clear(scene);return;}
   let S=lands.find(L=>L.land===land);if(!S){S={land,classic:land.material,rab:null,U:{value:new THREE.Vector4(0,0,.3,0)},CAM:{value:new THREE.Vector3()},sky:null,far:null,state:''};lands.push(S);}
   S.renderer=renderer;

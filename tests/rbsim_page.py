@@ -82,6 +82,15 @@ with sync_playwright() as P:
     st=pg.evaluate("""()=>{const f=rb.fight,m=rb.mission;let L=null;for(let t=0;t<900;t+=1/30){f.step(1/30,false,{});m.step(1/30);L=m.flights.find(r=>!r.mine&&r.landing);if(L&&L.planes[0].phase&&L.planes[0].phase.stage==='flare')break;}
        if(!L)return null;const e=L.planes[0],me=f.planes[0];me.p.pos.copy(e.p.pos).add(new THREE.Vector3(0,0,60).applyQuaternion(e.p.quat));me.p.pos.x+=25;me.p.quat.copy(e.p.quat);return e.phase?e.phase.stage:'done';}""")
     check(st is not None,'MISSIONE: the German flight comes home to land (%s)'%st);pg.wait_for_timeout(1200);shot('landing-night-r')
+    # a landing by day: MISSIONA's first flight, once up, sent home to its field
+    fly('MISSIONA','r',0)
+    st=pg.evaluate("""()=>{const f=rb.fight,m=rb.mission,AF=RabFlyAirfield,hAt=rb.world.t.heightAt;let r=null;for(let t=0;t<200;t+=1/30){f.step(1/30,false,{});m.step(1/30);r=m.flights.find(x=>!x.mine&&x.planes[0]&&x.planes[0].tookOff);if(r)break;}
+       if(!r)return 'none up';const e=r.planes[0],fl=[e.p.pos.x,e.p.pos.z];for(let t=0;t<40;t+=1/30){f.step(1/30,false,{});m.step(1/30);}
+       let stage='';AF.land(e,{x:r.fieldAt?r.fieldAt[0]:fl[0],z:r.fieldAt?r.fieldAt[1]:fl[1],heightAt:hAt,gate:1500,done:x=>AF.leave(f,x)});
+       for(let t=0;t<400;t+=1/30){f.step(1/30,false,{});m.step(1/30);stage=e.phase?e.phase.stage:'stopped';if(stage==='flare'||stage==='roll')break;}
+       const me=f.planes[0];me.p.pos.copy(e.p.pos).add(new THREE.Vector3(18,6,70).applyQuaternion(e.p.quat));me.p.quat.copy(e.p.quat);return stage;}""")
+    check(st in ('flare','roll'),'MISSIONA: a flight sent home lands on its field (%s)'%st);pg.wait_for_timeout(1500);shot('landing-day-r')
+    pg.evaluate("RabRBLook.how.all('c')");pg.wait_for_timeout(1200);shot('landing-day-c')
     check(not errs,'no page errors: '+'; '.join(errs[:3]))
     b.close()
 print('rbsim page: '+('all %d checks passed'%n if not bad else '%d of %d checks FAILED'%(bad,n)));sys.exit(1 if bad else 0)
