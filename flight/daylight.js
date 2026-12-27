@@ -45,6 +45,8 @@ function create(THREE){let base=null,saved=null,grid=null;const clouds=new THREE
       else{/* the drawn sky has lit the scene by its own hour: the weather dims it and thickens its haze */
         if(sun)sun.intensity*=dim;if(hemi)hemi.intensity*=dim;
         if(scene.fog&&scene.fog.isFogExp2){const hz=c.w&&c.w.haze||[1,1];if(!FOG.has(scene.fog))FOG.set(scene.fog,{d:scene.fog.density});const d0=FOG.get(scene.fog).d;scene.fog.density=d0/Math.max(.2,(hz[0]+hz[1])/2);}}
+      /* a WW1 night has no light to speak of: the moon's and the sky's glow only (ours) */
+      if(sun)sun.intensity*=1-.7*L.night;if(hemi)hemi.intensity*=1-.6*L.night;
       layers(scene,camera,c,o,L);return L;},
     clear(scene){if(clouds.parent)clouds.parent.remove(clouds);if(saved){const {sun,hemi}=lights(scene);if(saved.bg&&scene.background&&scene.background.isColor)scene.background.copy(saved.bg);
         if(saved.fog&&scene.fog){scene.fog.color.copy(saved.fog.c);const B=FOG.get(scene.fog);if(scene.fog.isFog&&B){scene.fog.near=B.near;scene.fog.far=B.far;}if(scene.fog.isFogExp2&&B)scene.fog.density=B.d;}
