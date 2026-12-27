@@ -61,6 +61,9 @@ If an entry points at something that is not there, the game says so in plain wor
 | `nearBase` | 0.35 | share of missions sent to the region nearest the player's base |
 | `escapePenalty` | 0.5 | a UFO radar saw and that got away costs this share of its score |
 | `lossPenalty` | 1 | a craft lost costs its `cost` times this |
+| `months` | 12 | the campaign's length: after this many months it ends, won if the whole score reaches `winAt` (0: no end by the calendar) |
+| `winAt` | 0 | the whole score the campaign must reach by its end to be won |
+| `loseAt` | -1000 | a month that ends with the whole score under this loses the campaign; so does losing every interceptor |
 | `ratings` | Poor, Fair, Good, Excellent | `[{at: score, name}]`: the month's rating is the last whose `at` the score reaches |
 
 ### `crafts`: our interceptors and transports

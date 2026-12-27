@@ -17,6 +17,9 @@ game:
   nearBase: 0.35         # share of missions sent to the region nearest the player's base
   escapePenalty: 0.5     # a UFO seen on radar that gets away costs this share of its score
   lossPenalty: 1         # a craft lost costs its cost times this, in score
+  months: 12             # the campaign's length in months (0: it goes on for ever)
+  winAt: 0               # the whole score it must reach by then to be won
+  loseAt: -1000          # a month ending with the whole score under this loses it
   ratings:
     - at: -1000000
       name: "Poor"

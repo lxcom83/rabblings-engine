@@ -18,6 +18,11 @@
      RabEDSim.date(state) -> Date (UTC);  RabEDSim.rating(rules, score)
      RabEDSim.detect(state, rules, ufo, roll) -> bool   one radar sweep over one UFO (roll 0..1, or our own random)
      RabEDSim.rng(state) -> 0..1, our own random numbers, kept in the state so a save goes on the same way
+     RabEDSim.over(state, rules) -> null, or {won, why}: the campaign's end (state.over, kept). It is lost when every
+        interceptor is gone or a month ends with the whole score under game.loseAt; after game.months months it ends, won
+        when the whole score reaches game.winAt (months 0: it never ends by the calendar). A campaign 'event' says so,
+        and step does nothing more once it is over.
+   state.met: the UFO types radar has seen, so the page shows a UFO's file only once it has been met.
    A fight is flown by the page between a 'contact' and resolve (or recall), and the clock does not run meanwhile. So a
    craft still 'engaged' when the clock next runs was never taken up, or its fight was left: it is not left there for
    good, it follows its UFO again (and raises 'contact' again when it is still on it).
@@ -37,7 +42,7 @@ function create(rules,o){o=o||{};const g=rules.game,base=byId(rules.bases,o.base
   const h=o.localHour!=null?((o.localHour-base.lon/15)%24+24)%24:g.startHour;
   const S={v:1,start:Date.UTC(g.startYear,g.startMonth-1,g.startDay,0,0)+Math.round(h*60)*60000,t:0,rnd:(o.seed!=null?o.seed:g.seed)>>>0||1,next:1,
     base:{id:base.id,name:base.name,lat:base.lat,lon:base.lon,radars:base.radars.slice()},crafts:[],ufos:[],sites:[],
-    month:{n:0,score:0,kills:0,losses:0,escaped:0,lines:[]},history:[],total:0,sweep:0};
+    month:{n:0,score:0,kills:0,losses:0,escaped:0,lines:[]},history:[],total:0,sweep:0,met:[],over:null};
   const count=new Map();for(const id of base.crafts){const c=byId(rules.crafts,id);if(!c)continue;count.set(id,(count.get(id)||0)+1);
     S.crafts.push({uid:S.next++,type:id,name:c.short+(base.crafts.filter(x=>x===id).length>1?' '+count.get(id):''),status:'ready',lat:base.lat,lon:base.lon,hp:c.hp,fuel:c.fuel,
       cannonLeft:null,missiles:null,target:null,busy:0,trail:[]});}
@@ -107,8 +112,13 @@ function rearmTime(rules,c,ty){const L=RL.loadout(ty,rules);let h=0;if(c.cannonL
   if(c.missiles)for(const m of L.missiles)if((RL.own(c.missiles,m.weapon.id)?c.missiles[m.weapon.id]:m.left)<m.left)h=Math.max(h,m.weapon.reload);return h*60;}
 function monthEnd(S,rules,events){const m=S.month,r={n:m.n,score:m.score,kills:m.kills,losses:m.losses,escaped:m.escaped,rating:rating(rules,m.score),lines:m.lines.slice(-40),
     label:new Date(S.start+(S.t-1)*60000).toLocaleString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'})};
-  S.history.push(r);if(S.history.length>240)S.history.splice(0,S.history.length-240);S.month={n:m.n+1,score:0,kills:0,losses:0,escaped:0,lines:[]};events.push({kind:'month',report:r});}
-function step(S,rules,minutes){const events=[];let left=minutes;settle(S);
+  S.history.push(r);if(S.history.length>240)S.history.splice(0,S.history.length-240);S.month={n:m.n+1,score:0,kills:0,losses:0,escaped:0,lines:[]};events.push({kind:'month',report:r});
+  const g=rules.game;if(!S.over&&S.total<g.loseAt)end(S,false,'The whole score fell under '+g.loseAt+'. The council has stood us down.',events);
+  else if(!S.over&&g.months>0&&S.history.length>=g.months)end(S,S.total>=g.winAt,S.total>=g.winAt?g.months+' months held: the skies are ours.':g.months+' months, and the score is too low: the council has stood us down.',events);}
+function end(S,won,why,events){S.over={won,why,t:S.t,total:S.total};events.push({kind:'campaign',won,why});}
+function over(S,rules){if(S.over)return S.over;if(!S.crafts.some(c=>c.status!=='lost'&&(byId(rules.crafts,c.type)||{}).role==='interceptor'))return {won:false,why:'Every interceptor is lost.'};return null;}
+const meet=(S,type)=>{if(!Array.isArray(S.met))S.met=[];if(!S.met.includes(type))S.met.push(type);};
+function step(S,rules,minutes){const events=[];if(S.over)return events;let left=minutes;settle(S);
   while(left>1e-9){const dt=Math.min(left,5),was=monthOf(S);left-=dt;S.t+=dt;
     if(monthOf(S)!==was)monthEnd(S,rules,events);
     const mi=monthsIn(S),mo=monthOf(S);
@@ -116,10 +126,10 @@ function step(S,rules,minutes){const events=[];let left=minutes;settle(S);
     for(const u of S.ufos.slice())stepUfo(S,rules,u,dt,events);
     S.sweep+=dt;if(S.sweep>=rules.game.detectEvery){S.sweep=0;
       for(const u of S.ufos){if(u.detected){if(!inRange(S,rules,u)){u.detected=false;events.push({kind:'lost',ufo:u.uid});}}
-        else if(detect(S,rules,u)){u.detected=true;u.seen=true;events.push({kind:'detected',ufo:u.uid,type:u.type});}}}
+        else if(detect(S,rules,u)){u.detected=true;u.seen=true;meet(S,u.type);events.push({kind:'detected',ufo:u.uid,type:u.type});}}}
     for(const c of S.crafts)if(c.status!=='ready'&&c.status!=='engaged'&&c.status!=='lost')stepCraft(S,rules,c,dt,events);
     for(const x of [...S.ufos,...S.crafts.filter(c=>c.status!=='ready'&&c.status!=='lost')]){x.trail=x.trail||[];const l=x.trail[x.trail.length-1];if(!l||E.distance(l,x)>60){x.trail.push({lat:x.lat,lon:x.lon});if(x.trail.length>40)x.trail.shift();}}
-    if(events.some(e=>e.kind==='contact'||e.kind==='detected'||e.kind==='month'))break;}   /* the page stops the clock on these */
+    if(S.over||events.some(e=>e.kind==='contact'||e.kind==='detected'||e.kind==='month'))break;}   /* the page stops the clock on these */
   return events;}
 function launch(S,rules,cu,uu){const c=S.crafts.find(x=>x.uid===cu),u=S.ufos.find(x=>x.uid===uu);if(!c||!u)return {ok:false,why:'Nothing to launch at.'};
   const ty=byId(rules.crafts,c.type);if(!ty)return {ok:false,why:c.name+' is not in the rules in use, so it cannot fly.'};
@@ -133,9 +143,11 @@ function recall(S,cu){const c=S.crafts.find(x=>x.uid===cu);if(c&&(c.status==='ou
 function resolve(S,rules,cu,r){const events=[],c=S.crafts.find(x=>x.uid===cu);if(!c)return events;const u=S.ufos.find(x=>x.uid===c.target),ty=byId(rules.crafts,c.type),ut=u?byId(rules.ufos,u.type):null;
   if(r.cannonLeft!=null)c.cannonLeft=r.cannonLeft;if(r.missiles)c.missiles=Object.assign({},c.missiles,r.missiles);if(r.hp!=null)c.hp=Math.max(0,ty?Math.min(ty.hp,r.hp):r.hp);
   if(r.outcome==='lost'){c.status='lost';c.target=null;const cost=Math.round((ty?ty.cost:0)*rules.game.lossPenalty);S.month.score-=cost;S.total-=cost;S.month.losses++;
-    line(S,c.name+' lost: -'+cost);events.push({kind:'craftLost',craft:c.uid,cost});}
+    line(S,c.name+' lost: -'+cost);events.push({kind:'craftLost',craft:c.uid,cost});
+    if(!S.over){const o=over(S,rules);if(o)end(S,false,o.why,events);}}
   else{c.status='returning';c.target=null;}
   if(!u)return events;
+  if(ut)meet(S,u.type);
   if(!ut){drop(S,u,events);return events;}
   if(r.outcome==='down'||r.outcome==='landed'){const at=r.at||{lat:u.lat,lon:u.lon},sea=r.sea!=null?!!r.sea:!E.landAt(at.lat,at.lon);
     const site={uid:S.next++,kind:sea?'sunk':ut.downed==='land'||r.outcome==='landed'?'landed':'crash',ufo:u.type,lat:at.lat,lon:at.lon,t:S.t,
@@ -151,6 +163,8 @@ function fit(S,rules){const bad=why=>({ok:false,why,ufos:0,crafts:0,text:''});
   if(!S||typeof S!=='object'||!Array.isArray(S.crafts)||!Array.isArray(S.ufos)||!S.base||typeof S.base!=='object'||!isFinite(S.t)||!isFinite(S.start)||!isFinite(S.base.lat)||!isFinite(S.base.lon))return bad('The kept game cannot be read. Start a new one.');
   if(!Array.isArray(S.sites))S.sites=[];if(!Array.isArray(S.history))S.history=[];if(!Array.isArray(S.base.radars))S.base.radars=[];
   if(!S.month||typeof S.month!=='object'||!Array.isArray(S.month.lines))S.month=Object.assign({n:0,score:0,kills:0,losses:0,escaped:0},S.month&&typeof S.month==='object'?S.month:{},{lines:[]});
+  if(!Array.isArray(S.met))S.met=[...new Set(S.ufos.filter(u=>u&&u.seen).map(u=>u.type).concat(S.sites.map(x=>x&&x.ufo)).filter(t=>typeof t==='string'))];else S.met=S.met.filter(t=>typeof t==='string');
+  if(S.over!=null&&(typeof S.over!=='object'||typeof S.over.won!=='boolean'))S.over=null;if(S.over)S.over.why=String(S.over.why==null?'':S.over.why);
   for(const k of ['score','kills','losses','escaped','n'])if(!isFinite(S.month[k]))S.month[k]=0;if(!isFinite(S.total))S.total=0;if(!isFinite(S.sweep))S.sweep=0;if(!isFinite(S.next))S.next=1+Math.max(0,...S.crafts.concat(S.ufos,S.sites).map(x=>+(x&&x.uid)||0));
   const thing=x=>x&&typeof x==='object'&&isFinite(x.lat)&&isFinite(x.lon);
   const u0=S.ufos.length,c0=S.crafts.length;
@@ -160,6 +174,6 @@ function fit(S,rules){const bad=why=>({ok:false,why,ufos:0,crafts:0,text:''});
   settle(S);
   const nu=u0-S.ufos.length,nc=c0-S.crafts.length,parts=[];if(nu)parts.push(nu+' UFO'+(nu>1?'s':''));if(nc)parts.push(nc+' craft');
   return {ok:true,why:'',ufos:nu,crafts:nc,text:parts.length?'The rules in use do not have '+parts.join(' and ')+' from the kept game: left out.'+(S.crafts.length?'':' No craft are left: start a new game.'):''};}
-const api={create,step,launch,recall,resolve,settle,fit,date,rating,detect,rng,spawn,monthsIn};
+const api={create,step,launch,recall,resolve,settle,fit,date,rating,detect,rng,spawn,monthsIn,over};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabEDSim=api;
 })(typeof window!=='undefined'?window:globalThis);

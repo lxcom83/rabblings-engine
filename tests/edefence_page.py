@@ -190,7 +190,7 @@ with sync_playwright() as p:
 
     # ---------- a mod's words are shown, never run ----------
     INJ = ['inj-mod', 'inj-radar', 'inj-ufo', 'inj-craft', 'inj-short', 'inj-id', 'inj-base', 'inj-rating']
-    RAN = "({ran: window.__ran || 0, made: %s.filter(id => document.getElementById(id)), imgs: document.querySelectorAll('#menu img, #side img, #panel img, #toast img').length})" % json.dumps(INJ)
+    RAN = "({ran: window.__ran || 0, made: %s.filter(id => document.getElementById(id)), imgs: document.querySelectorAll('#menu img, #side img:not([src*=edefence-E30-pilot-]), #panel img:not([src*=edefence-E30-pilot-]), #toast img').length})" % json.dumps(INJ)
     clean = lambda r: r['ran'] == 0 and not r['made'] and r['imgs'] == 0
     pg4, errs4 = page(1000, 640)
     X = os.path.join(ROOT, 'tests/fixtures/edefence-mod-markup')

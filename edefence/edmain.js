@@ -38,23 +38,41 @@ addEventListener('resize',fit);fit();
 {const q=document.createElement('button');q.id='qualb';q.title='Quality. High: the sharpest picture. Low: quicker on phones and older computers.';const lab=()=>{q.textContent=QQ.get()==='low'?'Low':'High';};lab();
   q.onclick=()=>{QQ.set(QQ.get()==='low'?'high':'low');lab();QQ.pixels(renderer);};$('flybar').append(q);}
 
+/* ---------- the pictures: ours (edefence/art/, art.js), or the mod's of the same name ---------- */
+const ART=RabEDArt,picUrls=new Map();
+function setPictures(){for(const u of picUrls.values())URL.revokeObjectURL(u);picUrls.clear();if(mod&&mod.pictures)for(const [k,f] of mod.pictures)picUrls.set(k,URL.createObjectURL(f));menuLook();}
+const pic=k=>ART.url(k,picUrls,PAGE);
+const cssUrl=u=>'url("'+String(u).replace(/["\\\n\r]/g,c=>'\\'+c.charCodeAt(0).toString(16)+' ')+'")';
+/* a picture as a block: shown whole in its box (cover: cut to fit, never stretched), or nothing when there is none */
+const picHtml=(k,cls,id)=>{const u=pic(k);return u?'<div class="pic'+(cls?' '+cls:'')+'"'+(id?' id="'+id+'"':'')+' data-pic="'+esc(k)+'" style="background-image:'+esc(cssUrl(u))+'"></div>':'';};
+const pilotKey=()=>S&&ART.PILOTS.includes(S.pilot)?S.pilot:ART.PILOTS[0];
+const pilotHtml=()=>{const u=pic(pilotKey());return u?'<img class="pilot" alt="Pilot" title="Your pilot" data-pic="'+esc(pilotKey())+'" src="'+esc(u)+'">':'';};
+function menuLook(){const u=pic('title');$('menu').style.backgroundImage=(u?'radial-gradient(ellipse 62% 75% at 50% 50%,#04070ce6 0%,#04070cb0 48%,#04070c40 85%),'+cssUrl(u):'');$('menu').dataset.pic=u?'title':'';}
+/* a picture over the whole screen for a moment (Scramble), while the air is built, or at the campaign's end (with buttons) */
+let cardT=0;
+function card(k,word,sub,secs,buttons){const C=$('card'),u=pic(k);C.style.backgroundImage=u?cssUrl(u):'';C.dataset.pic=k;C.innerHTML='<div class="w"><b>'+esc(word)+'</b>'+(sub?'<span>'+esc(sub)+'</span>':'')+'</div>';
+  if(buttons){const r=document.createElement('div');r.className='row';for(const [id,t,title,f,go] of buttons){const b=document.createElement('button');b.id=id;b.textContent=t;b.title=title;b.onclick=f;if(go)b.className='go';r.append(b);}C.firstChild.append(r);}
+  C.classList.toggle('still',!!buttons);C.hidden=false;cardT=secs||0;}
+function uncard(){$('card').hidden=true;cardT=0;}
+/* a card for a moment lets every tap through to what is under it, and goes by itself */
+
 /* ---------- the rules: ours, and the player's mod over them ---------- */
 function setRules(){const r=mod?RabEDMods.apply(base,mod):R.build([{name:'Earth Defence',rules:base}]);rules=r.rules;modReport=mod?r:null;
   if(r.problems.length)console.warn('Ruleset:',r.problems);showMod();listBases();}
 const MOD_LINES=300;   /* a mod of many thousand entries is not all written into the menu */
 function showMod(){const box=$('modbox');$('clearmod').hidden=!mod;if(!mod){box.hidden=true;return;}box.hidden=false;
-  const miss=(mod.missing||[]).filter(k=>!mod.models.has(k)),L=modReport.lines,more=L.length-MOD_LINES;
+  const miss=(mod.missing||[]).filter(k=>!mod.models.has(k)).concat((mod.missingPictures||[]).filter(k=>!(mod.pictures&&mod.pictures.has(k)))),L=modReport.lines,more=L.length-MOD_LINES;
   box.innerHTML='<b>Mod: '+esc(mod.name)+'</b>'+(modReport.refused?'<div class="bad" id="modrefused">'+esc(modReport.refused)+'</div>':
       '<ul>'+(L.length?L.slice(0,MOD_LINES).map(l=>'<li>'+esc(l)+'</li>').join('')+(more>0?'<li>and '+more+' more.</li>':''):'<li>Changes nothing.</li>')+'</ul>')+
     (modReport.problems.length&&!modReport.refused?'<div class="bad" title="'+esc(modReport.problems.slice(0,40).join('\n'))+'">'+modReport.problems.length+' problem'+(modReport.problems.length>1?'s':'')+' (hover)</div>':'')+
-    (miss.length?'<div class="bad" title="Models are not kept between visits: open the mod again to use them. Until then ours stand in.">Models to open again: '+esc(miss.join(', '))+'</div>':'');}
+    (miss.length?'<div class="bad" title="Models and pictures are not kept between visits: open the mod again to use them. Until then ours stand in.">To open again: '+esc(miss.join(', '))+'</div>':'');}
 function listBases(){const s=$('base'),was=s.value;s.innerHTML='';for(const b of rules.bases){const o=document.createElement('option');o.value=b.id;o.textContent=b.name;o.title=b.lat.toFixed(1)+', '+b.lon.toFixed(1);s.append(o);}
   s.value=rules.bases.some(b=>b.id===was)?was:(rules.bases.find(b=>b.start)||rules.bases[0]||{}).id;}
-async function openMod(files){try{const m=await RabEDMods.collect(files);if(!m.yaml.length&&!m.models.size&&!m.refused.length){msg('No .yaml rulesets or .glb models in what was chosen.');return;}   /* a mod of nothing but a refused model is still shown, so its list can say why */
-    mod=m;models.clear();setRules();RabEDMods.keep(KEEP,m);msg(m.skipped.length?m.skipped.length+' file(s) not read: '+m.skipped.slice(0,2).join('; '):'');}
+async function openMod(files){try{const m=await RabEDMods.collect(files);if(!m.yaml.length&&!m.models.size&&!m.pictures.size&&!m.refused.length){msg('No .yaml rulesets, .glb models or pictures in what was chosen.');return;}   /* a mod of nothing but a refused model is still shown, so its list can say why */
+    mod=m;models.clear();setRules();setPictures();RabEDMods.keep(KEEP,m);msg(m.skipped.length?m.skipped.length+' file(s) not read: '+m.skipped.slice(0,2).join('; '):'');}
   catch(e){console.error(e);msg(e.message);}}
 $('modfolder').onchange=e=>{openMod(e.target.files);e.target.value='';};$('modfiles').onchange=e=>{openMod(e.target.files);e.target.value='';};
-$('clearmod').onclick=()=>{mod=null;KEEP.set('mod',null);models.clear();setRules();msg('');};
+$('clearmod').onclick=()=>{mod=null;KEEP.set('mod',null);models.clear();setRules();setPictures();msg('');};
 
 /* ---------- models: ours, or the mod's of the same name ---------- */
 const models=new Map(),urls=[];
@@ -66,16 +84,17 @@ function template(key,fallback){if(models.has(key))return models.get(key);const 
   const p=RabFlyModel.load(THREE,modelUrl(key),own?{manager:modManager||(modManager=RabEDMods.manager(THREE))}:null).catch(e=>{console.warn(e.message);if(fallback&&fallback!==key)return template(fallback);throw e;});models.set(key,p);return p;}
 
 /* ---------- the menu ---------- */
-function menu(){mode='menu';MUS&&MUS.scene('menu');endAir();$('menu').hidden=false;for(const id of ['gbar','side','flybar','touch','thr','sight','tbox','tarrow','panel','toast'])$(id).hidden=true;$('hud').textContent='';
+function menu(){mode='menu';MUS&&MUS.scene('menu');endAir();menuLook();$('menu').hidden=false;for(const id of ['gbar','side','flybar','touch','thr','sight','tbox','tarrow','panel','toast','card'])$(id).hidden=true;$('hud').textContent='';
   $('contb').disabled=!KEEP.get('save',null);}
-function newGame(){S=Sim.create(rules,{base:$('base').value,seed:(Date.now()%100000),localHour:8});sel={kind:'base',uid:'base'};save();globe();G.focus(S.base.lat,S.base.lon);}
+function newGame(){S=Sim.create(rules,{base:$('base').value,seed:(Date.now()%100000),localHour:8});S.pilot=ART.PILOTS[Math.floor(Math.random()*ART.PILOTS.length)];sel={kind:'base',uid:'base'};save();globe();G.focus(S.base.lat,S.base.lon);}
 let saveBad=false;
 function save(){if(!S)return;let ok=false;try{ok=KEEP.set('save',S)!==false;}catch(e){console.warn('could not keep the game',e);}
   if(!ok&&!saveBad)toast('This game could not be kept on this device: the browser\'s storage is full or switched off. It will be gone when the page is closed.',9);saveBad=!ok;}
 $('newb').onclick=newGame;/* Continue: the kept game may have been made under other rules (a mod switched on or off since). What these rules do
    not have is taken out, and said. */
 function carryOn(){const s=KEEP.get('save',null);if(!s)return;let f;try{f=Sim.fit(s,rules);}catch(e){console.error(e);f={ok:false,why:'The kept game cannot be read. Start a new one.'};}
-  if(!f.ok){msg(f.why);return;}S=s;sel={kind:'base',uid:'base'};globe();G.focus(S.base.lat,S.base.lon);if(f.text)toast(f.text,9);}
+  if(!f.ok){msg(f.why);return;}S=s;if(!ART.PILOTS.includes(S.pilot))S.pilot=ART.PILOTS[Math.floor(Math.random()*ART.PILOTS.length)];   /* a game kept before pilots had faces: one is chosen now, and kept */
+  sel={kind:'base',uid:'base'};globe();G.focus(S.base.lat,S.base.lon);if(f.text)toast(f.text,9);if(S.over)campaignEnd();}
 $('contb').onclick=carryOn;$('menub').onclick=()=>{save();menu();};
 
 /* ---------- the globe ---------- */
@@ -84,7 +103,7 @@ SPEEDS.forEach(([t,,why],i)=>{const b=document.createElement('button');b.id='spd
 {const b=document.createElement('button');b.id='spd-p';b.textContent='Stop';b.title='Stop the clock (Space)';b.onclick=()=>{paused=!paused;speedLabel();};$('speeds').prepend(b);}
 function setSpeed(i){speed=i;paused=false;speedLabel();}
 function speedLabel(){SPEEDS.forEach((s,i)=>$('spd-'+i).classList.toggle('on',!paused&&i===speed));$('spd-p').classList.toggle('on',paused);}
-function globe(){mode='globe';MUS&&MUS.scene('globe');$('menu').hidden=true;$('gbar').hidden=false;$('side').hidden=false;for(const id of ['flybar','touch','thr','sight','tbox','tarrow'])$(id).hidden=true;$('hud').textContent='';speedLabel();panel();}
+function globe(){mode='globe';MUS&&MUS.scene('globe');$('menu').hidden=true;$('gbar').hidden=false;$('side').hidden=false;if(cardT===Infinity)uncard();for(const id of ['flybar','touch','thr','sight','tbox','tarrow'])$(id).hidden=true;$('hud').textContent='';speedLabel();panel();}
 function toast(t,secs){$('toast').textContent=t;$('toast').hidden=false;toastT=secs||4;}
 const fmtDate=d=>d.toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')+' UTC';
 const ufoType=u=>rules.ufos.find(x=>x.id===u.type)||{name:u.type,size:'?'},craftType=c=>rules.crafts.find(x=>x.id===c.type)||{short:c.type};
@@ -96,27 +115,28 @@ function panel(){if(!S)return;const I=$('info'),B=$('acts');B.innerHTML='';let h
   const btn=(id,t,title,f,dis)=>{const b=document.createElement('button');b.id=id;b.textContent=t;b.title=title;b.onclick=f;b.disabled=!!dis;B.append(b);return b;};
   const s=sel||{kind:'base'},status=c=>pickOf(STATUS,c.status)||String(c.status);
   if(s.kind==='ufo'){const u=S.ufos.find(x=>x.uid===s.uid);if(!u||!u.detected){sel={kind:'base'};return panel();}const T=ufoType(u),d=E.distance(S.base,u);
-    h='<h3>UFO: '+esc(T.name)+'</h3><table>'+row('Size',T.size)+row('Doing',u.state==='landed'?'Landed':u.state==='hovering'?'Hovering':'Flying')+row('Speed',u.state==='flying'?Math.round(T.speed)+' km/h':'0')+row('From base',Math.round(d)+' km')+'</table>';
+    h=picHtml('command-room')+'<h3>UFO: '+esc(T.name)+'</h3><table>'+row('Size',T.size)+row('Doing',u.state==='landed'?'Landed':u.state==='hovering'?'Hovering':'Flying')+row('Speed',u.state==='flying'?Math.round(T.speed)+' km/h':'0')+row('From base',Math.round(d)+' km')+'</table>';
     const ready=S.crafts.filter(c=>c.status==='ready'&&craftType(c).role==='interceptor');if(!ready.some(c=>c.uid===pick))pick=ready.length?ready[0].uid:null;
     if(ready.length>1){const sl=document.createElement('select');sl.id='pickc';sl.title='Which craft to send';for(const c of ready){const o=document.createElement('option');o.value=c.uid;o.textContent=c.name;sl.append(o);}sl.value=pick;sl.onchange=()=>{pick=+sl.value;};B.append(sl);}
     const ct=pick&&craftType(S.crafts.find(c=>c.uid===pick)),far=ct&&d>ct.range;
     btn('intercept','Intercept',far?'Out of range: '+Math.round(d)+' km, it reaches '+ct.range+' km':'Send '+(pick?S.crafts.find(c=>c.uid===pick).name:'a craft')+' after it (I)',intercept,!pick||far);}
   else if(s.kind==='craft'){const c=S.crafts.find(x=>x.uid===s.uid);if(!c){sel={kind:'base'};return panel();}const T=craftType(c);
-    h='<h3>'+esc(c.name)+'</h3><table>'+row('Craft',T.name||c.type)+row('Status',status(c))+row('Damage',T.hp?Math.round((1-c.hp/T.hp)*100)+'%':'?')+row('Fuel',Math.round(c.fuel)+' min')+(c.busy>0&&(c.status==='repair'||c.status==='rearm')?row('Ready in',Math.ceil(c.busy/60)+' h'):'')+'</table>';
+    h=picHtml('hangar')+'<h3>'+esc(c.name)+'</h3><table>'+row('Craft',T.name||c.type)+row('Status',status(c))+row('Damage',T.hp?Math.round((1-c.hp/T.hp)*100)+'%':'?')+row('Fuel',Math.round(c.fuel)+' min')+(c.busy>0&&(c.status==='repair'||c.status==='rearm')?row('Ready in',Math.ceil(c.busy/60)+' h'):'')+'</table>';
     /* Recall: a craft on its way or circling, and one left 'engaged' that is not the craft being flown now */
     if(c.status==='out'||c.status==='waiting'||(c.status==='engaged'&&!(A&&A.c===c)))btn('recall','Recall','Bring it home (R)',()=>{Sim.recall(S,c.uid);panel();save();});}
   else if(s.kind==='site'){const x=S.sites.find(y=>y.uid===s.uid);if(!x){sel={kind:'base'};return panel();}const T=rules.ufos.find(u=>u.id===x.ufo)||{name:x.ufo};
-    h='<h3>'+(x.kind==='landed'?'Landed UFO':x.kind==='sunk'?'Down at sea':'Crash site')+'</h3><table>'+row('UFO',T.name)+row('Status',x.status)+row('Since',fmtDate(new Date(S.start+x.t*60000)))+row('Where',(+x.lat).toFixed(2)+', '+(+x.lon).toFixed(2))+'</table><div class="k" title="Ground missions come later">Recovery teams are not yet in the game.</div>';}
-  else{h='<h3>Base '+esc(S.base.name)+'</h3><table>'+rowHtml('Radar',S.base.radars.map(id=>{const r=rules.radars.find(x=>x.id===id);return esc(r?r.name+' '+r.range+' km':id);}).join('<br>'))+row('This month',S.month.score+' points')+'</table>';}
+    h=picHtml('command-room')+'<h3>'+(x.kind==='landed'?'Landed UFO':x.kind==='sunk'?'Down at sea':'Crash site')+'</h3><table>'+row('UFO',T.name)+row('Status',x.status)+row('Since',fmtDate(new Date(S.start+x.t*60000)))+row('Where',(+x.lat).toFixed(2)+', '+(+x.lon).toFixed(2))+'</table><div class="k" title="Ground missions come later">Recovery teams are not yet in the game.</div>';}
+  else{h=picHtml('base-'+S.base.id,'',"basepic")+'<div class="who">'+pilotHtml()+'<h3>Base '+esc(S.base.name)+'</h3></div><table>'+rowHtml('Radar',S.base.radars.map(id=>{const r=rules.radars.find(x=>x.id===id);return esc(r?r.name+' '+r.range+' km':id);}).join('<br>'))+row('This month',S.month.score+' points')+'</table>';
+    btn('pilotb','Pilot','Choose your pilot\'s face',pilots);}
   I.innerHTML=h;
   $('crafts').innerHTML='<div class="k">Craft</div>'+S.crafts.map(c=>'<div class="c'+(s.kind==='craft'&&s.uid===c.uid?' sel':'')+'" data-u="'+esc(c.uid)+'" title="'+esc(craftType(c).name||c.type)+'"><span>'+esc(c.name)+'</span><span class="k">'+esc(status(c))+'</span></div>').join('');
   for(const d of $('crafts').querySelectorAll('.c'))d.onclick=()=>{sel={kind:'craft',uid:+d.dataset.u};const c=S.crafts.find(x=>x.uid===sel.uid);if(c&&c.status!=='ready')G.focus(c.lat,c.lon);panel();};}
 function intercept(){const u=sel&&sel.kind==='ufo'&&S.ufos.find(x=>x.uid===sel.uid);if(!u||!pick)return;const r=Sim.launch(S,rules,pick,u.uid);
-  if(!r.ok){toast(r.why);return;}const c=S.crafts.find(x=>x.uid===pick);toast(c.name+' scrambled.');if(speed>2)setSpeed(2);panel();save();}
+  if(!r.ok){toast(r.why);return;}const c=S.crafts.find(x=>x.uid===pick);$('toast').hidden=true;toastT=0;card('scramble','Scramble',c.name+' is away',1.8);if(speed>2)setSpeed(2);panel();save();}
 G.attach(cv,{onPick:h=>{if(mode!=='globe')return;sel=h||{kind:'base'};if(h&&h.kind==='base')sel={kind:'base'};panel();}});
 function globeStep(dt){if(!S)return;if(!paused&&$("panel").hidden){const ev=Sim.step(S,rules,dt*SPEEDS[speed][1]);if(ev.length)events(ev);}
   G.update(S,rules,sel,dt);$('clock').textContent=fmtDate(Sim.date(S));$('score').textContent='Score '+S.month.score+' this month';
-  if(toastT>0&&(toastT-=dt)<=0)$('toast').hidden=true;if((saveT+=dt)>5){saveT=0;save();}}
+  if(toastT>0&&(toastT-=dt)<=0)$('toast').hidden=true;if(cardT>0&&cardT!==Infinity&&(cardT-=dt)<=0)uncard();if((saveT+=dt)>5){saveT=0;save();}}
 let panelT=0;
 function events(ev){let redraw=false;
   for(const e of ev){if(e.kind==='detected'){const u=S.ufos.find(x=>x.uid===e.ufo);toast('Radar contact: '+ufoType(u).name+', '+Math.round(E.distance(S.base,u))+' km from base.',6);setSpeed(0);sel={kind:'ufo',uid:e.ufo};G.focus(u.lat,u.lon);redraw=true;}
@@ -126,16 +146,45 @@ function events(ev){let redraw=false;
     else if(e.kind==='waiting'){toast(S.crafts.find(c=>c.uid===e.craft).name+': the UFO has landed. Circling until it lifts off.');redraw=true;}
     else if(e.kind==='left'){if(e.detected||e.cost)toast(ufoType({type:e.type}).name+' left'+(e.cost?': -'+e.cost:'')+'.');redraw=true;}
     else if(e.kind==='month'){monthReport(e.report);}
+    else if(e.kind==='campaign'){if(!ev.some(x=>x.kind==='month'))campaignEnd();}   /* after a month's report, its Carry on leads here */
     else redraw=true;}
   if(redraw)panel();}
-function monthReport(r){paused=true;speedLabel();const P=$('panel');P.innerHTML='<h3>'+esc(r.label)+': '+esc(r.rating)+'</h3><div>Score '+esc(r.score)+' · UFOs down '+esc(r.kills)+' · got away '+esc(r.escaped)+' · craft lost '+esc(r.losses)+'</div><ul>'+r.lines.slice(-12).map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>';
-  const b=document.createElement('button');b.className='go';b.id='monthok';b.textContent='Carry on';b.title='Back to the globe (Enter)';b.onclick=()=>{P.hidden=true;paused=false;speedLabel();save();};P.append(b);P.hidden=false;}
+function monthReport(r){paused=true;speedLabel();const P=$('panel');P.className='panel';P.innerHTML=picHtml('month-report','','monthpic')+'<div class="who">'+pilotHtml()+'<h3>'+esc(r.label)+': '+esc(r.rating)+'</h3></div><div>Score '+esc(r.score)+' · UFOs down '+esc(r.kills)+' · got away '+esc(r.escaped)+' · craft lost '+esc(r.losses)+'</div><ul>'+r.lines.slice(-12).map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>';
+  const b=document.createElement('button');b.className='go';b.id='monthok';b.textContent='Carry on';b.title='Back to the globe (Enter)';b.onclick=()=>{P.hidden=true;paused=false;speedLabel();save();if(S.over)campaignEnd();};P.append(b);P.hidden=false;}
+/* the campaign's end: won or lost, over the whole screen, with the way on */
+function campaignEnd(){const o=S&&S.over;if(!o)return;paused=true;speedLabel();$('panel').hidden=true;
+  const months=S.history.length;
+  card(o.won?'won':'lost',o.won?'Won':'Lost',o.why+' Score '+Math.round(S.total)+' over '+months+' month'+(months===1?'':'s')+'.',0,
+    [['endmenu','Menu','Back to the menu',()=>{save();menu();},true],['endnew','New','A new campaign from the base chosen on the menu',()=>{uncard();menu();}]]);}
+/* the pilot's face: chosen once at the start and kept with the game; the player may choose another */
+function pilots(){const P=$('panel');P.className='panel';P.innerHTML='<h3>Pilot</h3><div class="faces">'+ART.PILOTS.map(k=>{const u=pic(k);return '<button class="face'+(k===pilotKey()?' on':'')+'" data-k="'+esc(k)+'" title="This face">'+(u?'<img alt="" src="'+esc(u)+'">':esc(k))+'</button>';}).join('')+'</div>';
+  for(const b of P.querySelectorAll('.face'))b.onclick=()=>{S.pilot=b.dataset.k;save();P.hidden=true;panel();};
+  const b=document.createElement('button');b.className='go';b.id='pilotok';b.textContent='Keep';b.title='Keep this pilot (Enter)';b.onclick=()=>{P.hidden=true;panel();};P.append(b);P.hidden=false;}
+/* the files: each craft's sheet, and each UFO's once radar has met one, with our figures from the rules in use */
+let fileSel=null;
+function files(){if(!S)return;const P=$('panel'),met=Array.isArray(S.met)?S.met:[];
+  const list=rules.crafts.map(c=>({kind:'craft',id:c.id,name:c.name,t:c})).concat(rules.ufos.filter(u=>met.includes(u.id)).map(u=>({kind:'ufo',id:u.id,name:u.name,t:u})));
+  const cur=list.find(x=>fileSel&&x.kind===fileSel.kind&&x.id===fileSel.id)||list[0];fileSel=cur&&{kind:cur.kind,id:cur.id};
+  const row=(k,v)=>'<tr><td class="k">'+esc(k)+'</td><td>'+esc(v)+'</td></tr>';let body='';
+  if(cur){const t=cur.t;
+    if(cur.kind==='craft'){const L=R.loadout(t,rules),arms=[L.cannon&&L.cannon.name].concat(L.missiles.map(m=>m.left+' x '+m.weapon.name)).filter(Boolean);
+      body=row('Role',t.role==='transport'?'Transport':'Interceptor')+row('Top speed',Math.round(t.topSpeed)+' km/h')+row('Cruise',Math.round(t.transitSpeed)+' km/h')+row('Range',Math.round(t.range)+' km')+row('Fuel',Math.round(t.fuel)+' min')+
+        row('Hull',t.hp)+row('Armour',t.armour)+row('Radar',t.radar+' km')+(t.role==='transport'?row('Seats',t.seats||0):row('Arms',arms.join(', ')||'none'))+row('Cost',t.cost);}
+    else{const arms=(t.weapons||[]).map(id=>{const w=rules.ufoWeapons.find(x=>x.id===id);return w?w.name:id;});
+      body=row('Size',t.size)+row('Top speed',Math.round(t.speed)+' km/h')+row('In a fight',Math.round(t.combatSpeed)+' km/h')+row('Hull',t.hp)+row('Armour',t.armour)+row('Arms',arms.join(', ')||'none')+row('Crew',t.crew)+row('Score',t.score);}}
+  P.className='panel wide';
+  P.innerHTML='<h3>Files</h3><div class="tabs">'+list.map(x=>'<button class="tab'+(x===cur?' on':'')+'" data-kind="'+x.kind+'" data-id="'+esc(x.id)+'" title="'+(x.kind==='ufo'?'UFO':'Our craft')+': '+esc(x.name)+'">'+esc(x.kind==='craft'?(x.t.short||x.name):x.name)+'</button>').join('')+'</div>'+
+    (cur?(picHtml('concept-'+cur.id,'sheet','sheetpic')||'<div class="pic sheet none" id="sheetpic">No picture yet</div>')+'<h3 id="sheetname">'+esc(cur.name)+'</h3>'+(cur.t.about?'<div class="k">'+esc(cur.t.about)+'</div>':'')+'<table>'+body+'</table>':'')+
+    (rules.ufos.some(u=>!met.includes(u.id))?'<div class="k" title="A UFO\'s file opens once radar has seen one">More once met</div>':'');
+  for(const b of P.querySelectorAll('.tab'))b.onclick=()=>{fileSel={kind:b.dataset.kind,id:b.dataset.id};files();};
+  const b=document.createElement('button');b.className='go';b.id='filesok';b.textContent='Close';b.title='Back to the globe (Enter)';b.onclick=()=>{P.hidden=true;P.className='panel';};P.append(b);P.hidden=false;}
+$('filesb').onclick=files;
 
 /* ---------- the interception ---------- */
 let A=null;   /* everything of one interception */
 const H=(x,z)=>A&&A.world?Math.max(A.world.heightAt(x,z),A.water):0,GH=(x,z)=>A&&A.world?Math.max(A.world.groundAt(x,z),A.water):0;
 async function startAir(craftUid,ufoUid){const c=S.crafts.find(x=>x.uid===craftUid),u=S.ufos.find(x=>x.uid===ufoUid);if(!c||!u){Sim.settle(S);return;}
-  const ct=craftType(c),ut=ufoType(u);if(!ct.id||!ut.id){Sim.recall(S,craftUid);toast('The rules in use do not have '+(ct.id?'that UFO':'that craft')+'.',6);panel();return;}mode='loading';$('side').hidden=true;$('gbar').hidden=true;toast('Contact: '+ut.name+'. Building the ground...',30);await new Promise(r=>setTimeout(r,30));
+  const ct=craftType(c),ut=ufoType(u);if(!ct.id||!ut.id){Sim.recall(S,craftUid);toast('The rules in use do not have '+(ct.id?'that UFO':'that craft')+'.',6);panel();return;}mode='loading';$('side').hidden=true;$('gbar').hidden=true;card('command-room','Contact',ut.name,Infinity);toast('Contact: '+ut.name+'. Building the ground...',30);await new Promise(r=>setTimeout(r,30));
   try{const date=Sim.date(S),lv=Air.levelFor(u.lat,u.lon,{low:low()}),sky=Air.skyFor(date,u.lat,u.lon,Sim.rng(S));
     endAir();const world=RabFlyWorld.build(THREE,lv.level,{models:'../flight/models/scenery/',quality:()=>QQ.get(),era:'ww2'});air.scene.add(world.group);
     const half=lv.level.land.size[0]*lv.level.land.cell/2;world.S={land:{group:world.group,size:world.size,atlas:{mean:world.mean}}};
@@ -161,7 +210,7 @@ async function startAir(craftUid,ufoUid){const c=S.crafts.find(x=>x.uid===craftU
     A.sel=Math.max(0,A.missiles.findIndex(m=>m.left>0));A.fuel=c.fuel;hideFired();
     SKY.set(sky.sky);world.ready(me.pos.x,me.pos.z);
     air.camera.position.copy(me.pos).add(new THREE.Vector3(0,4,24).applyQuaternion(me.quat));air.camera.lookAt(me.pos);
-    mode='air';MUS&&MUS.scene('air');$('toast').hidden=true;$('flybar').hidden=false;$('thr').hidden=false;$('touch').hidden=!matchMedia('(pointer:coarse)').matches;$('thr').value=90;paused=false;$('pauseb').classList.remove('on');armsLabel();
+    mode='air';MUS&&MUS.scene('air');$('toast').hidden=true;uncard();$('flybar').hidden=false;$('thr').hidden=false;$('touch').hidden=!matchMedia('(pointer:coarse)').matches;$('thr').value=90;paused=false;$('pauseb').classList.remove('on');armsLabel();
     window.RabED.lastAir=A;}
   catch(e){console.error(e);toast('Could not start the interception: '+e.message,8);Sim.recall(S,craftUid);globe();}}
 /* the missiles already fired from this craft are not on its pylons */
@@ -179,7 +228,7 @@ function debrief(){const o=A.end,P=$('panel'),ut=A.ut,ct=A.ct;const lines=[];
   if(o.outcome==='lost'||A.mine.dead||A.me.crashed)lines.push('The craft is gone. -'+Math.round(ct.cost*rules.game.lossPenalty)+' points');
   if(o.why)lines.push(o.why);
   lines.push('Damage taken '+Math.round(A.stats.taken)+' ('+Math.round((1-Math.max(0,A.mine.hp)/ct.hp)*100)+'% now)','Cannon rounds left '+Math.max(0,Math.round(A.cannonLeft))+', missiles fired '+A.stats.missiles);
-  P.innerHTML='<h3>'+esc(title)+'</h3><ul>'+lines.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>';
+  P.className='panel';P.innerHTML=picHtml(ART.outcome(o.outcome),'','endpic')+'<div class="who">'+pilotHtml()+'<h3>'+esc(title)+'</h3></div><ul>'+lines.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>';
   const b=document.createElement('button');b.className='go';b.id='toglobe';b.textContent='Globe';b.title='Back to the globe (Enter)';b.onclick=back;P.append(b);P.hidden=false;A.debriefed=true;}
 function back(){if(!A)return;const o=A.end||{outcome:'broke'},ms={};for(const m of A.missiles)ms[m.weapon.id]=m.left;
   const ev=Sim.resolve(S,rules,A.c.uid,{outcome:o.outcome,hp:Math.max(0,A.mine.hp),cannonLeft:Math.max(0,Math.round(A.cannonLeft)),missiles:ms,ufoHp:Math.max(0,A.ue.hp),
@@ -187,7 +236,8 @@ function back(){if(!A)return;const o=A.end||{outcome:'broke'},ms={};for(const m 
   /* the UFO down and our craft down too: both count */
   if(o.outcome!=='lost'&&(A.mine.dead||A.me.crashed))ev.push(...Sim.resolve(S,rules,A.c.uid,{outcome:'lost',hp:0}));
   A.c.fuel=Math.max(5,A.fuel);$('panel').hidden=true;endAir();save();globe();
-  const d=ev.find(e=>e.kind==='down');if(d){const s=S.sites.find(x=>x.uid===d.site);sel={kind:'site',uid:d.site};G.focus(s.lat,s.lon);}else sel={kind:'base'};panel();}
+  const d=ev.find(e=>e.kind==='down');if(d){const s=S.sites.find(x=>x.uid===d.site);sel={kind:'site',uid:d.site};G.focus(s.lat,s.lon);}else sel={kind:'base'};panel();
+  if(S.over)campaignEnd();}
 function endAir(){if(!A)return;A.arms&&A.arms.clear();A.fight&&A.fight.clear();for(const g of [A.gm,A.um,A.wm])if(g){air.scene.remove(g);RabFlyModel.dispose(g);}FX.clear();
   if(A.world){air.scene.remove(A.world.group);A.world.dispose();ATM.restore(air.scene);}A=null;$('veil').style.opacity=0;
   for(const id of ['flybar','touch','thr','sight','tbox','tarrow'])$(id).hidden=true;}
@@ -255,9 +305,10 @@ $('viewb').onclick=toggleView;$('pauseb').onclick=pause;$('hideb').onclick=hide;
 $('mslb').onclick=fireMissile;$('mslbtn').addEventListener('pointerdown',e=>{e.preventDefault();fireMissile();});$('armsb').onclick=nextArms;
 addEventListener('keydown',e=>{const tag=document.activeElement&&document.activeElement.tagName||'';
   if(mode==='menu'){if(e.code==='Enter'&&!/SELECT|INPUT/.test(tag))newGame();return;}
+  if(!$('card').hidden&&e.code==='Enter'){const b=$('card').querySelector('button.go');if(b){b.click();return;}}
   if(!$('panel').hidden&&e.code==='Enter'){const b=$('panel').querySelector('button.go');if(b)b.click();return;}
   if(mode==='globe'){if(/^Digit[1-6]$/.test(e.code))setSpeed(+e.code.slice(5)-1);if(e.code==='Space'){e.preventDefault();paused=!paused;speedLabel();}if(e.code==='KeyI'&&$('intercept')&&!$('intercept').disabled)intercept();
-    if(e.code==='KeyR'&&$('recall'))$('recall').click();if(e.code==='Escape'){save();menu();}return;}
+    if(e.code==='KeyR'&&$('recall'))$('recall').click();if(e.code==='KeyF'&&$('panel').hidden)files();if(e.code==='Escape'){save();menu();}return;}
   if(mode==='air'){if(e.code==='Space'||/^Arrow/.test(e.code)){e.preventDefault();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}if(e.repeat)return;
     if(e.code==='KeyC')toggleView();if(e.code==='KeyP')pause();if(e.code==='KeyH')hide();if(e.code==='KeyM')fireMissile();if(e.code==='KeyN')nextArms();if(e.code==='KeyB')$('breakb').click();}});
 
@@ -271,9 +322,9 @@ function tick(dt,draw){if(mode==='globe'){globeStep(dt);if(draw)renderer.render(
 requestAnimationFrame(frame);
 /* ---------- start ---------- */
 (async()=>{try{const t=await fetch(PAGE+'rules/default.yaml').then(r=>{if(!r.ok)throw new Error('Could not fetch our ruleset ('+r.status+').');return r.text();});base=R.parse(t,'default.yaml');
-  mod=RabEDMods.kept(KEEP);setRules();menu();if(mod)msg('Your mod '+mod.name+' is on. Open it again to use its models.');window.RabED.ready=true;}
+  mod=RabEDMods.kept(KEEP);setRules();setPictures();menu();if(mod)msg('Your mod '+mod.name+' is on. Open it again to use its models.');window.RabED.ready=true;}
   catch(e){console.error(e);msg(e.message);}})();
-window.RabED={renderer,globe:G,air,controls:C,newGame,menu,startAir,intercept,back,fireMissile,nextArms,openMod,carryOn,save,
+window.RabED={renderer,globe:G,air,controls:C,newGame,menu,startAir,intercept,back,fireMissile,nextArms,openMod,carryOn,save,files,pilots,campaignEnd,card,pic,
   get state(){return S;},set state(v){S=v;},get rules(){return rules;},get mode(){return mode;},get A(){return A;},get sel(){return sel;},set sel(v){sel=v;panel();},get mod(){return mod;},get modReport(){return modReport;},
   set paused(v){paused=!!v;},get paused(){return paused;},set view(v){if(A){A.view=v;A.snap=true;}},snap(){if(A)A.snap=true;},set cam(v){if(A)A.cam=v;},mend(){if(!A)return;const m=A.mine;m.dead=false;m.falling=false;m.hp=m.hp0;A.me.crashed=false;A.me.onGround=false;if(A.end&&A.end.outcome==='lost')A.end=null;},setSpeed,panel,
   stop(){running=false;},step(dt,n,draw){for(let i=0;i<(n||1);i++)tick(dt,false);if(draw!==false){if(mode==='air')renderer.render(air.scene,air.camera);else renderer.render(G.scene,G.camera);}}};

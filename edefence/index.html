@@ -8,12 +8,22 @@ html,body{margin:0;height:100%;background:#000;color:#dde4ea;font:14px/1.4 syste
 button,.filebtn,select{background:#121922;color:#dde4ea;border:1px solid #4d6070;border-radius:6px;padding:7px 12px;font:inherit;cursor:pointer;min-height:36px;box-sizing:border-box}
 button.on{background:#5fb6e8;color:#06121c;border-color:#5fb6e8}button.go{background:#5fb6e8;color:#06121c;font-weight:600}button:disabled{opacity:.4;cursor:default}
 .filebtn{display:inline-flex;align-items:center}.filebtn input{display:none}
-#menu{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#12263acc,#04070cf2)}
+#menu{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#12263acc,#04070cf2);background-color:#04070c;background-size:cover;background-position:center}
 #menu .box{background:#081018ee;border:1px solid #5fb6e8;border-radius:10px;padding:18px 22px;width:min(480px,92vw);max-height:92vh;overflow:auto;box-sizing:border-box}
 #menu h1{margin:0 0 2px;color:#5fb6e8;font-size:26px;text-align:center}#menu .sub{text-align:center;color:#8fa4b4;margin:0 0 12px}
 .row{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}.row label.l{width:56px;color:#9fb0bd}.row select{flex:1}
 #modbox{border-top:1px solid #23374a;margin-top:10px;padding-top:8px;font-size:13px}#modbox ul{margin:4px 0;padding-left:18px;max-height:30vh;overflow:auto}#modbox .bad{color:#f0a0a0}
 #msg{color:#f0a0a0;min-height:1.2em}
+/* our pictures (art.js): cut to fit their box, never stretched */
+.pic{width:100%;aspect-ratio:16/9;max-height:30vh;background:#04070c center/cover no-repeat;border-radius:6px;margin:0 0 8px;border:1px solid #23374a;box-sizing:border-box}
+.pic.sheet{background-size:contain;max-height:42vh}.pic.none{display:flex;align-items:center;justify-content:center;color:#8fa4b4}
+.who{display:flex;align-items:center;gap:10px}.who h3{margin:0}img.pilot{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid #5fb6e8;flex:none}
+.faces{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 10px}.face{padding:2px;aspect-ratio:1}.face img{width:100%;height:100%;object-fit:cover;border-radius:4px;display:block}.face.on{background:#5fb6e8}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 8px}.tabs button{padding:5px 9px;min-height:32px}.tabs button.on{background:#5fb6e8;color:#06121c;border-color:#5fb6e8}
+.panel.wide{width:min(720px,94vw)}.panel table{border-collapse:collapse;margin:6px 0}.panel td{padding:1px 10px 1px 0}.panel .k{color:#8fa4b4}
+#card{position:fixed;inset:0;z-index:5;background:#04070c center/cover no-repeat;display:flex;align-items:flex-end;pointer-events:none}#card.still{pointer-events:auto}
+#card .w{width:100%;padding:48px 16px 28px;background:linear-gradient(#04070c00,#04070cd8 45%,#04070cf2);text-align:center;box-sizing:border-box}
+#card b{display:block;font-size:34px;letter-spacing:.06em;color:#5fb6e8;text-shadow:0 0 6px #000}#card span{display:block;color:#dde4ea;max-width:640px;margin:4px auto 0;text-shadow:0 0 4px #000}#card .row{justify-content:center;margin-top:12px}
 /* the globe */
 #gbar{position:fixed;left:0;right:0;top:0;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 8px;z-index:4;background:linear-gradient(#04070cdd,#04070c00)}
 #clock{font:600 14px ui-monospace,monospace;margin-right:6px;white-space:nowrap}#speeds{display:flex;gap:4px;flex-wrap:wrap}#speeds button{padding:5px 8px;min-height:32px}
@@ -41,11 +51,16 @@ button.on{background:#5fb6e8;color:#06121c;border-color:#5fb6e8}button.go{backgr
 .panel h3{margin:0 0 6px;color:#5fb6e8;font-size:18px}.panel ul{margin:6px 0;padding-left:18px}
 #unhide{display:none;position:fixed;right:8px;top:8px;z-index:6;opacity:.4}body.bare #unhide{display:block}body.bare #flybar,body.bare #hud,body.bare #touch,body.bare #thr,body.bare #tbox,body.bare #tarrow{display:none!important}
 @media (max-width:720px),(pointer:coarse){
+ #side .pic{aspect-ratio:auto;height:64px}
  #side{left:0;right:0;top:auto;bottom:0;width:auto;max-height:42vh;border-radius:10px 10px 0 0;border-width:1px 0 0}
  #gbar{padding:4px}#clock{font-size:12px}#score{margin-left:0}#speeds button{padding:4px 7px}
  #toast{bottom:44vh}#flybar{max-width:92vw}#flybar button{padding:6px 9px}
 }
 /* a narrow screen: the HUD's lines wrap and stand taller, so Fire, Missile and the throttle sit above them */
+/* a phone held on its side: the panel's picture is a small one beside the heading, so the panel's words still show */
+@media (max-height:500px){#side .pic{float:right;width:38%;height:58px;margin:0 0 4px 8px}#side img.pilot,.panel img.pilot{width:40px;height:40px}.panel .pic{max-height:26vh}}
+/* held upright: the title picture's fighter, not the empty sky between it and the UFO */
+@media (orientation:portrait){#menu{background-position:center,28% center}}
 @media (max-width:560px){#firebtn{bottom:132px}#mslbtn{bottom:196px}#thr{bottom:132px}}
 </style></head><body>
 <canvas id="view"></canvas>
@@ -60,7 +75,7 @@ button.on{background:#5fb6e8;color:#06121c;border-color:#5fb6e8}button.go{backgr
  <div id="modbox" hidden></div>
  <div id="msg"></div>
 </div></div>
-<div id="gbar" hidden><button id="menub" title="The menu (Escape)">Menu</button><button class="musicb" title="Music by TheFnotte: on or off">Music</button><span id="clock"></span><span id="speeds" title="How fast time passes"></span><span id="score"></span></div>
+<div id="gbar" hidden><button id="menub" title="The menu (Escape)">Menu</button><button id="filesb" title="The files: our craft, and each UFO once radar has seen one (F)">Files</button><button class="musicb" title="Music by TheFnotte: on or off">Music</button><span id="clock"></span><span id="speeds" title="How fast time passes"></span><span id="score"></span></div>
 <div id="side" hidden><div id="info"></div><div id="acts"></div><div id="crafts"></div></div>
 <div id="toast" hidden></div>
 <div id="flybar" hidden><button id="breakb" title="Break off and fly home (B)">Break off</button><button id="mslb" title="Fire the missile chosen (M). It must lock first: hold the target in its sight.">Missile</button><button id="armsb" title="Choose the missile (N)">Arms</button><button id="viewb" title="Behind, cockpit or looking at the target (C)">View</button><button id="pauseb" title="Pause (P)">Pause</button><button id="hideb" title="Hide the buttons and text for a picture (H)">Hide</button></div>
@@ -71,6 +86,7 @@ button.on{background:#5fb6e8;color:#06121c;border-color:#5fb6e8}button.go{backgr
 <div id="sight" hidden></div><div id="tbox" hidden><span></span></div><div id="tarrow" hidden></div>
 <div id="hud"></div>
 <div id="panel" class="panel" hidden></div>
+<div id="card" hidden></div>
 <script src="../lib/three/three.min.js"></script>
 <script src="../lib/three/GLTFLoader.js"></script>
 <script src="../mod/yaml.js?v=20261231b"></script>
@@ -79,7 +95,7 @@ button.on{background:#5fb6e8;color:#06121c;border-color:#5fb6e8}button.go{backgr
 <script src="../flight/plane.js?v=20261231f"></script><script src="../flight/planemodel.js?v=20261231f"></script>
 <script src="../flight/land.js?v=20261231a"></script><script src="../flight/fx.js?v=20261231f"></script><script src="../flight/fight.js?v=20261231r"></script><script src="../flight/controls.js?v=20261231a"></script>
 <script src="../render/sky.js?v=20261231a"></script><script src="../flight/look.js?v=20261231a"></script><script src="../flight/art.js?v=20261231a"></script><script src="../flight/scatter.js?v=20261231b"></script><script src="../flight/world.js?v=20261231b"></script>
-<script src="earth.js?v=20261231b"></script><script src="rules.js?v=20261231b"></script><script src="sim.js?v=20261231b"></script><script src="air.js?v=20261231b"></script><script src="mods.js?v=20261231b"></script><script src="globe.js?v=20261231b"></script>
+<script src="earth.js?v=20261231b"></script><script src="rules.js?v=20261231c"></script><script src="sim.js?v=20261231c"></script><script src="air.js?v=20261231b"></script><script src="art.js?v=20261231a"></script><script src="mods.js?v=20261231c"></script><script src="globe.js?v=20261231b"></script>
 <script src="music.js?v=20261231a"></script>
-<script src="edmain.js?v=20261231c"></script>
+<script src="edmain.js?v=20261231d"></script>
 </body></html>

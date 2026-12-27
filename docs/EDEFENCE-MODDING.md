@@ -1,8 +1,8 @@
 # Modding Earth Defence
 
 Earth Defence (Theatres of War, `edefence/`) loads mods the player opens from their own computer. A mod is a
-folder of YAML rulesets and `.glb` models. The YAML controls most of the numbers; the models give craft and UFOs their
-shapes.
+folder of YAML rulesets, `.glb` models and pictures. The YAML controls most of the numbers; the models give craft and UFOs
+their shapes; the pictures can stand in for any of ours.
 
 The engine never lists, links, fetches or ships any mod. It only reads what the player picks with **Open mod** (a folder)
 or **Mod files** (files one by one) on the menu, and nothing in a mod is ever run.
@@ -27,6 +27,8 @@ my-mod/
   more-rules.yaml
   models/
     ufo-gleaner.glb    models, anywhere in the folder; named by their file name
+  pictures/
+    title.jpg          pictures (.jpg, .png, .webp), anywhere in the folder; named by their file name
 ```
 
 - Rulesets are YAML in the `rabblings-ruleset/1` format, laid over ours: see `docs/RULESET-FORMAT.md` for every field and
@@ -65,6 +67,16 @@ The conventions (the same as our own models, made by `tools/rabblings_craft.py`)
 - **Cost:** keep a UFO under about 15,000 triangles and a craft under about 20,000, with one or two textures at most
   2048 pixels, so it stays quick on phones. No Draco compression (the engine's loader does not read it).
 - Make your own shapes. Do not copy the craft or UFOs of other games.
+
+## Pictures
+
+Every picture of ours is listed in `edefence/art/README.md`. A mod's picture of the same name shows in its place: the name
+is read without its folder, its ending, the `edefence-` and the `E<number>-` in front, so `edefence-E1-title.jpg`,
+`title.jpg` and `pictures/Title.png` all stand in for our title picture. `concept-<id>` gives a craft or UFO of the mod its
+sheet in the Files, and `base-<id>` a new base its picture. A picture is at most 8 MB and must really be a JPEG, PNG or
+WebP (anything else is refused, and said); scenes are drawn cut to fit their box (about 16:9 suits them), sheets whole,
+and the pilots' portraits (`pilot-01` .. `pilot-08`) square. Like models, pictures are not kept between visits: open the
+mod again to see them.
 
 ## A worked example: the test mod
 

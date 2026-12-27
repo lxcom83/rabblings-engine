@@ -238,5 +238,31 @@ ok('a mission asking for thousands of flights a month flies the most allowed, an
   const many=Mods.apply(base,{yaml:[{name:'m',text:'missions:\n'+Array.from({length:400},(_,i)=>'  - id: f'+i+'\n    ufo: mote\n    perMonth: 60\n    waypoints: 50\n    duration: 10000\n').join('')}]});
   const S=Sim.create(many.rules,{seed:3});for(let i=0;i<288*40;i++)Sim.step(S,many.rules,5);
   assert.ok(S.ufos.length<=R.MAX_UFOS,'UFOs in the sky: '+S.ufos.length);assert.ok(S.month.lines.length<=200);const kb=JSON.stringify(S).length/1024;assert.ok(kb<1500,'kept game '+Math.round(kb)+' kB');});
-console.log('edefence: '+n+' checks passed');
+/* ---------- our pictures, the campaign's end, the UFOs met ---------- */
+const Art=require('../edefence/art.js');
+ok('every picture we name is in edefence/art, and named so a mod can stand in for it',()=>{for(const f of Object.values(Art.FILES)){const p=path.join(ROOT,'edefence/art',f);assert.ok(fs.existsSync(p),f);assert.ok(fs.statSync(p).size<300000,f);assert.ok(Art.isPicture(fs.readFileSync(p).subarray(0,12)),f);}
+  assert.strictEqual(Object.keys(Art.FILES).length,30);for(const b of rules.bases)assert.ok(Art.FILES['base-'+b.id],b.id);for(const x of rules.crafts.concat(rules.ufos))assert.ok(Art.FILES['concept-'+x.id],x.id);
+  assert.strictEqual(Art.key('edefence-E1-title.jpg'),'title');assert.strictEqual(Art.key('art/Title.PNG'),'title');assert.strictEqual(Art.key('edefence-concept-gleaner.webp'),'concept-gleaner');assert.strictEqual(Art.key('E30-pilot-02.jpg'),'pilot-02');
+  assert.strictEqual(Art.url('title',null,'x/'),'x/art/edefence-E1-title.jpg');assert.strictEqual(Art.url('title',new Map([['title','blob:1']]),'x/'),'blob:1');assert.strictEqual(Art.url('constructor',null,''),null);
+  assert.deepStrictEqual(['down','escaped','lost','broke'].map(Art.outcome),['target-down','got-away','pilot-down','got-away']);});
+ok('radar meeting a UFO opens its file, and a kept game from before has its UFOs met worked out',()=>{const S=Sim.create(rules,{seed:5});assert.deepStrictEqual(S.met,[]);
+  for(let i=0;i<5000&&!S.met.length;i++)for(const e of Sim.step(S,rules,60))if(e.kind==='detected')assert.ok(S.met.includes(e.type));assert.ok(S.met.length>0);
+  const old=JSON.parse(JSON.stringify(S));delete old.met;old.sites=[{uid:99,ufo:'harrow',lat:0,lon:0}];assert.ok(Sim.fit(old,rules).ok);assert.ok(old.met.includes('harrow'));});
+ok('the campaign: won after its months with the score held, lost under loseAt, lost with every interceptor gone',()=>{
+  assert.strictEqual(rules.game.months,12);assert.strictEqual(rules.game.winAt,0);assert.strictEqual(rules.game.loseAt,-1000);
+  const run=(S,r)=>{let ev=null;for(let i=0;i<24*31*14&&!S.over;i++)for(const e of Sim.step(S,r,60))if(e.kind==='campaign')ev=e;return ev;};
+  const quiet=Mods.apply(base,{yaml:[{name:'q',text:'missions:\n'+rules.missions.map(m=>'  - id: '+m.id+'\n    delete: true\n').join('')}]}).rules;
+  let S=Sim.create(quiet,{seed:2});let e=run(S,quiet);assert.ok(e&&e.won&&S.over.won,'won: '+JSON.stringify(S.over));assert.strictEqual(S.history.length,12);
+  assert.deepStrictEqual(Sim.step(S,quiet,600),[]);const t=S.t;Sim.step(S,quiet,600);assert.strictEqual(S.t,t,'nothing more happens once it is over');
+  S=Sim.create(quiet,{seed:2});S.total=-1500;e=run(S,quiet);assert.ok(e&&!e.won&&/-1000/.test(e.why));assert.strictEqual(S.history.length,1);
+  S=Sim.create(rules,{seed:4});const u=Sim.spawn(S,rules,rules.missions[0]);u.detected=true;const ks=S.crafts.filter(c=>c.type==='kestrel');
+  for(const c of ks){c.status='engaged';c.target=u.uid;}const a=Sim.resolve(S,rules,ks[0].uid,{outcome:'lost',hp:0});assert.ok(!a.some(x=>x.kind==='campaign'));assert.strictEqual(S.over,null);
+  const b=Sim.resolve(S,rules,ks[1].uid,{outcome:'lost',hp:0});assert.ok(b.some(x=>x.kind==='campaign'&&!x.won));assert.ok(/interceptor/.test(S.over.why));
+  const months0=R.build([{name:'o',rules:base},{name:'m',rules:{game:{months:0}}}]).rules;assert.strictEqual(months0.game.months,0);});
+(async()=>{const jpg=fs.readFileSync(path.join(ROOT,'edefence/art/edefence-E9-won.jpg'));
+  const m=await Mods.collect([fakeFile('title.jpg','m/title.jpg',jpg),fakeFile('concept-gleaner.png','m/concept-gleaner.png',Buffer.from('<svg onload=alert(1)> not a picture')),fakeFile('base-nowhere.jpg','m/base-nowhere.jpg',jpg)]);
+  ok('a mod\'s picture is taken by its name, one that is not a picture is refused, and the list says which are used',()=>{assert.deepStrictEqual([...m.pictures.keys()],['base-nowhere','title']);
+    assert.ok(m.refused.some(r=>/Picture not used: concept-gleaner\.png/.test(r)));const a=Mods.apply(base,m);assert.ok(a.lines.includes('Picture: title'));assert.ok(a.lines.includes('Picture, not used: base-nowhere'));
+    const store={v:{},get(k,d){return k in this.v?this.v[k]:d;},set(k,x){this.v[k]=x;}};Mods.keep(store,m);assert.deepStrictEqual(Mods.kept(store).missingPictures,['base-nowhere','title']);});
+  console.log('edefence: '+n+' checks passed');})();
 })();

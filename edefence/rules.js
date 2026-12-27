@@ -88,7 +88,7 @@ function check(input){const R=copy(input)||{},problems=[],out={format:FORMAT,gam
   const g=plain(R.game)?R.game:{};
   out.game={startYear:Math.round(N(g.startYear,1999,1900,3000)),startMonth:Math.round(N(g.startMonth,3,1,12)),startDay:Math.round(N(g.startDay,1,1,28)),
     startHour:N(g.startHour,9,0,23.99),seed:Math.round(N(g.seed,1999)),escapePenalty:N(g.escapePenalty,.5,0,10),lossPenalty:N(g.lossPenalty,1,0,100),
-    engageRange:N(g.engageRange,30,5,300),nearBase:N(g.nearBase,.35,0,1),detectEvery:N(g.detectEvery,30,5,240),ratings:L(g.ratings).length?L(g.ratings).map(r=>({at:N(r&&r.at,0),name:S(r&&r.name,'?')})):[{at:-1e9,name:'Poor'},{at:0,name:'Fair'},{at:150,name:'Good'},{at:400,name:'Excellent'}]};
+    engageRange:N(g.engageRange,30,5,300),nearBase:N(g.nearBase,.35,0,1),detectEvery:N(g.detectEvery,30,5,240),months:Math.round(N(g.months,12,0,1200)),winAt:N(g.winAt,0),loseAt:N(g.loseAt,-1000),ratings:L(g.ratings).length?L(g.ratings).map(r=>({at:N(r&&r.at,0),name:S(r&&r.name,'?')})):[{at:-1e9,name:'Poor'},{at:0,name:'Fair'},{at:150,name:'Good'},{at:400,name:'Excellent'}]};
   for(const sec of SECTIONS){out[sec]=[];const seen=new Set();for(const e of L(R[sec])){if(!plain(e)||e.id==null){problems.push(sec+': an entry has no id.');continue;}
       const id=String(e.id);if(builtIn(id)){problems.push(sec+': "'+id+'" cannot be used as an id; it was left out.');continue;}
       if(seen.has(id)){problems.push(sec+': "'+id+'" is there twice; the second was left out.');continue;}seen.add(id);out[sec].push(Object.assign({},e,{id,name:S(e.name,id)}));}}

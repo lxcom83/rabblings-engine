@@ -1,10 +1,12 @@
 /* Theatres of War: Earth Defence, a mod the player opens from their own computer. Our own code.
-   A mod is a folder (or a handful of files) holding YAML rulesets and .glb models. Nothing is ever fetched from the web,
+   A mod is a folder (or a handful of files) holding YAML rulesets, .glb models and pictures (.jpg, .png, .webp). Nothing is ever fetched from the web,
    listed or linked: only what the player picks is read, and nothing from it is run. The rulesets are laid over ours
    (edefence/rules.js), each file in name order, and a model whose name matches one a ruleset names (or one of ours) is
    used in its place.
 
-     RabEDMods.collect(files) -> {name, yaml: [{name, text}], models: Map(key -> Blob), skipped: [...], refused: [...]}   (async)
+     RabEDMods.collect(files) -> {name, yaml: [{name, text}], models: Map(key -> Blob), pictures: Map(key -> Blob), skipped: [...], refused: [...]}   (async)
+        pictures: a picture named as one of ours (edefence/art.js key: 'title.jpg', 'edefence-E1-title.jpg') shows in its
+        place; 'concept-<id>' and 'base-<id>' give a mod's own craft, UFO or base its picture
         files: what a file input gives (File objects, webkitRelativePath kept); metadata.yaml names the mod
         refused: models left out because they point at files outside themselves, each a line in plain words
      RabEDMods.apply(base, mod) -> {rules, changes, problems, lines, refused}   base: our ruleset as parsed; lines: a short
@@ -21,8 +23,8 @@
                                       (RabOptions.store), so the choice stays; its models are opened again with it */
 (function(root){
 'use strict';
-const RL=()=>root.RabEDRules||require('./rules.js'),Y=()=>root.RabYaml||require('../mod/yaml.js');
-const MAX_YAML=1<<20,MAX_GLB=32<<20,MAX_KEEP=256<<10,MAX_GLB_JSON=8<<20;
+const RL=()=>root.RabEDRules||require('./rules.js'),Y=()=>root.RabYaml||require('../mod/yaml.js'),ART=()=>root.RabEDArt||require('./art.js');
+const MAX_YAML=1<<20,MAX_GLB=32<<20,MAX_PIC=8<<20,MAX_KEEP=256<<10,MAX_GLB_JSON=8<<20;
 /* ---------- a mod's model may not send the page anywhere ---------- */
 const local=u=>/^data:/i.test(String(u).trim());
 /* the start of a .glb: why it is not one, or how long its description is */
@@ -48,7 +50,7 @@ function manager(THREE){const m=new THREE.LoadingManager();
   m.setURLModifier(url=>{if(/^(blob:|data:)/i.test(String(url)))return url;throw new Error('A mod\'s model asked for "'+String(url).slice(0,80)+'". Mods\' models may not fetch anything, so it was not used.');});return m;}
 
 const pathOf=f=>String(f.webkitRelativePath||f.relPath||f.name||'').replace(/\\/g,'/').replace(/^\/+/,'');
-async function collect(files){const out={name:null,id:null,yaml:[],models:new Map(),skipped:[],refused:[]};
+async function collect(files){const out={name:null,id:null,yaml:[],models:new Map(),pictures:new Map(),skipped:[],refused:[]};
   const list=[...files].map(f=>({f,p:pathOf(f)})).filter(x=>!/(^|\/)\.\.(\/|$)/.test(x.p)).sort((a,b)=>a.p.localeCompare(b.p));
   for(const {f,p} of list){const base=p.split('/').pop();
     if(/\.ya?ml$/i.test(base)){if(f.size>MAX_YAML){out.skipped.push(p+': larger than 1 MB, left out');continue;}const text=await f.text();
@@ -56,7 +58,10 @@ async function collect(files){const out={name:null,id:null,yaml:[],models:new Ma
       out.yaml.push({name:p,text});}
     else if(/\.glb$/i.test(base)){if(f.size>MAX_GLB){out.skipped.push(p+': model larger than 32 MB, left out');continue;}
       const why=await glbCheck(f);if(why){out.refused.push('Model not used: '+base+': '+why+'. Ours stands in.');continue;}out.models.set(RL().modelKey(base),f);}
-    else out.skipped.push(p+': not a .yaml ruleset or a .glb model, so not read');}
+    else if(/\.(jpe?g|png|webp)$/i.test(base)){if(f.size>MAX_PIC){out.skipped.push(p+': picture larger than 8 MB, left out');continue;}
+      let head;try{head=new Uint8Array(await f.slice(0,12).arrayBuffer());}catch(e){head=null;}
+      if(!head||!ART().isPicture(head)){out.refused.push('Picture not used: '+base+': it is not a JPEG, PNG or WebP picture. Ours stands in.');continue;}out.pictures.set(ART().key(base),f);}
+    else out.skipped.push(p+': not a .yaml ruleset, a .glb model or a picture, so not read');}
   if(!out.name){const top=list.length&&list[0].p.includes('/')?list[0].p.split('/')[0]:null;out.name=top||'Your mod';}
   if(!out.id)out.id=out.name.toLowerCase().replace(/[^a-z0-9]+/g,'-');
   return out;}
@@ -72,11 +77,14 @@ function apply(base,mod){const R=RL(),layers=[{name:'Earth Defence',rules:base}]
   /* models: a mod's model takes the place of ours of the same name, or gives a ruleset's new name its shape */
   const named=new Set([...b.rules.crafts.map(c=>c.model),...b.rules.ufos.flatMap(u=>[u.model,u.wreck])]);
   for(const k of (mod.models||new Map()).keys())lines.push((named.has(k)?'Model: ':'Model, not used by any ruleset: ')+k+'.glb');
+  /* pictures: one of ours replaced, or a craft's, UFO's or base's own */
+  const own=new Set(Object.keys(ART().FILES).concat(b.rules.crafts.map(c=>'concept-'+c.id),b.rules.ufos.map(u=>'concept-'+u.id),b.rules.bases.map(x=>'base-'+x.id)));
+  for(const k of (mod.pictures||new Map()).keys())lines.push((own.has(k)?'Picture: ':'Picture, not used: ')+k);
   for(const r of mod.refused||[])lines.push(String(r));
   return {rules:b.rules,changes:b.changes,problems:problems.concat(b.problems),lines,refused:null};}
 function keep(store,mod){if(!store)return false;const yaml=(mod.yaml||[]).map(y=>({name:y.name,text:y.text}));const size=yaml.reduce((a,y)=>a+y.text.length,0);
-  if(size>MAX_KEEP){store.set('mod',null);return false;}store.set('mod',{name:mod.name,id:mod.id,yaml,models:[...(mod.models||new Map()).keys()],refused:(mod.refused||[]).slice(0,50).map(String)});return true;}
-function kept(store){const m=store&&store.get('mod',null);if(!m||!Array.isArray(m.yaml))return null;return {name:String(m.name||'Your mod'),id:String(m.id||'mod'),yaml:m.yaml,models:new Map(),missing:Array.isArray(m.models)?m.models.map(String):[],refused:Array.isArray(m.refused)?m.refused.map(String):[]};}
+  if(size>MAX_KEEP){store.set('mod',null);return false;}store.set('mod',{name:mod.name,id:mod.id,yaml,models:[...(mod.models||new Map()).keys()],pictures:[...(mod.pictures||new Map()).keys()],refused:(mod.refused||[]).slice(0,50).map(String)});return true;}
+function kept(store){const m=store&&store.get('mod',null);if(!m||!Array.isArray(m.yaml))return null;return {name:String(m.name||'Your mod'),id:String(m.id||'mod'),yaml:m.yaml,models:new Map(),pictures:new Map(),missing:Array.isArray(m.models)?m.models.map(String):[],missingPictures:Array.isArray(m.pictures)?m.pictures.map(String):[],refused:Array.isArray(m.refused)?m.refused.map(String):[]};}
 const api={collect,apply,keep,kept,glbOutside,manager};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabEDMods=api;
 })(typeof window!=='undefined'?window:globalThis);
