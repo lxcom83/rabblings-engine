@@ -233,8 +233,7 @@ area and arm against the whole wing's resistance to rolling; pitch and yaw from 
 against the middle plane's. Top speed, cruise and climb are Acspecs'.
 The hangar's Easy and Real follow the game's own pairing: Easy flies FMPARAMS with Acspecs and keeps the pilot from
 pulling the wing past its stall; Real flies FMPARAM3 with ACSPECS3 (gyroscope, twist, the higher stalls) and lets him.
-The enemy's Novice, Veteran and Ace are our own (skill 0.15, 0.5 and 0.9 in `flight/fight.js`): the game's pilot files
-(`Pilots.dat`, the missions) were not read for skill.
+The enemy's pilots are made by the game's own skill rules: see "Pilot skill" below.
 
 **Not read:** the unknown fields above, and the old model's thrust rule in full. The per-plane damage tables are read
 (`rbdamage.js`): see "The planes' damage tables" below.
