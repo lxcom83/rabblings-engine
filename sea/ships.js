@@ -82,7 +82,10 @@ function convoy(o={}){const R=rng(o.seed||11),cols=o.cols||3,rows=o.rows||3,kn=o
     C.course=base+(C.zig?ZIG[C.leg]*Math.PI/180:0);C.x+=Math.sin(C.course)*speed*dt;C.z-=Math.cos(C.course)*speed*dt;
     for(const s of C.merchants){if(s.flood>.25||s.gone)continue;const [px,pz]=C.place(s),dx=px-s.x,dz=pz-s.z,along=dx*Math.sin(C.course)-dz*Math.cos(C.course),across=dx*Math.cos(C.course)+dz*Math.sin(C.course);
       s.steer(C.course+clamp(across/600,-.5,.5),clamp(C.kn+(C.hitAlarm>0?1.5:0)+along/250,0,s.spec.top));}
-    for(const s of C.escorts){if(s.ai&&s.ai.mode!=='station'||s.flood>.25||s.gone)continue;const [px,pz]=C.place(s),dx=px-s.x,dz=pz-s.z,d=Math.hypot(dx,dz);
+    /* C.weave {m, s}: a game's own sweep of the escorts across their stations, so many metres each way over so many seconds */
+    for(const s of C.escorts){if(s.ai&&s.ai.mode!=='station'||s.flood>.25||s.gone)continue;let [px,pz]=C.place(s);
+      if(C.weave&&C.weave.m>0){const w=C.weave.m*Math.sin(C.time/(C.weave.s||600)*Math.PI*2+s.length);px+=Math.cos(C.course)*w;pz+=Math.sin(C.course)*w;}
+      const dx=px-s.x,dz=pz-s.z,d=Math.hypot(dx,dz);
       if(d>500)s.steer(Math.atan2(dx,-dz),clamp(C.kn+d/150,0,Math.min(s.spec.top,18)));
       else{const along=dx*Math.sin(C.course)-dz*Math.cos(C.course),across=dx*Math.cos(C.course)+dz*Math.sin(C.course);s.steer(C.course+clamp(across/300,-.6,.6)+Math.sin(C.time/90+s.length)*.25,clamp(C.kn+along/120+1,0,s.spec.top));}}
     for(const s of C.ships)s.step(dt,sea);};

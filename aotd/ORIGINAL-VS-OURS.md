@@ -23,9 +23,11 @@ online play.
 the opening moves): the original's chart at the start, after one and after three minutes of fast time, beside ours at
 the same moments. Matched since: the start (surfaced, stopped, the convoy about 30 km off), the chart's 20,000 m scale and
 its 28 km ring, the whole convoy plotted as short strokes along each ship's heading, the periscope used on the surface,
-the status line off. Still different: the original's convoy and escorts move off differently (the escorts' zig-zags are
-wider), its U-boat panel's figures sit in small boxes, and the control room's picture is panned differently (ours shows
-CONTROL1 whole; the original seems to pan across all three). The attack and the escorts' response were not reached in
+the status line off. Matched since: the U-boat and target panel (the game's own words in the simulator's own 4x6 font,
+the figures in counter cells, placed and coloured from the original's screen), and the control room (the original's F1
+is CONTROL2 with the periscope's tube in front, which is in none of the game's pictures: ours draws the tube to match;
+CONTROL0 and CONTROL1 are a tap at either edge). Still different: the escorts sweep wider across their stations in the
+original; ours now sweeps 1,400 m each way over nine minutes (its size guessed, not measured). The attack and the escorts' response were not reached in
 the original (its time compression keys were not found from outside).
 
 Not compared yet: the hall of fame, the vehicle preview, the realism screen against the original running, the port and

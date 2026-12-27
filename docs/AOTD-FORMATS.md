@@ -195,6 +195,9 @@ ends. Read for one span a row.
 
 ## Fonts (`RabAotd.font`)
 
+The simulator's own `4X6.FNT` is a third kind: `FNT:`, u32 size, u8 width (4), u8 height (6), u8 first (32), u8 count (96),
+then a byte a row for each letter, its leftmost pixel the top bit (read since; the chart's panel uses it).
+
 `FNT:`, u32 size; u8 kind (0xFF one bit a pixel, 0xFD a byte a pixel, 0xFE not read: SW_PROP.FNT), u8 widest, u8 height,
 u8 baseline, u8 first letter, u8 letters (0 for 256), u16 unpacked length; then a packed part (`RabDyn.packed`: u8 packing,
 u32 length; packing 1, run-length, throughout): u16 offset of each letter, a byte width of each, then the letters' rows. A

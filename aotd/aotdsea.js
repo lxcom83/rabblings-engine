@@ -43,7 +43,9 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
      same for escorts and warships (their own rule not found yet) */
   const SK=SEA.sinking||{},strengthOf=s=>{const q=Math.trunc((s.tons||1000)/(SK.tons_per_point||8)),h=q>>1;s.strength=q-Math.trunc(q/3)+(h>0?Math.floor(R()*h):0);s.strength0=s.strength;};
   const tonsOf=s=>{if(s.kind==='merchant'&&s.spec&&s.spec.spread!==undefined)s.tons=GM.merchantTons(s.spec,R,SEA.merchant_tons);strengthOf(s);};for(const s of W.ships)tonsOf(s);
-  {const add=W.addConvoy;W.addConvoy=co=>{const C=add(co);for(const s of C.ships)tonsOf(s);return C;};}
+  /* the escorts sweep wider across their stations than the shared convoy's: ours, the original's wider sweep seen on its chart, its size guessed */
+  const WV=SEA.escort_weave||{},weave={m:WV.metres===undefined?1400:WV.metres,s:WV.seconds||540};for(const C of W.convoys)C.weave=weave;
+  {const add=W.addConvoy;W.addConvoy=co=>{const C=add(co);C.weave=weave;for(const s of C.ships)tonsOf(s);return C;};}
   const B=W.boat,type=career?career.type:ch.sub===undefined?3:ch.sub;
   if(!box('limited-battery'))B.spec.endurance=B.spec.endurance.map(([k,h])=>[k,h*1e4]);
   if(!box('limited-fuel'))B.spec.fuel=B.fuel=B.spec.fuel*1e3;
