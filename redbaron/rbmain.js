@@ -168,11 +168,13 @@ const sky=new THREE.Group();scene.add(sky);
 let VOLS=[],SKYR=null,CARR=null,DOGC=null;const SEASONED=new Map(),SHEETS=new Map();
 /* the ground's pictures for a season: Classic lays the game's own season archive over the rest, as the patch's season folders
    are laid over the 3D patch (3dfall.vol, 3dwinter.vol); Rabblings lays our fill-in from the Promised Land graphics
-   (art/pl/, CC BY 3.0) over it for autumn, winter and spring, until our own are made */
+   (art/pl/, CC BY 3.0) over it for autumn, winter and spring, and our own season's ground (rbground.js) over that
+   wherever we have it */
 async function groundFiles(g,pl){const k=g+(pl?'+pl':'');if(SEASONED.has(k))return SEASONED.get(k);let out=FILES;
   const sv={f:'3DFALL.VOL',w:'3DWINTER.VOL'}[g];const L=VOLS.slice();
   if(sv&&BY.get(sv))try{L.push(RabRB.vol(new Uint8Array(await BY.get(sv).arrayBuffer())));}catch(e){console.warn('The season\'s archive could not be read: '+e.message);}
   if(pl&&window.RabRBPL)try{const P=await RabRBPL.load(pl);if(P)L.push(P);}catch(e){console.warn('The fill-in ground could not be read: '+e.message);}
+  if(pl&&window.RabRBGround)try{const O=await RabRBGround.load(pl,FILES,PAL);if(O)L.push(O);}catch(e){console.warn('Our ground for the season could not be made: '+e.message);}   /* ours over the fill-in, where we have it (rbground.js) */
   if(L.length>VOLS.length)out=RabRB.layers(L);SEASONED.set(k,out);return out;}
 /* the weather's cloud sheet in the game's own pictures (csheetN.bmp with its alpha, csheetN.aph), for the Classic sky */
 function sheetTex(n){const F=world&&world.gfiles||FILES;const k=n+':'+(world&&world.gkey||'');if(SHEETS.has(k))return SHEETS.get(k);let t=null;
