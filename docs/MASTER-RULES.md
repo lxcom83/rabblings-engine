@@ -39,6 +39,7 @@ This page is a summary for people. Everything after it is the rules in full, and
 - **Write your own code.** Learn the game from your own copy and the original running, not from someone else's rewrite. Say what you read.
 - **Mark every guess.** Where the original's behaviour isn't known yet, say so in writing.
 - **Share, don't copy.** Use the engine's shared parts. Build something separate only when they truly can't do the job.
+- **Best of every game, in one simulator.** Each game we bring in adds what it does well to the shared engine (take-off and landing, formations, weather, night, grading and so on), and the rest is left out. A game played in our engine still works like its original wherever it can, unless the engine owner decides to avoid something and the reason is written down.
 - **Test everything,** including with broken files.
 - **Multiplayer costs nothing.** It uses only free services that can't start a bill, and no game depends on it.
 - **Nothing goes live until it has been independently reviewed and the engine owner says so.**
@@ -99,7 +100,7 @@ Every item is explained further down. If you are adding to the engine or changin
 5. **Decode byte-exact, with tests,** and compare against the original from day one, by eye as well as by numbers: the graphics are compared too, before the engine owner is asked to look.
 6. **Every guess is marked.** Where the original's behaviour is not yet known, our stand-in is labelled "(ours)" and listed in the game's original-vs-ours document.
 7. **One card per series, kept short.** The engine page names a game, says in a line how far it has come, and opens it. Everything else is on the game's own loading screen, the same one for every game: what to bring and where to buy it, then three steps: load your game, load mods, and choose Original or Rabblings.
-8. **Features live at the narrowest layer that serves them** (engine, series or title) and are promoted, never copied.
+8. **Features live at the narrowest layer that serves them** (engine, series or title) and are promoted, never copied. **Best of every game:** what works in one game is built once into the shared simulator for all of them; what doesn't is left out. Each game still behaves like its original wherever the shared feature can do so, unless the engine owner chose to avoid it, with the reason in that game's original-vs-ours document.
 9. **Improvements are optional,** on the Classic / Rabblings slider. The Rabblings badge opens the settings menu in every game, so there is always an easy way to change them.
 10. **Moddable.** A data-only YAML ruleset for every game, overridden by mods the player loads. Mods are data too: never code. A mod can say which settings it is meant to be played with, and which devices it was built for; the player keeps the final say.
 11. **Saves** are kept locally, can be exported and imported as a file, and carry a version.
