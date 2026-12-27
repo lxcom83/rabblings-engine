@@ -86,7 +86,7 @@ with sync_playwright() as p:
     for k in ('dials', 'rooms', 'medals'):
         x = o.get(k)
         check(x and x['start'] == 'r' and len(x['name'].split()) <= 2 and len(x['c'].split()) <= 2 and len(x['r'].split()) <= 2 and len(x['why']) > 30, 'the look has %s, starting on Rabblings, with short labels and its explanation in its hover text %s' % (k, str(x)[:90]))
-    check(pg.evaluate("RabRBLook.how.mode()") == 'r', 'nothing chosen yet: every option of the look on its Rabblings side')
+    check(pg.evaluate("RabRBLook.OPTS.every(o=>RabRBLook.on(o.k)===(o.start==='r'))"), 'nothing chosen yet: every option of the look on the side it starts on (Rabblings, but for where a mission starts)')
     check(pg.evaluate("rb.backdrop") == 'hangar', 'Rabblings: our painted hangar behind the aircraft'); shot(pg, 'rabblings-hangar')
     fly(pg, 'Fokker Dr.I'); f = cockpit(pg, 'rabblings-drI')
     ours = {x['ours'] for x in f if x['ours']}; game = [x['kind'] for x in f if not x['ours']]

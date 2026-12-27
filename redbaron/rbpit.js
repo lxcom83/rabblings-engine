@@ -7,8 +7,10 @@
      RabRBPit.angle(kind, value, nation) -> where a needle points, degrees clockwise from twelve (our reading of the dials)
      RabRBPit.fly({...}), .frame(dt, state), .hide()   the page's hooks (rbmain.js): build, draw each frame, put away
      RabRBPit.faces             what the panel last drew: [{kind, ours: our face's name, or null for the game's own}]
+     RabRBPit.board             our own panel board as last drawn (Rabblings side): {material, holes: [{kind, x, y, w, h}], canvas}
    On the Rabblings side of the look's Dials option our own faces and needles stand in for the game's (see "our own dial
-   faces" below); Classic draws the game's own.
+   faces" below), on our own panel board with each dial's hole cut where the game puts it (see "our own panel board");
+   Classic draws the game's own.
 
    The game draws its instruments in 2D: a dashboard picture (gdd, add, fdd: German, Allied, French) with each dial's
    picture set on it at the place its panel file gives, and the needles drawn over them. Here that panel is drawn on a
@@ -76,7 +78,7 @@ function pitFor(id,side,files){const hx=n=>'03'+n.toString(16).padStart(2,'0'),o
 /* ---------------- the page's part: drawing and looking ---------------- */
 const S=2;   /* the canvas is drawn at twice the game's 640 by 480 */
 let T=null,st=null;const look={yaw:0,pitch:0,ty:0,tp:0,quick:null,drag:null,pad:false};const held={};
-const api={get active(){return !!(st&&st.active);},get faces(){return st&&st.faces?st.faces.slice():null;},get canvas(){return st?st.canvas:null;},get ours(){return OURS;},fit:1.05,pitFor,panel,cockpits,pictures,angle,KINDS,which,rudder:0,twoFinger:false,look,level:'E',fly,frame,hide};
+const api={get active(){return !!(st&&st.active);},get faces(){return st&&st.faces?st.faces.slice():null;},get board(){return st&&st.board?{material:st.board.material,holes:st.board.holes.slice(),canvas:st.board.canvas}:null;},get canvas(){return st?st.canvas:null;},get ours(){return OURS;},fit:1.05,pitFor,panel,cockpits,pictures,angle,KINDS,which,rudder:0,twoFinger:false,look,level:'E',fly,frame,hide};
 function img(files,by,pal,name){const R=root.RabRB,b=files.get(name+'.bmp');if(!b)return null;let p;try{p=R.bitmap(b);}catch(e){return null;}
   const P=p.pal||pal,c=document.createElement('canvas');c.width=p.w;c.height=p.h;const g=c.getContext('2d'),d=g.createImageData(p.w,p.h);
   let sum=0,cnt=0;const cx=p.w/2,cy=p.h/2,r=Math.min(p.w,p.h)*.3;
@@ -141,8 +143,8 @@ function needle(g,x,y,a,len,light,w){const r=(a-90)*Math.PI/180,c=Math.cos(r),s=
   g.fillStyle=light?'#141414':'#e8e2c4';g.strokeStyle=light?'#000':'#6b6650';g.lineWidth=.6;g.beginPath();g.moveTo(-len*.18,-w*.8);g.lineTo(len,0);g.lineTo(-len*.18,w*.8);g.closePath();g.fill();
   g.beginPath();g.arc(0,0,w*1.2,0,7);g.fill();g.restore();void c;void s;}
 function draw(){const g=st.g,W=st.canvas.width,Hh=st.canvas.height;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,Hh);g.setTransform(S,0,0,S,0,0);g.imageSmoothingEnabled=true;
-  if(st.dash)g.drawImage(st.dash,st.dd.x||0,0);
-  const mine=dialsOn();st.faces=[];
+  const mine=dialsOn(),B=mine?ourBoard():null;if(B)g.drawImage(B.canvas,st.dd.x||0,0);else if(st.dash)g.drawImage(st.dash,st.dd.x||0,0);
+  st.faces=[];
   for(const it of st.list){const p=it.pics[0];if(!p)continue;const x=it.x,y=it.y,w=p.width,h=p.height,cx=x+w/2,cy=y+h/2,k=it.kind,R=Math.min(w,h)*.5;
     if(mine&&ourDial(g,it,p)){st.faces.push({kind:k,ours:faceOf(it)});continue;}st.faces.push({kind:k,ours:null});
     if(k===11||k===12){/* the card seen through the window: the strip compas2, 175 of its columns to a turn, N at 0, numbers falling to the right */
@@ -195,6 +197,41 @@ function ourDial(g,it,p){const name=faceOf(it),F=name&&OURS.faces[name];if(!F||!
   else if(name==='tilt')ourNeedle(g,sweep('tilt',Math.max(-30,Math.min(30,-st.bank))),L,'black');
   else if(name!=='compass'){const v={altimeter:st.alt,airspeed:st.mph,rpm:st.rpm,fuel:st.fuel*4,oil:st.oil*.4}[name];ourNeedle(g,sweep(name,v||0),L,'black');}
   g.restore();return true;}
+/* ---------- our own panel board (the Dials option, Rabblings side): in the game's dashboard's own outline, our board of
+   wood or metal by the plane (art/panel-*.jpg), the leather rim along its top edge (art/cockpit-rim.jpg) and the fabric
+   sides below it (art/cockpit-side.jpg); a hole cut in the board where the game puts each dial, in that dial's own shape,
+   so the dial (ours or the game's) sits in it. The board each plane has is ours: wood for the types that came to the front
+   before the middle of 1917 (dark for the German, light for the others), painted metal after, bare aluminium for 1918's. */
+const BOARD={0:'dark-wood',4:'dark-wood',5:'dark-wood',6:'dark-wood',8:'grey-metal',10:'grey-metal',12:'grey-metal',15:'aluminium',16:'aluminium',
+  19:'light-wood',20:'light-wood',21:'light-wood',23:'light-wood',24:'grey-metal',27:'grey-metal',28:'aluminium',30:'light-wood',33:'light-wood',34:'light-wood',36:'grey-metal',37:'grey-metal',40:'aluminium'};
+const BPICS={};
+function boardPic(n){if(!(n in BPICS)){if(typeof Image==='undefined')return null;const im=new Image();im.src=ART+'art/'+n;BPICS[n]=im;}const im=BPICS[n];return im.complete&&im.naturalWidth?im:null;}
+/* a dial's picture filled solid across each row, its glass and its open middle too: the hole it sits in */
+function solid(p){if(p.solid)return p.solid;const w=p.width,h=p.height,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#000';
+  if(p.px)for(let y=0;y<h;y++){let a=-1,b=-1;for(let x=0;x<w;x++)if(p.px[y*w+x]){if(a<0)a=x;b=x;}if(a>=0)g.fillRect(a,y,b-a+1,1);}else g.drawImage(p,0,0);p.solid=c;return c;}
+function ourBoard(){if(!st||!st.dash)return null;if(st.board)return st.board;
+  const name=BOARD[st.id]||(st.nation==='g'?'dark-wood':'light-wood'),mat=boardPic('panel-'+name+'.jpg'),rim=boardPic('cockpit-rim.jpg'),side=boardPic('cockpit-side.jpg');if(!mat||!rim||!side)return null;
+  const D=st.dash,w=D.width,h=D.height,mk=(W,H)=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c;},c=mk(w,h),g=c.getContext('2d'),ox=st.dd.x||0;
+  const top=new Int16Array(w).fill(h),bot=new Int16Array(w).fill(-1);for(let x=0;x<w;x++){for(let y=0;y<h;y++)if(D.px[y*w+x]){top[x]=y;break;}for(let y=h-1;y>=top[x];y--)if(D.px[y*w+x]){bot[x]=y;break;}}   /* the dashboard's top edge (the rim's) and its bottom */
+  const RIM=24,E=44;
+  {const t=mk(160,160);t.getContext('2d').drawImage(side,0,0,160,160);g.fillStyle=g.createPattern(t,'repeat');g.fillRect(0,0,w,h);g.fillStyle='rgba(20,14,6,.25)';g.fillRect(0,0,w,h);}   /* the fabric sides, a little in shadow */
+  const B=mk(w,h),b=B.getContext('2d');b.drawImage(mat,0,0,w,h);
+  b.globalCompositeOperation='destination-in';b.beginPath();b.moveTo(E,h);for(let x=E;x<=w-E;x++)b.lineTo(x,top[x]+RIM-6);b.lineTo(w-E,h);b.closePath();b.fill();
+  /* the holes, all on one sheet: a round one where our round face will sit, else the game's dial's own shape, a little larger */
+  const holes=[],HS=mk(w,h),hs=HS.getContext('2d');
+  for(const it of st.list){if(it.kind>=100)continue;const p=it.pics[0];if(!p)continue;const cx=it.x-ox+p.width/2,cy=it.y+p.height/2,round=Math.max(p.width,p.height)<=Math.min(p.width,p.height)*1.3;
+    const F=faceOf(it),face=F&&OURS.faces[F]&&OURS.faces[F].complete&&(round||it.kind===0),r=Math.min(p.width,p.height)*.53;
+    if(face){hs.fillStyle='#000';hs.beginPath();hs.arc(cx,cy+(it.kind===0?clockDrop(it):0),it.kind===0&&clockDrop(it)?p.width*.53:r,0,7);hs.fill();}else hs.drawImage(solid(p),cx-p.width*.53,cy-p.height*.53,p.width*1.06,p.height*1.06);
+    holes.push({kind:it.kind,x:Math.round(cx+ox),y:Math.round(cy),w:p.width,h:p.height,round:face||round});}
+  b.globalCompositeOperation='destination-out';b.drawImage(HS,0,0);b.globalCompositeOperation='source-over';
+  hs.globalCompositeOperation='source-in';hs.fillStyle='#0b0806';hs.fillRect(0,0,w,h);   /* the dark seen through them */{const gr=b.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.35)');b.globalCompositeOperation='source-atop';b.fillStyle=gr;b.fillRect(0,0,w,h);b.globalCompositeOperation='source-over';}
+  g.drawImage(HS,0,0);
+  g.save();g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=9;g.shadowOffsetY=2;g.drawImage(B,0,0);g.restore();
+  g.strokeStyle='rgba(0,0,0,.55)';g.lineWidth=2;for(const H of holes)if(H.round){g.beginPath();g.arc(H.x-ox,H.y,Math.min(H.w,H.h)*.53,0,7);g.stroke();}
+  const sw=rim.naturalHeight/RIM;for(let x=0;x<w;x++){if(top[x]>=h)continue;g.drawImage(rim,(x*sw)%(rim.naturalWidth-sw),0,sw,rim.naturalHeight,x,top[x]-2,1,RIM);}   /* the leather along the rim's curve */
+  const O=mk(w,h),og=O.getContext('2d');og.fillStyle='#000';for(let x=0;x<w;x++)if(bot[x]>=top[x])og.fillRect(x,top[x],1,bot[x]-top[x]+1);   /* the game's own outline, its dials' openings filled: ours are the holes */
+  g.globalCompositeOperation='destination-in';g.drawImage(O,0,0);g.globalCompositeOperation='source-over';
+  st.board={canvas:c,material:name,holes};return st.board;}
 const clockDrop=it=>it.pics[0].height>it.pics[0].width*1.15?it.pics[0].height*.12:0;   /* the Allied stop-watch hangs from its ring */
 function cardWidth(c){if(c.cw)return c.cw;const w=c.width,h=c.height,px=c.px;let x=10;for(;x<w;x++){let any=false;for(let y=0;y<h;y++)if(px[y*w+x]){any=true;break;}if(!any)break;}c.cw=Math.min(x,h);return c.cw;}
 /* the horizon: sky and ground turned with the bank and moved with the pitch, then the game's ring (the left of hzinr) */

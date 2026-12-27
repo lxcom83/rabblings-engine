@@ -4,7 +4,8 @@
      RabRBShell.pictures(bytes)  -> [{w, h, px}]   a PBMA (a list of PBMP pictures: rmmain.pba is the main menu's plates)
      RabRBShell.FILMS            -> which of the game's films we play, and when
      RabRBShell.start({by, files, rb})   on the page, once the files are read: the films at the start (SIERRA.AVI; the game's
-                                 own intro, INTRO.AVI, is in Indeo 4 and not drawn yet), the title (title.bmp), then the main
+                                 own intro, INTRO.AVI, is in Indeo 4 and not drawn yet: on the Rabblings side our four
+                                 opening paintings stand in its place), the title (title.bmp), then the main
                                  menu: the room (rmmain.bmp) with its film (RMMAIN.FLC) in its place and four plates in the
                                  game's own plates: Fly Now, Single Mission, Campaign, Object Preview, Ace Preview, Preferences
                                  and Quit Game (to the hangar); the rooms after it are redbaron/rbrooms.js. After a mission the game's own film for
@@ -101,6 +102,15 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.ge
       im.onload=()=>{if(playing!==P)return;shownAt=performance.now();setTimeout(()=>{if(playing===P)stopFilm();},secs*1000);};
       im.onerror=()=>{if(playing===P)stopFilm();};im.addEventListener('pointerdown',skip);
       im.src=ART_BASE+'title-'+'abcd'[Math.floor(Math.random()*4)]+'.jpg';S.append(im,t);S.hidden=false;skipB.hidden=false;layer.hidden=col.hidden=true;playing=P;});}
+  /* the Rabblings opening (the look's Title option, Painted): our four paintings in turn, in place of the game's own film
+     (INTRO.AVI, not drawn yet), each held a few seconds and faded into the next; any key, a tap, a click or Skip ends it */
+  const OPENING=['opening-1.jpg','opening-2.jpg','opening-3.jpg','opening-4.jpg'];
+  function opening(secs=3.4){const L=root.RabRBLook;if(!L||!L.on||!L.on('screens'))return null;
+    return new Promise(done=>{const ims=OPENING.map((n,i)=>{const im=el('img','position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;opacity:0;transition:opacity .9s',{alt:''});im.dataset.id='opening';im.dataset.n=String(i+1);im.src=ART_BASE+n;im.addEventListener('pointerdown',skip);return im;});
+      let at=-1,timer=0;const P={done:()=>{clearTimeout(timer);for(const im of ims)im.remove();layer.hidden=col.hidden=false;done(true);}};
+      const next=()=>{if(playing!==P)return;at++;if(at>=ims.length){stopFilm();return;}ims[at].style.opacity='1';if(at>0){const prev=ims[at-1];setTimeout(()=>{prev.style.opacity='0';},900);}timer=setTimeout(next,secs*1000);};
+      g.fillStyle='#000';g.fillRect(0,0,640,480);S.append(...ims);S.hidden=false;skipB.hidden=false;layer.hidden=col.hidden=true;playing=P;
+      ims[0].onload=()=>{if(at<0)next();};ims[0].onerror=()=>{if(playing===P)stopFilm();};if(ims[0].complete&&ims[0].naturalWidth)next();});}
   async function still(name,palName,secs){const b=vol.get(name),p=pal(palName);if(!b||!p)return;const pic=RB().bitmap(b);
     return new Promise(done=>{draw(sc,pic,p);S.hidden=false;skipB.hidden=false;layer.hidden=col.hidden=true;const P={done:()=>{layer.hidden=col.hidden=false;done(true);}};playing=P;setTimeout(()=>{if(playing===P)stopFilm();},secs*1000);});}
 
@@ -176,9 +186,9 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.ge
 
   /* ---- the start: the films, the title, the menu ---- */
   S.hidden=false;
-  if(films()){for(const n of FILMS.start)await film(n);await still('title.bmp','title.pal',4);await painted(5);}
+  if(films()){for(const n of FILMS.start)await film(n);await opening();await still('title.bmp','title.pal',4);await painted(5);}
   await room();
-  return {menu,film,leave,leaveFor,afterFlight,rooms,get room(){return rooms&&rooms.current;},get playing(){return !!playing;},get shown(){return !S.hidden;},plates:plates.length,buttons:BUTTONS};}
+  return {menu,film,opening,leave,leaveFor,afterFlight,rooms,get room(){return rooms&&rooms.current;},get playing(){return !!playing;},get shown(){return !S.hidden;},plates:plates.length,buttons:BUTTONS};}
 
 const api={pictures,FILMS,BUTTONS,start};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBShell=api;

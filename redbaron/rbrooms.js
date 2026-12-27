@@ -30,8 +30,8 @@ const ROOMS={
   prefs:{pic:'rmpref.bmp',pal:'rmmain.pal',pba:'rmpref.pba',head:[155,0],film:['RMPREF.FLC',184,49],
     buttons:[['realism',0,0,'How the planes fly and how good the enemy is'],['graphic',1,1,'Detail, and Classic or Rabblings'],['sound',2,2,'Music, sound, volume and films'],
       ['flynow',4,3,'What Fly Now gives you: your plane, the enemy, his skill'],['back',5,4,'Back (Escape)']]},   /* slot 4: Single Mission, Campaign or Main Menu, by where you came from (game) */
-  flynow:{pic:'rmflynow.bmp',pal:'pref.pal',pba:'prefflyn.pba',noHead:true,buttons:[]},
-  realism:{pic:'rmreal.bmp',pal:'pref.pal',pba:'rmreal.pba',noHead:true,buttons:[]},
+  flynow:{pic:'rmflynow.bmp',pal:'pref.pal',pba:'prefflyn.pba',noHead:true,buttons:[],keep:[[6,4,198,236],[222,4,198,236],[438,6,200,126],[438,136,200,98],[6,244,198,98],[222,244,198,98],[438,244,200,98]]},
+  realism:{pic:'rmreal.bmp',pal:'pref.pal',pba:'rmreal.pba',noHead:true,buttons:[],keep:[[42,6,566,314],[200,272,110,32,48,272],[200,304,110,14,48,304]]},   /* keep: (ours) the boards' places, measured on the pictures; [x, y, w, h, to x, to y] a patch of the board laid over the operator's head where he sits in front of it */
   squadron:{pic:'rmsquad.bmp',pal:'rmsquad.pal',pba:'rmsquad.pba',head:[160,0],
     buttons:[['kills',0,0,'The kill board: the squadron\'s pilots and their victories'],['dossiers',1,1,'Each pilot\'s dossier'],['info',2,2,'The squadron: its aerodrome, quality and planes'],
       ['transfer',3,3,'Ask HQ for a transfer'],['paint',4,4,'Paint shop: not here yet'],['campaign',5,5,'Back to the campaign (Escape)'],['menu',6,6,'The main menu']]},   /* slot 6 ours */
@@ -69,11 +69,14 @@ const KINDS=[['dog','Dogfight','Your flight against theirs, nothing else'],['pat
    Each slot names one picture. Leave it null and the game's own is drawn; give it a picture (a path under redbaron/art/,
    or any URL) and the Rabblings side shows ours in its place. backdrop.<room> is the room's whole 640 by 480 picture
    (medals.german and medals.allied for the two cases); medal.<n> is medal n (planrstr.dat 1100 + n) as it lies in the
-   case, and medalBig.<n> the same medal looked at close. */
-const ART={backdrop:{single:null,campaign:'office.jpg',prefs:null,flynow:null,realism:null,squadron:'office.jpg',person:'office.jpg','medals.german':null,'medals.allied':null,preview:'hangar.jpg',aces:'office.jpg'},medal:{},medalBig:{}};   /* our pictures (redbaron/art/README.md); a medal's own slot left empty takes the career's picture for it (career.yaml) */
+   case, and medalBig.<n> the same medal looked at close; slider.plate and slider.knob the Realism Settings slider's groove
+   and knob. A room whose picture carries the game's own boards of words and boxes (Fly Now, Realism Options) keeps those
+   boards over our backdrop (keep: their places on the picture), as it has no words of ours yet. */
+const ART={backdrop:{single:'room-single.jpg',campaign:'office.jpg',prefs:'room-prefs.jpg',flynow:'room-prefs.jpg',realism:'room-prefs.jpg',squadron:'office.jpg',person:'office.jpg','medals.german':'medal-case.jpg','medals.allied':'medal-case.jpg',preview:'hangar.jpg',aces:'room-aces.jpg'},
+  medal:{},medalBig:{},slider:{plate:'slider-plate.png',knob:'slider-knob.png'}};   /* our pictures (redbaron/art/README.md); a medal's own slot left empty takes the career's picture for it (career.yaml) */
 for(let i=0;i<16;i++){ART.medal[i]=null;ART.medalBig[i]=null;}
 const lookOn=k=>!!(root.RabRBLook&&root.RabRBLook.on&&root.RabRBLook.on(k));
-const ours={on:(kind)=>lookOn(kind==='medal'||kind==='medalBig'?'medals':kind==='backdrop'?'rooms':'screens')};   /* which side is shown: the look's Rooms option for backdrops, its Medals option for medals */
+const ours={on:(kind)=>lookOn(kind==='medal'||kind==='medalBig'?'medals':kind==='backdrop'||kind==='slider'?'rooms':'screens')};   /* which side is shown: the look's Rooms option for backdrops, its Medals option for medals */
 const ART_BASE=()=>{try{const x=[...document.scripts].find(s=>/rbrooms\.js/.test(s.src));if(x)return x.src.replace(/[^/]*$/,'')+'art/';}catch(e){}return 'art/';};
 /* art('backdrop.single'), art('medal.3'): the picture for that slot on the side now shown, or null for the game's own */
 function art(name){const [a,...b]=name.split('.'),k=b.join('.');if(!ours.on(a))return null;let v=ART[a]&&ART[a][k];
@@ -85,7 +88,7 @@ function create(env){
   const doc=document,S=env.S,layer=env.layer,g=env.g;
   const el=(t,css,attrs)=>{const e=doc.createElement(t);if(css)e.style.cssText=css;if(attrs)Object.assign(e,attrs);return e;};
   if(!doc.getElementById('rbrooms-style')){const s=el('style',null,{id:'rbrooms-style'});s.textContent=
-    '#rbshell .rlayer{position:absolute;inset:0;pointer-events:none}#rbshell .rlayer>*{pointer-events:auto}#rbshell .rlayer img.bd,#rbshell .rlayer .rfield{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#rbshell .col{z-index:2}'+   /* the plates stay above our own backdrop */
+    '#rbshell .rlayer{position:absolute;inset:0;pointer-events:none}#rbshell .rlayer>*{pointer-events:auto}#rbshell .rlayer .bd,#rbshell .rlayer .rfield{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#rbshell .col{z-index:2}'+   /* the plates stay above our own backdrop */
     '#rbshell .rlayer .plate.free{position:absolute}#rbshell .rlayer .plate:disabled{opacity:.45;cursor:default}'+
     '#rbshell .rpanel{position:absolute;box-sizing:border-box;overflow:auto;color:#2a1a0a;font:bold calc(13px*var(--k,1) + 2px) "Times New Roman",Times,serif;line-height:1.3}'+
     '#rbshell .rpanel.paper{background:#ecd9aef2;border:3px ridge #b98b4e;border-radius:4px;padding:calc(10px*var(--k,1)) calc(12px*var(--k,1))}'+
@@ -125,7 +128,9 @@ function create(env){
     const side=opt.side||'allied',picName=typeof L.pic==='string'?L.pic:L.pic[side],palName=typeof L.pal==='string'?L.pal:L.pal[side],PL=pal(palName);
     const mine=art('backdrop.'+(rid==='medals'?'medals.'+side:rid));
     g.fillStyle='#000';g.fillRect(0,0,640,480);const bp=pic(picName);if(bp&&PL)env.draw(env.sc,bp,PL);
-    if(mine)R.append(el('img',null,{className:'bd',src:mine,alt:''}));
+    if(mine){R.append(el('img',null,{className:'bd',src:mine,alt:''}));
+      if(L.keep&&bp&&PL){const c=el('canvas',null,{className:'bd keep',width:640,height:480}),t=el('canvas',null,{width:bp.w,height:bp.h}),x=c.getContext('2d');env.draw(t,bp,PL);   /* the game's boards, over our backdrop */
+        x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=10;x.shadowOffsetY=3;for(const [bx,by,bw,bh,tx=bx,ty=by] of L.keep){if(tx!==bx||ty!==by)x.shadowColor='transparent';x.drawImage(t,bx,by,bw,bh,tx,ty,bw,bh);}R.append(c);}}
     const set=pba(L.platePba||L.pba),ppal=pal(L.platePal||palName)||PL;
     if(L.head&&pba(L.pba)[0]){const h=el('img','position:absolute;pointer-events:none',{src:url(pba(L.pba)[0],pal(palName)),alt:''});at(h,L.head[0],L.head[1],pba(L.pba)[0].w);R.append(h);}
     const off=L.platePba||L.noHead?0:1,col=env.column();col.innerHTML='';const keys=[];
@@ -145,7 +150,7 @@ function create(env){
       const n=/^Digit([1-9])$/.exec(e.code);if(n&&keys[+n[1]-1]&&!keys[+n[1]-1].disabled){e.preventDefault();e.stopImmediatePropagation();keys[+n[1]-1].click();return;}
       if(id==='preview'){const m={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyZ:'zoom'}[e.code];if(m){e.preventDefault();e.stopImmediatePropagation();act(m);}}};
     addEventListener('keydown',keyH,true);
-    if(L.film&&!opt.nofilm)startFilm(L.film,bp,PL);
+    if(L.film&&!opt.nofilm&&!mine)startFilm(L.film,bp,PL);   /* under our own backdrop the game's film would not be seen */
     ROOM[rid]&&ROOM[rid].open&&ROOM[rid].open(opt);
     if(keys[0]&&!opt.nofocus)setTimeout(()=>{try{keys[0].focus({preventScroll:true});}catch(e){}},0);}
   function close(quiet){stopFilm();closePanel();if(env.career&&env.career()&&env.career().mount)env.career().mount(null);if(PV)PV.stop();if(keyH)removeEventListener('keydown',keyH,true);keyH=null;if(R){R.remove();R=null;}const c=env.column(true);if(c)c.innerHTML='';const was=id;id=null;if(!quiet&&was)env.showMain();}
@@ -298,7 +303,8 @@ function create(env){
   /* ---------- the medals case ---------- */
   async function medalsRoom(from){const pl=P();open('medals',{from,side:pl&&pl.nation==='german'?'german':'allied'});}
   const BOX={german:[150,172,346,208],allied:[150,172,344,208]};   /* the case's felt on the picture, measured on it: where the medals lie (their order and spacing ours) */
-  ROOM.medals={async open(o){const x=await needPilot();if(!x||!R)return;const {w,pl}=x;const side=o.side||'allied',[bx,by,bw,bh]=BOX[side];
+  const BOX_OURS=[172,78,272,132];   /* the felt of our case's lid (art/medal-case.jpg), measured on it */
+  ROOM.medals={async open(o){const x=await needPilot();if(!x||!R)return;const {w,pl}=x;const side=o.side||'allied',[bx,by,bw,bh]=art('backdrop.medals.'+side)?BOX_OURS:BOX[side];
     const got=new Map();for(const m of pl.medals)got.set(m.medal,(got.get(m.medal)||0)+1);
     const PL=pal(ROOMS.medals.pal[side]);const list=[...got.keys()].sort((a,b)=>a-b);
     if(!list.length){const p=panel(bx+bw/2-120,by+bh/2-30,240,60);if(p){add(p,'div','No medals yet.');add(p,'div','They are kept here as they are won.','dim');}return;}
@@ -385,9 +391,11 @@ function create(env){
     if(frac==null){const m=await modOf(S);frac=Math.max(0,Math.min(1,(m==null?1:m)*(Y&&Y.custom_knob!=null?Y.custom_knob:.8)));}
     const placeAt=f=>Math.min(nP-1,Math.floor(f*by));   /* (game) the share times places_by, rounded down; past the last place is the last */
     const track=put(el('button',null,{className:'rbox track',type:'button',title:'Low to High: every realism option at once (Left and Right, or tap a mark)'}),RSL.track[0],RSL.track[1],RSL.track[2],RSL.track[3]);track.dataset.id='rtrack';
-    const knob=put(el('button',null,{className:'rbox knob',type:'button'}),0,0,15,35);knob.dataset.id='rknob';if(set[1])knob.append(el('img',null,{src:url(set[1],PL),alt:''}));
+    const plate=art('slider.plate'),kn=art('slider.knob');   /* the Rabblings side: our brass groove over the game's track, our knob in its */
+    if(plate){const im=put(el('img','pointer-events:none',{className:'rplate',src:plate,alt:''}),RSL.x[0]-18,RSL.y-9,RSL.x[1]-RSL.x[0]+36,18);im.dataset.id='rplate';}
+    const knob=put(el('button',null,{className:'rbox knob',type:'button'}),0,0,15,35);knob.dataset.id='rknob';if(kn)knob.append(el('img',null,{src:kn,alt:''}));else if(set[1])knob.append(el('img',null,{src:url(set[1],PL),alt:''}));
     const NAMES=['Low','Fair','Medium','Good','High'];
-    const draw=()=>{const cx=RSL.x[0]+frac*(RSL.x[1]-RSL.x[0]);at(knob,x0+cx-7,y0+RSL.y-17,15,35);const k=placeAt(frac);knob.title='Realism: '+(moved||at0>=0?(NAMES[k]||('Place '+(k+1))):'your own settings')+' (Left and Right)';knob.dataset.place=moved||at0>=0?String(k):'own';};
+    const draw=()=>{const cx=RSL.x[0]+frac*(RSL.x[1]-RSL.x[0]);if(kn)at(knob,x0+cx-11,y0+RSL.y-11,22,22);else at(knob,x0+cx-7,y0+RSL.y-17,15,35);const k=placeAt(frac);knob.title='Realism: '+(moved||at0>=0?(NAMES[k]||('Place '+(k+1))):'your own settings')+' (Left and Right)';knob.dataset.place=moved||at0>=0?String(k):'own';};
     const go=f=>{frac=Math.max(0,Math.min(1,f));moved=true;draw();};
     const toPlace=k=>go(Math.max(0,Math.min(nP-1,k))/(nP-1));
     const fromX=cx=>{const r=track.getBoundingClientRect(),scale=r.width/RSL.track[2],xin=(cx-r.left)/scale+RSL.track[0];return (xin-RSL.x[0])/(RSL.x[1]-RSL.x[0]);};

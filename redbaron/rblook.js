@@ -8,10 +8,13 @@
              stands so hills are lit on one side and dark on the other, haze that thickens to the horizon in the
              sky's own colour, and plain land carrying on beyond the map's edge
 
-     Dials   our own dial faces and needles in the cockpit (rbpit.js)
-     Rooms   painted rooms and papers: the hangar's back, the squadron office, map and letter paper, how he came down
-             (rbmain.js, rbcareerui.js, the page's styles); Medals: our own medals and rank badges (rbcareerui.js)
-     Ground  also lays our ploughed field (art/field-ploughed.jpg) over the bare brown land near the plane
+     Dials   our own dial faces and needles in the cockpit, on our own panel board, rim and sides (rbpit.js)
+     Rooms   painted rooms and papers: the menu rooms' backdrops and the medal case (rbrooms.js), the hangar's back, the
+             squadron office, map and letter paper, how he came down (rbmain.js, rbcareerui.js, the page's styles);
+             Medals: our own medals and rank badges (rbcareerui.js)
+     Title   our painted title and, in place of the game's opening film, our four opening paintings (rbshell.js)
+     Ground  also lays our ploughed field (art/field-ploughed.jpg) over the bare brown land near the plane, and our own
+             seasons' ground (rbground.js) over the fill-in where we have it
      New art is ours (redbaron/art/README.md); each set joins one of these options, and Classic shows the game's own.
 
      RabRBLook.how                 the setting: how.mode() 'c' | 'r' | 'mix', how.all('c' | 'r'), how.choose('ground' | 'sky', 'c' | 'r')
@@ -31,14 +34,14 @@
    button) are flight/look.js, shared with Aces Over Europe. */
 (function(root){
 'use strict';
-const OPTS=[{k:'ground',start:'r',name:'Ground',c:'Original',r:'Detailed',why:'Fine grain and drifting cloud shadows over the game\'s own ground pictures.'},
+const OPTS=[{k:'ground',start:'r',name:'Ground',c:'Original',r:'Detailed',why:'Fine grain and drifting cloud shadows over the game\'s own ground pictures, and our own ground for autumn, winter and spring where we have it.'},
             {k:'sky',start:'r',name:'Sky',c:'Plain',r:'Sun and clouds',why:'A sun, clouds and sunlit hills, with haze that thickens to the horizon.'},
             {k:'planes',start:'r',name:'Planes',c:'Original',r:'Shaded',why:'Smooth light and sheen on the planes, soft shadows below them and a blurred propeller.'},
             {k:'effects',start:'r',name:'Effects',c:'Plain',r:'Fire and smoke',why:'Burning planes trail fire and smoke, damaged engines smoke, the guns flash.'},
             {k:'cockpit',start:'r',name:'Cockpit',c:'Original',r:'Smooth',why:'The cockpit\'s pictures enlarged four times and smoothed, sharp up close.'},
-            {k:'dials',start:'r',name:'Dials',c:'Original',r:'Brass',why:'Our own brass-rimmed dial faces and needles in place of the game\'s, each where the game puts it and at its size. A dial we have not drawn yet stays the game\'s.'},
-            {k:'screens',start:'r',name:'Title',c:'Original',r:'Painted',why:'A painted Rabblings title picture after the game\'s own title.'},
-            {k:'rooms',start:'r',name:'Rooms',c:'Plain',r:'Painted',why:'Painted rooms and papers: the hangar behind the aircraft, the squadron office, map paper under the brief, letter paper, and a picture of how a pilot came down.'},
+            {k:'dials',start:'r',name:'Dials',c:'Original',r:'Brass',why:'Our own brass-rimmed dial faces and needles in place of the game\'s, each where the game puts it and at its size, set in our own panel board of wood or metal with a leather rim. A dial we have not drawn yet stays the game\'s.'},
+            {k:'screens',start:'r',name:'Title',c:'Original',r:'Painted',why:'Four painted opening pictures in place of the game\'s opening film, and a painted Rabblings title picture after the game\'s own title.'},
+            {k:'rooms',start:'r',name:'Rooms',c:'Plain',r:'Painted',why:'Painted rooms and papers: the menu rooms and the medal case, the hangar behind the aircraft, the squadron office, map paper under the brief, letter paper, and a picture of how a pilot came down.'},
             {k:'medals',start:'r',name:'Medals',c:'Names',r:'Pictures',why:'Our own drawn medals and rank badges beside their names on the career\'s screens.'},
             {k:'start',start:'c',name:'Start',c:'On the field',r:'In the air',why:'Where a mission that begins with a take-off starts you. The original puts you on your aerodrome to take off; In the air starts you just above it, already flying.'},
             {k:'fade',start:'r',name:'Sound fade',c:'Original',r:'Smooth',why:'Sounds fade away steadily with distance. The original\'s rule lets a quiet sound die out part-way and grow loud again near the edge of its range, so a far engine can sound as near as a close one.'}];
