@@ -70,3 +70,9 @@ combat_level:                      # Easy, Medium, Hard, Expert: the Combat Leve
 crew_tdc:                          # the TDC gets better with the crew's experience [M1]; green, veteran, elite; figures (ours)
   error: [1.25, 1, 0.75]
   learn: [0.8, 1, 1.3]
+deck_gun:                          # (game: SUBSIM.EXE 0x1311C, called from 0x12D1F while the gun fires) the aim's errors
+  elevation_error: [0, 200, 500, 1000]   # (game) Easy, Medium, Hard, Expert: a throw of +- this on the elevation; the gun's damage adds +-10 a point, and over 90 it cannot fire (game)
+  bearing_error: [0, 0, 273, 455]        # (game) +- this of 65536 a turn
+  per_metre: 7.65625               # (reading: the program's 0x3D4/128 of elevation per unit of range, taken as metres)
+  range_m: 6000                    # (ours) the longest shot
+  seconds: 6                       # (ours) between rounds (the program's 0x88 of its clock: its clock's unit not yet known)

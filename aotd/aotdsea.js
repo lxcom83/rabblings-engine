@@ -104,13 +104,24 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   W.onBlast=(c,r)=>{if(B.invulnerable)return;if(!(r.r<60))return;
     const lx=c.x-B.x,lz=c.z-B.z,cs=Math.cos(B.heading),sn=Math.sin(B.heading),along=-(lx*sn-lz*cs),across=lx*cs+lz*sn;
     for(const e of D.burst([across,B.depth-c.y,along],Math.min(100,900/Math.max(5,r.r))*W.damageScale,7))if(e.level>0)say((e.name||e.part)+' '+['','','',''][e.level]+'damaged!','damage');};
-  /* ---- the deck gun (ours: hits by range and the sea, a shell does a tenth of a torpedo; poorer under time compression, as
-     the release notes say: documented, not yet found in the program) */
+  /* ---- the deck gun. The aim is the program's (SUBSIM.EXE 0x1311C, a shot every 0x88 of its clock while the gun fires, from
+     0x12D1F): no shot when the gun's damage is over 90; the Combat Level adds a throw of error to the gun's elevation (Expert
+     +-1000, Hard +-500, Medium +-200, Easy none) and to its bearing (Expert +-455, Hard +-273 of 65536 a turn); the gun's own
+     damage adds +-10 of each per point. Ours: the elevation's error turned into metres of range (the program's 0x3D4/128 per
+     unit of range, reading: per metre), the crew's spread with the sea and time compression (poorer under time compression,
+     as the release notes say: documented), and a hit where the shell falls within the target's side or short of it by
+     what its freeboard hides at that fall (a shell does a tenth of a torpedo, ours) */
+  const GA=SEA.deck_gun||{},GE=GA.elevation_error||[0,200,500,1000],GB=GA.bearing_error||[0,0,273,455],GPER=GA.per_metre||(0x3d4/128);
   function gunStep(dt){const g=P.gun;if(!g.manned)return;if(!B.surfaced){g.manned=false;return;}g.reload=Math.max(0,g.reload-dt);
     if(g.firing&&g.reload===0&&g.rounds>0){const t=W.ships.find(s=>s.id===W.tdc.id)||null;if(!t||t.gone){g.firing=false;return;}const d=Math.hypot(t.x-B.x,t.z-B.z);
-      if(d>6000||D.sys['deck-gun']>.9){g.firing=false;say(W8.sim&&W8.sim.noArc||'The target is not in our deck gun\'s firing arc.');return;}
-      g.reload=6*(1+D.sys['deck-gun']);g.rounds--;const p=clamp(.7-d/6000,.05,.7)*(1-W.sea*.6)*(1-D.sys['deck-gun']*.6)/Math.max(1,Math.sqrt(P.speed));
-      W.events.push({type:'gun',x:t.x+(R()-.5)*60,z:t.z+(R()-.5)*60,own:true});if(R()<p){const r=t.hit((R()-.5)*1.6,28);W.events.push({type:'shell hit',x:t.x,z:t.z,id:t.id});W.alert=true;}}}
+      const dmg=Math.round(D.sys['deck-gun']*100);
+      if(d>(GA.range_m||6000)||dmg>90){g.firing=false;say(W8.sim&&W8.sim.noArc||'The target is not in our deck gun\'s firing arc.');return;}
+      g.reload=(GA.seconds||6)*(1+D.sys['deck-gun']);g.rounds--;const lv=real.combat===undefined?3:clamp(real.combat|0,0,3),u=()=>R()*2-1,gs=()=>(R()+R()+R()-1.5)/.5;
+      const rough=(1+W.sea*2)*Math.sqrt(Math.max(1,P.speed)),rErr=(u()*GE[lv]+u()*dmg*10)/GPER+gs()*(15+d*.012)*rough,bErr=(u()*GB[lv]+u()*dmg*10)/65536*TAU+gs()*.003*rough;
+      const los=Math.atan2(t.x-B.x,-(t.z-B.z)),a=TP.angDiff(t.heading,los),side=t.length*Math.abs(Math.sin(a))+t.spec.beam*Math.abs(Math.cos(a)),deep=t.length*Math.abs(Math.cos(a))+t.spec.beam*Math.abs(Math.sin(a));
+      const fall=clamp(d*2e-5,.01,.5),hide=Math.min(d*.5,(t.spec.freeboard||5)/Math.tan(fall));
+      const fx=B.x+Math.sin(los+bErr)*(d+rErr),fz=B.z-Math.cos(los+bErr)*(d+rErr);
+      W.events.push({type:'gun',x:fx,z:fz,own:true});if(Math.abs(bErr*d)<side/2&&rErr>-hide&&rErr<deep){t.hit((R()-.5)*1.6,28);W.events.push({type:'shell hit',x:t.x,z:t.z,id:t.id});W.alert=true;}}}
   /* ---- the crew's reports from the world's events */
   const SAYS={contact:e=>{const s=W.ships.find(q=>q.id===e.id);if(!s)return null;const b=deg(Math.atan2(s.x-B.x,-(s.z-B.z)));return s.kind==='escort'?'Escort spotted, bearing '+b+'!':'Smoke on the horizon, bearing '+b+'.';},
     hit:e=>'Torpedo hit! '+(e.name||''),dud:()=>'Dud!',premature:()=>'Torpedo detonated early!',sinking:e=>'Ship sinking! '+(e.name||''),miss:()=>'Torpedo missed.',detected:()=>'They have found us!',

@@ -32,7 +32,11 @@ def run(pg,seconds,step=1/10):
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist'])
     def page(w,h,**kw):
-        ctx=b.new_context(viewport={'width':w,'height':h},**kw);pg=ctx.new_page();errs=[]
+        ctx=b.new_context(viewport={'width':w,'height':h},**kw);errs=[]
+        # a fake speech recognition source: the test says the words (no microphone, nothing sent)
+        ctx.add_init_script("""window.__sr={n:0,on:false,say(t){const r=this.rec;if(!r||!this.on)return false;const alt=[{transcript:t,confidence:.9}];alt.isFinal=true;r.onresult({resultIndex:0,results:[alt]});return true;}};
+          window.SpeechRecognition=class{constructor(){window.__sr.rec=this;window.__sr.n++;}start(){window.__sr.on=true;}stop(){window.__sr.on=false;}abort(){window.__sr.on=false;}};""")
+        pg=ctx.new_page()
         pg.on('pageerror',lambda e:errs.append(str(e)[:300]));pg.on('console',lambda m:m.type=='error' and errs.append(m.text[:300]))
         pg.goto('http://127.0.0.1:%d/aotd/index.html?still=1&seed=11'%srv.server_port);pg.wait_for_timeout(500)
         pg.locator('#loadbox input[type=file]:not([webkitdirectory])').first.set_input_files(files);pg.wait_for_timeout(800)
@@ -61,6 +65,24 @@ with sync_playwright() as p:
         pg.keyboard.press(k);pg.evaluate('aotd.frame(2,1/10)');shot(pg,'07-station-'+k)
         check(pg.evaluate('aotd.ui.station')==['control','scope','uzo','bridge','chart','torpedo','damage','log','notes','radio'][(int(k[-1])+9)%10 if k.startswith('Digit') else int(k[1:])-1],k+' opens its station')
     pg.keyboard.press('F2');pg.evaluate('aotd.frame(2,1/10)')
+    # ---- spoken orders: off by default; the Voice option in the badge's menu; the Mic button; words to the game's orders
+    check(not pg.locator('.rab-mic').is_visible(),'Voice is off by default: no microphone button')
+    pg.keyboard.press('F10');pg.wait_for_timeout(300)
+    pg.locator('.rab-mtabs button[data-t=controls]').click();pg.wait_for_timeout(200)
+    row=pg.locator('.rab-mrow',has_text='Voice').first
+    ttxt=row.locator('.rab-tip').get_attribute('data-tip') or ''
+    row.locator('.rab-seg button',has_text='On').click();shot(pg,'07b-voice-option');pg.locator('.rab-apply').click();pg.wait_for_timeout(200)
+    if pg.locator('.rab-menu').is_visible():pg.keyboard.press('Escape');pg.wait_for_timeout(200)
+    pg.evaluate('aotd.frame(2,1/10)')
+    check(pg.locator('.rab-mic').is_visible(),'the Voice option turned on shows the Mic button')
+    pg.locator('.rab-mic').click();check(pg.evaluate('__sr.on'),'a tap on Mic starts the browser\'s speech recognition')
+    v=pg.evaluate("""()=>{const P=aotd.sea,B=P.world.boat,o={};__sr.say('rig for silent running');o.silent=P.silent;__sr.say('All stop!');o.tele=B.orders.telegraph;
+      __sr.say('chart');o.st=aotd.ui.station;__sr.say('periscope');o.back=aotd.ui.station;__sr.say('ahead one third');o.tele2=B.orders.telegraph;__sr.say('secure from silent running');o.silent2=P.silent;
+      aotd.ui.station='scope';return o;}""")
+    check(v['silent'] and v['tele']=='stop' and v['st']=='chart' and v['tele2']=='1/3' and not v['silent2'],'spoken orders do the game\'s own orders (silent running, all stop, chart, ahead one third): %s'%v)
+    pg.locator('.rab-mic').click();check(not pg.evaluate('__sr.on'),'a second tap stops listening')
+    check('servers' in ttxt and 'store and send no sound' in ttxt,'the Voice popup says the speech may go to the browser maker\'s servers')
+    pg.evaluate('aotd.frame(2,1/10)')
     hit=pg.evaluate("""()=>{const P=aotd.sea;if(!P)return {fired:0,hits:0};const W=P.world,B=W.boat;B.order('telegraph','1/3');
       for(let tries=0;tries<12&&!W.score.hits;tries++){const tg=W.convoy.merchants.filter(s=>!s.down).sort((a,b)=>Math.hypot(a.x-B.x,a.z-B.z)-Math.hypot(b.x-B.x,b.z-B.z))[0];if(!tg)break;
         W.lock(tg.id);for(let i=0;i<150;i++)aotd.frame(1,1);for(let k=0;k<6;k++){const so=W.solution();if(so.ok)break;B.order('course',B.heading+(so.gyro||0));for(let i=0;i<40;i++)aotd.frame(1,1);}P.order('fire','next');P.order('fire','next');for(let i=0;i<400&&!W.score.hits;i++)aotd.frame(1,1);}

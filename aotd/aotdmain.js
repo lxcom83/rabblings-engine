@@ -32,18 +32,19 @@ async function take(got){$('loadmsg').textContent='Reading your Aces of the Deep
     LW={menu:sect('MENU:'),damage:sect('DAMAGE:'),parts:sect('PARTS:'),misc:sect('MISC:')};
     RU=await rules();G=RabAotdGame.read(simGet,RU.sea);if(G.warnings.length)console.warn(G.warnings);
     ROOMS=RabAotdRooms.create({A,words:WORDS,game:G,rules:RU,keep,start:goSea,leave:()=>{location.href='../index.html';}});
+    voiceSetup();
     $('load').hidden=true;$('load').style.display='none';mode='shell';window.aotd.ready=true;
   }catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
-async function rules(){const files=['career.yaml','realism.yaml','sea.yaml','damage.yaml'],base={};
+async function rules(){const files=['career.yaml','realism.yaml','sea.yaml','damage.yaml','voice.yaml'],base={};
   for(const f of files){const r=await fetch('../rulesets/aotd/'+f);if(!r.ok)throw new Error('The game\'s rules ('+f+') could not be fetched.');base[f]=RabYaml.parse(await r.text());}
   let out=base;if(MODS.length&&RabMods.apply){try{out=RabMods.apply(base,MODS).rules;}catch(e){console.warn(e);}}
-  return {career:out['career.yaml'],realism:out['realism.yaml'],sea:out['sea.yaml'],damage:out['damage.yaml']};}
+  return {career:out['career.yaml'],realism:out['realism.yaml'],sea:out['sea.yaml'],damage:out['damage.yaml'],voice:out['voice.yaml']};}
 RabLoad.create({box:$('loadbox'),game:'aotd',rules:['aotd'],how:{mode:()=>HOW.mode(),set:v=>HOW.all(v)},
   about:{status:'Early test: the menus, the career, single missions and war patrols play from your own copy; the stations, the torpedo attack, escorts and aircraft are working, with some of the simulator\'s own rules still ours (listed in the game\'s notes).',
     bring:'Your Aces of the Deep folder (the DOS game: AOD.EXE, SHELL, SIM and SOUND).',buy:{label:'Aces of the Deep on GOG',href:'https://www.gog.com/en/game/aces_of_the_deep'}},
   start:'Start Aces of the Deep',accept:'.dyn,.vol,.tem,.crn,.txt,.dat,.st#,.lst,.fnt,.raw,.hmp,.bnk,.zip',
   titles:[{id:'aotd',name:'Aces of the Deep',needs:['AOD.DYN','SHAPES.VOL','SHELLVOL.DYN','MAIN.TEM','LANGUAGE.TXT','SHELL.TXT'],note:'The DOS release: choose the folder holding AOD.EXE.'}],
-  ruleset:{version:1,files:['career.yaml','realism.yaml','sea.yaml','damage.yaml']},onStart:take});
+  ruleset:{version:1,files:['career.yaml','realism.yaml','sea.yaml','damage.yaml','voice.yaml']},onStart:take});
 /* ---------- the sea */
 function seaPal(){const w=P&&P.world?P.world:null,n=!w?'clear':w.light()<.25?'night':['clear','overcast','cloudy','storm'][P.mission&&P.mission.choices&&P.mission.choices.weather|0]||'clear';return AS.pal(n)||AS.pal('clear');}
 function goSea(m){try{P=RabAotdSea.create({G,mission:m,rules:RU,realism:m.realism,words:{damage:LW.damage,sim:{}},seed:Q.get('seed')?+Q.get('seed'):undefined});}catch(e){console.error(e);toast('The mission could not be set up: '+e.message);return;}
@@ -134,14 +135,30 @@ addEventListener('keydown',e=>{if(mode==='shell'&&ROOMS){if(/^F\d+$/.test(e.code
   else if(k==='KeyR'&&e.ctrlKey){e.preventDefault();toast('BOLD');}
   else if(k==='KeyG'){P.order('home');}                                                         /* (ours) head for home: the original asks for an escort in port */
   else if(k==='Escape'){ui.menu=-1;}});
+/* ---------- spoken orders (input/voice.js, rulesets/aotd/voice.yaml): off until the player turns Voice on; the words go to
+   the game's own key actions; the microphone button (tappable) starts and stops listening, at sea only */
+let VOICE=null;
+function voiceSetup(){if(!window.RabVoice||!RU||!RU.voice)return;const Y=RU.voice,Ls=Y.languages||{},nav=(navigator.language||'en').slice(0,2).toLowerCase(),L=Ls[nav]||Ls[Y.default||'en']||Object.values(Ls)[0];if(!L)return;
+  VOICE=RabVoice.create({orders:L.orders,lang:L.lang,toast,act:voiceAct});VOICE.enable(mode==='sea'&&KEEP.get('voice','off')==='on');}
+function voiceAct(id,n){if(mode!=='sea'||!P)return false;const B=P.world.boat;
+  switch(id){case 'crash':return P.order('depth','crash');case 'dive':return P.order('depth',Math.max(40,Math.round(B.depth)+30));case 'periscope':return P.order('depth','periscope');
+    case 'surface':return P.order('depth','surface');
+    case 'fire':{if(n){const t=P.world.tubes[n-1];return t?P.order('fire',t.n):false;}return P.order('fire','next');}
+    case 'telegraph':return P.order('telegraph',n);case 'silent':return P.order('silent',!!n);case 'scope':return P.order('scope',!!n);
+    case 'rudder':return P.order('rudder',+n||0);case 'lock':return P.order('lock',{bearing:B.heading+ui.look});case 'gun':return P.order('gun','fire');
+    case 'report':act({pick:'report',value:n});return true;case 'time':if(n===1)P.speed=1;else P.order('speed',n);return true;
+    case 'station':ui.station=n;ui.menu=-1;return true;}
+  return false;}
 /* buttons on a touch screen for what the keys do (Master Rules: every key prompt also tappable) */
-function keysPad(){const K=$('keys');K.innerHTML='';K.hidden=mode!=='sea';if(mode!=='sea')return;
+function keysPad(){const K=$('keys');K.innerHTML='';K.hidden=mode!=='sea';if(VOICE)VOICE.enable(mode==='sea'&&KEEP.get('voice','off')==='on');if(mode!=='sea')return;
   for(const [w,f] of [['◀',()=>ui.look-=.08],['▶',()=>ui.look+=.08],['Zoom',()=>ui.zoom=ui.zoom>3?1.5:6],['Lock',()=>P.order('lock',{bearing:P.world.boat.heading+ui.look})],['Fire',()=>P.order('fire','next')],['Dive',()=>P.order('depth','crash')]]){
     const b=document.createElement('button');b.textContent=w;b.title=w;b.onclick=f;K.appendChild(b);}}
 /* ---------- the Rabblings badge and its menu */
 if(window.RabMenu)try{RabMenu.create({game:'aotd',title:'Aces of the Deep',how:HOW,pause(){paused=true;if(SND)SND.engine(null);},resume(){paused=false;},
-  settings:[{id:'sound',tab:'sound',label:'Sound',type:'toggle',get:()=>KEEP.get('sound','on')!=='off',set:v=>{KEEP.set('sound',v?'on':'off');if(SND)SND.mute(!v);},def:true,note:'The boat\'s own sounds, from your SOUND folder.'}],
+  settings:[{id:'sound',tab:'sound',label:'Sound',type:'toggle',get:()=>KEEP.get('sound','on')!=='off',set:v=>{KEEP.set('sound',v?'on':'off');if(SND)SND.mute(!v);},def:true,note:'The boat\'s own sounds, from your SOUND folder.'},
+    {id:'voice',tab:'controls',label:'Voice',type:'toggle',get:()=>KEEP.get('voice','off')==='on',set:v=>{KEEP.set('voice',v?'on':'off');if(VOICE)VOICE.enable(v&&mode==='sea');},def:false,
+     note:'Give spoken orders at sea ("crash dive", "fire tube one", "all stop"): tap the Mic button to listen. It uses your browser\'s own speech recognition; in some browsers (Chrome among them) what you say is sent to the browser maker\'s servers to be understood. We store and send no sound. '+(window.RabVoice&&(window.SpeechRecognition||window.webkitSpeechRecognition)?'':'This browser cannot hear speech.')}],
   cancel(){if(mode==='shell'&&ROOMS)ROOMS.key('Escape','');else ui.menu=-1;},fade:true});}catch(e){console.warn(e);}
 /* for the tests: the page's state, and stepping it by hand */
-window.aotd={get rooms(){return ROOMS;},get sea(){return P;},get ui(){return ui;},get mode(){return mode;},get game(){return G;},frame(n,dt){for(let i=0;i<(n||1);i++)frame(dt||1/30);},act,still:Q.get('still')==='1',ready:false};
+window.aotd={get voice(){return VOICE;},get rooms(){return ROOMS;},get sea(){return P;},get ui(){return ui;},get mode(){return mode;},get game(){return G;},frame(n,dt){for(let i=0;i<(n||1);i++)frame(dt||1/30);},act,still:Q.get('still')==='1',ready:false};
 })();

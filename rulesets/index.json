@@ -8,7 +8,8 @@
     "career.yaml",
     "damage.yaml",
     "realism.yaml",
-    "sea.yaml"
+    "sea.yaml",
+    "voice.yaml"
    ]
   },
   "doom": {
