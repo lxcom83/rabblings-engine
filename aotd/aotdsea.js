@@ -34,6 +34,9 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   if(!box('slow-reload'))wo.reload=(wo.reload||540)/2;
   wo.vis=box('limited-visibility')?wo.vis:1;
   const W=WD.create(wo);W.open=M.kind==='patrol';
+  /* each merchant's own tonnage, as the simulator throws it (aotdgame.js merchantTons) */
+  const tonsOf=s=>{if(s.kind==='merchant'&&s.spec&&s.spec.spread!==undefined)s.tons=GM.merchantTons(s.spec,R);};for(const s of W.ships)tonsOf(s);
+  {const add=W.addConvoy;W.addConvoy=co=>{const C=add(co);for(const s of C.ships)tonsOf(s);return C;};}
   const B=W.boat,type=career?career.type:ch.sub===undefined?3:ch.sub;
   if(!box('limited-battery'))B.spec.endurance=B.spec.endurance.map(([k,h])=>[k,h*1e4]);
   if(!box('limited-fuel'))B.spec.fuel=B.fuel=B.spec.fuel*1e3;
@@ -66,6 +69,12 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
       if(bases.length&&W.planes.length<1){const a=bases[Math.floor(R()*bases.length)],pid=a.planes[Math.min(3,Math.floor(period/2))],spec=G.planes.find(p=>p.id===pid)||G.planes[0];
         if(spec){const ang=R()*TAU;W.addPlane(AIR.plane({name:spec.name,kmh:spec.kmh,charges:spec.charges||4,stick:2},{x:B.x+Math.sin(ang)*9000,z:B.z-Math.cos(ang)*9000,heading:ang+Math.PI,alt:600,time:2400}));}}}
     if(W.time/86400>(PA.limit_days||60)&&!P.calledHome){P.calledHome=true;say('BdU: return to base.','radio');}}
+  /* ---- air cover over a convoy: the simulator's level (aotdgame.js airCover); how often an aircraft comes is ours */
+  const cover=M.kind==='patrol'?0:(wo.air|0);let nextCover=cover?1800/cover:1e12;
+  function coverStep(dt){if(!cover||!W.convoy)return;nextCover-=dt;if(nextCover>0)return;nextCover=(3600/cover)*(.6+R()*.8);if(W.planes.length>=cover)return;
+    const spec=G.planes.find(p=>p.charges>0)||G.planes[0];if(!spec)return;const C=W.convoy,a=R()*TAU;
+    W.addPlane(AIR.plane({name:spec.name,kmh:spec.kmh,charges:spec.charges||4,stick:2},{x:C.x+Math.sin(a)*6000,z:C.z-Math.cos(a)*6000,heading:a+Math.PI,alt:500,time:2400}));}
+  P.cover=cover;
   /* ---- the blast of a depth charge or a bomb on the boat's parts (sea/damage.js), Vulnerable Boat off: no damage */
   W.onBlast=(c,r)=>{if(!box('vulnerable-boat')){if(r.damage>0)B.hull=Math.min(1,B.hull+r.damage);return;}if(!(r.r<60))return;
     const lx=c.x-B.x,lz=c.z-B.z,cs=Math.cos(B.heading),sn=Math.sin(B.heading),along=-(lx*sn-lz*cs),across=lx*cs+lz*sn;
@@ -116,7 +125,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
     while(left>1e-6&&!P.over){const h=Math.min(left,P.speed>64?(quiet?120:30):P.speed>8?4:1);left-=h;W.step(h);P.time+=h;P.day=Math.floor(W.time/86400);
       D.step(h,{surfaced:B.surfaced,silent:P.silent});if(D.leak>0&&!B.surfaced)B.damage(D.leak*h*.00002,'flooded');
       if(D.sys.hull>0)B.hull=Math.min(B.hull,1-D.sys.hull*.9);
-      gunStep(h);strategic(h);events();
+      gunStep(h);strategic(h);coverStep(h);events();
       if(B.lost){P.end('Boat lost: '+B.lost,true);break;}
       if(W.over&&!W.open){P.end(W.over.why);break;}
       if(M.kind==='patrol'&&P.homeward){const d=Math.hypot(P.target.x-B.x,P.target.z-B.z);if(d<(PA.home_km||12)*1000){P.end('Home',false);break;}}

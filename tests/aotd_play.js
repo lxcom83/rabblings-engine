@@ -97,6 +97,15 @@ else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));const sim=R.d
    check(RU.career.new_boat.weights.every((row,p)=>row.every((w,t)=>{const v=ps[0x45de0+K+p*7+t];return (v>127?v-256:v)===w;})),'the new boats\' weights are the program\'s');
    check(RU.career.flotillas.base.every((row,p)=>row.every((w,f)=>{const v=ps[0x45e60+K+p*9+f];return (v>127?v-256:v)===w;})),'the flotillas\' bases are the program\'s');
    check(RU.career.periods.every((P,i)=>s16(0x46928+i*6)===P.start[0]-1900&&s16(0x46928+i*6+2)===P.start[1]&&s16(0x46928+i*6+4)===P.start[2]),'the parts of the war begin when the program says');}
+  /* the simulator's figures against its own program (SIM/SUBSIM.EXE: addresses are the file's offsets less 0x486a) */
+  {const ex=rd('SIM/SUBSIM.EXE'),D=0x486a,i32=a=>ex[a+D]|ex[a+D+1]<<8|ex[a+D+2]<<16|ex[a+D+3]<<24;
+   check([0,1,2,3,4,5,6].every(t=>i32(0x78030+t*4)===RU.sea.loadout.boat_class[t]),'the boats\' classes for LOADOUT.DAT are the simulator\'s');
+   const has=(a,bytes)=>bytes.every((v,k)=>ex[a+D+k]===v);
+   check(has(0x1996f,[0x6b,0xc9,0x18])&&has(0x19988,[0x6b,0xc9,0x30])&&has(0x19965,[0x80,0xe7,0x03]),'air cover: the simulator\'s 24 and 48 times the part of the war against a throw of 0 to 1023');
+   check(has(0x2fca0,[0xba,0xd0,0x07,0,0])&&has(0x2fcbe,[0xb9,0xe8,0x03,0,0]),'a merchant\'s tonnage: never under 2,000, put to thousands');
+   const L=GM.loadout(G,3,2,RU.sea),n=L.tubes.length+Object.values(L.stock.bow).reduce((a,b)=>a+b,0)+Object.values(L.stock.stern).reduce((a,b)=>a+b,0);
+   check(L.tubes.length===5&&n===14,'a Type VIIC sails with LOADOUT.DAT\'s 14 torpedoes, five in the tubes');
+   check(GM.escortsFor(G,0).every(e=>e.from===0)&&GM.escortsFor(G,0).length<G.escorts.length,'in the opening moves only the escorts then in service sail');}
   /* a short career of war patrols, played out headless */
   {const c=C.create(RU.career,{name:'Kretz',period:4,seed:77});let patrols=0,ok=true;
    for(let k=0;k<3&&!c.over;k++){const orders=(()=>{const a=GM.patrolArea(G,c.type,Math.min(7,c.period),Math.random);return {grid:a.grid,centre:a.centre};})();

@@ -59,15 +59,15 @@ function read(get,rules){rules=rules||{};const G={warnings:[]};
   /* ---- the ships: MERCHANT.DAT (34 bytes), ESCORT.DAT (48), WARSHIP.DAT (39) */
   const title=n=>{const s=G.shapes[n]||'';return (G.titles[s]||s||'').replace(/\b\w+/g,w=>w[0]+w.slice(1).toLowerCase());};
   const MK=rules.merchant_classes||['freighter','tanker','troopship'];
-  G.merchants=need('merchant.dat').map((r,i)=>({id:'m'+i,cls:MK[U16(r,0)]||'freighter',name:title(U16(r,4)),kind:'merchant',shape:U16(r,4),tons:U16(r,6),
+  G.merchants=need('merchant.dat').map((r,i)=>({id:'m'+i,cls:MK[U16(r,0)]||'freighter',name:title(U16(r,4)),kind:'merchant',shape:U16(r,4),tons:U32(r,6),spread:U16(r,10),
     length:U16(r,12)/100,beam:U16(r,14)/100,draft:U16(r,16)/100,top:U16(r,18)/100,cruise:U16(r,18)/100*.75,turn:U16(r,12)/100*3,strength:U32(r,24),
     tough:Math.max(.4,U32(r,24)/50000),burns:U16(r,0)===1?1:.6,freeboard:Math.max(2,U16(r,16)/100*.7)}));
   const EK=rules.escort_classes||[null,'destroyer','frigate','corvette','sloop'];
   G.escorts=need('escort.dat').map((r,i)=>({id:'e'+i,cls:EK[U16(r,0)]||'destroyer',name:title(U16(r,6)),kind:'escort',shape:U16(r,6),tons:U16(r,10),
     length:U16(r,14)/100,beam:U16(r,16)/100,draft:U16(r,18)/100,top:U16(r,20)/100,cruise:Math.min(16,U16(r,20)/100*.5),turn:U16(r,14)/100*2.6,
-    launchers:U16(r,36),charges:U16(r,40),hedgehog:U16(r,42),asdicRange:U16(r,44),hearRange:U16(r,46),asdic:1,pattern:Math.max(3,Math.min(10,U16(r,36))),tough:.6,burns:.4,freeboard:4})).filter(e=>e.tons>0);
+    from:U16(r,8),launchers:U16(r,36),charges:U16(r,40),hedgehog:U16(r,42),asdicRange:U16(r,44),hearRange:U16(r,46),asdic:1,pattern:Math.max(3,Math.min(10,U16(r,36))),tough:.6,burns:.4,freeboard:4})).filter(e=>e.tons>0);
   const WK=rules.warship_classes||['light cruiser','heavy cruiser','battleship','aircraft carrier','patrol boat','escort carrier'];
-  G.warships=need('warship.dat').map((r,i)=>({id:'w'+i,cls:WK[U16(r,0)]||'cruiser',clsN:U16(r,0),name:title(U16(r,6)),kind:'warship',shape:U16(r,6),
+  G.warships=need('warship.dat').map((r,i)=>({id:'w'+i,cls:WK[U16(r,0)]||'cruiser',clsN:U16(r,0),from:U16(r,8),until:U16(r,10),name:title(U16(r,6)),kind:'warship',shape:U16(r,6),
     length:U16(r,12)/100,beam:U16(r,14)/100,tons:U16(r,16),top:U16(r,20)/100,cruise:U16(r,20)/100*.6,draft:Math.max(2,U16(r,14)/100*.33),turn:U16(r,12)/100*3,tough:2+U16(r,16)/12000,burns:.5,freeboard:8}));
   /* ---- the aircraft: PLANE.DAT, 48 bytes */
   G.planes=need('plane.dat').map((r,i)=>({id:U16(r,0),name:title(U16(r,12)),shape:U16(r,12),kmh:U16(r,14),ceiling:U16(r,18),range:U16(r,22),charges:U16(r,40),rockets:U16(r,38),cannon:U16(r,36)}));
@@ -84,6 +84,8 @@ function read(get,rules){rules=rules||{};const G={warnings:[]};
   /* ROUTE.DAT: u16 number, u16, u16 points, then points of degrees and minutes; CONGEN.DAT: from port, to port, the first and
      last part of the war it sails in, its route (reading) */
   G.routes=new Map(need('route.dat').map(r=>{const n=U16(r,4),pts=[];for(let k=0;k<n&&10+k*8<=r.length;k++)pts.push([deg(r,6+k*8),deg(r,10+k*8)]);return [U16(r,0),pts];}));
+  /* LOADOUT.DAT: 24 rows of 24 bytes (above) */
+  G.loadout=need('loadout.dat').map(r=>Uint8Array.from(r));
   G.convoyRules=need('congen.dat').map(r=>({from:I16(r,0),to:I16(r,4),first:I16(r,8),last:I16(r,10),route:I16(r,12),kind:I16(r,16)}));
   return G;}
 /* the boat for sea/sub.js: the game's figures, and (ours) what the tables do not hold */
@@ -92,24 +94,40 @@ function boat(G,type,crew){const B=G.boats[type]||G.boats[3]||G.boats[0];if(!B)r
     endurance:B.endurance,testDepth:B.test,crushDepth:B.crush,crashTime:30*c,tele:B.tele,teleSub:B.teleSub,turnDiameter:B.length*4.2,turnDiameterSub:B.length*4.5,
     tubes:{bow:B.tubes.bow,stern:B.tubes.stern},torpedoes:B.tubes.bow+B.tubes.bowReload+B.tubes.stern+B.tubes.sternReload+B.tubes.outFore+B.tubes.outAft,gameType:type};}
 function rng(seed){let s=(seed>>>0)||1;return ()=>{s=(Math.imul(s,0x41c64e6d)+0x3039)>>>0;return ((s>>>16)&0x7fff)/32768;};}   /* the menus' own throw (PS.EXE) */
-/* the torpedoes a boat sails with (ours until LOADOUT.DAT is read): steam T I, and electric T III from the second part of
-   the war, half and half in the tubes */
-function loadout(G,type,period,rules){const B=G.boats[type];const steam=(G.torpedoes[0]||{}).name||'T I',el=(G.torpedoes[period>=1?2:1]||G.torpedoes[0]||{}).name||'T III';
-  const tubes=[];let n=1;for(let k=0;k<B.tubes.bow;k++)tubes.push({n:n++,bow:true,load:k%2?el:steam,reload:0});for(let k=0;k<B.tubes.stern;k++)tubes.push({n:n++,bow:false,load:el,reload:0});
+/* the torpedoes a boat sails with: LOADOUT.DAT (game, followed in SIM/SUBSIM.EXE 0x1B71C): its row is the boat's class
+   (SUBSIM 0x78030: 0 the IIs, 1 the VIIs, 2 the IXs) times eight, plus the part of the war; its 24 bytes are slots, in
+   the order the ruleset's loadout_slots gives (bow tubes, stern tubes, bow reloads, stern reloads, outside fore and aft);
+   0 an empty slot, else the torpedo's row in TORPEDO.DAT plus one. Without the table: steam T I and electric ones (ours) */
+function loadout(G,type,period,rules){const B=G.boats[type],R=(rules&&rules.loadout)||{},cls=(R.boat_class||[0,0,1,1,1,2,2])[type]|0,row=G.loadout&&G.loadout[cls*8+Math.min(7,period|0)];
+  const SL=R.slots||[['bow',4],['stern',2],['bowReload',6],['sternReload',2],['outFore',6],['outAft',4]],tn=k=>(G.torpedoes[k]||G.torpedoes[0]||{name:'T I'}).name;
+  const tubes=[],stock={bow:{},stern:{}};let n=1;
+  if(row){let at=0;const take=(kind,len)=>{const out=[];for(let k=0;k<len;k++){const v=row[at+k];if(v)out.push(tn(v-1));}at+=len;return out;};const got={};for(const [k,len] of SL)got[k]=take(k,len);
+    for(const t of got.bow)tubes.push({n:n++,bow:true,load:t,reload:0});for(const t of got.stern)tubes.push({n:n++,bow:false,load:t,reload:0});
+    for(const t of got.bowReload.concat(got.outFore))stock.bow[t]=(stock.bow[t]||0)+1;for(const t of got.sternReload.concat(got.outAft))stock.stern[t]=(stock.stern[t]||0)+1;
+    if(tubes.length)return {tubes,stock};}
+  const steam=tn(0),el=tn(period>=1?2:1);for(let k=0;k<B.tubes.bow;k++)tubes.push({n:n++,bow:true,load:k%2?el:steam,reload:0});for(let k=0;k<B.tubes.stern;k++)tubes.push({n:n++,bow:false,load:el,reload:0});
   const half=x=>[Math.ceil(x/2),Math.floor(x/2)];const [bs,be]=half(B.tubes.bowReload+B.tubes.outFore),[ss,se]=half(B.tubes.sternReload+B.tubes.outAft);
-  const stock={bow:{[steam]:bs,[el]:be},stern:{[steam]:ss,[el]:se}};if(steam===el){stock.bow={[steam]:bs+be};stock.stern={[steam]:ss+se};}
+  stock.bow={[steam]:bs,[el]:be};stock.stern={[steam]:ss,[el]:se};if(steam===el){stock.bow={[steam]:bs+be};stock.stern={[steam]:ss+se};}
   return {tubes,stock};}
 function torpTypes(G){const o={};for(const t of G.torpedoes)o[t.name]={name:t.name,settings:t.settings.length?t.settings:[{kn:30,range:5000}],wake:t.wake,warhead:t.warhead||280,arm:t.arm||300};return o;}
-/* which escorts and merchants sail in each part of the war (ours: the tables do not say; by the vehicle preview's own
-   history, the older destroyers and corvettes first, the frigates and sloops from 1942) */
-function escortsFor(G,period,rules){const late=['frigate','sloop'],early=['destroyer','corvette'];const L=G.escorts.filter(e=>period>=4?true:!late.includes(e.cls));return L.length?L:G.escorts;}
+/* which escorts sail in each part of the war: ESCORT.DAT's byte 8, the first part of the war it is sent out in (game:
+   SUBSIM.EXE 0x197A2 throws a row until one is in service and fast enough); warships by WARSHIP.DAT's bytes 8 and 10
+   (game: 0x19A1C) */
+function escortsFor(G,period){const L=G.escorts.filter(e=>(e.from|0)<=period);return L.length?L:G.escorts;}
+function warshipsFor(G,period){const L=G.warships.filter(w=>(w.from|0)<=period&&period<=(w.until===undefined?7:w.until));return L.length?L:G.warships;}
+/* a merchant's own tonnage (game: SUBSIM.EXE 0x2FC00): its row's tons, and up to its spread more; never under 2,000;
+   three times in four put to a round thousand, a thousand under to two thousand over */
+function merchantTons(m,R){const r=()=>Math.floor(R()*32768);let t=(m.tons|0)+(m.spread?r()%m.spread:0);if(t<2000)t=2000;if(r()&3)t=(Math.trunc(t/1000)+(r()&3))*1000-1000;return t;}
+/* air cover over a convoy (game: SUBSIM.EXE 0x19944): from the third part of the war, or asked for, a throw of 0 to 1023
+   under 24 times the part of the war gives heavy cover (2), under 48 times light (1), else none */
+function airCover(period,asked,R){if(!(period>=2||asked))return 0;const r=Math.floor(R()*32768)&0x3ff;return period*24>r?2:period*48>r?1:0;}
 function mission(G,kind,ch,rules,seed){rules=rules||{};const R=rng(seed||1),pick=a=>a[Math.floor(R()*a.length)];ch=ch||{};
   const period=ch.period|0,type=ch.sub===undefined?3:ch.sub,crew=ch.crew|0,M=rules.mission||{};
   const hours=M.hours||[5.5,10,18.5,23],seas=M.weather_sea||[.2,.35,.5,.8];
   const o={mode:'patrol',seed:seed||1,hour:hours[ch.time|0],sea:seas[ch.weather|0],vis:[1,.8,.7,.45][ch.weather|0],boat:boat(G,type,crew),torpedoes:torpTypes(G),
     reload:(M.reload_minutes||[12,9,7])[crew]*60,skill:[.35,.55,.75][Math.min(2,(ch.escort|0))]||.5,heading:Math.PI/2,dud:M.dud===undefined?.08:M.dud};
   Object.assign(o,loadout(G,type,period,rules));
-  if(kind==='warship'){const W=G.warships.filter(w=>w.clsN===[0,2,3][ch.target|0]||(ch.target===0&&w.clsN===1));const t=W.length?pick(W):G.warships[0];
+  if(kind==='warship'){const W=warshipsFor(G,period).filter(w=>w.clsN===[0,2,3][ch.target|0]||(ch.target===0&&w.clsN===1));const t=W.length?pick(W):G.warships[0];
     const es=escortsFor(G,period),n=[2,3,4][ch.escort|0]||3,ships=[[t,{x:-9000,z:-6000,heading:Math.PI/2,kn:Math.min(t.top,18)*.8,name:t.name}]];
     for(let k=0;k<n;k++){const e=pick(es),a=k*TAU/n;ships.push([e,{x:-9000+Math.cos(a)*1800,z:-6000+Math.sin(a)*1800,heading:Math.PI/2,kn:Math.min(t.top,18)*.8,name:e.name}]);}
     o.ships=ships;o.screen=true;return o;}
@@ -121,7 +139,7 @@ function mission(G,kind,ch,rules,seed){rules=rules||{};const R=rng(seed||1),pick
   const st=['ahead','port','starboard','astern','portbow','starboardbow'];
   o.convoy={cols,rows:rowsN,mix:Array.from({length:cols*rowsN},()=>pick(mer)),escorts:Array.from({length:nEsc},(x,k)=>({type:pick(es),station:st[k%st.length]}))};
   o.convoy.escorts.forEach(e=>{e.name=e.type.name;});
-  o.air=!!ch.air&&ch.air!==1;   /* AIR.ST#: yes, no */
+  o.air=airCover(period,ch.air===0,R);   /* AIR.ST#: yes, no */
   return o;}
 const TAU=Math.PI*2;
 /* a war patrol's area: weighted by the boat's kind and the part of the war (VIIPATRL.DAT for the Type VIIs and IIs,
@@ -135,6 +153,6 @@ function patrolArea(G,type,period,R){R=R||Math.random;const W=(type>=5?G.weights
 function convoyOnRoute(G,period,R){R=R||Math.random;const L=G.convoyRules.filter(c=>period>=c.first&&period<=Math.max(c.first,c.last)&&G.routes.has(c.route));
   const c=L.length?L[Math.floor(R()*L.length)]:null;if(!c)return null;let pts=G.routes.get(c.route).slice();if(c.kind===1)pts.reverse();return {route:c.route,from:c.from,to:c.to,points:pts};}
 function metres(lat0,lon0,lat,lon){const k=111320;return [(lon-lon0)*k*Math.cos(lat0*Math.PI/180),-(lat-lat0)*k];}
-const api={read,boat,mission,loadout,torpTypes,patrolArea,convoyOnRoute,metres,rng};
+const api={read,boat,mission,merchantTons,airCover,escortsFor,warshipsFor,loadout,torpTypes,patrolArea,convoyOnRoute,metres,rng};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdGame=api;
 })(typeof window!=='undefined'?window:globalThis);

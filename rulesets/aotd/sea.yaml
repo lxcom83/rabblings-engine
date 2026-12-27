@@ -23,3 +23,6 @@ patrol:
   aircraft_per_day: [0, 0.2, 0.4, 0.8, 1.0, 1.6, 2.4, 3.0]   # (ours) by the part of the war, within an air base's range
   home_km: 12                      # (ours) a boat this near her base may end the patrol
   limit_days: 60                   # (ours) BdU calls a boat home after this
+loadout:
+  boat_class: [0, 0, 1, 1, 1, 2, 2]   # (game: SUBSIM.EXE 0x78030) the row group of LOADOUT.DAT for each boat type
+  slots: [["bow", 4], ["stern", 2], ["bowReload", 6], ["sternReload", 2], ["outFore", 6], ["outAft", 4]]   # (reading: the 24 bytes, matched to SUB.DAT's tubes for every type)
