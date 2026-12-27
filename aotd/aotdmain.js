@@ -1,0 +1,123 @@
+/* Rabblings Engine: Aces of the Deep, the page. Our own code. The player's own copy is read in the page (the shared
+   loading screen, ui/loadscreen.js) and never stored or sent anywhere. The menus (aotd/aotdrooms.js) and the boat's
+   stations (aotd/aotdstations.js) are the original's own screens at 320 by 200, drawn on a canvas over the 3D view
+   (aotd/aotdview.js); the sea is run by aotd/aotdsea.js on the shared sea parts. The Rabblings badge (ui/menu.js)
+   opens the shared menu: the Original / Rabblings look of the sea, sound, and the game's own realism screen.
+   Keys: the game's own F1 to F10 for the stations, Ctrl+I the status line, Alt+B blow all tanks (game); the rest are
+   ours, listed in aotd/ORIGINAL-VS-OURS.md, and every one has a tab on the bar along the foot of the screen. */
+(function(){
+'use strict';
+const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search),TAU=Math.PI*2;
+const KEEP=RabOptions.store('aotd');const keep={get:k=>KEEP.get(k,null),set:(k,v)=>KEEP.set(k,v)};
+let FILES=null,A=null,AS=null,G=null,RU=null,ROOMS=null,P=null,ST=null,V=null,VOL=null,WORDS=null,LW=null,MODS=[],CHARTPX=null,mode='load',paused=false;
+const HOW=RabOptions.game('aotd',[{k:'look',name:'Sea',c:'Original',r:'Rabblings',why:'The sea, sky and ships: the game\'s own flat sea and shapes, or our waves, sky and Sea models where we have them.',start:'r'}],()=>{if(V)V.setLook(HOW.get('look'),seaPal());});
+const ui={station:'control',look:0,zoom:1.5,pan:1,chartZoom:2,menu:-1,status:true,toast:'',toastT:0};
+const scr=$('scr'),ctx=scr.getContext('2d'),img=ctx.createImageData(320,200),view=$('view');
+/* ---------- the picture fitted to the screen at 4:3, the original's tall pixels */
+function fit(){const w=innerWidth,h=innerHeight,k=Math.min(w/320,h/240),W=Math.floor(320*k),H=Math.floor(240*k),x=(w-W)>>1,y=(h-H)>>1;
+  for(const c of [scr,view]){c.style.left=x+'px';c.style.top=y+'px';c.style.width=W+'px';c.style.height=H+'px';}if(V)V.resize(Math.max(320,Math.min(W,1280)),Math.max(240,Math.min(H,960)));}
+addEventListener('resize',fit);fit();
+/* ---------- the player's files */
+const lc=n=>String(n).toLowerCase();
+async function take(got){$('loadmsg').textContent='Reading your Aces of the Deep files...';
+  try{FILES=new Map();for(const [n,f] of got.files)FILES.set(lc(n),new Uint8Array(await f.arrayBuffer()));MODS=got.mods||[];
+    const need=['aod.dyn','shellvol.dyn','shapes.vol','main.tem','language.txt','shell.txt'];const miss=need.filter(n=>!FILES.has(n));
+    if(miss.length)throw new Error('These files were not found: '+miss.map(s=>s.toUpperCase()).join(', ')+'. Choose the game\'s folder (the one holding AOD.EXE).');
+    const sim=RabAotd.dyn(FILES.get('aod.dyn')),sh=RabAotd.dyn(FILES.get('shellvol.dyn'));VOL=RabAotd.vol(FILES.get('shapes.vol'));
+    /* the shell's files: its archive, then its loose files; the simulator's: its archive, then its loose files */
+    const shellGet=n=>{n=lc(n);return sh.has(n)?sh.get(n):FILES.get(n)||(sim.has(n)?sim.get(n):null);},simGet=n=>{n=lc(n);return sim.has(n)?sim.get(n):FILES.get(n)||(sh.has(n)?sh.get(n):null);};
+    A=RabAotdShell.assets(shellGet);AS=RabAotdShell.assets(simGet);
+    const txt=n=>{const b=FILES.get(n);let s='';for(const c of b)s+=String.fromCharCode(c);return s.replace(/\r/g,'').split('\n');};
+    WORDS=txt('shell.txt');const L=txt('language.txt'),sect=k=>{const i=L.indexOf(k);if(i<0)return [];const o=[];for(let j=i+2;j<L.length&&L[j]!=='';j++)o.push(L[j]);return o;};
+    LW={menu:sect('MENU:'),damage:sect('DAMAGE:'),parts:sect('PARTS:'),misc:sect('MISC:')};
+    RU=await rules();G=RabAotdGame.read(simGet,RU.sea);if(G.warnings.length)console.warn(G.warnings);
+    ROOMS=RabAotdRooms.create({A,words:WORDS,game:G,rules:RU,keep,start:goSea,leave:()=>{location.href='../index.html';}});
+    $('load').hidden=true;$('load').style.display='none';mode='shell';window.aotd.ready=true;
+  }catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
+async function rules(){const files=['career.yaml','realism.yaml','sea.yaml','damage.yaml'],base={};
+  for(const f of files){const r=await fetch('../rulesets/aotd/'+f);if(!r.ok)throw new Error('The game\'s rules ('+f+') could not be fetched.');base[f]=RabYaml.parse(await r.text());}
+  let out=base;if(MODS.length&&RabMods.apply){try{out=RabMods.apply(base,MODS).rules;}catch(e){console.warn(e);}}
+  return {career:out['career.yaml'],realism:out['realism.yaml'],sea:out['sea.yaml'],damage:out['damage.yaml']};}
+RabLoad.create({box:$('loadbox'),game:'aotd',rules:['aotd'],how:{mode:()=>HOW.mode(),set:v=>HOW.all(v)},
+  about:{status:'Early test: the menus, the career, single missions and war patrols play from your own copy; the stations, the torpedo attack, escorts and aircraft are working, with some of the simulator\'s own rules still ours (listed in the game\'s notes).',
+    bring:'Your Aces of the Deep folder (the DOS game: AOD.EXE, SHELL, SIM and SOUND).',buy:{label:'Aces of the Deep on GOG',href:'https://www.gog.com/en/game/aces_of_the_deep'}},
+  start:'Start Aces of the Deep',accept:'.dyn,.vol,.tem,.crn,.txt,.dat,.st#,.lst,.fnt,.raw,.zip',
+  titles:[{id:'aotd',name:'Aces of the Deep',needs:['AOD.DYN','SHAPES.VOL','SHELLVOL.DYN','MAIN.TEM','LANGUAGE.TXT','SHELL.TXT'],note:'The DOS release: choose the folder holding AOD.EXE.'}],
+  ruleset:{version:1,files:['career.yaml','realism.yaml','sea.yaml','damage.yaml']},onStart:take});
+/* ---------- the sea */
+function seaPal(){const w=P&&P.world?P.world:null,n=!w?'clear':w.light()<.25?'night':['clear','overcast','cloudy','storm'][P.mission&&P.mission.choices&&P.mission.choices.weather|0]||'clear';return AS.pal(n)||AS.pal('clear');}
+function goSea(m){try{P=RabAotdSea.create({G,mission:m,rules:RU,realism:m.realism,words:{damage:LW.damage,sim:{}}});}catch(e){console.error(e);toast('The mission could not be set up: '+e.message);return;}
+  ST=ST||RabAotdStations.create(AS,{words:LW,G,notes,chartPx:()=>{if(!CHARTPX)try{CHARTPX=RabAotd.chart(n=>AS.file(n));}catch(e){CHARTPX={w:1,h:1,px:new Uint8Array(1)};}return CHARTPX;}});
+  if(!V)try{V=RabAotdView.create(THREE,view,{G,vol:VOL,pal:seaPal(),clearPal:AS.pal('clear'),ramps:(()=>{const b=AS.file('shades');return b?RabAotd.ramps(b):null;})(),rabblings:HOW.get('look'),models:'../deep/models/'});fit();}catch(e){console.error(e);V=null;}
+  else V.setLook(HOW.get('look'),seaPal());
+  ui.station=m.kind==='patrol'?'bridge':'scope';ui.look=0;ui.menu=-1;ui.chartZoom=m.kind==='patrol'?4:2;mode='sea';if(m.kind!=='patrol')P.world.boat.order('depth','periscope');setTimeout(()=>{if(P)P.world.boat.order('scope',true);},100);
+  keysPad();}
+function notes(P){const M=P.mission,c=M.career,B=P.world.boat,D=RabAotdCareer.date(c?c.day+P.day:(M.day||14805)+P.day),N=ROOMS&&ROOMS.names;
+  const tons=P.sinkings.reduce((a,s)=>a+(s.kind==='merchant'?s.tons:0),0),lines=[[D.d+' '+['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][D.m-1]+' '+String(D.y).slice(2),'']];
+  lines.push(['U-'+(c?c.number:64)+' '+(N?N.typeName(P.type):''),c&&N?'Port: '+N.baseName(c.base):'']);lines.push(['Deck gun: '+(P.gun.rounds===Infinity?'-':P.gun.rounds)+' rounds','']);lines.push(['Patrol quadrant: '+((M.orders&&M.orders.grid)||M.grid||''),'']);
+  lines.push(['','']);lines.push(['SHIPS SUNK','TONNAGE']);if(!P.sinkings.length)lines.push(['  none','']);for(const s of P.sinkings.slice(-5))lines.push(['  '+s.name,String(s.tons)]);
+  lines.push(['TONNAGE THIS PATROL',String(tons)]);lines.push(['CAREER TONNAGE',String((c?c.tons:0)+tons)]);return lines;}
+function toast(t){ui.toast=t;ui.toastT=performance.now()+3500;}
+let lastLog=0;
+function seaFrame(dt){if(!P)return;if(!paused)P.step(Math.min(.1,dt));
+  if(P.log.length!==lastLog){const l=P.log[P.log.length-1];if(l)toast(l.text);lastLog=P.log.length;}
+  if(ui.toast&&performance.now()>ui.toastT)ui.toast='';
+  const st=ui.station,three=st==='scope'||st==='uzo'||st==='bridge';
+  if(three&&V){view.hidden=false;V.frame(P,{mode:st,look:ui.look,zoom:ui.zoom});}else view.hidden=true;
+  const D=ST.draw(st,P,ui);blit(D);
+  if(P.over&&P.endWait===undefined){P.endWait=3;toast(P.over.why);}
+  if(P.over)P.endWait-=dt;
+  if(P.over&&P.endWait<=0){const rep=P.report();P=null;view.hidden=true;mode='shell';ROOMS.result(rep);keysPad();}}
+function blit(D){const d=img.data;for(let i=0;i<64000;i++){const c=D.px[i]*4;d[i*4]=D.pal[c];d[i*4+1]=D.pal[c+1];d[i*4+2]=D.pal[c+2];d[i*4+3]=D.clear&&D.clear[i]?0:255;}ctx.putImageData(img,0,0);}
+/* ---------- the loop */
+let last=performance.now();
+function loop(t){const dt=Math.max(0,(t-last)/1000);last=t;if(!window.aotd.still)frame(dt);requestAnimationFrame(loop);}
+function frame(dt){if(mode==='shell'&&ROOMS){const D=ROOMS.draw();if(D)blit(D);}else if(mode==='sea')seaFrame(dt);}
+requestAnimationFrame(loop);
+/* ---------- input: the pointer on the 320 by 200 screen, and keys */
+const at=e=>{const r=scr.getBoundingClientRect();return [Math.floor((e.clientX-r.left)/r.width*320),Math.floor((e.clientY-r.top)/r.height*200)];};
+let drag=null;
+scr.addEventListener('contextmenu',e=>e.preventDefault());
+scr.addEventListener('pointermove',e=>{const [x,y]=at(e);if(mode==='shell'&&ROOMS)ROOMS.move(x,y);if(drag&&mode==='sea'){ui.look+=(e.clientX-drag)/scr.getBoundingClientRect().width*(ui.zoom>3?.3:1.4);drag=e.clientX;}});
+scr.addEventListener('pointerup',()=>{drag=null;});
+scr.addEventListener('pointerdown',e=>{const [x,y]=at(e);const btn=e.button===2?2:1;
+  if(mode==='shell'&&ROOMS){ROOMS.click(x,y,btn);return;}
+  if(mode==='sea'&&P){const r=ST.hit(ui.station,x,y,P,ui);if(r)act(r);else if(ui.station==='scope'||ui.station==='uzo'||ui.station==='bridge')drag=e.clientX;}});
+function act(r){if(r.menu!==undefined)ui.menu=r.menu;if(r.ui)Object.assign(ui,r.ui);if(r.order)P.order(r.order,r.value);if(r.torp!==undefined){const k=Object.keys(Object.assign({},P.world.stock.bow,P.world.stock.stern))[r.torp];if(k)P.world.set.type=k;}
+  if(r.pick){const v=r.value,B=P.world.boat;
+    if(r.pick==='depth'){if(v==='blow')P.order('blow');else P.order('depth',v);}
+    else if(r.pick==='speed')P.order('telegraph',v);
+    else if(r.pick==='course'){if(v==='l10')P.order('course',B.heading-10*Math.PI/180);else if(v==='r10')P.order('course',B.heading+10*Math.PI/180);else P.order('rudder',v==='hl'?-1:v==='hr'?1:0);}
+    else if(r.pick==='time'){if(v===1)P.speed=1;else P.order('speed',v);}
+    else if(r.pick==='attack'){if(v==='lock')P.order('lock',{bearing:B.heading+ui.look});else if(v==='fire')P.order('fire','next');else if(v==='stern'){const t=P.world.nextTube(false);if(t)P.order('fire',t);}else if(v==='gun')P.order('gun','fire');else if(v==='unman')P.order('gun','unman');else if(v==='silent')P.order('silent',!P.silent);}
+    else if(r.pick==='report'){const s=P.status();toast(v==='status'?'Course '+s.course+', '+s.kn+' kn, depth '+s.depth+' m':v==='battery'?(LW.menu[16]||'Battery')+': '+s.battery+'%':v==='fuel'?(LW.menu[17]||'Fuel')+': '+s.fuel:v==='air'?(LW.menu[13]||'Oxygen')+': '+s.air+'%':v==='damage'?'Hull '+s.hull+'%':'Contacts: '+P.world.contacts.size);}
+    else if(r.pick==='sound'){const L=[...P.world.contacts.values()].map(c=>Math.round(((c.bearing*180/Math.PI)%360+360)%360));toast(L.length?'Bearings: '+L.slice(0,6).join(', '):'No contacts.');}
+    else if(r.pick==='stations')ui.station=v;}}
+/* the game's own station keys; the radio's F10 is the Rabblings badge's in every game (Master Rules), so the radio is 0 and its tab */
+const STKEYS={F1:'control',F2:'scope',F3:'uzo',F4:'bridge',F5:'chart',F6:'torpedo',F7:'damage',F8:'log',F9:'notes'};
+addEventListener('keydown',e=>{if(mode==='shell'&&ROOMS){if(/^F\d+$/.test(e.code)&&e.code!=='F10')e.preventDefault();ROOMS.key(e.code==='Space'?' ':e.code==='NumpadEnter'?'Enter':e.key==='Escape'?'Escape':e.code,e.key.length===1?e.key:'');if(e.code==='Escape'||e.code==='Tab')e.preventDefault();return;}
+  if(mode!=='sea'||!P)return;const B=P.world.boat,k=e.code;
+  if(STKEYS[k]){e.preventDefault();ui.station=STKEYS[k];ui.menu=-1;return;}
+  if(e.ctrlKey&&k==='KeyI'){e.preventDefault();ui.status=!ui.status;return;}            /* (game) the status line */
+  if(e.altKey&&k==='KeyB'){e.preventDefault();P.order('blow');return;}                  /* (game) blow all tanks */
+  if(/^Digit[0-9]$/.test(k)&&!e.ctrlKey){const i=(+k.slice(5)+9)%10;ui.station=RabAotdStations.STATIONS[i];return;}   /* (ours) for a keyboard without F keys */
+  const turn=ui.zoom>3?.01:.05;
+  if(k==='ArrowLeft'){ui.look-=turn;e.preventDefault();}else if(k==='ArrowRight'){ui.look+=turn;e.preventDefault();}
+  else if(k==='ArrowUp'&&ui.station==='scope'){P.order('scope',true);}else if(k==='ArrowDown'&&ui.station==='scope'){P.order('scope',false);}
+  else if(k==='KeyZ'){ui.zoom=ui.zoom>3?1.5:6;}else if(k==='KeyL'){P.order('lock',{bearing:B.heading+ui.look});}
+  else if(k==='Enter'||k==='Space'){e.preventDefault();P.order('fire','next');}
+  else if(k==='KeyC'){P.order('depth','crash');}else if(k==='KeyP'){P.order('depth','periscope');}else if(k==='KeyS'&&!e.ctrlKey){P.order('depth','surface');}
+  else if(k==='Equal'||k==='NumpadAdd'){P.order('speed',2);}else if(k==='Minus'||k==='NumpadSubtract'){P.order('speed',-2);}
+  else if(k==='KeyA'){P.order('course',B.heading-10*Math.PI/180);}else if(k==='KeyD'){P.order('course',B.heading+10*Math.PI/180);}
+  else if(k==='KeyG'){P.order('gun','fire');}else if(k==='KeyH'){P.order('home');}
+  else if(k==='Escape'){ui.menu=-1;}});
+/* buttons on a touch screen for what the keys do (Master Rules: every key prompt also tappable) */
+function keysPad(){const K=$('keys');K.innerHTML='';K.hidden=mode!=='sea';if(mode!=='sea')return;
+  for(const [w,f] of [['◀',()=>ui.look-=.08],['▶',()=>ui.look+=.08],['Zoom',()=>ui.zoom=ui.zoom>3?1.5:6],['Lock',()=>P.order('lock',{bearing:P.world.boat.heading+ui.look})],['Fire',()=>P.order('fire','next')],['Dive',()=>P.order('depth','crash')]]){
+    const b=document.createElement('button');b.textContent=w;b.title=w;b.onclick=f;K.appendChild(b);}}
+/* ---------- the Rabblings badge and its menu */
+if(window.RabMenu)try{RabMenu.create({game:'aotd',title:'Aces of the Deep',how:HOW,pause(){paused=true;},resume(){paused=false;},
+  cancel(){if(mode==='shell'&&ROOMS)ROOMS.key('Escape','');else ui.menu=-1;},fade:true});}catch(e){console.warn(e);}
+/* for the tests: the page's state, and stepping it by hand */
+window.aotd={get rooms(){return ROOMS;},get sea(){return P;},get ui(){return ui;},get mode(){return mode;},get game(){return G;},frame(n,dt){for(let i=0;i<(n||1);i++)frame(dt||1/30);},act,still:Q.get('still')==='1',ready:false};
+})();

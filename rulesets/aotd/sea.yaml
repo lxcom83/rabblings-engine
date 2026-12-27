@@ -1,0 +1,25 @@
+# Aces of the Deep, vanilla ruleset: the boat at sea and the missions. The boats', ships', torpedoes' and aircraft's own
+# figures are read from the player's SIM/AOD.DYN as the game runs (aotd/aotdgame.js); these are the rules for using them.
+# Marked (game) where read from the game's files or program, (reading) where what a figure stands for is our reading,
+# (ours) where the simulator's own figure has not been read yet: those are listed in aotd/ORIGINAL-VS-OURS.md.
+format: "rabblings-ruleset"
+version: 1
+game: "aotd"
+torpedo_names: ["T I", "T II", "T III", "T IV", "T V"]   # (game: the torpedo room's own words for TORPEDO.DAT's rows)
+merchant_classes: ["freighter", "tanker", "troopship"]  # (game: MERCHANT.DAT's first field, LANGUAGE.TXT's words)
+escort_classes: [null, "destroyer", "frigate", "corvette", "sloop"]   # (game: ESCORT.DAT's first field)
+warship_classes: ["light cruiser", "heavy cruiser", "battleship", "aircraft carrier", "patrol boat", "escort carrier"]   # (game)
+mission:
+  hours: [5.5, 10, 18.5, 23]       # (ours) TIME.ST#: dawn, day, dusk, night
+  weather_sea: [0.2, 0.35, 0.5, 0.8]   # (ours) WEATHER.ST#: clear, overcast, cloudy, stormy
+  reload_minutes: [12, 9, 7]       # (ours) a torpedo reloaded by a green, veteran or elite crew; Slow Reload off halves it
+  dud: 0.08                        # (ours) the share of torpedoes that fail with Dud Torpedoes on (none with it off)
+  deck_gun_rounds: 220             # (game: the patrol notes' own figure for a Type IXB, F9)
+  time_compression: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096]   # (game: the release notes, "up to 4096x")
+patrol:
+  contact_km: 28                   # (ours) a convoy comes into the tactical world this far off
+  leave_km: 60                     # (ours) and leaves it this far off
+  convoys_per_day: 0.6             # (ours) how often a convoy's course crosses the patrol area
+  aircraft_per_day: [0, 0.2, 0.4, 0.8, 1.0, 1.6, 2.4, 3.0]   # (ours) by the part of the war, within an air base's range
+  home_km: 12                      # (ours) a boat this near her base may end the patrol
+  limit_days: 60                   # (ours) BdU calls a boat home after this

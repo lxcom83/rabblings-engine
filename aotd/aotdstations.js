@@ -1,0 +1,121 @@
+/* Rabblings Engine: Aces of the Deep, the boat's stations as the original draws them: its own screens (SIM/AOD.DYN:
+   CONTROL0-2, SCOPE, BINOC, BRIDGE, MAP, TORPEDO, DAMAGE, LOG, LOGOLD, RADIO) in their own palettes, with the world seen
+   through the periscope's and the binoculars' glass, the chart's plot, the tubes, the damaged parts, the log and the
+   notes drawn over them in the game's own fonts and words. The places of the needles, the plot's colours and the bar of
+   tabs along the foot (POPUP.BMP's own tabs) are matched to the original's screens by eye (reading). No DOM: the page
+   puts the 320 by 200 picture over the 3D view (aotd/aotdmain.js); node draws it in the tests.
+
+     RabAotdStations.create(A, {words: {menu, damage, parts, misc, sim}}) -> S
+       S.draw(name, P, ui) -> {px, pal, clear: Uint8Array (1 where the world shows through)}
+       S.hit(name, x, y, P, ui) -> action | null     what a press does: {order, value} | {station} | {menu} | {ui}
+       S.STATIONS   the stations in the order of their keys, F1 to F10
+     ui: {look (radians), zoom, pan (control room 0..2), chartZoom, menu (an open tab's index), status (the status line)} */
+(function(root){
+'use strict';
+const SH=root.RabAotdShell||require('./aotdshell.js');
+const TAU=Math.PI*2,W=320,H=200,clamp=(v,a,b)=>v<a?a:v>b?b:v;
+function RabWrap(A,t,w){const out=[];let line='';for(const word of String(t).split(' ')){const n=line?line+' '+word:word;if(SH.measure(A,'sw_log.fnt',n)>w&&line){out.push(line);line='  '+word;}else line=n;}out.push(line);return out;}
+const STATIONS=['control','scope','uzo','bridge','chart','torpedo','damage','log','notes','radio'];
+/* the captain's log (F8) is the radio room's picture, the patrol's notes (F9) the log's, as the original shows them; the radio's
+   own messages (0) the older log's */
+const SCR={control:['control0','control1','control2'],scope:'scope',uzo:'binoc',bridge:'bridge',chart:'map',torpedo:'torpedo',damage:'damage',log:'radio',notes:'log',radio:'logold'};
+const PAL={control:'control',scope:'scope',uzo:'binoc',bridge:'clear',chart:'map',torpedo:'torpedo',damage:'damage',log:'radio',notes:'log',radio:'logold'};
+/* the bar's tabs: POPUP.BMP holds each tab twice (up, pressed); what each opens is ours, in the game's own words where
+   SIM/LANGUAGE.TXT has them ("MENU:") */
+const TABS=[{pic:0,id:'depth'},{pic:12,id:'speed'},{pic:14,id:'course'},{pic:16,id:'time'},{pic:18,id:'attack'},{pic:10,id:'report'},{pic:20,id:'sound'},{pic:8,id:'stations'}];
+const deg=a=>((Math.round(a*180/Math.PI)%360)+360)%360;
+function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc||[];
+  const near=(pal,rgb)=>{let best=0,bd=1e9;for(let i=1;i<256;i++){const d=(pal[i*4]-rgb[0])**2+(pal[i*4+1]-rgb[1])**2+(pal[i*4+2]-rgb[2])**2;if(d<bd){bd=d;best=i;}}return best;};
+  const inkCache=new Map();const ink=(pal,rgb)=>{const k=pal.byteOffset+':'+rgb.join(',')+':'+pal[30]+pal[300];if(!inkCache.has(k))inkCache.set(k,near(pal,rgb));return inkCache.get(k);};
+  const W8=n=>menuW[n]||'';
+  /* the tabs' menus: the game's own words by their place in MENU: (reading), ours where it has none */
+  const MENUS={depth:[[W8(10),'surface'],[W8(8),'periscope'],[W8(9),'crash'],[W8(11),'blow'],['30 m',30],['60 m',60],['100 m',100],['150 m',150]],
+    speed:[['Flank','flank'],['Full','full'],['2/3','2/3'],['1/3','1/3'],['Stop','stop'],['Back','back']],
+    course:[['<< 10','l10'],['10 >>','r10'],['Hard port','hl'],['Hard stbd','hr'],['Amidships','mid']],
+    time:[['x1',1],['Faster',2],['Slower',-2]],
+    attack:[['Lock target','lock'],['Fire','fire'],['Fire stern','stern'],['Deck gun','gun'],['Unman gun','unman'],['Silent','silent']],
+    report:[[W8(28)||'Status Report','status'],[W8(12)||'Damage Report','damage'],[W8(16)||'Battery Level','battery'],[W8(17)||'Fuel Level','fuel'],[W8(13)||'Oxygen Remaining','air'],[W8(24)||'Report Contacts','contacts']],
+    sound:[['Listen','listen']],
+    stations:[['Control','control'],['Periscope','scope'],['UZO','uzo'],['Bridge','bridge'],['Chart','chart'],['Torpedoes','torpedo'],['Damage','damage'],['Log','log'],['Notes','notes'],['Radio','radio']]};
+  const tabX=i=>4+i*39;
+  function bar(px,pal,ui){const P=A.pics('popup.bmp');if(!P)return;TABS.forEach((t,i)=>{const p=P[t.pic+(ui.menu===i?1:0)];if(p)SH.blit(px,p,tabX(i),H-p.h-1);});
+    if(ui.menu>=0&&ui.menu<TABS.length){const L=MENUS[TABS[ui.menu].id],x=Math.min(W-92,tabX(ui.menu)),h=L.length*10+4,y=H-16-h,bg=ink(pal,[168,168,190]),fg=ink(pal,[30,30,50]),hi=ink(pal,[230,230,245]);
+      SH.rect(px,x,y,90,h,bg);SH.ring(px,x,y,90,h,[hi,hi,fg,fg]);L.forEach(([w],k)=>SH.text(A,px,'sw_sml4.fnt',w,x+4,y+3+k*10,[0,hi,fg,fg]));}}
+  function status(px,pal,P,ui){if(!ui.status)return;const s=P.status(),c=ink(pal,[240,240,240]),b=ink(pal,[0,0,0]);SH.rect(px,0,0,W,9,b);
+    SH.text(A,px,'sw_sml4.fnt','Course '+String(s.course).padStart(3,'0')+'  Speed '+s.kn+'  Depth '+s.depth+'  DUK '+(s.duk===null?'--':s.duk)+'  '+s.speed+'x ('+(ui.want||s.speed)+'x)',4,0,[0,c,c,c]);}
+  const words=(px,t,x,y,c,font)=>SH.text(A,px,font||'sw_sml4.fnt',t,x,y,[0,c,c,c]);
+  function line(px,x0,y0,x1,y1,c){const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1);for(let k=0;k<=n;k++){const x=Math.round(x0+(x1-x0)*k/n),y=Math.round(y0+(y1-y0)*k/n);if(x>=0&&y>=0&&x<W&&y<H)px[y*W+x]=c;}}
+  function needle(px,cx,cy,r,a,c){line(px,cx,cy,cx+Math.sin(a)*r,cy-Math.cos(a)*r,c);}
+  function circle(px,cx,cy,r,c,clip){const n=Math.max(16,Math.round(r*6));for(let k=0;k<n;k++){const a=k/n*TAU,x=Math.round(cx+Math.cos(a)*r),y=Math.round(cy+Math.sin(a)*r);if(!clip||x>=clip[0]&&y>=clip[1]&&x<clip[2]&&y<clip[3])if(x>=0&&y>=0&&x<W&&y<H)px[y*W+x]=c;}}
+  const CHART=[5,5,250,186];
+  function draw(name,P,ui){ui=ui||{};const B=P.world.boat,WW=P.world;let scr=SCR[name];if(Array.isArray(scr))scr=scr[clamp(ui.pan===undefined?1:ui.pan,0,2)];
+    const S=A.scr(scr),pal=A.pal(PAL[name])||A.pal('clear')||new Uint8Array(1024),px=new Uint8Array(W*H),clear=new Uint8Array(W*H);if(S)px.set(S.px);
+    const white=ink(pal,[235,235,235]),dark=ink(pal,[20,20,24]),red=ink(pal,[210,30,30]),yel=ink(pal,[240,230,60]),grn=ink(pal,[40,200,60]),ink2=ink(pal,[40,40,70]);
+    if(name==='scope'||name==='uzo'){/* the glass: the screen's own black inside its rims (reading: colour 0) */
+      const box=name==='scope'?[150,10,315,145]:[110,30,312,150];for(let y=box[1];y<box[3];y++)for(let x=box[0];x<box[2];x++)if(px[y*W+x]===0)clear[y*W+x]=1;
+      const cx=name==='scope'?229:212,cy=name==='scope'?78:85;
+      for(let x=box[0];x<box[2];x++)if(clear[cy*W+x])px[cy*W+x]=dark,clear[cy*W+x]=0;for(let y=box[1];y<box[3];y++)if(clear[y*W+cx])px[y*W+cx]=dark,clear[y*W+cx]=0;
+      for(let k=-6;k<=6;k++){const x=cx+k*12;for(let j=-2;j<=2;j++){const i=(cy+j)*W+x;if(clear[i]){px[i]=dark;clear[i]=0;}}}
+      const brg=deg(B.heading+(ui.look||0));words(px,String(brg).padStart(3,'0'),cx-8,name==='scope'?132:141,name==='scope'?white:white);
+      if(name==='scope'){words(px,ui.zoom>3?'6x':'1.5x',8,ui.zoom>3?104:120,yel);if(!B.scope.up){for(let i=0;i<W*H;i++)if(clear[i]){clear[i]=0;px[i]=dark;}words(px,'Scope down',190,70,white);}}
+      if(WW.tdc.id){const e=WW.tdc.estimate(B);if(e)words(px,'R '+Math.round(e.range)+' m',box[0]+8,box[1]+4,yel);}}
+    if(name==='bridge'){/* the open bridge (F4): the world itself, as the original shows it, with no picture over it (reading) */px.fill(0);clear.fill(1);}
+    if(name==='control'){const p=clamp(ui.pan===undefined?1:ui.pan,0,2);
+      if(p===1){/* the depth gauge (0 to 250 m round its face), the small ones: speed and the battery (reading: their places) */
+        needle(px,280,58,24,-2.4+clamp((B.depth-B.spec.draft)/250,0,1)*4.8,dark);needle(px,232,56,11,-2.4+clamp(B.kn/18,0,1)*4.8,dark);needle(px,230,88,13,-2.4+clamp(B.battery,0,1)*4.8,red);needle(px,190,58,12,B.heading,dark);}}
+    if(name==='chart')chart(px,pal,P,ui,{white,dark,red,yel,grn,ink2});
+    if(name==='torpedo')tubes(px,pal,P,ui,{white,dark,red,yel,grn,ink2});
+    if(name==='damage'){const L=P.damage.parts.filter(p=>p.damage>0).sort((a,b)=>b.damage-a.damage),sev=[misc[25]||'MINOR',misc[26]||'MODERATE',misc[27]||'SERIOUS',misc[28]||'CRITICAL'];
+      SH.rect(px,8,8,186,Math.max(14,12+L.length*10),ink(pal,[235,230,225]));words(px,misc[24]||'Damage severity',12,10,ink2);
+      if(!L.length)words(px,'-',12,22,ink2);L.slice(0,14).forEach((p,k)=>{words(px,(p.name||p.id).slice(0,28),12,22+k*10,ink2);words(px,sev[P.damage.severity(p)],150,22+k*10,p.damage>=50?red:ink2);});}
+    if(name==='log'||name==='radio'){const L=P.log.filter(l=>name==='radio'?l.kind==='radio':true),c=ink(pal,name==='log'?[40,40,50]:[30,30,40]),x0=name==='log'?58:116,w=name==='log'?120:180,rows=[];
+      for(const l of L){const h=Math.floor(l.hour),m=Math.floor((l.hour-h)*60);for(const t of RabWrap(A,(String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+' '+l.text),w))rows.push(t);}
+      if(!rows.length)words(px,misc[143]||'No log entries.',x0+12,175,c,'sw_log.fnt');rows.slice(-15).forEach((t,k)=>words(px,t,x0,22+k*10,c,'sw_log.fnt'));}
+    if(name==='notes'){const c=ink(pal,[30,30,40]),N=o.notes?o.notes(P):[];N.forEach((l,k)=>{if(Array.isArray(l)){words(px,l[0],56,56+k*11,c,'sw_log.fnt');words(px,l[1],266-SH.measure(A,'sw_log.fnt',l[1]),56+k*11,c,'sw_log.fnt');}else words(px,l,56,56+k*11,c,'sw_log.fnt');});}
+    status(px,pal,P,ui);bar(px,pal,ui);
+    if(ui.toast){const tw=Math.min(300,SH.measure(A,'sw_sml4.fnt',ui.toast)+8);SH.rect(px,(W-tw)>>1,12,tw,11,dark);words(px,ui.toast,((W-tw)>>1)+4,13,white);}
+    for(let i=0;i<W*H;i++)if(clear[i]&&px[i]!==0)clear[i]=0;
+    return {px,pal,clear};}
+  /* ---- the chart: the plot around the boat (the tactical world), or the game's own chart of the ocean (a war patrol) */
+  function chart(px,pal,P,ui,c){const [x0,y0,x1,y1]=CHART,B=P.world.boat,WW=P.world,cx=(x0+x1)>>1,cy=(y0+y1)>>1,z=ui.chartZoom===undefined?2:ui.chartZoom;
+    if(z>=4&&o.chartPx&&P.lat){/* the game's chart: 2240 by 1400, its own codes in our colours (docs/AOTD-FORMATS.md) */
+      const C=o.chartPx(),Ra=root.RabAotd,[bx,by]=Ra.project(P.lat,P.lon),k=z===4?1:.5;const sea=[ink(pal,[60,110,170]),ink(pal,[80,140,195]),ink(pal,[105,165,210])],land=ink(pal,[150,140,100]),ice=white(pal);
+      for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const qx=Math.round(bx+(x-cx)/k),qy=Math.round(by+(y-cy)/k);if(qx<0||qy<0||qx>=C.w||qy>=C.h)continue;const v=C.px[qy*C.w+qx];
+        px[y*W+x]=Ra.CHART_LAND.includes(v)?land:v===Ra.CHART_ICE?ice:sea[Math.min(2,Ra.CHART_SEA.indexOf(v)>3?2:Ra.CHART_SEA.indexOf(v)>1?1:0)];}
+      for(const g of (o.G&&o.G.grid)||[]){const [gx,gy]=Ra.project(g.lat,g.lon),sx=Math.round(cx+(gx-bx)*k),sy=Math.round(cy+(gy-by)*k);if(sx>x0&&sx<x1-12&&sy>y0&&sy<y1-8)words(px,g.name,sx+1,sy+1,c.ink2);}
+      if(P.mission&&P.mission.orders&&P.mission.orders.centre){const [ox,oy]=Ra.project(...P.mission.orders.centre);circle(px,cx+(ox-bx)*k,cy+(oy-by)*k,6,c.red,[x0,y0,x1,y1]);}
+      line(px,cx-3,cy,cx+3,cy,c.yel);line(px,cx,cy-3,cx,cy+3,c.yel);words(px,(P.lat>=0?'N ':'S ')+P.lat.toFixed(1)+'  '+(P.lon<0?'W ':'E ')+Math.abs(P.lon).toFixed(1),x0+4,y1-12,c.white);}
+    else{const m=[1500,4000,10000,25000][z]||10000,k=(x1-x0)/2/m,to=(x,y)=>[Math.round(cx+(x-B.x)*k),Math.round(cy+(y-B.z)*k)],inC=(x,y)=>x>x0&&y>y0&&x<x1&&y<y1;
+      circle(px,cx,cy,Math.min(80,8000*k*WW.vis),c.red,[x0,y0,x1,y1]);
+      for(const t of WW.torps){if(t.done)continue;const [a,b]=to(t.x,t.z);if(inC(a,b))line(px,a,b,a-Math.round(Math.sin(t.heading)*4),b+Math.round(Math.cos(t.heading)*4),c.white);}
+      for(const s of WW.ships){if(s.gone)continue;const cn=WW.contacts.get(s.id);if(!cn)continue;if(cn.via==='sight'){const [a,b]=to(s.x,s.z);if(inC(a,b)){const col=s.id===WW.tdc.id?c.yel:s.kind==='escort'?c.red:c.white;for(let j=-1;j<=1;j++)line(px,a-2,b+j,a+2,b+j,col);}}
+        else{line(px,cx,cy,Math.round(cx+Math.sin(cn.bearing)*80),Math.round(cy-Math.cos(cn.bearing)*80),c.grn);}}
+      for(const p of WW.planes){const [a,b]=to(p.x,p.z);if(inC(a,b))words(px,'+',a-2,b-4,c.red);}
+      line(px,cx-3,cy,cx+3,cy,c.yel);line(px,cx,cy-3,cx,cy+3,c.yel);line(px,cx,cy,cx+Math.round(Math.sin(B.heading)*8),cy-Math.round(Math.cos(B.heading)*8),c.yel);
+      line(px,x0+10,y1-14,x0+60,y1-14,c.dark);words(px,Math.round(50/k)+' M',x0+14,y1-12,c.dark);}
+    /* the panel: U-BOAT speed, course, depth; TARGET speed, course, range (the TDC's estimate) */
+    const s=P.status();words(px,String(Math.round(B.kn)),300,50,c.dark);words(px,String(s.course),296,68,c.dark);words(px,String(s.depth),300,86,c.dark);
+    if(WW.tdc.id){const e=WW.tdc.estimate(B);if(e){words(px,String(Math.round(e.speed/0.5144)),300,122,c.dark);words(px,String(deg(e.course)),296,140,c.dark);words(px,String(Math.round(e.range)),286,158,c.dark);}}}
+  const white=pal=>ink(pal,[240,240,240]);
+  /* ---- the torpedo room: the tubes and what is in them, the reloads, and the two kinds the boat carries */
+  function tubes(px,pal,P,ui,c){const WW=P.world,TT=WW.TYPES;const bow=WW.tubes.filter(t=>t.bow),st=WW.tubes.filter(t=>!t.bow);
+    const box=(x,y,t)=>{SH.rect(px,x,y,34,6,c.dark);SH.ring(px,x,y,34,6,[c.grn,c.grn,c.grn,c.grn]);if(t.load)SH.rect(px,x+2,y+2,30*(1),2,TT[t.load]&&TT[t.load].wake?c.white:c.yel);else if(t.reload>0)SH.rect(px,x+2,y+2,Math.round(30*t.reload/WW.reloadTime),2,c.red);};
+    bow.forEach((t,k)=>box(198,44+k*8,t));st.forEach((t,k)=>box(16,44+k*8,t));
+    const kinds=Object.keys(Object.assign({},WW.stock.bow,WW.stock.stern));kinds.slice(0,2).forEach((k,i)=>{const T=TT[k]||{},x=i?158:80,y=112;
+      words(px,'Type: '+k,x+4,y,c.ink2);(T.settings||[]).slice(-1).forEach(s=>{words(px,'Range: '+s.range+' m',x+4,y+10,c.ink2);words(px,'Speed: '+s.kn+' kt',x+4,y+20,c.ink2);});
+      words(px,'Bow '+((WW.stock.bow[k])|0)+', stern '+((WW.stock.stern[k])|0),x+4,y+30,c.ink2);if(WW.set.type===k)SH.ring(px,x,y-2,74,68,[c.yel,c.yel,c.yel,c.yel]);});}
+  function hit(name,x,y,P,ui){ui=ui||{};
+    if(y>=H-16){const i=Math.floor((x-4)/39);if(i>=0&&i<TABS.length)return {menu:ui.menu===i?-1:i};}
+    if(ui.menu>=0&&ui.menu<TABS.length){const L=MENUS[TABS[ui.menu].id],mx=Math.min(W-92,tabX(ui.menu)),h=L.length*10+4,my=H-16-h;
+      if(x>=mx&&x<mx+90&&y>=my&&y<my+h){const k=Math.floor((y-my-3)/10),it=L[clamp(k,0,L.length-1)];return {pick:TABS[ui.menu].id,value:it[1],menu:-1};}return {menu:-1};}
+    if(name==='scope'&&x<40&&y>95&&y<130)return {ui:{zoom:y<114?6:1.5}};
+    if(name==='scope'&&x>=40&&x<80&&y>100&&y<140)return {order:'scope',value:!P.world.boat.orders.scope};
+    if(name==='chart'){if(x>=258&&x<278&&y<24)return {ui:{chartZoom:Math.max(0,(ui.chartZoom===undefined?2:ui.chartZoom)-1)}};if(x>=280&&x<302&&y<24)return {ui:{chartZoom:Math.min(5,(ui.chartZoom===undefined?2:ui.chartZoom)+1)}};
+      const [x0,y0,x1,y1]=CHART;if(x>x0&&x<x1&&y>y0&&y<y1)return {order:'course',value:(Math.atan2(x-((x0+x1)>>1),-(y-((y0+y1)>>1)))+TAU)%TAU};}
+    if(name==='torpedo'){if(y>=108&&y<182){if(x>=80&&x<155)return {torp:0};if(x>=158&&x<232)return {torp:1};}}
+    if(name==='control'){if(x<24)return {ui:{pan:Math.max(0,(ui.pan===undefined?1:ui.pan)-1)}};if(x>W-24)return {ui:{pan:Math.min(2,(ui.pan===undefined?1:ui.pan)+1)}};}
+    return null;}
+  return {draw,hit,STATIONS,TABS,MENUS};}
+const api={create,STATIONS};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdStations=api;
+})(typeof window!=='undefined'?window:globalThis);

@@ -21,8 +21,9 @@ const MD=[31,28,31,30,31,30,31,31,30,31,30,31];
 function dayOf(y,m,d){if(y<100)y+=1900;let n=0;for(let k=1900;k<y;k++)n+=k%4===0?366:365;for(let k=1;k<m;k++)n+=MD[k-1]+(k===2&&y%4===0?1:0);return n+d-1;}
 function date(day){let y=1900;for(;;){const L=y%4===0?366:365;if(day<L)break;day-=L;y++;}let m=1;for(;m<=12;m++){const L=MD[m-1]+(m===2&&y%4===0?1:0);if(day<L)break;day-=L;}return {y,m,d:day+1};}
 function periodOf(rules,day){const P=rules.periods||[];let k=0;for(let i=0;i<P.length;i++)if(day>=dayOf(...P[i].start))k=i;if(rules.war_end&&day>dayOf(...rules.war_end))return P.length;return k;}
-function factor(R,s){R=R||{};s=s||{};let f=100;(R.boxes||[]).forEach(b=>{if(!(s.boxes&&s.boxes[b.id]))f=Math.trunc(f*b.off_percent/100);});
-  f=Math.trunc(f*((R.combat_level||[])[s.combat|0]||100)/100);f=Math.trunc(f*((R.sailing_model||[])[s.sailing|0]||100)/100);return Math.max(R.least_factor||1,f);}
+/* the realism factor: the shared naval realism's (sea/realism.js), by the game's own shares */
+const RZ=root.RabSeaRealism||require('../sea/realism.js');
+function factor(R,s){return RZ.factor(R,s);}
 function score(rules,list){const S=rules.score||{},out={score:0,tons:0,notable:false,merchants:0,escorts:0,warships:0};
   for(const s of list||[]){if(s.kind==='escort'){out.escorts++;out.score+=s.tons*(S.escort_times||4);}
     else if(s.kind==='warship'){out.warships++;out.score+=s.tons;if((S.notable_warships||[]).includes(s.cls))out.notable=true;}

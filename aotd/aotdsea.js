@@ -1,0 +1,128 @@
+/* Rabblings Engine: Aces of the Deep, the boat at sea: one mission or one war patrol, run on the shared sea parts
+   (sea/world.js with sea/sub.js, sea/ships.js, sea/torpedo.js, sea/escort.js, sea/air.js, sea/damage.js) with the
+   game's own figures (aotd/aotdgame.js) and rules (rulesets/aotd/). Our own code; no DOM, node runs whole patrols.
+
+     RabAotdSea.create({G, mission, rules: {sea, damage, realism}, words: LANGUAGE.TXT's lines, seed}) -> P
+       P.world             the sea/world.js world (boat, ships, torps, charges, contacts, planes)
+       P.step(dt)          real seconds; the game's time runs P.speed times faster (time compression, the game's own
+                           steps up to 4096), and drops back to 1 when something needs the captain (world.alert)
+       P.order(what, v)    the captain's orders: 'telegraph' (stop, 1/3, 2/3, full, flank, back), 'rudder', 'course',
+                           'depth' (surface, periscope, crash, metres), 'blow', 'scope', 'silent', 'lock' (target id or
+                           'nearest' to a bearing), 'fire' (tube number, or 'next'), 'load' (tube, torpedo name), 'gun'
+                           ('man', 'unman', 'fire'), 'speed' (time compression up or down), 'home' (end the patrol), 'end'
+       P.log               [{t, text}] the captain's log (F8), the crew's reports and the radio's messages
+       P.over              null | {why, lost, won}   P.report() -> what the menus take (aotd/aotdrooms.js result)
+       P.lat, P.lon        where the boat is on the game's chart (a war patrol)
+       P.damage            sea/damage.js, the boat's 36 parts                       P.realism  the boxes in force */
+(function(root){
+'use strict';
+const need=(g,p)=>root[g]||require(p);
+const WD=need('RabSeaWorld','../sea/world.js'),SH=need('RabSeaShips','../sea/ships.js'),TP=need('RabSeaTorpedo','../sea/torpedo.js'),AIR=need('RabSeaAir','../sea/air.js'),DM=need('RabSeaDamage','../sea/damage.js'),GM=need('RabAotdGame','./aotdgame.js');
+const KN=1852/3600,TAU=Math.PI*2,clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const deg=a=>((Math.round(a*180/Math.PI)%360)+360)%360;
+function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rules||{},SEA=RU.sea||{},MI=SEA.mission||{},PA=SEA.patrol||{},W8=o.words||[];
+  const seed=o.seed||((Date.now()&0x7fffffff)|1),R=GM.rng(seed);
+  const real=Object.assign({boxes:{}},o.realism||M.realism||{}),box=k=>!!(real.boxes&&real.boxes[k]);
+  const ch=M.choices||{},career=M.career||null,period=career?Math.min(7,career.period):ch.period|0;
+  /* ---- the world, by the kind of mission */
+  let wo;
+  if(M.kind==='patrol'){const type=career.type;wo=GM.mission(G,'convoy',{sub:type,crew:career.crew,period,convoy:0,escort:0,time:1,weather:0},SEA,seed);delete wo.convoy;wo.mode='free';wo.ships=[];
+    wo.hour=8+R()*8;}
+  else if(M.kind==='historic'){wo=GM.mission(G,'convoy',{sub:3,crew:1,period:[0,1,2,3,4,5,6,7][(ch.mission|0)%8],convoy:1,escort:(ch.mission|0)%4,time:(ch.mission|0)%4,weather:0},SEA,seed);}
+  else wo=GM.mission(G,M.kind==='warship'?'warship':'convoy',ch,SEA,seed);
+  if(!box('dud-torpedoes'))wo.dud=0;else wo.dud=MI.dud===undefined?.08:MI.dud;
+  if(!box('slow-reload'))wo.reload=(wo.reload||540)/2;
+  wo.vis=box('limited-visibility')?wo.vis:1;
+  const W=WD.create(wo);W.open=M.kind==='patrol';
+  const B=W.boat,type=career?career.type:ch.sub===undefined?3:ch.sub;
+  if(!box('limited-battery'))B.spec.endurance=B.spec.endurance.map(([k,h])=>[k,h*1e4]);
+  if(!box('limited-fuel'))B.spec.fuel=B.fuel=B.spec.fuel*1e3;
+  const dmgT=(RU.damage&&RU.damage.parts||[]).map(p=>{const L=B.spec.length,BM=B.spec.beam,H=BM*1.4;const [a,b]=p.box;return {id:p.id,name:W8.damage?W8.damage[p.text]:p.id,zone:p.zone,
+    box:[[a[0]*BM,a[1]*H-B.spec.draft,a[2]*L],[b[0]*BM,b[1]*H-B.spec.draft,b[2]*L]],links:p.links};});
+  const D=DM.create({parts:dmgT},{rng:R,repairs:box('realistic-repairs')?'slow':'quick'});
+  const P={world:W,G,mission:M,speed:1,speeds:MI.time_compression||[1,2,4,8,16,32,64,128,256,512,1024,2048,4096],log:[],over:null,damage:D,realism:real,time:0,day:0,
+    gun:{manned:false,rounds:box('limited-ammo')?(MI.deck_gun_rounds||220):Infinity,reload:0},silent:false,sinkings:[],lat:0,lon:0,type,period};
+  const say=(text,kind)=>{P.log.push({t:W.time,day:P.day,hour:W.hour,text,kind:kind||'crew'});if(P.log.length>400)P.log.shift();};
+  P.say=say;
+  /* ---- the war patrol: the boat sails from her base to her patrol quadrant on the game's chart; convoys come into the
+     world from the routes they sail (CONGEN, ROUTE) and aircraft from the air bases in range */
+  let origin=null,orders=null,base=null;
+  if(M.kind==='patrol'){base=G.ports[career.base]||G.ports[0];orders=M.orders||{};origin={lat:base.outLat,lon:base.outLon};P.lat=origin.lat;P.lon=origin.lon;
+    const tgt=orders.centre||[50,-20],[tx,tz]=GM.metres(origin.lat,origin.lon,tgt[0],tgt[1]);B.heading=(Math.atan2(tx,-tz)+TAU)%TAU;B.order('course',B.heading);B.order('telegraph','2/3');
+    P.target={x:tx,z:tz};say((W8.sim&&W8.sim.patrol?W8.sim.patrol:'Patrol quadrant')+' '+(orders.grid||''),'radio');}
+  else{B.order('telegraph','1/3');}
+  P.where=()=>{if(!origin)return null;const k=111320;return {lat:origin.lat-B.z/k,lon:origin.lon+B.x/(k*Math.cos(origin.lat*Math.PI/180))};};
+  let nextConvoy=86400*(.3+R()*.6),nextPlane=86400*(.4+R());
+  function strategic(dt){if(M.kind!=='patrol')return;const w=P.where();P.lat=w.lat;P.lon=w.lon;
+    /* convoys: one crosses near the patrol area now and then (ours), along one of the game's routes for this part of the war */
+    nextConvoy-=dt;if(nextConvoy<=0){nextConvoy=86400/(PA.convoys_per_day||.6)*(.5+R());const cr=GM.convoyOnRoute(G,period,R);
+      if(cr&&W.convoys.length<2){const ang=R()*TAU,dist=(PA.contact_km||28)*1000*(.8+R()*.4);const cx=B.x+Math.sin(ang)*dist,cz=B.z-Math.cos(ang)*dist,course=(ang+Math.PI+(R()-.5)*1.2+TAU)%TAU;
+        const es=G.escorts.filter(e=>period>=4||!['frigate','sloop'].includes(e.cls)),mer=G.merchants,pick=a=>a[Math.floor(R()*a.length)],ne=1+Math.floor(R()*(1+period/2));
+        W.addConvoy({x:cx,z:cz,course,kn:6+R()*3,cols:3,rows:3,mix:Array.from({length:9},()=>pick(mer)),escorts:Array.from({length:ne},(x,k)=>({type:pick(es),station:['ahead','port','starboard','astern'][k%4],name:''}))});}}
+    for(const C of W.convoys.slice()){const d=Math.hypot(C.x-B.x,C.z-B.z);if(d>(PA.leave_km||60)*1000)for(const s of C.ships.slice())W.drop(s);}
+    /* aircraft: from the game's air bases whose range reaches the boat, more as the war goes on (ours) */
+    nextPlane-=dt;if(nextPlane<=0){const rate=(PA.aircraft_per_day||[])[period]||0;nextPlane=rate>0?86400/rate*(.5+R()):1e9;
+      const bases=G.airbases.filter(a=>{const [x,z]=GM.metres(P.lat,P.lon,a.lat,a.lon);return Math.hypot(x,z)<a.range*1000;});
+      if(bases.length&&W.planes.length<1){const a=bases[Math.floor(R()*bases.length)],pid=a.planes[Math.min(3,Math.floor(period/2))],spec=G.planes.find(p=>p.id===pid)||G.planes[0];
+        if(spec){const ang=R()*TAU;W.addPlane(AIR.plane({name:spec.name,kmh:spec.kmh,charges:spec.charges||4,stick:2},{x:B.x+Math.sin(ang)*9000,z:B.z-Math.cos(ang)*9000,heading:ang+Math.PI,alt:600,time:2400}));}}}
+    if(W.time/86400>(PA.limit_days||60)&&!P.calledHome){P.calledHome=true;say('BdU: return to base.','radio');}}
+  /* ---- the blast of a depth charge or a bomb on the boat's parts (sea/damage.js), Vulnerable Boat off: no damage */
+  W.onBlast=(c,r)=>{if(!box('vulnerable-boat')){if(r.damage>0)B.hull=Math.min(1,B.hull+r.damage);return;}if(!(r.r<60))return;
+    const lx=c.x-B.x,lz=c.z-B.z,cs=Math.cos(B.heading),sn=Math.sin(B.heading),along=-(lx*sn-lz*cs),across=lx*cs+lz*sn;
+    for(const e of D.burst([across,B.depth-c.y,along],Math.min(100,900/Math.max(5,r.r)),7))if(e.level>0)say((e.name||e.part)+' '+['','','',''][e.level]+'damaged!','damage');};
+  /* ---- the deck gun (ours: hits by range and the sea, a shell does a tenth of a torpedo) */
+  function gunStep(dt){const g=P.gun;if(!g.manned)return;if(!B.surfaced){g.manned=false;return;}g.reload=Math.max(0,g.reload-dt);
+    if(g.firing&&g.reload===0&&g.rounds>0){const t=W.ships.find(s=>s.id===W.tdc.id)||null;if(!t||t.gone){g.firing=false;return;}const d=Math.hypot(t.x-B.x,t.z-B.z);
+      if(d>6000||D.sys['deck-gun']>.9){g.firing=false;say(W8.sim&&W8.sim.noArc||'The target is not in our deck gun\'s firing arc.');return;}
+      g.reload=6*(1+D.sys['deck-gun']);g.rounds--;const p=clamp(.7-d/6000,.05,.7)*(1-W.sea*.6)*(1-D.sys['deck-gun']*.6)/Math.max(1,Math.sqrt(P.speed));
+      W.events.push({type:'gun',x:t.x+(R()-.5)*60,z:t.z+(R()-.5)*60,own:true});if(R()<p){const r=t.hit((R()-.5)*1.6,28);W.events.push({type:'shell hit',x:t.x,z:t.z,id:t.id});W.alert=true;}}}
+  /* ---- the crew's reports from the world's events */
+  const SAYS={contact:e=>{const s=W.ships.find(q=>q.id===e.id);if(!s)return null;const b=deg(Math.atan2(s.x-B.x,-(s.z-B.z)));return s.kind==='escort'?'Escort spotted, bearing '+b+'!':'Smoke on the horizon, bearing '+b+'.';},
+    hit:e=>'Torpedo hit! '+(e.name||''),dud:()=>'Dud!',sinking:e=>'Ship sinking! '+(e.name||''),miss:()=>'Torpedo missed.',detected:()=>'They have found us!',
+    'crash dive':()=>'Alarm!',surfaced:()=>'Surfaced.',dived:()=>'Dived.',aircraft:()=>'Aircraft!','air attack':()=>'Bombs!','battery low':()=>'Batteries low.',reloaded:e=>'Tube '+e.n+' loaded.'};
+  function events(){for(const e of W.events){if(e._s)continue;e._s=1;const f=SAYS[e.type];if(f){const t=f(e);if(t)say(t);}
+      if(e.type==='sinking'){const s=W.ships.find(q=>q.id===e.id);if(s)P.sinkings.push({name:s.name,kind:s.kind==='escort'?'escort':s.spec.kind==='warship'?'warship':'merchant',tons:s.tons,cls:s.spec.clsN,day:P.day});}
+      if(e.type==='depthcharge'&&e.shake>.3&&W.events.length<400){}}
+    if(W.events.length>600)W.events.splice(0,300);}
+  /* ---- orders */
+  P.order=(what,v)=>{const ok=x=>{if(x)say('Jawohl, Herr Kaleun!');return x;};
+    switch(what){
+      case 'telegraph':if(v==='back'&&!B.surfaced&&D.sys.motors>.9)return false;B.order('telegraph',v);return ok(true);
+      case 'rudder':B.order('rudder',v);return true;case 'course':B.order('course',v);return ok(true);
+      case 'depth':if(v==='crash'){B.order('depth','crash');P.gun.manned=false;}else B.order('depth',v);P.speed=Math.min(P.speed,v==='crash'?1:P.speed);return ok(true);
+      case 'blow':B.order('depth','surface');B.ballast=Math.max(0,B.ballast-.5);return ok(true);
+      case 'scope':if(D.sys.periscope>=.5&&v){say('Cannot raise or lower the scope.');return false;}B.order('scope',v);return true;
+      case 'silent':P.silent=!!v;say(v?'Rig for silent running':'Secure from silent running');return true;
+      case 'lock':{let id=v;if(typeof v==='object'||v==='nearest'){const brg=typeof v==='object'?v.bearing:B.heading;let best=null,bd=.35;
+          for(const c of W.contacts.values()){if(c.via!=='sight'||!c.ship||c.ship.gone)continue;const d=Math.abs(TP.angDiff(c.bearing,brg));if(d<bd){bd=d;best=c.ship;}}id=best?best.id:null;}
+        const r=id?W.lock(id):false;if(r){const s=W.ships.find(q=>q.id===id);say('Target: '+s.name+', '+s.tons+' tons.');}return r;}
+      case 'fire':{const n=v==='next'||v===undefined?W.nextTube(true)||W.nextTube():v;if(!n){say('No torpedoes.');return false;}if(D.sys[n<=B.spec.tubes.bow?'tubes-bow':'tubes-stern']>=.5){say('Tube exterior door damaged and cannot be opened.');return false;}
+        const t=W.fire(n);if(t&&t.why){say(t.why);return false;}say('Torpedo los!');return true;}
+      case 'load':{const t=W.tubes.find(q=>q.n===v.tube);if(t&&!t.load){W.set.type=v.type;return true;}return false;}
+      case 'gun':if(v==='man'){if(!B.surfaced){say('Sorry sir, we can\'t do that right now.');return false;}P.gun.manned=true;return ok(true);}if(v==='unman'){P.gun.manned=false;P.gun.firing=false;return true;}
+        if(v==='fire'){if(!P.gun.manned)P.order('gun','man');if(!W.tdc.id)P.order('lock','nearest');P.gun.firing=!!W.tdc.id;return P.gun.firing;}return false;
+      case 'speed':{const i=P.speeds.indexOf(P.speed),j=clamp(i+(v>0?1:-1),0,P.speeds.length-1);P.speed=typeof v==='number'&&Math.abs(v)>1?v:P.speeds[j];return true;}
+      case 'home':if(M.kind!=='patrol'){P.end('Mission ended');return true;}
+        {const [hx,hz]=GM.metres(origin.lat,origin.lon,base.outLat,base.outLon);P.target={x:hx,z:hz};P.homeward=true;B.order('course',(Math.atan2(hx-B.x,-(hz-B.z))+TAU)%TAU);say('Inbound.');return true;}
+      case 'end':P.end(v||'Mission ended');return true;}
+    return false;};
+  P.end=(why,lost)=>{if(P.over)return;P.over={why,lost:!!lost,won:P.sinkings.length>0};};
+  P.report=()=>({sinkings:P.sinkings.map(s=>({kind:s.kind,tons:s.tons,cls:s.cls,name:s.name})),days:Math.max(1,Math.ceil(W.time/86400)),lost:!!(P.over&&P.over.lost),
+    early:!!(P.over&&P.over.early),damage:Math.round(D.parts.reduce((a,p)=>a+p.damage,0)/Math.max(1,D.parts.length)),why:P.over&&P.over.why});
+  /* ---- the clock */
+  P.step=real=>{if(P.over)return P;let left=real*P.speed;
+    while(left>1e-6&&!P.over){const h=Math.min(left,P.speed>64?30:P.speed>8?4:1);left-=h;W.step(h);P.time+=h;P.day=Math.floor(W.time/86400);
+      D.step(h,{surfaced:B.surfaced,silent:P.silent});if(D.leak>0&&!B.surfaced)B.damage(D.leak*h*.00002,'flooded');
+      if(D.sys.hull>0)B.hull=Math.min(B.hull,1-D.sys.hull*.9);
+      gunStep(h);strategic(h);events();
+      if(B.lost){P.end('Boat lost: '+B.lost,true);break;}
+      if(W.over&&!W.open){P.end(W.over.why);break;}
+      if(M.kind==='patrol'&&P.homeward){const d=Math.hypot(P.target.x-B.x,P.target.z-B.z);if(d<(PA.home_km||12)*1000){P.end('Home',false);break;}}
+      if(W.alert){W.alert=false;if(P.speed>1){P.speed=1;}break;}}
+    return P;};
+  P.status=()=>({course:deg(B.heading),kn:Math.round(B.kn*10)/10,depth:Math.max(0,Math.round(B.depth-B.spec.draft)),duk:null,speed:P.speed,battery:Math.round(B.battery*100),fuel:Math.round(B.fuel),air:Math.round(B.air*100),hull:Math.round(B.hull*100)});
+  say((M.kind==='patrol'?'Outbound.':'Contact reported.'),'crew');
+  return P;}
+const api={create};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdSea=api;
+})(typeof window!=='undefined'?window:globalThis);

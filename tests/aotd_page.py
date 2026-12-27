@@ -1,0 +1,85 @@
+"""Aces of the Deep in a real browser, from the player's own copy (AOTD_DIR: the folder holding AOD.EXE; never kept in the
+repository): the loading screen, the menus walked by clicks on the game's own screens, a convoy encounter (periscope
+depth, a target locked, torpedoes fired by the game's rules until one hits, the escorts' depth charges), the career's
+first war patrol out and home, and a phone on its side. Screenshots go to the folder given.
+
+    AOTD_DIR=<the game's folder> python3 tests/aotd_page.py [folder for screenshots]
+The page is opened with ?still=1, so its own clock does not run and the game is stepped by hand (aotd.frame)."""
+import functools, http.server, os, sys, threading, json
+from playwright.sync_api import sync_playwright
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));GAME=os.environ.get('AOTD_DIR')
+if not GAME: print('aotd page: skipped (no AOTD_DIR)');sys.exit(0)
+SHOTS=sys.argv[1] if len(sys.argv)>1 else None
+if SHOTS: os.makedirs(SHOTS,exist_ok=True)
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*a): pass
+srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=ROOT));threading.Thread(target=srv.serve_forever,daemon=True).start()
+fails=[]
+def check(ok,what):
+    print(('ok    ' if ok else 'FAIL  ')+what)
+    if not ok: fails.append(what)
+files=[os.path.join(d,f) for d,_,fs in os.walk(GAME) for f in fs if not f.upper().endswith(('.EXE','.386','.BNK','.DIG','.HMP','.DDA'))]
+def shot(pg,name):
+    if SHOTS: pg.screenshot(path='%s/%s.png'%(SHOTS,name))
+def click_item(pg,pred):
+    """press one of the screen's own items, found by its words or name, where it lies on the 320 by 200 screen"""
+    it=pg.evaluate("(p)=>{const L=aotd.rooms.items();const f=new Function('x','return '+p);const i=L.find(f);return i?[i.x+Math.floor(i.w/2),i.y+Math.floor(i.h/2)]:null;}",pred)
+    if not it: raise Exception('no item %s on %s'%(pred,pg.evaluate('aotd.rooms.screen')))
+    box=pg.locator('#scr').bounding_box();pg.mouse.click(box['x']+(it[0]+.5)*box['width']/320,box['y']+(it[1]+.5)*box['height']/200);pg.evaluate('aotd.frame(1)')
+def button(pg,words): click_item(pg,"x.type===1&&(x.text===%s||x.name===%s)"%(json.dumps(words),json.dumps(words)))
+def run(pg,seconds,step=1/10):
+    return pg.evaluate("([s,d])=>{for(let i=0;i<s/d;i++){aotd.frame(1,d);if(!aotd.sea)break;}return !!aotd.sea;}",[seconds,step])
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist'])
+    def page(w,h,**kw):
+        ctx=b.new_context(viewport={'width':w,'height':h},**kw);pg=ctx.new_page();errs=[]
+        pg.on('pageerror',lambda e:errs.append(str(e)[:300]));pg.on('console',lambda m:m.type=='error' and errs.append(m.text[:300]))
+        pg.goto('http://127.0.0.1:%d/aotd/index.html?still=1'%srv.server_port);pg.wait_for_timeout(500)
+        pg.locator('#loadbox input[type=file]:not([webkitdirectory])').first.set_input_files(files);pg.wait_for_timeout(800)
+        pg.locator('#loadbox button.rl-go').first.click();pg.wait_for_function('window.aotd&&aotd.ready',timeout=60000);pg.evaluate('aotd.frame(2)')
+        return pg,errs
+    pg,errs=page(1100,760)
+    check(pg.evaluate('aotd.rooms.screen')=='MAIN','the game opens on its own main menu');shot(pg,'01-main')
+    button(pg,'SINGLE MISSION');check(pg.evaluate('aotd.rooms.screen')=='SINGLE','Single Mission, pressed on the game\'s own screen');shot(pg,'02-single')
+    button(pg,'CONVOY ENCOUNTER');check(pg.evaluate('aotd.rooms.screen')=='CONVOY','Convoy Encounter');
+    click_item(pg,"x.type===17&&x.name==='escort'");check(pg.evaluate("aotd.rooms.state.picks.escort")==2,'a choice steps on when pressed (escort size: medium)');shot(pg,'03-convoy')
+    button(pg,'Realism');check(pg.evaluate('aotd.rooms.screen')=='REALISM','the game\'s own realism screen');click_item(pg,"x.type===14&&x.name==='INV_BOA'");click_item(pg,"x.type===14&&x.name==='INV_BOA'")
+    shot(pg,'04-realism');button(pg,'Accept');button(pg,'Accept');check(pg.evaluate('aotd.rooms.screen')=='ORDERS','the mission briefing');shot(pg,'05-orders')
+    pg.keyboard.press('Enter');pg.evaluate('aotd.frame(2)');check(pg.evaluate('aotd.mode')=='sea','Enter accepts the briefing (the button\'s own key), and the boat is at sea')
+    pg.evaluate('aotd.frame(30,1/10)');shot(pg,'06-scope')
+    r=pg.evaluate("""()=>{const P=aotd.sea,W=P.world,B=W.boat,C=W.convoy;P.order('depth','periscope');B.order('telegraph','full');
+      for(let t=0;t<6000;t++){const tg=C.merchants.find(s=>!s.down)||C.merchants[0],d=Math.hypot(tg.x-B.x,tg.z-B.z),brg=Math.atan2(tg.x-B.x,-(tg.z-B.z));
+        B.order('course',d>2600?brg+0.7:brg+Math.PI/2*0.9);P.speed=d>3500?16:1;aotd.frame(1,1);if(d<2600)break;}
+      return {d:Math.round(Math.hypot(C.merchants[0].x-B.x,C.merchants[0].z-B.z)),depth:B.depth,scope:B.scope.up,contacts:W.contacts.size};}""")
+    check(r['scope'] and r['depth']<16,'at periscope depth with the scope up (%.1f m), %d contacts'%(r['depth'],r['contacts']))
+    for k in ['F2','F3','F5','F6','F1','F7','F8','F9','Digit0','F4']:
+        pg.keyboard.press(k);pg.evaluate('aotd.frame(2,1/10)');shot(pg,'07-station-'+k)
+        check(pg.evaluate('aotd.ui.station')==['control','scope','uzo','bridge','chart','torpedo','damage','log','notes','radio'][(int(k[-1])+9)%10 if k.startswith('Digit') else int(k[1:])-1],k+' opens its station')
+    pg.keyboard.press('F2');pg.evaluate('aotd.frame(2,1/10)')
+    hit=pg.evaluate("""()=>{const P=aotd.sea,W=P.world,B=W.boat;B.order('telegraph','1/3');
+      for(let tries=0;tries<6&&!W.score.hits;tries++){const tg=W.convoy.merchants.filter(s=>!s.down).sort((a,b)=>Math.hypot(a.x-B.x,a.z-B.z)-Math.hypot(b.x-B.x,b.z-B.z))[0];if(!tg)break;
+        W.lock(tg.id);for(let i=0;i<150;i++)aotd.frame(1,1);for(let k=0;k<6;k++){const so=W.solution();if(so.ok)break;B.order('course',B.heading+(so.gyro||0));for(let i=0;i<40;i++)aotd.frame(1,1);}P.order('fire','next');P.order('fire','next');for(let i=0;i<400&&!W.score.hits;i++)aotd.frame(1,1);}
+      return {fired:W.score.fired,hits:W.score.hits,duds:W.score.duds,log:P.log.slice(-6).map(l=>l.text)};}""")
+    check(hit['hits']>0,'a torpedo fired on the TDC\'s solution hits (%d fired, %d hits)'%(hit['fired'],hit['hits']));shot(pg,'08-hit')
+    dc=pg.evaluate("""()=>{const P=aotd.sea,W=P.world,B=W.boat;P.order('depth',60);let n=0;for(let i=0;i<2400&&aotd.sea;i++){aotd.frame(1,1);n=W.events.filter(e=>e.type==='depthcharge').length;if(n>4&&i>200)break;}
+      return {alive:!!aotd.sea,charges:n,hull:aotd.sea?aotd.sea.world.boat.hull:0,damaged:aotd.sea?aotd.sea.damage.parts.filter(p=>p.damage>0).length:0};}""")
+    check(dc['charges']>0 or not dc['alive'],'the escorts hunt and drop depth charges (%d), the boat %s (hull %.2f, %d parts damaged)'%(dc['charges'],'survives' if dc['alive'] else 'is lost',dc['hull'],dc['damaged']))
+    pg.keyboard.press('F7');pg.evaluate('aotd.frame(2,1/10)');shot(pg,'09-damage')
+    if pg.evaluate('!!aotd.sea'): pg.keyboard.press('KeyH');pg.evaluate('aotd.frame(140,1/10)')
+    pg.evaluate('aotd.frame(60,1/10)');check(pg.evaluate("aotd.mode")=='shell' and pg.evaluate("aotd.rooms.screen")=='DEBRIEF','the mission ends in the game\'s own summary');shot(pg,'10-debrief')
+    # ---- a career: a new commander, his orders, a war patrol out and home
+    pg.evaluate("aotd.rooms.home('MAIN')");button(pg,'CAREER MENU');button(pg,'New');pg.keyboard.type('Kretz');button(pg,'Select');shot(pg,'11-assignment')
+    button(pg,'Continue');check(pg.evaluate('aotd.rooms.screen')=='CAREER','the career menu');button(pg,'WAR PATROL');shot(pg,'12-patrol-orders');button(pg,'Accept')
+    check(pg.evaluate('aotd.mode')=='sea' and pg.evaluate("aotd.sea.mission.kind")=='patrol','a war patrol at sea')
+    pg.keyboard.press('F5');pg.evaluate('aotd.frame(2,1/10)');shot(pg,'13-patrol-chart')
+    pat=pg.evaluate("""()=>{const P=aotd.sea;const lat0=P.lat;for(let i=0;i<400&&aotd.sea;i++){P.speed=512;aotd.frame(1,1);}return {moved:aotd.sea?Math.abs(aotd.sea.lat-lat0)+0:1,day:aotd.sea?aotd.sea.day:-1};}""")
+    check(pat['moved']>0,'the boat sails on the game\'s chart (%.2f degrees, day %d)'%(pat['moved'],pat['day']))
+    pg.evaluate("aotd.sea&&aotd.sea.order('home')");pg.evaluate("""()=>{for(let i=0;i<6000&&aotd.sea&&!aotd.sea.over;i++){aotd.sea.speed=1024;aotd.frame(1,1);if(aotd.sea&&aotd.sea.world.boat.lost)break;}aotd.frame(120,1/10);}""")
+    scr=pg.evaluate('aotd.rooms.screen');check(scr=='DEBRIEF','the patrol ends with the patrol summary (%s)'%scr);shot(pg,'14-patrol-debrief')
+    check(not errs,'no page errors: %s'%errs[:4])
+    # ---- a phone on its side
+    pg2,errs2=page(844,390,is_mobile=True,has_touch=True);shot(pg2,'15-phone-main')
+    box=pg2.locator('#scr').bounding_box();check(box['width']>300 and box['y']>=0 and box['y']+box['height']<=391,'on a phone the screen fits (%dx%d)'%(box['width'],box['height']))
+    button(pg2,'SINGLE MISSION');check(pg2.evaluate('aotd.rooms.screen')=='SINGLE','a tap presses the game\'s own button')
+    check(not errs2,'no page errors on the phone: %s'%errs2[:4])
+print('aotd page: '+('all passed' if not fails else '%d FAILED'%len(fails)));sys.exit(1 if fails else 0)

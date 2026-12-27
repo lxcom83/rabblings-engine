@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aces of the Deep · Rabblings Engine</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-ui,sans-serif;overflow:hidden;touch-action:none}
+#stage{position:fixed;left:0;top:0;width:100%;height:100%}
+#view,#scr{position:absolute;image-rendering:pixelated;image-rendering:crisp-edges}
+#view[hidden]{display:none}
+#load{position:fixed;inset:0;overflow:auto;padding:20px;background:#0b0d10;z-index:5;--line:#4f6470;--gold:#d8b25a;--btn:#151a20;touch-action:auto}
+#load h2{text-align:center;color:#d8b25a;margin:6px 0 0}
+#loadmsg{text-align:center;color:#e9a;min-height:1.4em}
+#keys{position:fixed;left:6px;bottom:4px;z-index:3;display:none;gap:6px;flex-wrap:wrap}
+#keys button{min-width:44px;min-height:40px;background:#151a20cc;color:#ddd;border:1px solid #5b6470;border-radius:6px;font:13px system-ui}
+@media (pointer:coarse){#keys{display:flex}}
+</style></head><body>
+<div id="stage"><canvas id="view" hidden></canvas><canvas id="scr" width="320" height="200" title=""></canvas></div>
+<div id="keys" hidden></div>
+<div id="load"><h2>Aces of the Deep</h2><div id="loadbox"></div><p id="loadmsg"></p></div>
+<script src="../lib/three/three.min.js"></script>
+<script src="../lib/three/GLTFLoader.js"></script>
+<script src="../lib/gamefolders.js?v=20261227aotd"></script>
+<script src="../import/zip.js?v=20261227aotd"></script>
+<script src="../mod/yaml.js?v=20261227aotd"></script>
+<script src="../mod/mods.js?v=20261227aotd"></script>
+<script src="../ui/options.js?v=20261227aotd"></script>
+<script src="../ui/skin.js?v=20261227aotd"></script>
+<script src="../ui/menu.js?v=20261227aotd"></script>
+<script src="../ui/loadscreen.js?v=20261227aotd"></script>
+<script src="../dynamix/files.js?v=20261227aotd"></script>
+<script src="../aces/aoefiles.js?v=20261227aotd"></script>
+<script src="aotdfiles.js?v=20261227aotd"></script>
+<script src="aotdmodel.js?v=20261227aotd"></script>
+<script src="aotdmask.js?v=20261227aotd"></script>
+<script src="aotdshell.js?v=20261227aotd"></script>
+<script src="../sea/realism.js?v=20261227aotd"></script>
+<script src="aotdcareer.js?v=20261227aotd"></script>
+<script src="aotdgame.js?v=20261227aotd"></script>
+<script src="aotdrooms.js?v=20261227aotd"></script>
+<script src="../sea/ocean.js?v=20261227aotd"></script>
+<script src="../sea/sub.js?v=20261227aotd"></script>
+<script src="../sea/torpedo.js?v=20261227aotd"></script>
+<script src="../sea/ships.js?v=20261227aotd"></script>
+<script src="../sea/escort.js?v=20261227aotd"></script>
+<script src="../sea/air.js?v=20261227aotd"></script>
+<script src="../sea/damage.js?v=20261227aotd"></script>
+<script src="../sea/world.js?v=20261227aotd"></script>
+<script src="aotdsea.js?v=20261227aotd"></script>
+<script src="aotdstations.js?v=20261227aotd"></script>
+<script src="aotdview.js?v=20261227aotd"></script>
+<script src="aotdmain.js?v=20261227aotd"></script>
+</body></html>

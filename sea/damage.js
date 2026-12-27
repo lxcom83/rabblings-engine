@@ -32,7 +32,7 @@ function create(table,o){o=o||{};const R=o.rng||Math.random,rule=Object.assign({
   D.hit=(id,amount)=>{const p=parts.find(q=>q.id===id);if(!p||!(amount>0))return [];const was=D.severity(p);p.damage=Math.min(100,p.damage+amount/p.strength);const now=D.severity(p);recompute();
     const out=[];if(now>was||was===0&&p.damage>0)out.push(ev('damaged',p,now));return out;};
   D.burst=(at,amount,radius)=>{const out=[];radius=radius||10;for(const p of parts){const [a,b]=p.box,dx=Math.max(a[0]-at[0],0,at[0]-b[0]),dy=Math.max(a[1]-at[1],0,at[1]-b[1]),dz=Math.max(a[2]-at[2],0,at[2]-b[2]),d=Math.hypot(dx,dy,dz);
-      const k=amount/(1+(d*d)/(radius*radius));if(k>.5)out.push(...D.hit(p.id,k*(.6+.8*R())));}return out;};
+      const k=amount/(1+(d*d)/(radius*radius));if(k>2)out.push(...D.hit(p.id,k*(.6+.8*R())));}return out;};
   D.step=(dt,s)=>{s=s||{};const out=[];let p=D.repairing?parts.find(q=>q.id===D.repairing&&q.damage>0):null;
     if(!p){const L=parts.filter(q=>q.damage>0&&q.damage<rule.atSeaLimit&&(s.surfaced||!q.links.some(k=>rule.surfaceOnly.includes(k.sys||k))));L.sort((a,b)=>b.damage-a.damage);p=L[0]||null;}
     if(p&&p.damage<rule.atSeaLimit){p.damage=Math.max(0,p.damage-dt/rule.secondsPerPoint[mode]*(s.silent?.5:1));if(p.damage===0){out.push(ev('repaired',p,0));if(D.repairing===p.id)D.repairing=null;}recompute();}
