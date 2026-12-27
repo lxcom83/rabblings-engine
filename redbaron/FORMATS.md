@@ -671,9 +671,28 @@ then throws it away, so every pilot under the second figure is called an Ace: a 
 (a flag whose setting was not found), a delay before September 1918 tied to a date kept at 0x598cb4, who leads a flight
 and which machine a rank is given, how the day's missions are made, and where in the flight a pilot's hurt is decided.
 
+## Single missions (the `Single` folder, where the shell saves them)
+Each mission is three files of one name: `.DSC`, `.MIS` and `.DAT`. **`.DSC`** (152 bytes, read by `RabRBCampaign.single`,
+tested by `tests/redbaron.js`): the mission's words (128 bytes, ending at the first return or 0; the shell writes them
+into a buffer it has used before, so old words follow), u32 the mission type (`briefstr.dat` 300 + type: 2 attack, 4 combat
+air patrol, 5 barrage patrol, 6 balloon attack, 7 escort, 12 offensive patrol, 13 lone wolf, as each mission's words say),
+u32 the player's squadron (a `SQUADRON.DAT` id; every one of the copy's missions names a real one), and the mission's
+own name (16 bytes, ending in 0). **`.DAT`** holds the pilots (names padded with `*` as in `SQUADRON.DAT`, `Doe` and
+`John` for the player) and **`.MIS`** the flights and their waypoints, with words of the program's own memory left in
+them: neither is read yet, so these missions cannot be flown here; our own missions stand in. The shell's Single Mission
+room is where they belong (the rooms are being made separately).
+
 ## Not read yet
-The older shapes, the single missions the shell saves, the campaign's history and ratings (and the pilot file itself: no pilot to read),
-the small (320-wide) panel and the 2D cockpit's other pictures (wings, guns, sides), the films (`.flc`).
+The single missions' `.MIS` and `.DAT` (above), the campaign's news and history (`report.dat`, `camphist.dat`, the
+`ch*.txt` stories and `CHD`/`CHS` films), the pilot file itself (the shell keeps a pilot under `campaign\`; this copy has
+none saved, so there is nothing to read), the small panel and the 2D cockpit's other pictures (below).
+
+**The small panel** (reading, not used yet): each `PANEL??.DAT` record's second pair of places is on a panel 256 wide, and
+laying the small dial pictures (`gs-*`, `as-*`, `fs-*`) there over the side's `g-cpit.bmp` / `a-cpit.bmp` (256 by 127 and
+141) fits them to its brackets: that is the small panel, for the game's Low Res screen. We have no low-resolution screen, so
+it is not drawn. **The 2D cockpit's other pictures** (`cockpit.dat`'s top wing, `wind*` damaged wings, windscreen, guns,
+sides, lower wing; all listed above) belong to the game's 2D cockpit, which we do not have yet: our cockpit is the 3D one
+with the 2D panel set in it.
 
 ## The shell: films, pictures and music
 Read by `redbaron/rbshell.js`, `lib/fli.js` and `lib/avi.js`; the names are the game's own, as `Baron.exe` lists them.
@@ -781,8 +800,7 @@ file has a sound of ours in its place. Sound and Volume are in the Options; Soun
 Classic / Rabblings option: Rabblings (to begin with) keeps a sound silent past where it reached nothing; Original plays
 the program's rule.
 
-## Not read yet
-The older shapes, the single missions the shell saves, the campaign's history and ratings,
-the small (320-wide) panel and the 2D cockpit's other pictures (wings, guns, sides), the intro's Indeo 4 pictures,
+## Not read yet (sound)
+The intro's Indeo 4 pictures (not practical: see the shell above),
 what the multiplayer program (`Baronmmp.exe`) does with the sounds, and the further test the program makes before the
 wheels' touchdown is heard. The planes' damage tables are read (`rbdamage.js`) but the fight does not use them yet.

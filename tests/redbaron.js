@@ -168,6 +168,9 @@ else (async()=>{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'
   const sv=C.service(sh.get('germanac.dat'));check(sv.find(x=>x.plane===10).from===C.day(1917,8,13),'germanac.dat: the Dr.I at the front from 13 August 1917');
   {const hx=n=>n.toString(16).padStart(2,'0');let all=0,laid=0,own=0;for(let k=0;k<4;k++)for(const d of C.divisions(rb.get('brigade'+k+'.dat'))){all++;const f='lo01'+hx(d.layout)+'00.dat';if(!rb.has(f))continue;laid++;const L=R.layout(rb.get(f));if(L.length&&L.every(o=>o.cls===0x13&&(d.side==='allied'?o.no<=1:o.no>=2)))own++;}
    check(all>100&&laid===all&&own>=all-3,'every division of the front has its own layout lo01 NN 00 ('+laid+' of '+all+'), groups of its own side in nearly all ('+own+')');}
+  {const sg=path.join(dir,'..','Single');if(fs.existsSync(sg)){const S=C.squadrons(D('squadron.dat')),l=fs.readdirSync(sg).filter(f=>/\.dsc$/i.test(f));let good=0;
+    for(const f of l){const x=C.single(fs.readFileSync(path.join(sg,f)));if(x.text.length>10&&x.kind>=0&&x.kind<=13&&x.name&&S.some(q=>q.id===x.squadron))good++;}
+    check(l.length>10&&good===l.length,'every single mission the shell keeps (Single/*.DSC) gives its words, its mission type and a squadron of SQUADRON.DAT ('+good+' of '+l.length+')');}}
   const O2=C.objects(D('OBJDAT.DAT'));check(O2.list.length===194&&O2.get(8,8).strength===2000&&O2.get(9,27).strength===15000&&O2.get(9,27).parts===8,'OBJDAT.DAT: a balloon\'s strength 2,000, a factory\'s 15,000 in eight parts');
   check(C.strings(sh.get('mission.dat')).get(7).startsWith('a stunning success')&&C.strings(sh.get('briefstr.dat')).get(306)==='balloon attack','the debrief\'s and the brief\'s words read from mission.dat and briefstr.dat');
   /* each mission on the Marne, for both sides, in the game's own world: its squadrons, front, landmarks and layouts */
