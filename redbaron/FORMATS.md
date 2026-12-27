@@ -289,6 +289,47 @@ railyard, bridge, factory, regiment, town, village, ammo depot) and from what th
 hangars, tents and barracks; 86 of 86 sit on aerodrome ground on the Marne), **2 the supply dump** (`G1`, `A1`...; layouts
 of tents, warehouses, trucks and AA guns), 7 the town, 8 the village. `RabRB.landmarks` names them so.
 
+## Pilot skill (the computer's pilots)
+Read by `redbaron/rbskill.js` (`RabRBSkill`), the figures in `rulesets/redbaron/skill.yaml`, tested by `tests/rbskill.js`
+(with the Data folder it compares the ruleset with the player's `Baron.exe`). Found by following `Baron.exe` (2.1.0.24):
+the pilot record's constructor (0x4e4b80), the routine that gives a generic pilot his level (0x4e5940), the aces' reader
+(0x4e6d70) and the one that raises a known pilot for a mission (0x4e5800), the mission's crewing (0x42b490, 0x42ba10), the
+AI's preferences (0x4fb260, with their two sliding readings 0x4fb220 and 0x4fb240), and the AI pilot's own routines
+(0x483e30 to 0x484190, 0x484e50, 0x4854e0, 0x4c5500 to 0x4c5d30), which reach their pilot through a pointer kept in the
+aircraft's mind. How sure: **certain** where the code was followed, **reading** where what a field means is ours.
+
+- **Six skills**, floats from nought to one at +0xbc to +0xd0 of the pilot record. The program names none of them; our names
+  are from what it does with them (reading): sight, strength, handling, courage, tactics, and nerve, the last being his
+  nerve now, which begins at his courage. An ace's record in `PILOTS.DAT` holds five whole numbers, in the order sight,
+  strength, handling, tactics, courage (certain); each is scaled to the nought-to-one range.
+- **Levels** (certain): a generic pilot is one of five, `briefstr.dat`'s Novice, Junior, Veteran, Ace and Elite. Each of his six
+  skills is thrown evenly between a floor and a ceiling, both rising with the level, the floor held under a most and the
+  ceiling under one. The mission builder's Random is one of the five at even odds. A squadron's generic pilots are of its
+  own quality (`SQUADRON.DAT`'s quality, the same five), when it has no ace of its own to send.
+- **The Enemy AI setting** (certain): the realism screen's slider is kept as a percentage among the preferences. Two pairs of
+  figures, one for the slider at each end, are read from the AI's preferences with defaults in the program. The first pair
+  gives a bonus, slid between them by the setting, that is added to every skill of every computer pilot (the generic
+  ones' floor and ceiling, an ace's file figures, a known pilot sent on a mission), each held to one. So the setting makes
+  every pilot better, an ace too, and leaves the levels in their order. What the second pair scales in the fight was not
+  followed. The setting also weighs in the career's score modifier (`career.yaml`).
+- **In the fight** (certain as sums, reading as to what they stand for):
+  - how hard he pulls is in proportion to strength times handling times nerve, less for his wounds and fatigue, and less
+    away from a best speed;
+  - at each look about he may panic, with a chance of (one less his nerve) cubed times a set chance, several times greater
+    when an enemy is on him; a panic lasts a short while that grows as the Enemy AI setting is eased and is longer when he is
+    under fire;
+  - after chasing one enemy a set time he gives him up if the enemy is still farther than a distance that grows with his
+    tactics; tactics also sets where he places himself to attack, and his courage and nerve whether he presses an attack or
+    turns away (followed in part, not used yet).
+- **What ours does with them** (`redbaron/rbmission.js`, `flight/fight.js`): every computer pilot in our missions is made by
+  these rules, a generic one at his squadron's quality and an ace from his own record, raised by the Enemy AI setting (the
+  hangar's foe choice: Novice, Veteran and Ace are three places of ours on the game's slider). The shared fight takes the pull
+  as the game's product, the panic and its length, and the giving-up, from the game's rules. The parts of our fight the
+  game's skills were not followed into (how truly he leads, how soon he sees an enemy behind him, how near and straight he
+  waits to fire, how his aim wanders) go by the mean of four of his skills (ours). A dogfight's enemy is a generic pilot of
+  a Random level. Our wingmen are of our own squadron's quality (ours: the game crews them from the day's roster). Nerve
+  does not yet change during a fight (the program lowers and restores it; not followed).
+
 ## Strings (`rbshell.vol`: `mission.dat`, `briefstr.dat`, `debrfstr.dat`, `entystrs.dat`, `aerostr.dat`, `snames.dat` ...)
 Dated tables of 84-byte records: u32 id, then the text (80 bytes, ending in 0). `entystrs.dat` names every object class by
 `class x 100 + number` (902 large hangars, 807 Allied balloons, 808 German balloons, 1108 bombs), the same numbers as the

@@ -52,3 +52,18 @@ Each of these is marked (ours) or (reading) in `rulesets/redbaron/career.yaml` a
 ## What needs the missions' help
 
 The career already takes these when a flight gives them (`rbcareer.js`, "outcome"): how badly the pilot is hurt (`injury`); each plane's share of damage by attacker; rounds landed on friends and findings judged in flight (`offences`); ground targets hit, with their class and number (`ground`, given now for layout objects); whether he led (`leader`).
+
+## Pilot skill
+
+Followed in the program (`FORMATS.md`, "Pilot skill"); the original was not run beside ours for it.
+
+| What | The original | Ours | Why |
+|---|---|---|---|
+| A generic pilot's skills, the five levels, Random, a squadron's quality | The program's rules | The same (`skill.yaml`) | |
+| The Enemy AI setting | A slider, raising every computer pilot's skills | Three places on it (Novice, Veteran, Ace), the same rule | The page has one choice, not a slider |
+| An ace's skills | From his record, raised by the setting | The same | |
+| How hard he pulls, panic, giving up a far enemy | The program's sums | The same sums in our fight | |
+| How truly he leads, sees an enemy behind, waits to fire, aims | By his skills, not followed | The mean of four of his skills | Not followed in the program |
+| His nerve during the fight | Falls and recovers | Stays as it began | Not followed |
+| The second pair of Enemy AI figures | Scales something in the fight | Not used | Not followed |
+| Our wingmen | Crewed from the day's roster | Generic pilots of our squadron's quality | The roster is not followed |

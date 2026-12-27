@@ -10,13 +10,21 @@
                                               result (the debrief), end()
    ctx: {THREE, scene, world, fight, me (the player's entry in the fight), myId, side, map (0 to 4), kind, target, data,
          career (optional: {day, squadron}, the career's own date and squadron, redbaron/rbcareer.js),
-         spawn(planeId, opts) -> fight entry, names, specs, has(planeId), rnd (optional, for tests), ui (optional)}
+         spawn(planeId, opts) -> fight entry, names, specs, has(planeId), rnd (optional, for tests), ui (optional),
+         skillRules (optional: skill.yaml as read, redbaron/rbskill.js) and slider (the Enemy AI setting, 0 to 1): with them
+         every computer pilot is made by the game's own rules (a generic one at his squadron's quality, an ace from his
+         file) and fights by them; without, by the one skill figure ctx.skill}
    Nothing of the page is needed to run a mission: tests/redbaron.js flies each one headless. */
 (function(root){
 'use strict';
 const C=root.RabRBCampaign||(typeof require!=='undefined'?require('./rbcampaign.js'):null);
 const FM=root.RabFlyMission||(typeof require!=='undefined'?require('../flight/mission.js'):null);
 const R=root.RabRB||(typeof require!=='undefined'?require('./rbfiles.js'):null);
+const SKL=()=>root.RabRBSkill||(typeof require!=='undefined'?require('./rbskill.js'):null);
+/* a computer pilot by the game's rules (skill.yaml): an ace from his file, else a generic one at a level; the fight's
+   options for him (flight/fight.js addPlane: skill, skills, panic, persist). null without the rules. */
+function crew(ctx,o,rnd){const SR=ctx.skillRules,K=SR&&SKL();if(!K)return null;const s=K.slider(SR,ctx.slider!=null?ctx.slider:ctx.foe);
+  const sk=o.ace?K.ace(SR,o.ace.skills,s):K.generic(SR,o.level==null?K.level(SR,'random',rnd):o.level,s,rnd);return Object.assign(K.fight(SR,sk,s,rnd),{pilotSkills:sk});}
 /* the game's own mission types (briefstr.dat 300 to 313) that we fly, with our short names */
 const KINDS=[
   {id:'patrol',label:'Patrol',game:312,title:'Offensive patrol: fly along the front through the waypoints with your flight and take on any enemy you meet'},
@@ -110,9 +118,10 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
   const along=(f,dist)=>{/* the front point about dist away from f, along the line */let b=null,bd=1e18;for(const g of front){const q=Math.abs(Math.hypot(g[0]-f[0],g[1]-f[1])-dist);if(q<bd&&g!==f){bd=q;b=g;}}return b||into(f,foeSide,dist*.3);};
   const nat=Math.max(0,C.NATION.indexOf(mine?mine.sq.nation:(mySide==='german'?'german':'british'))),nm=data.names&&data.names[nat];
   const wing=(n,lead,slots)=>{for(let i=0;i<n;i++){const ace=i===0&&ourAces.length?pick(ourAces):null,sl=slots[i];
-    const e=spawn(ctx.myId,{pos:lead.p.pos.clone().add(V(T,sl.x,sl.y,sl.z).applyQuaternion(lead.p.quat)),quat:lead.p.quat.clone(),side:mySide,lead,slot:sl,skill:ace?Math.min(1,ace.skills.reduce((a,b)=>a+b,0)/5e5):.55,ace});
+    const e=spawn(ctx.myId,Object.assign({pos:lead.p.pos.clone().add(V(T,sl.x,sl.y,sl.z).applyQuaternion(lead.p.quat)),quat:lead.p.quat.clone(),side:mySide,lead,slot:sl,skill:ace?Math.min(1,ace.skills.reduce((a,b)=>a+b,0)/5e5):.55,ace},crew(ctx,{ace,level:mine?mine.sq.qualityNo:null},rnd)||{}));
     if(e){e.pilot=ace?ace.name:nm?pick(nm.first)+' '+pick(nm.last):'';if(e.pilot&&!ace)e.name=(ctx.names[ctx.myId]||'')+' ('+e.pilot+')';M.ours.push(e);}}};
-  const enemy=(ids,n,pos,q,o)=>{const ace=aces.length&&ids===foeFighters&&rnd()<.6?pick(aces):null;const out=flight(ids,n,pos,q,foeSide,(i,prev)=>Object.assign({skill:i===0&&ace?Math.min(1,ace.skills.reduce((a,b)=>a+b,0)/5e5):Math.max(0,Math.min(1,(ctx.skill==null?.45:ctx.skill)+(rnd()-.5)*.2)),ace:i===0?ace:null,lead:i?prev[0]:null,slot:{x:(i%2?1:-1)*35,y:5,z:35}},o||{}));M.theirs.push(...out);if(ace)M.ace=ace.name;return out;};
+  const enemy=(ids,n,pos,q,o)=>{const ace=aces.length&&ids===foeFighters&&rnd()<.6?pick(aces):null,fsq=foeSq.length?pick(foeSq).sq:null;   /* a generic pilot is his squadron's quality (the game's rule) */
+    const out=flight(ids,n,pos,q,foeSide,(i,prev)=>Object.assign({skill:i===0&&ace?Math.min(1,ace.skills.reduce((a,b)=>a+b,0)/5e5):Math.max(0,Math.min(1,(ctx.skill==null?.45:ctx.skill)+(rnd()-.5)*.2)),ace:i===0?ace:null,lead:i?prev[0]:null,slot:{x:(i%2?1:-1)*35,y:5,z:35}},crew(ctx,{ace:i===0?ace:null,level:fsq?fsq.qualityNo:null},rnd)||{},o||{}));M.theirs.push(...out);if(ace)M.ace=ace.name;return out;};
   let startAt,startTo;
   if(kind==='patrol'){const F1=along(F0,4000),F2=along(F1,4000);M.wps=[F0,F1,F2].map(f=>air(f,1200));startAt=into(F0,mySide,3000);startTo=F0;
     const E=into(F1,foeSide,5000),q=facing(E,F2);enemy(foeFighters,2+(rnd()<.5?1:0),air(E,1300),q,{route:[air(F2,1200),air(F0,1200)],loop:true,sight:3000});}
@@ -128,7 +137,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
     const tg=choose(theirs,x=>{const d=toFront(x.p[0],x.p[1]).d;return Math.abs(d-3500)+(d<2000?1e5:0);});
     const TP=tg?tg.p:into(F0,foeSide,5000),f=toFront(TP[0],TP[1]).p,H=behind(TP,f,2000);M.target={name:tg?tg.m.name:'',m:tg&&tg.m,p:TP};
     const q=facing(H,TP),route=[air(TP,1100),air(H,1100)];
-    M.escorts=flight(ourTwo.length?ourTwo:[ctx.myId],2,air(H,1100),q,mySide,()=>({route:route.map(p=>p.clone()),passive:true,gunner:true,skill:.5}));
+    M.escorts=flight(ourTwo.length?ourTwo:[ctx.myId],2,air(H,1100),q,mySide,()=>Object.assign({route:route.map(p=>p.clone()),passive:true,gunner:true,skill:.5},crew(ctx,{level:mine?mine.sq.qualityNo:null},rnd)||{}));
     M.wps=[air(TP,1100),air(H,1100)];startAt=H;startTo=TP;
     M.spawnFoes=()=>{const a=M.escorts.find(e=>!e.dead)||me,P=a.p.pos,ahead=V(T,0,0,-1).applyQuaternion(a.p.quat),at=P.clone().addScaledVector(ahead,2600).add(V(T,(rnd()-.5)*1500,300,0));
       enemy(foeFighters,3,at,facing([at.x,at.z],[P.x,P.z]),{sight:5000});};}
@@ -264,6 +273,6 @@ function install(ui){if(typeof document==='undefined'||!ui||!ui.mission)return n
   const P=root.RabFlyMissionUI.create({flybar:ui.flybar,again:ui.again,back:ui.back,prefix:'rb'});
   return {show:P.show,debrief:P.debrief,hide:P.hide,get target(){return +tg.value;},get briefing(){return P.briefing;}};}
 
-const api={KINDS,TARGETS,wants,load,start,install,layoutObjects};
+const api={crew:(ctx,o,rnd)=>crew(ctx,o,rnd),KINDS,TARGETS,wants,load,start,install,layoutObjects};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBMission=api;
 })(typeof window!=='undefined'?window:globalThis);

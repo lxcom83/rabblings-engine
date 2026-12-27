@@ -162,8 +162,10 @@ else (async()=>{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'
   /* each mission on the Marne, for both sides, in the game's own world: its squadrons, front, landmarks and layouts */
   const data=await Mi.load(async n=>{const f={'SQUADRON.DAT':'squadron.dat','PILOTS.DAT':'Pilots.dat','OBJDAT.DAT':'OBJDAT.DAT','RBSHELL.VOL':'rbshell.vol'}[n];return f&&fs.existsSync(path.join(dir,f))?new Uint8Array(D(f)):null;},rb);
   const m0=T.read(D('BARON0.TED')),L0=R.landmarks(rb.get('lndmrks0.dat')),t0=F.terrain(THREE,rb,m0,{pal:R.palette(rb.get('summer.pal')),geo:F.fitGeo(m0,rb,L0)}),specs=F.specs(D('Acspecs.dat'));
-  for(const kind of Mi.KINDS.map(k=>k.id))for(const [plane,side] of [[10,'german'],[36,'allied']]){const M=MF.fly(kind,{t:t0,marks:L0,files:rb},data,{plane,side,map:0,specs,limit:900,target:3,home:M=>M.home.clone()});
-    check(M&&M.result&&M.result.success&&(kind!=='ground'||M.targets>5),'the Marne, '+side+': a '+kind+' mission starts and a script wins it ('+(M?M.brief[0]+'; '+M.result.lines[0]:'')+')');}}
+  const SKR=require('../mod/yaml.js').parse(fs.readFileSync(path.join(__dirname,'../rulesets/redbaron/skill.yaml'),'utf8'));
+  for(const kind of Mi.KINDS.map(k=>k.id))for(const [plane,side] of [[10,'german'],[36,'allied']]){const M=MF.fly(kind,{t:t0,marks:L0,files:rb},data,{plane,side,map:0,specs,limit:900,target:3,home:M=>M.home.clone(),skillRules:SKR,slider:.5});
+    check(M&&M.result&&M.result.success&&(kind!=='ground'||M.targets>5),'the Marne, '+side+': a '+kind+' mission starts and a script wins it ('+(M?M.brief[0]+'; '+M.result.lines[0]:'')+')');
+    const crew=[...(M.theirs||[]),...(M.ours||[])];check(crew.length&&crew.every(e=>e.panic&&e.persist&&e.skills&&e.skills.pull>=0),'the Marne, '+side+', '+kind+': every computer pilot flies by the game\'s own skill rules (skill.yaml)');}}
  if(p3)check(p3.has('03008f00.dts')&&R.shape(p3.get('03008f00.dts')).meshes.length>0,'the 3Dfx archive\'s cockpit shapes read');
  /* the shell: its pictures, the films in Data/Video and the music in Shellsnd (redbaron/rbshell.js, lib/fli.js, lib/avi.js) */
  if(fs.existsSync(path.join(dir,'rbshell.vol'))){const sh=R.vol(D('rbshell.vol')),pl=Sh.pictures(sh.get('rmmain.pba'));
