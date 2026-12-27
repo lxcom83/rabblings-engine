@@ -134,7 +134,7 @@ function mergeGeos(list){let count=0;for(const x of list)count+=x.attributes.pos
 
 /* ---------- flying ---------- */
 let PIT_Y=-.05;   /* the cockpit's height: its gun sights line up with where the rounds go */const PLANES_GERMAN=19,SIDE=id=>id<PLANES_GERMAN?'german':'allied';   /* shapes 03 00 to 03 12 are German, 03 13 onward Allied (pnames.dat) */
-let world=null,me=null,meModel=null,pit=null,view='chase',paused=false,fight=null,foes=[],free=false,yawF=0,pitchF=0,upHeld=0,mission=null,MIS=null;const keys={};
+let WRECK=null,world=null,me=null,meModel=null,pit=null,view='chase',paused=false,fight=null,foes=[],free=false,yawF=0,pitchF=0,upHeld=0,mission=null,MIS=null;const keys={};
 const sky=new THREE.Group();scene.add(sky);
 let flying=false;async function fly(){if(flying)return;flying=true;try{await fly1();}finally{flying=false;}}
 async function fly1(){SND.start();SND.load(FILES);const id=+$('plane').value,mapFile=$('map').value||'BARON0.TED',dog=!CAR&&$('mission').value.startsWith('dog'),freeNow=!CAR&&$('mission').value==='move',nfoe=$('mission').value==='dog2'?2:1;$('hud').textContent='Building the map...';await new Promise(r=>setTimeout(r,30));
@@ -157,8 +157,10 @@ async function fly1(){SND.start();SND.load(FILES);const id=+$('plane').value,map
   let at=world.t.centre,to=null;if(own.length){const a=own[Math.floor(Math.random()*own.length)];at=world.t.place(a.lat,a.lon,true);let bd=1e18;for(const b of theirs){const p=world.t.place(b.lat,b.lon,true),d=(p[0]-at[0])**2+(p[1]-at[1])**2;if(d<bd){bd=d;to=p;}}}
   me.pos=new THREE.Vector3(at[0],0,at[1]);me.pos.y=world.t.heightAt(me.pos.x,me.pos.z)+900;if(to)me.quat.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(-(to[0]-at[0]),-(to[1]-at[1])));
   me.anim=r.animations;camera.position.set(me.pos.x,me.pos.y+3,me.pos.z+15);camera.lookAt(me.pos);
-  if(fight){fight.clear();for(const f of foes){scene.remove(f.model);dispose(f.model);}foes=[];fight=null;}
-  fight=RabFlyFight.create(THREE,scene,{heightAt:world.t.heightAt});const RBP=k=>window.RabRBParts?RabRBParts.parts(FILES,k,SPECS[k]):null;const mine=fight.addPlane(me,{side:SIDE(id),name:NAMES[id],parts:RBP(id)});mine.ownStep=true;
+  if(fight){fight.clear();for(const f of foes){scene.remove(f.model);dispose(f.model);}foes=[];fight=null;}if(WRECK){WRECK.clear();WRECK=null;}
+  fight=RabFlyFight.create(THREE,scene,{heightAt:world.t.heightAt});const RBP=k=>window.RabRBParts?RabRBParts.parts(FILES,k,SPECS[k]):null;const mine=fight.addPlane(me,{side:SIDE(id),name:NAMES[id],parts:RBP(id)});mine.ownStep=true;mine.planeId=id;
+  /* a plane shot down breaks into the game's own pieces of wreckage, painted as it was (rbwreck.js) */
+  if(window.RabRBWreck)WRECK=RabRBWreck.create(THREE,scene,{heightAt:world.t.heightAt,drop:g=>dispose(g),make:(nm,pid)=>{const r=MODEL.shape(nm+'.dts',nm.replace(/8(0[0-9a-f])$/,'9$1')+'.dml',pid,'00');if(!r)return null;const g=new THREE.Group();r.group.scale.setScalar(1/RabRBFly.UNIT);g.add(r.group);return g;}});
   /* a plane flown by the shared AI, for missions: its model, its propeller, its place in the fight */
   const spawn=(k,o)=>{const pl=RabRBFly.plane(SPECS[k]||null);pl.pos=o.pos.clone();pl.quat=o.quat.clone();const r2=o.shape?MODEL.shape(o.shape+'8000.dts',o.shape+'9000.dml',0,'00'):MODEL.plane(k,{detail:1});let g=null;
    if(r2){g=new THREE.Group();r2.group.scale.setScalar(1/RabRBFly.UNIT);g.add(r2.group);scene.add(g);foes.push({model:g,anim:r2.animations});}return fight.addPlane(pl,Object.assign({},o,{side:o.side||SIDE(k),model:g,ai:true,name:o.name||NAMES[k],parts:o.shape?null:RBP(k)}));};
@@ -171,7 +173,7 @@ async function fly1(){SND.start();SND.load(FILES);const id=+$('plane').value,map
   if(dog){/* two of the other side, a mile ahead and coming the other way */const ids=[];for(let k=0;k<NAMES.length&&k<43;k++)if(SIDE(k)!==SIDE(id)&&FILES.has('03'+k.toString(16).padStart(2,'0')+'8000.dts')&&SPECS[k]&&SPECS[k].top>80)ids.push(k);
    const pick=[];for(let i=0;i<nfoe&&ids.length;i++)pick.push(ids[Math.floor(Math.random()*ids.length)]);
    pick.forEach((k,i)=>{const pl=RabRBFly.plane(SPECS[k]);const fw=new THREE.Vector3(0,0,-1).applyQuaternion(me.quat),rt=new THREE.Vector3(1,0,0).applyQuaternion(me.quat);pl.pos=me.pos.clone().addScaledVector(fw,1600).addScaledVector(rt,(i?1:-1)*120);pl.pos.y+=i?40:-30;pl.quat=me.quat.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI));
-    const r2=MODEL.plane(k,{detail:1});if(!r2)return;const g=new THREE.Group();r2.group.scale.setScalar(1/RabRBFly.UNIT);g.add(r2.group);scene.add(g);foes.push({model:g,anim:r2.animations});fight.addPlane(pl,Object.assign({side:SIDE(k),model:g,ai:true,name:NAMES[k],skill,parts:RBP(k)},window.RabRBMission&&RabRBMission.crew?RabRBMission.crew({skillRules:SKR,slider:SLD},{level:null}):{}));});}   /* a dogfight's enemy: a generic pilot of a level thrown at random, as the game's own Random */
+    const r2=MODEL.plane(k,{detail:1});if(!r2)return;const g=new THREE.Group();r2.group.scale.setScalar(1/RabRBFly.UNIT);g.add(r2.group);scene.add(g);foes.push({model:g,anim:r2.animations});const fe=fight.addPlane(pl,Object.assign({side:SIDE(k),model:g,ai:true,name:NAMES[k],skill,parts:RBP(k),planeId:k},window.RabRBMission&&RabRBMission.crew?RabRBMission.crew({skillRules:SKR,slider:SLD},{level:null}):{}));fe.planeId=k;});}   /* a dogfight's enemy: a generic pilot of a level thrown at random, as the game's own Random */
   document.body.classList.remove('bare');free=freeNow;if(free){const e=new THREE.Euler().setFromQuaternion(me.quat,'YXZ');yawF=e.y;pitchF=0;me.speed=0;}$('upb').hidden=$('downb').hidden=!free;
   if(window.RabRBPit)RabRBPit.fly({THREE,id:pid,side:SIDE(id),files:FILES,by:BY,pal:PAL,camera,setThr:v=>{thr=v;}});   /* the instruments and looking about: rbpit.js */
   me.name=NAMES[id];hangarStage.visible=false;scene.fog=new THREE.Fog(SKY,4000,26000);mode='fly';$('bar').hidden=true;$('flybar').hidden=false;$('touch').hidden=!matchMedia('(pointer:coarse)').matches;}
@@ -227,6 +229,7 @@ function freeStep(dt){input(dt);const k=c=>keys[c]?1:0,fast=(keys.ShiftLeft||key
  me.quat.setFromEuler(new THREE.Euler(pitchF,yawF,0,'YXZ'));me.speed=Math.abs(fw)*sp;me.throttle=0;}
 function flyStep(dt){if(!me)return;if(free){if(!paused)freeStep(dt);}else if(!paused&&!me.crashed&&!(fight&&fight.planes[0].dead)){const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++){const inp=input(dt/n);me.step(dt/n,inp,world.t.heightAt);if(fight)fight.step(dt/n,keys.Space||keys.ControlLeft||touchFire||padFire(),inp);}}
  if(mission&&!paused&&!free)mission.step(dt);
+ if(WRECK&&!paused&&!free)WRECK.step(fight,dt);
  for(const f of foes)for(const a of f.anim||[])a.show(Math.floor(propT*1.3));
  SND.frame({dt,me,id:+$('plane').value,fight,mission,camera,view,paused,free,names:NAMES,by:BY});   /* every plane's engine and guns, hits, fire, crashes, the ground, bombs: rbsound.js reads the fight as it stands */
  meModel.position.copy(me.pos);meModel.quaternion.copy(me.quat);propT+=dt*(4+me.throttle*30);for(const a of me.anim||[])a.show(Math.floor(propT));

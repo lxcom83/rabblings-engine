@@ -21,6 +21,13 @@ let n=0,bad=0;const check=(ok,what)=>{n++;if(!ok){bad++;console.log('FAIL  '+wha
  check(!L.has('three.dml')&&L.get('three.dml')===null,'a loose file the archive does not hold is not taken into it');
  R.loose(null);check(String.fromCharCode(...L.get('two.dts'))==='BBBB','with the loose files taken away the archive\'s own is read again');
  const b=mk([['one.dat','AAAA'],['two.dts','BBBB']]),h=R.volHead(b.subarray(0,16));check(h<b.length&&R.volNames(b.subarray(0,h)).join()==='one.dat,two.dts','an archive\'s names from its first bytes alone');}
+/* the pieces a plane breaks into (rbwreck.js): thrown once for a plane newly down, painted as it (its plane number given), down to the ground and gone */
+{const W=require('../redbaron/rbwreck.js'),made=[],scene={n:0,add(){this.n++;},remove(){this.n--;}},dropped=[];
+ const Wk=W.create(THREE,scene,{make:(nm,pid)=>{made.push([nm,pid]);return new THREE.Object3D();},drop:g=>dropped.push(g),heightAt:()=>0,rnd:(()=>{let s=3;return ()=>(s=(s*16807)%2147483647)/2147483647;})()});
+ const e={p:{pos:new THREE.Vector3(0,300,0),quat:new THREE.Quaternion(),speed:40},dead:false,planeId:10},fight={planes:[e]};
+ Wk.step(fight,.1);check(Wk.pieces===0,'no pieces while the plane flies');e.dead=true;Wk.step(fight,.1);const n=Wk.pieces;Wk.step(fight,.1);
+ check(n>=3&&Wk.pieces===n&&made.every(([nm,pid])=>/^0b0b80[0-9a-f]{2}$/.test(nm)&&pid===10),'a plane shot down throws '+n+' of the game\'s pieces of wreckage, once, painted as it');
+ for(let i=0;i<60*120;i++)Wk.step(fight,1/60);check(Wk.pieces===0&&dropped.length===n&&scene.n===0,'they fall, lie a while and are taken away and given back');}
 /* the flight, with made-up figures */
 {const p=F.plane({top:110,cruise:90,climb:1000});p.pos=new THREE.Vector3(0,1000,0);p.quat=new THREE.Quaternion();p.speed=40;
  for(let i=0;i<60*60;i++)p.step(1/60,{pitch:0,roll:0,yaw:0,throttle:1},()=>0);
@@ -78,8 +85,10 @@ else (async()=>{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'
  check(rb.names().length===9391,'rb.vol lists its 9391 files');
  let full=0,len=0,packed=0;for(const name of rb.names()){const e=rb.info(name);if(e.comp!==3)continue;packed++;const b=rb.get(name);if(b.length===e.size)full++;if(e.packed-b.used>=0&&e.packed-b.used<=64)len++;}
  check(full===packed&&len===packed,'every packed file unpacks to its full length, using all but the end of its packing ('+packed+')');
- let shapes=0,good=0,old=0;for(const name of rb.names().filter(x=>x.endsWith('.dts'))){shapes++;try{const s=R.shape(rb.get(name));if(s.old)old++;else if(s.meshes.length||s.sprites.length)good++;}catch(e){}}
- check(good+old===shapes&&old<25,'every shape reads: '+good+' drawn, '+old+' in the older form');
+ let shapes=0,good=0,old=0;for(const name of rb.names().filter(x=>x.endsWith('.dts'))){shapes++;try{const s=R.shape(rb.get(name));if(s.meshes.length||s.sprites.length){good++;if(s.old)old++;}}catch(e){}}
+ check(good===shapes&&old===16,'every shape reads and has something to draw: '+good+', '+old+' of them in the older form (whole numbers where the newer has floats)');
+ {const pit=R.shape(rb.get('03038f00.dts')),p2=R.shape(rb.get('03048f00.dts'));check(pit.old&&pit.meshes.length>30&&pit.meshes.every(m=>m.faces.every(f=>f.v.every(v=>v<m.pos.length/3)))&&Math.abs(pit.radius/p2.radius-1)<.5,'the Roland C.II\'s cockpit, in the older form, reads to meshes of the same size as its neighbours\' ('+pit.meshes.length+' meshes)');
+  const d=[...Array(15)].map((_,i)=>R.shape(rb.get('0b0b80'+(i+1).toString(16).padStart(2,'0')+'.dts')));check(d.every(s=>s.old&&s.meshes.length&&s.radius>10&&s.radius<100),'the fifteen pieces of wreckage (0b0b8001 to 0b0b800f), in the older form, read');}
  let lists=0,ok=0;for(const name of rb.names().filter(x=>x.endsWith('.dml'))){lists++;const b=rb.get(name),m=R.materials(b);if(m.length===(b[8]|b[9]<<8))ok++;}
  check(ok===lists,'every material list gives as many materials as it says ('+lists+')');
  const names=R.planeNames(rb.get('pnames.dat'));check(names[0]==='Fokker E.III'&&names[10]==='Fokker Dr.I'&&names[36]==='Sopwith Camel','plane names come in the game\'s order');
@@ -141,7 +150,7 @@ else (async()=>{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'
   let panels=0,good=0,dials=0;for(const n of ['A','F','G'])for(const lv of ['A','B','E']){const f='PANEL'+n+lv+'.DAT';if(!fs.existsSync(path.join(dir,f)))continue;panels++;const P=Pit.panel(D(f)),nat=n==='G'?'g':n==='F'?'f':'a';
    if(P.length>=6&&P.every(it=>it.nation===nat&&it.x>=0&&it.x<640&&it.y>=0&&it.y<320&&Pit.pictures(it.nation,it.kind).every(x=>L.has(x+'.bmp'))))good++;dials+=P.length;}
   check(panels===9&&good===9,'the nine panels (three sides, three sets) read: '+dials+' instruments, each of its own side, on the dashboard, with the game\'s pictures for it');
-  check(Pit.pitFor(10,'german',L)===10&&Pit.pitFor(3,'german',L)===4&&Pit.pitFor(36,'allied',L)===36,'the Roland C.II, whose cockpit is in the older form, is flown from its side\'s (the Albatros D.II\'s); the Dr.I and the Camel from their own');
+  check(Pit.pitFor(10,'german',L)===10&&Pit.pitFor(3,'german',L)===4&&Pit.pitFor(36,'allied',L)===36,'the Roland C.II, whose cockpit is in the older form with no material list or cockpit.dat record, is flown from its side\'s (the Albatros D.II\'s); the Dr.I and the Camel from their own');
   check(Pit.panel(D('PANELGE.DAT')).length===19&&Pit.panel(D('PANELAA.DAT')).length===11&&Pit.panel(D('PANELGA.DAT')).filter(x=>x.name==='clamp').length===4,'the German full panel has 19 instruments, the Allied few 11, and four clamps hold the German few');}
  /* the campaign data (redbaron/rbcampaign.js, FORMATS.md) */
  if(fs.existsSync(path.join(dir,'squadron.dat'))&&fs.existsSync(path.join(dir,'rbshell.vol'))){const sh=R.vol(D('rbshell.vol')),S=C.squadrons(D('squadron.dat'));

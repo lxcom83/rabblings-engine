@@ -99,10 +99,23 @@ function materials(bytes){const b=asBytes(bytes);if(U16(b,0)!==30||U16(b,2)!==20
 
 /* ---------- 3Space 2.5 shapes ---------- */
 function shape(bytes){const b=asBytes(bytes);if(U16(b,2)!==20||(U16(b,0)!==101&&U16(b,0)!==100))throw new Error('This shape could not be read.');
-  if(U16(b,0)===100)return {old:true,meshes:[],nodes:[]};
+  const old=U16(b,0)===100;   /* the older form: whole numbers where the newer has floats (see below) */
   const meshes=[],points=[],sprites=[];
-  const sphere=o=>({r:F32(b,o),x:F32(b,o+4),y:F32(b,o+8),z:F32(b,o+12)});
+  const sphere=o=>old?{r:I32(b,o),x:I32(b,o+4),y:I32(b,o+8),z:I32(b,o+12)}:{r:F32(b,o),x:F32(b,o+4),y:F32(b,o+8),z:F32(b,o+12)};
   function obj(p,part,depth){const t=U16(b,p),size=U32(b,p+4),body=p+8,end=body+size;
+    if(end>b.length)throw new Error('This shape could not be read.');
+    /* the older mesh (40): -1, 0, a sphere, vertex, texture point and face counts, all whole numbers; vertices of position
+       (units) and normal (1 is 65536), texture points (1 is 65536), faces of seven words: four u16 vertices, four u16 texture
+       points, u16 the vertex whose normal is the face's, u16 material, i32 plane distance, i32 flags */
+    if(t===40){const nv=U32(b,body+24),nt=U32(b,body+28),nf=U32(b,body+32);let q=body+36;if(q+nv*24+nt*8+nf*28!==end)throw new Error('A mesh in this shape is not the length it says.');
+      const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),uv=new Float32Array(nt*2),FX=65536;
+      for(let i=0;i<nv;i++,q+=24){pos[i*3]=I32(b,q);pos[i*3+1]=I32(b,q+4);pos[i*3+2]=I32(b,q+8);nor[i*3]=I32(b,q+12)/FX;nor[i*3+1]=I32(b,q+16)/FX;nor[i*3+2]=I32(b,q+20)/FX;}
+      for(let i=0;i<nt;i++,q+=8){uv[i*2]=I32(b,q)/FX;uv[i*2+1]=I32(b,q+4)/FX;}
+      const faces=[];for(let i=0;i<nf;i++,q+=28)faces.push({v:[U16(b,q),U16(b,q+2),U16(b,q+4),U16(b,q+6)],t:[U16(b,q+8),U16(b,q+10),U16(b,q+12),U16(b,q+14)],n:U16(b,q+16),mat:U16(b,q+18),d:I32(b,q+20),flags:U32(b,q+24)});
+      if(faces.some(f=>f.v.some(x=>x>=nv)||nt&&f.t.some(x=>x>=nt)))throw new Error('A mesh in this shape points past its own vertices.');
+      meshes.push({part,depth,sphere:sphere(body+8),pos,nor,uv,faces,old:true});return end;}
+    /* the older shape (100) and group (70): -1, 0, a sphere, a count, then that many objects (and what follows them, not read) */
+    if(t===100||t===70){const n=U32(b,body+24);let q=body+28;for(let i=0;i<n;i++){if(q+8>end||U16(b,q+2)!==20)break;q=obj(q,part,depth+1);}return end;}
     if(t===43){const nv=U32(b,body+28),nt=U32(b,body+32),nf=U32(b,body+36);let q=body+40;if(q+nv*24+nt*8+nf*48>end||end>b.length)throw new Error('This shape could not be read.');
       const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),uv=new Float32Array(nt*2);
       for(let i=0;i<nv;i++,q+=24){pos[i*3]=F32(b,q);pos[i*3+1]=F32(b,q+4);pos[i*3+2]=F32(b,q+8);nor[i*3]=F32(b,q+12);nor[i*3+1]=F32(b,q+16);nor[i*3+2]=F32(b,q+20);}
@@ -115,8 +128,9 @@ function shape(bytes){const b=asBytes(bytes);if(U16(b,2)!==20||(U16(b,0)!==101&&
     if(t===101||t===71||t===81){const h=t===81?28:32,n=U32(b,body+h-4);let q=body+h;const me=t===81?{sphere:sphere(body+8),index:-1}:null;
       for(let i=0;i<n;i++){if(q+8>end||U16(b,q+2)!==20)break;q=obj(q,me||part,depth+1);}
       return end;}
-    return end;}   /* 110 and the older 40 and 70 are not drawn yet */
+    return end;}
   obj(0,null,0);
+  if(old)return {radius:I32(b,16),centre:[I32(b,20),I32(b,24),I32(b,28)],meshes,points,sprites,old:true};
   return {radius:F32(b,20),centre:[F32(b,24),F32(b,28),F32(b,32)],meshes,points,sprites};}
 
 /* pnames.dat: a dated header, then 84-byte records with the name at their start; record k names shape 03 kk */

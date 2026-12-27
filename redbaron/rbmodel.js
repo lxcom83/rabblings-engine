@@ -77,7 +77,7 @@ function create(THREE,files,o){const R=root.RabRB||require('./rbfiles.js'),pal=o
     const k=phong?'phong':'lambert';if(!L[k])L[k]=rabMaterial(L,phong);if(m.material!==L[k])m.material=L[k];});}
   function schemes(id){const p=hex(id),out=new Set();for(const n of files.names())if(n.length===12&&n.startsWith('03'+p+'00')&&n.endsWith('.bmp'))out.add(n.slice(6,8));return [...out].sort();}
   function paint(id,file,scheme){const part=R.PARTS[file.replace(/\.bmp$/,'')];if(part===undefined)return file;const n='03'+hex(id)+hex(part)+scheme+'.bmp';return files.has(n)?n:file;}
-  function build(shapeName,listName,id,scheme){const sb=files.get(shapeName);if(!sb)return null;const sh=R.shape(sb);if(sh.old)return null;
+  function build(shapeName,listName,id,scheme){const sb=files.get(shapeName);if(!sb)return null;const sh=R.shape(sb);   /* the older form (type 100) reads into the same meshes */
     const mats=files.has(listName)?R.materials(files.get(listName)):[];
     /* a part whose meshes are all the same shape holds animation frames (the propeller turning): one is shown at a time */
     const byPart=new Map();for(const m of sh.meshes){if(!byPart.has(m.part))byPart.set(m.part,[]);byPart.get(m.part).push(m);}

@@ -45,7 +45,18 @@ point count, face count; vertices of position and normal (6 floats); texture poi
 vertices (a triangle repeats one), four texture points, the vertex whose normal is the face's, material, plane distance
 (float), flags. 120 point: -1, 0, 0, x, y, z. 110 flat picture (smoke, fire). A part whose meshes all have the same shape
 holds animation frames (the propeller). x across, y forward, z up; about 26.2 units to the metre (measured from wingspans).
-The 17 shapes of type 100 (with 70 and 40 inside) are an older form, not read yet.
+**The older form** (type 100, 17 shapes: 16 in `rb.vol`, one in `3dpatch.vol`), read by `RabRB.shape` into the same meshes
+as the newer. Whole numbers where the newer has floats. 100 shape and 70 group: -1, 0, sphere (four i32: radius, x, y, z),
+count, that many objects (after them more words, not read: the newer form's draw order is in the same place). 81 part and
+110 flat picture as in the newer form, the part's sphere in whole numbers. 40 mesh: -1, 0, sphere, vertex count, texture
+point count, face count (i32 each); vertices of six i32, position in units and normal with 1 as 65536; texture points of two
+i32, 1 as 65536; faces of seven words: four u16 vertices, four u16 texture points, u16 the vertex carrying the face's normal,
+u16 material, i32 plane distance, i32 flags. Which they are: the Roland C.II's cockpit (`03038f00`, with no material list
+and no `cockpit.dat` record, so the Roland is still flown from its side's cockpit), a flat cloud of six pictures in
+`3dpatch.vol` (`15008000`), and **fifteen pieces of wreckage** (`0b0b8001` to `0b0b800f`: a wheel, pieces of the lower and
+upper wings, the elevator and the rudder; their material lists name the plane's part pictures, so each is painted as the
+plane it came from). On the page a plane shot down throws a few of these and they tumble to the ground (`rbwreck.js`;
+which pieces the program throws, and how, were not followed: ours).
 
 ## Maps (`BARON0.TED` to `BARON4.TED`)
 A VOL archive with numbered entries. 100 the header (u32 at 28 and 32: the map's size, 2^18 units a block), 200 the material
