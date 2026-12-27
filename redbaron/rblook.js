@@ -44,7 +44,8 @@ const OPTS=[{k:'ground',start:'r',name:'Ground',c:'Original',r:'Detailed',why:'F
 const FL=root.RabFlyLook||require('../flight/look.js');
 let HOW=null,dirty=true,BTN=null;const label=()=>{if(BTN)BTN.label();};
 const forced=(()=>{try{return new URLSearchParams(root.location.search).get('look');}catch(e){return null;}})();
-if(root.RabOptions&&root.RabOptions.game){HOW=root.RabOptions.game('redbaron3d',OPTS,()=>{dirty=true;label();});if(forced==='r'||forced==='c')HOW.all(forced);}
+const rooms=set=>{if(root.document&&document.body)document.body.classList.toggle('rbrooms',!!set&&set.rooms==='r');};   /* the page's painted papers (index.html's styles) */
+if(root.RabOptions&&root.RabOptions.game){HOW=root.RabOptions.game('redbaron3d',OPTS,set=>{dirty=true;label();rooms(set);});if(forced==='r'||forced==='c')HOW.all(forced);}
 const on=k=>!!(HOW&&HOW.get(k));
 const HOUR=9.2,CLOUDS=.34,HAZE=.000042,FAR_R=52000;
 

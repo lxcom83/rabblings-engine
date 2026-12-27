@@ -191,22 +191,24 @@ transfer:
 #   hours: n    more than n hours flown                  over: p     a throw of 0 to 1 comes out over p
 #   from / until: [year, month, day]                     the line only counts between these days
 # medal is the number PILOTS.DAT gives the medal (its name is planrstr.dat's 1100 + medal).
+# picture (ours): which of our own drawn medals (redbaron/art/medals-NN.png) stands for it on the Rabblings side: each
+# service's medals in order of importance, gold, then silver, then bronze, and no two a pilot of one service can win alike.
 medals:
-  - {id: 0, name: "Victoria Cross"}
-  - {id: 1, name: "Distinguished Service Order"}
-  - {id: 2, name: "Distinguished Flying Cross"}
-  - {id: 3, name: "Military Cross"}
-  - {id: 4, name: "Congressional Medal of Honor"}
-  - {id: 5, name: "Distinguished Service Cross"}
-  - {id: 6, name: "Legion d'Honneur"}
-  - {id: 7, name: "Medaille Militaire"}
-  - {id: 8, name: "Croix de Guerre"}
-  - {id: 9, name: "Orden Pour le Merite mit Eichenlaub"}
-  - {id: 10, name: "Roter Adler-Orden"}
-  - {id: 11, name: "Orden Pour le Merite"}
-  - {id: 12, name: "Hausorden von Hohenzollern"}
-  - {id: 13, name: "Eisernes Kreuz I. Klasse"}
-  - {id: 14, name: "Eisernes Kreuz II. Klasse"}
+  - {id: 0, name: "Victoria Cross", picture: 3}
+  - {id: 1, name: "Distinguished Service Order", picture: 4}
+  - {id: 2, name: "Distinguished Flying Cross", picture: 6}
+  - {id: 3, name: "Military Cross", picture: 8}
+  - {id: 4, name: "Congressional Medal of Honor", picture: 3}
+  - {id: 5, name: "Distinguished Service Cross", picture: 1}
+  - {id: 6, name: "Legion d'Honneur", picture: 7}
+  - {id: 7, name: "Medaille Militaire", picture: 1}
+  - {id: 8, name: "Croix de Guerre", picture: 2}
+  - {id: 9, name: "Orden Pour le Merite mit Eichenlaub", picture: 3}
+  - {id: 10, name: "Roter Adler-Orden", picture: 7}
+  - {id: 11, name: "Orden Pour le Merite", picture: 4}
+  - {id: 12, name: "Hausorden von Hohenzollern", picture: 1}
+  - {id: 13, name: "Eisernes Kreuz I. Klasse", picture: 8}
+  - {id: 14, name: "Eisernes Kreuz II. Klasse", picture: 5}
 medal_rules:
   - {id: "g-oakleaves", family: "german", service: "german", medal: 9, most: 1, from: [1917, 5, 1], when: [{cross: 120}]}
   - {id: "g-red-eagle", family: "german", service: "german", medal: 10, most: 1, when: [{cross: 80}]}

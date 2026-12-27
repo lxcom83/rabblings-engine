@@ -24,11 +24,30 @@ function create(o){if(typeof document==='undefined')return null;
     '#rbcareer .row b{flex:1 1 150px}#rbcareer .row span.dim{flex:2 1 150px}#rbcareer .row button{margin:0}#rbcareer .note{color:#e9c;margin:4px 0}#rbcareer .letter{white-space:pre-wrap;background:#e8dcc0;color:#2a2010;font:13px/1.4 Georgia,serif;padding:10px 12px;border-radius:4px;margin:6px 0}#rbcareer .ev{margin:2px 0}#rbcareer .dim{color:#9aa}';
   document.head.append(st);
   const box=document.createElement('div');box.id='rbcareer';box.hidden=true;document.body.append(box);
+  /* the Rabblings side of the look (redbaron/rblook.js): Rooms puts the squadron office behind these screens, a picture of
+     how he came down behind the debrief and letter paper under the letters; Medals shows our own medals and rank badges.
+     Classic keeps the plain screens. The pictures are ours (redbaron/art/README.md). */
+  const LOOK=()=>root.RabRBLook,on=k=>{const L=LOOK();return !!(L&&L.on&&L.on(k));},ART=(LOOK()&&LOOK().ART)||'art/';
+  const st2=document.createElement('style');st2.textContent='#rbroom{position:fixed;inset:0;z-index:6;background:#000 center/cover no-repeat}#rbroom[hidden]{display:none}'+
+    '#rbcareer.rooms{background:#0b0d10d8;box-shadow:0 8px 30px #000c}#rbcareer.rooms .letter{background:#e8dcc0 center/cover;padding:16px 18px;box-shadow:0 3px 10px #0008;border-radius:2px}'+
+    '#rbcareer img.medal{height:40px;vertical-align:middle;margin-right:6px}#rbcareer img.rank{height:26px;vertical-align:middle;margin-right:6px;border-radius:3px}#rbcareer .medals{display:flex;flex-wrap:wrap;gap:4px 10px}#rbcareer .medals span{display:inline-flex;align-items:center}';
+  document.head.append(st2);
+  const room=document.createElement('div');room.id='rbroom';room.hidden=true;document.body.insertBefore(room,box);let roomPic='office';
+  const setRoom=n=>{roomPic=n;show();};
+  const show=()=>{const r=on('rooms');box.classList.toggle('rooms',r);room.hidden=box.hidden||!r;if(!room.hidden){const u='url("'+ART+roomPic+'.jpg")';if(room.style.backgroundImage!==u)room.style.backgroundImage=u;}};
+  new MutationObserver(show).observe(box,{attributes:true,attributeFilter:['hidden']});
+  /* our medal for the game's medal n (career.yaml's picture), our rank badge for rank r (the services' ranks in order) */
+  const medalPic=n=>{const m=W&&W.rules&&(W.rules.medals||[]).find(x=>x.id===n);return m&&m.picture?ART+'medals-'+String(m.picture).padStart(2,'0')+'.png':null;};
+  const img=(src,cls,title)=>{const i=document.createElement('img');i.src=src;i.className=cls;i.alt='';if(title)i.title=title;return i;};
+  const medalEl=n=>{const s=el('span');const u=on('medals')&&medalPic(n);if(u)s.append(img(u,'medal',K.medalName(W,n)));s.append(document.createTextNode(K.medalName(W,n)));return s;};
+  const rankEl=(p,r)=>{const s=el('span');const nm=K.ranks(W,p.nation)[r];if(on('medals')&&r>=0&&r<5)s.append(img(ART+'rank-'+String(r+1).padStart(2,'0')+'.png','rank',nm));s.append(document.createTextNode(nm));return s;};
+  const PAPER={medal:'02',promotion:'02',reprimand:'01',warning:'01',cleared:'01',demoted:'01',prison:'01',executed:'01',armistice:'04'};
+  const AFTER={wounded:'after-resting',maimed:'after-resting',escaped:'after-helped-home'};
   const el=(t,x,title)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(title)e.title=title;return e;};
   const btn=(x,title,f,cls)=>{const b=el('button',x,title);b.type='button';if(cls)b.className=cls;b.onclick=f;return b;};
   const add=(t,x,cls,where)=>{const e=el(t,x);if(cls)e.className=cls;(where||box).append(e);return e;};
-  const head=t=>{box.innerHTML='';box.hidden=false;box.append(el('h3',t));};
-  const table=rows=>{const tb=el('table');for(const [a,b,t] of rows){const tr=el('tr');tr.append(el('td',a),el('td',b,t));tb.append(tr);}return tb;};
+  const head=(t,pic)=>{box.innerHTML='';roomPic=pic||'office';box.hidden=false;show();box.append(el('h3',t));};
+  const table=rows=>{const tb=el('table');for(const [a,b,t] of rows){const tr=el('tr');const td=b instanceof Node?el('td',null,t):el('td',b,t);if(b instanceof Node)td.append(b);tr.append(el('td',a),td);tb.append(tr);}return tb;};
   const bar=(...b)=>{const d=el('div');d.append(...b);box.append(d);return d;};
   let W=null,P=null,slot=null,said='',broke='';
   const world=async()=>{if(W)return W;try{W=await o.world();broke='';}catch(e){W=null;broke=e&&e.message||'The career could not be opened.';}return W;};
@@ -79,8 +98,8 @@ function create(o){if(typeof document==='undefined')return null;
   /* ---------- the squadron: the pilot's record and the next mission ---------- */
   function squadron(){const p=P;head(title(p));if(said){add('p',said,'note');said='';}
     const sq=W.sq.get(p.squadron),a=sq&&K.baseOf(W,sq,p.day),TH=K.thresholds(W),t=TH[p.nation]||TH.british,rk=K.ranks(W,p.nation);
-    box.append(table([['Status',STATUS[p.status]],['Date',C.dateText(p.day)],['Service',p.nation[0].toUpperCase()+p.nation.slice(1)+(p.born!==p.nation?' (American)':''),''],['Rank',rk[p.rank],p.rank<t.length?Math.max(0,Math.round(t[p.rank]-p.points))+' points to '+rk[p.rank+1]:'The highest rank this service promotes to'],['Conduct',String(Math.round(p.conduct||0)),'What HQ makes of him. Kills raise it; an inquiry or a warning lowers it. A high figure brings a better squadron, a low one a poorer, and a transfer you ask for goes by it'],
-      ['Squadron',squad(p)+(sq?', '+QUALITY[sq.qualityNo]:''),'Its quality, from SQUADRON.DAT'],['Aerodrome',a?a.name+', '+MAPS[a.map]:'none'],['Missions',String(p.missions)],['Victories',String(p.victories.length)],['Medals',p.medals.length?p.medals.map(m=>K.medalName(W,m.medal)).join(', '):'none']]));
+    box.append(table([['Status',STATUS[p.status]],['Date',C.dateText(p.day)],['Service',p.nation[0].toUpperCase()+p.nation.slice(1)+(p.born!==p.nation?' (American)':''),''],['Rank',rankEl(p,p.rank),p.rank<t.length?Math.max(0,Math.round(t[p.rank]-p.points))+' points to '+rk[p.rank+1]:'The highest rank this service promotes to'],['Conduct',String(Math.round(p.conduct||0)),'What HQ makes of him. Kills raise it; an inquiry or a warning lowers it. A high figure brings a better squadron, a low one a poorer, and a transfer you ask for goes by it'],
+      ['Squadron',squad(p)+(sq?', '+QUALITY[sq.qualityNo]:''),'Its quality, from SQUADRON.DAT'],['Aerodrome',a?a.name+', '+MAPS[a.map]:'none'],['Missions',String(p.missions)],['Victories',String(p.victories.length)],['Medals',p.medals.length?medalRow(p):'none']]));
     const aces=W.pilots.filter(x=>{let q=null;for(const s of x.postings)if(s.day<=p.day&&(!q||s.day>=q.day))q=s;return q&&q.squadron===p.squadron;});if(aces.length)add('p','Aces here: '+aces.map(x=>x.name).join(', '),'dim');
     if(p.offer){const to=W.sq.get(p.offer.to),n=el('p',(p.offer.why==='record'?'HQ offers you a transfer to ':'Your transfer to ')+K.sqName(to)+(p.offer.why==='record'?' for your record. ':' has been approved. ')+'Accept or decline?');n.className='note';
       n.append(btn('Accept','Go to '+K.sqName(to),()=>{K.accept(W,p);said=save()||'Transferred to '+K.sqName(to)+'.';squadron();},'go'),btn('Decline','Stay with '+squad(p),()=>{K.decline(p);save();squadron();}));box.append(n);}
@@ -92,9 +111,10 @@ function create(o){if(typeof document==='undefined')return null;
     else if(p.status==='active')add('p','No mission can be flown from here today.','note');
     bar(...(nx?[btn('Fly','Fly the next mission (the brief comes first)',()=>{box.hidden=true;o.fly(nx,p);},'go')]:[]),btn('Record','Victories, medals and the pilot\'s log',record),
       ...(p.status==='active'?[btn('Transfer','Ask HQ for a transfer to another squadron',transfer)]:[]),btn('To file','Save this pilot to a file you keep (.rabsave)',()=>{const r=S().download(slot);if(!r.ok){said=r.error;squadron();}}),btn('Pilots','Back to the list of pilots',open));}
+  function medalRow(p){const d=el('div');d.className='medals';const seen=new Set();for(const m of p.medals){if(seen.has(m.medal))continue;seen.add(m.medal);const n=p.medals.filter(x=>x.medal===m.medal).length;const s=medalEl(m.medal);if(n>1)s.append(document.createTextNode(' x'+n));d.append(s);}return d;}
   function record(){const p=P;head('Record: '+title(p));box.append(el('h4','Victories ('+p.victories.length+')'));
     if(!p.victories.length)add('p','None yet.','dim');else box.append(table(p.victories.map((v,i)=>[String(i+1),C.dateText(v.day)+'  '+pname(v.plane)])));
-    add('h4','Medals');if(!p.medals.length)add('p','None yet.','dim');else box.append(table(p.medals.map(m=>[C.dateText(m.day),K.medalName(W,m.medal)])));
+    add('h4','Medals');if(!p.medals.length)add('p','None yet.','dim');else box.append(table(p.medals.map(m=>[C.dateText(m.day),medalEl(m.medal)])));
     box.append(el('h4','Log'));box.append(table(p.log.slice(-20).reverse().map(l=>[C.dateText(l.day),l.text])));bar(btn('Back','Back to the squadron',squadron));}
   function transfer(){const p=P;head('Transfer request');const list=K.squadrons(W,p.nation,p.day).filter(s=>s.id!==p.squadron);
     const sel=el('select');sel.title='The fighter squadrons of your service at the front today. HQ never approves a move to a better squadron; to an equal or a poorer one, the better your conduct the likelier';for(const s of list){const op=el('option',s.name+', '+QUALITY[s.quality]+', '+s.aerodrome+' ('+MAPS[s.map]+')');op.value=s.id;op.title=s.planes.map(pname).join(', ');sel.append(op);}
@@ -102,15 +122,19 @@ function create(o){if(typeof document==='undefined')return null;
     bar(btn('Ask','Send the request to HQ',()=>{K.requestTransfer(W,p,+sel.value);said=save();squadron();},'go'),btn('Back','Back to the squadron',squadron));}
   /* ---------- after a mission ---------- */
   function debrief(M){if(!P||!M||!M.result||M.careerDone)return;M.careerDone=true;const p=P,o2=M.outcome||M.result.outcome||{grade:M.result.grade,kills:[]};
-    if(o.settings&&!o2.realism)o2.realism=o.settings();const ev=K.debrief(W,p,o2);const err=save();head('Debrief: '+(KIND[M.kind]||[M.label])[0]+', '+(M.date||''));
+    if(o.settings&&!o2.realism)o2.realism=o.settings();const ev=K.debrief(W,p,o2);const err=save();
+    /* the picture behind it: how he came down, if he came down and lived (the hospital first, then helped home, then a rough landing) */
+    let pic='office';for(const k of ['wounded','maimed','escaped','down']){const e=ev.find(x=>x.kind===k);if(e){pic=AFTER[k]||(/away/.test(e.text)?'after-helped-home':'after-rough-landing');break;}}
+    head('Debrief: '+(KIND[M.kind]||[M.label])[0]+', '+(M.date||''),pic);
     /* the verdict is the career's own, by the game's rating tables (its words: debrfstr.dat 400 to 403); the flight's other lines follow */
     {const pt=ev.find(e=>e.kind==='points'),own=['Mission failed','Mission ineffective','Mission successful','Excellent'];if(pt&&pt.result!=null){const w=W.words.get(401+pt.result);add('div',w?w[0].toUpperCase()+w.slice(1)+'.':own[pt.result+1]+'.','ev');}
      for(const l of M.result.lines.slice(pt&&pt.result!=null?1:0))add('div',l,'ev');}box.append(table(M.result.numbers.map(([a,b])=>[a,String(b)])));
-    add('h4',title(p));for(const e of ev){const d=add('div',e.text+(e.plane!=null&&/plane/.test(e.kind)?' ('+pname(e.plane)+')':''),'ev');if(e.score){const x=e.score,r=v=>Math.round(v);d.title='Kills and damage '+r(x.air+x.kills)+', ground targets '+r(x.ground)+', the result '+r(x.result)+', times '+Math.round(x.modifier*100)+'% for the settings flown with';}}
-    for(const e of ev){const L=K.letter(W,p,e);if(L)add('div',L,'letter');}
+    add('h4',title(p));for(const e of ev){const d=add('div',e.text+(e.plane!=null&&/plane/.test(e.kind)?' ('+pname(e.plane)+')':''),'ev');
+      if(on('medals')&&e.kind==='medal'&&medalPic(e.medal))d.prepend(img(medalPic(e.medal),'medal'));if(on('medals')&&(e.kind==='promotion'||e.kind==='demoted')&&e.rank>=0&&e.rank<5)d.prepend(img(ART+'rank-'+String(e.rank+1).padStart(2,'0')+'.png','rank'));if(e.score){const x=e.score,r=v=>Math.round(v);d.title='Kills and damage '+r(x.air+x.kills)+', ground targets '+r(x.ground)+', the result '+r(x.result)+', times '+Math.round(x.modifier*100)+'% for the settings flown with';}}
+    for(const e of ev){const L=K.letter(W,p,e);if(L){const d=add('div',L,'letter');if(on('rooms'))d.style.backgroundImage='url("'+ART+'letter-'+(PAPER[e.kind]||'03')+'.jpg")';}}
     if(err)add('p',err,'note');
     bar(btn('Continue',p.status==='active'?'Back to the squadron':'Back to the pilots',()=>{if(o.flying())o.back();if(p.status==='active')squadron();else open();},'go'));}
-  return {open,debrief,get pilot(){return P;},get box(){return box;}};}
+  return {open,debrief,get pilot(){return P;},get box(){return box;},get room(){return room.hidden?null:roomPic;}};}
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBCareerUI=api;
 })(typeof window!=='undefined'?window:globalThis);

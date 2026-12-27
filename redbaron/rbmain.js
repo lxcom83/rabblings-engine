@@ -234,7 +234,15 @@ let last=0;function loop(t=0){const dt=Math.min(.05,(t-last)/1000||0);last=t;
  if(mode==='hangar'){if(spin&&!drag)yaw+=dt*.35;camera.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,40+Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist);camera.lookAt(0,40,0);if(camera.parent!==scene)scene.add(camera);}
  else if(mode==='fly'){if(camera.parent!==scene)scene.add(camera);flyStep(dt);}
  RabRBLook.frame(renderer,scene,camera,mode==='fly'&&world?world.t.land:null,{objects:mode==='fly'&&world?world.objects:null,fight,paused});   /* the ground and its buildings kept up with the plane; the sky, light, haze, planes' look and effects (rblook.js) */
- renderer.render(scene,camera);requestAnimationFrame(loop);}
+ backdrop();renderer.render(scene,camera);requestAnimationFrame(loop);}
+/* the look's Rooms option, Rabblings side: our painted hangar (redbaron/art/hangar.jpg) behind the aircraft, filling the screen
+   as a picture does (cut, not stretched), and no green floor; Classic and the sky keep the plain colour */
+let HB=null,HBready=false;
+function backdrop(){const want=mode==='hangar'&&RabRBLook.on('rooms');
+  if(want&&!HB){HB=new THREE.TextureLoader().load((RabRBLook.ART||'art/')+'hangar.jpg',()=>{HBready=true;});if('encoding' in HB&&THREE.sRGBEncoding)HB.encoding=THREE.sRGBEncoding;}
+  if(want&&HBready){const a=innerWidth/innerHeight,i=HB.image.width/HB.image.height;if(a>i){HB.repeat.set(1,i/a);HB.offset.set(0,(1-i/a)*.42);}else{HB.repeat.set(a/i,1);HB.offset.set((1-a/i)/2,0);}
+    scene.background=HB;floor.visible=false;}
+  else{if(scene.background===HB&&HB)scene.background=SKY;floor.visible=true;}}
 scene.add(camera);loop();
-window.rb={get career(){return CUI;},get car(){return CAR;},stepFor,get paused(){return paused;},set paused(v){paused=!!v;},get specs(){return SPECS;},get sets(){return SETS;},set pitY(v){PIT_Y=v;},get fight(){return fight;},get mission(){return mission;},MAPS,get files(){return FILES;},get model(){return MODEL;},get me(){return me;},get world(){return world;},fly,back,keys,set view(v){view=v;},scene,camera,renderer};
+window.rb={get career(){return CUI;},get backdrop(){return scene.background===HB&&!!HB?'hangar':null;},get car(){return CAR;},stepFor,get paused(){return paused;},set paused(v){paused=!!v;},get specs(){return SPECS;},get sets(){return SETS;},set pitY(v){PIT_Y=v;},get fight(){return fight;},get mission(){return mission;},MAPS,get files(){return FILES;},get model(){return MODEL;},get me(){return me;},get world(){return world;},fly,back,keys,set view(v){view=v;},scene,camera,renderer};
 })();

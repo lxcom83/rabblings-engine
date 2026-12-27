@@ -266,6 +266,13 @@ mph at one o'clock and 10 mph a twelfth, 160 at twelve; German tachometers 400 t
 25 degrees a hundred), the others 600 to 2600 with 1600 at twelve (15 degrees a hundred); climb level at nine, 500 feet a
 minute a twelfth; oil 40 at nine, 100 at twelve, 160 at three; fuel empty at eleven, full at half past one; g 0 at nine.
 
+**Our own dials (the look's Dials option, Rabblings side).** Where we have drawn a face for one of the game's instruments
+(`redbaron/art/gauge-*.png`: clock, altimeter, airspeed, the tachometers, fuel, oil, the compasses, bank), it is drawn
+in the game's dial's place and at its size, the card turned for a compass and our needles turned by `art/gauges.json`.
+A French sensitive altimeter is their ordinary one, so ours stands for it too. The game's own stays for the rest (the
+other sensitive altimeters, climb, heat, horizon, g, the fittings) and for any instrument that is not round in the game
+(the slip's tube). Classic draws only the game's own.
+
 ## The dated tables, read again
 Every dated table (`lndmrks*.dat`, `lo*.dat`, the string tables and the rest below) is 20 bytes of date and time, u16
 count, u16 record size, more header, and its records from **byte 100**: in every one of them in both VOLs the file's length

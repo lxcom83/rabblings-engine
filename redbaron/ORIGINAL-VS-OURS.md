@@ -48,7 +48,24 @@ Each of these is marked (ours) or (reading) in `rulesets/redbaron/career.yaml` a
 | Squadron gone from the front | HQ sends him to an equal squadron nearer the fighting | The same rule as the Lafayette's move: the best not better than his own | The routine for it was not followed; the words are `sqdisp.dat`'s |
 | An older save's offer | No offers: HQ orders | A pilot kept by the release before who was holding an offer can still take or leave it | So nothing kept is lost |
 | Screens, films, the dossier | The game's own rooms | Our own plain screens | Stage 4 |
+| Medals and ranks shown | The game's own pictures in its rooms | Classic: the names only. Rabblings (Medals): our own drawn medals and rank badges beside the names | Our own art (`redbaron/art/README.md`); see "Our medals for the game's" below |
 
 ## What needs the missions' help
 
 The career already takes these when a flight gives them (`rbcareer.js`, "outcome"): how badly the pilot is hurt (`injury`); each plane's share of damage by attacker; rounds landed on friends and findings judged in flight (`offences`); ground targets hit, with their class and number (`ground`, given now for layout objects); whether he led (`leader`).
+
+## Our medals for the game's
+
+On the Rabblings side each of the game's medals is shown with one of our own drawings (`redbaron/art/medals-NN.png`,
+the `picture` of each medal in `rulesets/redbaron/career.yaml`). Each service's medals go in order of importance: gold
+first, then silver, then bronze. No two medals that a pilot of one service can win share a picture. Highest first:
+
+| Service | The game's medals, highest first | Ours |
+|---|---|---|
+| German | Pour le Merite with Oak Leaves; Red Eagle; Pour le Merite; House Order of Hohenzollern; Iron Cross 1st Class; Iron Cross 2nd Class | 03 gold sunburst; 07 gold ring; 04 gold flower; 01 silver star; 08 silver disc; 05 bronze oval |
+| British | Victoria Cross; Distinguished Service Order; Distinguished Flying Cross; Military Cross | 03; 04; 06 silver shield; 08 |
+| American | Medal of Honor; Distinguished Service Cross | 03; 01 |
+| French | Legion d'Honneur; Medaille Militaire; Croix de Guerre | 07; 01; 02 bronze laurel |
+
+The French and British medals a pilot of another service can win keep the same pictures. Our five rank badges go with
+the five ranks of each service, in order.
