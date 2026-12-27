@@ -73,6 +73,17 @@ else (async()=>{const R=require('../redbaron/rbfiles.js'),T=require('../redbaron
  /* the program's own numbering of the aces: the words of the ace missions name the aces the files put in the air */
  {const by=new Map(all.map(([b,m])=>[b,m]));const ace=(b,id)=>{const m=by.get(b);return m&&S.pilot(id,{pilots:PI,extras:m.dat.extras}).name;};
   check(ace('ACE1',231)==='Manfred von Richthofen'&&ace('ACE2',237)==='Oswald Boelcke'&&ace('ACE3',215)==='Georges Guynemer'&&ace('ACE4',209)==='Ernst Udet','the ace missions\' aces: Richthofen, Boelcke, Guynemer, Udet (seat numbers 191 + their PILOTS.DAT numbers)');}
+ /* ---------- a mission flown here written in the game's form, read back and flown from its files ---------- */
+ {const K=mapOf(0),pl=K.L.map(l=>K.place(l.lat,l.lon)),fr=K.L.findIndex(l=>l.kindNo===0&&l.side==='german'),en=K.L.findIndex(l=>l.kindNo===0&&l.side==='allied');
+  const p0=pl[fr],p1=pl[en],V=(x,y,z)=>({x,y,z});
+  const sqd=(side,plane,fighter)=>{const s=SQ.find(x=>x.side===side&&C.planesOn(x,C.day(1918,5,31)).includes(plane)&&(x.role==='fighter')===fighter);return s?{id:s.id,role:s.roleNo}:null;};
+  const m=S.fromAir({map:0,day:C.day(1918,5,31),ms:10*36e5,type:12,name:'OURS1',text:'Made here.',divisions:K.divs.length,places:pl,heightAt:()=>50,squadron:sqd,
+    flights:[{side:'german',planes:[15,15],aces:[null,39],seat:0,route:[V(p0[0],1200,p0[1]),V((p0[0]+p1[0])/2,1300,(p0[1]+p1[1])/2),V(p0[0],1200,p0[1])],target:1},
+             {side:'allied',planes:[27,27,27],aces:[null,null,null],seat:null,route:[V(p1[0],1500,p1[1]),V((p0[0]+p1[0])/2,1500,(p0[1]+p1[1])/2)],target:1}]});
+  const w=S.write(m),r=S.read(w),f=r.mis.flights;
+  check(!r.problems.length&&f.length===2&&f[0].seats.join()==='191,'+(191+39)+''&&f[1].seats.every(x=>x===-2)&&f[0].waypoints[1].action===9&&f[0].waypoints[0].place===fr+K.divs.length,'one of ours written in the game\'s form: two flights, the player and an ace, the patrol\'s loiter, places named by the nearest landmark ('+r.problems.join('; ')+')');
+  check(SQ.find(x=>x.id===f[0].squadron).side==='german'&&SQ.find(x=>x.id===f[1].squadron).side==='allied'&&r.dsc.squadron===f[0].squadron&&r.dsc.kind===12,'each flight from a squadron of its side that flew its plane that day');
+  all.push(['OURS1',r,w]);}
  /* ---------- each mission started: the flights in the air are the file's ---------- */
  const data=await Mi.load(async nm=>{const f=ci(nm);return f?new Uint8Array(f):null;},rb);const specs=F.specs(ci('Acspecs.dat'));
  for(const [b,m] of all){const K=mapOf(m.dat.map);if(!K.t)K.t=F.terrain(THREE,rb,K.m,{pal:R.palette(rb.get('summer.pal')),geo:K.geo});

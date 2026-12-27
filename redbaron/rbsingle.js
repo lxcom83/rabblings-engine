@@ -8,7 +8,8 @@
      RabRBSingle.read({dat, mis, dsc})  all three, with a few checks: {dat, mis, dsc, problems}
      RabRBSingle.playerFlight(mis)      the player's flight
      RabRBSingle.write(m)      -> {dat, mis, dsc} bytes, from what read gives (or our builder's own, made by RabRBSingle.make)
-     RabRBSingle.make(o)       a mission of the game's form from plain parts (our builder's, redbaron/rbmission.js describe())
+     RabRBSingle.make(o)       a mission of the game's form from plain parts
+     RabRBSingle.fromAir(o)    a mission flown here (our builder's) as the game would keep it: its flights and their routes
      RabRBSingle.place(id, divisions)  what a waypoint's place number names: {division: i} or {landmark: i}
      RabRBSingle.pilot(id, {pilots, extras})  who flies a seat: {kind: 'player' | 'ace' | 'generic' | 'squadron', ...}
      RabRBSingle.at(flight, ms) where a flight is at a time of day along its route: {x, y, alt (map units), leg, wait, ahead}
@@ -166,6 +167,28 @@ function make(o){const LEVEL=['Novice','Junior','Veteran','Ace','Elite'];
     mis:{stamp:new Uint8Array(8),player:{flight:o.player.flight|0,position:o.player.position|0},flights},
     dsc:{text:o.text||'',kind:o.type|0,squadron:o.squadron|0,name:o.name||'Mission'}};}
 
-const api={dat,mis,dsc,read,playerFlight,write,writeDat,writeMis,writeDsc,make,place,pilot,at,ACTIONS,FORMATIONS,PLAYER,UNIT};
+/* ---------- a mission flown here, written in the game's form (our builder's: "Game files") ----------
+   o: {map, day (our day number, rbcampaign.js), ms (the time it sets out), type (briefstr.dat 300 + type), name, text,
+       divisions (how many the map has), places: [[x, z] in metres, one per landmark of LNDMRKSn.DAT, in its order],
+       heightAt(x, z) metres, squadron(side, plane, fighter) -> {id, role} or null (one of SQUADRON.DAT that flew it then),
+       flights: [{side, planes, aces (PILOTS.DAT numbers or null), seat (the player's, or null), route: [{x, y, z}] metres,
+       target (index into route), escort (index into flights) }], speed (m/s, ours: the times between waypoints)}
+   Places are named by the nearest landmark; heights and times are worked out here (ours: the game's own planner works its
+   times from each plane's speed). Whether the original accepts every such file was not tried: it reads them as its own. */
+const TARGET_ACTION={0:3,1:13,2:3,3:13,4:4,5:6,6:3,7:2,8:5,9:7,10:8,11:8,12:9,13:4};   /* the action the game's own missions give the target waypoint of each type (as its missions have them; 3, 10 and 11, which none of them flies, by their names: ours) */
+function fromAir(o){const sp=o.speed||45,U=26.2,nDiv=o.divisions|0,julian=(o.day|0)+2440588;let nextNo=0;
+  const nearest=(x,z)=>{let b=0,bd=1e18;(o.places||[]).forEach((p,i)=>{if(!p)return;const d=(p[0]-x)**2+(p[1]-z)**2;if(d<bd){bd=d;b=i;}});return b+nDiv;};
+  let player={flight:0,position:0};const flights=[];
+  o.flights.forEach((f,fi)=>{const sq=o.squadron(f.side,f.planes[0],!f.two)||{id:0,role:f.two?0:1};let ms=o.ms|0;const W=[];
+    f.route.forEach((p,i)=>{if(i){const q=f.route[i-1];ms+=Math.round(Math.hypot(p.x-q.x,p.z-q.z,p.y-q.y)/sp*1000);}
+      const act=i===f.target?TARGET_ACTION[o.type]!=null?TARGET_ACTION[o.type]:14:14;
+      W.push({place:nearest(p.x,p.z),x:p.x*U,y:-p.z*U,ground:Math.max(0,o.heightAt(p.x,p.z)*U),alt:p.y*U,ms:ms%864e5,action:act,hold:act===4||act===6||act===9?6e5:0,leg:i===0?14:i>f.target?1:0,formation:6});});
+    const pilots=f.planes.map((x,i)=>i===f.seat?PLAYER:f.aces&&f.aces[i]!=null?PLAYER+f.aces[i]:-2);
+    if(f.seat!=null)player={flight:fi,position:f.seat};
+    flights.push({id:fi,squadron:sq.id,role:sq.role,type:f.type!=null?f.type:o.type,start:W[0].ms,planes:f.planes.slice(),pilots,waypoints:W,target:W[Math.min(f.target|0,W.length-1)].place,escort:f.escort==null?null:f.escort});});
+  const me=flights[player.flight];
+  return make({map:o.map,day:julian,ms:o.ms|0,name:o.name,text:o.text,type:o.type,squadron:me.squadron,pilot:o.pilot,player,flights});}
+
+const api={fromAir,dat,mis,dsc,read,playerFlight,write,writeDat,writeMis,writeDsc,make,place,pilot,at,ACTIONS,FORMATIONS,PLAYER,UNIT};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBSingle=api;
 })(typeof window!=='undefined'?window:globalThis);

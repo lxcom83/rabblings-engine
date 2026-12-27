@@ -51,7 +51,7 @@ const FROM={single:'Single Mission',campaign:'Campaign',menu:'Main Menu'};
 /* Single/NAME.DSC: 128 bytes of description (ending in 0 or a return), u32 the mission's type (briefstr.dat 300 +
    type), u32 the player's squadron (SQUADRON.DAT's id), 16 bytes the mission's name */
 function singles(name,bytes){const C=(typeof RabRBCampaign!=='undefined'&&RabRBCampaign)||(typeof globalThis!=='undefined'&&globalThis.RabRBCampaign);   /* one reader: rbcampaign.js's, where it is loaded */
-  if(C&&C.single){try{const d=C.single(bytes);return {name:(d.name||name).trim(),file:name,text:d.text.replace(/\s+/g,' ').trim(),type:d.kind,squadron:d.squadron};}catch(e){return null;}}
+  if(C&&C.single){try{const d=C.single(bytes);return {name:(d.name||name).trim(),file:name,text:d.text.replace(/[\x00-\x1f\x7f]/g,' ').replace(/\s+/g,' ').trim(),type:d.kind,squadron:d.squadron};}catch(e){return null;}}
   const b=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);if(b.length<140)return null;const v=new DataView(b.buffer,b.byteOffset,b.length);
   let t='';for(let i=0;i<128&&b[i];i++)t+=String.fromCharCode(b[i]);
   let n='';for(let i=136;i<Math.min(152,b.length)&&b[i];i++)n+=String.fromCharCode(b[i]);
@@ -191,7 +191,7 @@ function create(env){
     if(!flyable(plane))return {error:'Your plane in this mission, '+pname(plane)+', is not one we can fly yet.'};
     const sqName=id=>{const q=w&&w.sq.get(id);return q?K.sqName(q):'Squadron '+id;},hh=ms=>{const m=Math.floor(ms/6e4);return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
     const flights=f.mis.flights.map(g=>({n:g.count,plane:g.planes[0],squadron:sqName(g.squadron),side:sideOf(g.planes[0]),mine:g===FT,at:hh(g.start)}));
-    return {file:d.file,kind:KIND_OF(d.type),plane,map:f.dat.map,name:d.name,text:d.text,type:d.type,squadronName:sq?K.sqName(sq):'',base:b?b.name:'',day,hour:hh(FT.start),seat:f.mis.player.position,flights,pilot:f.dat.pilot.name};}
+    return {file:d.file,kind:KIND_OF(d.type),plane,map:f.dat.map,squadron:FT.squadron,name:d.name,text:d.text,type:d.type,squadronName:sq?K.sqName(sq):'',base:b?b.name:'',day,hour:hh(FT.start),seat:f.mis.player.position,flights,pilot:f.dat.pilot.name};}
   function briefOf(m){const types=strings('briefstr.dat'),out=[];if(!m)return ['No mission chosen.'];
     out.push(m.name||'Your mission');if(m.text)out.push(m.text);
     const k=KINDS.find(x=>x[0]===m.kind);const tw=m.type!=null&&types.get(300+m.type)?types.get(300+m.type):k?k[1]:m.kind;out.push(tw[0].toUpperCase()+tw.slice(1)+(m.type!=null&&k&&!m.file?' (flown as our '+k[1].toLowerCase()+')':''));
@@ -242,6 +242,9 @@ function create(env){
     const bar=add(p,'div',null,'row');
     btn(bar,'Save','Keep this mission and choose it',()=>{s.name=nm.value.trim()||'My mission';s.own=true;s.id=s.id||('m'+Date.now().toString(36));s.squadron=null;s.day=null;const L=own().filter(x=>x.id!==s.id);L.unshift(s);setJ('single.own',L.slice(0,30));setJ('single.chosen',s);closePanel();showBrief(s,true);}).dataset.id='b-save';
     btn(bar,'Fly','Keep it and fly it now',()=>{bar.querySelector('[data-id=b-save]').click();fly(chosen());}).dataset.id='b-fly';
+    btn(bar,'Game files','This mission in the game\'s own form, three files for its Single folder (fly it once first)',()=>{const g=s.id&&J('single.files.'+s.id,null);
+      if(!g){nm.title='Fly this mission once, then its game files can be saved';nm.focus();return;}const base=(s.name||'MISSION').replace(/[^A-Za-z0-9]/g,'').slice(0,8).toUpperCase()||'MISSION';
+      for(const e of ['dsc','mis','dat']){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(g[e])],{type:'application/octet-stream'}));a.download=base+'.'+e.toUpperCase();document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);}}).dataset.id='b-files';
     btn(bar,'Cancel','Leave it (Escape)',closePanel);}
   function fly(m){close(true);env.fly(Object.assign({},m),'single');}
 

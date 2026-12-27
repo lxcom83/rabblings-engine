@@ -124,7 +124,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
     over:false,done:false,result:null,time:0,wps:[],wp:0,ours:[],theirs:[],escorts:[],balloons:[],recon:[],target:null,aa:[],
     lostOurs:0,lostEscort:0,lostTheirs:0};
   const ground=FM.create(T,scene,{heightAt:hAt,fight});M.ground=ground;if(fight.setGround)fight.setGround(ground.hitGround);
-  const spawn=(id,o)=>{const e=ctx.spawn(id,o);if(e){e.planeId=id;if(o.ace){e.name=(ctx.names[id]||'')+' ('+o.ace.name+')';e.isAce=true;}}return e;};
+  const spawn=(id,o)=>{const e=ctx.spawn(id,o);if(e){e.planeId=id;if(o.ace){e.name=(ctx.names[id]||'')+' ('+o.ace.name+')';e.isAce=true;e.aceNo=o.ace.no;}}return e;};
   const flight=(ids,n,pos,q,side,opt)=>{const out=[];for(let i=0;i<n;i++){const id=pick(ids);const off=V(T,(i%2?1:-1)*(25+18*i),(i?-8*i:0),20*i).applyQuaternion(q);
       const e=spawn(id,Object.assign({pos:pos.clone().add(off),quat:q.clone(),side},opt&&opt(i,out)));if(e)out.push(e);}return out;};
   const place=(e,pos,q)=>{e.p.pos.copy(pos);e.p.quat.copy(q);};
@@ -275,7 +275,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
     const tw=data.briefs.get(300+FT.type)||K.label,fl=M.flights.filter(r=>r.planes.length);
     const say=r=>{const n=r.planes.length,nm=ctx.names[r.planes.find(e=>e!==me)?r.planes.find(e=>e!==me).planeId:ctx.myId]||'';return n+' '+nm+(r.sq?' ('+r.sq.name+')':'');};
     M.brief=[(tw[0].toUpperCase()+tw.slice(1))+' · '+M.date+' · '+clock(FT.start)+(M.squadron?' · '+M.squadron+(M.base?' from '+M.base:''):''),
-      FILE.dsc&&FILE.dsc.text||'',
+      (FILE.dsc&&FILE.dsc.text||'').replace(/[\x00-\x1f\x7f]/g,'').trim(),
       'Your flight: '+say(M.flights.find(r=>r.mine))+(FILE.mis.player.position?', you fly number '+(FILE.mis.player.position+1):', you lead')+(M.target&&M.target.name?'. Target: '+M.target.name:'')+'.',
       (fl.filter(r=>!r.mine&&r.side===mySide).length?'With you: '+fl.filter(r=>!r.mine&&r.side===mySide).map(say).join(', ')+'. ':'')+(fl.filter(r=>r.side!==mySide).length?'Enemy in the air: '+fl.filter(r=>r.side!==mySide).map(say).join(', ')+'. ':'')+(M.pending.length?M.pending.length+' more flight'+(M.pending.length>1?'s':'')+' on the way. ':''),
       M.ace?'Look out for '+M.ace+'.':''].filter(Boolean);}
