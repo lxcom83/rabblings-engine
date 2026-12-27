@@ -1,0 +1,142 @@
+# Aces of the Deep (Dynamix, 1994), vanilla ruleset: the commander's career. Worked out from the player's own copy (the DOS
+# floppy release, version 1.0): the menus' program SHELL/PS.EXE ("career.cpp"), followed instruction by instruction from the
+# end of a war patrol (where the program reads SIMOUT.DAT) to the next patrol's orders. How each was found is in
+# docs/AOTD-FORMATS.md ("The career"). Marked (game) where the program was followed, (reading) where what a figure stands
+# for is our reading of the program, and (ours) where the game's way was not found: listed in aotd/ORIGINAL-VS-OURS.md.
+# Names of ranks, medals, flotillas, ports and boat types are not here: the page reads them from SHELL/SW/SHELL.TXT.
+# Mods override any entry by its id (README.md).
+format: "rabblings-ruleset"
+version: 1
+game: "aotd"
+
+# ---- the eight parts of the war (game): the day each begins (year, month, day); the war ends on the last
+periods:
+  - {id: "opening-moves", start: [1939, 10, 1]}
+  - {id: "happy-times", start: [1940, 6, 1]}
+  - {id: "stalemate", start: [1941, 4, 1]}
+  - {id: "drumbeat", start: [1942, 1, 1]}
+  - {id: "crescendo", start: [1942, 7, 1]}
+  - {id: "climax", start: [1943, 1, 1]}
+  - {id: "defeat", start: [1943, 6, 1]}
+  - {id: "the-end", start: [1944, 7, 1]}
+war_end: [1945, 5, 17]        # (game) a patrol that ends past this ends the career
+
+start:
+  rank: 1                     # (game) a new commander is an Oberleutnant (0 Leutnant ... 4 Fregattenkapitan)
+  late_days: 28               # (game) the first patrol is 0 to 27 days into the chosen part of the war
+  # (game) the boat type a new commander is given in each part of the war (the order of SUBTYPE.ST#)
+  first_boat: [0, 1, 1, 1, 3, 3, 3, 3]
+
+# ---- the patrol's score (game). From the patrol's list of sinkings (SIMOUT.DAT): a merchant counts its tons to the
+# tonnage and the score; an escort counts four times its tons to the score and nothing to the tonnage; a warship counts
+# its tons to the score, and a battleship, carrier or escort carrier (classes 2, 3, 5 of WARSHIP.DAT) is a notable sinking
+score:
+  escort_times: 4             # (game)
+  notable_warships: [2, 3, 5] # (game, reading: the classes)
+  # (game) the score is then taken times the realism factor (realism.yaml) and times this share for the part of the war
+  period_percent: [80, 85, 95, 90, 95, 95, 100, 100]
+  lost_cut: 4                 # (game) a boat that did not come home loses a quarter of the patrol's score
+  other_cut: 8                # (game, reading: a patrol ended early) an eighth
+
+# ---- the days in port (game): 14, and 0 to 13 more, and half the damage the boat brought home
+refit:
+  days: 14
+  more: 14
+  damage_half: true
+  counts_after_days: 5        # (game) a patrol counts towards promotion if it scored, or lasted more than this many days
+
+# ---- medals, one step a patrol at most, from the one he holds (game). "rand" is the program's own throw, 0 to 32767.
+# A step is given when any one of `any` holds and every one of `all` holds. career_tons, career_score: his totals;
+# patrol_tons, patrol_score: this patrol's; notable: a notable warship sunk this patrol
+medals:
+  - id: "iron-cross"
+    from: 0
+    any: [{career_tons_over: 45000, plus_rand: true}, {patrol_tons_over: 40000}, {notable: true}]
+    all: [{career_score_over: 5000}]
+  - id: "knights-cross"
+    from: 1
+    any: [{career_tons_over: 100000, plus_rand: true}, {patrol_tons_over: 40000}, {notable: true}]
+    all: [{career_score_over: 20000}]
+  - id: "oak-leaves"
+    from: 2
+    any: [{career_score_over: 160000, plus_rand: true}, {patrol_score_over: 20000, and_any: [{patrol_tons_over: 50000}, {notable: true}]}]
+  - id: "swords"
+    from: 3
+    all: [{career_score_over: 220000, plus_rand: true}, {career_tons_over: 250000, plus_rand: true}]
+  - id: "diamonds"           # (game) the program as shipped never gives this step at the end of a patrol
+    from: 4
+    never: true
+
+# ---- a single mission's medal (game): by the mission's score, after the realism factor; half for a boat lost
+single_medal: [{over: 60000, medal: 4}, {over: 50000, medal: 3}, {over: 30000, medal: 2}, {over: 10000, medal: 1}]
+
+# ---- promotion (game): only after a patrol he came home from with no medal given; the patrols are his total
+promotions:
+  - {from: 1, to: 2, least_medal: 1, patrols: 5, patrols_rand: 5}     # 5 + (0 to 4) patrols
+  - {from: 2, to: 3, least_medal: 2, patrols: 12, patrols_rand: 6}    # 12 + (0 to 5) patrols
+
+# ---- the boat (game): after a patrol, once he has made more than 2 + (0 to 2) patrols in this boat and sunk anything
+# since he took her, BdU offers a newer type; a type that is no longer sent out in this part of the war is replaced
+# whatever. The weights are the share of new boats of each type in each part of the war (-1: not given out), in the
+# order of SUBTYPE.ST#; the newer type is thrown from those after his own
+new_boat:
+  patrols: 2
+  patrols_rand: 3
+  weights:
+    - [0, -1, 75, -1, -1, 25, -1]
+    - [0, 0, 75, -1, -1, 25, -1]
+    - [0, 0, 30, 45, -1, 25, -1]
+    - [-1, 0, 20, 55, -1, 25, -1]
+    - [-1, -1, -1, 0, -1, 100, 0]
+    - [-1, -1, -1, 0, -1, -1, 100]
+    - [-1, -1, -1, 0, 75, -1, 25]
+    - [-1, -1, -1, 0, 75, -1, 25]
+  # (game) the boats' numbers, by type and the first part of the war each is given out in
+  numbers:
+    - {type: 0, from: 0, list: [112, 113]}
+    - {type: 1, from: 1, list: [114, 115]}
+    - {type: 2, from: 0, list: [49, 54, 102]}
+    - {type: 3, from: 2, list: [72, 78, 80, 90]}
+    - {type: 3, from: 3, list: [222, 500]}
+    - {type: 3, from: 5, list: [699, 700]}
+    - {type: 3, from: 6, list: [899, 900]}
+    - {type: 4, from: 6, list: [330, 395, 499, 298]}
+    - {type: 4, from: 7, list: [888, 1066, 1111]}
+    - {type: 5, from: 0, list: [64]}
+    - {type: 5, from: 1, list: [104]}
+    - {type: 5, from: 2, list: [122]}
+    - {type: 6, from: 4, list: [187, 189, 169]}
+    - {type: 6, from: 5, list: [194]}
+    - {type: 6, from: 6, list: [799, 800]}
+
+# ---- the crew (game): green until two patrols in this boat, veteran until four (or more than seven in all), then elite
+crew: {veteran: 2, elite: 4, elite_total: 7}
+
+# ---- flotillas and bases (game). A boat's class: 0 the Type IIs, 1 the VIIs, 2 the IXs. For each part of the war and
+# each of the nine flotillas (1st, 2nd, 3rd, 6th, 7th, 9th, 10th, 11th, 13th: the order of SHELL.TXT) the class it takes
+# (-1: not in being) and its base (the order of SUB_PORT.DAT: Bergen, Trondheim, Kiel, Wilhelmshaven, Brest, Lorient,
+# St. Nazaire, La Rochelle, Bordeaux). A commander keeps his flotilla while it takes his class; else one that does is
+# thrown for
+boat_class: [0, 0, 1, 1, 1, 2, 2]
+flotillas:
+  takes:
+    - [0, 2, -1, -1, 1, -1, -1, -1, -1]
+    - [0, 2, -1, -1, 1, -1, -1, -1, -1]
+    - [1, 2, 0, 1, 1, -1, -1, -1, -1]
+    - [1, 2, 0, 1, 1, 1, 2, -1, -1]
+    - [1, 2, 1, 1, 1, 1, 2, 1, -1]
+    - [1, 2, 1, 1, 1, 1, 2, 1, -1]
+    - [1, 2, 1, 1, 1, 1, 2, 1, 1]
+    - [-1, 2, -1, -1, -1, -1, -1, 1, 1]
+  base:
+    - [2, 3, -1, -1, 2, -1, -1, -1, -1]
+    - [2, 3, -1, -1, 6, -1, -1, -1, -1]
+    - [4, 5, 7, 6, 6, -1, -1, -1, -1]
+    - [4, 5, 7, 6, 6, 4, 5, -1, -1]
+    - [4, 5, 7, 6, 6, 4, 5, 0, -1]
+    - [4, 5, 7, 6, 6, 4, 5, 0, -1]
+    - [4, 5, 7, 6, 6, 4, 5, 0, 1]
+    - [-1, 3, -1, -1, -1, -1, -1, 0, 1]
+
+# ---- the end of a career (ours: the program's other ways of ending it, a flotilla's command offered or a boat lost,
+# are followed in aotd/aotdcareer.js as read so far; see ORIGINAL-VS-OURS.md)
