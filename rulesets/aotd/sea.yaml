@@ -165,6 +165,8 @@ tactics:                           # (game: SUBSIM.EXE) the escorts' hunt as the
   chase_done_m: 500                # (game: 0x14865, 0xC350) at the point of a radar or HF/DF contact: back to station
   directed_m: 2500                 # (game: 0x1493F, 0x3D090) a directed search reaches the point: sonar search
   spread_kn: 7                     # (game: 0x5466 a clock step, reading: about 7 kn) the point's spread with its age
+  visibility_cm: 5800000           # (game: 0xF0D8, 0x588040) the visibility in clear daylight, less an eighth a step of the weather (0xF0EB), less the sea's share, times the daylight (0xF054)
+  visibility_floor_cm: 200000      # (game: 0xF13A, 0x30D40) and 2 km more
   hunters_max: 3                   # (game: 0x6B0C) escorts hunting one contact at most this, and no more than the part of the war
   # (game: 0x793F0, 0x17418) radar's reach in cm by the part of the war: a throw of one in two (bit 4) this, the better set (kind 2), else (from the third part) the part before's (kind 1, 0x793EC)
   radar_cm: [0, 280000, 560000, 3704000, 3704000, 5556000, 5556000, 5556000]
@@ -184,3 +186,14 @@ aircraft_attack:                   # (game: SUBSIM.EXE 0x3FFBC, 0x409F0) an airc
   leave_m: 185200                  # (game: 0x4001E, 0x11A97C0) leaves beyond this
   surface_m: 8                     # (game: 0x402D0, -800) the boat this near the surface to be attacked
   attack_kmh: 222                  # (game: 0x40234, 0x5A744 cm a minute) a depth-charge run flown at this, or the aircraft's top speed if slower
+depth_charge_damage:               # (game: SUBSIM.EXE 0x1E010, 0xBCEC, 0x2410, 0x23B0, 0x2984) a charge going off near the boat (Vulnerable Boat on)
+  reach_cm: 6000                   # (game: 0x2428, 0x1770) nothing beyond this from her hull (bow, middle or stern, 15/16 of her half length out: 0xBCEC)
+  lethal_cm: 2000                  # (game: 0x2494, 0x7D0) within this she is destroyed
+  points: 600000                   # (game: 0x24B4, 0x927C0) else this over the distance (cm) in damage points, to the compartment the charge lies off (0x23B0, by its bearing from her)
+  # (game: 0x713C4, 0x5E a compartment) each compartment's armour (points taken off first) and its parts' cumulative shares (of 100): one part takes what is left; the parts are damage.yaml's, zone by zone, in order
+  compartments: [[50, [25, 40, 55, 80, 100]], [50, [20, 35, 55, 65, 95, 100]], [50, [10, 25, 40, 65, 75, 90, 100]], [50, [20, 40, 55, 70, 100]], [50, [50, 100]], [50, [25, 50, 75, 100]], [50, [50, 100]], [1000, [20, 40, 45, 65, 100]]]
+  push: true                       # (game: 0x2444) she is thrown up or down, away from the charge, by the reach less the distance (cm)
+bold:                              # (game: SUBSIM.EXE 0xBF50, 0x38CD4, 0x38D98, 0x42BC0) the decoy (Ctrl+R): what stirs the escorts' ASDIC and hydrophones
+  count: 12                        # (game: 0x42BE8) decoys carried ...
+  by_period: [0, 0, 0, 400, 800, 900, 1000, 1000]   # (game: 0x79440) ... when a throw of 0 to 1023 is under this for the part of the war
+  below_m: 4.5                     # (game: 0xBF63) released only under water

@@ -102,7 +102,12 @@ function act(r){if(r.menu!==undefined)ui.menu=r.menu;if(r.ui)Object.assign(ui,r.
     else if(r.pick==='attack'){if(v==='lock')P.order('lock',{bearing:B.heading+ui.look});else if(v==='fire')P.order('fire','next');else if(v==='stern'){const t=P.world.nextTube(false);if(t)P.order('fire',t);}else if(v==='gun')P.order('gun','fire');else if(v==='unman')P.order('gun','unman');else if(v==='silent')P.order('silent',!P.silent);}
     else if(r.pick==='report'){const s=P.status();toast(v==='status'?'Course '+s.course+', '+s.kn+' kn, depth '+s.depth+' m':v==='battery'?(LW.menu[16]||'Battery')+': '+s.battery+'%':v==='fuel'?(LW.menu[17]||'Fuel')+': '+s.fuel:v==='air'?(LW.menu[13]||'Oxygen')+': '+s.air+'%':v==='damage'?'Hull '+s.hull+'%':'Contacts: '+P.world.contacts.size);}
     else if(r.pick==='sound'){const L=[...P.world.contacts.values()].map(c=>Math.round(((c.bearing*180/Math.PI)%360+360)%360));toast(L.length?'Bearings: '+L.slice(0,6).join(', '):'No contacts.');}
-    else if(r.pick==='stations')ui.station=v;}}
+    else if(r.pick==='stations')ui.station=v;
+    else if(r.pick==='engine'){if(v==='battery'||v==='fuel')act({pick:'report',value:v});else P.order('telegraph',v);}
+    else if(r.pick==='torpedoes'){if(v==='torpedo')ui.station='torpedo';else act({pick:'attack',value:v});}
+    else if(r.pick==='radio'){if(v==='radio')ui.station='radio';else act({pick:'report',value:v});}
+    else if(r.pick==='watch'){if(v==='start'){ui.watch=performance.now();toast('0:00');}else if(ui.watch){const t=(performance.now()-ui.watch)/1000*(P.speed||1);toast(Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'));ui.watch=0;}}
+    else if(r.pick==='map'){ui.chartZoom=Math.max(0,Math.min(6,(ui.chartZoom===undefined?4:ui.chartZoom)+(v==='out'?1:-1)));ui.station='chart';}}}
 /* the game's own station keys; the radio's F10 is the Rabblings badge's in every game (Master Rules), so the radio is 0 and its tab */
 const STKEYS={F1:'control',F2:'scope',F3:'uzo',F4:'bridge',F5:'chart',F6:'torpedo',F7:'damage',F8:'log',F9:'notes'};
 addEventListener('keydown',e=>{if(mode==='shell'&&ROOMS){if(/^F\d+$/.test(e.code)&&e.code!=='F10')e.preventDefault();ROOMS.key(e.code==='Space'?' ':e.code==='NumpadEnter'?'Enter':e.key==='Escape'?'Escape':e.code,e.key.length===1?e.key:'');if(e.code==='Escape'||e.code==='Tab')e.preventDefault();return;}
@@ -130,10 +135,10 @@ addEventListener('keydown',e=>{if(mode==='shell'&&ROOMS){if(/^F\d+$/.test(e.code
   else if(k==='KeyH'&&!e.ctrlKey){P.order('course',B.heading+ui.look);ui.look=0;}else if(k==='KeyV'){ui.look=0;}
   else if(k==='KeyD'&&e.ctrlKey){e.preventDefault();P.order('end','Mission aborted');}else if(k==='KeyD'){P.order('gun',P.gun.manned?'unman':'fire');}else if(k==='KeyA'){toast(LW.menu[49]||'AA');}
   else if(k==='KeyB'){act({pick:'report',value:'battery'});}else if(k==='KeyF'){act({pick:'report',value:'fuel'});}else if(k==='KeyO'&&!e.ctrlKey){act({pick:'report',value:'air'});}
-  else if(k==='KeyO'&&e.ctrlKey){e.preventDefault();ui.menu=7;}else if(k==='KeyT'){ui.station='chart';}
+  else if(k==='KeyO'&&e.ctrlKey){e.preventDefault();ui.menu=ui.station==='control'?0:1;ui.sub=null;}else if(k==='KeyT'){ui.station='chart';}
   else if(k==='KeyI'){const t=P.world.ships.find(s=>s.id===P.world.tdc.id);toast(t?t.spec.name+', '+t.tons+' tons.':'No target.');}
   else if(k==='Backspace'){const l=P.log[P.log.length-1];if(l)toast(l.text);}
-  else if(k==='KeyR'&&e.ctrlKey){e.preventDefault();toast('BOLD');}
+  else if(k==='KeyR'&&e.ctrlKey){e.preventDefault();P.order('bold');}
   else if(k==='KeyG'){P.order('home');}                                                         /* (ours) head for home: the original asks for an escort in port */
   else if(k==='Escape'){ui.menu=-1;}});
 /* ---------- spoken orders (input/voice.js, rulesets/aotd/voice.yaml): off until the player turns Voice on; the words go to

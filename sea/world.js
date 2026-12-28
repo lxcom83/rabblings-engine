@@ -106,7 +106,7 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
     for(const s of W.ships)if(s.kind==='escort'){const was=s.ai.mode;if(W.hunt)W.hunt(s,b,env,dt,W);else ES.hunt(s,b,env,dt,H);if(was!==s.ai.mode&&s.ai.mode==='attack'){W.alert=true;}}
     for(const e of W.events)if(e.type==='detected'&&!e.seen){e.seen=1;W.alert=true;}
     /* rams */
-    for(const s of W.ships){if(s.gone||b.lost)continue;const d=Math.hypot(s.x-b.x,s.z-b.z);if(d<s.length*.45&&b.depth<s.draft+b.spec.draft+4&&!s.rammed){s.rammed=true;b.damage(b.surfaced?.75:.5,'rammed');s.hit(0,60);ev('ram',{by:s.id,x:b.x,z:b.z});W.alert=true;}else if(d>s.length)s.rammed=false;}
+    for(const s of W.ships){if(s.gone||b.lost)continue;const d=Math.hypot(s.x-b.x,s.z-b.z);if(d<s.length*.45&&b.depth<s.draft+b.spec.draft+4&&!s.rammed){s.rammed=true;if(W.ramRule)W.ramRule(s,b);else{b.damage(b.surfaced?.75:.5,'rammed');s.hit(0,60);}ev('ram',{by:s.id,x:b.x,z:b.z});W.alert=true;}   /* W.ramRule: a game's own */else if(d>s.length)s.rammed=false;}
     /* aircraft */
     for(const P of W.planes)P.step(dt,b,env,{charges:W.charges,events:W.events,R,get alert(){return W.alert;},set alert(v){W.alert=v;}});W.planes=W.planes.filter(P=>!P.gone);
     /* torpedoes */
@@ -122,8 +122,9 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
     W.torps=W.torps.filter(t=>!t.done||W.time-(t.doneAt||(t.doneAt=W.time))<5);
     /* depth charges sink to their depth and go off */
     /* c.sink: a game's own sinking speed (m/s); c.contact: a bomb that goes off only on striking the boat's hull (the ahead-thrown weapon) */
-    const boom=c=>{c.done=true;W.blasts.push({t:W.time,x:c.x,z:c.z});if(W.blasts.length>10)W.blasts.shift();const r=ES.blast(c,b);ev('depthcharge',{x:c.x,z:c.z,y:c.y,shake:r.shake,damage:r.damage,r:r.r,air:!!c.air,contact:!!c.contact});if(W.onBlast)W.onBlast(c,r);
-        if(r.damage>0){b.damage(r.damage*(W.damageScale===undefined?1:W.damageScale),'sunk by depth charges');W.alert=true;}if(r.shake>.2)W.alert=true;};
+    /* W.chargeRule(c, b): a game's own effect of a charge on the boat (it does the harm itself and gives {damage, shake, r}); W.blastsStir: whether explosions stir the ASDIC (Sea: yes; a game may keep W.blasts for its decoys) */
+    const boom=c=>{c.done=true;if(W.blastsStir!==false){W.blasts.push({t:W.time,x:c.x,z:c.z});if(W.blasts.length>10)W.blasts.shift();}const r=W.chargeRule?W.chargeRule(c,b):ES.blast(c,b);ev('depthcharge',{x:c.x,z:c.z,y:c.y,shake:r.shake,damage:r.damage,r:r.r,air:!!c.air,contact:!!c.contact});if(W.onBlast)W.onBlast(c,r);
+        if(r.damage>0&&!W.chargeRule){b.damage(r.damage*(W.damageScale===undefined?1:W.damageScale),'sunk by depth charges');W.alert=true;}if(r.shake>.2)W.alert=true;};
     for(const c of W.charges){if(c.done)continue;c.t+=dt;c.y+=(c.sink||ES.SINK)*dt;
       if(c.contact){const lx=c.x-b.x,lz=c.z-b.z,along=lx*Math.sin(b.heading)-lz*Math.cos(b.heading),across=lx*Math.cos(b.heading)+lz*Math.sin(b.heading);
         if(!b.lost&&!b.surfaced&&Math.abs(along)<b.spec.length/2&&Math.abs(across)<b.spec.beam/2+1&&Math.abs(c.y-b.depth)<3)boom(c);else if(c.y>=c.set)c.done=true;continue;}

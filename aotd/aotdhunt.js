@@ -148,13 +148,21 @@ function create(T0,A0,o){const T=Object.assign({},DEF,T0||{}),AA=Object.assign({
       case S.HFDF:break;default:ev(e,12,W);}}
   /* the sensors (0x16700 on): sighting, the radar, and below 16 kn the ASDIC's pings every 5 s and the hydrophones */
   function sense(e,b,env,dt,W){const g=G(e);if(b.lost)return;const d=dist(e,b),M=env.mods||{};
-    const eye=ES.eyes(e,b,env)*(M.sight===undefined?1:M.sight);if(eye>0&&d<eye&&R()<1-Math.exp(-dt*.25*(1-Math.pow(d/eye,2)*.85)))ev(e,2,W,b);   /* how often a sighting comes: ours (0x36F90 not read) */
+    if(sees(b,d,env,1))ev(e,2,W,b);   /* the program's sighting (0x36F90): every step, no throw */
     if(g.radar.cm>0){const up=b.surfaced||b.depth<b.spec.draft+2.5,h=up?(b.spec.hullCm||500):(b.scope&&b.scope.up||b.snorkel)?(b.spec.mastCm||200):0;
       if(h>0&&d<radarReach(T,g.radar.cm,T.radar_mast_cm,h,d,angDiff(brg(e,b),b.heading)))ev(e,15,W,b);}
     if(e.speed/KN>T.deaf_kn)return;g.ping-=dt;if(g.ping>0)return;g.ping+=(M.asdic&&M.asdic.ping_s)||5;
     const reach=ES.asdic(e,b,env);if(reach>0&&d<reach){const G2=M.asdic||{},rel=Math.abs(angDiff(brg(e,b),e.heading)),aimed=g.st!==S.QUIET&&g.pt;
       let p=aimed?(G2.held||.9):(2*(G2.beam_deg||4))/(2*(G2.cone_deg||80));if(rel>Math.PI-(G2.astern_deg||15)*D2R)p*=.5;if(R()<p){ev(e,7,W,b);return;}}
     const ear=ES.hear(e,b,env);if(ear>0&&d<ear)ev(e,7,W,b);}
+  /* the sighting (0x36F90 with 0x36E7C, 0x36CC8): the boat's height (surfaced, else a raised mast) gives her size, its share
+     of the visibility (0x36C5C, the radar's own table) is how far she is seen; a merchant's lookouts (0x200) see her at two
+     thirds of it. The visibility (0xF0BC): 58 km (0x588040) less an eighth for each step of the weather, less the sea's share,
+     times the daylight, plus 2 km (0x30D40); its season's share (0x792B0 by [0x79576]) not read: taken as all of it */
+  function visibility(env){const w=clamp(T.weather|0,0,3),V0=T.visibility_cm||5800000;let v=V0-(V0>>3)*w;const sea=(w+1)*256*.5;v-=v*(sea/2)/1024;
+    const L=env.light===undefined?1:env.light;return (v*L+(T.visibility_floor_cm||200000))/100;}
+  function sees(b,d,env,share){if(b.lost)return false;const up=b.surfaced||b.depth<b.spec.draft+2.5,h=up?(b.spec.hullCm||500):(b.scope&&b.scope.up||b.snorkel)?(b.spec.mastCm||200):0;if(!h)return false;
+    const Z=T.radar_size,size=Math.min(h,25000);let k=0;while(k+2<Z.length&&size>Z[k])k+=2;return d*(share>1?share:1)<=visibility(env)*Z[k+1]/1024;}
   function escort(e,b,env,dt,W){if(e.gone)return;if(!e.ai.g)init(e,W);const g=G(e);
     if(e.flood>.25){if(g.st!==S.SINKING){unlink(e);g.st=S.SINKING;note(e,W,'sinking');}return;}
     if(W.alarm&&g.st===S.QUIET&&!g.alarmSeen&&!e.convoy&&dist(e,W.alarm)<W.alarm.reach){g.alarmSeen=W.alarm;g.pt={x:W.alarm.x,z:W.alarm.z};g.fix=W.time;g.depth=60;ev(e,8,W,b);}   /* an escort with no convoy of her own hears of a hit near her (ours); a convoy's own are sent by its report */
@@ -211,7 +219,7 @@ function create(T0,A0,o){const T=Object.assign({},DEF,T0||{}),AA=Object.assign({
   function report(C,pt,W){const L=C.escorts.filter(s=>!s.gone&&s.flood<=.25).sort((a,b)=>dist(a,pt)-dist(b,pt)).slice(0,3);
     for(const e of L){if(!e.ai.g)init(e,W);const g=G(e);if(g.st===S.QUIET||g.st===S.HFDF){g.pt={x:pt.x,z:pt.z};g.fix=W.time;g.depth=60;g.tgt=null;ev(e,8,W);note(e,W,'sent by the convoy');return e;}}
     return null;}
-  return {escort,plane,init,report,radarReach:(cm,h,d,a)=>radarReach(T,cm,T.radar_mast_cm,h,d,a),setting:(dm,W)=>setting(dm,W||{}),T,AA,STATES,BEHAVIOURS};}
+  return {escort,plane,init,report,sees,visibility,radarReach:(cm,h,d,a)=>radarReach(T,cm,T.radar_mast_cm,h,d,a),setting:(dm,W)=>setting(dm,W||{}),T,AA,STATES,BEHAVIOURS};}
 const api={create,STATES,BEHAVIOURS,radarReach:(T,cm,mast,h,d,a)=>radarReach(Object.assign({},DEF,T||{}),cm,mast,h,d,a)};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdHunt=api;
 })(typeof window!=='undefined'?window:globalThis);

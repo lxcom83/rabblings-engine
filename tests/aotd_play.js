@@ -107,7 +107,10 @@ const yl=f=>Y.parse(fs.readFileSync(path.join(__dirname,'../rulesets/aotd/'+f),'
   {const T=W3.tdc,own={x:0,z:0};let worst=0;for(let i=0;i<60;i++){T.lock('c'+i,{x:0,z:-5000,course:1,speed:9,top:9.5},own);worst=Math.max(worst,T.estimate(own).speed);}T.unlock();
    check(worst<=9.5*1.125+1e-9&&worst>9.5,'the guessed speed never more than 9/8 of her top speed ('+worst.toFixed(2)+' m/s for a top of 9.5)');}}
   const P0=mk(0,2);check(P0.world.damageScale<W3.damageScale&&P0.world.tdc.skill.err<W3.tdc.skill.err&&P0.world.mods.sight<W3.mods.sight&&P0.chartDetail==='all'&&P3.chartDetail==='contacts','Easy and an elite crew: less damage, a better TDC, the boat harder to see, the whole convoy on the chart');}
- const S=ST.create(SH.assets(()=>null),{words:{}});for(const s of ST.STATIONS){const D=S.draw(s,P,{status:true,menu:-1});check(D.px.length===64000,'the '+s+' station is drawn, with no files');}}
+ const S=ST.create(SH.assets(()=>null),{words:{}});for(const s of ST.STATIONS){const D=S.draw(s,P,{status:true,menu:-1});check(D.px.length===64000,'the '+s+' station is drawn, with no files');}
+ {const t1=S.hit('chart',13+42*1+20,195,P,{menu:-1}),t0=S.hit('chart',13+20,195,P,{menu:-1}),sub=S.hit('chart',160,200-16-7*10-4+4,P,{menu:1}),c=S.hit('control',((320-126)>>1)+42+20,195,P,{menu:-1});
+  check(S.TABS.map(t=>t.id).join()==='control,crew,speed,course,time,depth,map'&&t1.menu===1&&t0.pick==='stations'&&t0.value==='control'&&sub&&sub.ui&&sub.ui.sub==='depth'&&c.menu===1&&S.TABS_CONTROL.length===3,
+    'the bar as the original\'s: the control room, the voice tubes (the Chief Engineer opens the depth orders), telegraph, compass, clock, depth, the globe; the control room\'s own three');}}
 /* ---- music: an AdLib .BNK of one instrument, and a song of one note */
 /* ---- air cover (aotdgame.js carrierGroup): an escort carrier in service, cruisers and escorts 4.1 to 8.2 km off */
 {const G={warships:[{cls:'escort carrier',clsN:5,from:2,until:2,name:'A'},{cls:'light cruiser',clsN:0,from:0,until:7,name:'C'}],escorts:[{name:'E',from:0}]};let q=1;const R=()=>{q=(q*16807)%2147483647;return q/2147483647;};

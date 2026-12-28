@@ -70,7 +70,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   /* the escorts' and aircraft's hunt by the simulator's own rules (aotd/aotdhunt.js, sea.yaml tactics and aircraft_attack):
      the program's states and events, attack choices, patterns, box search, give-up times, radar and the aircraft's runs */
   {const bt=G.boats[type];if(bt){if(bt.hullCm)B.spec.hullCm=bt.hullCm;if(bt.mastCm)B.spec.mastCm=bt.mastCm;}}
-  const HT=SEA.tactics?HU.create(SEA.tactics,SEA.aircraft_attack,{R,period,level:real.combat===undefined?3:real.combat|0}):null;
+  const HT=SEA.tactics?HU.create(SEA.tactics,SEA.aircraft_attack,{R,period,level:real.combat===undefined?3:real.combat|0}):null;if(HT)HT.T.weather=ch.weather|0;
   if(HT){W.hunt=HT.escort;for(const C of W.convoys)C.support=(C.escorts.length>6&&period>2);   /* (game: 0x19E3C) a support group with a convoy of more than six escorts from the fourth part of the war */
     const add2=W.addConvoy;W.addConvoy=co=>{const C=add2(co);C.support=C.escorts.length>6&&period>2;return C;};}
   const mkPlane=(spec,pos)=>{const p=AIR.plane({name:spec.name,kmh:spec.kmh,charges:spec.charges||4,stick:2},pos);return HT?HT.plane(spec,pos,p):p;};
@@ -132,12 +132,13 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   function coverStep(dt){groupStep();
     if(W.alarm&&W.alarm!==lastAlarm){lastAlarm=W.alarm;convoyReport({x:W.alarm.x,z:W.alarm.z});}
     lookT+=dt;if(lookT<5)return;lookT=0;if(!W.convoy||B.lost)return;const env=W.env();
-    /* a merchant's or warship's lookout (0x36F90 not read: how often a sighting comes is ours, as the escorts') */
-    for(const s of W.convoy.merchants.concat(grp.filter(q=>q.kind!=='escort'))){if(s.gone)continue;const reach=ES.eyes(s,B,env)*((W.mods&&W.mods.sight)||1),d=Math.hypot(s.x-B.x,s.z-B.z);
-      if(reach>0&&d<reach&&R()<1-Math.exp(-5*.25*(1-Math.pow(d/reach,2)*.85))){convoyReport({x:B.x,z:B.z,id:'boat'});break;}}}
+    for(const s of W.convoy.merchants.concat(grp.filter(q=>q.kind!=='escort'))){if(s.gone)continue;const d=Math.hypot(s.x-B.x,s.z-B.z);
+      if(P.hunt&&P.hunt.sees(B,d,env,s.kind==='merchant'?1.5:1)){convoyReport({x:B.x,z:B.z,id:'boat'});break;}}}   /* a merchant's lookouts at 1.5 times the distance (0x2F791, 0x200), a warship's as an escort's (0x363A9) */
   P.cover=carrier?1:0;
   /* ---- the blast of a depth charge or a bomb on the boat's parts (sea/damage.js), Vulnerable Boat off: no damage */
   B.invulnerable=!box('vulnerable-boat');
+  /* the decoys (game: 0x42BC0): 12 when a throw of 0 to 1023 is under the part of the war's figure, released one at a time under water (Ctrl+R) */
+  {const BO=SEA.bold||{};P.bold=Math.floor(R()*1024)<((BO.by_period||[])[period]||0)?(BO.count||12):0;}
   P.hunt=HT;W.hydroBroken=()=>(D.sys.hydrophone||0)>=.5;   /* the warning of charges in the water needs the hydrophones under half damaged (game: 0x1520D)*/
   /* the deepest the escorts' charges are set: 150 m early in the war, deeper later (documented in the manual; the part of the
      war when it changes is ours) */
@@ -165,7 +166,30 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   if(SEA.tdc&&SEA.tdc.range){const TD=SEA.tdc;W.tdc.skill.game={range:TD.range/1024,speed:TD.speed/1024,course:TD.course/65536*TAU,near:TD.near_m,far:TD.far_m,
     scale:at(TD.by_level,lv,1)*at(TD.by_crew,crew,1),cap:TD.speed_cap||0};}   /* the guessed speed no more than 9/8 of her top (game: 0x3AF65) */
   P.chartDetail=at(CL.chart,lv,'contacts');P.silentKn=(DE.silent_running||{}).kn||2;
-  W.onBlast=(c,r)=>{if(B.invulnerable)return;if(!(r.r<60))return;
+  /* a charge going off near the boat (game: SUBSIM.EXE 0x2410, sea.yaml depth_charge_damage): measured from her bow, middle or
+     stern; within 20 m she is destroyed; within 60 m she is thrown up or down away from it by 60 m less the distance, and takes
+     600,000 / the distance (cm) points in the compartment it lies off, less that compartment's armour, in one of its parts
+     chosen by their shares. Decoys only, not explosions, stir the water (0x38D98: the BOLD table) */
+  const DCD=SEA.depth_charge_damage;W.blastsStir=false;
+  const zones=[];for(let z=1;z<=8;z++)zones.push(D.parts.filter(p=>p.zone===z));
+  if(DCD)W.chargeRule=(c,b)=>{const L=b.spec.length/2*15/16,fx=Math.sin(b.heading),fz=-Math.cos(b.heading);let d=Infinity;
+      for(const k of [0,1,-1]){const px=b.x+fx*L*k,pz=b.z+fz*L*k;d=Math.min(d,Math.hypot(c.x-px,c.z-pz,c.y-b.depth));}
+      const out={damage:0,shake:clamp(1-d/300,0,1),r:d},reach=(DCD.reach_cm||6000)/100;if(B.invulnerable||b.lost||d>=reach)return out;
+      if(DCD.push!==false){const dz=reach-d;b.depth=c.y<b.depth?b.depth+dz:Math.max(0,b.depth-dz);if(b.depth>=(b.spec.crushDepth||275)){b.damage(1,'You were killed by a pressure hull failure');return out;}}
+      if(d<(DCD.lethal_cm||2000)/100){b.damage(1,'You were killed by a depth charge');out.damage=1;return out;}
+      const rel=((Math.atan2(c.x-b.x,-(c.z-b.z))-b.heading)*65536/TAU)|0,v=Math.abs((((rel+0xc000)%65536+65536)%65536<<16>>16)),i0=v>>12,comp=i0<=3?i0:i0===4?7:i0-1;   /* 0x23B0 */
+      const pts=Math.floor((DCD.points||600000)/(d*100)),C=(DCD.compartments||[])[comp];if(!C)return out;const excess=pts-C[0];out.damage=excess>0?excess/1000:0;
+      if(excess>0){const t=Math.floor(R()*100),k=C[1].findIndex(x=>t<x),part=zones[comp][k<0?C[1].length-1:k];if(part)for(const e of D.hit(part.id,excess))say((e.name||e.part)+' damaged!','damage');}
+      W.alert=true;return out;};
+  /* rammed (game: 0x23C38): points by the Combat Level (Easy 20 and a throw under 40, Medium 20 and under 50, Hard 40 and
+     under 60, Expert 60 and under 40) to one of four parts thrown (0x2A2C: compartment 2's third, 3's second, 4's third, 6's
+     fourth), and she is pushed 20 m and a fifth of a metre a point deeper. The escort's own harm: ours (none if the boat is
+     under water) */
+  const HULL4=[[1,2],[2,1],[3,2],[5,3]];
+  W.ramRule=(s,b)=>{if(b.surfaced)s.hit(0,30);if(B.invulnerable)return;const lv=real.combat===undefined?3:clamp(real.combat|0,0,3),base=[20,20,40,60][lv],thr=[40,50,60,40][lv],pts=base+Math.floor(R()*thr);
+    const [c,k]=HULL4[Math.floor(R()*4)],part=zones[c]&&zones[c][k];if(part)for(const e of D.hit(part.id,pts))say((e.name||e.part)+' damaged!','damage');say("We've been rammed!  We're taking on water!",'damage');
+    b.depth+=20+pts*.2;if(b.depth>=(b.spec.crushDepth||275))b.damage(1,'You were killed by ramming');};
+  W.onBlast=(c,r)=>{if(B.invulnerable||W.chargeRule)return;if(!(r.r<60))return;
     const lx=c.x-B.x,lz=c.z-B.z,cs=Math.cos(B.heading),sn=Math.sin(B.heading),along=-(lx*sn-lz*cs),across=lx*cs+lz*sn;
     for(const e of D.burst([across,B.depth-c.y,along],Math.min(100,900/Math.max(5,r.r))*W.damageScale,7))if(e.level>0)say((e.name||e.part)+' '+['','','',''][e.level]+'damaged!','damage');};
   /* a torpedo's hit on a ship (game: 0x238F1): 800 and a throw under 400 off her strength, Easy 200 more, Medium 100, Expert
@@ -222,6 +246,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
       case 'speed':{const i=P.speeds.indexOf(P.speed),j=clamp(i+(v>0?1:-1),0,P.speeds.length-1);P.speed=typeof v==='number'&&Math.abs(v)>1?v:P.speeds[j];return true;}
       case 'home':if(M.kind!=='patrol'){P.end('Mission ended');return true;}
         {const [hx,hz]=GM.metres(origin.lat,origin.lon,base.outLat,base.outLon);P.target={x:hx,z:hz};P.homeward=true;B.order('course',(Math.atan2(hx-B.x,-(hz-B.z))+TAU)%TAU);say('Inbound.');return true;}
+      case 'bold':if(!(P.bold>0)){say('Sorry sir, we have no BOLD.');return false;}if(B.surfaced||B.depth<((SEA.bold||{}).below_m||4.5))return false;P.bold--;W.blasts.push({t:W.time,x:B.x,z:B.z});if(W.blasts.length>10)W.blasts.shift();say('BOLD released.');return true;
       case 'end':P.end(v||'Mission ended');return true;}
     return false;};
   P.end=(why,lost)=>{if(P.over)return;P.over={why,lost:!!lost,won:P.sinkings.length>0};};

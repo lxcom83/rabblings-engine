@@ -22,7 +22,12 @@ const SCR={camera:'bridge',control:['control0','control1','control2'],scope:'sco
 const PAL={camera:'clear',control:'control',scope:'scope',uzo:'binoc',bridge:'clear',chart:'map',torpedo:'torpedo',damage:'damage',log:'radio',notes:'log',radio:'logold'};
 /* the bar's tabs: POPUP.BMP holds each tab twice (up, pressed); what each opens is ours, in the game's own words where
    SIM/LANGUAGE.TXT has them ("MENU:") */
-const TABS=[{pic:0,id:'depth'},{pic:12,id:'speed'},{pic:14,id:'course'},{pic:16,id:'time'},{pic:18,id:'attack'},{pic:10,id:'report'},{pic:20,id:'sound'},{pic:8,id:'stations'}];
+/* as the original's chart and periscope bar has them (seen in it running): the control room, the crew's voice tubes, the
+   telegraph, the compass and rudder, the clock, the depth, and the globe (the chart's other map); the control room's own bar
+   is the voice tubes, the stopwatch and the clock. What each holds: the game's MENU: words for the voice tubes; the
+   instruments' popups are ours as menus */
+const TABS=[{pic:0,id:'control'},{pic:8,id:'crew'},{pic:12,id:'speed'},{pic:14,id:'course'},{pic:16,id:'time'},{pic:18,id:'depth'},{pic:22,id:'map'}];
+const TABS_CONTROL=[{pic:8,id:'crew'},{pic:10,id:'watch'},{pic:16,id:'time'}];
 const deg=a=>((Math.round(a*180/Math.PI)%360)+360)%360;
 function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc||[];
   const near=(pal,rgb)=>{let best=0,bd=1e9;for(let i=1;i<256;i++){const d=(pal[i*4]-rgb[0])**2+(pal[i*4+1]-rgb[1])**2+(pal[i*4+2]-rgb[2])**2;if(d<bd){bd=d;best=i;}}return best;};
@@ -36,13 +41,22 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
     attack:[['Lock target','lock'],['Fire','fire'],['Fire stern','stern'],['Deck gun','gun'],['Unman gun','unman'],['Silent','silent']],
     report:[[W8(28)||'Status Report','status'],[W8(12)||'Damage Report','damage'],[W8(16)||'Battery Level','battery'],[W8(17)||'Fuel Level','fuel'],[W8(13)||'Oxygen Remaining','air'],[W8(24)||'Report Contacts','contacts']],
     sound:[['Listen','listen']],
+    crew:[[W8(0)||'Chief Engineer',{sub:'depth'}],[W8(1)||'Engine Room',{sub:'engine'}],[W8(2)||'Sound Room',{sub:'sound'}],[W8(3)||'Torpedo Room',{sub:'torpedoes'}],[W8(4)||'Watch Officer',{sub:'attack'}],[W8(5)||'All Stations',{sub:'report'}],[W8(6)||'Radio Room',{sub:'radio'}]],
+    engine:[['Flank','flank'],['Full','full'],['2/3','2/3'],['1/3','1/3'],['Stop','stop'],[W8(14)||'Battery Level','battery'],[W8(15)||'Fuel Level','fuel']],
+    torpedoes:[['Fire','fire'],['Fire stern','stern'],['Torpedo room','torpedo']],
+    radio:[['Radio room','radio'],[W8(27)||'Status Report','status']],
+    watch:[['Start','start'],['Stop','stop']],
+    map:[['Zoom out','out'],['Zoom in','in']],
     stations:[['Control','control'],['Periscope','scope'],['UZO','uzo'],['Bridge','bridge'],['Chart','chart'],['Torpedoes','torpedo'],['Damage','damage'],['Log','log'],['Notes','notes'],['Radio','radio']]};
-  const tabX=i=>4+i*39;
-  function bar(px,pal,ui){const P=A.pics('popup.bmp');if(!P)return;TABS.forEach((t,i)=>{const p=P[t.pic+(ui.menu===i?1:0)];if(p)SH.blit(px,p,tabX(i),H-p.h-1);});
-    if(ui.menu>=0&&ui.menu<TABS.length){const L=MENUS[TABS[ui.menu].id],x=Math.min(W-92,tabX(ui.menu)),h=L.length*10+4,y=H-16-h,bg=ink(pal,[168,168,190]),fg=ink(pal,[30,30,50]),hi=ink(pal,[230,230,245]);
-      SH.rect(px,x,y,90,h,bg);SH.ring(px,x,y,90,h,[hi,hi,fg,fg]);L.forEach(([w],k)=>SH.text(A,px,'sw_sml4.fnt',w,x+4,y+3+k*10,[0,hi,fg,fg]));}}
-  function status(px,pal,P,ui){if(!ui.status)return;const s=P.status(),c=ink(pal,[240,240,240]),b=ink(pal,[0,0,0]);SH.rect(px,0,0,W,9,b);
-    SH.text(A,px,'sw_sml4.fnt','Course '+String(s.course).padStart(3,'0')+'  Speed '+s.kn+'  Depth '+s.depth+'  DUK '+(s.duk===null?'--':s.duk)+'  '+s.speed+'x ('+(ui.want||s.speed)+'x)',4,0,[0,c,c,c]);}
+  const tabX=i=>13+i*42,tabsOf=name=>name==='control'?TABS_CONTROL:TABS,cx0=name=>name==='control'?(W-3*42)>>1:13,tx=(name,i)=>cx0(name)+i*42;
+  function bar(px,pal,ui,name){const P=A.pics('popup.bmp');if(!P)return;const TB=tabsOf(name);TB.forEach((t,i)=>{const p=P[t.pic+(ui.menu===i?1:0)];if(p)SH.blit(px,p,tx(name,i),H-p.h-1);});
+    if(ui.menu>=0&&ui.menu<TB.length&&MENUS[ui.sub||TB[ui.menu].id]){const L=MENUS[ui.sub||TB[ui.menu].id],x=(W-90)>>1,h=L.length*10+4,y=H-16-h,bg=ink(pal,[168,168,190]),fg=ink(pal,[30,30,50]),hi=ink(pal,[230,230,245]);
+      SH.rect(px,x,y,90,h,bg);SH.ring(px,x,y,90,h,[hi,hi,fg,fg]);L.forEach(([w],k)=>SH.text(A,px,'sw_sml4.fnt',w,x+((90-SH.measure(A,'sw_sml4.fnt',w))>>1),y+3+k*10,[0,hi,fg,fg]));   /* centred on the screen, each line centred, as the original's */}}
+  /* the status line as the original prints it (Ctrl+I): "Course 025 Speed 11 Depth 000 DUK 999 Comp 0008x, 0008x", in one
+     green line in the control room, in two red lines over the chart (seen in it running) */
+  function status(px,pal,P,ui,name){if(!ui.status)return;const s=P.status(),c=name==='control'?ink(pal,[80,220,80]):ink(pal,[220,20,20]),z=(v,n)=>String(Math.max(0,Math.round(v||0))).padStart(n,'0');
+    const a='Course '+z(s.course,3)+' Speed '+z(s.kn,2)+' Depth '+z(s.depth,3),b='DUK '+(s.duk===null?'999':z(s.duk,3))+' Comp '+z(s.speed,4)+'x, '+z(ui.want||s.speed,4)+'x';
+    if(name==='chart'){SH.text(A,px,'sw_sml4.fnt',a,10,4,[0,c,c,c]);SH.text(A,px,'sw_sml4.fnt',b,10,12,[0,c,c,c]);}else SH.text(A,px,'sw_sml4.fnt',a+' '+b,8,1,[0,c,c,c]);}
   const words=(px,t,x,y,c,font)=>SH.text(A,px,font||'sw_sml4.fnt',t,x,y,[0,c,c,c]);
   function line(px,x0,y0,x1,y1,c){const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1);for(let k=0;k<=n;k++){const x=Math.round(x0+(x1-x0)*k/n),y=Math.round(y0+(y1-y0)*k/n);if(x>=0&&y>=0&&x<W&&y<H)px[y*W+x]=c;}}
   function needle(px,cx,cy,r,a,c){line(px,cx,cy,cx+Math.sin(a)*r,cy-Math.cos(a)*r,c);}
@@ -79,7 +93,7 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
       for(const l of L){const h=Math.floor(l.hour),m=Math.floor((l.hour-h)*60);for(const t of RabWrap(A,(String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+' '+l.text),w))rows.push(t);}
       if(!rows.length)words(px,misc[143]||'No log entries.',x0+12,175,c,'sw_log.fnt');rows.slice(-15).forEach((t,k)=>words(px,t,x0,22+k*10,c,'sw_log.fnt'));}
     if(name==='notes'){const c=ink(pal,[30,30,40]),N=o.notes?o.notes(P):[];N.forEach((l,k)=>{if(Array.isArray(l)){words(px,l[0],56,56+k*11,c,'sw_log.fnt');words(px,l[1],266-SH.measure(A,'sw_log.fnt',l[1]),56+k*11,c,'sw_log.fnt');}else words(px,l,56,56+k*11,c,'sw_log.fnt');});}
-    status(px,pal,P,ui);bar(px,pal,ui);
+    status(px,pal,P,ui,name);bar(px,pal,ui,name);
     if(ui.toast){const tw=Math.min(300,SH.measure(A,'sw_sml4.fnt',ui.toast)+8);SH.rect(px,(W-tw)>>1,12,tw,11,dark);words(px,ui.toast,((W-tw)>>1)+4,13,white);}
     for(let i=0;i<W*H;i++)if(clear[i]&&px[i]!==0)clear[i]=0;
     return {px,pal,clear};}
@@ -122,9 +136,10 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
       words(px,'Type: '+k,x+4,y,c.ink2);(T.settings||[]).slice(-1).forEach(s=>{words(px,'Range: '+s.range+' m',x+4,y+10,c.ink2);words(px,'Speed: '+s.kn+' kt',x+4,y+20,c.ink2);});
       words(px,'Bow '+((WW.stock.bow[k])|0)+', stern '+((WW.stock.stern[k])|0),x+4,y+30,c.ink2);if(WW.set.type===k)SH.ring(px,x,y-2,74,68,[c.yel,c.yel,c.yel,c.yel]);});}
   function hit(name,x,y,P,ui){ui=ui||{};
-    if(y>=H-16){const i=Math.floor((x-4)/39);if(i>=0&&i<TABS.length)return {menu:ui.menu===i?-1:i};}
-    if(ui.menu>=0&&ui.menu<TABS.length){const L=MENUS[TABS[ui.menu].id],mx=Math.min(W-92,tabX(ui.menu)),h=L.length*10+4,my=H-16-h;
-      if(x>=mx&&x<mx+90&&y>=my&&y<my+h){const k=Math.floor((y-my-3)/10),it=L[clamp(k,0,L.length-1)];return {pick:TABS[ui.menu].id,value:it[1],menu:-1};}return {menu:-1};}
+    const TB=tabsOf(name);
+    if(y>=H-16){const i=Math.floor((x-cx0(name))/42);if(i>=0&&i<TB.length){if(TB[i].id==='control')return {pick:'stations',value:'control',menu:-1,ui:{sub:null}};return {menu:ui.menu===i?-1:i,ui:{sub:null}};}}
+    if(ui.menu>=0&&ui.menu<TB.length){const id=ui.sub||TB[ui.menu].id,L=MENUS[id];if(!L)return {menu:-1,ui:{sub:null}};const mx=(W-90)>>1,h=L.length*10+4,my=H-16-h;
+      if(x>=mx&&x<mx+90&&y>=my&&y<my+h){const k=Math.floor((y-my-3)/10),it=L[clamp(k,0,L.length-1)];if(it[1]&&it[1].sub)return {ui:{sub:it[1].sub}};return {pick:id,value:it[1],menu:-1,ui:{sub:null}};}return {menu:-1,ui:{sub:null}};}
     if(name==='scope'&&x<40&&y>95&&y<130)return {ui:{zoom:y<114?6:1.5}};
     if(name==='scope'&&x>=40&&x<80&&y>100&&y<140)return {order:'scope',value:!P.world.boat.orders.scope};
     if(name==='chart'){if(x>=258&&x<278&&y<24)return {ui:{chartZoom:Math.max(0,(ui.chartZoom===undefined?4:ui.chartZoom)-1)}};if(x>=280&&x<302&&y<24)return {ui:{chartZoom:Math.min(6,(ui.chartZoom===undefined?4:ui.chartZoom)+1)}};
@@ -132,7 +147,7 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
     if(name==='torpedo'){if(y>=108&&y<182){if(x>=80&&x<155)return {torp:0};if(x>=158&&x<232)return {torp:1};}}
     if(name==='control'){if(x<24)return {ui:{pan:Math.max(0,(ui.pan===undefined?2:ui.pan)-1)}};if(x>W-24)return {ui:{pan:Math.min(2,(ui.pan===undefined?2:ui.pan)+1)}};}
     return null;}
-  return {draw,hit,STATIONS,TABS,MENUS};}
+  return {draw,hit,STATIONS,TABS,TABS_CONTROL,MENUS};}
 const api={create,STATIONS};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdStations=api;
 })(typeof window!=='undefined'?window:globalThis);
