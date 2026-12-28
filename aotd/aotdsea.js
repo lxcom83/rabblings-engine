@@ -57,7 +57,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
    const lvl=v=>v-Math.trunc(v*cut);wo.dud=box('dud-torpedoes')?lvl(x-(x>>2))/1024:0;wo.premature=box('dud-torpedoes')?lvl(x>>2)/1024:0;}
   if(!box('slow-reload'))wo.reload=(wo.reload||540)/2;
   wo.vis=box('limited-visibility')?wo.vis:1;
-  const W=WD.create(wo);W.open=M.kind==='patrol';
+  const W=WD.create(wo);W.open=true;   /* the world's own ends (the convoy got away, all sunk) are Sea's; this game ends a mission by its own rule (contactStep, 0x105F4) */
   /* each merchant's own tonnage, as the simulator throws it (aotdgame.js merchantTons) */
   /* a ship's strength (game: SUBSIM.EXE 0x2FD3F, a merchant's): tons / 8 = s, then s - s/3 + a throw under s/2; ours: the
      same for escorts and warships (their own rule not found yet) */
@@ -78,11 +78,30 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   if(!box('limited-fuel'))B.spec.fuel=B.fuel=B.spec.fuel*1e3;
   const dmgT=(RU.damage&&RU.damage.parts||[]).map(p=>{const L=B.spec.length,BM=B.spec.beam,H=BM*1.4;const [a,b]=p.box;return {id:p.id,name:W8.damage?W8.damage[p.text]:p.id,zone:p.zone,
     box:[[a[0]*BM,a[1]*H-B.spec.draft,a[2]*L],[b[0]*BM,b[1]*H-B.spec.draft,b[2]*L]],links:p.links};});
-  /* a damaged pressure-hull part takes this share off the hull's strength (ours: the game's own crew only say the fittings
-     leak, severe at 50 per cent (LANGUAGE.TXT 2C, 3B, 4C); the program's harm makes such a part 100 per cent from one charge
-     close by, so a hull that took nine tenths off for it (rounds 1 to 7) sank the boat in ten minutes; half leaves her able
-     to hold her depth, leaking) */
-  const HULL_SHARE=RU.damage&&RU.damage.hull_share!==undefined?RU.damage.hull_share:.5;
+  /* what damage does (game: SUBSIM.EXE 0x2C14, damage.yaml effects): each effect a share of 1024 from the parts' damage,
+     then the program's use of them: the diesels' and motors' top speeds (0xC32C), the turn (0xC23C kind 7), the change
+     of depth (kind 5), the battery's capacity (0xC09C kind 2, 0x24F8), the noise; and the water (0xC09C kind 4, 0xBB30,
+     0x120CB): it comes in by the square of the leak and by the depth (the table at 0x72328, 32768 over 49152 at the
+     surface to 2048 at 300 m), the pumps put out a tenth of the bilge a minute less their damage, nothing at 200 m and
+     below (from 150 m less), nothing in silent running or with the battery flat (0xBF98); the net is halved for a veteran
+     crew, quartered for an elite one (0xBB5F). The water's weight (B.water, m/s down) and the bilge's draining into the
+     tanks at 175 m (0x121A6) are ours. The fuel leak and the diesels' fuel use read an unused part (compartment 8's sixth,
+     0x2D87, 0x2E87): the program never sets them */
+  const EF=RU.damage&&RU.damage.effects||null,WA=RU.damage&&RU.damage.water||{},PRESS=WA.pressure||[49152,40960,32768,24576,16384,8192,2048];
+  const effects=()=>{const o={};if(!EF)return o;for(const k in EF){const e=EF[k];let v=e.base*10||0;for(const id in e.by){const p=D.parts.find(q=>q.id===id);if(p)v+=e.by[id]*Math.round(p.damage);}o[k]=Math.min(1024,Math.trunc(v/10));}return o;};
+  const press=d=>{if(d<=0)return PRESS[0];const i=Math.floor(d/50);if(i>5)return PRESS[6];return PRESS[i]+(PRESS[i+1]-PRESS[i])*(d-i*50)/50;};
+  let floodSaid=-1e9;
+  function waterStep(h){if(!EF)return;if(P.bilge===undefined)P.bilge=0;const E=effects();P.effects=E;
+    B.fx={diesel:E.diesel_speed/1024,motors:E.motor_speed/1024,turn:E.turning/1024,depth:E.depth_change/1024,noise:E.noise/1024,batteryCap:1-E.battery/1024};
+    if(B.invulnerable){B.water=0;P.bilge=0;return;}
+    const d=Math.max(0,B.depth-B.spec.draft),pumpsOn=!P.silent&&B.battery>0,inflow=32768/press(B.surfaced?0:d)*Math.pow(E.water_leak/1024,2);
+    const pump=pumpsOn?(WA.pump||.1)*(1024-E.pumps)/1024*clamp(((WA.pump_to_m||200)-d)/((WA.pump_to_m||200)-(WA.pump_full_m||150)),0,1):0;
+    const net=(inflow-pump)/[1,2,4][crew];P.bilge=Math.max(0,P.bilge+net*h/60);P.waterRate=net;
+    B.water=Math.min(1.2,P.bilge*(WA.sink_ms||2.5));
+    /* 0x12144: leaking, not rising, the tanks and the bilge past 9/8 of the tanks: the chief engineer's warning, and why */
+    if(net>0&&B.vz>=0&&!B.surfaced&&P.bilge+B.ballast>(WA.warn||1.125)&&W.time-floodSaid>120){floodSaid=W.time;const L=W8.dlg||[];
+      const why=E.pumps>400?(L[16]||'our damaged pumps won\'t work.'):B.battery<=0?(L[18]||'our battery is dead, our pumps won\'t work.'):d>200?(L[15]||'we\'re too deep for the pumps to work.'):P.silent?(L[82]||'our pumps will probably keep up with the water leaks if we secure from silent running.'):(L[17]||'our pumps cannot keep up with the water leaking into the boat.');
+      say((L[13]||'Herr Kaleun, there is too much water in the boat to maintain current depth... we must reduce depth in order to give our pumps a chance to work.')+' '+why,'damage');}}
   const D=DM.create({parts:dmgT},{rng:R,repairs:box('realistic-repairs')?'slow':'quick'});
   const P={world:W,G,mission:M,speed:1,speeds:MI.time_compression||[1,2,4,8,16,32,64,128,256,512,1024,2048,4096],log:[],over:null,damage:D,realism:real,time:0,day:0,
     gun:{manned:false,rounds:box('limited-ammo')?(MI.deck_gun_rounds||220):Infinity,reload:0},silent:false,sinkings:[],lat:0,lon:0,type,period};
@@ -100,6 +119,14 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
     else if(W.ships.length&&M.kind==='warship'&&!P_SAVED.ships){const a=R()*TAU,d=30000,t=W.ships[0],dx=Math.sin(a)*d-t.x,dz=-Math.cos(a)*d-t.z;for(const s of W.ships){s.x+=dx;s.z+=dz;}}}
   P.where=()=>{if(!origin)return null;const k=111320;return {lat:origin.lat-B.z/k,lon:origin.lon+B.x/(k*Math.cos(origin.lat*Math.PI/180))};};
   let nextConvoy=86400*(.3+R()*.6),nextPlane=86400*(.4+R());
+  /* contact broken (game: SUBSIM.EXE 0x2DBC3 sets event 0x28 half an hour in for a convoy or warship mission, 0x2B155 runs
+     it every quarter of an hour, 0x105F4/0x13418): no ship within 30 km (0x2DC6C0) nor within 1.25 times the horizon
+     between her and the boat (+0x48): "You have broken contact with the enemy.  Mission Over." (ODD_TEXT 7, 0x1F550) */
+  const BC=SEA.broken_contact||{first_s:1800,every_s:900,within_m:30000,horizon:1.25};let contactAt=(M.kind==='convoy'||M.kind==='warship')&&!o.noBreak?-1:null;
+  function contactStep(){if(contactAt===null)return;if(contactAt<0)contactAt=W.time+BC.first_s;if(W.time<contactAt)return;contactAt=W.time+BC.every_s;
+    const hz=s=>HT?HT.horizon(((s.spec&&s.spec.mast)||12)*100,Math.max(100,(B.spec.height||5)*100-Math.max(0,B.depth-B.spec.draft)*100)):0;
+    const kept=W.ships.some(s=>{if(s.gone||s.down)return false;const d=Math.hypot(s.x-B.x,s.z-B.z);return d<BC.within_m||d<BC.horizon*hz(s);});
+    if(!kept){const t=(W8.odd&&W8.odd[7])||'You have broken contact with the enemy.  Mission Over.';say(t,'radio');P.end(t,false);P.over.broken=true;}}
   function strategic(dt){if(M.kind!=='patrol')return;const w=P.where();P.lat=w.lat;P.lon=w.lon;
     /* convoys: one crosses near the patrol area now and then (ours), along one of the game's routes for this part of the war */
     nextConvoy-=dt;if(nextConvoy<=0){nextConvoy=86400/(PA.convoys_per_day||.6)*(.5+R());const cr=GM.convoyOnRoute(G,period,R);
@@ -200,7 +227,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
      Expert 5 more) in one of four parts thrown (0x2A2C, as a ram), with Vulnerable Boat on; a ship loses strength as from
      the deck gun (W.hitRule 'shell') */
   const SHH=SEA.shell_harm||{base:10,throw:20,by_level:[-10,-5,0,5]};
-  W.shellRule=(sh,t)=>{if(t!==B){const r=t.hit((R()-.5)*1.6,28,W.hitRule(t,'shell'));return r;}say("We've been hit!",'damage');if(B.invulnerable)return;
+  W.shellRule=(sh,t)=>{if(t!==B){const r=t.hit((R()-.5)*1.6,28,W.hitRule(t,'shell'));return r;}say((W8.dlg&&W8.dlg[50])||"We've been hit!  We're taking on water!",'damage');if(B.invulnerable)return;
     const lv=real.combat===undefined?3:clamp(real.combat|0,0,3),pts=Math.max(0,SHH.base+Math.floor(R()*SHH.throw)+(SHH.by_level[lv]||0));
     const [c,k]=HULL4[Math.floor(R()*4)],part=zones[c]&&zones[c][k];if(part&&pts>0)for(const e of D.hit(part.id,pts))say((e.name||e.part)+' damaged!','damage');};
   W.onBlast=(c,r)=>{if(B.invulnerable||W.chargeRule)return;if(!(r.r<60))return;
@@ -271,9 +298,9 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
     /* with nothing within 20 km and the clock well up, the world may take long steps (the long passages of a patrol) */
     const quiet=P.speed>64&&!W.planes.length&&!W.torps.some(t=>!t.done)&&!W.charges.length&&!W.ships.some(q=>!q.gone&&Math.hypot(q.x-B.x,q.z-B.z)<20000);W.maxStep=quiet?10:.25;
     while(left>1e-6&&!P.over){const h=Math.min(left,P.speed>64?(quiet?120:30):P.speed>8?4:1);left-=h;W.step(h);P.time+=h;P.day=Math.floor(W.time/86400);
-      D.step(h,{surfaced:B.surfaced,silent:P.silent});if(D.leak>0&&!B.surfaced)B.damage(D.leak*h*.00002,'flooded');
-      if(D.sys.hull>0)B.hull=Math.min(B.hull,1-D.sys.hull*HULL_SHARE);
-      gunStep(h);strategic(h);coverStep(h);events();
+      D.step(h,{surfaced:B.surfaced,silent:P.silent});waterStep(h);
+      if(!EF){if(D.leak>0&&!B.surfaced)B.damage(D.leak*h*.00002,'flooded');}
+      gunStep(h);strategic(h);coverStep(h);contactStep();events();
       if(B.lost){P.end('Boat lost: '+B.lost,true);break;}
       if(W.over&&!W.open){P.end(W.over.why);break;}
       if(M.kind==='patrol'&&P.homeward){const d=Math.hypot(P.target.x-B.x,P.target.z-B.z);if(d<(PA.home_km||12)*1000){P.end('Home',false);break;}}

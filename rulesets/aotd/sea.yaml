@@ -194,6 +194,11 @@ aircraft_attack:                   # (game: SUBSIM.EXE 0x3FFBC, 0x409F0) an airc
   leave_m: 185200                  # (game: 0x4001E, 0x11A97C0) leaves beyond this
   surface_m: 8                     # (game: 0x402D0, -800) the boat this near the surface to be attacked
   attack_kmh: 222                  # (game: 0x40234, 0x5A744 cm a minute) a depth-charge run flown at this, or the aircraft's top speed if slower
+broken_contact:                    # (game: SUBSIM.EXE 0x2DBC3, 0x2B155, 0x105F4, 0x13418) a convoy or warship mission ends when contact is broken
+  first_s: 1800                    # (game: 0x2DBD0, 0xF0000 ticks) first looked at half an hour in ...
+  every_s: 900                     # (game: 0x2B15D, 0x78000) ... then every quarter of an hour
+  within_m: 30000                  # (game: 0x13469, 0x2DC6C0 cm) contact kept with a ship this near ...
+  horizon: 1.25                    # (game: 0x13471) ... or within 1.25 times the horizon between her and the boat
 guns:                              # (game: SUBSIM.EXE 0x1BC14, 0x1BCD4, 0x23DB8) the ships' guns at a surfaced boat
   reach_m: 8000                    # (game: 0x1BD96, 0xC3500) none fired beyond
   min_m: 500                       # (game: 0x1BD8F, 0xC350) the range counted no shorter than this

@@ -45,8 +45,8 @@ function gunShot(G,o,s,b,R){const d=dist(s,b);if(d>G.reach_m)return null;const o
   return {x,z,laid:r<=0,d,t:d/G.speed_ms};}
 /* the escorts' radar (0x37270): the horizon by the heights' mean (0x36DD4), the target's size by her height, the angle
    down and her aspect (0x36E7C), and the share of the set's reach by that size (0x36C5C) */
-function radarReach(T,cm,mastCm,hCm,d,aspect){if(!(cm>0)||!(hCm>0))return 0;const H=T.horizon_cm,m=(mastCm+hCm)/2-100;let hz;
-  const i=Math.floor(Math.log2(Math.max(1,m)))-6;if(i<0)hz=H[0];else if(i>=9)hz=H[9];else{const p=Math.pow(2,i+6);hz=H[i]+Math.trunc((m-p)*(H[i+1]-H[i])/p);}
+function horizon(T,mastCm,hCm){const H=T.horizon_cm,m=(mastCm+hCm)/2-100;const i=Math.floor(Math.log2(Math.max(1,m)))-6;if(i<0)return H[0];if(i>=9)return H[9];const p=Math.pow(2,i+6);return H[i]+Math.trunc((m-p)*(H[i+1]-H[i])/p);}
+function radarReach(T,cm,mastCm,hCm,d,aspect){if(!(cm>0)||!(hCm>0))return 0;const hz=horizon(T,mastCm,hCm);
   if(hz<d*100)return 0;const e=Math.atan2(mastCm/100,Math.max(1,d)),s7=Math.trunc(hCm/7),A=hCm-s7;let size=Math.max(hCm,s7+A*(Math.sin(e)+Math.abs(Math.sin(aspect))));
   size=Math.min(size,25000);const Z=T.radar_size;let k=0;while(k+2<Z.length&&size>Z[k])k+=2;return cm*Z[k+1]/1024/100;}
 function create(T0,A0,o){const T=Object.assign({},DEF,T0||{}),AA=Object.assign({},ADEF,A0||{}),R=o.R||Math.random,period=clamp(o.period|0,0,7),level=clamp(o.level===undefined?3:o.level|0,0,3);
@@ -263,7 +263,7 @@ function create(T0,A0,o){const T=Object.assign({},DEF,T0||{}),AA=Object.assign({
   function report(C,pt,W){const L=C.escorts.filter(s=>!s.gone&&s.flood<=.25).sort((a,b)=>dist(a,pt)-dist(b,pt)).slice(0,3);
     for(const e of L){if(!e.ai.g)init(e,W);const g=G(e);if(g.st===S.QUIET||g.st===S.HFDF){g.pt={x:pt.x,z:pt.z};g.fix=W.time;g.depth=60;g.tgt=null;ev(e,8,W);note(e,W,'sent by the convoy');return e;}}
     return null;}
-  return {escort,plane,init,report,sees,gunAt,gunShot:(o,s,b)=>gunShot(GN,o,s,b,R),GN,visibility,radarReach:(cm,h,d,a)=>radarReach(T,cm,T.radar_mast_cm,h,d,a),setting:(dm,W)=>setting(dm,W||{}),T,AA,STATES,BEHAVIOURS};}
+  return {escort,plane,init,report,sees,gunAt,gunShot:(o,s,b)=>gunShot(GN,o,s,b,R),GN,visibility,radarReach:(cm,h,d,a)=>radarReach(T,cm,T.radar_mast_cm,h,d,a),horizon:(m,h)=>horizon(T,m,h)/100,setting:(dm,W)=>setting(dm,W||{}),T,AA,STATES,BEHAVIOURS};}
 const api={create,STATES,BEHAVIOURS,radarReach:(T,cm,mast,h,d,a)=>radarReach(Object.assign({},DEF,T||{}),cm,mast,h,d,a)};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdHunt=api;
 })(typeof window!=='undefined'?window:globalThis);

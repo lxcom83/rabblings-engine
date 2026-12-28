@@ -50,7 +50,7 @@ function boat(spec,o={}){const S=Object.assign({},VIIC,spec||{});
       else if(k==='scope')O.scope=!!v;
       return B;},
     target(){const d=B.orders.depth;return d==='surface'?S.draft:d==='periscope'?S.periscopeDepth:d==='crash'?Math.max(S.periscopeDepth,S.crashDepth||40):d;}   /* S.crashDepth: a game's own (Aces of the Deep: 150 m) */,
-    noise(){if(B.lost)return 0;const f=B.speed/(S.subKn*KN);return B.engine==='diesel'?1:B.engine==='electric'?clamp(.05+.95*Math.pow(Math.abs(f),2.2),0,1):0;},
+    noise(){if(B.lost)return 0;const f=B.speed/(S.subKn*KN),n=B.engine==='diesel'?1:B.engine==='electric'?clamp(.05+.95*Math.pow(Math.abs(f),2.2),0,1):0;return B.fx&&B.fx.noise?clamp(n+B.fx.noise,0,1):n;},
     wake(){const near=clamp(1-(B.depth-S.draft)/9,0,1);return near*clamp(Math.abs(B.speed)/(S.surfKn*KN),0,1);},
     damage(a,why){if(B.lost||!(a>0)||B.invulnerable)return;   /* invulnerable: a game's realism setting (Aces of the Deep's Vulnerable Boat off) */B.hull=Math.max(0,B.hull-a);B.leak=Math.max(B.leak,clamp((.75-B.hull)*.5,0,.4));B.events.push(a>.15?'heavy damage':'damage');if(B.hull<=0)B.lost=why||'the hull gave way';},
     step(dt,sea){if(!(dt>0))return B;B.time+=dt;if(B.lost){B.speed*=Math.exp(-dt/20);B.vz=Math.min(1.5,B.vz+dt*.05);B.depth+=B.vz*dt;return B;}
@@ -60,14 +60,14 @@ function boat(spec,o={}){const S=Object.assign({},VIIC,spec||{});
       const T0=(under||B.fuel<=0)&&S.teleSub?S.teleSub:S.tele||TELE,share=T0[O.telegraph]!==undefined?T0[O.telegraph]:TELE[O.telegraph];let engine=share===0?'none':(!under&&B.fuel>0?'diesel':'electric');
       if(engine==='electric'&&B.battery<=0)engine='none';
       B.engine=engine;
-      const top=(engine==='diesel'?S.surfKn:S.subKn)*KN,hurt=.55+.45*B.hull;let want=engine==='none'?0:share*top*hurt;
+      const fx=B.fx||{},top=(engine==='diesel'?S.surfKn*(1-(fx.diesel||0)):S.subKn*(1-(fx.motors||0)))*KN,hurt=B.fx?1:.55+.45*B.hull;   /* B.fx: a game's own effects of damage (shares lost: diesel, motors, turn, depth, noise; batteryCap) */let want=engine==='none'?0:share*top*hurt;
       if(B.maxKn>0&&under&&Math.abs(want)>B.maxKn*KN)want=Math.sign(want)*B.maxKn*KN;   /* B.maxKn: a cap a game sets (silent running) */
       const tau=engine==='diesel'||!under?50:32;B.speed+=(want-B.speed)*(1-Math.exp(-dt/tau));
       if(Math.abs(B.speed)<.01&&want===0)B.speed=0;
       /* ---- the rudder and the turn: a full rudder turns in the boat's turning circle */
       let rud=O.rudder;if(O.course!==null){const e=angDiff(O.course,B.heading);rud=clamp(e*2.2,-1,1);if(Math.abs(e)<.002&&Math.abs(B.rudder)<.05)rud=0;}
       B.rudder+=clamp(rud-B.rudder,-dt*.25,dt*.25);   /* hard over from amidships in about four seconds */
-      const R=(under?S.turnDiameterSub:S.turnDiameter)/2;B.heading=((B.heading+B.speed/R*B.rudder*dt)%TAU+TAU)%TAU;
+      const R=(under?S.turnDiameterSub:S.turnDiameter)/2;B.heading=((B.heading+B.speed/R*B.rudder*(1-(fx.turn||0))*dt)%TAU+TAU)%TAU;
       B.x+=Math.sin(B.heading)*B.speed*dt;B.z-=Math.cos(B.heading)*B.speed*dt;
       /* ---- diving: ballast, the crash tank, the planes and the trim */
       const wantDown=O.depth!=='surface';
@@ -79,7 +79,7 @@ function boat(spec,o={}){const S=Object.assign({},VIIC,spec||{});
       const lift=(1-B.ballast)*clamp((B.depth-floatDepth)/3,0,1)*1.1,heavy=B.crash*.25*B.ballast+B.leak;
       /* the planesman: a rate of climb or dive for the depth ordered, the planes for it at this speed, the trim for the rest */
       const e=tgt-B.depth,wantVz=clamp(e*.07,-(B.crash>0?1.6:1),B.crash>0?1.6:.9);
-      const kp=.055*v,trimV=B.trim*.12;
+      const kp=.055*v*(1-(fx.depth||0)),trimV=B.trim*.12;
       if(under||wantDown){B.planes=clamp(kp>.02?(wantVz+lift-heavy-trimV)/kp:0,-1,1);if(B.crash>0)B.planes=1;
         if(under&&O.depth!=='surface'&&B.crash===0)B.trim=clamp(B.trim+(wantVz-B.vz)*dt*.015*(v<1?6:1),-1,1);}
       else B.planes=0;
@@ -95,6 +95,7 @@ function boat(spec,o={}){const S=Object.assign({},VIIC,spec||{});
       else if(under)B.battery=Math.max(0,B.battery-h/S.endurance[0][1]);
       if(engine==='diesel'||(B.surfaced&&B.fuel>0)){const f=v/(S.surfKn*KN),charge=B.battery<1?(1-.8*f*f)/S.chargeHours:0;B.battery=Math.min(1,B.battery+h*charge);
         const burn=S.fuel/(S.range.nmi/S.range.kn)*Math.pow(Math.max(kn,0)/S.range.kn,2.4)+(charge>0?.045:0)+(engine==='diesel'?.02:0);B.fuel=Math.max(0,B.fuel-h*burn);}
+      if(B.fx&&B.fx.batteryCap!==undefined)B.battery=Math.min(B.battery,B.fx.batteryCap);
       if(B.battery<.15&&B.battery+h*2>.15&&engine==='electric')B.events.push('battery low');
       if(under)B.air=Math.max(0,B.air-h/S.airHours);else if(B.surfaced)B.air=Math.min(1,B.air+h*4);
       if(B.air<=0&&O.depth!=='surface'){O.depth='surface';B.events.push('air foul');}
@@ -102,7 +103,7 @@ function boat(spec,o={}){const S=Object.assign({},VIIC,spec||{});
       if(B.depth>S.testDepth){const q=(B.depth-S.testDepth)/(S.crushDepth-S.testDepth);B.hull=Math.max(0,B.hull-dt*.0006*q*q*(1+q*4));if(Math.random()<dt*.3)B.events.push('creak');}
       if(B.depth>=S.crushDepth){B.hull=0;}
       if(B.hull<=0&&!B.lost)B.lost=B.depth>=S.testDepth?'crushed below '+Math.round(S.crushDepth)+' m':'the hull gave way';
-      B.leak=B.hull<.75?Math.max(B.leak,(.75-B.hull)*.5):B.leak*Math.exp(-dt/600);
+      if(B.water===undefined)B.leak=B.hull<.75?Math.max(B.leak,(.75-B.hull)*.5):B.leak*Math.exp(-dt/600);else B.leak=B.water;   /* B.water: a game's own water in the boat (m/s of sinking it gives) */
       /* ---- the periscope: up only near periscope depth; it shakes at speed */
       const sc=B.scope;sc.can=B.depth<=S.scopeDepth+.01;sc.up=O.scope&&sc.can;sc.height=sc.up?Math.max(0,S.periscopeDepth+2.2-B.depth):0;
       sc.shake=sc.up?clamp((B.kn-S.scopeFast)/2,0,1):0;if(O.scope&&!sc.can&&B.depth>S.scopeDepth+.5)O.scope=false;
