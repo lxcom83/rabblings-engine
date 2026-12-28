@@ -93,7 +93,7 @@ function draw(){if(!ui)return;const now=performance.now();S.msgs=S.msgs.filter(m
 
 /* ---------- the menus: End Flight (Escape), the in-flight preferences (a right-click), and their panels ---------- */
 function closeBox(){if(ui&&ui.box){ui.box.remove();ui.box=null;}if(S.menu){const was=S.menu;S.menu=null;if(was.paused===false&&E)E.setPaused(false);}}
-function box(kind,o={}){build();closeBox();const b=el('div',{className:'rbsim'});b.dataset.id=kind;if(o.title)b.append(el('h4',{textContent:o.title}));if(o.msg)b.append(el('div',{className:'msg',textContent:o.msg}));
+function box(kind,o={}){build();closeBox();ui.pad.hidden=true;   /* a menu over the Keys pad: the pad put away */const b=el('div',{className:'rbsim'});b.dataset.id=kind;if(o.title)b.append(el('h4',{textContent:o.title}));if(o.msg)b.append(el('div',{className:'msg',textContent:o.msg}));
   doc.body.append(b);ui.box=b;const wasPaused=E.paused();if(!o.keepRunning)E.setPaused(true);S.menu={kind,paused:o.keepRunning?null:wasPaused};return b;}
 function button(into,id,text,tip,fn,def){const b=el('button',{type:'button',textContent:text,title:tip||''});b.dataset.id=id;if(def)b.classList.add('def');b.onclick=e=>{e.stopPropagation();fn();};into.append(b);return b;}
 /* End Flight: End Mission, Abort Mission, Restart Mission, Return To Sim (the game's own four); after a crash the same less Return To Sim */
@@ -211,7 +211,7 @@ function act(id){if(!E||!E.flying())return false;const T=E.THREE;
     case 'tcdown':{const i=TC.indexOf(S.tc);S.tc=TC[Math.max(0,i-1)];break;}case 'tcoff':S.tc=1;break;
     case 'transp':S.see=!S.see;seeThrough(S.see);break;case 'fps':S.fps=!S.fps;break;case 'wing':S.wing=!S.wing;break;
     case 'pause':if(S.menu)break;E.setPaused(!E.paused());break;
-    case 'bail':{const now=performance.now();S.bails=S.bails.filter(t=>now-t<1500);S.bails.push(now);if(S.bails.length>=3){S.bails=[];bail();}break;}
+    case 'bail':{const now=performance.now(),win=S.fromKey?1500:4000;S.bails=S.bails.filter(t=>now-t<win);   /* (ours) the taps on the Keys pad given longer than the key */S.bails.push(now);if(S.bails.length>=3){S.bails=[];bail();}break;}
     case 'menu':{const M=E.mission();if(!S.menu&&M&&M.over&&E.back){E.back();break;}}   /* the debrief up: Escape goes on, as the game's */
       if(S.menu){if(S.menu.kind!=='endflight'||!S.crashSeen)closeBox();}else endMenu();break;
     case 'prefs':prefsMenu();break;

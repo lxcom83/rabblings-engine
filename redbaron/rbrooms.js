@@ -99,7 +99,7 @@ function create(env){
     '#rbshell .sdesc .scom,#rbshell .slist .scom{color:#f6f2e6;font:calc(12px*var(--k,1))/1.25 Arial,Helvetica,sans-serif;overflow:hidden}#rbshell .sdesc .scom{position:absolute;left:6%;top:21%;width:88%;height:30%}#rbshell .sdesc .srow{position:absolute;left:6%;top:76%;width:88%;height:12%;color:#f6f2e6;font:calc(11px*var(--k,1)) Arial,Helvetica,sans-serif;white-space:nowrap}'+
     '#rbshell .srow span{display:inline-block;overflow:hidden;vertical-align:top}#rbshell .srow span:nth-child(1){width:23%}#rbshell .srow span:nth-child(2){width:31%}#rbshell .srow span:nth-child(3){width:46%}'+
     '#rbshell .slist .slistrows::-webkit-scrollbar{display:none}#rbshell .slist .pick.srow{display:block;width:100%;height:calc(100%/13);min-height:0;padding:0;border:0;background:none;color:#a9a294;font:calc(11px*var(--k,1)) Arial,Helvetica,sans-serif;text-align:left;cursor:pointer;white-space:nowrap}#rbshell .slist .pick.srow.on{color:#fff;background:none}#rbshell .slist .pick.srow:hover{color:#e4ddcc;background:none}'+
-    '#rbshell .fnlist .pick.fn{display:block;width:100%;height:'+(100/6)+'%;min-height:0;padding:0 2px;text-align:left;background:none;border:0;color:#f3ead2;font:calc(14px*var(--k,1)) "Times New Roman",Times,serif;cursor:pointer;white-space:nowrap;overflow:hidden}#rbshell .fnlist .pick.fn.on{color:#e8a23a}#rbshell .fnlist .pick.fn:hover{color:#ffd88a}'+
+    '#rbshell .fnlist::-webkit-scrollbar{display:none}#rbshell .fnlist .pick.fn{display:block;width:100%;height:'+(100/6)+'%;min-height:0;padding:0 2px;text-align:left;background:none;border:0;color:#f3ead2;font:calc(14px*var(--k,1)) "Times New Roman",Times,serif;cursor:pointer;white-space:nowrap;overflow:hidden}#rbshell .fnlist .pick.fn.on{color:#e8a23a}#rbshell .fnlist .pick.fn:hover{color:#ffd88a}'+
     '#rbshell .rpanel .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}#rbshell .rpanel .row>span{flex:0 0 7.5em}'+
     '#rbshell .rpanel button.ch,#rbshell .rbtn{background:linear-gradient(#e9c98c,#a8783e);color:#2a1a0a;border:1px solid #5a3a1a;border-radius:3px;padding:3px 9px;font:bold 1em "Times New Roman",Times,serif;cursor:pointer;min-height:calc(20px*var(--k,1) + 6px)}#rbshell .rpanel button.ch.on{background:linear-gradient(#7a1a12,#4a0a08);color:#f6e2b0}'+
     '#rbshell .rpanel select,#rbshell .rpanel input{font:bold 1em "Times New Roman",Times,serif;background:#f6ead0;color:#2a1a0a;border:1px solid #5a3a1a;border-radius:3px;padding:2px 4px;max-width:100%;min-height:calc(20px*var(--k,1) + 6px)}'+
@@ -547,18 +547,18 @@ function create(env){
     const mineL=byName(all.filter(k=>!pits||pits.has(k))),foeL=byName(all);if(s.plane!=null&&!mineL.includes(s.plane))s.plane=null;if(s.foePlane!=null&&!foeL.includes(s.foePlane))s.foePlane=null;
     const ROWS=6,RH=17;
     const list=(x,which,opts)=>{const field=el('div',null,{className:'rfield'});field.dataset.id='fn-'+which;at(field,x+6,46,186,16);R.append(field);
-      const box=el('div','position:absolute;overflow:hidden',{className:'fnlist'});at(box,x+26,86,160,ROWS*RH);box.dataset.id='list-'+which;R.append(box);
+      const box=el('div','position:absolute;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain',{className:'fnlist'});at(box,x+26,86,160,ROWS*RH);box.dataset.id='list-'+which;R.append(box);
       let top=0,hi=which==='foe'?s.foePlane:s.plane;const items=[null].concat(opts);
-      const fill=()=>{box.innerHTML='';items.slice(top,top+ROWS).forEach(k=>{const b=el('button',null,{className:'pick fn',type:'button',textContent:k==null?'Random':pname(k),title:k==null?'A plane chosen at random each time':pname(k)+(sideOf(k)==='german'?' (German)':' (Allied)')});
-          b.classList.toggle('on',k===hi);b.onclick=()=>{click();hi=k;fill();};b.ondblclick=()=>{commit();};box.append(b);});
+      const fill=()=>{const st=box.scrollTop;box.innerHTML='';items.forEach(k=>{const b=el('button',null,{className:'pick fn',type:'button',textContent:k==null?'Random':pname(k),title:k==null?'A plane chosen at random each time':pname(k)+(sideOf(k)==='german'?' (German)':' (Allied)')});
+          b.classList.toggle('on',k===hi);b.onclick=()=>{click();hi=k;fill();};b.ondblclick=()=>{commit();};box.append(b);});box.scrollTop=st;
         const cur=which==='foe'?s.foePlane:s.plane;field.textContent=cur==null?'Random':pname(cur);};
       const commit=()=>{click();if(which==='foe')s.foePlane=hi;else s.plane=hi;fill();};
       const arrow=(d,i,y,tip)=>{const b=el('button',null,{className:'rbox',type:'button',title:tip});b.dataset.id='fn-'+which+(d<0?'-up':'-down');at(b,x-2,y,20,20);if(set[i])b.append(el('img',null,{src:url(set[i],PL),alt:''}));
-        b.onclick=()=>{click();top=Math.max(0,Math.min(Math.max(0,items.length-ROWS),top+d*ROWS));fill();};R.append(b);};
+        b.onclick=()=>{click();box.scrollTop+=d*box.clientHeight;};R.append(b);};   /* (ours) the list also scrolls by a swipe or the wheel */
       arrow(-1,8,85,'The list\'s page before');arrow(1,6,178,'The list\'s next page');
       const sel=el('button',null,{className:'plate free',type:'button',title:'Make the plane picked the choice (or click it twice)'});sel.dataset.id='fn-'+which+'-select';
       if(set[2])sel.append(el('img',null,{className:'up',src:url(set[2],PL),alt:'select'}),el('img',null,{className:'down',src:url(set[3]||set[2],PL),alt:''}));sel.style.width=pct(90,640);sel.style.height=pct(26,480);at(sel,x+41,206);sel.onclick=commit;R.append(sel);
-      const at0=items.indexOf(hi);if(at0>=ROWS)top=Math.min(at0,Math.max(0,items.length-ROWS));fill();return fill;};
+      fill();const at0=items.indexOf(hi);if(at0>=ROWS)box.scrollTop=box.scrollHeight*at0/items.length;return fill;};
     list(18,'mine',mineL);list(233,'foe',foeL);
     const tick=(x,y,on,tip,f,k)=>{const b=el('button',null,{className:'rbox',type:'button',title:tip});b.dataset.id=k;at(b,x,y,14,13);b.append(el('img',null,{src:url(set[on?5:4],PL),alt:''}));b.onclick=()=>{click();f();};R.append(b);return b;};
     const WEA=['Clear','High clouds','Partly cloudy','Cloudy','Stormy'],SEA=['Summer','Autumn','Winter','Spring'];const ticks=[];

@@ -89,7 +89,7 @@ def run(b,name,phone,look):
     ids=pg.evaluate("[...document.querySelectorAll('.rbsim[data-id=prefs] button')].map(b=>b.textContent)");check(ids==['Sounds...','Terrain...','Object...','Screen...','Cancel'],name+': the in-flight preferences, the game\'s five '+str(ids))
     tap(pg.locator('[data-id=fp-terrain]'));pg.locator('.rbsim[data-id=terrain] [data-id=r-full]').check();pg.evaluate("()=>{const r=document.querySelector('.rbsim[data-id=terrain] [data-id=s-terrainrange]');r.value=40;r.dispatchEvent(new Event('input'));}")
     tap(pg.locator('.rbsim[data-id=terrain] [data-id=p-ok]'));pg.wait_for_timeout(400);p=pg.evaluate("JSON.parse(localStorage.getItem('rb3d.simprefs'))")
-    check(p['range']==40 and p['clouds']=='full' and pg.evaluate("rb.scene.fog&&rb.scene.fog.isFog?rb.scene.fog.far:0")<20000,name+': Terrain Preferences: Terrain Range and Cloud Detail kept and drawn '+str([p['range'],p['clouds']]))
+    check(p['range']==40 and p['clouds']=='full' and pg.evaluate("(()=>{const f=rb.scene.fog;return !!f&&(f.isFog?f.far<20000:f.userData.bd<f.density);})()"),name+': Terrain Preferences: Terrain Range and Cloud Detail kept and drawn '+str([p['range'],p['clouds']]))
     for k in ['fp-object','fp-screen','fp-sounds']:
         if phone: tap(pg.locator('#flymenub'));tap(pg.locator('#flyprefsb'))
         else: pg.mouse.click(550,300,button='right')
