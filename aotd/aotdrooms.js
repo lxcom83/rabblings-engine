@@ -61,7 +61,7 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
   const theirSave=i=>{const f=A.file&&A.file('game'+String(i).padStart(2,'0')+'.sav');if(!f)return null;try{return (root.RabAotd||require('./aotdfiles.js')).careerSave(f);}catch(e){return null;}};
   const fromSave=(sv,i)=>{const c=C.create(RU.career||{},{name:sv.name,period:0,seed:(sv.day*7919+i)&0x7fffffff});const P=(RU.career&&RU.career.periods)||[];let per=0;P.forEach((q,k)=>{if(sv.day>=C.dayOf(...q.start))per=k;});
     return Object.assign(c,{name:sv.name,rank:sv.rank,type:sv.type,number:sv.number,flotilla:sv.flotilla,base:sv.base,period:per,day:sv.day,startDay:sv.startDay,tons:sv.tons,score:sv.score,
-      sunk:sv.sunk.map(q=>({kind:q.kind===10?'escort':q.kind===11?'warship':'merchant',tons:q.tons,day:q.day})),saveBytes:Array.from(A.file('game'+String(i).padStart(2,'0')+'.sav')),first:sv.score===0&&!sv.sunk.length,fromSave:'game'+String(i).padStart(2,'0')+'.sav'});};
+      sunk:sv.sunk.map(q=>({kind:q.kind===10?'escort':q.kind===11?'warship':'merchant',clsN:q.cls,tons:q.tons,day:q.day})),saveBytes:Array.from(A.file('game'+String(i).padStart(2,'0')+'.sav')),first:sv.score===0&&!sv.sunk.length,fromSave:'game'+String(i).padStart(2,'0')+'.sav'});};
   R.theirSave=theirSave;R.fromSave=fromSave;
   const slots=()=>{const l=careers(),n=Math.max(10,l.length),o=[];for(let i=0;i<n;i++){const c=l[i],sv=c?null:theirSave(i);o.push((i+1)+' - '+(c?c.name+' - '+rankName(c.rank)+' U-'+c.number:sv?sv.title:'['+T(123)+']'));}return o;};
   const saveCareers=l=>keep.set('careers',l);
@@ -130,8 +130,12 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
           if(c&&c.fromSave&&base&&o.download){   /* only for a career that came from his own saves: no file nobody asked for */
            const D=C.date(c.day),RA=root.RabAotd||require('./aotdfiles.js');o.download('GAME'+String(sel).padStart(2,'0')+'.SAV',RA.careerSaveWrite(base,c,c.name+' in port '+D.m+'/'+D.d+'/'+String(D.y).slice(2)));}
           R.back();return true;}if(it.text==='Delete'){const l=careers();l[st.lists.saved.sel]=null;saveCareers(l);ON.SAVECAR.enter(st);return true;}}},
-    DETAIL:{enter(st){const c=R.career;if(!c)return;st.lines=[c.name,rankName(c.rank)+'   U-'+c.number+', '+typeName(c.type),medalName(c.medal),flotName(c.flotilla)+' Flotilla, '+baseName(c.base),
-        T(141)+': '+c.tons,T(142)+': '+c.score,T(140)+': '+(c.sunk||[]).length,when(c.day)];}},
+    /* the career's record as the original's (seen in DOSBox with a career saved in its own format): rank and name in the title, the
+       patrols, tonnage, ships sunk and score in their boxes, each ship sunk (date, kind, tons) in the list, his award's picture */
+    DETAIL:{enter(st){const c=R.career;if(!c)return;st.texts.rank=rankName(c.rank);st.texts.name=c.name;st.texts.patrols=String(c.patrols|0);st.texts.tonnage=String(c.tons|0);st.texts.sunk=String((c.sunk||[]).length);st.texts.score=String(c.score|0);
+        const L=c.sunk||[],dt=q=>{const D=C.date(q.day||c.day);return D.m+'/'+D.d+'/'+String(D.y).slice(2);},kw=q=>q.kind==='escort'?T(154+Math.min(3,q.clsN|0)):q.kind==='warship'?T(158+Math.min(3,q.clsN|0)):T(163+(q.cls==='tanker'||q.clsN===1?1:q.cls==='troopship'||q.clsN===2?2:0));
+        st.lists.date={rows:L.map(dt),top:0,sel:0};st.lists.ship={rows:L.map(kw),top:0,sel:0};st.lists.tons={rows:L.map(q=>String(q.tons|0)),top:0,sel:0};st.medal=Math.max(0,Math.min(4,c.medal|0));},
+      button(st,it){const n=(R.career&&R.career.sunk||[]).length;for(const k of ['date','ship','tons']){const Ls=st.lists[k];if(!Ls)continue;if(it.text==='u')Ls.top=Math.max(0,(Ls.top|0)-1);if(it.text==='d')Ls.top=Math.min(Math.max(0,n-7),(Ls.top|0)+1);}return it.text==='u'||it.text==='d';}},
     BEST:{button(st,it){if(it.text==='TOP MISSIONS'){R.go('TOPSCOR',{top:'missions'});return true;}if(it.text==='TOP CAREERS'){R.go('TOPSCOR',{top:'careers'});return true;}if(it.text==='HISTORIC ACES'){R.go('TOPCOMM');return true;}}},
     /* the hall of fame: the player's own (TOP_MISS.DAT, TOP_CAR.DAT, from his copy) with ours, ten rows, the empty ones "---", the first lit (as seen) */
     TOPSCOR:{enter(st){const RA=root.RabAotd||require('./aotdfiles.js'),fl=A.file(st.top==='careers'?'top_car.dat':'top_miss.dat');let theirs=[];try{theirs=fl?RA.hallOfFame(fl):[];}catch(e){theirs=[];}
@@ -192,6 +196,7 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
         if(R.screen==='VEHICLE'&&st.vehicle){/* the screen's 100 m bar under the shape, the original's (seen in DOSBox): 287 pixels at y 109, its ends' ticks, "100 meters" */
           let k=1,b=1e9;for(let i=1;i<256;i++){const v=pal[i*4]+pal[i*4+1]+pal[i*4+2];if(v<b){b=v;k=i;}}R.barInk=k;S.rect(px,17,109,286,1,k);S.rect(px,17,106,1,7,k);S.rect(px,302,106,1,7,k);const t='100 '+T(175);const F='sw_sml4.fnt',tw=S.measure(A,F,t);S.text(A,px,F,t,160-(tw>>1),F==='sw_sml4.fnt'?110:113,[0,k,k,k]);
           }
+        if(R.screen==='DETAIL'&&st.medal!==undefined){const it=Ly.items.find(x=>x.type===4&&x.name==='medal'),P=it&&A.pics(it.file),p=P&&P[st.medal];if(p){S.rect(px,it.x,it.y,it.w,it.h,0);S.blit(px,p,it.x+Math.floor((it.w-p.w)/2),it.y+Math.floor((it.h-p.h)/2));}}
         if(R.screen==='TOPCOMM'&&st.pic!==undefined){const it=Ly.items.find(x=>x.type===5&&x.name==='Picture'),P=it&&A.pics(it.file),p=P&&P[st.pic];if(p)S.blit(px,p,it.x+Math.floor((it.w-p.w)/2),it.y+Math.floor((it.h-p.h)/2));}
         if(R.screen==='NEWCARE'){const P=A.pics('emblem2.bmp'),p=P&&P[st.emblem|0],it=Ly.items.find(x=>x.name==='Emblem');if(p&&it){S.rect(px,it.x,it.y,it.w,it.h,180);S.blit(px,p,it.x+Math.round((it.w-p.w)/2),it.y+Math.round((it.h-p.h)/2));}}
         if(o.decorate)o.decorate(R.screen,px,st,Ly);}});
