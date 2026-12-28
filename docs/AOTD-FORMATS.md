@@ -589,10 +589,10 @@ key-scale rate, connection) and two wave bytes. Read by `aotd/aotdsound.js` for 
   list look 1010 has rows of 9 (the tight list); a box to tick (type 14) with alignment 2 or 3 is the realism screen's: a 14 pixel
   box beside a button of 119 (left or right). `GETFROML.TEM` is the list a choice opens, `TWOBUTTO.TEM` and `ONEBUTTO.TEM` the
   shell's questions.
-- **`DDA`** (films; not drawn): u16 frames, u16 a second figure, three u32s, then the frames: the first after `01 01` and a u32 its
-  length, the rest each a u16 length; each frame's stream: 1 to 0x7F that many colours, 00 count colour a run, 0x80 u16 a skip
-  (80 00 00 the frame's end), 0x81 to 0xFF a short skip; a row control (CONV.DDA's `b5 00 db 00`) and where the frame lies not
-  understood.
+- **`DDA`** (films, `RabAotd.dda`): u16 frames, u16 the rate (frames a second, reading), u32, u32, u32 the longest frame; the
+  first frame after u16 0x0101 and a u32 length, each other after a u32 length; a frame is drawn over the last on a screen 320
+  across: 1 to 0x7F that many colours, 00 n c a run, 0x80 u16 a skip (80 00 00 its end), 0x81 to 0xFF a short skip. The menus'
+  films (CONV, WARS, HIST) are 101 by 50 at the screen's corner, drawn in their anim_box.
 
 ## Not read yet
 

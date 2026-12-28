@@ -21,10 +21,10 @@ and the differing pixels).
 | 1 | Main menu | start, Return twice past the intro | the same; ours has the Rabblings button in the pin's place (the standard) |
 | 2 | The whole painting | a press off the menu's panel | was missing: now a press off any panel shows the painting alone and the next brings the panel back (as the original) |
 | 3 | Single Mission | Main, SINGLE MISSION | the same but for the badge (masked) |
-| 4 | Convoy Encounter | Single, CONVOY ENCOUNTER | fixed: the Mission Difficulty (now the shell's own sum, 72% for IXB elite Crescendo as the original), the sunken boxes (two rings), small labels; left: the animation box (CONV.DDA, a film) |
+| 4 | Convoy Encounter | Single, CONVOY ENCOUNTER | fixed: the Mission Difficulty (now the shell's own sum, 72% for IXB elite Crescendo as the original), the sunken boxes (two rings), small labels; the animation box now plays the game's own film (CONV.DDA, read in round 10; seen beside the original's, a little paler) |
 | 5 | A choice pressed | Convoy, the U-boat Type box | was a step to the next choice: now the shell's own list (GETFROML, "Uboat Type"), Select or Cancel, as the original |
-| 6 | Warship Encounter | Single, WARSHIP ENCOUNTER | the same (76%); the animation box empty (film) |
-| 7 | Historic Mission | Single, HISTORIC MISSION | fixed: the list's lit row, the article wrapped to the box with the original's two spaces; left: the picture box (HIST.DDA, a film) |
+| 6 | Warship Encounter | Single, WARSHIP ENCOUNTER | the same (76%); its film (WARS.DDA) plays |
+| 7 | Historic Mission | Single, HISTORIC MISSION | fixed: the list's lit row, the article wrapped to the box with the original's two spaces; its film (HIST.DDA) plays |
 | 8 | Realism | Convoy, Realism | was ticks beside labels: now the original's boxes with a blue cross beside their buttons |
 | 9 | Briefing | Convoy, Accept | the same (202 pixels, the date and quadrant being the mission's own) |
 | 10 | Select a Career | Main, CAREER MENU | fixed: ten places, "N - [empty]" (PS.EXE 0x75AD); the player's own saved careers listed by their titles |
@@ -353,13 +353,11 @@ fields not all read); 1-pixel differences in some labels' heights and the big ti
 
 ### Proposed "cannot be matched" (for the owner to agree by name)
 
-1. **The films** (the menus' animation boxes CONV/HIST/DPTHCG.DDA, the medal and rank ceremonies MEDAL/RANK.DDA, the port and
-   prisoner scenes STRAFED2/PRISONR2.DDA; the CD's INTRO.DFL and its manual's 35 RBT films). What differs: ours shows the boxes
-   empty and plays no ceremony film (the words are shown). Why: the pictures' packing is Dynamix's own and not documented. What
-   was tried: DDA is read to its frames (u16 frame count, u16 a second figure, then each frame's stream ending 80 00 00: literal
-   runs, 00 count colour runs, 0x80 u16 skips and 0x81+ short skips), but a row control (b5 00 db 00 in CONV.DDA) and the frames'
-   placing are not understood, so a frame cannot be drawn right; DFL's picture chunks 20 to 22 and Robot v3 (RBT) not read. A
-   guessed film would not be the original's.
+1. **The ceremony and port films and the CD's films** (MEDAL/RANK, CROSS2/CLOVER2/SWORDS2/DIAMOND, DPTHCG, STRAFED2/PRISONR2.DDA;
+   the CD's INTRO.DFL and its manual's 35 RBT films). DDA is now read (round 10: each frame drawn over the last on a 320-wide
+   screen) and the three menu films play; these are readable the same way but are not yet shown at the ceremonies (ours shows
+   the words) - proposed as *not done yet* rather than cannot-be-matched. INTRO.DFL (Dynamix's FLIC chunks 20 to 22) and Robot v3
+   (RBT) are not read: proposed cannot-be-matched unless the owner wants the decoders written.
 2. **The training missions and the floppy's historic missions**: the simulator loads them from SAVE\TRNG??.SAV and
    SAVE\HIST??.SAV (0x1FA3C); neither release installs a TRNG save, and the floppy's HIST00 to HIST09 are only inside its
    install archive (RESOURCE.002, not unpacked by the installer onto the player's disk). Ours builds them from the articles' own
