@@ -303,7 +303,7 @@ function begin(o={}){strings();S.tc=1;S.ap=null;S.rud=0;S.target=null;S.tkind=nu
   if(o.onField)message(say('takeoff'),6);apply(prefs());}
 function end(){closeBox();if(ui){ui.pad.hidden=true;ui.map.hidden=ui.wing.hidden=ui.fps.hidden=ui.tc.hidden=true;ui.msg.hidden=true;}S.tc=1;S.ap=null;S.map=false;}
 const api={KEYS,BY_CODE,attach,begin,end,act,input,scale,camera,frame,keypad,endMenu,prefsMenu,closeMenu:closeBox,prefs,message,
-  get state(){return {tc:S.tc,ap:S.ap,rudder:S.rud,engine:S.engine,target:S.target?(S.target.name||'target'):null,targetKind:S.tkind,slew:!!S.slew,view:E?E.view():null,menu:S.menu?S.menu.kind:null,map:S.map,page:S.page,fps:S.fps,wing:S.wing,see:S.see};},
+  get state(){return {tc:S.tc,ap:S.ap,rudder:S.rud,engine:S.engine,target:S.target?(S.target.name||'target'):null,targetKind:S.tkind,slew:!!S.slew,view:E?E.view():null,menu:S.menu?S.menu.kind:null,map:S.map,page:S.page,fps:S.fps,wing:S.wing,see:S.see,cam:Object.assign({},S.cam),thr:E?E.thr():null};},
   get flying(){return !!(E&&E.flying());}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBKeys=api;
 })(typeof window!=='undefined'?window:globalThis);

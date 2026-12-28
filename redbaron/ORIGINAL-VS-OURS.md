@@ -4,7 +4,7 @@ Release built against: the GOG release of Red Baron 3D (2.1.0.24: `Baron.exe`, `
 
 **This document covers the pilot's career, the menu rooms and the game's single missions.** The flying, the fight, the damage, the look and the sounds have their own notes in `FORMATS.md` and are not compared here yet.
 
-**The original was not run beside ours for the career.** The install has no saved pilot, and no campaign was played in it. Everything below marked "program" was learned by following the game's own program and reading its tables; nothing was checked by playing the original and watching the result. That comparison is still to do.
+**The original has now been run beside ours for the menus and the keys** (28 December 2026: the player's GOG copy under Wine in a headless X server; the rooms, the in-flight menus and the keys compared screen by screen; see "In the air: keys and menus"). **It was not run for the career.** The install has no saved pilot, and no campaign was played in it. Everything below marked "program" was learned by following the game's own program and reading its tables; nothing was checked by playing the original and watching the result. That comparison is still to do.
 
 ## What was compared, and how
 
@@ -90,14 +90,14 @@ Followed in the program (`FORMATS.md`, "Pilot skill"); the original was not run 
 
 `redbaron/rbrooms.js`, with the main menu in `rbshell.js`. Each room is drawn on the Classic side from the player's own
 pictures, palettes and plates in `rbshell.vol`, its film from `Data/Video`, at the places the program gives them (see
-`FORMATS.md`, "The shell's rooms"). The original was **not run beside ours** for any room: the places were read from the
+`FORMATS.md`, "The shell's rooms"). The original was **run beside ours** for the rooms on 28 December 2026 (under Wine; see "In the air: keys and menus"): the places of the Graphic, Sound, Fly Now, Graphic Options, Realism Options and Select Mission panels were found on its own screens. Before that the places were read from the
 program and checked against the pictures where the game draws a room with its plates in (`rmcamp2.bmp`); our own
 screenshots were looked at, the original's were not taken. That side-by-side comparison is still to do.
 
 | Room | The original | Ours | Why |
 |---|---|---|---|
 | Main menu | Seven plates in the column, the heading, the film | The same, at the same places. Quit Game leaves the menus for the hangar | A page cannot quit |
-| Single mission | Fly, Briefing, Select, New, Edit, Main Menu; the game's missions from `Single` | The same plates. Select lists the game's own missions (their words, type and squadron from the `.DSC`) and the ones made here | |
+| Single mission | Fly, Briefing, Select, New, Edit, Main Menu; the Selected Mission panel always shown (ACE1 at first); Select Mission's list (Filename, Type, Squadron; Select, Cancel, Delete) | The same plates, panel and list at the game's places, the game's missions and the ones made here | Delete takes a mission made here away; one of the game's is only hidden from the list (the player's files are never changed) |
 | Single mission: a game mission | Flown from its `.MIS` and `.DAT` | Flown from its `.MIS` and `.DAT`, read as the program reads them (`rbsingle.js`): every flight with its planes, count, side, squadron and pilots, where it is and how high when the player's flight sets out, its waypoints and target, the day and the hour. What is still ours is under "Single missions" below | |
 | Single mission: its brief | The planner's briefing: map, flights, waypoint list | The file's own facts in words: the type, his plane and seat, squadron and aerodrome, the day and hour, the front, every other flight with its plane, squadron and time | The briefing's map and knee board are not drawn |
 | Single mission: New and Edit | The mission builder: a map with flights and waypoints (`planmap`, `kneebrd`), saved in the three files | Our builder in a panel: the mission, your plane, the enemy's, how many enemies and wingmen, their skill, the front, the target. Once flown, Game files saves it in the game's own three files, for its `Single` folder | The planner's map was not built. Whether the original takes our files was not tried: they are written by its own layout (`FORMATS.md`, "Single missions") |
@@ -105,15 +105,18 @@ screenshots were looked at, the original's were not taken. That side-by-side com
 | Campaign: Intelligence | Films, spoken reports and texts (`a_*.txt`, `A1.WAV` ...) | The great offensives on the pilot's front that day and soon, in words | Not followed |
 | Preferences | Realism, Graphic, Sound, Fly Now, back | The same plates and back to where you came from, as the program does | |
 | Realism | A Low to High slider panel, then Realism Options | The game's own panel over the preferences (`prefreal.pba`, where `Baron.exe` puts its slider and plates); moved and kept, the slider ticks what the program's places tick (`realism.yaml`); Realism Options shows every box working, Vulnerability off taking Collisions off, Torque greyed away from Authentic, the enemy skill slider from Min to Max and the score modifier's own figure | The knob is set down on the five marks (ours: the game's slides freely, and only its place counts). What the program's Balanced instruments draw was not followed: ours adds the plain readout. With Intermediate our flight flies the Authentic figures with a softened stall (ours) |
-| Graphic | A slider and the game's graphic options | Detail, and Classic or Rabblings (the slider stays in charge of every improvement) | Our renderer's options are not the game's |
-| Sound | Three sliders and mutes | The menus' Sound panel: music, sound, volume, films | |
-| Fly Now settings | Both planes, weather, season, AI level, new enemy after minutes, time of day | All kept; both planes, the AI level, the weather, the season and the time are flown (the weather is also every single mission's, as the program has it). The minutes are kept but not flown | Our dogfight sends one flight |
-| Fly Now | The settings above | A dogfight with them, one enemy | |
+| Graphic | Its panel (prefgrap.pba): a Low to High slider, OK, Cancel, Graphic Options; the Graphic Options page (rmgraph.bmp) with five sliders and 24 boxes | The same panel and page, every box and slider at the game's own places (found on the original's screen), one store with the in-flight preferences | Ours: which options each of the slider's five places sets. Drawn so: the terrain range (the haze), Clouds (Off takes the Classic cloud layers away), Direct Draw and Glide as the full screen. Kept and shown but not drawn differently, as our renderer has no such setting: the detail and density sliders, shadows, props, combat and max detail, pixel size, terrain and aircraft textures, the resolution. The look (Classic or Rabblings) is the Rabblings badge's |
+| Sound | Its panel (prefsond.pba): Shell Music, Shell Sounds, Sim Sounds, each a slider and a Mute | The same panel: the menu's music, the buttons' clicks, every sound in the air | The films' On and Off is ours, under the panel on the Rabblings side |
+| Fly Now settings | Both planes from lists (Random first, German then Allied by name, the player's only those he can fly; a name picked turns gold, Select chooses it), weather, season, Enemy AI Level (Novice to Elite, Random), New Enemy Activated (No Enemies, 1 to 10 minutes), Time of Day (00 to 23), OK, Cancel, FLY NOW; a new install has Random, Random, Random, 05:00, 13:00 | The same, at the game's places, with its defaults | The player's planes are read as those with a cockpit of their own (cockpit.dat) |
+| Fly Now | The settings above: one enemy in front, a new one every so many minutes | The same: the first ahead, each next one in sight ahead at the minutes; No Enemies flies none | How far ahead a new one comes is ours |
 | Squadron ops | Kill board, dossiers, info, transfer, paint shop, all the squadron's pilots | The same plates; the pilots are the player and the game's aces posted there that day (`PILOTS.DAT`), their victories to date. Paint Shop is not here | Our career has no other squadron pilots |
 | Personal record | The pilot's book (`statbook.pba`, `pilotlog.pba`) | The plates; his figures on the rooms' paper; the pilot log is the career's record | The books' pages were not read |
 | Medals | The case chosen by how many he has, with its film | The open case of his side (`medally.bmp`, `medgerm.bmp`), his medals in it (each its own picture, `medalNN.pba`), a closer look with the citation | The cases' films were not used |
-| Object preview | The shape turned in the frame, its list and figures | The same: the game's shapes in a small 3D view in the frame, the list by the game's four pages, the figures from the flight files and the words from `acdescNN.txt`, `vpCCNN.txt` | |
-| Ace preview | The top aces' room with its film | The room and film; the aces from `PILOTS.DAT`, a page of twelve at a time, each with his portrait and dossier. The paging plates' places are ours | Their places were not read |
+| Object preview | The shape turned in the frame over the page's blueprint, its name on the frame's tab, its list (each page by name) and figures | The same: the game's shapes over its blueprints (`preplane`, `pretank`, `prebldg`), the list by the game's four pages, the figures from the flight files and the words from `acdescNN.txt`, `vpCCNN.txt` | Ours: nothing known; the blueprint is drawn in the room's palette |
+| Ace preview | The Historical Aces book: an index by nation (German, French, British, American), a page an ace; Previous, Next Page, Done | The top aces' room and film; the aces from `PILOTS.DAT`, a page of twelve at a time, each with his portrait and dossier | The book was not built (seen in the original run under Wine) |
+| Campaign with no pilot | The New Pilot Dossier book (Service, Enlistment Date, Squadrons, Rank; Delete, Previous, Next Page, Done) | The campaign room's plates and the career's own screens | The book was not built |
+| Single mission: View Briefing | The chalk board: the mission, the navigation chart with the waypoints, the formations, the recon photograph, Done | The file's facts in words | The briefing room was not built; under Wine it did not open either |
+| The debrief | A map replaying the flight's events (Enter for the next, Escape to skip), then the blackboard: the score, the flight's details; Replay, Done | Our panel: the debrief's lines and figures; Again, Hangar, Look | The map and blackboard were not built |
 
 **The Rabblings side.** Each room's backdrop and each medal's picture is a slot of its own (`RabRBRooms.ART`, filled by
 whoever has made ours); with a slot empty the game's own is shown on both sides. Since 28 December 2026 the Rabblings
@@ -171,3 +174,32 @@ ground (`redbaron/rbground.js`, `redbaron/art/ground/`, made with Gemini for us)
 season, so the fill-ins, their reader and their licence files have been taken out of the build. Classic always shows the
 original game's own; nothing else of the patch (summer ground, clouds, sky, effects, ground objects) was ever used, and its
 plane models, skins, sounds and theme never could be.
+
+## In the air: keys and menus
+
+`redbaron/rbkeys.js`, with hooks in `rbmain.js` and the keypad views in `rbpit.js`. Every key of the game's own help file
+(`Data/RB3D.HLP`: "Flight and Weapon Controls", "Cockpit View Controls", "External View Controls", "Targeting and Camera
+Focus", "Autopilot, Time Compression, and Other Controls") does what the help file says, on both sides, and each is also a
+button on our Keys pad for a touch screen (`tests/rbkeys_page.py` presses or taps every one). The menus were compared with
+the original run under Wine (28 December 2026). What is still not the same:
+
+| What | The original | Ours | Why |
+|---|---|---|---|
+| End Flight (Escape) | End Mission, Abort Mission, Restart Mission, Return To Sim; after a crash without Return To Sim | The same, in the game's white boxes | |
+| In-flight preferences (a right-click) | Sounds, Terrain, Object, Screen | The same panels, their words from `rmpref.dat` | What each changes is as Graphic Options (above) |
+| On the screen | The cockpit and its dials; the game's messages along the top (`rmsim.dat`), "Paused" in red, "2x" for time | The same on Classic, with one faint Menu button of ours at the top right (a touch screen has no Escape key or right button); the Rabblings side adds one readout at the bottom left | The realism standard's plain readout (Balanced instruments) shows on both sides: it belongs to the realism settings, not the look |
+| Our buttons | none | Under the one Menu button: End flight, Options, Keys, then Hangar, Hide, View, Pause, Sound, the look, Quality, the sky, Stick, Bomb | |
+| The stick by keyboard | The joystick, or the arrows | The arrows only (W, A, S, D, Q, E are the game's own keys in the air) | Free move keeps its own keys |
+| The autopilots | Full (flies, fights, lands), Level (about 70% throttle), Navigation (to each waypoint) | The same three, and A for off; Full fights and flies the waypoints | Ours: how they fly; Full does not land |
+| Time compression | 2x to 16x; refused with enemies near; off without the autopilot | The same | What counts as near is ours (3 km) |
+| Targets E F M N L O | The nearest of each kind, again for the next; the view follows | The same | |
+| Targets D and T | The game's AI picks the plane to engage and the greatest threat | Ours: near and ahead; near and pointing at you | The program's choice was not followed |
+| Views F3 to F8, F9 to F12, Z, X | As the help file | The same; a mouse drag also swings the camera | Ours: the distances, the fly-by's place |
+| Enter or button 2 with the stick | Moves the camera or the view | Not done: the mouse drag, the right stick or two fingers do it | |
+| The kneeboard map (keypad 0) | The game's kneeboard picture with the flight path in yellow and red | Our own drawing: the landmarks, the path, the plane in yellow, north up; Home and End its pages | The game's kneeboard pictures were not used |
+| Tab | The engine on and off; on the field it starts off | The same, with "You can take off now" | |
+| J three times | Bailing out, without a parachute | The same: the flight ends as a crash | |
+| Rockets (R) | Fired if carried | "No rockets" | None of our planes carries any |
+| Multiplayer keys | Chat, Alt+M | None | No multiplayer here |
+| The joystick's hat | The eight fixed views | Not mapped | Our stick setup (ui/sticks.js) has no hat yet |
+| The films | The intro and the rooms' films | The rooms' films (FLC); the intro (Indeo 4 AVI) is not drawn | No Indeo 4 decoder in the page |

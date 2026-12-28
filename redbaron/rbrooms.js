@@ -170,8 +170,8 @@ function create(env){
   /* ---- panels: what a room shows over its picture ---- */
   let panels=[];
   const panelOpen=()=>panels.some(p=>!p.dataset.info);
-  let escBack=null;function closePanel(){escBack=null;for(const p of panels)p.remove();panels=[];if(filmRedraw&&R)filmRedraw();}
-  function panel(x,y,w,h,cls,bg){if(!R)return null;const p=el('div',null,{className:'rpanel '+(cls||'paper')});at(p,x,y,w,h);if(bg){p.classList.add('bg');p.style.backgroundImage='url('+bg+')';}R.append(p);panels.push(p);return p;}
+  let escBack=null;function closePanel(){escBack=null;for(const p of panels)p.remove();panels=[];{const d=R&&R.querySelector('.sdesc');if(d)d.style.visibility='';}if(filmRedraw&&R)filmRedraw();}
+  function panel(x,y,w,h,cls,bg){if(!R)return null;{const d=R.querySelector('.sdesc');if(d&&!/slist/.test(cls||''))d.style.visibility='hidden';}   /* the Selected Mission panel gives way to a brief or the builder */const p=el('div',null,{className:'rpanel '+(cls||'paper')});at(p,x,y,w,h);if(bg){p.classList.add('bg');p.style.backgroundImage='url('+bg+')';}R.append(p);panels.push(p);return p;}
   const add=(p,t,x,cls)=>{const e=el(t);if(x!=null)e.textContent=x;if(cls)e.className=cls;p.append(e);return e;};
   const table=(p,rows)=>{const t=el('table');for(const r of rows){const tr=el('tr');r.forEach((c,i)=>{const td=el('td');td.textContent=c==null?'':String(c);if(i&&typeof c==='number')td.className='n';tr.append(td);});t.append(tr);}p.append(t);return t;};
   const choice=(p,label,tip,list,get,set)=>{const r=el('div',null,{className:'row',title:tip});r.append(el('span',null,{textContent:label}));
