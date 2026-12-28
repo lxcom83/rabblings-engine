@@ -80,10 +80,13 @@ function seaFrame(dt){if(!P)return;if(!paused)P.step(Math.min(.1,dt));if(SND){SN
   const st=ui.station,three=st==='scope'||st==='uzo'||st==='bridge'||st==='camera';
   if(three&&V){view.hidden=false;V.frame(P,{mode:st,look:ui.look,zoom:ui.zoom});}else view.hidden=true;
   const D=ST.draw(st,P,ui);blit(D);
-  if(P.over&&P.endWait===undefined){P.endWait=4;crewSays(P.over.why,P.over.lost?'damage':'crew',true);ui.reportT=performance.now()+8000;}
+  if(P.over&&P.endWait===undefined){P.endWait=P.over.lost?6:4;RED=!!P.over.lost;const w=String(P.over.why||'');crewSays(P.over.lost?w+(/[.!]$/.test(w)?'':'.')+'  '+((LW.odd&&LW.odd[9])||'Game Over.'):w,P.over.lost?'damage':'crew',true);if(P.over.lost&&ui.report)ui.report.lost=true;ui.reportT=performance.now()+8000;}
   if(P.over)P.endWait-=dt;
-  if(P.over&&P.endWait<=0){const rep=P.report();P=null;if(SND)SND.engine(null);view.hidden=true;mode='shell';ROOMS.result(rep);keysPad();}}
-function blit(D){const d=img.data;for(let i=0;i<64000;i++){const c=D.px[i]*4;d[i*4]=D.pal[c];d[i*4+1]=D.pal[c+1];d[i*4+2]=D.pal[c+2];d[i*4+3]=D.clear&&D.clear[i]?0:255;}ctx.putImageData(img,0,0);}
+  if(P.over&&P.endWait<=0){const rep=P.report();P=null;RED=false;if(SND)SND.engine(null);view.hidden=true;mode='shell';ROOMS.result(rep);keysPad();}}
+/* the boat lost: the whole screen in red as the original's Game Over (seen in DOSBox: each colour to 120 + 0.39 R, 0.4 G, 0.37 B) */
+let RED=false;
+function blit(D){const d=img.data;for(let i=0;i<64000;i++){const c=D.px[i]*4;if(RED){d[i*4]=120+.39*D.pal[c];d[i*4+1]=.4*D.pal[c+1];d[i*4+2]=.37*D.pal[c+2];}else{d[i*4]=D.pal[c];d[i*4+1]=D.pal[c+1];d[i*4+2]=D.pal[c+2];}d[i*4+3]=D.clear&&D.clear[i]?0:255;}ctx.putImageData(img,0,0);
+  const f=RED?'sepia(1) saturate(3) hue-rotate(-35deg) brightness(.75)':'';if(view&&view.style.filter!==f)view.style.filter=f;}
 /* ---------- the loop */
 let last=performance.now();
 function loop(t){const dt=Math.max(0,(t-last)/1000);last=t;if(!window.aotd.still)frame(dt);requestAnimationFrame(loop);}

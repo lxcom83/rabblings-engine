@@ -156,11 +156,15 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
     if(R.mission&&R.mission.kind!=='patrol'||!R.career){const sc=C.score(RU.career||{},rep.sinkings||[]),M=R.mission||{};let s=Math.trunc(sc.score*f/100);   /* the realism factor, then (PS.EXE 0x6C2E) the mission's difficulty; half for a boat lost, a quarter off one ended early */
       if(M.kind==='convoy'||M.kind==='warship'){s=Math.trunc(s*difficulty(M.choices||{},M.kind==='convoy')/100);if(rep.lost)s>>=1;else if(rep.early)s-=s>>2;}
       const top=keep.get('topMissions')||[];top.push({name:R.career?R.career.name:'Kaleun',tons:sc.tons,sunk:(rep.sinkings||[]).length,score:s});keep.set('topMissions',top.sort((a,b)=>b.score-a.score).slice(0,10));
-      R.summary=T(140)+': '+(rep.sinkings||[]).length+'\n'+T(141)+': '+sc.tons+'\n'+T(142)+': '+s+(rep.lost?'\n'+T(115):'')+(C.singleMedal(RU.career||{},s,rep.lost&&!(M.kind==='convoy'||M.kind==='warship'))>0?'\n'+medalName(C.singleMedal(RU.career||{},s,rep.lost&&!(M.kind==='convoy'||M.kind==='warship'))):'');
+      /* the shell's own summary (PS.EXE 0x46051: "%d %s %d\nU-%d, %s U-boat\n\n%s: %d\n%s: %ld\n%s: %ld\n%s"), KILLED IN ACTION! for a boat lost (as seen in DOSBox) */
+      const Dd=C.date((M.day||14805)+Math.max(0,(rep.days||1)-1)),hd=Dd.d+' '+MON[Dd.m-1]+' '+String(Dd.y).slice(2)+'\nU-'+(M.number||64)+', '+typeName(M.choices&&M.choices.sub!==undefined?M.choices.sub:3)+' U-boat\n\n';
+      R.summary=hd+T(140)+': '+(rep.sinkings||[]).length+'\n'+T(141)+': '+sc.tons+'\n'+T(142)+': '+s+(rep.lost?'\n'+T(rep.captured?136:137):'')+(C.singleMedal(RU.career||{},s,rep.lost&&!(M.kind==='convoy'||M.kind==='warship'))>0?'\n'+medalName(C.singleMedal(RU.career||{},s,rep.lost&&!(M.kind==='convoy'||M.kind==='warship'))):'');
       R.after='SINGLE';R.home('DEBRIEF');return;}
     const c=R.career,r=C.endPatrol(RU.career||{},c,{sinkings:rep.sinkings,days:rep.days,lost:rep.lost,early:rep.early,factor:f,damage:rep.damage});R.lastReport=r;
     const sc=C.score(RU.career||{},rep.sinkings||[]);
-    let s=T(140)+': '+(rep.sinkings||[]).length+'\n'+T(141)+': '+sc.tons+'\n'+T(143)+': '+c.tons+'\n'+T(144)+': '+c.score+'\n';
+    /* the shell's own (PS.EXE 0x46005): the date, the commander, his boat; the patrol's ships, tonnage and score; the career's tonnage and score */
+    const Dc=C.date(c.day),psc=((r.lines||[]).find(l=>l[0]==='score')||[0,0,0])[2];
+    let s=Dc.d+' '+MON[Dc.m-1]+' '+String(Dc.y).slice(2)+'\n'+rankName(c.rank)+' '+c.name+'\nU-'+c.number+', '+typeName(c.type)+' U-boat\n\n'+T(140)+': '+(rep.sinkings||[]).length+'\n'+T(141)+': '+sc.tons+'\n'+T(142)+': '+psc+'\n\n'+T(143)+': '+c.tons+'\n'+T(144)+': '+c.score+'\n';
     if(r.over==='lost with the boat')s+='\n'+c.name+T(108);else{if(r.medal>0)s+='\n'+c.name+T(111)+' '+medalName(r.medal)+'.';if(r.rank>0)s+='\n'+c.name+T(112)+' '+rankName(r.rank)+'.';
       s+='\n'+fmt(T(r.boat>=0?8:7),r.port);if(r.over)s+='\n'+T(113);}
     R.summary=s;store();
