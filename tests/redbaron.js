@@ -195,11 +195,11 @@ else (async()=>{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'
   const O=C.offensives(rb.get('offense.dat'));check(O.length===41&&O.some(o=>o.map===2&&o.nation==='german'&&o.from<=C.day(1916,3,10)&&o.to>=C.day(1916,3,10)),'offense.dat: 41 offensives, Verdun 1916 by the Germans among them');
   const dv=C.divisions(rb.get('brigade2.dat'));check(dv.length===37&&dv.some(d=>d.nation==='american')&&dv.some(d=>d.side==='german'),'brigade2.dat: the divisions on the Verdun front, American and German among them');
   {const Ro=require('../redbaron/rbrooms.js'),it=Ro.previewItems(sh.get('previtem.dat'));check(it.length===83&&[0,1,2,3].every(p=>it.some(x=>x.page===p))&&it.filter(x=>x.page<2).every(x=>x.cls===3),'previtem.dat: 83 things on four pages, the planes on the first two');
-   const RM=Ro.ROOMS,pics=Object.values(RM).flatMap(r=>[].concat(typeof r.pic==='string'?r.pic:Object.values(r.pic),typeof r.pal==='string'?r.pal:Object.values(r.pal),r.pba,r.platePba||[],r.platePal||[]));
+   const RM=Ro.ROOMS,pics=Object.values(RM).flatMap(r=>[].concat(typeof r.pic==='string'?r.pic:Object.values(r.pic),typeof r.pal==='string'?r.pal:Object.values(r.pal),r.pba||[],r.platePba||[],r.platePal||[]));   /* the books and boards have no plates of their own */
    check(pics.every(n=>sh.has(n)),'every room\'s picture, palette and plates are in rbshell.vol: '+pics.filter(n=>!sh.has(n)).join(', '));
    const sf=path.join(dir,'..','Single');if(fs.existsSync(sf)){const L=fs.readdirSync(sf).filter(f=>/\.dsc$/i.test(f)).map(f=>Ro.singles(f,fs.readFileSync(path.join(sf,f))));
      check(L.length>10&&L.every(d=>d&&d.text&&S.some(q=>q.id===d.squadron)&&d.type<14),'the game\'s single missions (Single/*.DSC): '+L.length+', each with words, a type and a squadron of SQUADRON.DAT');}}
-  const sv=C.service(sh.get('germanac.dat'));check(sv.find(x=>x.plane===10).from===C.day(1917,8,13),'germanac.dat: the Dr.I at the front from 13 August 1917');
+  const sv=C.service(sh.get('germanac.dat'));check(sv.find(x=>x.plane===10).from===C.day(1917,8,14),'germanac.dat: the Dr.I at the front from 14 August 1917 (the game\'s day numbers, as its own builder writes them)');
   {const hx=n=>n.toString(16).padStart(2,'0');let all=0,laid=0,own=0;for(let k=0;k<4;k++)for(const d of C.divisions(rb.get('brigade'+k+'.dat'))){all++;const f='lo01'+hx(d.layout)+'00.dat';if(!rb.has(f))continue;laid++;const L=R.layout(rb.get(f));if(L.length&&L.every(o=>o.cls===0x13&&(d.side==='allied'?o.no<=1:o.no>=2)))own++;}
    check(all>100&&laid===all&&own>=all-3,'every division of the front has its own layout lo01 NN 00 ('+laid+' of '+all+'), groups of its own side in nearly all ('+own+')');}
   {const sg=path.join(dir,'..','Single');if(fs.existsSync(sg)){const S=C.squadrons(D('squadron.dat')),l=fs.readdirSync(sg).filter(f=>/\.dsc$/i.test(f));let good=0;
@@ -221,6 +221,18 @@ else (async()=>{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'
    R.loose(new Map([['click.wav',new Uint8Array([1,2,3])]]));check(sh.get('click.wav').length===3,'a loose CLICK.WAV (as a mod drops in Data/Simpatch) is read in the shell archive\'s place');R.loose(null);check(sh.get('click.wav').length>3,'and the archive\'s own again without it');}
   check(pl.length===15&&pl[0].w===312&&pl.slice(1).every(q=>q.w===156&&q.h===38),'the main menu\'s plates (rmmain.pba): a heading and fourteen buttons');
   check(['title.bmp','rmmain.bmp'].every(n=>{const b=R.bitmap(sh.get(n));return b.w===640&&b.h===480;})&&R.palette(sh.get('title.pal'))&&R.palette(sh.get('rmmain.pal')),'the title and the main room, 640 by 480, with their palettes');}
+ /* the books and boards (rbpage.js, rbbooks.js, rbboard.js): the game's fonts, a page drawn from its pictures, the planner's
+    region maps against the landmarks, the plane specifications, the game's day numbers */
+ if(fs.existsSync(path.join(dir,'rbshell.vol'))&&fs.existsSync(path.join(dir,'rb.vol'))){const sh=R.vol(D('rbshell.vol')),rb=R.vol(D('rb.vol'));global.RabRB=R;global.RabRBShell=Sh;const PG=require('../redbaron/rbpage.js'),Bk=require('../redbaron/rbbooks.js'),Bd=require('../redbaron/rbboard.js');
+  const f8=PG.font(sh.get('cour8.pft')),ch=PG.font(sh.get('chalk10.pft'));check(f8.first===1&&f8.plain&&f8.width('Almenroeder, Karl')===119&&ch.first===32&&!ch.plain,'the books\' fonts: cour8.pft plain from character 1 (Almenroeder, Karl 119 dots wide, as on the original\'s page), chalk10.pft coloured from character 32');
+  const pg=PG.page(640,480),bl=R.bitmap(sh.get('blotter.bmp'));pg.blit(bl,0,0,{solid:true});pg.blit(Sh.pictures(sh.get('dosace.pba'))[1],64,34);const n0=pg.px[100*640+100];pg.text(f8,'Almenroeder, Karl',355,90,7);
+  check(bl.w===640&&n0!==bl.px[100*640+100]&&pg.px.some((v,i)=>v===7&&i%640>=355),'a book page: the blotter, the Historical Aces\' title page over it at 64, 34, words in its font');
+  check(pg.wrap(f8,' Karl Almenroeder was born in the small Rhineland town of Wald in 1895.  The son',228)[0]===' Karl Almenroeder was born in','a page\'s lines keep the paragraph\'s indent, as the book shows it');
+  const L0=R.landmarks(rb.get('lndmrks0.dat')),sois=L0.find(l=>l.name==='Soissons'),q=PG.mapXY(0,sois.lat,sois.lon);check(Math.abs(q.x/2+10-330)<3&&Math.abs(q.y/2+10-166)<3,'the planner\'s Marne map: Soissons where the original\'s planner draws it (half size, from 10, 10)');
+  check(PG.REGIONS.length===5&&[1,2,3,4].every(i=>R.bitmap(sh.get(PG.REGIONS[i].pic)).w===1220),'five region maps (planreg0 to 4, 1220 by 900), the four fronts\' with their fits');
+  const ps=sh.get('planespc.dat');check(ps&&ps.length===100+38*84,'planespc.dat: 38 planes\' specifications of 84 bytes');
+  check(C.dateText(C.fromJulian(2421745))==='1 June 1918','the game\'s day 2421745 is 1 June 1918 (the original\'s own builder saves that day for 1 June)');
+  check(typeof Bk.create==='function'&&typeof Bd.create==='function'&&Bd.LOG&&typeof Bd.LOG.start==='function','the books, the boards and the flight\'s log for the debrief load');}
  const vid=path.join(dir,'Video');if(fs.existsSync(vid)){const list=fs.readdirSync(vid);let films=0,good=0,frames=0;
   for(const f of list.filter(f=>/\.flc$/i.test(f))){films++;try{const v=FLI.open(new Uint8Array(fs.readFileSync(path.join(vid,f))));for(let i=0;i<v.frames;i++)v.next();frames+=v.frames;if(v.w>0&&v.speed>0)good++;}catch(e){console.log('  '+f+': '+e.message);}}
   check(films>100&&good===films,'every film in Data/Video plays through ('+good+' of '+films+', '+frames+' frames)');
