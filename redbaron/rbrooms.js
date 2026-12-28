@@ -305,7 +305,7 @@ function create(env){
   const hasPilot=()=>{const C=CUI();return !!(C&&C.pilot);};
   ROOM.campaign={async open(o){const rid=R;if(!hasPilot()&&BK&&o.view!=='open'){const C=CUI();if(C&&C.world)await C.world();if(R!==rid)return;
       if(C&&C.pilots&&C.pilots().length&&!C.pilot){const L=C.pilots(),act=L.filter(r=>r.pilot.status==='active');if(act.length===1){C.choose(act[0].slot);}}
-      if(!hasPilot()){open('dossier',{from:'campaign'});return;}}
+      if(!hasPilot()&&!ours.on('rooms')){open('dossier',{from:'campaign'});return;}}   /* (game) Classic: the dossiers' book; the Rabblings side keeps our career's screens in the room (New Pilot opens the book) */
     campDate();if(o.view!==false&&(ours.on('rooms')||o.view==='last'))careerPanel(o.view);},act:{
     next(){const C=CUI();if(!(C&&C.pilot&&C.pilot.status==='active'&&C.pilot.next)){open('dossier',{from:'campaign'});return;}if(BD)open('brief',{m:nextOf(),then:'next'});else if(!C.flyNext())open('dossier',{from:'campaign'});},   /* (game) the briefing's board, then the Next Mission room */   /* the page leaves the menus for the flight, and comes back to this room after it (rbmain.js) */
     squad:()=>open('squadron',{from:'campaign'}),stats:()=>open(BK?'statbook':'person',{from:'campaign'}),log:()=>open(BK?'dossier':'campaign',{from:'campaign',view:'record'}),
@@ -376,10 +376,10 @@ function create(env){
 
   /* ---------- the ace preview ---------- */
   let acePage=0;
-  ROOM.aces={open(o){if(BK&&!o.list){open('acesbook');return;}acePage=0;aceList();},act:{prev(){if(acePage>0){acePage--;aceList();}},nextp(){acePage++;aceList();}}};
+  ROOM.aces={open(o){if(BK&&!o.list&&!ours.on('rooms')){open('acesbook');return;}acePage=0;aceList();},   /* (game) Classic: the Historical Aces book; the Rabblings side keeps our mess room and its list, the book a button away */act:{prev(){if(acePage>0){acePage--;aceList();}},nextp(){acePage++;aceList();}}};
   async function aceList(){const w=await W();closePanel();const p=panel(14,60,380,368);if(!p)return;if(!w||!w.pilots||!w.pilots.length){add(p,'div','The aces are read from Pilots.dat, in the game\'s Data folder.','dim');return;}
     const L=w.pilots.slice().sort((a,b)=>b.kills.length-a.kills.length),per=12,pages=Math.ceil(L.length/per);acePage=Math.max(0,Math.min(acePage,pages-1));
-    add(p,'h3','The aces ('+(acePage+1)+' of '+pages+')');
+    add(p,'h3','The aces ('+(acePage+1)+' of '+pages+')');if(BK){const r=add(p,'div',null,'row');btn(r,'Book','The Historical Aces: the game\'s own book',()=>open('acesbook')).dataset.id='b-acesbook';}
     L.slice(acePage*per,acePage*per+per).forEach((a,i)=>{const b=el('button',null,{className:'pick',type:'button',textContent:(acePage*per+i+1)+'. '+a.name+'  '+a.kills.length,title:a.nation[0].toUpperCase()+a.nation.slice(1)+', '+a.kills.length+' victories: his dossier'});b.dataset.id='ace-'+a.no;b.onclick=()=>{click();dossier(w,a,null,aceList);};p.append(b);});}
 
   /* ---------- the object preview: the game's own shapes, turned in the frame ---------- */

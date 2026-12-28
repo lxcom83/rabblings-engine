@@ -89,6 +89,7 @@ with sync_playwright() as p:
     pg.locator('#rbshell .plate[data-id=cancel]').click(); pg.wait_for_function("rb.shell.room==='prefs'"); plate(pg, 'back').click(); pg.wait_for_function("!rb.shell.room")
     plate(pg, 'aces').click(); pg.wait_for_function("rb.shell.room==='aces'"); pg.wait_for_selector('#rbshell .rpanel .pick')
     check(bd(pg).endswith('/art/room-aces.jpg'), 'Rabblings: our mess room behind Ace Preview'); shot(pg, 'room-aces')
+    pg.locator('#rbshell [data-id=b-acesbook]').click(); pg.wait_for_function("rb.shell.room==='acesbook'"); check(True, 'Rabblings: the game\'s Historical Aces book a button away'); pg.keyboard.press('Escape'); pg.wait_for_function("!rb.shell.room"); plate(pg, 'aces').click(); pg.wait_for_function("rb.shell.room==='aces'")
     plate(pg, 'menu').click(); pg.wait_for_function("!rb.shell.room")
     plate(pg, 'campaign').click(); pg.wait_for_function("rb.shell.room==='campaign'"); pg.wait_for_selector('#rbcareer.inroom button:has-text("New pilot")', timeout=60000)
     pg.locator('#rbcareer.inroom button:has-text("New pilot")').click(); pg.wait_for_selector('#rbcareer.inroom input')
