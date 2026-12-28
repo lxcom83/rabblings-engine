@@ -41,7 +41,10 @@ vec4 cRegion(vec2 p,out vec2 site,out float style){vec2 g=p/uCRG,gi=floor(g);flo
   return vec4(id,(s-b)/(2.*max(length(so-bo),1e-6))*uCRG,a*3.14159265);}
 /* the ways' grid: the nearest boundary way's number, and its signed distance (+ on its left) */
 float cWayK(vec2 p){return floor(texture2D(uCWay,(floor((p-uCWayM.xy)/(uCWayM.zw/uCWayN.xy))+.5)/uCWayN.xy).a*255.+.5);}
-float cWayD(vec2 p){return (texture2D(uCWay,(p-uCWayM.xy)/uCWayM.zw).r*255.-128.)*uCWayN.z/127.;}
+/* filtered by hand: a graphics card's own filtering keeps only 8 bits of the result, steps of metres here */
+float cWayT(vec2 t){t=clamp(t,vec2(0.),uCWayN.xy-1.);return texture2D(uCWay,(t+.5)/uCWayN.xy).r*255.;}
+float cWayD(vec2 p){vec2 f=(p-uCWayM.xy)/(uCWayM.zw/uCWayN.xy)-.5,i=floor(f),u=f-i;
+  float c=mix(mix(cWayT(i),cWayT(i+vec2(1.,0.)),u.x),mix(cWayT(i+vec2(0.,1.)),cWayT(i+1.),u.x),u.y);return (c-128.)*uCWayN.z/127.;}
 float cCornerF(vec2 m,float k,float sg){return abs(cWayK(m)-k)<.5?cWayD(m):sg*uCWayN.z;}
 /* the area of the w x h field where f (linear between its corners' values) >= 0 */
 float cClip(float w,float h,vec4 f){vec2 P0=vec2(0.),P1=vec2(w,0.),P2=vec2(w,h),P3=vec2(0.,h);float A=0.;vec2 first=vec2(0.),prev=vec2(0.);bool any=false;
@@ -198,7 +201,7 @@ function create(THREE,P,o){o=o||{};const T=THREE,R=P.rules,Q=o.quality||(()=>'hi
   /* the regions a main way crosses: their lie (G, eighths of a turn's half in 255ths) and that they have one (B) */
   for(let j=0;j<nj;j++)for(let i=0;i<ni;i++){if(P.aligned&&P.aligned(i0+i,j0+j)){const a=P.angleOf(i0+i,j0+j);reg[(j*ni+i)*4+1]=Math.round(a/Math.PI*255);reg[(j*ni+i)*4+2]=255;}}
   const regT=new T.DataTexture(reg,ni,nj,T.RGBAFormat);regT.magFilter=regT.minFilter=T.NearestFilter;regT.generateMipmaps=false;regT.needsUpdate=true;
-  const WGd=P.wayGrid,wayT=new T.DataTexture(WGd.data,WGd.n[0],WGd.n[1],T.LuminanceAlphaFormat);wayT.magFilter=wayT.minFilter=T.LinearFilter;wayT.generateMipmaps=false;wayT.needsUpdate=true;
+  const WGd=P.wayGrid,wayT=new T.DataTexture(WGd.data,WGd.n[0],WGd.n[1],T.LuminanceAlphaFormat);wayT.magFilter=wayT.minFilter=T.NearestFilter;wayT.generateMipmaps=false;wayT.needsUpdate=true;
   const ww=new Uint8Array(256);for(let k=0;k<256;k++)ww[k]=Math.min(255,Math.round(WGd.widths[k]*4));const wayW=new T.DataTexture(ww,256,1,T.LuminanceFormat);wayW.magFilter=wayW.minFilter=T.NearestFilter;wayW.generateMipmaps=false;wayW.needsUpdate=true;
   const gridT=new T.DataTexture(P.grid,gw,gh,T.RGBAFormat);gridT.magFilter=T.LinearFilter;gridT.minFilter=T.LinearFilter;gridT.generateMipmaps=false;gridT.needsUpdate=true;
   /* our pictures, by season */
