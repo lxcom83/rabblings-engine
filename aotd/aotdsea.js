@@ -127,6 +127,14 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
     const hz=s=>HT?HT.horizon(((s.spec&&s.spec.mast)||12)*100,Math.max(100,(B.spec.height||5)*100-Math.max(0,B.depth-B.spec.draft)*100)):0;
     const kept=W.ships.some(s=>{if(s.gone||s.down)return false;const d=Math.hypot(s.x-B.x,s.z-B.z);return d<BC.within_m||d<BC.horizon*hz(s);});
     if(!kept){const t=(W8.odd&&W8.odd[7])||'You have broken contact with the enemy.  Mission Over.';say(t,'radio');P.end(t,false);P.over.broken=true;}}
+  /* the warships' and the merchants' guns (game: 0x36374 warships, 2 s and 10000 rounds; 0x2F859 merchants, 12 to 15.75 s and
+     0 to 32 rounds; both by 0x1BCD4 as the escorts'), at a boat on the surface that they see (aotdhunt sees, the sighting
+     rule). "What gall!  That merchant is firing at us!" on a merchant's first shot (DLG 58; when the program says it: ours) */
+  let gallSaid=false;
+  if(HT)W.everyTick=(dt,b,env)=>{if(b.lost||b.depth-b.spec.draft>=4.5)return;
+    for(const s of W.ships){if(s.kind==='escort'||s.gone||s.down||s.flood>.5)continue;const kind=s.spec&&s.spec.kind==='warship'?'warship':'merchant',d=Math.hypot(s.x-b.x,s.z-b.z);
+      if(d>8000||!HT.sees(b,d,env,kind==='merchant'?1.5:1))continue;const sh=HT.gunAt(s,b,W,kind);
+      if(sh&&kind==='merchant'&&!gallSaid){gallSaid=true;say((W8.dlg&&W8.dlg[58])||'What gall!  That merchant is firing at us!');}}};
   function strategic(dt){if(M.kind!=='patrol')return;const w=P.where();P.lat=w.lat;P.lon=w.lon;
     /* convoys: one crosses near the patrol area now and then (ours), along one of the game's routes for this part of the war */
     nextConvoy-=dt;if(nextConvoy<=0){nextConvoy=86400/(PA.convoys_per_day||.6)*(.5+R());const cr=GM.convoyOnRoute(G,period,R);

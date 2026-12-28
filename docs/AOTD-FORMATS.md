@@ -499,8 +499,7 @@ Read in round 9:
   or within 1.25 x its +0x48; none: 0x1F550(7), the mission over with ODD_TEXT 7 (the texts at 0xA667E; DLG at 0xA6726).
 
 Not read yet: when the convoy's 0x6B0C is called, the plane's height at the release (0x8648 sets the height wanted;
-the climb rates +0x48/+0x4C from 0x36DD4), the bilge into the tanks (0x121A6, 0xBE20), the warships' and merchants' guns'
-use (found, not played), the rest of the effects' uses (0xC32C beyond the top speeds).
+the climb rates +0x48/+0x4C from 0x36DD4), the bilge into the tanks (0x121A6, 0xBE20), the rest of the effects' uses (0xC32C beyond the top speeds).
 The shell's rule's kinds (0x23AC0) are the objects' own (the saves show them): 1 the boat, 6 a merchant, 10 an escort, 11 a
 warship (2 not seen).
 

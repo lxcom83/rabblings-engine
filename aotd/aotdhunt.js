@@ -55,7 +55,7 @@ function create(T0,A0,o){const T=Object.assign({},DEF,T0||{}),AA=Object.assign({
   /* the gun's times (0x1BCAC): the first shot 8 reloads after it has a target, then one each reload (escorts 6 s, 0x17837;
      warships 2 s, 0x3685A; merchants 12 s and a throw up to 3.75 s, 0x2FE5E) */
   function reloadOf(kind){const r=GN.reload_s;return kind==='merchant'?r.merchant+R()*r.merchant_throw:(r[kind]||r.escort);}
-  function gunAt(e,b,W,kind){const o=e.ai.gunO||(e.ai.gunO={rounds:GN.rounds[kind]||1000,reload:reloadOf(kind),next:null});
+  function gunAt(e,b,W,kind){if(!e.ai)e.ai={};const o=e.ai.gunO||(e.ai.gunO={rounds:kind==='merchant'?(Math.floor(R()*32768)+50)>>10:GN.rounds[kind]||1000,reload:reloadOf(kind),next:null});   /* a merchant's rounds: (a throw of 0..32767 + 50) >> 10 (0x2FE4E) */
     if(o.next===null||W.time-(o.seen||0)>1.5)o.next=W.time+8*o.reload;o.seen=W.time;if(W.time<o.next||o.rounds<=0)return null;
     const sh=gunShot(GN,o,e,b,R);if(!sh)return null;o.rounds--;o.next=W.time+o.reload;if(!W.shells)W.shells=[];
     W.shells.push({x:e.x,z:e.z,tx:sh.x,tz:sh.z,at:W.time+sh.t,by:e.id,laid:sh.laid});W.events.push({type:'gun',by:e.id,x:sh.x,z:sh.z,at:W.time+sh.t});return sh;}

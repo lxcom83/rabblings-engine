@@ -211,7 +211,7 @@ guns:                              # (game: SUBSIM.EXE 0x1BC14, 0x1BCD4, 0x23DB8
   meet_m: 5                        # (game: 0xAF78, 0x1F4) a shell strikes what it falls within this of
   surface_m: 4.5                   # (game: 0x2F81C, -450) fired at a boat no deeper
   reload_s: {escort: 6, warship: 2, merchant: 12, merchant_throw: 3.75, boat: 6}   # (game: 0x17837 0xCCC, 0x3685A 0x444, 0x2FE5E 0x1999 and a throw, 0x13E43 0xCCC ticks; 546 a second)
-  rounds: {escort: 1000, warship: 10000, boat: 220}   # (game: 0x17837, 0x3685A, 0x13E3E)
+  rounds: {escort: 1000, warship: 10000, boat: 220}   # (game: 0x17837, 0x3685A, 0x13E3E); a merchant (0 to 32) + 50 of a throw >> 10 (0x2FE4E)
 shell_harm:                        # (game: 0x23AC0, 0x2A2C) a shell striking the boat (Vulnerable Boat on), to one of four parts
   base: 10                         # (game: 0x23AD5 a throw under 20 and 20, 0x23AE5 less 10)
   throw: 20

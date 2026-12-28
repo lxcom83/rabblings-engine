@@ -104,6 +104,7 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
     if(W.wakeSeen&&W.time>=W.wakeSeen.t){W.alarm={x:W.wakeSeen.x+(R()-.5)*500,z:W.wakeSeen.z+(R()-.5)*500,reach:5000};W.wakeSeen=null;}
     const H={charges:W.charges,events:W.events,R,shoot:W.shoot,alarm:W.alarm,deepest:W.deepest};
     for(const s of W.ships)if(s.kind==='escort'){const was=s.ai.mode;if(W.hunt)W.hunt(s,b,env,dt,W);else ES.hunt(s,b,env,dt,H);if(was!==s.ai.mode&&s.ai.mode==='attack'){W.alert=true;}}
+    if(W.everyTick)W.everyTick(dt,b,env);   /* a game's own doings each tick (Aces of the Deep: the warships' and merchants' guns) */
     for(const e of W.events)if(e.type==='detected'&&!e.seen){e.seen=1;W.alert=true;}
     /* rams */
     for(const s of W.ships){if(s.gone||b.lost)continue;const d=Math.hypot(s.x-b.x,s.z-b.z);if(d<s.length*.45&&b.depth<s.draft+b.spec.draft+4&&!s.rammed){s.rammed=true;if(W.ramRule)W.ramRule(s,b);else{b.damage(b.surfaced?.75:.5,'rammed');s.hit(0,60);}ev('ram',{by:s.id,x:b.x,z:b.z});W.alert=true;}   /* W.ramRule: a game's own */else if(d>s.length)s.rammed=false;}
