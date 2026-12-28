@@ -156,7 +156,7 @@ function create(env){
       else{const [x,y]=slot(sl);at(b,x,y);col.append(b);}
       b.onclick=()=>{click();act(bid);};keys.push(b);}
     env.fitColumn(col);
-    keyH=e=>{if(S.hidden||env.playing()||!R)return;if(e.target&&/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+    keyH=e=>{if(S.hidden||env.playing()||!R)return;if(e.target&&/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(L.book||L.board)return;   /* the books and boards keep their own keys (rbbooks.js, rbboard.js) */
       if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();const back=['back','campaign','menu'].map(i=>keys.find(b=>b.dataset.id===i)).find(Boolean)||R.querySelector('.plate[data-id=cancel]');if(panelOpen()){const f=escBack;closePanel();if(f)f();}else if(back)back.click();else menu();return;}
       const n=/^Digit([1-9])$/.exec(e.code);if(n&&keys[+n[1]-1]&&!keys[+n[1]-1].disabled){e.preventDefault();e.stopImmediatePropagation();keys[+n[1]-1].click();return;}
       if(id==='preview'){const m={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyZ:'zoom'}[e.code];if(m){e.preventDefault();e.stopImmediatePropagation();act(m);}}};
@@ -164,7 +164,7 @@ function create(env){
     if(L.film&&!opt.nofilm&&!mine)startFilm(L.film,bp,PL);   /* under our own backdrop the game's film would not be seen */
     ROOM[rid]&&ROOM[rid].open&&ROOM[rid].open(opt);
     if(keys[0]&&!opt.nofocus)setTimeout(()=>{try{keys[0].focus({preventScroll:true});}catch(e){}},0);}
-  function close(quiet){stopFilm();closePanel();if(env.career&&env.career()&&env.career().mount)env.career().mount(null);if(PV)PV.stop();if(keyH)removeEventListener('keydown',keyH,true);keyH=null;if(R){R.remove();R=null;}const c=env.column(true);if(c)c.innerHTML='';const was=id;id=null;if(!quiet&&was)env.showMain();}
+  function close(quiet){stopFilm();closePanel();if(env.career&&env.career()&&env.career().mount){const C=env.career();C.mount(null);if(C.box)C.box.hidden=true;}   /* the career's screens are shown only in the campaign's room */if(PV)PV.stop();if(keyH)removeEventListener('keydown',keyH,true);keyH=null;if(R){R.remove();R=null;}const c=env.column(true);if(c)c.innerHTML='';const was=id;id=null;if(!quiet&&was)env.showMain();}
   function menu(){close();env.menu();}
   /* the room's film, round and round in its place, as the main room's (frames drawn whole over the picture) */
   async function startFilm([name,x,y],bp,PL){const room=R;const b=await env.read(name);if(!b||!R||R!==room)return;let f;try{f=root.RabFLI.open(b);}catch(e){return;}
@@ -229,15 +229,16 @@ function create(env){
   const BD=root.RabRBBoard?root.RabRBBoard.create({vol,sc:env.sc,click,read:env.read,rb:env.rb,W,pilot:()=>P(),pname,flyable,
     saveMission(m){const L=own().filter(x=>x.id!==m.id);L.unshift(m);setJ('single.own',L.slice(0,30));setJ('single.chosen',m);},
     done(kind,o={}){if(kind==='brief'){if(o.then==='next')open('nextmis',{from:'campaign'});else if(o.then==='fly'&&o.m)fly(o.m);else open('single');}
-      else if(kind==='debrief'){const LG=root.RabRBBoard.LOG;if(LG.last)LG.last.shown=true;if(o.then==='campaign')open('campaign',{view:'last'});else if(o.then==='single')open('single');else menu();}
+      else if(kind==='debrief'){const LG=root.RabRBBoard.LOG;if(LG.last)LG.last.shown=true;if(o.then==='campaign'||o.then==='nextmis')open('campaign',{view:'last'});else if(o.then==='single'||o.then==='brief'||o.then==='planner')open('single');else menu();}   /* a career's mission is flown from the Next Mission room: back to the campaign */
       else if(kind==='planner'){if(o.quick){open('single');builder(null);}else open('single');}}}):null;
   if(BD&&root.RabRBBoard.LOG)root.RabRBBoard.LOG.words=strings('debrfstr.dat');
-  ROOM.brief={open(o){if(BD&&R)BD.brief(R,o.m||chosen(),o);}};
-  ROOM.debrief={open(o){const LG=root.RabRBBoard&&root.RabRBBoard.LOG;if(BD&&R)BD.debrief(R,LG&&LG.last,o);}};
-  ROOM.planner={open(o){if(BD&&R)BD.planner(R,Object.assign({quick:ours.on('rooms')},o));}};
+  let lastBoard=null;
+  ROOM.brief={open(o){if(BD&&R)lastBoard=BD.brief(R,o.m||chosen(),o);}};
+  ROOM.debrief={open(o){const LG=root.RabRBBoard&&root.RabRBBoard.LOG;if(BD&&R)lastBoard=BD.debrief(R,LG&&LG.last,o);}};
+  ROOM.planner={open(o){if(BD&&R)lastBoard=BD.planner(R,Object.assign({quick:ours.on('rooms')},o));}};
   const nextOf=()=>{const C=CUI();return C&&C.pilot&&C.pilot.next?Object.assign({career:true},C.pilot.next):null;};
   ROOM.nextmis={act:{fly(){const C=CUI();if(!(C&&C.flyNext()))open('campaign',{view:false});},plan:()=>open('brief',{m:nextOf(),then:'next',page:'nav'}),rebrief:()=>open('brief',{m:nextOf(),then:'next'}),campaign:()=>open('campaign',{view:false})}};
-  const bookRoom=(k,f)=>{ROOM[k]={open(o){if(BK&&R)BK[f](R,o||{});}};};
+  const bookRoom=(k,f)=>{ROOM[k]={open(o){if(BK&&R)lastBoard=BK[f](R,o||{});}};};
   bookRoom('acesbook','aces');bookRoom('dossier','dossier');bookRoom('statbook','stats');bookRoom('sqpilots','squadPilots');bookRoom('sqinfo','squadInfo');
   /* the Selected Mission panel (game: singdesc.bmp at 159, 330, always shown): the comments, then the file, the type and the squadron */
   function descPanel(m){if(!R)return;let d=R.querySelector('.sdesc');if(!d){const pic=vol.get('singdesc.bmp'),P=pal('rmmain.pal');d=el('div','position:absolute;z-index:1;background-size:100% 100%',{className:'sdesc'});d.dataset.id='selected';at(d,159,330,330,130);
@@ -616,7 +617,7 @@ function create(env){
   function act(bid){const r=ROOM[id];if(bid==='menu'){menu();return;}if(bid==='back'){if(id==='prefs'){if(came==='single')open('single');else if(came==='campaign')open('campaign',{view:false});else menu();}else if(r&&r.act&&r.act.back)r.act.back();else menu();return;}
     if(bid==='campaign'&&!(r&&r.act&&r.act.campaign)){open('campaign',{view:false});return;}
     if(r&&r.act&&r.act[bid])r.act[bid]();}
-  return {open,close,menu,get current(){return id;},get panel(){return panels[0]||null;},get viewer(){return PV;},act:b=>act(b)};}
+  return {open,close,menu,get board(){return lastBoard;},get current(){return id;},get panel(){return panels[0]||null;},get viewer(){return PV;},act:b=>act(b)};}
 
 const api={ROOMS,slot,singles,previewItems,KIND_OF,KINDS,ART,art,ours,create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBRooms=api;
