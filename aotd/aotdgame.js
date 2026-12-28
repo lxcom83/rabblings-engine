@@ -153,6 +153,21 @@ function patrolArea(G,type,period,R){R=R||Math.random;const W=(type>=5?G.weights
 function convoyOnRoute(G,period,R){R=R||Math.random;const L=G.convoyRules.filter(c=>period>=c.first&&period<=Math.max(c.first,c.last)&&G.routes.has(c.route));
   const c=L.length?L[Math.floor(R()*L.length)]:null;if(!c)return null;let pts=G.routes.get(c.route).slice();if(c.kind===1)pts.reverse();return {route:c.route,from:c.from,to:c.to,points:pts};}
 function metres(lat0,lon0,lat,lon){const k=111320;return [(lon-lon0)*k*Math.cos(lat0*Math.PI/180),-(lat-lat0)*k];}
-const api={read,boat,mission,merchantTons,airCover,escortsFor,warshipsFor,loadout,torpTypes,patrolArea,convoyOnRoute,metres,rng};
+/* a historic mission's set-up from its own article (HISTORIC.LST's words: reading): the boat's type, the date where it
+   gives one, where the convoy lies from the boat and its heading. -> {sub, date: [y, m, d] | null, bearing, course} (radians, or null) */
+const MONTHS=['january','february','march','april','may','june','july','august','september','october','november','december'];
+const DIRS={north:0,'north-east':45,northeast:45,east:90,'south-east':135,southeast:135,south:180,'south-west':225,southwest:225,west:270,'north-west':315,northwest:315};
+function historic(text){const t=String(text||'').replace(/\s+/g,' '),lo=t.toLowerCase(),out={sub:null,date:null,bearing:null,course:null};
+  const ty=/type ?(ii|vii|ix) ?([a-d])?(?: ?\/ ?(\d\d))?/i.exec(t);
+  if(ty){const c=ty[1].toUpperCase(),l=(ty[2]||'').toUpperCase(),v=ty[3];out.sub=c==='II'?(l==='D'?1:0):c==='VII'?(l==='B'?2:v==='41'?4:3):(l==='B'?5:6);}
+  const d=new RegExp('('+MONTHS.join('|')+') (\\d{1,2}), (19\\d\\d)','i').exec(t);if(d)out.date=[+d[3],MONTHS.indexOf(d[1].toLowerCase())+1,+d[2]];
+  const D='(north-east|north-west|south-east|south-west|northeast|northwest|southeast|southwest|north|south|east|west)';
+  const b=new RegExp('(?:due |nearly due |just )?'+D+' of (?:you|your)','i').exec(t)||new RegExp('to your '+D,'i').exec(t)||new RegExp('convoy.{0,40}?\\bis '+D+'\\b','i').exec(t);
+  if(b)out.bearing=DIRS[b[1].toLowerCase()]*Math.PI/180;
+  else{const s2=/set your course to (\d{1,3}) degrees/i.exec(t);if(s2)out.bearing=(+s2[1])*Math.PI/180;}   /* the course to steer to meet her */
+  const c=/(?:heading|course of|headed)(?: of)?(?: about)? (\d{1,3}) degrees/i.exec(t);if(c)out.course=(+c[1])*Math.PI/180;
+  else{const w=/heading (north|south|east|west)\b/i.exec(t);if(w)out.course=DIRS[w[1].toLowerCase()]*Math.PI/180;}
+  return out;}
+const api={historic,read,boat,mission,merchantTons,airCover,escortsFor,warshipsFor,loadout,torpTypes,patrolArea,convoyOnRoute,metres,rng};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdGame=api;
 })(typeof window!=='undefined'?window:globalThis);

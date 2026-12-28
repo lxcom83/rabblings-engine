@@ -18,6 +18,8 @@ const CD=process.env.AOTD_CD_DIR,FL=process.env.AOTD_DIR;
   put(70,'2');put(80,'END');put(90,'Introduction');put(130,'The U-boat War');const t1='|f4|Head|f| one ',t2='two';
   w16(170,260);w16(172,0xffff);w16(174,t1.length);w16(176,2);put(178,t1);b[178+t1.length]=0x56;w16(260,0);w16(262,170);w16(264,t2.length);w16(266,2);put(268,t2);
   const P=O.page(b);check(P.next==='2'&&P.prev==='END'&&P.title==='Introduction'&&P.chapter==='The U-boat War'&&P.screens.length===2&&P.screens[0].runs[0].font===4&&O.plain(P.screens[0].text)==='Head one '&&O.plain(P.screens[1].text)==='two','a manual\'s page: its links, title, chapter, and two screens of words, the codes taken out and each cut at its own count');}
+{const h=GM.historic('You are Joachim Schepke, and your Type VII B U-100 has a panther as its emblem.  Latest reports have the convoy nearly due east of your position, headed about 285 degrees.  It is August 29, 1940.');
+  check(h.sub===2&&JSON.stringify(h.date)==='[1940,8,29]'&&Math.round(h.bearing*180/Math.PI)===90&&Math.round(h.course*180/Math.PI)===285,'a historic mission read from its own article: the Type VII B, 29 August 1940, the convoy east, heading 285');}
 if(!CD)console.log('AOTD_CD_DIR is not set: the parts that need the CD\'s files are skipped.');
 else{
   /* a copy as the page gets it: every file by its name, the CD's names read as the floppy's */
@@ -57,6 +59,10 @@ else{
    check([...used].every(n=>M.OLM_CHECKED.has(n)),'every photograph the manual shows was looked over for Nazi symbols ('+used.size+')');
    check(M.photo(100,O.picture(R,0,100))===false&&M.photo(544,O.picture(R,0,544))===false&&M.photo(32,ph)===true&&M.photo(9999,ph)===false,'one mostly such a symbol, or not looked over, is left out; the rest masked');
    {const a=O.picture(R,0,32),before=a.rgba.slice();M.photo(32,a);let ch=0;for(let i=0;i<before.length;i++)if(before[i]!==a.rgba[i])ch++;check(ch>0&&ch<before.length*.1,'a portrait\'s cap badge and Knight\'s Cross filled from the colours round them');}}
+  /* the CD's historic missions set from their articles */
+  {const A=R.articles(rd(C,'historic.lst')),k=A.findIndex(a=>a.title==='Hunting Cat'),h=GM.historic(A[k].text);
+   const P=SEA.create({G,mission:{kind:'historic',choices:{mission:k,sub:h.sub,period:1,bearing:h.bearing,course:h.course}},rules:RU,realism:{boxes:{}},seed:5}),W=P.world,B=W.boat,Cv=W.convoy;
+   const brg=(Math.atan2(Cv.x-B.x,-(Cv.z-B.z))*180/Math.PI+360)%360;check(Math.abs(brg-90)<2&&Math.abs(Cv.base*180/Math.PI-285)<1&&P.type===2,'Hunting Cat: a Type VII B, the convoy due east ('+Math.round(brg)+'), heading 285');}
   /* a mission at sea on the CD's own tables */
   const P=SEA.create({G,mission:{kind:'convoy',choices:{sub:3,crew:1,convoy:0,escort:1,time:1,weather:0,period:2}},rules:RU,realism:{boxes:{}},seed:3});
   for(let i=0;i<120;i++)P.step(1);check(P.world.convoy&&P.world.convoy.merchants.length>0&&!P.over,'a convoy encounter plays on the CD\'s tables');

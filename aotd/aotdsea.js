@@ -28,7 +28,10 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   let wo;
   if(M.kind==='patrol'){const type=career.type;wo=GM.mission(G,'convoy',{sub:type,crew:career.crew,period,convoy:0,escort:0,time:1,weather:0},SEA,seed);delete wo.convoy;wo.mode='free';wo.ships=[];
     wo.hour=8+R()*8;}
-  else if(M.kind==='historic'){wo=GM.mission(G,'convoy',{sub:3,crew:1,period:[0,1,2,3,4,5,6,7][(ch.mission|0)%8],convoy:1,escort:(ch.mission|0)%4,time:(ch.mission|0)%4,weather:0},SEA,seed);}
+  else if(M.kind==='historic'){/* the boat, the part of the war, where the convoy lies and its heading: read from the mission's own
+     article (aotdgame.js historic: reading); what an article does not say is ours */
+    const n=ch.mission|0,has=v=>v!==undefined&&v!==null;
+    wo=GM.mission(G,'convoy',{sub:has(ch.sub)?ch.sub:3,crew:1,period:has(ch.period)?ch.period:[0,1,2,3,4,5,6,7][n%8],convoy:1,escort:n%4,time:n%4,weather:0},SEA,seed);if(has(ch.course))wo.course=ch.course;}
   else wo=GM.mission(G,M.kind==='warship'?'warship':'convoy',ch,SEA,seed);
   /* dud torpedoes (game: SUBSIM.EXE 0x23754 and 0x2AF70): the part of the war's figure out of 1024 (0x793B0); three quarters
      of it is the share that strike and do not go off, a quarter the share that go off on the way; the Combat Level takes
@@ -64,7 +67,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
     P.target={x:tx,z:tz};say((W8.sim&&W8.sim.patrol?W8.sim.patrol:'Patrol quadrant')+' '+(orders.grid||''),'radio');}
   else{/* as the original starts a single mission: the boat surfaced and stopped, the convoy some 30 km off, sailing on (reading:
      matched on its chart at the start of a convoy encounter) */
-    B.order('telegraph','stop');if(W.convoy){const C=W.convoy,a=R()*TAU,d=30000,dx=Math.sin(a)*d-C.x,dz=-Math.cos(a)*d-C.z;C.x+=dx;C.z+=dz;for(const s of C.ships){s.x+=dx;s.z+=dz;}}
+    B.order('telegraph','stop');if(W.convoy){const C=W.convoy,a=M.kind==='historic'&&ch.bearing!==undefined&&ch.bearing!==null?ch.bearing:R()*TAU,d=30000,dx=Math.sin(a)*d-C.x,dz=-Math.cos(a)*d-C.z;C.x+=dx;C.z+=dz;for(const s of C.ships){s.x+=dx;s.z+=dz;}}
     else if(W.ships.length&&M.kind==='warship'){const a=R()*TAU,d=30000,t=W.ships[0],dx=Math.sin(a)*d-t.x,dz=-Math.cos(a)*d-t.z;for(const s of W.ships){s.x+=dx;s.z+=dz;}}}
   P.where=()=>{if(!origin)return null;const k=111320;return {lat:origin.lat-B.z/k,lon:origin.lon+B.x/(k*Math.cos(origin.lat*Math.PI/180))};};
   let nextConvoy=86400*(.3+R()*.6),nextPlane=86400*(.4+R());

@@ -54,7 +54,10 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
     WARSHIP:{enter(st){diff(st);},pick(st){diff(st);},button(st,it){if(it.action===2600){R.mission={kind:'warship',choices:mineOf(st,'WARSHIP')};R.go('ORDERS');return true;}}},
     HISTORIC:{enter(st,Ly){const a=A.file('historic.lst')?(root.RabAotd||require('./aotdfiles.js')).articles(A.file('historic.lst')):[];st.arts=a;st.lists.list={rows:a.map(x=>x.title),top:0,sel:0};show(st);},
       list(st){show(st);},button(st,it){if(it.name==='Up'){st.lists.list.sel=Math.max(0,st.lists.list.sel-1);fit(st.lists.list,5);show(st);return true;}if(it.name==='Down'){st.lists.list.sel=Math.min(st.arts.length-1,st.lists.list.sel+1);fit(st.lists.list,5);show(st);return true;}
-        if(it.action===2600){R.mission={kind:'historic',choices:{mission:st.lists.list.sel,title:(st.arts[st.lists.list.sel]||{}).title}};R.go('ORDERS');return true;}}},
+        if(it.action===2600){const k=st.lists.list.sel,art=st.arts[k]||{},GMx=root.RabAotdGame||require('./aotdgame.js'),h=GMx.historic(art.text),P=(o.rules&&o.rules.career&&o.rules.career.periods)||[];
+          /* the part of the war from the article's date, else by its place in the list (ours) */
+          let period=Math.min(7,Math.floor(k*8/Math.max(1,st.arts.length)));if(h.date&&P.length){period=0;P.forEach((q,i)=>{const s0=q.start;if(h.date[0]*10000+h.date[1]*100+h.date[2]>=s0[0]*10000+s0[1]*100+s0[2])period=i;});}
+          R.mission={kind:'historic',choices:{mission:k,title:art.title,sub:h.sub,period,bearing:h.bearing,course:h.course,date:h.date}};R.go('ORDERS');return true;}}},
     TRAINING:{},
     ORDERS:{enter(st){const M=R.mission||{kind:'convoy',choices:{}},ch=M.choices||{};const day=C.dayOf(...((RU.career&&RU.career.periods||[])[ch.period|0]||{start:[1940,4,1]}).start)+Math.floor(Math.random()*60);
         M.day=day;const grid=(G&&G.grid.length?G.grid[Math.floor(Math.random()*G.grid.length)].name:'AL')+String(Math.floor(Math.random()*90+10));M.grid=grid;
