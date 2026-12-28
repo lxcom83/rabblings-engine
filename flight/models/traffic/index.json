@@ -1,0 +1,92 @@
+{
+ "models": {
+  "lorry": {
+   "size": [
+    2.2,
+    6.85,
+    2.93
+   ],
+   "tris": 266,
+   "far": 10,
+   "about": "a three-ton lorry, canvas tilt over the load",
+   "file": "lorry.glb",
+   "origin": "middle"
+  },
+  "cart": {
+   "size": [
+    1.82,
+    5.75,
+    2.2
+   ],
+   "tris": 196,
+   "far": 10,
+   "about": "a two-wheeled farm cart and its horse",
+   "file": "cart.glb",
+   "origin": "middle"
+  },
+  "staff-car": {
+   "size": [
+    1.76,
+    4.55,
+    1.53
+   ],
+   "tris": 182,
+   "far": 10,
+   "about": "an open staff car, its hood folded",
+   "file": "staff-car.glb",
+   "origin": "middle"
+  },
+  "locomotive": {
+   "size": [
+    2.7,
+    10.4,
+    3.85
+   ],
+   "tris": 478,
+   "far": 10,
+   "about": "a tank engine with its coal bunker",
+   "file": "locomotive.glb",
+   "origin": "middle"
+  },
+  "wagon": {
+   "size": [
+    2.6,
+    7.2,
+    3.03
+   ],
+   "tris": 162,
+   "far": 10,
+   "about": "a covered goods van",
+   "file": "wagon.glb",
+   "origin": "middle"
+  },
+  "barge": {
+   "size": [
+    4.2,
+    20.9,
+    3.0
+   ],
+   "tris": 52,
+   "far": 10,
+   "about": "a canal barge, tarpaulins over its hold, a cabin aft",
+   "file": "barge.glb",
+   "origin": "middle"
+  },
+  "marcher": {
+   "size": [
+    0.73,
+    0.53,
+    1.85
+   ],
+   "tris": 88,
+   "far": 10,
+   "about": "a soldier on the march (a column is many)",
+   "file": "marcher.glb",
+   "origin": "middle"
+  }
+ },
+ "format": "rabblings-traffic/1",
+ "picture": "../scenery/scenery.jpg",
+ "made_by": "tools/rabblings_traffic.py",
+ "note": "metres, Y up, the front faces -Z; each file holds <kind> and <kind>_lod1"
+}

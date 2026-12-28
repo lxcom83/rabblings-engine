@@ -137,6 +137,12 @@ async function fly(){const m=missions[+$('mission').value];if(!m)return;const n=
       world=RabFlyWorld.build(THREE,L,{models:MODELS+'scenery/',quality:()=>QQ.get(),era:E,country:window.RabCountry?{date:DT,season:seasonFor(m),rules:countryRules}:null});world.level=L;world.frontKey=FK;world.renderer=renderer;scene.add(world.group);world.S={land:{group:world.group,size:world.size,atlas:{mean:world.mean}}};
       world.onWreck=w=>FX.explode(new THREE.Vector3(w.x,w.y+2,w.z),true,null,(w.size||0)>14);}
     if(world.country)world.season(seasonFor(m));
+    /* the traffic on the countryside's ways (world/routes.js), drawn (flight/traffic.js): lorries, carts, staff cars, columns of
+       men, trains, barges; in WW1 the guns behind the lines firing into no man's land */
+    if(world.plan&&!world.traffic&&window.RabRoutes&&window.RabFlyTraffic&&URLQ.get('traffic')!=='off'){const N=RabRoutes.network(L,world.plan),S=RabRoutes.traffic(N,{seed:world.plan.seed,front:world.plan.front,frontDepth:world.plan.front?world.plan.frontDepth:null});
+      const D=RabFlyTraffic.create(THREE,{traffic:S,groundAt:world.groundAt,heightAt:world.heightAt,quality:()=>QQ.get(),fx:FX,crater:world.crater,models:MODELS+'traffic/'});world.group.add(D.group);world.traffic={N,S,D};
+      const d0=world.dispose;world.dispose=()=>{D.dispose();d0();};
+      for(const t of world.targets)if(/^bridge:/.test(t.id)){const h0=t.hide,cid=world.plan.crossings.some(c=>c.id===t.id)?t.id:'crossing:'+t.id.slice(7);t.hide=()=>{h0();N.broken(cid);};}}   /* a crossing knocked out: the traffic goes round */
     msg('Loading the scenery...');await world.loaded;if(n!==flying)return;
     /* the damage: as the level was made, or what earlier flights left when the mission carries it on */
     world.repair();if(L.damage)world.applyDamage(L.damage);if(m.data.damage==='carry')world.applyDamage(carried(L));
@@ -229,7 +235,8 @@ function look(dt){if(!world)return;const S=world.S;ATM.keepFog(scene);ATM.ensure
   world.tint(new THREE.Color(L.ambientColour).lerp(new THREE.Color(1,1,1),.6).multiplyScalar(K?.8+.25*Math.min(1,K.power):1));
   /* our ground pictures are left out on Low, for phones */
   const art=RabFlyArt.textures(THREE);world.uniforms.uArtOn.value=art.ready&&QQ.get()!=='low'?1:0;
-  world.sun(sun.position.clone().normalize());world.update(camera,paused?0:dt,120000,renderer);}
+  world.sun(sun.position.clone().normalize());world.update(camera,paused?0:dt,120000,renderer);
+  if(world.traffic){const tr=world.traffic;tr.S.step(paused?0:dt,{x:camera.position.x,y:-camera.position.z});tr.D.update(camera,paused?0:dt);}}
 /* the frame drawn with the grade, and the sun's shadows near the camera on High (only the scenery's near copies cast them) */
 const NEAR={traverse:f=>{if(world)for(const m of world.scatter.group.children)if(/-near$/.test(m.name))f(m);if(world&&world.country)for(const m of world.country.group.children)if(m.isMesh)f(m);}};
 function draw(){const L=world&&world.land;let dusk=0;{const y=sun.position.y/(sun.position.length()||1);dusk=Math.max(0,Math.min(1,(.35-y)/.3));}
