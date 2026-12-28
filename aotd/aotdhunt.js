@@ -157,7 +157,7 @@ function create(T0,A0,o){const T=Object.assign({},DEF,T0||{}),AA=Object.assign({
     const ear=ES.hear(e,b,env);if(ear>0&&d<ear)ev(e,7,W,b);}
   function escort(e,b,env,dt,W){if(e.gone)return;if(!e.ai.g)init(e,W);const g=G(e);
     if(e.flood>.25){if(g.st!==S.SINKING){unlink(e);g.st=S.SINKING;note(e,W,'sinking');}return;}
-    if(W.alarm&&g.st===S.QUIET&&!g.alarmSeen&&dist(e,W.alarm)<W.alarm.reach){g.alarmSeen=W.alarm;g.pt={x:W.alarm.x,z:W.alarm.z};g.fix=W.time;g.depth=60;ev(e,8,W,b);}   /* a torpedo's hit sends the escorts near to the point (0x170B4's event 8; who sends it: ours) */
+    if(W.alarm&&g.st===S.QUIET&&!g.alarmSeen&&!e.convoy&&dist(e,W.alarm)<W.alarm.reach){g.alarmSeen=W.alarm;g.pt={x:W.alarm.x,z:W.alarm.z};g.fix=W.time;g.depth=60;ev(e,8,W,b);}   /* an escort with no convoy of her own hears of a hit near her (ours); a convoy's own are sent by its report */
     if(g.alarmSeen&&g.alarmSeen!==W.alarm)g.alarmSeen=null;
     sense(e,b,env,dt,W);
     const top=e.spec.top;
@@ -206,7 +206,12 @@ function create(T0,A0,o){const T=Object.assign({},DEF,T0||{}),AA=Object.assign({
       W.events.push({type:'air attack',id:P.id,x:P.x,z:P.z});W.alert=true;
       if(!b.lost&&dist(P,b)<250&&b.depth>0&&!(W.hydroBroken&&W.hydroBroken()))W.events.push({type:'warn',text:'Depth charges in the water!'});}
     return P;}
-  return {escort,plane,init,radarReach:(cm,h,d,a)=>radarReach(T,cm,T.radar_mast_cm,h,d,a),setting:(dm,W)=>setting(dm,W||{}),T,AA,STATES,BEHAVIOURS};}
+  /* 0x77D0, the convoy's report of a contact at a point: of the three escorts nearest it (0x6FB8), the first that is quiet
+     (or chasing an HF/DF bearing) is sent to it (0x170B4, event 8) */
+  function report(C,pt,W){const L=C.escorts.filter(s=>!s.gone&&s.flood<=.25).sort((a,b)=>dist(a,pt)-dist(b,pt)).slice(0,3);
+    for(const e of L){if(!e.ai.g)init(e,W);const g=G(e);if(g.st===S.QUIET||g.st===S.HFDF){g.pt={x:pt.x,z:pt.z};g.fix=W.time;g.depth=60;g.tgt=null;ev(e,8,W);note(e,W,'sent by the convoy');return e;}}
+    return null;}
+  return {escort,plane,init,report,radarReach:(cm,h,d,a)=>radarReach(T,cm,T.radar_mast_cm,h,d,a),setting:(dm,W)=>setting(dm,W||{}),T,AA,STATES,BEHAVIOURS};}
 const api={create,STATES,BEHAVIOURS,radarReach:(T,cm,mast,h,d,a)=>radarReach(Object.assign({},DEF,T||{}),cm,mast,h,d,a)};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdHunt=api;
 })(typeof window!=='undefined'?window:globalThis);

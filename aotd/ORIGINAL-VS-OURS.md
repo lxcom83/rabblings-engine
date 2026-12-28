@@ -111,6 +111,14 @@ at sea in motion (ships, escorts, aircraft), and the sound.
   50 m along her track, one bomb a pass, her guns while lined up on a surfaced boat; pass after pass until her load is gone;
   she leaves beyond 185 km.
 - **The firing computer's guessed speed** is never more than her top speed and an eighth (0x3AF65).
+- **Air cover in a single mission** (game, 0x2E004, 0x1A2B0, 0x36538, 0x77D0; the menus write the choice to the mission's
+  byte +0x4F, PS.EXE 0x4D5C): "yes" gives the convoy a carrier group 4.1 to 8.2 km off: an escort carrier in service, one to
+  four cruisers and two to five escorts (twice as many one time in two). When the convoy reports a contact (a hit, or a
+  merchant, warship or aircraft sighting the boat; at most once in 5 minutes) one of the three escorts nearest the point,
+  the first quiet one, is sent to it, and the carrier launches a Wildcat-type aircraft (PLANE.DAT 62), and from the fifth
+  part of the war an Avenger-type (63) too, once for each of its last four contacts. With no escort carrier in service in
+  that part of the war there is no carrier group. "no": none. (Earlier ours read 0x19944, the crews' quality roll, as air
+  cover: put right. The crew roll is used for the escorts and warships, as the program does.)
 - **The CD's historic missions** are set from the CD's own saved set-ups (SIM/SAVE/HISTnn.SAV): the boat's type, the date
   (the article's, or the night before), the part of the war, the time of day, every merchant by her own row of MERCHANT.DAT
   in her saved place in the convoy, every escort by her ESCORT.DAT row and place, the escort carriers (HMS Audacity with
@@ -246,8 +254,7 @@ going to the game's own orders. The shared part is input/voice.js, for any game.
   CD's opening film (INTRO.DFL, a FLIC with Dynamix's own picture chunks) and its manual's 35 films (.RBT) likewise.
 - The training missions and the floppy's historic missions: the simulator's own set-up for each was not found (the CD's
   historic saves are read; ACONVOYS.DAT is named by neither program), so they are ours.
-- The air cover over a single mission still uses 0x19944, which is the program's thrower of a crew's quality (escorts' and
-  aircraft's crews), not air cover as read before: to be put right.
+
 - The music plays in the menus on the shared AdLib player (not yet compared with the original by spectrogram: DOSBox ran
   without sound); the crew's voices answer orders with each station's first phrase (which phrase means what: ours).
 - The vehicle preview turns the game's own shape over a plain dark ground (the original's own ground, VPBACK.BMP, is

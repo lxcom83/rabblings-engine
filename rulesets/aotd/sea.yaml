@@ -30,12 +30,15 @@ merchant_tons:                     # (game: SUBSIM.EXE 0x2FC00) a merchant's own
   least: 2000                      # (game) never under this
   round_in: 4                      # (game) three throws in four put it to a round thousand (rand & 3 not 0) ...
   round_to: 1000                   # (game) ... of the thousands, a thousand under to two over
-air_cover:                         # (reading, to be put right: SUBSIM.EXE 0x19944 is the program's thrower of a crew's quality, used here as air cover's level) over a convoy
-  from_period: 2                   # (game) from the third part of the war, or when the mission asks for it
-  throw: 1023                      # (game) a throw of 0 to 1023 ...
-  heavy_per_period: 24             # (game) ... under this times the part of the war: heavy cover
-  light_per_period: 48             # (game) ... under this times it: light cover
-  minutes_between: 60              # (ours) how often an aircraft comes over a covered convoy, at light cover
+air_cover:                         # (game: SUBSIM.EXE 0x2E004, 0x1A2B0, 0x1A3BC) a single mission's air cover: a carrier group with the convoy
+  near_cm: 409600                  # (game: 0x1A2CC, 0x64000) at least this far from the convoy ...
+  step_cm: 200                     # (game) ... and a throw of 0 to 2047 times this more
+  planes: [62, 63]                 # (game: 0x36561, 0x36585) the carrier launches PLANE.DAT 62, and 63 too from the fifth part of the war
+  planes_from: [0, 4]              # (game: 0x36578, part of the war over 3)
+  report_s: 300                    # (game: 0x7804, 0x28000) a convoy reports a contact (escorts sent, aircraft launched) once in 5 minutes
+crew_quality:                      # (game: SUBSIM.EXE 0x19944) a crew's quality for the escorts and warships
+  expert_per_period: 24
+  trained_per_period: 48
 crash_depth: 150                   # (documented in the manual: a crash dive goes to 150 m unless another depth is ordered; not yet found in the program)
 depth_charges:
   deepest_early: 150               # (documented: below 150 m charges have little chance early in the war; not yet found in the program)

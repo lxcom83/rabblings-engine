@@ -17,7 +17,7 @@
 (function(root){
 'use strict';
 const need=(g,p)=>root[g]||require(p);
-const HU=need('RabAotdHunt','./aotdhunt.js'),WD=need('RabSeaWorld','../sea/world.js'),SH=need('RabSeaShips','../sea/ships.js'),TP=need('RabSeaTorpedo','../sea/torpedo.js'),AIR=need('RabSeaAir','../sea/air.js'),DM=need('RabSeaDamage','../sea/damage.js'),GM=need('RabAotdGame','./aotdgame.js');
+const HU=need('RabAotdHunt','./aotdhunt.js'),ES=need('RabSeaEscort','../sea/escort.js'),WD=need('RabSeaWorld','../sea/world.js'),SH=need('RabSeaShips','../sea/ships.js'),TP=need('RabSeaTorpedo','../sea/torpedo.js'),AIR=need('RabSeaAir','../sea/air.js'),DM=need('RabSeaDamage','../sea/damage.js'),GM=need('RabAotdGame','./aotdgame.js');
 const KN=1852/3600,TAU=Math.PI*2,clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const deg=a=>((Math.round(a*180/Math.PI)%360)+360)%360;
 function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rules||{},SEA=RU.sea||{},MI=SEA.mission||{},PA=SEA.patrol||{},W8=o.words||[];
@@ -108,12 +108,34 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
       if(bases.length&&W.planes.length<1){const a=bases[Math.floor(R()*bases.length)],pid=a.planes[Math.min(3,Math.floor(period/2))],spec=G.planes.find(p=>p.id===pid)||G.planes[0];
         if(spec){const ang=R()*TAU;W.addPlane(mkPlane(spec,{x:B.x+Math.sin(ang)*9000,z:B.z-Math.cos(ang)*9000,heading:ang+Math.PI,alt:600,time:2400}));}}}
     if(W.time/86400>(PA.limit_days||60)&&!P.calledHome){P.calledHome=true;say('BdU: return to base.','radio');}}
-  /* ---- air cover over a convoy: the simulator's level (aotdgame.js airCover); how often an aircraft comes is ours */
-  const cover=M.kind==='patrol'?0:(wo.air|0);const gap=((SEA.air_cover||{}).minutes_between||60)*60;let nextCover=cover?gap/2/cover:1e12;
-  function coverStep(dt){if(!cover||!W.convoy)return;nextCover-=dt;if(nextCover>0)return;nextCover=(gap/cover)*(.6+R()*.8);if(W.planes.length>=cover)return;
-    const spec=G.planes.find(p=>p.charges>0)||G.planes[0];if(!spec)return;const C=W.convoy,a=R()*TAU;
-    W.addPlane(mkPlane(spec,{x:C.x+Math.sin(a)*6000,z:C.z-Math.cos(a)*6000,heading:a+Math.PI,alt:500,time:2400}));}
-  P.cover=cover;
+  /* ---- air cover over a single mission's convoy (game: aotdgame.js carrierGroup): a carrier group keeping its place 4 to 8 km
+     off the convoy (how it keeps it: ours), launching its aircraft when the convoy reports a contact. The convoy's reports
+     (game: 0x77D0, once in 5 minutes): one of the three escorts nearest the point, the first quiet one, is sent to it (in
+     aotdhunt.js report), and the carrier launches PLANE.DAT 62, and 63 from the fifth part of the war, at the contact, once
+     for each of its last four contacts (0x3648C). A report comes when a ship is hit, when a merchant or a warship of the
+     convoy sights the boat, when an aircraft spots her (0x12729, 0x2F7B5, 0x363CE, 0x3FC26) */
+  const AC=SEA.air_cover||{},grp=[];let carrier=null;
+  if(wo.carrierGroup&&W.convoy){const CG=wo.carrierGroup,C=W.convoy,ox=Math.sin(CG.a)*CG.d,oz=-Math.cos(CG.a)*CG.d;
+    const put=(spec,k,n)=>{const ring=k?250+k*120:0,b=k*TAU/Math.max(1,n),sx=ox+Math.sin(b)*ring,sz=oz-Math.cos(b)*ring;const sh=W.addShip(spec,{x:C.x+sx,z:C.z+sz,heading:C.course,kn:C.kn,name:spec.name});sh.slotOff={x:sx,z:sz};grp.push(sh);strengthOf(sh);return sh;};
+    carrier=put(CG.carrier,0,1);const rest=CG.cruisers.concat(CG.escorts);rest.forEach((sp,k)=>put(sp,k+1,rest.length));carrier.struck=[];}
+  P.carrierGroup=grp;
+  function groupStep(){const C=W.convoy;if(!C)return;for(const sh of grp){if(sh.gone||sh.flood>.25)continue;if(sh.kind==='escort'&&sh.ai&&sh.ai.mode!=='station')continue;
+    const px=C.x+sh.slotOff.x,pz=C.z+sh.slotOff.z,dx=px-sh.x,dz=pz-sh.z,d=Math.hypot(dx,dz);sh.steer(d>300?Math.atan2(dx,-dz):C.course,clamp(C.kn+d/150,0,Math.min(sh.spec.top||C.kn,20)));}}
+  let lastReport=-1e9;
+  function convoyReport(pt){if(!W.convoy||W.time-lastReport<(AC.report_s||300))return;lastReport=W.time;
+    if(P.hunt)P.hunt.report(W.convoy,pt,W);
+    if(carrier&&!carrier.gone&&!carrier.struck.includes(pt.id||'boat')){carrier.struck.push(pt.id||'boat');if(carrier.struck.length>4)carrier.struck.shift();
+      const ids=AC.planes||[62,63],from=AC.planes_from||[0,4];ids.forEach((id,k)=>{if(period<from[k])return;const spec=G.planes.find(q=>q.id===id);if(!spec)return;
+        const h=Math.atan2(pt.x-carrier.x,-(pt.z-carrier.z));W.addPlane(mkPlane(spec,{x:carrier.x,z:carrier.z,heading:h,alt:300,time:3600}));});
+      W.events.push({type:'launch',by:carrier.id});}}
+  let lastAlarm=null,lookT=0;
+  function coverStep(dt){groupStep();
+    if(W.alarm&&W.alarm!==lastAlarm){lastAlarm=W.alarm;convoyReport({x:W.alarm.x,z:W.alarm.z});}
+    lookT+=dt;if(lookT<5)return;lookT=0;if(!W.convoy||B.lost)return;const env=W.env();
+    /* a merchant's or warship's lookout (0x36F90 not read: how often a sighting comes is ours, as the escorts') */
+    for(const s of W.convoy.merchants.concat(grp.filter(q=>q.kind!=='escort'))){if(s.gone)continue;const reach=ES.eyes(s,B,env)*((W.mods&&W.mods.sight)||1),d=Math.hypot(s.x-B.x,s.z-B.z);
+      if(reach>0&&d<reach&&R()<1-Math.exp(-5*.25*(1-Math.pow(d/reach,2)*.85))){convoyReport({x:B.x,z:B.z,id:'boat'});break;}}}
+  P.cover=carrier?1:0;
   /* ---- the blast of a depth charge or a bomb on the boat's parts (sea/damage.js), Vulnerable Boat off: no damage */
   B.invulnerable=!box('vulnerable-boat');
   P.hunt=HT;W.hydroBroken=()=>(D.sys.hydrophone||0)>=.5;   /* the warning of charges in the water needs the hydrophones under half damaged (game: 0x1520D)*/
