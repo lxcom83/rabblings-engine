@@ -102,11 +102,12 @@ with sync_playwright() as p:
         pg.locator('.rab-resume').click();pg.wait_for_timeout(300);pg.evaluate("aotd.frame(1)");shot(pg,'01c-main-rabblings-'+look)
     button(pg,'SINGLE MISSION');check(pg.evaluate('aotd.rooms.screen')=='SINGLE','Single Mission, pressed on the game\'s own screen');shot(pg,'02-single')
     button(pg,'CONVOY ENCOUNTER');check(pg.evaluate('aotd.rooms.screen')=='CONVOY','Convoy Encounter');
-    e0=pg.evaluate("aotd.rooms.state.picks.escort");click_item(pg,"x.type===17&&x.name==='escort'");e1=pg.evaluate("aotd.rooms.state.picks.escort")
-    check(e1==(e0+1)%4,'a choice steps on when pressed (escort size %d to %d; the menu opens on the last mission\'s choices, as SIMIN.DAT keeps them)'%(e0,e1))
-    for k in range(4):
-        if pg.evaluate("aotd.rooms.state.picks.escort")==2: break
-        click_item(pg,"x.type===17&&x.name==='escort'");shot(pg,'03-convoy')
+    # a choice opens the shell's own list (GETFROML), as the original's: the row pressed, then Select
+    e0=pg.evaluate("aotd.rooms.state.picks.escort");click_item(pg,"x.type===17&&x.name==='escort'")
+    dl=pg.evaluate("aotd.rooms.dialog&&aotd.rooms.dialog.tem");shot(pg,'03a-escort-list')
+    rows=pg.evaluate("aotd.rooms.dialog?aotd.rooms.dialog.list.rows.length:0")
+    click_item(pg,"x.type===9");pg.evaluate("aotd.rooms.dialog&&(aotd.rooms.dialog.list.sel=2)");button(pg,'Select');e1=pg.evaluate("aotd.rooms.state.picks.escort")
+    check(dl=='GETFROML' and rows==4 and e1==2 and not pg.evaluate("!!aotd.rooms.dialog"),'a choice opens the list to choose from (%s, %d rows; escort size %d to %d; the menu opens on the last mission\'s choices, as SIMIN.DAT keeps them)'%(dl,rows,e0,e1));shot(pg,'03-convoy')
     button(pg,'Realism');check(pg.evaluate('aotd.rooms.screen')=='REALISM','the game\'s own realism screen');click_item(pg,"x.type===14&&x.name==='INV_BOA'");click_item(pg,"x.type===14&&x.name==='INV_BOA'")
     shot(pg,'04-realism');button(pg,'Accept');button(pg,'Accept');check(pg.evaluate('aotd.rooms.screen')=='ORDERS','the mission briefing');shot(pg,'05-orders')
     pg.keyboard.press('Enter');pg.evaluate('aotd.frame(2)');check(pg.evaluate('aotd.mode')=='sea','Enter accepts the briefing (the button\'s own key), and the boat is at sea')
