@@ -239,7 +239,7 @@ with sync_playwright() as p:
         pg6.click('#era-ww1' if k % 2 == 0 else '#era-ww2'); mem.append(flown(pg6))
     geo = [m['geo'] for m in mem]; tex = [m['tex'] for m in mem]
     # each era against its own flight before (two back), once each era has been flown twice and everything it loads once is loaded
-    check(all(geo[k] <= geo[k - 2] and tex[k] <= tex[k - 2] for k in range(4, 12)) and len(set(geo[4::2])) == 1 and len(set(geo[5::2])) == 1 and len(set(tex[4:])) == 1,
+    check(all(geo[k] <= geo[k - 2] and tex[k] <= tex[k - 2] for k in range(4, 12)) and len(set(geo[4::2])) == 1 and len(set(geo[5::2])) == 1 and len(set(tex[4::2])) == 1 and len(set(tex[5::2])) == 1,   # WW1 draws the front's pictures too
           'the free flight flown twelve times, WW1 and WW2 by turns: the shapes and pictures held do not grow (shapes %s, pictures %s)' % (geo, tex))
     pg6.click('#era-ww2'); pg6.select_option('#mission', '1'); mem = [flown(pg6) for k in range(4)]
     check(len(set(m['geo'] for m in mem[1:])) == 1 and len(set(m['tex'] for m in mem[1:])) == 1 and len(set(m['objects'] for m in mem[1:])) == 1,
