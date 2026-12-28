@@ -140,7 +140,7 @@ function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);
   /* ----- roads and railways: ribbons on the land ----- */
   if(K){/* with the countryside: each way in its own cross-section, from the edge of its verge to the other: grass verges
      (the season's grass), ditches, worn and muddy edges, a lighter crown; a lane's two wheel tracks with grass between;
-     the railway's ballast, sleepers and rails. In pieces of 2 km, so each is culled on its own */
+     the railway's ballast, sleepers and rails. In pieces of 4 km, so each is culled on its own */
     const lin=c=>c.map(v=>Math.pow(v/255,2.2)),G0=[0,0,0],DITCH=lin([46,44,32]),MUD=lin([92,80,62]),RD=lin([128,122,108]),CR=lin([142,136,122]),LN=lin([116,100,78]),RUT=lin([82,70,54]),BAL=lin([110,104,96]),SL=lin([52,44,36]),RL=lin([120,120,124]);
     const PROF={road:hw=>[[-hw-3.4,G0,1],[-hw-2.5,DITCH,.3],[-hw-1.9,DITCH,.2],[-hw-1.1,G0,1],[-hw-.25,MUD,0],[-hw+.7,RD,0],[0,CR,0],[hw-.7,RD,0],[hw+.25,MUD,0],[hw+1.1,G0,1],[hw+1.9,DITCH,.2],[hw+2.5,DITCH,.3],[hw+3.4,G0,1]],
       lane:hw=>[[-hw-1.6,G0,1],[-hw-.3,LN,.15],[-hw*.6,RUT,0],[-hw*.3,LN,0],[-hw*.1,G0,.8],[hw*.1,G0,.8],[hw*.3,LN,0],[hw*.6,RUT,0],[hw+.3,LN,.15],[hw+1.6,G0,1]],
@@ -153,7 +153,7 @@ function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);
       if(S.length<2)continue;
       for(let k=0;k<S.length;k++){const a=S[Math.max(0,k-1)],b=S[Math.min(S.length-1,k+1)],dx=b[0]-a[0],dy=b[1]-a[1],L2=Math.hypot(dx,dy)||1;S[k].push(-dy/L2,dx/L2);}
       for(let k=0;k+1<S.length;k++){const A=S[k],B=S[k+1];if(heightAt(A[0],-A[1])<D.water||heightAt(B[0],-B[1])<D.water)continue;   /* the bridge carries it over the water */
-        const key=Math.floor(A[0]/2000)+','+Math.floor(A[1]/2000);let c=chunks.get(key);if(!c)chunks.set(key,c={P:[],C:[],G:[]});
+        const key=Math.floor(A[0]/4000)+','+Math.floor(A[1]/4000);let c=chunks.get(key);if(!c)chunks.set(key,c={P:[],C:[],G:[]});
         const row=(Q,j)=>prof.map(([o,col,g],i)=>{const e=(i===0||i===n-1)?0:(h(Q[0]+i,Q[1])-.5)*(g>.5?.6:.35),x=Q[0]+Q[2]*(o+e),y=Q[1]+Q[3]*(o+e),v=.9+.2*h(x*.7,y*1.3);return [x,heightAt(x,-y)+.3,-y,col.map(q=>q*v),g];});
         const ra=row(A),rb=row(B);
         for(let i=0;i+1<n;i++)for(const q of [ra[i],rb[i],rb[i+1],ra[i],rb[i+1],ra[i+1]]){c.P.push(q[0],q[1],q[2]);c.C.push(...q[3]);c.G.push(q[4]);}}}
