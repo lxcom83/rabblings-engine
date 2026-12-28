@@ -41,7 +41,7 @@ function create(THREE,canvas,o){o=o||{};const G=o.G,A=root.RabAotd,M=root.RabAot
     try{const b=o.vol&&o.vol.get(name);if(b){g=M.build(THREE,A.shape(b),{pal,ramps:o.ramps,baked:true});}}catch(e){g=null;}
     if(!g){g=new THREE.Mesh(new THREE.BoxGeometry(8,6,60),new THREE.MeshLambertMaterial({color:0x555555}));}
     cache.set(name,g);return g.clone();}
-  function rabModel(kind,fallback){const f=GLB[kind];if(!f||!THREE.GLTFLoader)return null;if(!glb.has(f)){glb.set(f,null);new THREE.GLTFLoader().load((o.models||'../deep/models/')+f+'.glb',gl=>glb.set(f,gl.scene),undefined,()=>{});}const s=glb.get(f);return s?s.clone():null;}
+  function rabModel(kind,fallback){const f=GLB[kind];if(!f||!THREE.GLTFLoader)return null;if(!glb.has(f)){glb.set(f,null);new THREE.GLTFLoader().load((o.models||'../deep/models/')+f+'.glb',gl=>{gl.scene.traverse(q=>{if(/^(collision|walk)$/.test(q.name))q.visible=false;});glb.set(f,gl.scene);},undefined,()=>{});}const s=glb.get(f);return s?s.clone():null;}
   function modelFor(key,spec,kind){let m=models.get(key);if(m&&m.rab===rab&&!(m.wait&&glb.get(GLB[kind])))return m;if(m)scene.remove(m.g);
     let g=rab?rabModel(kind):null,wait=false;if(rab&&!g&&GLB[kind]){wait=true;}if(!g)g=shapeModel(spec.shape);
     /* our models are made to the ship's length; the game's to its own: either is drawn at the length the tables give */
