@@ -29,7 +29,7 @@ async function take(got){$('loadmsg').textContent='Reading your Aces of the Deep
     A=RabAotdShell.assets(shellGet);AS=RabAotdShell.assets(simGet);SND=window.RabAotdSound?RabAotdSound.create(simGet):null;if(SND)SND.mute(KEEP.get('sound','on')==='off');
     const txt=n=>{const b=FILES.get(n);let s='';for(const c of b)s+=String.fromCharCode(c);return s.replace(/\r/g,'').split('\n');};
     WORDS=txt('shell.txt');const L=txt('language.txt'),sect=k=>{const i=L.indexOf(k);if(i<0)return [];const o=[];for(let j=i+2;j<L.length&&L[j]!=='';j++)o.push(L[j]);return o;};
-    LW={menu:sect('MENU:'),damage:sect('DAMAGE:'),parts:sect('PARTS:'),misc:sect('MISC:')};
+    LW={menu:sect('MENU:'),damage:sect('DAMAGE:'),parts:sect('PARTS:'),misc:sect('MISC:'),dlg:sect('DLG:'),odd:sect('ODD_TEXT:'),crew:sect('CREW:')};
     VER=RabAotd.version(L,new Set([...FILES.keys(),...OLMF.keys()]));window.aotd.version=VER;   /* the release: floppy 4.27/4.7 or CD 4.30/4.8 */
     RU=await rules();G=RabAotdGame.read(simGet,RU.sea);if(G.warnings.length)console.warn(G.warnings);
     ROOMS=RabAotdRooms.create({A,words:WORDS,game:G,rules:RU,keep,start:goSea,leave:()=>{location.href='../index.html';},main:VER&&VER.olm?'MAIN_CD':'MAIN',library:VER&&VER.olm?openLib:null});
@@ -48,7 +48,7 @@ RabLoad.create({box:$('loadbox'),game:'aotd',rules:['aotd'],how:{mode:()=>HOW.mo
   ruleset:{version:1,files:['career.yaml','realism.yaml','sea.yaml','damage.yaml','voice.yaml']},onStart:take});
 /* ---------- the sea */
 function seaPal(){const w=P&&P.world?P.world:null,n=!w?'clear':w.light()<.25?'night':['clear','overcast','cloudy','storm'][P.mission&&P.mission.choices&&P.mission.choices.weather|0]||'clear';return AS.pal(n)||AS.pal('clear');}
-function goSea(m){try{P=RabAotdSea.create({G,mission:m,rules:RU,realism:m.realism,words:{damage:LW.damage,sim:{}},seed:Q.get('seed')?+Q.get('seed'):undefined});}catch(e){console.error(e);toast('The mission could not be set up: '+e.message);return;}
+function goSea(m){try{P=RabAotdSea.create({G,mission:m,rules:RU,realism:m.realism,words:{damage:LW.damage,dlg:LW.dlg,odd:LW.odd,sim:{}},seed:Q.get('seed')?+Q.get('seed'):undefined});}catch(e){console.error(e);toast('The mission could not be set up: '+e.message);return;}
   /* the station that answers each order, by the voice tube's order (aotd/aotdsound.js) */
   {const o0=P.order,ST2={depth:1,blow:1,telegraph:2,course:2,rudder:2,lock:5,fire:4,gun:5,silent:1,scope:5};P.order=(w,v)=>{const r=o0(w,v);if(r&&SND&&ST2[w])SND.voice(ST2[w],KEEP.get('voices','E'));return r;};}
   ST=ST||RabAotdStations.create(AS,{words:LW,G,notes,chartPx:()=>{if(!CHARTPX)try{CHARTPX=RabAotd.chart(n=>AS.file(n));}catch(e){CHARTPX={w:1,h:1,px:new Uint8Array(1)};}return CHARTPX;}});
@@ -61,14 +61,17 @@ function notes(P){const M=P.mission,c=M.career,B=P.world.boat,D=RabAotdCareer.da
   lines.push(['','']);lines.push([mw[119]||'SHIPS SUNK',mw[120]||'TONNAGE']);if(!P.sinkings.length)lines.push(['  -','']);for(const s of P.sinkings.slice(-5))lines.push(['  '+s.name,String(s.tons)]);
   lines.push([mw[121]||'TONNAGE THIS PATROL',String(tons)]);lines.push([mw[122]||'CAREER TONNAGE',String((c?c.tons:0)+tons)]);return lines;}
 function toast(t){ui.toast=t;ui.toastT=performance.now()+3500;}
+/* the crew's reports and the mission's end as the original's popups (aotd/aotdstations.js report): the speaker's face and the words, put away by a press or after a while */
+function crewSays(t,kind,end){const f=ST?ST.faceFor(t,kind):7;ui.report={text:t,face:f,title:end?null:(ST?ST.crewName(f):''),talk:true};ui.reportT=performance.now()+Math.max(4000,60*String(t).length);}
 let lastLog=0;
 function seaFrame(dt){if(!P)return;if(!paused)P.step(Math.min(.1,dt));if(SND){SND.events(P);SND.engine(paused?null:P);}
-  if(P.log.length!==lastLog){const l=P.log[P.log.length-1];if(l)toast(l.text);lastLog=P.log.length;}
+  if(P.log.length!==lastLog){const l=P.log[P.log.length-1];if(l)crewSays(l.text,l.kind);lastLog=P.log.length;}
   if(ui.toast&&performance.now()>ui.toastT)ui.toast='';
+  if(ui.report){if(performance.now()>ui.reportT)ui.report=null;else ui.report.talk=Math.floor(performance.now()/180)%2===0;}
   const st=ui.station,three=st==='scope'||st==='uzo'||st==='bridge'||st==='camera';
   if(three&&V){view.hidden=false;V.frame(P,{mode:st,look:ui.look,zoom:ui.zoom});}else view.hidden=true;
   const D=ST.draw(st,P,ui);blit(D);
-  if(P.over&&P.endWait===undefined){P.endWait=3;toast(P.over.why);}
+  if(P.over&&P.endWait===undefined){P.endWait=4;crewSays(P.over.why,P.over.lost?'damage':'crew',true);ui.reportT=performance.now()+8000;}
   if(P.over)P.endWait-=dt;
   if(P.over&&P.endWait<=0){const rep=P.report();P=null;if(SND)SND.engine(null);view.hidden=true;mode='shell';ROOMS.result(rep);keysPad();}}
 function blit(D){const d=img.data;for(let i=0;i<64000;i++){const c=D.px[i]*4;d[i*4]=D.pal[c];d[i*4+1]=D.pal[c+1];d[i*4+2]=D.pal[c+2];d[i*4+3]=D.clear&&D.clear[i]?0:255;}ctx.putImageData(img,0,0);}
@@ -76,12 +79,16 @@ function blit(D){const d=img.data;for(let i=0;i<64000;i++){const c=D.px[i]*4;d[i
 let last=performance.now();
 function loop(t){const dt=Math.max(0,(t-last)/1000);last=t;if(!window.aotd.still)frame(dt);requestAnimationFrame(loop);}
 let pvT=0;
-function ensureView(){if(!V)try{V=RabAotdView.create(THREE,view,{G,vol:VOL,pal:AS.pal('clear'),clearPal:AS.pal('clear'),ramps:(()=>{const b=AS.file('shades');return b?RabAotd.ramps(b):null;})(),rabblings:HOW.get('look'),models:'../deep/models/'});fit();}catch(e){console.error(e);V=null;}return V;}
+/* behind the vehicle preview: the screen itself with the original's own ground in its window (SHELL VPBACK.BMP, 304 by 92 at 8,26), made once a palette */
+let VPB=null;function vpBack(D){if(VPB&&VPB.pal===D.pal)return VPB.tex;const pic=(A.pics('vpback.bmp')||[])[0],c=document.createElement('canvas');c.width=320;c.height=200;const g=c.getContext('2d'),im=g.createImageData(320,200);
+  for(let i=0;i<64000;i++){const x=i%320,y=(i/320)|0;const q=pic&&x>=8&&x<8+pic.w&&y>=26&&y<26+pic.h?pic.px[(y-26)*pic.w+x-8]:0,v=q||D.px[i],k=v*4;   /* colour 0 lets the screen show */im.data[i*4]=D.pal[k];im.data[i*4+1]=D.pal[k+1];im.data[i*4+2]=D.pal[k+2];im.data[i*4+3]=255;}
+  g.putImageData(im,0,0);const tex=new THREE.CanvasTexture(c);if(THREE.sRGBEncoding)tex.encoding=THREE.sRGBEncoding;VPB={pal:D.pal,tex};return tex;}
+function ensureView(){if(!V)try{V=RabAotdView.create(THREE,view,{G,vol:VOL,pal:AS.pal('clear'),clearPal:AS.pal('clear'),seaPic:(AS.pics('sea.bmp')||[])[0],skyPic:(AS.pics('sky.bmp')||[])[0],ramps:(()=>{const b=AS.file('shades');return b?RabAotd.ramps(b):null;})(),rabblings:HOW.get('look'),models:'../deep/models/'});fit();}catch(e){console.error(e);V=null;}return V;}
 function frame(dt){if(SND&&!window.aotd.still)SND.music(mode==='shell'?'shell__l.hmp':null);
   if(mode==='shell'&&ROOMS){const D=ROOMS.draw();if(!D)return;
     /* the vehicle preview: the game's own shape turning in the screen's upper part, seen through it (ours: the place) */
-    if(ROOMS.screen==='VEHICLE'&&ROOMS.state.vehicle&&ensureView()){pvT+=dt;view.hidden=false;const ok=V.preview(ROOMS.state.vehicle==='type9'?'type9':ROOMS.state.vehicle,pvT);
-      if(ok){D.clear=new Uint8Array(64000);for(let y=26;y<118;y++)for(let x=6;x<314;x++)D.clear[y*320+x]=1;}}else if(mode==='shell')view.hidden=true;
+    if(ROOMS.screen==='VEHICLE'&&ROOMS.state.vehicle&&ensureView()){pvT+=dt;view.hidden=false;const ok=V.preview(ROOMS.state.vehicle==='type9'?'type9':ROOMS.state.vehicle,pvT,vpBack(D));
+      if(ok){D.clear=new Uint8Array(64000);for(let y=26;y<118;y++)for(let x=8;x<312;x++)D.clear[y*320+x]=1;}}else if(mode==='shell')view.hidden=true;
     blit(D);}else if(mode==='sea')seaFrame(dt);}
 requestAnimationFrame(loop);
 /* ---------- input: the pointer on the 320 by 200 screen, and keys */
@@ -94,6 +101,9 @@ scr.addEventListener('pointerdown',e=>{const [x,y]=at(e);const btn=e.button===2?
   if(mode==='shell'&&ROOMS){const was=ROOMS.screen;ROOMS.click(x,y,btn);if(SND&&RabAotdShell.hit(RabAotdShell.layout(A,was)||{items:[]},x,y)>=0)SND.click();return;}
   if(mode==='sea'&&P){const r=ST.hit(ui.station,x,y,P,ui);if(r)act(r);else if(ui.station==='scope'||ui.station==='uzo'||ui.station==='bridge')drag=e.clientX;}});
 function act(r){if(r.menu!==undefined)ui.menu=r.menu;if(r.ui)Object.assign(ui,r.ui);if(r.order)P.order(r.order,r.value);if(r.torp!==undefined){const k=Object.keys(Object.assign({},P.world.stock.bow,P.world.stock.stern))[r.torp];if(k)P.world.set.type=k;}
+  if(r.nav){/* the navigation map's SET COURSE (aotdstations nav): a point plotted, the course to it (its first bearing on the globe), resumed or cleared */
+    if(r.nav==='plot')P.navTarget=r.value;if(r.nav==='clear')P.navTarget=null;
+    if((r.nav==='plot'||r.nav==='resume')&&P.navTarget&&P.lat){const D=Math.PI/180,f1=P.lat*D,f2=P.navTarget.lat*D,dl=(P.navTarget.lon-P.lon)*D,b=Math.atan2(Math.sin(dl)*Math.cos(f2),Math.cos(f1)*Math.sin(f2)-Math.sin(f1)*Math.cos(f2)*Math.cos(dl));P.order('course',(b+2*Math.PI)%(2*Math.PI));}}
   if(r.pick){const v=r.value,B=P.world.boat;
     if(r.pick==='depth'){if(v==='blow')P.order('blow');else P.order('depth',v);}
     else if(r.pick==='speed')P.order('telegraph',v);

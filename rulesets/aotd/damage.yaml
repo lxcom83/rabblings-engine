@@ -10,7 +10,24 @@ game: "aotd"
 severity: [25, 50, 90]          # (game) the per cent at which the crew's reports change ([25], [50], [90] in LANGUAGE.TXT)
 repair_minutes_per_point: {quick: 0.2, slow: 0.67}   # (ours) Realistic Repairs on is the slow one
 at_sea_limit: 90                # (reading: "Repairs can't be performed at sea") at or past this a part waits for port
-hull_share: 0.5                 # (ours) the share a pressure-hull part's damage takes off the hull's strength (the crew only say it leaks)
+effects:                        # (game: SUBSIM.EXE 0x2C14, played under emulation over the floppy's program: tools2/emu_effects.py) what each part's damage (per cent) does, as the sum of weight x per cent / 10, at most 1024 (0x2BEC); each is a share of 1024
+  diesel_speed: {base: 0, by: {"propellers": 70, "shaft": 30, "diesels": 70}}
+  motor_speed: {base: 0, by: {"propellers": 70, "shaft": 30, "motors": 70}}
+  turning: {base: 0, by: {"rudders": 50}}
+  depth_change: {base: 0, by: {"planes-aft": 25, "aft-pumps": 10, "trim-valves": 40, "bow-pumps": 10, "planes-fore": 25}}
+  diesel_use: {base: 0, by: {}}
+  battery: {base: 0, by: {"battery-aft": 50, "battery-fore": 50}}
+  noise: {base: 0, by: {"propellers": 50, "shaft": 50, "engine-pumps": 10, "bilge-pumps": 10}}
+  water_leak: {base: 150, by: {"hull-aft": 100, "aft-hatch": 15, "hull-engines": 100, "galley-hatch": 15, "hull-control": 100, "bridge-hatch": 15, "fore-hatch": 15, "hull-fore": 100}}
+  fuel_leak: {base: 0, by: {}}
+  pumps: {base: 0, by: {"aft-pumps": 25, "engine-pumps": 25, "bilge-pumps": 25, "bow-pumps": 25}}
+water:                          # (game: SUBSIM.EXE 0xC09C kind 4, 0xBB30, 0x120CB) the water in the boat, in shares of the bilge (0x800000)
+  pressure: [49152, 40960, 32768, 24576, 16384, 8192, 2048]   # (game: 0x72328) by 50 m of depth; in-flow a minute = 32768 over this x (leak/1024) squared
+  pump: 0.1                     # (game: 0xC212, 0xCCCCC) the pumps' work a minute, less their damage
+  pump_full_m: 150              # (game: 0xC1A0, 0x1388) the pumps work less from here ...
+  pump_to_m: 200                # (game: 0xC179, 0x4E20) ... and not at all from here down
+  warn: 1.125                   # (game: 0x12139, 0x900000) the tanks and the bilge past this: too much water to hold her depth
+  sink_ms: 2.5                  # (ours) the water past the 9/8 (a full bilge's worth) as metres a second down; below it she holds her depth
 parts:
   - {id: "stern-doors", text: 0, zone: 1, box: [[-0.5, 0.00, 0.42], [0.5, 0.75, 0.50]], links: ["tubes-stern"]}
   - {id: "rudders", text: 1, zone: 1, box: [[-0.5, 0.00, 0.42], [0.5, 0.75, 0.50]], links: ["rudder"]}

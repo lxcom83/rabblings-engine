@@ -141,8 +141,10 @@ tactics:                           # (game: SUBSIM.EXE) the escorts' hunt as the
   roll_ms: 3                       # (game: 0x1C2A2, -300) a rolled charge's speed astern
   reload_s: 600                    # (game: 0x1C2E3, 0x50000) the throwers reloaded after a pattern
   sink_ms: 3                       # (game: 0x1E19A, -18000 cm a minute) a charge's sinking speed
+  round_ms: 500                    # (game: 0x406D2, 0xC350) the guns' round: its speed along her heading ...
+  round_down_ms: 19.6              # (game: 0x406D7, -1960) ... and down; its harm 1 (0x1E4D0) is under the 10 that does any (0x23E7C)
   hedgehog_sink_ms: 6.7            # (game: 0x1E30E, -40200 cm a minute) the ahead-thrown weapon's bombs sink this fast
-  hedgehog_set_m: 325              # (game: 0x1E2E3, -32500 cm) and are set this deep (they go off on striking: ours, the manual's)
+  hedgehog_set_m: 325              # (game: 0x1E2E3, -32500 cm) and are set this deep; they go off there only (no contact fuse: 0x1E228)
   # (game: 0x1C1A4) a charge's setting: shallower than 25 m: 25 m; to 65 m: thrown evenly between 25 m and as far past the boat; deeper: within 40 m either way
   set_shallow_m: 25
   set_mid_m: 65
@@ -151,7 +153,7 @@ tactics:                           # (game: SUBSIM.EXE) the escorts' hunt as the
   hedgehog_deg: 22.5               # (game: 0x16469, 0x1000) within this of the bow
   hedgehog_reload_s: 3600          # (game: 0x16583, 0x1E0000) reloaded after an hour
   hedgehog_bombs: 16               # (game: 0x16330) four rows of four, 5 m apart
-  hedgehog_ms: [65.33, 30]         # (game: 0x1985, 0xBB8: reading cm/s) thrown out and up: about 400 m ahead
+  hedgehog_ms: [65.33, 30]         # (game: 0x1985, 0xBB8 cm/s, 0x1DC44) thrown up and out: about 400 m ahead, 13 s in the air
   hedgehog_by_period: [0, 0, 0, 0, 150, 250, 350, 450]   # (game: 0x79480) out of 1024: the chance an escort has it
   hfdf_by_period: [0, 0, 0, 0, 150, 250, 350, 450]       # (game: 0x79470) out of 1024: the chance of HF/DF (+0x1D4; its use read only as far as the convoy counting it)
   foxer_by_period: [0, 0, 0, 0, 0, 0, 760, 900]          # (game: 0x79460) out of 1024: streamed at 12 to 18 kn within 500 m of the point, deafening the escort (+0x1D6, reading: a noise-maker)
@@ -182,6 +184,9 @@ aircraft_attack:                   # (game: SUBSIM.EXE 0x3FFBC, 0x409F0) an airc
   open_m: 3000                     # (game: 0x40197, 0x493E0) opens out to here when not lined up
   run_m: 2000                      # (game: 0x401F4, 0x30D40) the run begins within this
   release_m: 1000                  # (game: 0x40249, 0x186A0) the release is timed from here
+  release_early_s: 10              # (game: 0x40460, 0x1555 clock ticks) the release set for the intercept's time less this
+  release_throw_s: 5                # (game: 0x40485, 0xAAA) plus a throw of up to this
+  sink_ms: 3                        # (game: 0x1E19A, -18000 cm a minute) a depth bomb's sinking; it falls from the plane under 9.8 m/s/s (0x1DB6C) carrying her speed, and stops on the water (0x1E0B2)
   stick: 4                         # (game: 0x40A27) depth charges at most in a stick
   spacing_m: 50                    # (game: 0x40A62, 0x1388) along the track between them
   set_m: 25                        # (game: 0x40868, -2500) the charges' setting
@@ -189,6 +194,28 @@ aircraft_attack:                   # (game: SUBSIM.EXE 0x3FFBC, 0x409F0) an airc
   leave_m: 185200                  # (game: 0x4001E, 0x11A97C0) leaves beyond this
   surface_m: 8                     # (game: 0x402D0, -800) the boat this near the surface to be attacked
   attack_kmh: 222                  # (game: 0x40234, 0x5A744 cm a minute) a depth-charge run flown at this, or the aircraft's top speed if slower
+broken_contact:                    # (game: SUBSIM.EXE 0x2DBC3, 0x2B155, 0x105F4, 0x13418) a convoy or warship mission ends when contact is broken
+  first_s: 1800                    # (game: 0x2DBD0, 0xF0000 ticks) first looked at half an hour in ...
+  every_s: 900                     # (game: 0x2B15D, 0x78000) ... then every quarter of an hour
+  within_m: 30000                  # (game: 0x13469, 0x2DC6C0 cm) contact kept with a ship this near ...
+  horizon: 1.25                    # (game: 0x13471) ... or within 1.25 times the horizon between her and the boat
+guns:                              # (game: SUBSIM.EXE 0x1BC14, 0x1BCD4, 0x23DB8) the ships' guns at a surfaced boat
+  reach_m: 8000                    # (game: 0x1BD96, 0xC3500) none fired beyond
+  min_m: 500                       # (game: 0x1BD8F, 0xC350) the range counted no shorter than this
+  arc_deg: 135                     # (game: 0x1BEF8, 0x6000) none more than this off the bow
+  quality: 1024                    # (game: 0x78B34) the crews' quality (+0x16)
+  miss_m: 40                       # (game: 0x1BE33, 0xFA0) a shot not laid on her falls this far off ...
+  miss_per: 0.08                   # (game: 0x1BE30, x8 cm) ... and this many metres more a point of the throw's excess
+  short: 0.75                      # (game: 0x1BE50) the share of misses short of her (else beyond)
+  speed_ms: 500                    # (game: 0x1E389, 0xC350 cm a second) the shell's speed
+  meet_m: 5                        # (game: 0xAF78, 0x1F4) a shell strikes what it falls within this of
+  surface_m: 4.5                   # (game: 0x2F81C, -450) fired at a boat no deeper
+  reload_s: {escort: 6, warship: 2, merchant: 12, merchant_throw: 3.75, boat: 6}   # (game: 0x17837 0xCCC, 0x3685A 0x444, 0x2FE5E 0x1999 and a throw, 0x13E43 0xCCC ticks; 546 a second)
+  rounds: {escort: 1000, warship: 10000, boat: 220}   # (game: 0x17837, 0x3685A, 0x13E3E); a merchant (0 to 32) + 50 of a throw >> 10 (0x2FE4E)
+shell_harm:                        # (game: 0x23AC0, 0x2A2C) a shell striking the boat (Vulnerable Boat on), to one of four parts
+  base: 10                         # (game: 0x23AD5 a throw under 20 and 20, 0x23AE5 less 10)
+  throw: 20
+  by_level: [-10, -5, 0, 5]        # (game: 0x23AFD, 0x23B1B, 0x23B39) Easy, Medium, Hard, Expert
 depth_charge_damage:               # (game: SUBSIM.EXE 0x1E010, 0xBCEC, 0x2410, 0x23B0, 0x2984) a charge going off near the boat (Vulnerable Boat on)
   reach_cm: 6000                   # (game: 0x2428, 0x1770) nothing beyond this from her hull (bow, middle or stern, 15/16 of her half length out: 0xBCEC)
   lethal_cm: 2000                  # (game: 0x2494, 0x7D0) within this she is destroyed

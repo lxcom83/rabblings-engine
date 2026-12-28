@@ -8,7 +8,7 @@ global.window=global;
 const fs=require('fs'),path=require('path'),R=require('../aotd/aotdfiles.js'),SH=require('../aotd/aotdshell.js'),MK=require('../aotd/aotdmask.js'),C=require('../aotd/aotdcareer.js'),
   GM=require('../aotd/aotdgame.js'),Rooms=require('../aotd/aotdrooms.js'),Y=require('../mod/yaml.js'),DM=require('../sea/damage.js'),AIR=require('../sea/air.js'),RZ=require('../sea/realism.js');
 global.RabOcean=require('../sea/ocean.js');const SEA=require('../aotd/aotdsea.js'),ST=require('../aotd/aotdstations.js');
-let n=0,bad=0;const check=(ok,what)=>{n++;if(!ok){bad++;console.log('FAIL  '+what);}};
+let n=0,bad=0,AIRSTICK=null;const check=(ok,what)=>{n++;if(!ok){bad++;console.log('FAIL  '+what);}};
 const u16=v=>[v&255,(v>>8)&255],u32=v=>[v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255],str=(s,len)=>{const o=new Array(len).fill(0);[...s].forEach((c,i)=>o[i]=c.charCodeAt(0));return o;};
 const yl=f=>Y.parse(fs.readFileSync(path.join(__dirname,'../rulesets/aotd/'+f),'utf8'));const RU={career:yl('career.yaml'),realism:yl('realism.yaml'),sea:yl('sea.yaml'),damage:yl('damage.yaml')};
 /* ---- a font: one-bit, two letters 'A' (3 wide) and 'B' (9 wide), 2 rows; packed as it is (kind 0) */
@@ -80,6 +80,31 @@ const yl=f=>Y.parse(fs.readFileSync(path.join(__dirname,'../rulesets/aotd/'+f),'
  check(P.order('fire','next')&&W.score.fired===1&&W.torps.length===1,'a torpedo fired');let hit=false;for(let i=0;i<200&&!hit;i++){P.step(1);hit=W.score.hits>0;}check(hit,'and it hits');
  {const P2=SEA.create({G,mission:{kind:'convoy',choices:{sub:3,crew:1,convoy:0,escort:1,time:1,period:2}},rules:RU,realism:{boxes:{}},seed:4}),B2=P2.world.boat;
   P2.world.charges.push({x:B2.x+3,z:B2.z,y:0,set:B2.depth+1,t:0});for(let i=0;i<20;i++)P2.step(1);check(B2.hull===1&&B2.leak===0&&!B2.lost,'Vulnerable Boat off: a depth charge beside her does no harm at all (no hull lost, no leak)');}
+ /* what damage does (0x2C14, damage.yaml effects) and the water (0xC09C kind 4) */
+ {const mk=crew=>SEA.create({G,mission:{kind:'convoy',choices:{sub:3,crew,convoy:0,escort:1,time:1,period:2}},rules:RU,realism:{boxes:{'vulnerable-boat':true}},seed:5});
+  const P3=mk(0),B3=P3.world.boat,D3=P3.damage,part=id=>D3.parts.find(p=>p.id===id);P3.step(1);const E0=Object.assign({},P3.effects);
+  part('propellers').damage=100;part('rudders').damage=50;part('battery-aft').damage=100;P3.step(1);P3.step(1);const E1=P3.effects;
+  check(E0.water_leak===150&&E0.diesel_speed===0&&E1.diesel_speed===700&&E1.motor_speed===700&&E1.turning===250&&E1.battery===500&&E1.noise===500&&B3.fx.batteryCap===1-500/1024&&B3.battery<=B3.fx.batteryCap+1e-9,
+    'damage\'s effects by 0x2C14: the propellers take 70% of both speeds and add noise, the rudders half the turn at 50%, a battery half the charge ('+JSON.stringify(E1)+')');
+  part('propellers').damage=0;part('rudders').damage=0;part('battery-aft').damage=0;
+  /* an unhurt boat: the pumps keep the water out above 150 m; below 200 m it gathers (32768/16384 x (150/1024)^2 a minute) */
+  B3.order('telegraph','1/3');B3.depth=100;B3.ballast=1;B3.surfaced=false;B3.orders.depth=100;for(let i=0;i<60;i++)P3.step(1);const dry=P3.bilge;
+  B3.depth=230;B3.orders.depth=230;P3.bilge=0;for(let i=0;i<60;i++){B3.depth=230;P3.step(1);}const wet=P3.bilge;
+  const dd=230-B3.spec.draft,fz=16384+(8192-16384)*(dd-200)/50;check(dry===0&&Math.abs(wet-32768/fz*Math.pow(150/1024,2))<.004,'the water: none gathers at 100 m, about '+(wet*100).toFixed(1)+'% of the bilge a minute at 230 m (the pumps do nothing below 200 m)');
+  const P4=mk(2),B4=P4.world.boat;P4.step(1);B4.depth=230;B4.ballast=1;B4.surfaced=false;B4.orders.depth=230;for(let i=0;i<60;i++){B4.depth=230;P4.step(1);}
+  check(Math.abs(P4.bilge-wet/4)<.002,'an elite crew lets in a quarter of it (0xBB5F)');
+  for(const id of ['hull-aft','hull-engines'])part(id).damage=100;P3.bilge=0;B3.depth=60;B3.orders.depth=60;for(let i=0;i<120;i++){P3.step(1);}
+  check(P3.effects.water_leak===1024&&P3.bilge>.5&&P3.log.some(l=>/too much water/.test(l.text)),'two wrecked hull parts flood her even at 60 m, and the chief engineer says so ('+(P3.bilge*100).toFixed(0)+'% bilge)');}
+ /* the merchants' guns (0x2F859, 0x1BCD4): at a surfaced boat they see, the first shot 8 reloads on (12 to 15.75 s each) */
+ {const P7=SEA.create({G,mission:{kind:'convoy',choices:{sub:3,crew:1,convoy:0,escort:0,time:1,weather:0,period:2}},rules:RU,realism:{boxes:{}},seed:7}),W7=P7.world,B7=W7.boat,m=W7.convoy.merchants[0];
+  B7.x=m.x+1500;B7.z=m.z;B7.depth=B7.spec.draft;B7.surfaced=true;B7.ballast=0;let t=0;while(t<300&&!W7.events.some(e=>e.type==='gun'&&W7.ships.some(q=>q.id===e.by&&q.kind!=='escort'))){B7.x=m.x+1500;B7.z=m.z;P7.step(1);t++;}
+  const shot=W7.events.find(e=>e.type==='gun'&&W7.ships.some(q=>q.id===e.by&&q.kind!=='escort'));
+  check(shot&&t>=96&&P7.log.some(l=>/That merchant is firing at us/.test(l.text)),'an armed merchant fires at a surfaced boat 1.5 km off, the first shot 8 reloads on ('+t+' s), and the crew say so');}
+ /* contact broken (0x105F4): every ship more than 30 km off at a quarter-hour's look ends the mission; not while one is near */
+ {const mk=()=>SEA.create({G,mission:{kind:'convoy',choices:{sub:3,crew:1,convoy:0,escort:1,time:1,period:2}},rules:RU,realism:{boxes:{}},seed:6});
+  const P5=mk(),W5=P5.world,B5=W5.boat;B5.x+=200000;P5.speed=64;let t=0;while(!P5.over&&t<4000){P5.step(10);t+=10;}
+  const P6=mk(),W6=P6.world,B6=W6.boat,c=W6.convoy.merchants[0];P6.speed=64;let t6=0;while(!P6.over&&t6<4000){B6.x=c.x+2000;B6.z=c.z;P6.step(10);t6+=10;}
+  check(P5.over&&P5.over.broken&&/broken contact/.test(P5.over.why)&&W5.time>=1800&&W5.time<1900&&!P6.over,'contact broken: the mission over at the half hour\'s look with every ship beyond 30 km ('+Math.round(W5.time)+' s), not with one 2 km off');}
  /* the manual's detection rules (documented, not yet found in the program), figures from sea.yaml */
  {const ES=require('../sea/escort.js'),mk=(lv,crew)=>SEA.create({G,mission:{kind:'convoy',choices:{sub:3,crew,convoy:0,escort:1,time:1,period:5}},rules:RU,realism:{boxes:{},combat:lv},seed:9});
   const P3=mk(3,1),W3=P3.world,B3=W3.boat,e=W3.convoy.escorts[0];B3.surfaced=false;B3.depth=60;e.speed=8*1852/3600;
@@ -139,9 +164,26 @@ const yl=f=>Y.parse(fs.readFileSync(path.join(__dirname,'../rulesets/aotd/'+f),'
  /* the aircraft's attack: lined up, down to 50 m, the stick of four at 25 m */
  const Wa={charges:[],events:[],alert:false},bs={x:0,z:0,depth:4,surfaced:true,lost:null,heading:0,spec:{draft:4,length:67,beam:6},wake:()=>0,damage(){}};
  const p=H.plane({name:'T',kmh:300,charges:4},{x:6000,z:0},AIR.plane({name:'T',kmh:300,charges:4,stick:4},{x:6000,z:0,heading:-Math.PI/2,alt:400,time:3000}));let low=1e9;
- for(let t=0;t<600&&!Wa.charges.length;t++){p.step(1,bs,{light:1,vis:1,sea:0},Wa);if(p.mode==='attack')low=Math.min(low,p.alt);}
- check(Wa.charges.length===4&&Wa.charges.every(c=>c.set===25)&&low<=55,'an aircraft\'s run by 0x3FFBC: down to 50 m, a stick of four set at 25 m ('+Wa.charges.length+')');
- check(Math.abs(Math.hypot(Wa.charges[3].x-Wa.charges[0].x,Wa.charges[3].z-Wa.charges[0].z)-150)<5,'the stick\'s charges 50 m apart along the track');}
+ let rel=null,t3=null;for(let t=0;t<1200&&Wa.charges.length<4;t+=.25){p.step(.25,bs,{light:1,vis:1,sea:0},Wa);if(p.mode==='attack')low=Math.min(low,p.alt);if(p.phase===3&&t3===null){t3=p.t;rel=p.relAt-p.t;}}
+ check(Wa.charges.length===4&&Wa.charges.every(c=>c.set===25&&c.sink===3)&&low<=55,'an aircraft\'s run by 0x3FFBC: down to 50 m, a stick of four set at 25 m sinking at 3 m/s ('+Wa.charges.length+')');
+ check(Wa.charges.length===4&&Math.abs(Math.hypot(Wa.charges[3].x-Wa.charges[0].x,Wa.charges[3].z-Wa.charges[0].z)-150)<5,'the stick\'s charges 50 m apart along the track');
+ /* 0x40460: the release set within 1 km for the intercept less 10 s plus 0..5 s (at 222 km/h, 1 km is 16.2 s: 6.2 to 11.2 s) */
+ check(rel!==null&&rel>=6&&rel<=11.4,'the release set by 0x40460: the intercept\'s time less 10 s plus up to 5 s ('+(rel&&rel.toFixed(1))+' s)');
+ const near=Wa.charges.length?Math.min(...Wa.charges.map(c=>Math.hypot(c.x-bs.x,c.z-bs.z))):1e9;AIRSTICK=near;
+ check(near<450&&Wa.charges.every(c=>c.x>-100),'by the program as read, the stick falls on her or short of her, up to about 420 m ('+Math.round(near)+' m)');}
+ /* the aircraft's guns (0x40684): rounds that strike but do no harm */
+{let sq=7;const H=require('../aotd/aotdhunt.js').create(RU.sea.tactics,RU.sea.aircraft_attack,{R:()=>{sq=(sq*16807)%2147483647;return sq/2147483647;},period:4,level:3,guns:RU.sea.guns});
+ {const Wg={charges:[],events:[],alert:false};let hurt=0;const bg={x:0,z:0,depth:4,surfaced:true,lost:null,heading:0,spec:{draft:4,length:67,beam:6},wake:()=>0,damage(){hurt++;}};const pg=H.plane({name:'G',kmh:300,charges:0},{x:3000,z:0},AIR.plane({name:'G',kmh:300,charges:0},{x:3000,z:0,heading:-Math.PI/2,alt:50,time:3000}));
+  pg.mode='attack';pg.phase=2;pg.left=0;for(let t=0;t<60;t+=.25)pg.step(.25,bg,{light:1,vis:1,sea:0},Wg);const shots=Wg.events.filter(e=>(e.type==='gun'||e.type==='spark')&&e.air);
+  check(shots.length>=3&&hurt===0&&!Wg.events.some(e=>e.type==='shell hit'),'an aircraft\'s guns: a round every 4.17 s and no harm ('+shots.length+' rounds)');}
+ /* the escorts' guns (0x1BCD4): laid shots grow as the aim closes, fewer far off; misses 40 m and more off, mostly short */
+ {const G=H.GN,o1={},b1={id:'B',x:0,z:-1000},s1={x:0,z:0,heading:0};const first=H.gunShot({},s1,b1);let laid=0,far=0;for(let k=0;k<200;k++){const o={};for(let i=0;i<40;i++)H.gunShot(o,s1,b1);if(H.gunShot(o,s1,b1).laid)laid++;}
+  for(let k=0;k<200;k++){const o={};for(let i=0;i<40;i++)H.gunShot(o,s1,{id:'B',x:0,z:-4000});if(H.gunShot(o,s1,{id:'B',x:0,z:-4000}).laid)far++;}
+  const miss=[];for(let k=0;k<300;k++){const sh=H.gunShot({},s1,b1);if(!sh.laid)miss.push(Math.hypot(sh.x,sh.z+1000)*(Math.hypot(sh.x,sh.z)<1000?-1:1));}
+  check(first&&laid>80&&laid<140&&far>10&&far<45,'escorts\' guns by 0x1BCD4: after 40 shots half laid at 1 km ('+laid+'/200), an eighth at 4 km ('+far+'/200)');
+  check(miss.every(m=>Math.abs(m)>=40&&Math.abs(m)<=123)&&miss.filter(m=>m<0).length>miss.length*.65&&!H.gunShot({},s1,{id:'B',x:0,z:-9000})&&!H.gunShot({},{x:0,z:0,heading:Math.PI},b1),'misses 40 to 122 m off, three in four short; none beyond 8 km or astern');
+  const Wq={time:0,events:[],shells:[]},e1={id:'e1',x:0,z:0,heading:0,ai:{}};let fired=[];for(let t=0;t<80;t+=.5){Wq.time=t;if(H.gunAt(e1,b1,Wq,'escort'))fired.push(t);}
+  check(fired.length>=4&&Math.abs(fired[0]-48)<1&&Math.abs(fired[1]-fired[0]-6)<.6,'the gun\'s first shot 8 reloads after it has her, then one each 6 s ('+fired.slice(0,3).join(', ')+')');}}
 {global.RabAotd=R;const SN=require('../aotd/aotdsound.js'),rec=new Array(30).fill(0);rec[2+1]=7;rec[2+3]=10;rec[2+8]=5;rec[15+1]=1;rec[15+3]=15;rec[4]=3;rec[29]=2;
  const bnk=new Uint8Array([0,0,...str('ADLIB-',6),...u16(1),...u16(1),...u32(20),...u32(32),...new Array(12).fill(0),...rec]);const B=SN.bankBNK(bnk,null),p=B.get(0);
  check(B.size===1&&p.mod[0]===7&&p.mod[1]===5&&p.mod[2]===0xa0&&p.car[2]===0xf0&&p.car[4]===2&&p.fb===7,'an AdLib .BNK instrument read into the shared player\'s registers');
@@ -152,6 +194,20 @@ if(!dir)console.log('AOTD_DIR is not set: the parts that need the game\'s files 
 else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));const sim=R.dyn(rd('SIM/AOD.DYN')),sh=R.dyn(rd('SHELL/SW/SHELLVOL.DYN'));
   const get=nm=>{nm=nm.toLowerCase();if(sim.has(nm))return sim.get(nm);if(sh.has(nm))return sh.get(nm);for(const p of ['SIM','SHELL/SW']){const f=path.join(dir,p,nm.toUpperCase());if(fs.existsSync(f))return rd(path.join(p,nm.toUpperCase()));}return null;};
   const G=GM.read(get,RU.sea);check(!G.warnings.length,'every table read ('+G.warnings.join(' ')+')');
+  /* the instruments' popups, the crew's report and the chart's rings drawn as the original's (aotd/aotdstations.js) */
+  {const AS=SH.assets(get),S=ST.create(AS,{words:{menu:[],misc:[]},G}),Pq=SEA.create({G,mission:{kind:'convoy',choices:{sub:3,crew:1,convoy:0,escort:1,time:1,weather:0,period:2}},rules:RU,realism:{boxes:{}},seed:3});
+   const sp=AS.pics('speedind.bmp')[0],D1=S.draw('chart',Pq,{menu:2,status:true}),same1=[...Array(40)].every((_,k)=>{const x=10+k*4,y=5+k%80;return sp.px[y*sp.w+x]===0||D1.px[(70+y)*320+40+x]===sp.px[y*sp.w+x];});
+   const hs=[S.hit('chart',70,112,Pq,{menu:2}),S.hit('chart',92+30,113-12,Pq,{menu:2}),S.hit('chart',92,85,Pq,{menu:3}),S.hit('chart',88,105,Pq,{menu:4}),S.hit('chart',53+40-30,40+70,Pq,{menu:5}),S.hit('chart',300,10,Pq,{menu:2})];
+   check(same1&&hs[0].pick==='speed'&&hs[0].value==='back'&&hs[1].value==='flank'&&hs[2].order==='course'&&Math.abs(hs[2].value)<.05&&hs[3].pick==='time'&&hs[3].value===2&&hs[4].order==='depth'&&hs[5].menu===-1,
+     'the telegraph, compass and depth gauge and the clock open as the original\'s popups (SPEEDIND, HEADIND, DEPTHIND, CLOCK at 40,70 and 8,20), each dial pressed gives its order ('+JSON.stringify(hs.map(h=>h.value===undefined?h.menu:h.value))+')');
+   const fc=AS.pics('faces.bmp'),D2=S.draw('chart',Pq,{menu:-1,report:{text:'Torpedo hit, sir!',face:8}});const f=fc[16];let fsame=0;for(let y=0;y<6;y++)for(let x=0;x<20;x++)if(D2.px[(121+y)*320+15+x]===f.px[y*f.w+x])fsame++;
+   check(fsame>100&&S.faceFor('Torpedo hit, sir!')===8&&S.faceFor('Smoke on the horizon, bearing 40.')===7&&S.faceFor('Plane spotted!  Bearing 89!')===7&&S.crewName(7)==='First Watch Officer'&&S.faceFor('We are too deep sir.')===1&&S.faceFor('x','radio')===4&&S.hit('chart',150,150,Pq,{report:{text:'x'}}).ui.report===null,'the crew\'s report as the original\'s popup: the speaker\'s face (FACES.BMP) at 15,121, his title (CREW:) and the words; the first watch officer reports a plane, the navigator too deep (as seen in it running); a press puts it away');
+   const D3=S.draw('chart',Pq,{menu:-1,chartZoom:4}),rd=[];const pal=D3.pal;for(let y=6;y<169;y++)for(let x=6;x<247;x++){const c=D3.px[y*320+x]*4;if(pal[c]>180&&pal[c+1]<60&&pal[c+2]<60&&y>25)rd.push([x,y]);}
+   const xs=rd.map(q=>q[0]),ys=rd.map(q=>q[1]),rw=Math.max(...xs)-Math.min(...xs),rh=Math.max(...ys)-Math.min(...ys);
+   {global.RabAotd=R;let CP=null;const S2=ST.create(AS,{words:{menu:[],misc:[]},G,chartPx:()=>CP||(CP=R.chart(n=>AS.file(n)))});Pq.lat=56;Pq.lon=4;const Dn=S2.draw('chart',Pq,{nav:true});
+    const cpal=Dn.pal,yel=[...Dn.px].some(v=>cpal[v*4]>240&&cpal[v*4+1]>240&&cpal[v*4+2]<20),tab=S2.hit('chart',13+6*42+10,190,Pq,{}),z=S2.hit('chart',270,15,Pq,{nav:true}),pl=S2.hit('chart',100,100,Pq,{nav:true,navPlot:true});
+    check(yel&&tab.ui.nav===true&&tab.value==='chart'&&z.ui.navZ===2&&pl.nav==='plot'&&pl.value.lat>50&&pl.value.lat<60,'the globe opens the navigation map: the game\'s chart in the original\'s colours, the boat, its panel (zoom, arrows, SET COURSE: a plotted point is a place on the globe)');}
+   check(rd.length&&Math.abs(rh/rw-122/138)<.03,'the chart\'s ring 7/8 as tall as it is wide, as the original\'s (138 by 122 pixels; ours '+rw+' by '+rh+')');}
   const vii=G.boats[3];check(vii.name==='Type VIIC'&&Math.abs(vii.length-67.1)<.1&&vii.surfKn===17.7&&vii.subKn===7.6&&vii.fuel===113&&vii.tubes.bow===4&&vii.tubes.stern===1,'the Type VIIC from its table: 67.1 m, 17.7 and 7.6 knots, 113 t of fuel, four bow tubes and one stern');
   check(G.torpedoes.length===5&&G.torpedoes[0].wake&&!G.torpedoes[2].wake&&G.torpedoes[0].settings.length===3,'five torpedoes: the steam one with a trail and three settings, the electric ones without');
   {const exe=fs.readFileSync(path.join(dir,'SIM/SUBSIM.EXE')),at=a=>a+0x486a,u32=a=>exe.readUInt32LE(at(a)),u16=a=>exe.readUInt16LE(at(a));
@@ -172,7 +228,11 @@ else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));const sim=R.d
    check(same(i32(0x793f0,8),T.radar_cm)&&same(i16(0x76fbc,30),T.radar_size)&&same(i32(0x76ffc,10),T.horizon_cm)&&exe.readUInt32LE(at(0x17808))===0x383,'the radar\'s reach by the part of the war (0x793F0), its size shares (0x76FBC), its horizon (0x76FFC) and the aerial\'s 899 + 300');
    check(code(0x150ae,'68e2040000')&&code(0x14b0a,'68f4010000')&&code(0x16a88,'6681f94006')&&code(0x14f22,'66817ddcaa2a')&&code(0x14f9b,'817de000800200')&&code(0x14fb4,'817de000800000'),'the speeds (12.5, 5 kn), the deaf 16 kn, the 60 degrees, the 5 minutes and the minute are the program\'s');
    check(code(0x1c1ad,'b83cf6ffff')&&code(0x1c1ba,'81fb9ce6ffff')&&code(0x1c1e5,'b9401f0000')&&code(0x14ab8,'81feb8880000')&&code(0x14ac0,'81fec8af0000')&&code(0x1658a,'810600001e00')&&code(0x15436,'8186c601000080380100'),'the settings\' 25, 65 and 40 m, the ahead-thrown weapon\'s 350 to 450 m and its hour, the box\'s 800 m legs');
-   check(code(0x401c5,'6888130000')&&code(0x40197,'3de0930400')&&code(0x401f4,'3d400d0300')&&code(0x40249,'3da0860100')&&code(0x40868,'683cf6ffff')&&code(0x40234,'6844a70500')&&code(0x4001e,'817b44c0971a01')&&A.height_m===50&&A.set_m===25,'the aircraft\'s 50 m, 3 km, 2 km, 1 km, 25 m setting, 222 km/h and 185 km are the program\'s');}
+   check(code(0x401c5,'6888130000')&&code(0x40197,'3de0930400')&&code(0x401f4,'3d400d0300')&&code(0x40249,'3da0860100')&&code(0x40868,'683cf6ffff')&&code(0x40234,'6844a70500')&&code(0x4001e,'817b44c0971a01')&&A.height_m===50&&A.set_m===25,'the aircraft\'s 50 m, 3 km, 2 km, 1 km, 25 m setting, 222 km/h and 185 km are the program\'s');
+   check(code(0x4047a,'81c6abeaffff')&&code(0x40485,'b9aa0a0000')&&code(0x1e19a,'c78691000000b0b9ffff')&&code(0x1db6c,'68501affff')&&A.release_early_s===10&&A.release_throw_s===5&&A.sink_ms===3,'the release 10 s less a throw of 5 s before the intercept, the bomb\'s 3 m/s sinking and 9.8 m/s/s fall are the program\'s');
+   {const Gs=RU.sea.guns,SH=RU.sea.shell_harm;check(code(0x1783c,'68cc0c0000')&&code(0x3685f,'6844040000')&&code(0x1bd96,'b800350c00')&&code(0x1be33,'81c1a00f0000')&&code(0x1bcbd,'c1e203')&&code(0x1bf70,'c1f804')&&code(0x406d2,'6850c30000')&&code(0x406d7,'6858f8ffff')&&code(0x23ad5,'b914000000')&&code(0x23ae5,'6683c2f6')&&code(0x4066a,'3d8c080000')&&Gs.reload_s.escort===6&&Gs.reload_s.warship===2&&Gs.reach_m===8000&&Gs.miss_m===40&&SH.base===10&&SH.throw===20,'the guns\' reloads (6 s, 2 s), 8 km, 40 m misses, the aim closing by a sixteenth, the first shot 8 reloads on, the shell\'s harm 10 and a throw of 20, the aircraft\'s round and 4.17 s are the program\'s');}
+   {const WA=RU.damage.water,EF=RU.damage.effects;check(code(0xc212,'68cccc0c00')&&code(0xc179,'81c1204e0000')&&code(0xc1a0,'b988130000')&&code(0x12139,'3d00009000')&&code(0x2f86,'6681c1dc05')&&code(0x2c31,'6bc046')&&code(0xbb5f,'66833d235d0a000275')&&code(0x2d87,'6a07b805000000')&&same(i32(0x72328,7),WA.pressure)&&WA.pump===.1&&WA.pump_to_m===200&&WA.pump_full_m===150&&WA.warn===1.125&&EF.water_leak.base===150&&EF.diesel_speed.by.propellers===70&&Object.keys(EF.fuel_leak.by).length===0,'the water (0xC09C): the pressure table, the pumps\' tenth a minute to 150 m and none from 200 m, the warning past 9/8, the leak\'s base 150 and the effects\' weights; the fuel leak reads an unused part (0x2D87) are the program\'s');}
+   check(code(0x13469,'81ffc0c62d00')&&code(0x2dbd0,'0500000f00')&&code(0x2b15d,'0500800700')&&code(0x10606,'6a07')&&code(0x13471,'c1f902')&&RU.sea.broken_contact.within_m===30000&&RU.sea.broken_contact.first_s===1800&&RU.sea.broken_contact.every_s===900,'contact broken: 30 km or 1.25 horizons, looked at after half an hour and every quarter hour (ODD_TEXT 7) are the program\'s');}
   check(G.merchants.length===11&&G.escorts.length===10&&G.warships.length===11&&G.planes.length===12,'11 merchants, 10 escorts, 11 warships, 12 aircraft');
   check(G.escorts.find(e=>e.cls==='corvette').charges===72,'the corvette carries 72 depth charges, as the vehicle preview says');
   check(G.patrols.length===16&&G.routes.size===43&&G.convoyRules.length===84,'16 patrol areas, 43 routes, 84 convoy rules');
@@ -192,6 +252,8 @@ else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));const sim=R.d
       'a charge\'s harm to the boat (0x2410): within 60 m (0x1770), destroyed within 20 m (0x7d0), 600000 over the distance in points');
     check(has(0x1e30e,hx('c78691000000f862ffff'))&&has(0x1e2e3,hx('680c81ffff'))&&has(0x1e19a,hx('c78691000000b0b9ffff'))&&RU.sea.tactics.hedgehog_sink_ms===6.7&&RU.sea.tactics.hedgehog_set_m===325&&RU.sea.tactics.sink_ms===3,
       'the ahead-thrown bombs sink 6.7 m/s and are set to 325 m, a charge 3 m/s (0x1E2BC, 0x1E128)');
+    check(i32(0x73fbc+0x20)===0x1e228&&has(0x1e228,hx('558bec31c05dc204'))&&i32(0x73fbc+0x3c)===0x1e094&&has(0x164a6,hx('ba85190000'))&&has(0x164a0,hx('b9b80b0000'))&&!/contact:true/.test(fs.readFileSync(path.join(__dirname,'../aotd/aotdhunt.js'),'utf8')),
+      'the ahead-thrown bombs have no contact fuse: their kind gives nothing to strike with (0x1E228) and goes off at its setting (0x1E094); thrown 65.3 m/s up, 30 m/s out');
     check(has(0x15886,hx('660500c0'))&&has(0x1588b,hx('6800710200'))&&RU.sea.tactics.abreast_off_m===1600,'a partner keeps 1.6 km off her leader\'s port beam (0x15878)');
     check(has(0x153fb,hx('bb00400000'))&&has(0x15402,hx('bb00c00000'))&&has(0x153f2,[0xe8]),'a box search turns a quarter to starboard or to port by 0x16030 (0x15384)');
     check(has(0x12dc0,hx('b8320000002b8372030000'))&&has(0x22b2,hx('050cfeffff'))&&has(0x13fa4,hx('c7867203000050c30000')),

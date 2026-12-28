@@ -113,6 +113,19 @@ with sync_playwright() as p:
     for k in ['F2','F3','F5','F6','F1','F7','F8','F9','Digit0','F4']:
         pg.keyboard.press(k);pg.evaluate('aotd.frame(2,1/10)');shot(pg,'07-station-'+k)
         check(pg.evaluate('aotd.ui.station')==['control','scope','uzo','bridge','chart','torpedo','damage','log','notes','radio'][(int(k[-1])+9)%10 if k.startswith('Digit') else int(k[1:])-1],k+' opens its station')
+    # ---- the original's popups (round 9): the telegraph and speed from the chart's bar, a dial pressed for its order; the crew's report; the globe's navigation map
+    def scr_click(x,y):
+        box=pg.locator('#scr').bounding_box();pg.mouse.click(box['x']+(x+.5)*box['width']/320,box['y']+(y+.5)*box['height']/200);pg.evaluate('aotd.frame(1,1/10)')
+    pg.keyboard.press('F5');pg.evaluate('aotd.frame(2,1/10)');was=pg.evaluate('aotd.sea.world.boat.orders.telegraph')
+    scr_click(13+2*42+20,192);open1=pg.evaluate('aotd.ui.menu');shot(pg,'07b-telegraph')
+    scr_click(92+30,113-12);tele=pg.evaluate('aotd.sea.world.boat.orders.telegraph');scr_click(300,10);closed=pg.evaluate('aotd.ui.menu')
+    check(open1==2 and tele=='flank' and closed==-1,'the telegraph opens as the original\'s popup, a press on its Flank sector orders it, a press outside puts it away (%s, %s, %s)'%(open1,tele,closed))
+    pg.evaluate("aotd.sea.order('telegraph',%s)"%json.dumps(was))
+    pg.evaluate("aotd.sea.say('Smoke on the horizon, bearing 40.')");pg.evaluate('aotd.frame(2,1/10)');rep=pg.evaluate('aotd.ui.report?[aotd.ui.report.face,aotd.ui.report.title]:null');shot(pg,'07c-report')
+    scr_click(150,150);gone=pg.evaluate('aotd.ui.report')
+    check(rep==[7,'First Watch Officer'] and gone is None,'a crew report shows as the original\'s popup with the speaker\'s face and title (the first watch officer for smoke: %s), and a press puts it away'%rep)
+    scr_click(13+6*42+20,192);nav=pg.evaluate('[aotd.ui.station,!!aotd.ui.nav]');shot(pg,'07d-nav');scr_click(13+6*42+20,192);navoff=pg.evaluate('!!aotd.ui.nav')
+    check(nav==['chart',True] and not navoff,'the globe opens the navigation map and closes it again')
     pg.keyboard.press('F2');pg.evaluate('aotd.frame(2,1/10)')
     # ---- spoken orders: off by default; the Voice option in the badge's menu; the Mic button; words to the game's orders
     check(not pg.locator('.rab-mic').is_visible(),'Voice is off by default: no microphone button')
@@ -181,6 +194,7 @@ with sync_playwright() as p:
               if(h&&h[0]<700&&hide===1){P.order('silent',false);P.order('telegraph','flank');P.order('course',Math.atan2(h[1].x-B.x,-(h[1].z-B.z))+Math.PI/2);hide=2;}
               else if(hide===2&&(!h||h[0]>1200)){P.order('silent',true);P.order('telegraph','1/3');hide=1;}
               if(!near&&B.depth>60){P.order('silent',false);P.order('depth','surface');P.order('telegraph','2/3');hide=0;}}else P.speed=1024;
+            if(P.bilge>.1&&P.silent)P.order('silent',false);   /* the chief's warning heeded: the pumps work only out of silent running (0xBF98) */
             P.step(1);if(i%200===0)aotd.frame(1,1/10);if(i===2500)P.order('home');}
           const days=Math.ceil(W.time/86400),sunk=P.sinkings.length;for(let i=0;i<120;i++)aotd.frame(1,1/10);return {days,sunk,screen:aotd.rooms.screen,over:aotd.sea?null:'ended',lost:B.lost?[B.lost,P.log.slice(-10).map(l=>Math.round(l.t||0)+' '+l.text).join(' | ')]:null};}""")
         lost.append(r['lost']);c1=pg.evaluate('aotd.rooms.career.patrols')
