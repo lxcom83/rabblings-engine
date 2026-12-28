@@ -104,7 +104,7 @@ asdic:                             # (game: SUBSIM.EXE) an escort's ASDIC; the p
   astern_deg: 15                   # (game: 0xB9F8) astern 15 degrees each side, half the pings lost
   cone_deg: 80                     # (ours) how far each side of the bow an escort sweeps when it holds no contact
   held: 0.9                        # (ours) the chance a ping aimed at a held contact finds her
-  stir_m: 2500                     # (game: 0x38D98) an explosion stirs the water this far ...
+  stir_m: 2500                     # (game: 0x38D98) a BOLD decoy stirs the water this far ...
   stir_s: 240                      # (game) ... fading over 4 minutes (0x20000 of the clock)
 hydrophones:                       # (game: SUBSIM.EXE 0x16F20) an escort hearing the boat
   below_m: 7.5                     # (game: -750) only a boat deeper than this

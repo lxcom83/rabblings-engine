@@ -276,8 +276,34 @@ The throw is the menus' own (0x43BE8).
   its speed (byte 20) is at least the convoy's; a second chooser wants a destroyer (class 1). Hunting groups (0x19884)
   take the sloop or the Captains from their parts of the war.
 - **Warships** (0x19A1C): rows of class 0 or 1 whose bytes 8 and 10 (first and last part of the war) take in the date.
-- **Air cover** (0x19944): from the third part of the war, or asked for: throw & 1023 under 24 x part of the war,
-  heavy; under 48 x, light; else none.
+- **A crew's quality** (0x19944, for escorts' and warships' crews; round 7 misread it as air cover): throw & 1023 under
+  24 x part of the war, expert; under 48 x, trained; else green.
+- **Air cover** (the mission's byte +0x4F of SIMIN.DAT, from the menus' "yes,no" list, 0 yes): 0x2E004 sets the convoy's
+  group +0x2B to 1, and 0x1A24E/0x1A2B0/0x1A3BC/0x62DC build a carrier group 0x64000 + (throw % 2048) x 200 cm off (4.1 to
+  8.2 km): one escort carrier in service (+0x26), one to four cruisers (+0x28, by 0x19A1C), escorts (1 to 4, and 1) x 2 one
+  time in two. The convoy's report (0x77D0, at most once per 0x28000 of the clock, timer +0x37): the first quiet or HF/DF
+  escort of the three nearest the point gets event 8; the carrier (0x6AC4 to 0x36538) launches PLANE.DAT 62, and 63 from
+  the fifth part of the war, once for each target (the last four kept at 0x3648C). Reports come from a merchant's lookouts
+  (0x2F797, at 1.5 times the reach), a warship's (0x363CE), a torpedo's hit (0x12729), an aircraft (0x3FC26).
+- **SIMIN.DAT** (1321 bytes; the simulator reads the first 0x6F; the shell's record at PS.EXE 0x64DDA): +0x06 the part of
+  the war, +0x41 the boat (byte), +0x47 crew, +0x49 convoy, +0x4B warship, +0x4D escort, +0x4F air, +0x51 pack, +0x53 time,
+  +0x55 weather, +0x59 the kind (2 a convoy). The menus open on these, the last choices.
+- **Sighting** (0x36F90(E, k), every step): the target's height (SUB.DAT +0x46 surfaced, +0x42 the mast) gives a size, its
+  share of the reach from the table at 0x76FBC, times the visibility [0x79578] (0xF0BC: 0x588040 x the season's figure
+  [0x79576] (0x792B0) less 1/8 a weather step less the sea's share, x the daylight 0xF054, + 0x30D40); k = 0x200 a
+  merchant: 1.5 times.
+- **Depth charges against the boat** (0x1E010 to 0x2410, Vulnerable Boat bit 0x40 of [0xA5D39]): the distance (0xBCEC) to
+  the nearest of bow, middle and stern (15/16 of half her length); under 0x1770 cm pushed up or down by 0x1770 less it
+  (unless +0x184, lying on the bottom; past the bottom +0x372, the sea's depth less 5 m (0x113B4; 0xC350 none known),
+  0x12D9C lays her 0.5 m above it); under 0x7D0 destroyed (0x1F550(2)); else 0x927C0 / distance points to the compartment
+  0x23B0 gives (|bearing + 0xC000| >> 12: 0 to 3 kept, 4 to 7, 5 to 7 to 4 to 6), less its armour (+0xA: 50, the last 1000),
+  to a part by the cumulative chances at +0x17 of each 9-byte part (0x713C4, 0x5E a compartment); a part's damage is a byte
+  per cent, capped at 100 (0x26DC; the points added as a byte).
+- **Ramming** (0x23C38, parts at 0x2A2C), **BOLD** (0xBF50 release, 0x38CD4 kept at 0x996C8 for 4 minutes within 2.5 km,
+  12 when throw & 1023 < [0x79440 + period]), **the box search's turn** (0x15384: +0x4000 if 0x16030, else +0xC000),
+  **a partner's station** (0x15878: 0x27100 cm at heading + 0xC000), **the ahead-thrown bombs** (0x1E2BC: +0x91 -40200
+  cm a minute, set -32500), **the aircraft's release** (0x40460: the intercept's frames (0x32C4C) x [0x996A8] - 0x1555 +
+  throw % 0xAAA; then 0x409F0 drops one and the rest every 0x1388 cm of flight; guns 0x40684 every 0x88C).
 - **A merchant's tonnage** (0x2FC00): u32 tons at 6 plus throw % the spread at 10; at least 2,000; three times in four
   (throw & 3) put to ((tons / 1000) + (throw & 3)) x 1000 - 1000. A tanker's figure at +0x58 is 10, others 8.
 - **Torpedoes**: byte 10 of TORPEDO.DAT is the first part of the war a type is issued (0x1D4B7); the three settings are
@@ -332,7 +358,7 @@ The throw is the menus' own (0x43BE8).
   down (0x11C7), not astern within 15 degrees on a throw of one in two (0xB9F8: 0x7555 to 0x8AAA), within 4 degrees of the
   beam (0x2D8); then the reach (0x36D2C): A = 22727 + 227273 x sin(angle down), E = A + (250000 - A) x sin(aspect),
   reach = 22727 + (E - 22727) x (1024 - [0x990C0] / 2) / 1024 (the weather), times (1 - stir) for the escort and for the
-  boat (0x38D98: up to ten explosions kept at 0x996C8, each stirring the water within 250000 for 0x20000 of the clock,
+  boat (0x38D98: up to ten BOLD decoys kept at 0x996C8 (read in round 7 as explosions: put right), each stirring the water within 250000 for 0x20000 of the clock,
   fading with both). Lengths in centimetres (reading: 2,500 m beam-on). On a contact the escort's state takes event 7.
 - **The escorts' hydrophones** (0x16F20, from 0x16FD4): a boat deeper than 7.5 m (-750); reach = T[(speed + 16) >> 5] -
   T[(400 + depth) / 800] from the 32 figures at 0x73134 (speed in cm/s, depth in cm: reading), times the stirring; the
