@@ -73,7 +73,7 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.ge
     S.style.setProperty('--ph',Math.max(30,Math.min(ph,Math.floor((innerHeight-16)/n)-6))+'px');
     const k=Math.min((innerWidth-(side?190:0))/640,(innerHeight-(tall?n*(ph+6)+20:0))/480);box.style.width=Math.floor(640*k)+'px';box.style.height=Math.floor(480*k)+'px';S.style.setProperty('--k',k.toFixed(3));};addEventListener('resize',()=>fit());
   const skipB=el('button',null,{className:'skip',textContent:'Skip',title:'Skip the film (any key)'});skipB.hidden=true;S.append(skipB);
-  const films=()=>keep.get('films','on')!=='off',musicOn=()=>keep.get('music','on')!=='off';
+  const films=()=>keep.get('films','on')!=='off',musicOn=()=>keep.get('music','on')!=='off',musicVol=()=>{const v=parseFloat(keep.get('musicvol','1'));return isFinite(v)?Math.max(0,Math.min(1,v)):1;};   /* Shell Music's slider and Mute (rbrooms.js) */
 
   /* ---- a film: frames drawn into the 640 by 480 screen, doubled when small enough, centred; any key, a click or Skip ends it ---- */
   let playing=null;
@@ -117,7 +117,7 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.ge
   /* ---- music: the menu's three pieces in turn, from Shellsnd ---- */
   let tune=0,stopped=true;const bufs={};
   async function wav(n){if(!(n in bufs))bufs[n]=await decodeWav(await read(n));return bufs[n];}
-  async function playMusic(){if(!musicOn()||!stopped)return;stopped=false;for(let i=0;i<3&&!stopped;i++){const n=FILMS.music[tune%3];const b=await wav(n);if(stopped)return;if(b){music=playBuf(b,{gain:.6,onend:()=>{music=null;tune++;if(!stopped){stopped=true;playMusic();}}});return;}tune++;}}
+  async function playMusic(){if(!musicOn()||!stopped)return;stopped=false;for(let i=0;i<3&&!stopped;i++){const n=FILMS.music[tune%3];const b=await wav(n);if(stopped)return;if(b){music=playBuf(b,{gain:.6*musicVol(),onend:()=>{music=null;tune++;if(!stopped){stopped=true;playMusic();}}});return;}tune++;}}
   function stopMusic(){stopped=true;if(music){music.stop(.6);music=null;}}
 
   /* ---- the main menu: the room, its film in its place, the heading and the seven plates ---- */
@@ -144,7 +144,7 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.ge
   function choose(id){audio();if(root.RabRBSound&&root.RabRBSound.ui)root.RabRBSound.ui('click');
     if(rooms&&{single:1,campaign:1,preview:1,aces:1}[id]){rooms.open(id,{from:'menu'});return;}
     if(id==='options'){if(rooms){rooms.open('prefs',{from:'menu'});return;}openOpts();return;}
-    if(id==='fly'){const r=o.rb||root.rb;if(r&&r.single){let s={};try{s=JSON.parse(keep.get('flynow','{}'))||{};}catch(e){}leaveFor('menu');r.single({kind:'dog',plane:s.plane,foePlane:s.foePlane,foes:1,wingmen:0,skill:s.skill});return;}}
+    if(id==='fly'){flyNow('menu');return;}
     leave();
     if(id==='fly'){const m=$('mission');if(m&&[...m.options].some(x=>x.value==='dog1')){m.value='dog1';change(m);}if(o.rb&&o.rb.fly)o.rb.fly();}
     else if(id==='missions'){const m=$('mission'),K=root.RabRBMission&&RabRBMission.KINDS;if(m&&K&&!K.some(k=>k.id===m.value)&&[...m.options].some(x=>x.value===K[0].id)){m.value=K[0].id;change(m);}
@@ -165,11 +165,14 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.ge
   addEventListener('keydown',e=>{if(S.hidden||playing)return;if(e.code==='Escape'&&opts){closeOpts();e.stopImmediatePropagation();}},true);
   /* a way back from the hangar: Menu, beside the hangar's own choices */
   const bar=$('bar');if(bar&&!$('menub')){const m=el('button',null,{id:'menub',textContent:'Menu',title:'The main menu'});m.onclick=()=>{menu();};bar.prepend(m);}
+  /* Fly Now as its settings have it (rbrooms.js): Random planes thrown at each flight, the enemy's level, the minutes, the hour */
+  function flyNow(from){const r=o.rb||root.rb;if(!r||!r.single)return;let s={};try{s=JSON.parse(keep.get('flynow','{}'))||{};}catch(e){}leaveFor(from||'menu');
+    r.single({kind:'dog',flynow:true,plane:s.plane==null?'random':s.plane,foePlane:s.foePlane,foes:s.minutes===0?0:1,wingmen:0,ai:s.ai||s.skill||'random',minutes:s.minutes==null?5:s.minutes});}
   async function menu(){closeOpts();if(rooms&&rooms.current)rooms.close(true);showMain();await room();}
   function hideMain(){active=rcol;if(heading)heading.hidden=true;closeOpts();fit();}
   function showMain(){active=col;if(heading)heading.hidden=false;fit();if(roomPic&&roomPal)draw(sc,roomPic,roomPal);}
   /* the rooms after the main menu: redbaron/rbrooms.js */
-  const rooms=root.RabRBRooms?root.RabRBRooms.create({S,layer,sc,g,vol,draw,keep,read,hideMain,showMain,menu,
+  const rooms=root.RabRBRooms?root.RabRBRooms.create({S,layer,sc,g,vol,draw,keep,read,hideMain,showMain,menu,music:()=>{stopMusic();if(musicOn())playMusic();},flyNow:()=>flyNow('menu'),
     column:()=>rcol,fitColumn:()=>fit(),playing:()=>!!playing,names:()=>o.names?o.names():[],has:n=>!!by.get(n),
     rb:()=>o.rb||root.rb,career:()=>{const r=o.rb||root.rb;return r&&r.career;},options:into=>openOpts(into),
     fly(spec,from){const r=o.rb||root.rb;leaveFor(from);if(r&&r.single)r.single(spec);},leaveFor}):null;

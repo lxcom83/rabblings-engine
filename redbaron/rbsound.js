@@ -305,7 +305,8 @@ if(typeof document!=='undefined'){
         /* the shell's archive as the shell handed it over; or, with the shell not shown (?shell=0), read here from the player's files */
         if(e.from==='rbshell.vol'&&!P.shellGet&&P.by&&root.RabRB){const f=P.by.get('RBSHELL.VOL');if(f){const v=root.RabRB.vol(new Uint8Array(await f.arrayBuffer()));P.shellGet=n=>v.get(n);}}
         if(!M.has(name)){let b=e.from==='rbshell.vol'?P.shellGet&&P.shellGet(e.file.toLowerCase()):null;if(!b&&P.by){const f=P.by.get(e.file.toUpperCase());if(f)b=new Uint8Array(await f.arrayBuffer());}if(!b)return false;const w=wav(b);M.add(name,w.samples,w.rate);}
-        M.unlock();const h=M.play(name,{vol:1});if(h)(P.uiHeard=P.uiHeard||[]).push(id);return !!h;}catch(e){return false;}},
+        const sk=k=>{try{return localStorage.getItem('rb3d.'+k);}catch(e){return null;}};if(sk('shellsnd')==='off')return false;const sv=parseFloat(sk('shellvol'));   /* the game's Shell Sounds slider and Mute (rbrooms.js) */
+        M.unlock();const h=M.play(name,{vol:isFinite(sv)?Math.max(0,Math.min(1,sv)):1});if(h)(P.uiHeard=P.uiHeard||[]).push(id);return !!h;}catch(e){return false;}},
     /* the shell's options: Sound and Volume, a word each, the rest in the hover titles */
     options(row){row('Sound','The game\'s own sounds in the air and on the buttons',[['on','On'],['off','Off']],()=>isOn()?'on':'off',v=>api.setOn(v==='on'));
       row('Volume','How loud the sounds are',[['0.35','Low'],['0.7','Mid'],['1','Full']],()=>{const v=volume();return v<.5?'0.35':v<.9?'0.7':'1';},v=>api.setVolume(+v));},
@@ -318,9 +319,9 @@ if(typeof document!=='undefined'){
   Object.defineProperties(api,{on:{get:isOn,enumerable:true},volume:{get:volume,enumerable:true}});
   /* the browser lets sound begin only after a click, a tap or a key */
   const first=()=>{api.start();removeEventListener('pointerdown',first,true);removeEventListener('keydown',first,true);};addEventListener('pointerdown',first,true);addEventListener('keydown',first,true);
-  /* Sound on or off while flying: a button beside the others, and M */
-  const bar=document.getElementById('flybar');if(bar&&!document.getElementById('soundb')){const b=document.createElement('button');b.id='soundb';b.textContent='Sound';b.title='Sound on or off (M)';b.classList.toggle('on',isOn());b.onclick=()=>api.setOn(!isOn());bar.append(b);}
-  addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&bar&&!bar.hidden&&!/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||''))api.setOn(!isOn());});
+  /* Sound on or off while flying: a button beside the others (M is the game's own key for the formation's target, rbkeys.js;
+     the game's in-flight Sound Preferences have Mute) */
+  const bar=document.getElementById('flybar');if(bar&&!document.getElementById('soundb')){const b=document.createElement('button');b.id='soundb';b.textContent='Sound';b.title='Sound on or off';b.classList.toggle('on',isOn());b.onclick=()=>api.setOn(!isOn());bar.append(b);}
 }
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBSound=api;
 })(typeof window!=='undefined'?window:globalThis);

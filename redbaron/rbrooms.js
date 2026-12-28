@@ -28,9 +28,10 @@ const ROOMS={
     buttons:[['next',0,0,'Fly your next mission'],['squad',1,1,'Your squadron: its pilots, their scores, transfers'],['intel',2,2,'What is happening at the front'],
       ['log',3,3,'Your victories, medals and log'],['stats',4,4,'Your personal record'],['medals',5,5,'Your medals'],['newpilot',6,6,'Enlist a new pilot, or choose another'],['menu',7,7,'Back to the main menu (Escape)']]},
   prefs:{pic:'rmpref.bmp',pal:'rmmain.pal',pba:'rmpref.pba',head:[155,0],film:['RMPREF.FLC',184,49],
-    buttons:[['realism',0,0,'How the planes fly and how good the enemy is'],['graphic',1,1,'Detail, and Classic or Rabblings'],['sound',2,2,'Music, sound, volume and films'],
+    buttons:[['realism',0,0,'How the planes fly and how good the enemy is'],['graphic',1,1,'How much is drawn: the slider, then each option'],['sound',2,2,'Music, the buttons\' sounds and the sounds in the air'],
       ['flynow',4,3,'What Fly Now gives you: your plane, the enemy, his skill'],['back',5,4,'Back (Escape)']]},   /* slot 4: Single Mission, Campaign or Main Menu, by where you came from (game) */
   flynow:{pic:'rmflynow.bmp',pal:'pref.pal',pba:'prefflyn.pba',noHead:true,buttons:[],keep:[[6,4,198,236],[222,4,198,236],[438,6,200,126],[438,136,200,98],[6,244,198,98],[222,244,198,98],[438,244,200,98]]},
+  graphopts:{pic:'rmgraph.bmp',pal:'pref.pal',pba:'rmgraph.pba',noHead:true,buttons:[]},   /* the Graphic Options page (game) */
   realism:{pic:'rmreal.bmp',pal:'pref.pal',pba:'rmreal.pba',noHead:true,buttons:[],keep:[[42,6,566,314],[200,272,110,32,48,272],[200,304,110,14,48,304]]},   /* keep: (ours) the boards' places, measured on the pictures; [x, y, w, h, to x, to y] a patch of the board laid over the operator's head where he sits in front of it */
   squadron:{pic:'rmsquad.bmp',pal:'rmsquad.pal',pba:'rmsquad.pba',head:[160,0],
     buttons:[['kills',0,0,'The kill board: the squadron\'s pilots and their victories'],['dossiers',1,1,'Each pilot\'s dossier'],['info',2,2,'The squadron: its aerodrome, quality and planes'],
@@ -95,6 +96,10 @@ function create(env){
     '#rbshell .rpanel.dark{color:#f3e2b8}#rbshell .rpanel.bg{background-size:100% 100%;background-repeat:no-repeat}'+
     '#rbshell .rpanel h3{margin:0 0 .4em;text-align:center;font-size:1.2em;letter-spacing:.04em}#rbshell .rpanel table{border-collapse:collapse;width:100%}#rbshell .rpanel td{padding:1px 6px 1px 0;vertical-align:top}#rbshell .rpanel td.n{text-align:right}'+
     '#rbshell .rpanel .pick{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #0003;color:inherit;font:inherit;padding:3px 4px;cursor:pointer;min-height:calc(18px*var(--k,1) + 8px)}#rbshell .rpanel .pick:hover,#rbshell .rpanel .pick:focus-visible{background:#a8783e55}#rbshell .rpanel .pick.on{background:#7a1a12;color:#f6e2b0}'+
+    '#rbshell .sdesc .scom,#rbshell .slist .scom{color:#f6f2e6;font:calc(12px*var(--k,1))/1.25 Arial,Helvetica,sans-serif;overflow:hidden}#rbshell .sdesc .scom{position:absolute;left:6%;top:21%;width:88%;height:30%}#rbshell .sdesc .srow{position:absolute;left:6%;top:76%;width:88%;height:12%;color:#f6f2e6;font:calc(11px*var(--k,1)) Arial,Helvetica,sans-serif;white-space:nowrap}'+
+    '#rbshell .srow span{display:inline-block;overflow:hidden;vertical-align:top}#rbshell .srow span:nth-child(1){width:23%}#rbshell .srow span:nth-child(2){width:31%}#rbshell .srow span:nth-child(3){width:46%}'+
+    '#rbshell .slist .slistrows::-webkit-scrollbar{display:none}#rbshell .slist .pick.srow{display:block;width:100%;height:calc(100%/13);min-height:0;padding:0;border:0;background:none;color:#a9a294;font:calc(11px*var(--k,1)) Arial,Helvetica,sans-serif;text-align:left;cursor:pointer;white-space:nowrap}#rbshell .slist .pick.srow.on{color:#fff;background:none}#rbshell .slist .pick.srow:hover{color:#e4ddcc;background:none}'+
+    '#rbshell .fnlist::-webkit-scrollbar{display:none}#rbshell .fnlist .pick.fn{display:block;width:100%;height:'+(100/6)+'%;min-height:0;padding:0 2px;text-align:left;background:none;border:0;color:#f3ead2;font:calc(14px*var(--k,1)) "Times New Roman",Times,serif;cursor:pointer;white-space:nowrap;overflow:hidden}#rbshell .fnlist .pick.fn.on{color:#e8a23a}#rbshell .fnlist .pick.fn:hover{color:#ffd88a}'+
     '#rbshell .rpanel .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}#rbshell .rpanel .row>span{flex:0 0 7.5em}'+
     '#rbshell .rpanel button.ch,#rbshell .rbtn{background:linear-gradient(#e9c98c,#a8783e);color:#2a1a0a;border:1px solid #5a3a1a;border-radius:3px;padding:3px 9px;font:bold 1em "Times New Roman",Times,serif;cursor:pointer;min-height:calc(20px*var(--k,1) + 6px)}#rbshell .rpanel button.ch.on{background:linear-gradient(#7a1a12,#4a0a08);color:#f6e2b0}'+
     '#rbshell .rpanel select,#rbshell .rpanel input{font:bold 1em "Times New Roman",Times,serif;background:#f6ead0;color:#2a1a0a;border:1px solid #5a3a1a;border-radius:3px;padding:2px 4px;max-width:100%;min-height:calc(20px*var(--k,1) + 6px)}'+
@@ -165,8 +170,8 @@ function create(env){
   /* ---- panels: what a room shows over its picture ---- */
   let panels=[];
   const panelOpen=()=>panels.some(p=>!p.dataset.info);
-  let escBack=null;function closePanel(){escBack=null;for(const p of panels)p.remove();panels=[];if(filmRedraw&&R)filmRedraw();}
-  function panel(x,y,w,h,cls,bg){if(!R)return null;const p=el('div',null,{className:'rpanel '+(cls||'paper')});at(p,x,y,w,h);if(bg){p.classList.add('bg');p.style.backgroundImage='url('+bg+')';}R.append(p);panels.push(p);return p;}
+  let escBack=null;function closePanel(){escBack=null;for(const p of panels)p.remove();panels=[];{const d=R&&R.querySelector('.sdesc');if(d)d.style.visibility='';}if(filmRedraw&&R)filmRedraw();}
+  function panel(x,y,w,h,cls,bg){if(!R)return null;{const d=R.querySelector('.sdesc');if(d&&!/slist/.test(cls||''))d.style.visibility='hidden';}   /* the Selected Mission panel gives way to a brief or the builder */const p=el('div',null,{className:'rpanel '+(cls||'paper')});at(p,x,y,w,h);if(bg){p.classList.add('bg');p.style.backgroundImage='url('+bg+')';}R.append(p);panels.push(p);return p;}
   const add=(p,t,x,cls)=>{const e=el(t);if(x!=null)e.textContent=x;if(cls)e.className=cls;p.append(e);return e;};
   const table=(p,rows)=>{const t=el('table');for(const r of rows){const tr=el('tr');r.forEach((c,i)=>{const td=el('td');td.textContent=c==null?'':String(c);if(i&&typeof c==='number')td.className='n';tr.append(td);});t.append(tr);}p.append(t);return t;};
   const choice=(p,label,tip,list,get,set)=>{const r=el('div',null,{className:'row',title:tip});r.append(el('span',null,{textContent:label}));
@@ -183,9 +188,11 @@ function create(env){
   /* ---------- the single mission ---------- */
   const keep=env.keep,J=(k,d)=>{try{const v=keep.get(k,null);return v?JSON.parse(v):d;}catch(e){return d;}},setJ=(k,v)=>keep.set(k,JSON.stringify(v));
   let SINGLES=null;
-  async function gameSingles(){if(SINGLES)return SINGLES;SINGLES=[];for(const n of env.names().filter(n=>/\.DSC$/i.test(n))){const b=await env.read(n);const d=b&&singles(n.replace(/\.DSC$/i,''),b);if(d&&!/^deleteme$/i.test(d.file))SINGLES.push(d);}
+  async function gameSingles(){if(SINGLES)return SINGLES;SINGLES=[];for(const n of env.names().filter(n=>/\.DSC$/i.test(n))){const b=await env.read(n);const d=b&&singles(n.replace(/\.DSC$/i,''),b);if(d)SINGLES.push(d);}
     SINGLES.sort((a,b)=>a.file.localeCompare(b.file));return SINGLES;}
   const own=()=>J('single.own',[]);
+  const hidden=()=>J('single.hidden',[]);   /* the game's missions deleted here: hidden from the list (the player's own files are never changed) */
+  const gameSq=q=>!q?'':/^\d+( RNAS)?$/.test(q.name)?q.name+' Squadron':q.name;   /* (game) the list's way: "1 Squadron", "Jasta  2", "94th Aero" */
   const chosen=()=>J('single.chosen',null);
   const sideOf=k=>k<19?'german':'allied';
   const flyable=k=>{const r=env.rb();return r&&r.has&&r.has(k);};
@@ -196,7 +203,7 @@ function create(env){
     if(!flyable(plane))return {error:'Your plane in this mission, '+pname(plane)+', is not one we can fly yet.'};
     const sqName=id=>{const q=w&&w.sq.get(id);return q?K.sqName(q):'Squadron '+id;},hh=ms=>{const m=Math.floor(ms/6e4);return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
     const flights=f.mis.flights.map(g=>({n:g.count,plane:g.planes[0],squadron:sqName(g.squadron),side:sideOf(g.planes[0]),mine:g===FT,at:hh(g.start)}));
-    return {file:d.file,kind:KIND_OF(d.type),plane,map:f.dat.map,squadron:FT.squadron,name:d.name,text:d.text,type:d.type,squadronName:sq?K.sqName(sq):'',base:b?b.name:'',day,hour:hh(FT.start),seat:f.mis.player.position,flights,pilot:f.dat.pilot.name};}
+    return {file:d.file,listSq:sq?gameSq(sq):'',kind:KIND_OF(d.type),plane,map:f.dat.map,squadron:FT.squadron,name:d.name,text:d.text,type:d.type,squadronName:sq?K.sqName(sq):'',base:b?b.name:'',day,hour:hh(FT.start),seat:f.mis.player.position,flights,pilot:f.dat.pilot.name};}
   function briefOf(m){const types=strings('briefstr.dat'),out=[];if(!m)return ['No mission chosen.'];
     out.push(m.name||'Your mission');if(m.text)out.push(m.text);
     const k=KINDS.find(x=>x[0]===m.kind);const tw=m.type!=null&&types.get(300+m.type)?types.get(300+m.type):k?k[1]:m.kind;out.push(tw[0].toUpperCase()+tw.slice(1)+(m.type!=null&&k&&!m.file?' (flown as our '+k[1].toLowerCase()+')':''));
@@ -209,27 +216,39 @@ function create(env){
     if(m.squadronName)out.push('Squadron: '+m.squadronName+(m.base?', '+m.base:''));if(m.day!=null)out.push('Date: '+CP.dateText(m.day));
     if(m.map!=null)out.push('Over: '+MAPNAMES[m.map]);out.push('Enemy pilots: '+(m.skill||'veteran'));return out;}
   const ROOM={};
-  ROOM.single={open(){const c=chosen();if(c)showBrief(c,true);},act:{
+  /* the Selected Mission panel (game: singdesc.bmp at 159, 330, always shown): the comments, then the file, the type and the squadron */
+  function descPanel(m){if(!R)return;let d=R.querySelector('.sdesc');if(!d){const pic=vol.get('singdesc.bmp'),P=pal('rmmain.pal');d=el('div','position:absolute;z-index:1;background-size:100% 100%',{className:'sdesc'});d.dataset.id='selected';at(d,159,330,330,130);
+      if(pic)d.style.backgroundImage='url('+url(root.RabRB.bitmap(pic),P)+')';d.append(el('div',null,{className:'scom'}),el('div',null,{className:'srow'}));R.append(d);}
+    const types=strings('briefstr.dat');d.querySelector('.scom').textContent=m?(m.text||briefOf(m).slice(1).join('. ')):'';
+    const r=d.querySelector('.srow');r.innerHTML='';if(m)for(const t of [m.file||m.name||'Mine',m.file?(types.get(300+m.type)||''):((KINDS.find(x=>x[0]===m.kind)||[0,''])[1]),m.file?(m.listSq||m.squadronName||''):'(yours)'])r.append(el('span',null,{textContent:t}));}
+  ROOM.single={async open(){const c=chosen();const rid=R;if(c){descPanel(c);return;}descPanel(null);const L=await gameSingles(),a=L.find(d=>/^ace1$/i.test(d.file))||L[0];if(!a||R!==rid)return;const f=await fromGame(a);if(f&&!f.error&&R===rid&&!chosen()){setJ('single.chosen',f);descPanel(f);}},act:{
     fly(){const m=chosen();if(!m){select();return;}fly(m);},
     brief(){showBrief(chosen());},select,new:()=>builder(null),edit(){const m=chosen();builder(m&&m.own?m:null);}}};
   function showBrief(m,small){closePanel();const p=small?panel(352,372,284,104):panel(200,70,420,330);if(!p)return;if(!small)add(p,'h3','Briefing');
     const lines=briefOf(m);if(small){p.dataset.info='1';add(p,'div',lines[0]);add(p,'div',lines.slice(1).join('. ').slice(0,140),'dim');p.title=lines.join('\n');p.onclick=()=>showBrief(m);p.style.cursor='pointer';return;}
     for(const l of lines)add(p,'div',l);const r=add(p,'div',null,'row');btn(r,'Fly','Fly this mission',()=>{if(m)fly(m);});btn(r,'Close','Close the brief (Escape)',closePanel);}
-  async function select(){closePanel();const L=await gameSingles(),mine=own(),sl=pba('singlist.pba'),PL=pal('rmmain.pal');const bg=sl[0]&&url(sl[0],PL);
-    const p=panel(196,52,350,360,'dark',bg);if(!p)return;p.style.overflow='hidden';
-    const com=el('div','position:absolute;left:7.5%;top:11.5%;width:84%;height:15%;overflow:auto;font-size:.9em;font-weight:normal',{className:'dim'});
-    const list=el('div','position:absolute;left:9.5%;top:35.5%;width:87.5%;height:55%;overflow:auto');p.append(com,list);
-    const all=[...mine.map(m=>Object.assign({own:true},m)),...L.map(d=>({game:d,name:d.name,text:d.text,type:d.type}))];let pick=null;
-    const types=strings('briefstr.dat'),sqn=d=>{return 'Squadron '+d.squadron;};const w=await W();
+  /* Select Mission (game: singlist.pba at 145, 60): the comments at the top, the missions in three columns, Filename, Type and
+     Squadron, a dozen and more at a time with the arrows to page, the one picked bright; Select, Cancel and Delete where the
+     game puts them. Delete takes away a mission made here, or hides one of the game's from the list */
+  async function select(){closePanel();const L=await gameSingles(),mine=own(),gone=new Set(hidden()),sl=pba('singlist.pba'),PL=pal('rmmain.pal');const bg=sl[0]&&url(sl[0],PL);if(!R)return;
+    const p=panel(145,60,350,360,'dark slist',bg);if(!p)return;p.style.overflow='hidden';p.style.zIndex='4';p.dataset.id='select-list';
+    const com=el('div','position:absolute;left:7.4%;top:8.3%;width:85%;height:11%;overflow:hidden',{className:'scom'});
+    const list=el('div','position:absolute;left:11.5%;top:35.6%;width:85%;height:54%;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain',{className:'slistrows'});p.append(com,list);
+    const w=await W(),sqOf=d=>{const q=w&&w.sq.get(d.squadron);return q?gameSq(q):'';},types=strings('briefstr.dat');
+    const all=[...mine.map(m=>Object.assign({own:true},m)),...L.filter(d=>!gone.has(d.file)).map(d=>({game:d,name:d.file,text:d.text,type:d.type}))];
+    const c0=chosen();let pick=all.find(m=>c0&&(m.game?c0.file===m.game.file:c0.id&&c0.id===m.id))||all[0]||null,top=0;const ROWS=13;
+    const say=()=>{com.textContent=pick?(pick.text||briefOf(pick).slice(1).join('. ')):'';};
     if(!all.length)add(list,'div','No missions: make one with New, or choose the game\'s Single folder with its files.','dim');
-    for(const m of all){const b=el('button',null,{className:'pick',type:'button'});const sq=m.game&&w&&w.sq.get(m.game.squadron);
-      b.textContent=(m.name||'Mine')+'  '+(m.game?(types.get(300+m.game.type)||'')+(sq?', '+K.sqName(sq):''):'(yours) '+(KINDS.find(x=>x[0]===m.kind)||[0,''])[1]);b.title=m.text||briefOf(m).join('. ');
-      b.onclick=()=>{click();pick=m;for(const x of list.children)x.classList&&x.classList.remove('on');b.classList.add('on');com.textContent=m.text||briefOf(m).slice(1).join('. ');};
-      b.ondblclick=()=>choose();list.append(b);}
-    async function choose(){if(!pick)return;let m=pick;if(m.game){const f=await fromGame(m.game);if(!f||f.error){com.textContent=f?f.error:'This mission could not be read.';return;}m=f;}setJ('single.chosen',m);closePanel();showBrief(m,true);}
-    const bar=el('div','position:absolute;left:0;right:0;bottom:2%;display:flex;justify-content:center;gap:2%');p.append(bar);
-    for(const [w2,i,tip,f] of [['select',2,'Choose this mission',choose],['cancel',3,'Close the list (Escape)',()=>{closePanel();const c=chosen();if(c)showBrief(c,true);}],['delete',4,'Delete a mission you made',()=>{if(!pick||!pick.own)return;setJ('single.own',own().filter(x=>x.id!==pick.id));if(chosen()&&chosen().id===pick.id)keep.set('single.chosen','');select();}],['new',5,'Make a new mission',()=>builder(null)]]){
-      const u=sl[5+(i-2)*2]||null;const b=el('button',null,{className:'rbox',title:tip,type:'button'});b.dataset.id='list-'+w2;b.style.cssText='position:relative;width:24%;aspect-ratio:90/26';if(u)b.append(el('img',null,{src:url(u,PL),alt:w2}));else b.textContent=w2;b.onclick=()=>{click();f();};bar.append(b);}}
+    const fill=()=>{if(!all.length)return;const st=list.scrollTop;list.innerHTML='';for(const m of all){const b=el('button',null,{className:'pick srow',type:'button'});
+        for(const t of [m.game?m.game.file:(m.name||'Mine'),m.game?(types.get(300+m.game.type)||''):(KINDS.find(x=>x[0]===m.kind)||[0,''])[1],m.game?sqOf(m.game):'(yours)'])b.append(el('span',null,{textContent:t}));
+        b.title=m.text||briefOf(m).join('. ');b.classList.toggle('on',m===pick);b.onclick=()=>{click();pick=m;fill();say();};b.ondblclick=()=>choose();list.append(b);}list.scrollTop=st;};
+    fill();say();if(pick){const at0=all.indexOf(pick);if(at0>=ROWS)list.scrollTop=list.scrollHeight*at0/all.length;}   /* (ours) the rows also scroll by a swipe or the wheel */
+    async function choose(){if(!pick)return;let m=pick;if(m.game){const f=await fromGame(m.game);if(!f||f.error){com.textContent=f?f.error:'This mission could not be read.';return;}m=f;}setJ('single.chosen',m);closePanel();descPanel(m);}
+    const put=(e,x,y,ww,h)=>{e.style.position='absolute';e.style.zIndex='5';at(e,x,y,ww,h);R.append(e);panels.push(e);return e;};
+    for(const [d,i,y,tip] of [[-1,1,177,'The page before'],[1,3,358,'The next page']]){const b=put(el('button',null,{className:'rbox',type:'button',title:tip}),153,y,20,20);b.dataset.id='list-'+(d<0?'up':'down');if(sl[i])b.append(el('img',null,{src:url(sl[i],PL),alt:''}));b.onclick=()=>{click();list.scrollTop+=d*list.clientHeight;};}
+    for(const [w2,i,x,tip,f] of [['select',5,152,'Choose this mission',choose],['cancel',7,274,'Close the list (Escape)',()=>{closePanel();}],['delete',9,395,'Delete this mission: one you made goes; one of the game\'s is taken off this list',()=>{if(!pick)return;
+        if(pick.own){setJ('single.own',own().filter(x=>x.id!==pick.id));if(chosen()&&chosen().id===pick.id)keep.set('single.chosen','');}else{setJ('single.hidden',[...gone,pick.game.file]);if(chosen()&&chosen().file===pick.game.file)keep.set('single.chosen','');}select();}]]){
+      const u=sl[i];const b=el('button',null,{className:'plate free',title:tip,type:'button'});b.dataset.id='list-'+w2;if(u)b.append(el('img',null,{className:'up',src:url(u,PL),alt:w2}),el('img',null,{className:'down',src:url(sl[i+1]||u,PL),alt:''}));else b.textContent=w2;b.style.width=pct(90,640);b.style.height=pct(26,480);put(b,x,385);b.onclick=()=>{click();f();};}}
   function builder(m){closePanel();const r=env.rb(),ids=[];for(let k=0;k<43;k++)if(flyable(k))ids.push(k);if(!ids.length)return;
     const s=Object.assign({kind:'dog',plane:ids.includes(+keep.get('plane',''))?+keep.get('plane',''):ids[0],foePlane:null,foes:1,wingmen:0,skill:keep.get('foe','veteran'),map:0,target:3},m||{});
     const p=panel(176,56,452,404);if(!p)return;add(p,'h3',m?'Edit mission':'New mission');
@@ -245,7 +264,7 @@ function create(env){
     const tg=selectRow(p,'Target','What to attack',[[3,'Rail yard'],[4,'Bridge'],[5,'Factory'],[0,'Aerodrome'],[2,'Supply dump']],s.target,v=>{s.target=+v;});tg.parentNode.hidden=s.kind!=='ground';
     const nr=el('div',null,{className:'row'});nr.append(el('span',null,{textContent:'Name'}));const nm=el('input',null,{value:s.name||'',maxLength:20,placeholder:'My mission',title:'A name for the list'});nr.append(nm);p.append(nr);
     const bar=add(p,'div',null,'row');
-    btn(bar,'Save','Keep this mission and choose it',()=>{s.name=nm.value.trim()||'My mission';s.own=true;s.id=s.id||('m'+Date.now().toString(36));s.squadron=null;s.day=null;const L=own().filter(x=>x.id!==s.id);L.unshift(s);setJ('single.own',L.slice(0,30));setJ('single.chosen',s);closePanel();showBrief(s,true);}).dataset.id='b-save';
+    btn(bar,'Save','Keep this mission and choose it',()=>{s.name=nm.value.trim()||'My mission';s.own=true;s.id=s.id||('m'+Date.now().toString(36));s.squadron=null;s.day=null;const L=own().filter(x=>x.id!==s.id);L.unshift(s);setJ('single.own',L.slice(0,30));setJ('single.chosen',s);closePanel();descPanel(s);}).dataset.id='b-save';
     btn(bar,'Fly','Keep it and fly it now',()=>{bar.querySelector('[data-id=b-save]').click();fly(chosen());}).dataset.id='b-fly';
     btn(bar,'Game files','This mission in the game\'s own form, three files for its Single folder (fly it once first)',()=>{const g=s.id&&J('single.files.'+s.id,null);
       if(!g){nm.title='Fly this mission once, then its game files can be saved';nm.focus();return;}const base=(s.name||'MISSION').replace(/[^A-Za-z0-9]/g,'').slice(0,8).toUpperCase()||'MISSION';
@@ -332,11 +351,12 @@ function create(env){
   let PV=null,items=null,pvAt=0,pvPage=0;
   ROOM.preview={open(){const b=vol.get('previtem.dat');items=b?previewItems(b):[];const r=env.rb();if(!PV)PV=viewer();PV.start();
     if(!items.length){const ids=[];for(let k=0;k<43;k++)if(flyable(k))ids.push({page:sideOf(k)==='german'?0:1,kind:1,cls:3,no:k});items=ids;}
+    {const K=t=>String(itemName(t)).replace(/[^a-z0-9]/gi,'').toLowerCase();items=items.map((t,i)=>[t,i]).sort((a,b)=>a[0].page-b[0].page||(K(a[0])<K(b[0])?-1:K(a[0])>K(b[0])?1:a[1]-b[1])).map(x=>x[0]);}   /* (game) each page by name: the Albatros C.III first */
     pvAt=Math.max(0,items.findIndex(x=>x.cls===3&&x.no===+keep.get('plane','-1')));show();},act:{
     up:()=>PV&&PV.turn(0,.35),down:()=>PV&&PV.turn(0,-.35),left:()=>PV&&PV.turn(-.5,0),right:()=>PV&&PV.turn(.5,0),zoom:()=>PV&&PV.zoom(),list:pvList,specs}};
   const ents=()=>{if(!ents.m)ents.m=strings('entystrs.dat');return ents.m;};
   const itemName=it=>it.cls===3?pname(it.no):(ents().get(it.cls*100+it.no)||('Object '+it.cls+'.'+it.no));
-  function show(){const it=items[pvAt];if(!it||!PV)return;PV.show(it);const f=R&&R.querySelector('.rfield.pvname');const t=f||el('div',null,{className:'rfield pvname'});if(!f){at(t,200,40,240,22);R&&R.append(t);}t.textContent=itemName(it);}
+  function show(){const it=items[pvAt];if(!it||!PV)return;PV.show(it);const f=R&&R.querySelector('.rfield.pvname');const t=f||el('div',null,{className:'rfield pvname'});if(!f){at(t,200,9,240,18);R&&R.append(t);}t.textContent=itemName(it);}
   function pvList(){closePanel();const words=strings('rmprev.dat'),lb=pba('listbox.pba'),PL=pal('rmprev.pal')||pal('rmmain.pal');const p=panel(222,40,195,399,'dark',lb[0]&&url(lb[0],PL));if(!p)return;
     p.style.padding='6% 6% 4%';const tabs=el('div',null,{className:'row'});p.append(tabs);const box=el('div','overflow:auto;max-height:78%');p.append(box);
     const fill=()=>{box.innerHTML='';items.forEach((it,i)=>{if(it.page!==pvPage)return;const b=el('button',null,{className:'pick'+(i===pvAt?' on':''),type:'button',textContent:itemName(it)});b.onclick=()=>{click();pvAt=i;closePanel();show();};box.append(b);});};
@@ -348,29 +368,78 @@ function create(env){
     else{const o=r&&r.objects?r.objects(it.cls,it.no):null;if(o)table(p,[['Strength',o.strength]]);const t=txt('vp'+String(it.cls).padStart(2,'0')+String(it.no).padStart(2,'0')+'.txt');if(t)add(p,'p',t,'dim');}
     const rr=add(p,'div',null,'row');btn(rr,'Back','Back to the picture (Escape)',closePanel);}
   /* a small 3D view of its own in the room's frame (the hangar's renderer is behind the menus) */
-  function viewer(){const T=root.THREE;if(!T)return null;const cv=el('canvas','position:absolute;pointer-events:auto;touch-action:none');let rd=null,scene,cam,shown=null,yaw=.7,pitch=.25,far=1,on=false,spin=true,drag=null,host=null;
-    const init=()=>{if(rd)return true;try{rd=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:false});}catch(e){return false;}rd.setPixelRatio(Math.min(2,devicePixelRatio||1));scene=new T.Scene();scene.background=new T.Color(0x0c0c0c);
+  function viewer(){const T=root.THREE;if(!T)return null;const cv=el('canvas','position:absolute;pointer-events:auto;touch-action:none;filter:none');let rd=null,scene,cam,shown=null,yaw=.7,pitch=.25,far=1,on=false,spin=true,drag=null,host=null;
+    const init=()=>{if(rd)return true;try{rd=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});}catch(e){return false;}rd.setPixelRatio(Math.min(2,devicePixelRatio||1));rd.setClearColor(0x000000,0);scene=new T.Scene();   /* (game) the shape over the room's own blueprint, not a black box */
       cam=new T.PerspectiveCamera(35,556/345,1,100000);scene.add(new T.HemisphereLight(0xeef2ff,0x6a6250,1.15));const s=new T.DirectionalLight(0xfff2dc,.8);s.position.set(300,600,400);scene.add(s);return true;};
     cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];spin=false;cv.setPointerCapture(e.pointerId);});cv.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.01;pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY];});
     for(const ev of ['pointerup','pointercancel'])cv.addEventListener(ev,()=>{drag=null;});
-    let radius=100;const loop=()=>{if(!on)return;if(spin)yaw+=.006;const d=radius*(far?4.4:3.1);   /* the whole shape in the frame, or nearer */cam.position.set(Math.sin(yaw)*Math.cos(pitch)*d,Math.sin(pitch)*d,Math.cos(yaw)*Math.cos(pitch)*d);cam.lookAt(0,0,0);
+    let radius=100;const loop=()=>{if(!on)return;if(spin)yaw+=.006;const d=radius*(far?2.7:1.9);   /* the whole shape across the frame, as the game shows it, or nearer */cam.position.set(Math.sin(yaw)*Math.cos(pitch)*d,Math.sin(pitch)*d,Math.cos(yaw)*Math.cos(pitch)*d);cam.lookAt(0,0,0);
       const w=cv.clientWidth|0,h=cv.clientHeight|0;if(w&&h&&(cv.width!==Math.round(w*rd.getPixelRatio())||cv.height!==Math.round(h*rd.getPixelRatio()))){rd.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}rd.render(scene,cam);requestAnimationFrame(loop);};
-    return {start(){if(!init()||!R)return;host=R;const v=ROOMS.preview.view;at(cv,v[0],v[1],v[2]-v[0],v[3]-v[1]);const bd=R.querySelector('img.bd');if(bd)bd.after(cv);else R.prepend(cv);on=true;requestAnimationFrame(loop);},
+    /* (game) behind the shape, the page's blueprint: preplane.bmp for the planes, pretank.bmp for the ground forces, prebldg.bmp
+       for the structures (the room's palette; ours: drawn brighter, as the original shows its lines white) */
+    const BP={},blue=page=>{const n=page===2?'pretank.bmp':page===3?'prebldg.bmp':'preplane.bmp';if(!(n in BP)){const b=vol.get(n);BP[n]=b?url(root.RabRB.bitmap(b),pal('rmprev.pal')):null;}return BP[n];};
+    const setBlue=page=>{const u=blue(page);cv.style.background=u?'url('+u+') center/100% 100% no-repeat':'';cv.style.backgroundBlendMode='normal';};
+    return {start(){if(!init()||!R)return;host=R;const v=ROOMS.preview.view;at(cv,v[0],v[1],v[2]-v[0],v[3]-v[1]);const bd=R.querySelector('img.bd');if(bd)bd.after(cv);else R.prepend(cv);on=true;setBlue(0);requestAnimationFrame(loop);},
       stop(){on=false;if(cv.parentNode)cv.remove();},
       show(it){if(!rd)return;const r=env.rb(),M=r&&r.model;if(!M)return;if(shown){scene.remove(shown);shown.traverse(n=>{if(n.geometry)n.geometry.dispose();});shown=null;}
         const hx=v=>v.toString(16).padStart(2,'0');let got=null;try{got=it.cls===3?M.plane(it.no,{detail:0}):M.shape(hx(it.cls)+hx(it.no)+'8000.dts',hx(it.cls)+hx(it.no)+'9000.dml',0,'00');}catch(e){got=null;}
         if(!got)return;shown=new T.Group();const gr=got.group;gr.rotation.x=0;shown.add(gr);const box=new T.Box3().setFromObject(gr),c=box.getCenter(new T.Vector3());gr.position.sub(c);radius=Math.max(1,box.getSize(new T.Vector3()).length()/2);scene.add(shown);cam.far=radius*40;cam.near=radius/50;cam.updateProjectionMatrix();spin=true;
-        PV.showing=itemName(it);},
+        PV.showing=itemName(it);setBlue(it.page);},
       turn(dy,dp){spin=false;yaw+=dy;pitch=Math.max(-1.2,Math.min(1.2,pitch+dp));},zoom(){far=far?0:1;},get on(){return on;},showing:null};}
 
   /* ---------- preferences ---------- */
   const $=i=>doc.getElementById(i),setSel=(i,v)=>{const e=$(i);if(e){e.value=v;e.dispatchEvent(new Event('change'));}};
   ROOM.prefs={act:{realism:()=>realismPanel(),graphic,sound,flynow:()=>open('flynow',{from:came})}};
-  function graphic(){closePanel();const p=panel(176,90,430,250);if(!p)return;add(p,'h3','Graphics');
-    choice(p,'Detail','How fine the planes are drawn in the hangar and the list',[['0','Fine'],['1','Less'],['2','Rough']],()=>($('detail')||{}).value,v=>setSel('detail',v));
-    const L=root.RabRBLook;if(L&&L.how)choice(p,'Look','Classic: the game as it was. Rabblings: our improvements (each one can also be set alone with the Rabblings badge)',[['c','Classic'],['r','Rabblings']],()=>L.how.mode(),v=>{L.how.all(v);});
-    const r=add(p,'div',null,'row');btn(r,'Done','Back (Escape)',closePanel);}
-  function sound(){closePanel();env.options(R);}
+  /* the graphics' settings: one store with the in-flight preferences (redbaron/rbkeys.js), the game's own options by name */
+  const GKEY='graphics',G0={odetail:100,adetail:100,density:100,shadows:'on',props:'low',combat:'detailed',maxdetail:'on',pixel:'small',screen:'full',range:100,tdetail:100,ttex:'normal',atex:'default',clouds:'full',res:'1024'};   /* (game) the options as a new install shows them */
+  const gGet=()=>{const K=root.RabRBKeys;return Object.assign({},G0,K&&K.prefs?K.prefs():{});},gSet=v=>{try{localStorage.setItem('rb3d.simprefs',JSON.stringify(v));}catch(e){}};
+  /* (ours) the Graphic Settings slider's five places: each option at once, from the least drawn to the most */
+  const GPLACE=i=>{const v=[20,40,60,80,100][i];return {odetail:v,adetail:v,density:v,range:v,tdetail:v,shadows:i>=3?'on':'off',combat:i>=2?'detailed':'faster',maxdetail:i>=2?'on':'off',pixel:i>=2?'small':'large',ttex:i>=1?'normal':'none',clouds:i>=1?'full':'haze'};};
+  const placeOfG=g=>{for(let i=4;i>=0;i--){const P=GPLACE(i);if(Object.keys(P).every(k=>g[k]===P[k]))return i;}return -1;};
+  /* a panel of the game's laid centred over the preferences (prefgrap.pba, prefsond.pba), with a blocker behind it */
+  function overPanel(set,PL,id){const w0=set[0].w,h0=set[0].h,x0=(640-w0)>>1,y0=(480-h0)>>1;const block=el('div','position:absolute;inset:0;z-index:3;background:#0000');R.append(block);panels.push(block);
+    const p=el('div','position:absolute;z-index:4;pointer-events:auto',{className:'rpanel bg'});p.dataset.id=id;at(p,x0,y0,w0,h0);p.style.backgroundImage='url('+url(set[0],PL)+')';R.append(p);panels.push(p);
+    const put=(e,x,y,w,h)=>{e.style.position='absolute';e.style.zIndex='5';at(e,x0+x,y0+y,w,h);R.append(e);panels.push(e);return e;};
+    const plate=(bid,u,d,x,y,tip,fn)=>{if(!u)return null;const b=el('button',null,{className:'plate free',type:'button',title:tip});b.dataset.id=bid;b.append(el('img',null,{className:'up',src:url(u,PL),alt:bid}),el('img',null,{className:'down',src:url(d||u,PL),alt:''}));put(b,x,y,u.w,u.h);b.onclick=()=>{click();fn();};return b;};
+    return {put,plate};}
+  /* Graphic Settings (game): prefgrap.pba, the same slider as Realism's, OK, Cancel and Graphic Options where the game puts them */
+  function graphic(){closePanel();if(!R)return;const set=pba('prefgrap.pba'),PL=pal('rmmain.pal');if(!set[0]){open('graphopts',{from:came});return;}
+    const {put,plate}=overPanel(set,PL,'graphic-panel'),g=gGet();let place=placeOfG(g),frac=place>=0?place/4:.5,moved=false;
+    const track=put(el('button',null,{className:'rbox track',type:'button',title:'Low to High: every graphic option at once (Left and Right, or tap a mark)'}),RSL.track[0],RSL.track[1],RSL.track[2],RSL.track[3]);track.dataset.id='gtrack';
+    const knob=put(el('button',null,{className:'rbox knob',type:'button'}),0,0,15,35);knob.dataset.id='gknob';if(set[1])knob.append(el('img',null,{src:url(set[1],PL),alt:''}));
+    const NAMES=['Low','Fair','Medium','Good','High'];
+    const drawK=()=>{const cx=RSL.x[0]+frac*(RSL.x[1]-RSL.x[0]);at(knob,(640-set[0].w>>1)+cx-7,(480-set[0].h>>1)+RSL.y-17,15,35);const k=Math.round(frac*4);knob.title='Graphics: '+(moved||place>=0?NAMES[k]:'your own options')+' (Left and Right)';knob.dataset.place=moved||place>=0?String(k):'own';};
+    const go=f=>{frac=Math.max(0,Math.min(1,f));moved=true;drawK();};
+    const fromX=cx=>{const r=track.getBoundingClientRect(),scale=r.width/RSL.track[2],xin=(cx-r.left)/scale+RSL.track[0];return (xin-RSL.x[0])/(RSL.x[1]-RSL.x[0]);};
+    let drag=false;for(const t of [track,knob]){t.addEventListener('pointerdown',e=>{drag=true;try{t.setPointerCapture(e.pointerId);}catch(x){}go(fromX(e.clientX));e.preventDefault();});
+      t.addEventListener('pointermove',e=>{if(drag)go(fromX(e.clientX));});for(const ev of ['pointerup','pointercancel'])t.addEventListener(ev,()=>{if(drag){drag=false;go(Math.round(frac*4)/4);click();}});
+      t.onkeydown=e=>{const d=e.code==='ArrowRight'?1:e.code==='ArrowLeft'?-1:0;if(d){e.preventDefault();e.stopPropagation();go(Math.max(0,Math.min(4,Math.round(frac*4)+d))/4);click();}};}
+    drawK();const keepIt=()=>{if(moved)gSet(Object.assign(gGet(),GPLACE(Math.round(frac*4))));};
+    plate('gok',set[2],set[3],RSL.ok[0],RSL.ok[1],'Keep this and go back',()=>{keepIt();closePanel();});
+    plate('gcancel',set[4],set[5],RSL.cancel[0],RSL.cancel[1],'Go back without it (Escape)',closePanel);
+    plate('goptions',set[6],set[7],RSL.options[0],RSL.options[1],'Every graphic option on its own',()=>{keepIt();closePanel();open('graphopts',{from:came});});
+    escBack=null;setTimeout(()=>{try{knob.focus({preventScroll:true});}catch(e){}},0);}
+  /* Sound Setting (game): prefsond.pba, Shell Music, Shell Sounds and Sim Sounds, each a slider from 100% at the top to 0% and a
+     Mute box, OK and Cancel where the game puts them. Shell Music is the menu's music, Shell Sounds the buttons' clicks, Sim
+     Sounds everything in the air (rbsound.js). The films' choice is ours, under the panel on the Rabblings side */
+  const SND_COL=[67,180,290],SND_Y=[39,131],MUTE=[[28,165],[138,165],[249,165]];
+  function sound(){closePanel();if(!R)return;const set=pba('prefsond.pba'),PL=pal('rmmain.pal');if(!set[0]){env.options(R);return;}
+    const {put,plate}=overPanel(set,PL,'sound-panel'),RS=root.RabRBSound,num=(k,d)=>{const v=parseFloat(keep.get(k,''));return isFinite(v)?Math.max(0,Math.min(1,v)):d;};
+    const cur=[{v:num('musicvol',1),m:keep.get('music','on')==='off'},{v:num('shellvol',1),m:keep.get('shellsnd','on')==='off'},{v:RS&&RS.volume!=null?RS.volume:num('volume',.7),m:RS?!RS.on:keep.get('sound','on')==='off'}];
+    const names=['Shell music: the menu\'s music','Shell sounds: the buttons\' clicks','Sim sounds: everything in the air'];
+    cur.forEach((c,i)=>{const x=SND_COL[i],tr=put(el('button',null,{className:'rbox track',type:'button',title:names[i]+' (Up and Down, or drag)'}),x,SND_Y[0],35,SND_Y[1]-SND_Y[0]+15);tr.dataset.id='snd-track-'+i;
+      const kn=put(el('button',null,{className:'rbox knob',type:'button',title:names[i]}),x,0,35,15);kn.dataset.id='snd-knob-'+i;if(set[1])kn.append(el('img',null,{src:url(set[1],PL),alt:''}));
+      const place=()=>{at(kn,(640-set[0].w>>1)+x,(480-set[0].h>>1)+SND_Y[0]+(1-c.v)*(SND_Y[1]-SND_Y[0]),35,15);kn.dataset.value=String(Math.round(c.v*100));};
+      const fromY=cy=>{const r=tr.getBoundingClientRect(),k=r.height/(SND_Y[1]-SND_Y[0]+15);return 1-Math.max(0,Math.min(1,((cy-r.top)/k-7)/(SND_Y[1]-SND_Y[0])));};
+      let drag=false;for(const t of [tr,kn]){t.addEventListener('pointerdown',e=>{drag=true;try{t.setPointerCapture(e.pointerId);}catch(x){}c.v=fromY(e.clientY);place();e.preventDefault();});t.addEventListener('pointermove',e=>{if(drag){c.v=fromY(e.clientY);place();}});
+        for(const ev of ['pointerup','pointercancel'])t.addEventListener(ev,()=>{drag=false;});t.onkeydown=e=>{const d=e.code==='ArrowUp'?1:e.code==='ArrowDown'?-1:0;if(d){e.preventDefault();e.stopPropagation();c.v=Math.max(0,Math.min(1,Math.round(c.v*4+d)/4));place();}};}
+      place();const mb=put(el('button',null,{className:'rbox',type:'button',title:'Mute: '+names[i]}),MUTE[i][0],MUTE[i][1],11,11);mb.dataset.id='snd-mute-'+i;const im=el('img',null,{alt:''});mb.append(im);
+      const tick=()=>{im.src=url(set[c.m?3:2],PL);mb.dataset.on=c.m?'1':'';};tick();mb.onclick=()=>{click();c.m=!c.m;tick();};});
+    plate('sok',set[4],set[5],12,195,'Keep these and go back',()=>{keep.set('musicvol',String(cur[0].v));keep.set('music',cur[0].m?'off':'on');keep.set('shellvol',String(cur[1].v));keep.set('shellsnd',cur[1].m?'off':'on');
+      if(RS){RS.setVolume(cur[2].v);RS.setOn(!cur[2].m);}else{keep.set('volume',String(cur[2].v));keep.set('sound',cur[2].m?'off':'on');}if(env.music)env.music();closePanel();});
+    plate('scancel',set[6],set[7],222,195,'Go back without them (Escape)',closePanel);
+    if(ours.on('rooms')){const f=put(el('button',null,{className:'rbox ourfilms',type:'button'}),110,250,130,22);f.dataset.id='snd-films';const lab=()=>{f.textContent='Films: '+(keep.get('films','on')==='off'?'Off':'On');};lab();f.title='The game\'s films at the start and after missions (ours)';f.onclick=()=>{click();keep.set('films',keep.get('films','on')==='off'?'on':'off');lab();};}
+    escBack=null;}
   /* ---------- realism (the shared standard, flight/realism.js; the game's places and figures, rulesets/redbaron) ---------- */
   const RZ=()=>root.RabFlyRealism||null,RB=()=>{const r=env.rb();return r&&r.realism?r.realism:null;};
   const realRules=async()=>{const r=RB();return r?await r.rules():null;};
@@ -431,39 +500,84 @@ function create(env){
       t.addEventListener('pointermove',e=>{if(drag){cur.skill=Math.max(0,Math.min(1,fromX(e.clientX)));redraw();}});for(const ev of ['pointerup','pointercancel'])t.addEventListener(ev,()=>{if(drag){drag=false;click();}});}
     knob.onclick=e=>{if(e.detail===0){cur.skill=cur.skill>=1?0:Math.min(1,Math.round(cur.skill*4+1)/4);redraw();}};   /* Enter or a tap with no drag (a keyboard's) steps it */
     knob.onkeydown=e=>{const d=e.code==='ArrowRight'?1:e.code==='ArrowLeft'?-1:0;if(d){e.preventDefault();e.stopPropagation();cur.skill=Math.max(0,Math.min(1,Math.round(cur.skill*20+d)/20));redraw();}};
-    const lbl=el('div',null,{className:'rfield'});at(lbl,68,222,150,16);lbl.style.color='#2a1a0a';R.append(lbl);
+    const lbl=el('div',null,{className:'rfield'});at(lbl,68,222,150,16);lbl.style.color='#2a1a0a';lbl.hidden=!ours.on('rooms');R.append(lbl);   /* the figure under the slider is ours: the Rabblings side only */
     const sm=el('div',null,{className:'rfield'});sm.dataset.id='score';at(sm,245,200,74,18);sm.title='The score modifier: what a career mission\'s score is multiplied by with these settings';R.append(sm);
     let ask=0;async function redraw(){const tq=!Y||Y.torque_needs_authentic!==false?cur.model==='authentic':true,cl=!(cur.vulnerable==='off'&&(!Y||Y.invulnerable_no_collisions!==false));
       for(const [k,b,s,v] of boxes){b.firstChild.src=cur[s]===v?onp:off;b.disabled=(s==='torque'&&!tq)||(s==='collisions'&&!cl);b.dataset.on=cur[s]===v?'1':'';}
       place();lbl.textContent=Math.round(cur.skill*100)+'%';const n=++ask,m=await modOf(cur);if(n!==ask||R!==rid)return;sm.textContent=m==null?'':String(Math.round(m*100)).padStart(3,' ')+'%';sm.dataset.value=m==null?'':String(m);}
     redraw();
-    for(const [bid,i,x,tip] of [['cancel',3,160,'Go back without these (Escape)'],['ok',5,334,'Keep these and go back']]){const b=el('button',null,{className:'plate free',type:'button',title:tip});b.dataset.id=bid;const u=set[i],d=set[i+1];
-      if(u){b.append(el('img',null,{className:'up',src:url(u,PL),alt:bid}),el('img',null,{className:'down',src:url(d||u,PL),alt:''}));b.style.width=pct(u.w,640);b.style.height=pct(u.h,480);}at(b,x,262);R.append(b);
+    for(const [bid,i,x,tip] of [['ok',5,159,'Keep these and go back'],['cancel',3,348,'Go back without these (Escape)']]){const b=el('button',null,{className:'plate free',type:'button',title:tip});b.dataset.id=bid;const u=set[i],d=set[i+1];   /* (game) OK on the left, Cancel on the right, as Baron.exe puts them */
+      if(u){b.append(el('img',null,{className:'up',src:url(u,PL),alt:bid}),el('img',null,{className:'down',src:url(d||u,PL),alt:''}));b.style.width=pct(u.w,640);b.style.height=pct(u.h,480);}at(b,x,264);R.append(b);
       b.onclick=()=>{click();if(bid==='ok')RR.set(cur);open('prefs',{from:came});};}}};
+  /* the Graphic Options page (rmgraph.bmp): every option of the game's, its boxes and sliders where the game draws them (game:
+     found on the original's own screen). What each changes here is in ORIGINAL-VS-OURS.md: the terrain range and the
+     clouds are drawn so, Direct Draw and Glide are full screen, Windowed not; the others are kept as the game keeps them */
+  const GBOX=[['shadows','on',68,104],['shadows','off',68,122],['props','hi',152,104],['props','low',152,122],['combat','faster',230,104],['combat','detailed',230,122],
+    ['maxdetail','on',380,104],['maxdetail','off',380,122],['pixel','large',479,104],['pixel','small',479,122],['screen','window',479,158],['screen','full',479,176],['screen','glide',479,194],
+    ['ttex','smooth',89,233],['ttex','normal',89,251],['ttex','none',89,269],['atex','default',230,233],['atex','custom',230,251],['clouds','full',381,233],['clouds','haze',381,251],
+    ['res','512',479,233],['res','640',479,251],['res','800',479,269],['res','1024',479,287]];
+  const GSL=[['odetail',66,47,'Object detail: how far off ground objects are drawn in full'],['adetail',248,47,'Aircraft detail: how far off planes are drawn in full'],['density',433,47,'Object density: how many ground objects'],
+    ['range',66,175,'Terrain range: how far off the land is drawn, the haze beyond'],['tdetail',248,175,'Terrain detail: how far off the land keeps its pictures']];
+  const GTIP={shadows:'Shadows',props:'Props: your own propeller drawn',combat:'Combat detail: Faster leaves out what is not needed in a fight',maxdetail:'Max detail',pixel:'Pixel size: the ground\'s pictures',screen:'Graphics: Windowed, or the full screen',ttex:'Terrain textures',atex:'Aircraft textures: one paint a plane, or every squadron\'s',clouds:'Clouds',res:'Resolution'};
+  ROOM.graphopts={open(){if(!R)return;const set=pba('rmgraph.pba'),PL=pal('pref.pal'),off=url(set[1],PL),onp=url(set[2],PL),cur=gGet();const boxes=[];
+    for(const [k,v,x,y] of GBOX){const b=el('button',null,{className:'rbox',type:'button',title:(GTIP[k]||k)+': '+v});b.dataset.id='g-'+k+'-'+v;at(b,x,y,14,13);b.append(el('img',null,{src:off,alt:''}));b.onclick=()=>{click();cur[k]=v;redraw();};R.append(b);boxes.push([k,v,b]);}
+    const knobs=GSL.map(([k,x,y,tip])=>{const tr=el('button',null,{className:'rbox track',type:'button',title:tip+' (tap where you want it)'});tr.dataset.id='gs-'+k;at(tr,x,y,157,35);R.append(tr);
+      const kn=el('button',null,{className:'rbox knob',type:'button',title:tip+' (Left and Right, or drag)'});kn.dataset.id='gk-'+k;if(set[0])kn.append(el('img',null,{src:url(set[0],PL),alt:''}));R.append(kn);
+      const fromX=cx=>{const r=tr.getBoundingClientRect();return Math.max(0,Math.min(100,Math.round(((cx-r.left)/(r.width/157)-7)/142*100)));};let drag=false;
+      for(const t of [tr,kn]){t.addEventListener('pointerdown',e=>{drag=true;try{t.setPointerCapture(e.pointerId);}catch(_){}cur[k]=fromX(e.clientX);redraw();e.preventDefault();});t.addEventListener('pointermove',e=>{if(drag){cur[k]=fromX(e.clientX);redraw();}});
+        for(const ev of ['pointerup','pointercancel'])t.addEventListener(ev,()=>{if(drag){drag=false;click();}});t.onkeydown=e=>{const d=e.code==='ArrowRight'?10:e.code==='ArrowLeft'?-10:0;if(d){e.preventDefault();e.stopPropagation();cur[k]=Math.max(0,Math.min(100,cur[k]+d));redraw();}};}
+      return [k,x,y,kn];});
+    function redraw(){for(const [k,v,b] of boxes){b.firstChild.src=cur[k]===v?onp:off;b.dataset.on=cur[k]===v?'1':'';}for(const [k,x,y,kn] of knobs){at(kn,x+(cur[k]/100)*142,y,15,35);kn.dataset.value=String(cur[k]);}}
+    redraw();
+    for(const [bid,i,x,tip] of [['ok',5,159,'Keep these and go back'],['cancel',3,318,'Go back without these (Escape)']]){const b=el('button',null,{className:'plate free',type:'button',title:tip});b.dataset.id=bid;const u=set[i],d=set[i+1];
+      if(u){b.append(el('img',null,{className:'up',src:url(u,PL),alt:bid}),el('img',null,{className:'down',src:url(d||u,PL),alt:''}));b.style.width=pct(u.w,640);b.style.height=pct(u.h,480);}at(b,x,270);R.append(b);
+      b.onclick=()=>{click();if(bid==='ok')gSet(cur);open('prefs',{from:came});};}}};
   /* Fly Now's settings: the plane, the enemy's, his skill, minutes before a new enemy and the time, weather and season */
-  ROOM.flynow={open(){if(!R)return;const set=pba('prefflyn.pba'),PL=pal('pref.pal');const ids=[];for(let k=0;k<43;k++)if(flyable(k))ids.push(k);
-    const s=Object.assign({plane:ids.includes(+keep.get('plane',''))?+keep.get('plane',''):ids[0],foePlane:null,skill:keep.get('foe','veteran'),minutes:2,hour:11,weather:0,season:0},J('flynow',{}));
-    const list=(x,which)=>{const name=el('div',null,{className:'rfield'});at(name,24,46,164,16);name.style.left=pct(x+4,640);R.append(name);
-      const box=el('div','position:absolute;overflow:auto',{className:'rpanel dark'});at(box,x+21,84,154,114);box.style.padding='2px';box.dataset.id='list-'+which;R.append(box);
-      const fill=()=>{box.innerHTML='';const opts=which==='foe'?[null].concat(ids.filter(k=>sideOf(k)!==sideOf(s.plane))):ids;
-        for(const k of opts){const b=el('button',null,{className:'pick',type:'button',textContent:k==null?'Any':pname(k)});const cur=which==='foe'?s.foePlane:s.plane;b.classList.toggle('on',k===cur);b.onclick=()=>{click();if(which==='foe')s.foePlane=k;else{s.plane=k;if(s.foePlane!=null&&sideOf(s.foePlane)===sideOf(k))s.foePlane=null;}lists.forEach(f=>f());};box.append(b);}
-        name.textContent=which==='foe'?(s.foePlane==null?'Any':pname(s.foePlane)):pname(s.plane);};return fill;};
-    const lists=[list(18,'mine'),list(233,'foe')];lists.forEach(f=>f());
+  /* Fly Now's settings (game: prefflyn.pba on rmflynow.bmp, every place found on the original's own screen): both planes from
+     their lists (Random first, then the German planes and the Allied, each by name; a name clicked turns gold, Select makes it
+     the choice), the weather and the season, the enemy's level (Novice, Junior, Veteran, Ace, Elite or Random), a new enemy
+     every so many minutes (No Enemies, or 1 to 10), the hour (00:00 to 23:00); OK, Cancel and FLY NOW */
+  const FN_AI=['novice','junior','veteran','ace','elite','random'],FN_AIW=['Novice','Junior','Veteran','Ace','Elite','Random'];
+  const fnLoad=()=>{const j=J('flynow',{});const s=Object.assign({plane:null,foePlane:null,ai:'random',minutes:5,hour:13,weather:0,season:0},j);   /* (game) a new install's Fly Now */
+    if(!j.ai&&j.skill&&FN_AI.includes(j.skill))s.ai=j.skill;if(!FN_AI.includes(s.ai))s.ai='random';s.minutes=Math.max(0,Math.min(10,s.minutes|0));s.hour=Math.max(0,Math.min(23,s.hour|0));return s;};
+  ROOM.flynow={open(){if(!R)return;const set=pba('prefflyn.pba'),PL=pal('pref.pal'),r=env.rb();const s=fnLoad();
+    /* the player's planes are those with a cockpit (cockpit.dat); the enemy's are every plane the game flies */
+    let pits=null;try{const F=r&&r.files,b=F&&F.get('cockpit.dat');if(b&&root.RabRBPit)pits=new Set(root.RabRBPit.cockpits(b).keys());}catch(e){}
+    const all=[];for(let k=0;k<43;k++)if(flyable(k))all.push(k);const byName=l=>l.slice().sort((a,b)=>sideOf(a)!==sideOf(b)?(sideOf(a)==='german'?-1:1):(K=>K(pname(a))<K(pname(b))?-1:K(pname(a))>K(pname(b))?1:0)(n=>n.replace(/[^a-z0-9]/gi,'').toLowerCase()));   /* (game) by name, the stops and capitals not counted: Fokker Dr.I before Fokker D.VII */
+    const mineL=byName(all.filter(k=>!pits||pits.has(k))),foeL=byName(all);if(s.plane!=null&&!mineL.includes(s.plane))s.plane=null;if(s.foePlane!=null&&!foeL.includes(s.foePlane))s.foePlane=null;
+    const ROWS=6,RH=17;
+    const list=(x,which,opts)=>{const field=el('div',null,{className:'rfield'});field.dataset.id='fn-'+which;at(field,x+6,46,186,16);R.append(field);
+      const box=el('div','position:absolute;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain',{className:'fnlist'});at(box,x+26,86,160,ROWS*RH);box.dataset.id='list-'+which;R.append(box);
+      let top=0,hi=which==='foe'?s.foePlane:s.plane;const items=[null].concat(opts);
+      const fill=()=>{const st=box.scrollTop;box.innerHTML='';items.forEach(k=>{const b=el('button',null,{className:'pick fn',type:'button',textContent:k==null?'Random':pname(k),title:k==null?'A plane chosen at random each time':pname(k)+(sideOf(k)==='german'?' (German)':' (Allied)')});
+          b.classList.toggle('on',k===hi);b.onclick=()=>{click();hi=k;fill();};b.ondblclick=()=>{commit();};box.append(b);});box.scrollTop=st;
+        const cur=which==='foe'?s.foePlane:s.plane;field.textContent=cur==null?'Random':pname(cur);};
+      const commit=()=>{click();if(which==='foe')s.foePlane=hi;else s.plane=hi;fill();};
+      const arrow=(d,i,y,tip)=>{const b=el('button',null,{className:'rbox',type:'button',title:tip});b.dataset.id='fn-'+which+(d<0?'-up':'-down');at(b,x-2,y,20,20);if(set[i])b.append(el('img',null,{src:url(set[i],PL),alt:''}));
+        b.onclick=()=>{click();box.scrollTop+=d*box.clientHeight;};R.append(b);};   /* (ours) the list also scrolls by a swipe or the wheel */
+      arrow(-1,8,85,'The list\'s page before');arrow(1,6,178,'The list\'s next page');
+      const sel=el('button',null,{className:'plate free',type:'button',title:'Make the plane picked the choice (or click it twice)'});sel.dataset.id='fn-'+which+'-select';
+      if(set[2])sel.append(el('img',null,{className:'up',src:url(set[2],PL),alt:'select'}),el('img',null,{className:'down',src:url(set[3]||set[2],PL),alt:''}));sel.style.width=pct(90,640);sel.style.height=pct(26,480);at(sel,x+41,206);sel.onclick=commit;R.append(sel);
+      fill();const at0=items.indexOf(hi);if(at0>=ROWS)box.scrollTop=box.scrollHeight*at0/items.length;return fill;};
+    list(18,'mine',mineL);list(233,'foe',foeL);
     const tick=(x,y,on,tip,f,k)=>{const b=el('button',null,{className:'rbox',type:'button',title:tip});b.dataset.id=k;at(b,x,y,14,13);b.append(el('img',null,{src:url(set[on?5:4],PL),alt:''}));b.onclick=()=>{click();f();};R.append(b);return b;};
     const WEA=['Clear','High clouds','Partly cloudy','Cloudy','Stormy'],SEA=['Summer','Autumn','Winter','Spring'];const ticks=[];
-    const redrawT=()=>{for(const [b,on] of ticks)b.firstChild.src=url(set[on()?5:4],PL);};
-    WEA.forEach((w,i)=>ticks.push([tick(448,40+16*i,s.weather===i,w+': kept for Fly Now (our sky does not follow it yet)',()=>{s.weather=i;redrawT();},'wea-'+i),()=>s.weather===i]));
-    [169,184,199,215].forEach((y,i)=>ticks.push([tick(448,y,s.season===i,SEA[i]+': kept for Fly Now (our ground does not follow it yet)',()=>{s.season=i;redrawT();},'sea-'+i),()=>s.season===i]));
-    const field=(x,get,tip,step,k)=>{const f=el('div',null,{className:'rfield'});at(f,x,291,130,19);R.append(f);f.dataset.id=k;
-      for(const [d,i,y] of [[1,8,281],[-1,6,309]]){const b=el('button',null,{className:'rbox',type:'button',title:tip+(d>0?': up':': down')});b.dataset.id=k+(d>0?'-up':'-down');at(b,x-33,y,20,20);if(set[i])b.append(el('img',null,{src:url(set[i],PL),alt:''}));b.onclick=()=>{click();step(d);f.textContent=get();};R.append(b);}
+    const redrawT=()=>{for(const [b,on] of ticks){b.firstChild.src=url(set[on()?5:4],PL);b.dataset.on=on()?'1':'';}};
+    WEA.forEach((w,i)=>ticks.push([tick(448,40+16*i,s.weather===i,w,()=>{s.weather=i;redrawT();},'wea-'+i),()=>s.weather===i]));
+    [169,184,199,215].forEach((y,i)=>ticks.push([tick(448,y,s.season===i,SEA[i],()=>{s.season=i;redrawT();},'sea-'+i),()=>s.season===i]));redrawT();
+    const field=(x,get,tip,step,k)=>{const f=el('div',null,{className:'rfield'});at(f,x+34,291,130,19);R.append(f);f.dataset.id=k;f.title=tip;
+      for(const [d,i,y] of [[1,8,278],[-1,6,310]]){const b=el('button',null,{className:'rbox',type:'button',title:tip+(d>0?': up':': down')});b.dataset.id=k+(d>0?'-up':'-down');at(b,x,y,20,20);if(set[i])b.append(el('img',null,{src:url(set[i],PL),alt:''}));b.onclick=()=>{click();step(d);f.textContent=get();};R.append(b);}
       f.textContent=get();};
-    const LV=['novice','veteran','ace'];
-    field(52,()=>s.skill[0].toUpperCase()+s.skill.slice(1),'How good the enemy is',d=>{s.skill=LV[Math.max(0,Math.min(2,LV.indexOf(s.skill)+d))];},'ai');
-    field(266,()=>String(s.minutes),'Minutes before a new enemy comes: kept (our dogfight sends one flight)',d=>{s.minutes=Math.max(1,Math.min(10,s.minutes+d));},'min');
-    field(483,()=>String(s.hour).padStart(2,'0')+':00','The time of day: kept (our sky does not follow it yet)',d=>{s.hour=Math.max(5,Math.min(20,s.hour+d));},'hour');
-    for(const [bid,i,x,tip] of [['ok',13,156,'Keep these for Fly Now'],['cancel',11,330,'Go back without them']]){const b=el('button',null,{className:'plate free',type:'button',title:tip});b.dataset.id=bid;const u=set[i];
-      if(u){b.append(el('img',null,{className:'up',src:url(u,PL),alt:bid}),el('img',null,{className:'down',src:url(set[i+1]||u,PL),alt:''}));b.style.width=pct(u.w,640);b.style.height=pct(u.h,480);}at(b,x,340);R.append(b);
-      b.onclick=()=>{click();if(bid==='ok'){setJ('flynow',s);keep.set('plane',String(s.plane));setSel('foe',s.skill);}open('prefs',{from:came});};}}};
+    field(18,()=>FN_AIW[FN_AI.indexOf(s.ai)],'The enemy pilots\' level',d=>{s.ai=FN_AI[(FN_AI.indexOf(s.ai)+d+FN_AI.length)%FN_AI.length];},'ai');
+    field(233,()=>s.minutes?String(s.minutes).padStart(2,'0')+':00':'No Enemies','How many minutes before a new enemy comes; No Enemies: none at all',d=>{s.minutes=Math.max(0,Math.min(10,s.minutes+d));},'min');
+    field(448,()=>String(s.hour).padStart(2,'0')+':00','The time of day',d=>{s.hour=(s.hour+d+24)%24;},'hour');
+    const save=()=>{setJ('flynow',s);};
+    for(const [bid,i,x,tip] of [['ok',13,156,'Keep these for Fly Now'],['cancel',11,330,'Go back without them (Escape)']]){const b=el('button',null,{className:'plate free',type:'button',title:tip});b.dataset.id=bid;const u=set[i];
+      if(u){b.append(el('img',null,{className:'up',src:url(u,PL),alt:bid}),el('img',null,{className:'down',src:url(set[i+1]||u,PL),alt:''}));b.style.width=pct(u.w,640);b.style.height=pct(u.h,480);}at(b,x,344);R.append(b);
+      b.onclick=()=>{click();if(bid==='ok')save();open('prefs',{from:came});};}
+    const fa=vol.get('flybut-a.bmp'),fb=vol.get('flybut-b.bmp');if(fa){const P=pal('pref.pal'),A=root.RabRB.bitmap(fa),B=fb?root.RabRB.bitmap(fb):A;const b=el('button',null,{className:'plate free',type:'button',title:'Keep these and fly now'});b.dataset.id='fn-fly';
+      b.append(el('img',null,{className:'up',src:url(A,P),alt:'fly now'}),el('img',null,{className:'down',src:url(B,P),alt:''}));b.style.width=pct(A.w,640);b.style.height=pct(A.h,480);at(b,230,396);R.append(b);
+      b.onclick=()=>{click();save();if(env.flyNow)env.flyNow();};}}};
 
   function act(bid){const r=ROOM[id];if(bid==='menu'){menu();return;}if(bid==='back'){if(id==='prefs'){if(came==='single')open('single');else if(came==='campaign')open('campaign',{view:false});else menu();}else if(r&&r.act&&r.act.back)r.act.back();else menu();return;}
     if(bid==='campaign'&&!(r&&r.act&&r.act.campaign)){open('campaign',{view:false});return;}

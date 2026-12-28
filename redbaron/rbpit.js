@@ -243,18 +243,24 @@ function horizon(g,it,cx,cy,r){const ring=it.pics[1];g.save();g.beginPath();g.ar
 function throttleLever(g){const t=api.thr!==undefined?api.thr:0,x=584,y0=200,y1=120,y=y0+(y1-y0)*t;g.fillStyle='rgba(20,16,10,.75)';g.fillRect(x-5,y1-6,10,y0-y1+12);
   g.strokeStyle='#a08a58';g.lineWidth=2;g.beginPath();g.moveTo(x,y0+20);g.lineTo(x,y);g.stroke();g.fillStyle='#d8c08a';g.beginPath();g.arc(x,y,6,0,7);g.fill();}
 /* ---------- looking about: mouse drag, the right stick, two fingers, and quick looks by key or button ---------- */
-const QUICK={left:[Math.PI/2,0],right:[-Math.PI/2,0],back:[Math.PI,.15],up:[0,1.05],panel:[0,-.26],ahead:[0,0]};
-const KEYS={KeyJ:'left',Numpad4:'left',KeyL:'right',Numpad6:'right',KeyK:'back',Numpad2:'back',KeyI:'up',Numpad8:'up',KeyU:'panel',Numpad5:'panel'};
+/* the game's fixed views (RB3D.HLP, "Cockpit View Controls"): on the keypad, held; with Ctrl each is pitched up 45 degrees;
+   Page Up forward and up, Page Down forward and down at the panel, the keypad's slash a glance forward */
+const QUICK={left:[Math.PI/2,0],right:[-Math.PI/2,0],back:[Math.PI,.15],up:[0,1.05],panel:[0,-.26],ahead:[0,0],fl:[Math.PI/4,0],fr:[-Math.PI/4,0],bl:[Math.PI*.75,.1],br:[-Math.PI*.75,.1],fup:[0,.785]};
+const KEYS={Numpad8:'panel',Numpad5:'up',Numpad2:'back',Numpad7:'fl',Numpad4:'left',Numpad1:'bl',Numpad9:'fr',Numpad6:'right',Numpad3:'br',PageUp:'fup',PageDown:'panel',NumpadDivide:'ahead'};
+const UP45=.785;let ctrlUp=false;
 function steer(dt,s){let ty=look.ty,tp=look.tp;const hk=Object.keys(held).filter(k=>held[k]).pop();look.pad=false;
   const pads=navigator.getGamepads?navigator.getGamepads():[];for(const p of pads){if(!p||p.axes.length<4)continue;const ax=p.axes[2],ay=p.axes[3];if(Math.hypot(ax,ay)>.2){ty=-ax*2.6;tp=-ay*1.1;look.pad=true;}}
-  if(hk)[ty,tp]=QUICK[hk];else if(!look.pad&&look.quick)[ty,tp]=QUICK[look.quick];
+  const lock=!hk&&!look.pad&&!look.drag&&api.padlock&&s.me?api.padlock():null;   /* a target chosen (E, F, M, N, D, T, L, O): the view follows it (rbkeys.js) */
+  if(hk){[ty,tp]=QUICK[hk];if(ctrlUp&&hk!=='ahead'&&hk!=='up')tp=hk==='panel'?UP45:tp+UP45;}else if(lock){const l=lock.clone().sub(s.me.pos).applyQuaternion(s.me.quat.clone().invert());ty=Math.atan2(-l.x,-l.z);tp=Math.max(-.7,Math.min(1.4,Math.atan2(l.y,Math.hypot(l.x,l.z))));}
+  else if(!look.pad&&look.quick)[ty,tp]=QUICK[look.quick];
   const k=Math.min(1,dt*(look.drag?30:7));let dy=ty-look.yaw;while(dy>Math.PI)dy-=Math.PI*2;while(dy<-Math.PI)dy+=Math.PI*2;look.yaw+=dy*k;look.pitch+=(tp-look.pitch)*k;
   if(look.yaw>Math.PI)look.yaw-=Math.PI*2;if(look.yaw<-Math.PI)look.yaw+=Math.PI*2;st.active=s.view==='cockpit'&&!s.free;}
 function setQuick(q){look.quick=look.quick===q||q==='ahead'?null:q;look.ty=look.tp=0;mark();}
+api.ahead=()=>{look.quick=null;look.ty=look.tp=0;mark();};
 function mark(){if(!uiEl)return;for(const b of uiEl.querySelectorAll('button[data-q]'))b.classList.toggle('on',look.quick===b.dataset.q);}
 if(typeof window!=='undefined'&&typeof document!=='undefined'){
-  addEventListener('keydown',e=>{if(!st||!st.active)return;const q=KEYS[e.code];if(q){held[q]=true;e.preventDefault();}});
-  addEventListener('keyup',e=>{const q=KEYS[e.code];if(q)held[q]=false;});
+  addEventListener('keydown',e=>{if(!st||!st.active)return;const q=KEYS[e.code];if(q){held[q]=true;ctrlUp=e.ctrlKey;e.preventDefault();}});
+  addEventListener('keyup',e=>{const q=KEYS[e.code];if(q)held[q]=false;if(e.key==='Control')ctrlUp=false;});
   addEventListener('blur',()=>{for(const k in held)held[k]=false;});
   const cvs=()=>document.getElementById('view');
   addEventListener('pointerdown',e=>{if(!st||!st.active||e.pointerType!=='mouse'||e.target!==cvs())return;look.drag=[e.clientX,e.clientY];look.ty=look.yaw;look.tp=look.pitch;look.quick=null;mark();});
@@ -277,7 +283,7 @@ function ui(){if(uiEl||typeof document==='undefined')return;
 @media (orientation:portrait){#pitui{top:50px;max-width:calc(100% - 16px)}#pitrud{bottom:90px;left:calc(50% + 8px);width:calc(50% - 52px)}}@media (max-height:520px),(max-width:520px){#pitui button,#pitgauge{padding:5px 7px;font-size:12px}#pitui{gap:4px}}
 body.bare #pitui,body.bare #pitthr,body.bare #pitrud{display:none!important}#pitui[hidden],#pitthr[hidden],#pitrud[hidden]{display:none}`;document.head.append(css);
   uiEl=document.createElement('div');uiEl.id='pitui';uiEl.hidden=true;
-  for(const [q,label,tip] of [['left','Left','Look left (hold J or 4 on the keypad; tap again to look ahead)'],['up','Up','Look up (hold I or 8)'],['back','Back','Look behind (hold K or 2)'],['right','Right','Look right (hold L or 6)'],['panel','Panel','Look down at the instruments (hold U or 5)'],['ahead','Ahead','Look ahead again. Drag the mouse, the right stick or two fingers to look about.']]){
+  for(const [q,label,tip] of [['left','Left','Look left (hold 4 on the keypad; tap again to look ahead)'],['up','Up','Look up (hold 5 on the keypad)'],['back','Back','Look behind (hold 2 on the keypad)'],['right','Right','Look right (hold 6 on the keypad)'],['panel','Panel','Look down at the instruments (hold 8 on the keypad, or Page Down)'],['ahead','Ahead','Look ahead again. Drag the mouse, the right stick or two fingers to look about.']]){
     const b=document.createElement('button');b.textContent=label;b.title=tip;b.dataset.q=q;b.onclick=()=>setQuick(q);uiEl.append(b);}
   const gb=document.createElement('button');gb.id='pitgauge';const lv={A:'Few gauges',B:'Some gauges',E:'All gauges'};gb.textContent=lv[api.level];
   gb.title='Which of the game\'s three panels: few, some or all of the instruments ';gb.onclick=()=>{api.level=api.level==='E'?'A':api.level==='A'?'B':'E';gb.textContent=lv[api.level];if(st&&lastFly){const L={...look};fly(lastFly).then(()=>Object.assign(look,L));}};uiEl.append(gb);
@@ -285,14 +291,16 @@ body.bare #pitui,body.bare #pitthr,body.bare #pitrud{display:none!important}#pit
   thrEl=document.createElement('div');thrEl.id='pitthr';thrEl.title='Throttle: drag up or down (keys + and -, or 1 to 0)';thrEl.innerHTML='<i></i><b>Throttle</b>';thrEl.hidden=true;document.body.append(thrEl);
   const setT=e=>{const r=thrEl.getBoundingClientRect(),t=Math.max(0,Math.min(1,(r.bottom-e.clientY)/r.height));if(api.setThr)api.setThr(t);};
   thrEl.addEventListener('pointerdown',e=>{try{thrEl.setPointerCapture(e.pointerId);}catch(_){}setT(e);e.preventDefault();});thrEl.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType!=='mouse')if(thrEl.hasPointerCapture(e.pointerId))setT(e);});
-  rudEl=document.createElement('div');rudEl.id='pitrud';rudEl.title='Rudder: slide left or right (Q and E keys, or the gamepad\'s shoulder buttons)';rudEl.innerHTML='Rudder<i></i>';rudEl.hidden=true;document.body.append(rudEl);
+  rudEl=document.createElement('div');rudEl.id='pitrud';rudEl.title='Rudder: slide left or right (the comma and slash keys, the full stop centres it; or the gamepad\'s shoulder buttons)';rudEl.innerHTML='Rudder<i></i>';rudEl.hidden=true;document.body.append(rudEl);
   let rx=null;const knob=rudEl.querySelector('i'),setR=v=>{api.rudder=v;knob.style.left='calc(50% - 14px + '+Math.round(-v*(rudEl.clientWidth/2-16))+'px)';};
   rudEl.addEventListener('pointerdown',e=>{try{rudEl.setPointerCapture(e.pointerId);}catch(_){}rx=rudEl.getBoundingClientRect();setR(-Math.max(-1,Math.min(1,(e.clientX-(rx.left+rx.width/2))/(rx.width/2-16))));e.preventDefault();});
   rudEl.addEventListener('pointermove',e=>{if(rx)setR(-Math.max(-1,Math.min(1,(e.clientX-(rx.left+rx.width/2))/(rx.width/2-16))));});
   for(const ev of ['pointerup','pointercancel'])rudEl.addEventListener(ev,()=>{rx=null;setR(0);});}
 let shown=null;
 function showUI(on){if(!uiEl)return;const touch=matchMedia('(pointer:coarse)').matches;
-  if(shown!==on){shown=on;uiEl.hidden=!on;}rudEl.hidden=!(st&&touch);thrEl.hidden=!st||touch;   /* on touch the throttle slider shows it */
+  /* the quick looks are for touch (a keyboard has the game's keypad views); the throttle's bar is ours, on the Rabblings side */
+  const classic=!!(root.RabRBLook&&root.RabRBLook.how&&root.RabRBLook.how.mode()==='c'),want=on&&touch;
+  if(shown!==want){shown=want;uiEl.hidden=!want;}rudEl.hidden=!(st&&touch);thrEl.hidden=!st||touch||classic;   /* on touch the throttle slider shows it */
   if(st&&api.thr!==undefined){thrEl.querySelector('i').style.height=Math.round(api.thr*100)+'%';thrEl.querySelector('b').textContent=Math.round(api.thr*100)+'%';}}
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBPit=api;
 })(typeof window!=='undefined'?window:globalThis);

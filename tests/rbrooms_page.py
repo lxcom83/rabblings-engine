@@ -39,6 +39,10 @@ def run(b,name,phone):
     def shot(what):
         if SHOTS: pg.wait_for_timeout(350);pg.screenshot(path='%s/%s-%s.png'%(SHOTS,name,what))
     room=lambda:pg.evaluate("(window.rb&&rb.shell&&rb.shell.room)||''")
+    def end_flight():   # the game's End Flight menu: Escape on a keyboard, the Menu button's End flight on a phone; then End Mission
+        if phone: tap(pg.locator('#flymenub'));tap(pg.locator('#flyendb'))
+        else: pg.keyboard.press('Escape')
+        tap(pg.locator('.rbsim[data-id=endflight] [data-id=fm-end]'))
     plate('single').wait_for(state='visible',timeout=180000)
     check(pg.evaluate("document.querySelectorAll('#rbshell .col:not([hidden]) button.plate').length")==7,name+': the main menu has the game\'s seven plates')
     check(all(pg.evaluate("[...document.querySelectorAll('#rbshell .col:not([hidden]) button.plate')].map(b=>!!b.title&&!!b.querySelector('img'))")),name+': each with the game\'s own picture and a hover title')
@@ -65,13 +69,13 @@ def run(b,name,phone):
     # fly it to its end: the enemy shot down from the page (the fight's own damage)
     pg.evaluate("for(const p of rb.fight.planes)if(p.ai&&p.side!==rb.fight.planes[0].side){p.hp=0;p.dead=true;}")
     pg.wait_for_function("rb.fight&&rb.fight.over==='won'",timeout=60000);check(True,name+': the dogfight ends won')
-    tap(pg.locator('#back'));pg.wait_for_function("rb.shell.shown&&rb.shell.room==='single'",timeout=20000);check(True,name+': and back to the Single Mission room')
+    end_flight();pg.wait_for_function("rb.shell.shown&&rb.shell.room==='single'",timeout=20000);check(True,name+': End Mission (the game\'s End Flight menu) and back to the Single Mission room')
     # a game mission to its end: the mission code
     tap(plate('select'));pg.wait_for_selector('#rbshell .rpanel .pick');tap(pg.locator('#rbshell .rpanel .pick:has-text("MISSION7")').first);tap(pg.locator('#rbshell [data-id=list-select]'));pg.wait_for_timeout(500)
     tap(plate('fly'));pg.wait_for_function("window.rb&&rb.mission&&!document.getElementById('flybar').hidden",timeout=180000)
     check(pg.evaluate("rb.mission.squadron")=='Esc 3',name+': a game mission flies from its own squadron ('+str(pg.evaluate("rb.mission.squadron"))+')')
     pg.evaluate("rb.mission.finish()");pg.wait_for_function("rb.mission.over",timeout=20000);check(pg.evaluate("!!rb.mission.result"),name+': it ends with a debrief')
-    tap(pg.locator('#back'));pg.wait_for_function("rb.shell.shown&&rb.shell.room==='single'",timeout=20000)
+    tap(pg.locator('#rbdebrief button:has-text("Hangar")'));pg.wait_for_function("rb.shell.shown&&rb.shell.room==='single'",timeout=20000)
     pg.keyboard.press('Escape');pg.wait_for_function("rb.shell.room===null||rb.shell.room===''",timeout=10000);check(plate('campaign').is_visible(),name+': Escape goes back to the main menu')
     # ---- preferences, realism, Fly Now, sound, graphics ----
     tap(plate('options'));pg.wait_for_function("rb.shell.room==='prefs'");shot('prefs')
@@ -102,13 +106,12 @@ def run(b,name,phone):
     tap(plate('realism'));pg.wait_for_selector('#rbshell [data-id=realism-panel]');check(pg.locator('#rbshell [data-id=rknob]').get_attribute('data-place')=='own',name+': with the options set by hand the slider says so')
     tap(pg.locator('#rbshell [data-id=rcancel]'));pg.wait_for_timeout(150);check(pg.evaluate("rb.realism.get().model")=='intermediate' and pg.locator('#rbshell [data-id=realism-panel]').count()==0,name+': Cancel leaves them as they were')
     tap(plate('flynow'));pg.wait_for_function("rb.shell.room==='flynow'");shot('flynow')
-    tap(pg.locator('#rbshell [data-id=list-foe] .pick').nth(1));tap(pg.locator('#rbshell [data-id=ai-up]'));tap(pg.locator('#rbshell [data-id=wea-2]'))
+    tap(pg.locator('#rbshell [data-id=list-foe] .pick').nth(1));tap(pg.locator('#rbshell [data-id=fn-foe-select]'));tap(pg.locator('#rbshell [data-id=ai-up]'));tap(pg.locator('#rbshell [data-id=wea-2]'))   # a plane picked, then Select (the game's way)
     tap(pg.locator('#rbshell .plate[data-id=ok]'));pg.wait_for_function("rb.shell.room==='prefs'")
     fn=pg.evaluate("JSON.parse(localStorage.getItem('rb3d.flynow'))");check(fn['foePlane'] is not None and fn['weather']==2,name+': Fly Now\'s settings are kept '+str(fn))
-    tap(plate('sound'));pg.wait_for_selector('#rbshell .opts .row');rows=pg.evaluate("[...document.querySelectorAll('#rbshell .opts .row span')].map(s=>s.textContent)")
-    check('Music' in rows and 'Films' in rows,name+': Sound Setting holds music, sound and films '+str(rows));shot('sound')
-    tap(pg.locator('#rbshell .opts button.back'));tap(plate('graphic'));pg.wait_for_selector('#rbshell .rpanel h3:text-is("Graphics")');check(pg.locator('#rbshell .rpanel .row:has(span:text-is("Look")) button').count()==2,name+': Graphics holds Classic and Rabblings')
-    pg.keyboard.press('Escape');tap(plate('back'));pg.wait_for_function("!rb.shell.room")
+    tap(plate('sound'));pg.wait_for_selector('#rbshell [data-id=sound-panel]');check(pg.locator('#rbshell [data-id^=snd-mute-]').count()==3,name+': Sound Setting: the game\'s panel, Shell Music, Shell Sounds and Sim Sounds');shot('sound')
+    tap(pg.locator('#rbshell [data-id=scancel]'));tap(plate('graphic'));pg.wait_for_selector('#rbshell [data-id=graphic-panel]');check(pg.locator('#rbshell [data-id=goptions]').count()==1,name+': Graphic Setting: the game\'s panel with Graphic Options')
+    tap(pg.locator('#rbshell [data-id=gcancel]'));tap(plate('back'));pg.wait_for_function("!rb.shell.room")
     # ---- campaign: a pilot, the squadron, the record, the medals ----
     tap(plate('campaign'));pg.wait_for_function("rb.shell.room==='campaign'");pg.wait_for_selector('#rbcareer.inroom button:has-text("New pilot")',timeout=60000);shot('campaign')
     tap(pg.locator('#rbcareer.inroom button:has-text("New pilot")'));pg.wait_for_selector('#rbcareer.inroom input')
@@ -144,7 +147,7 @@ def run(b,name,phone):
     # Fly Now from the main menu flies the settings made
     tap(plate('fly'));pg.wait_for_function("window.rb&&rb.fight&&!document.getElementById('flybar').hidden",timeout=180000)
     foe=pg.evaluate("rb.fight.planes.find(p=>p.ai&&p.side!==rb.fight.planes[0].side).name");check(foe and foe==pg.evaluate("rb.names[JSON.parse(localStorage.getItem('rb3d.flynow')).foePlane]"),name+': Fly Now flies against the enemy plane chosen ('+str(foe)+')')
-    tap(pg.locator('#back'));pg.wait_for_timeout(300)
+    end_flight();pg.wait_for_timeout(300)
     check(not errs,name+': no page errors '+str(errs[:3]))
     ctx.close()
 with sync_playwright() as p:
