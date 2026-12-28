@@ -9,5 +9,9 @@
   "uboat-type-ixc",
   "uboat-type-viic"
  ],
- "lod2": []
+ "lod2": [
+  "ship-corvette-flower",
+  "ship-freighter",
+  "uboat-type-viic"
+ ]
 }
