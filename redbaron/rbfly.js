@@ -42,7 +42,7 @@ function ground(files,map,o){const R=root.RabRB||require('./rbfiles.js');const L
   const keys=[...new Set(['generic1.bmp',...list.filter(m=>m&&m.kind==='bitmap'&&files.has(m.file)).map(m=>m.file)])];
   function picture(name){const b=files.get(name);if(!b)return null;const bm=R.bitmap(b);if(bm.rgba)return {w:bm.w,h:bm.h,rgba:new Uint8Array(bm.rgba)};const P=bm.pal||o.pal,img=new Uint8Array(bm.w*bm.h*4);for(let i=0;i<bm.w*bm.h;i++){const c=bm.px[i];img[i*4]=P[c*4];img[i*4+1]=P[c*4+1];img[i*4+2]=P[c*4+2];img[i*4+3]=255;}return {w:bm.w,h:bm.h,rgba:img};}
   return {n:g.n,nd:g.nd,cell,height:H,square,square2,fine:map.fine?fine:null,keys,picture,season:base};}
-function terrain(THREE,files,map,o){const G=ground(files,map,o),LAND=root.RabFlyLand||require('../flight/land.js'),built=LAND.build(THREE,G),{group,heightAt,size}=built,cell=G.cell,base=G.season;
+function terrain(THREE,files,map,o){const G=ground(files,map,o),LAND=root.RabFlyLand||require('../flight/land.js'),built=LAND.build(THREE,G),{group,heightAt,size}=built,_g=(built.ground=G),cell=G.cell,base=G.season;
   return {group,heightAt,size,centre:[size[0]/2,-size[1]/2],cell,season:base,land:built,
     /* where a place of the given latitude and longitude lies, from the map's own landmarks (lndmrks*.dat) and its aerodromes */
     place(lat,lon,field){if(!o.geo)return null;const g=o.geo;let x=g.kx*lon+g.bx,y=g.ky*lat+g.by;

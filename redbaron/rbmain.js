@@ -346,7 +346,7 @@ let last=0;function loop(t=0){const dt=Math.min(.05,(t-last)/1000||0);last=t;
  if(mode==='hangar'){if(spin&&!drag)yaw+=dt*.35;camera.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,40+Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist);camera.lookAt(0,40,0);if(camera.parent!==scene)scene.add(camera);}
  else if(mode==='fly'){if(camera.parent!==scene)scene.add(camera);flyStep(dt);}
  RabRBLook.frame(renderer,scene,camera,mode==='fly'&&world?world.t.land:null,{objects:mode==='fly'&&world?world.objects:null,fight,paused,sim:mode==='fly'?(mission&&mission.conditions)||DOGC:null,sheet:sheetTex});   /* the ground and its buildings kept up with the plane; the sky, light, haze, planes' look and effects (rblook.js) */
- backdrop();renderer.render(scene,camera);
+ backdrop();const GX=window.RabFlyGfx,gl=mode==='fly'&&world?world.t.land:null;if(GX)GX.before(renderer,scene,camera,gl,{low:RabRBLook.quality==='low',objects:gl&&world.objects,planes:[...RabRBLook.planes.keys()]});renderer.render(scene,camera);if(GX)GX.after(scene);
  if(RVIEW)RVIEW.update(mode==='fly'&&fight?{fight,camera,sun:sunDir.copy(sun.position).normalize()}:{});requestAnimationFrame(loop);}
 /* the look's Rooms option, Rabblings side: our painted hangar (redbaron/art/hangar.jpg) behind the aircraft, filling the screen
    as a picture does (cut, not stretched), and no green floor; Classic and the sky keep the plain colour */
