@@ -943,6 +943,59 @@ the places on the screen are the program's layout, kept in `RabRBRooms.ROOMS`.
   for none; drawn here in `rmperson.pal`. `bookstr.dat` 2000 to 2004 are a squadron's quality in words, 1001 to 1004 its
   dossier's lines.
 
+## The books, boards and maps (`rbshell.vol`)
+Read by `redbaron/rbpage.js`, `rbbooks.js` and `rbboard.js`; the places on the screen were found on the original's own
+screens, the player's GOG copy run under Wine (28 December 2026), by matching each picture of the archive and each line of
+words against the screenshots. How sure: **certain** (the file read and the picture or words line up to the dot on the
+original's screen), **reading**, **ours**.
+
+- **Fonts, PFNT** (certain): 'PFNT' u32, 'head' of 48 bytes (u32 version 1, u32, u32, u32 the count of glyphs, u32 the line's
+  height, u32 the baseline, u32 255, u32, u32 the cell height when every glyph fills its cell, else 0, three more), then a
+  PBMA: its 'head', a 'user' block of 12 bytes a glyph (i32 how far the glyph's foot lies below the baseline, two more) and a
+  PBMP a glyph. The glyphs run from character 256 - count: 1 for the 255 glyphs of the plain fonts (`cour8.pft`,
+  `planinfo.pft` ...), 32 for the 224 of `chalk10.pft` and `chalk14.pft`. A plain font's dots are 255 where there is ink (the
+  program gives the colour); a chalk font's dots are colours of the board's own palette. Each glyph's width is its advance.
+- **The books** (certain): every book lies on `blotter.bmp` in `blotter.pal` (the squadron's two over `rmsquad.bmp` in
+  `rmsquad.pal`, its heading and plates); a book's back at 64, 34 (256 by 372), its pages at 70, 45 and 320, 45 (250 by 350);
+  the tabs (20 by 22) at x 50 on the left and 570 on the right, y 55 (I), 145, 195, 245, 295 (G, F, B, A), their letter in
+  `tab.pft` at the tab and 6, 4; the buttons of `book.pba` (Previous 0/1, Next Page 2/3, Cancel 4/5, Done 6/7, Replay 8/9,
+  Delete 10/11, Select 12/13, Continue 14/15, Previous and Next Page greyed 16 and 17) at 81, 261 and 441, y 426; the
+  dossiers' at 40, 185, 335 and 480, y 445. The words are `cour8.pft` in the books, `planinfo.pft` and `planinf1.pft` in
+  the dossiers, 14 dots a line.
+  - `dosace.pba` (the Historical Aces): 0 the cover, 1 the title page, 2 an ace's dossier, 3 and 7 victories, 4 the back,
+    5 and 6 the tabs, 8 and 9 blank pages (his history), 10 the index, 11 a list page, 12 to 15 the nations' emblems. The
+    aces are Pilots.dat's, by surname within their nation; an ace numbered n in Pilots.dat has his portrait, dossier and
+    history in `ace`, `acedos` and `acehst` (n - 1, two figures) `.bmp` / `.txt` (certain: Almenroeder, 35, is `acehst34`).
+    A victory's plane is Pilots.dat's number in the plane list (41 Allied Balloon, 43 Unconfirmed, 22 Enemy Bomber).
+  - `pilotlog.pba` (the pilots' dossiers): 1 the pocket with its tabs (64, 60), 2 the dossier page (320, 60), 3 to 6 the
+    services' wings pressed into the pocket (94, 268) once a pilot is kept, 7 to 10 the rank lists (95, 110), 11 the
+    services (95, 110), 12 the squadrons and 14 the dates (85, 75); the dates are the first of each month from 1 March 1916.
+  - `statbook.pba` (personal stats), `dossquad.pba` (the squadron's pilots), `sqinfo.pba` (the squadron's planes: 7 the
+    specifications page, 14 the index of planes), `airbook.pba` and `dosintel.pba` (not used here).
+  - `planespc.dat` (certain, a dated table of 84-byte records): i32 the plane, horsepower, top speed (mph), f32 hours, i32
+    stall speed, weight (pounds), f32 span and length (feet), i32 guns fore and aft, 16 bytes the rounds in words, i32, the
+    bomb load, the country (0 German, 1 French, 2 British, 3 American), the crew, the month, day and year it came to the
+    front. A plane's three views are `pl PP SS.bmp` (plane, squadron, in hex) in the squadron's paint, else
+    `pl CC PP.bmp` with CC ff, fe, fd or fc for its German, French, British or American paint.
+  - `snames.dat`: the squadron's long name by its id (Naval 1 Squadron); `rmcampdate.bmp` the campaign's date box.
+- **The boards** (certain): `planchlk.bmp` at -1, 1 with `planbrd.dib` (the region tabs) at 0, 0, in `planner.pal` for the
+  builder and `rmbrief.pal` for the briefing; the words `chalk10.pft`, a line 17 dots; a chalk box drawn, 78 or 96 by 20, at
+  27, 404 and 27, 427. The briefing: the squadron and MISSION BRIEFING centred at y 43 and 60, then from 57, 94 the
+  mission and target (`briefstr.dat` 104, 109, 400 + kind), the flight and its take-off, its members; Continue turns the
+  kneeboard's pages (`kneebrd.dib` at 330, 15): the navigation chart (`kneemap.dib`, the region's map twice over, a grid of
+  five miles, the route), the en route and target formations (`formatn.bmp`, `formicon.pba`, `briefstr.dat` 500 +
+  formation), the reconnaissance photograph (`recon.dib`); the last page's Continue is Replay. A waypoint's height is its
+  number over 8 (feet); its place is a division of the map's brigade file when below their count, else a landmark.
+- **The region maps** (reading, fitted on the original's screens): `planreg0.bmp` to `planreg4.bmp` (1220 by 900) are the
+  tabs FRONT, FLANDERS, MARNE, VERDUN, ALSACE; a place at latitude and longitude falls at x = 372.37 lon + b, y = -573.46
+  lat + d, with b, d -320.5, 29437.0 (Flanders), -570.0, 28612.6 (the Marne), -1323.6, 28560.8 (Verdun), -1808.5, 28200.4
+  (Alsace): 61 of 65 aerodromes' marks on the original's Marne within two dots. The builder shows the map at half size
+  from 10, 10 (every other dot); the debrief twice over. The marks are `mapicons.pba` in threes (8, 16, 32 dots): German and
+  Allied aerodromes, German and Allied supply, rail yards, bridges, factories, German and Allied infantry, waypoints, the
+  same marked, a tick, towns, villages; the cities' names are in the pictures themselves.
+- **The game's day numbers** (certain): a single mission's day is the Julian day at the day's start, one less than the
+  astronomers' noon number: the original's builder saves 2421745 for 1 June 1918.
+
 ## Sounds (`rb.vol`'s numbered `.wav` files; the shell's in `rbshell.vol`)
 Read by `redbaron/rbsound.js`. Which file plays for which event, and every figure the game plays them by, is in the
 ruleset `rulesets/redbaron/sounds.yaml`, worked out from `Baron.exe` and marked there line by line as certain (the code

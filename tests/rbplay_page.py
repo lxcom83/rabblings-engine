@@ -1,0 +1,115 @@
+"""Red Baron 3D in a real browser, played as a player would: a career of several missions through every room and book,
+   a single mission made in the game's mission builder, and a Fly Now, on a desktop's window and a phone's, from the
+   player's own files, with no page errors.
+     python3 tests/rbplay_page.py <the game's folder (the one holding Data, Shellsnd and Single)> [--shots DIR] [--missions N] [-v]
+   Needs playwright with chromium. With --shots, a picture at each step is written to DIR (keep those private: they show
+   the game's art). Nothing of the game is written anywhere else."""
+import functools,http.server,threading,sys,glob,os
+from playwright.sync_api import sync_playwright
+ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
+args=[a for a in sys.argv[1:] if not a.startswith('-')]
+if not args: print('give the game\'s folder');sys.exit(2)
+SHOTS=None;MISSIONS=3
+if '--shots' in sys.argv: SHOTS=sys.argv[sys.argv.index('--shots')+1];args=[a for a in args if a!=SHOTS];os.makedirs(SHOTS,exist_ok=True)
+if '--missions' in sys.argv: MISSIONS=int(sys.argv[sys.argv.index('--missions')+1]);args=[a for a in args if a!=str(MISSIONS)]
+A=args[0].rstrip('/');D=A+'/Data'
+class Q(http.server.SimpleHTTPRequestHandler):
+    def log_message(self,*a): pass
+srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory=ROOT));threading.Thread(target=srv.serve_forever,daemon=True).start()
+def ci(folder,name):
+    for f in glob.glob(folder+'/*'):
+        if os.path.basename(f).lower()==name.lower(): return f
+    return None
+files=[D+'/rb.vol',D+'/3dpatch/3dpatch.vol',D+'/3dpatch/3dfall.vol',D+'/3dpatch/3dwinter.vol',D+'/Acspecs.dat',D+'/FMPARAMS.DAT',D+'/FMPARAM3.DAT',D+'/ACSPECS3.DAT',D+'/rbshell.vol',D+'/OBJDAT.DAT',
+       D+'/squadron.dat',D+'/Pilots.dat',D+'/FORMATNS.DAT']+[D+'/BARON%d.TED'%i for i in range(5)]
+files=[f for f in files if os.path.exists(f)]
+files+=[f for f in [ci(D+'/Video',n) for n in ['RMMAIN.FLC','RMSINGLE.FLC','RMCAMPGN.FLC','RMPREF.FLC','RMKILL.FLC']] if f]
+files+=sorted(f for f in glob.glob(A+'/Single/*') if f.lower().endswith(('.dsc','.dat','.mis')))
+n=0;bad=0
+def check(ok,what):
+    global n,bad;n+=1
+    if not ok: bad+=1;print('FAIL  '+what)
+    elif '-v' in sys.argv: print('ok    '+what)
+def run(b,name,phone):
+    ctx=b.new_context(viewport={'width':780,'height':390} if phone else {'width':1100,'height':800},has_touch=phone,is_mobile=phone);pg=ctx.new_page();errs=[]
+    pg.on('pageerror',lambda e:errs.append(str(e)[:300]));pg.on('console',lambda m:m.type=='error' and errs.append(m.text[:300]))
+    pg.add_init_script("try{localStorage.setItem('rb3d.films','off');localStorage.setItem('rb3d.music','off');localStorage.setItem('rb3d.sound','off');}catch(e){}")
+    pg.goto('http://127.0.0.1:%d/redbaron/index.html?look=c'%srv.server_port);pg.wait_for_timeout(600)
+    pg.locator('#loadbox input[type=file]:not([webkitdirectory])').first.set_input_files(files);pg.wait_for_timeout(800)
+    tap=lambda l:(l.tap() if phone else l.click())
+    tap(pg.locator('#loadbox button:has-text("Open the hangar")'))
+    plate=lambda i:pg.locator('#rbshell button.plate[data-id=%s]:visible'%i).first
+    hot=lambda i:pg.locator('#rbshell .rhot[data-id="%s"]'%i).first
+    page=lambda:pg.evaluate("(document.querySelector('#rbshell .rlayer')||{dataset:{}}).dataset.page||''")
+    def wait_room(r,t=60000): pg.wait_for_function("rb.shell.room==='%s'"%r,timeout=t)
+    def wait_page(p,t=60000): pg.wait_for_function("((document.querySelector('#rbshell .rlayer')||{dataset:{}}).dataset.page||'').startsWith('%s')"%p,timeout=t)
+    def shot(what):
+        if SHOTS: pg.wait_for_timeout(300);pg.screenshot(path='%s/%s-%s.png'%(SHOTS,name,what))
+    def enter():
+        if phone: tap(hot('ev-next') if page().startswith('debrief-map') else hot('b-next'))
+        else: pg.keyboard.press('Enter')
+        pg.wait_for_timeout(150)
+    def end_mission():   # the game's End Flight menu: Escape, or the Menu's End flight on a phone; then End Mission
+        if phone: tap(pg.locator('#flymenub'));tap(pg.locator('#flyendb'))
+        else: pg.keyboard.press('Escape')
+        tap(pg.locator('.rbsim[data-id=endflight] [data-id=fm-end]'))
+    def debrief(where):   # the map, event by event, then the blackboard and Done
+        wait_room('debrief');wait_page('debrief');k=0
+        while page().startswith('debrief-map') and k<40: enter();k+=1
+        check(page()=='debrief-board',name+': '+where+': the debrief\'s map, its events one by one, then the blackboard');shot(where+'-board')
+        tap(hot('cancel'))
+    plate('single').wait_for(state='visible',timeout=180000)
+    # ---------------- the career ----------------
+    tap(plate('campaign'));wait_room('dossier');wait_page('new');shot('dossier-new')
+    tap(hot('tab-service'));tap(hot('svc-german'));tap(hot('tab-date'));tap(pg.locator('#rbshell .rhot[data-id^=doe-]').nth(12));tap(hot('tab-squadrons'));tap(pg.locator('#rbshell .rhot[data-id^=sq-]').first)
+    tap(hot('tab-rank'));tap(hot('rank-1'));pg.locator('#rbshell [data-id=d-surname]').fill('Spieler');pg.locator('#rbshell [data-id=d-first]').fill('Hans');shot('dossier-filled')
+    tap(hot('cancel'));wait_room('campaign');pg.wait_for_function("rb.career&&rb.career.pilot",timeout=30000)
+    p=pg.evaluate("({n:rb.career.pilot.name,s:rb.career.pilot.nation,r:rb.career.pilot.rank})");check(p['s']=='german' and p['r']==1 and 'Spieler' in p['n'],name+': enlisted from the New Pilot Dossier '+str(p));shot('campaign')
+    for m in range(MISSIONS):
+        tap(plate('next'));wait_room('brief');wait_page('brief-sum');shot('m%d-brief'%m)
+        pages=pg.evaluate("rb.shell.rooms.board.then(b=>b.pages)");seen=[page()]
+        for i in range(len(pages)-1): enter();seen.append(page())
+        check(seen==['brief-'+x for x in pages],name+': mission %d: the briefing board and every kneeboard page '%(m+1)+','.join(seen));shot('m%d-brief-last'%m)
+        tap(hot('cancel'));wait_room('nextmis');tap(plate('plan'));wait_page('brief-nav');tap(hot('cancel'));wait_room('nextmis');tap(plate('rebrief'));wait_page('brief-sum');tap(hot('cancel'));wait_room('nextmis')
+        tap(plate('fly'));pg.wait_for_function("window.rb&&rb.mission&&rb.car&&!document.getElementById('flybar').hidden",timeout=180000);pg.wait_for_timeout(2500);shot('m%d-air'%m)
+        pg.evaluate("rb.paused=false");pg.wait_for_timeout(2500)
+        end_mission();debrief('m%d'%(m+1));wait_room('campaign')
+        check(pg.evaluate("rb.career.pilot.missions")==m+1,name+': mission %d flown and counted (%s)'%(m+1,pg.evaluate("rb.career.pilot.missions")))
+        if pg.evaluate("rb.career.pilot.status")!='active': break
+        # between missions, the rooms and books
+        tap(plate('squad'));wait_room('squadron');tap(plate('dossiers'));wait_room('sqpilots');wait_page('sqpilots-0')
+        if phone: tap(hot('nextp'))
+        else: pg.keyboard.press('ArrowRight')
+        check(page()=='sqpilots-1',name+': after mission %d: the squadron\'s pilot dossiers'%(m+1));tap(hot('cancel'));wait_room('squadron')
+        tap(plate('info'));wait_room('sqinfo');tap(hot('nextp'));check(page()=='sqinfo-1',name+': the squadron\'s book of planes');shot('m%d-sqinfo'%m);tap(hot('cancel'));wait_room('squadron')
+        tap(plate('campaign'));wait_room('campaign');tap(plate('stats'));wait_room('statbook');tap(hot('nextp'));check(page()=='stats-2',name+': the personal stats book');tap(hot('cancel'));wait_room('campaign')
+        tap(plate('log'));wait_room('dossier');wait_page('pilot');shot('m%d-log'%m);tap(hot('cancel'));wait_room('campaign')
+        tap(plate('medals'));wait_room('medals');shot('m%d-medals'%m);tap(plate('back'));wait_room('campaign')
+        tap(plate('intel'));pg.wait_for_selector('#rbshell .rpanel h3');pg.keyboard.press('Escape');pg.wait_for_timeout(200)
+    tap(plate('menu'));pg.wait_for_function("!rb.shell.room")
+    # ---------------- the Historical Aces ----------------
+    tap(plate('aces'));wait_room('acesbook');wait_page('cover');tap(hot('tab-B'));check(page()=='nation-2',name+': the Historical Aces: B, the British aces');tap(pg.locator('#rbshell .rhot[data-id^=ace-]').first)
+    check(page().startswith('ace-'),name+': an ace\'s page');shot('ace');tap(hot('cancel'));pg.wait_for_function("!rb.shell.room")
+    # ---------------- a single mission from the builder ----------------
+    tap(plate('single'));wait_room('single');tap(plate('new'));wait_room('planner');wait_page('planner-init');tap(hot('region-r'));tap(hot('b-continue'));wait_page('planner-card')
+    tap(hot('svc-d'));tap(hot('svc-d'));shot('planner-card')   # the British
+    tap(hot('c-continue'));wait_page('planner-start')
+    pt=pg.evaluate("(()=>{const L=RabRB.landmarks(rb.files.get('lndmrks2.dat'));const a=L.find(l=>l.kindNo===0&&l.side==='allied'),t=L.find(l=>l.kindNo===0&&l.side==='german');return [RabRBPage.mapXY(2,a.lat,a.lon),RabRBPage.mapXY(2,t.lat,t.lon)];})()")
+    for q in pt: pg.evaluate("q=>rb.shell.rooms.board.then(b=>b.pick(q.x,q.y))",q);pg.wait_for_timeout(150)
+    check(page()=='planner-flight',name+': the builder: Verdun, a British flight, its start and target on the map');shot('planner-flight')
+    tap(hot('f-done'));wait_page('planner-roster');tap(hot('b-save'));pg.locator('#rbshell [data-id=s-name]').fill('Play');pg.locator('#rbshell [data-id=s-desc]').fill('Over Verdun');tap(hot('s-save'));tap(hot('s-ok'));tap(hot('cancel'));wait_room('single')
+    ch=pg.evaluate("JSON.parse(localStorage.getItem('rb3d.single.chosen'))");check(ch['name']=='PLAY' and ch['map']==2,name+': saved and chosen '+str({k:ch.get(k) for k in ['name','map','kind','plane']}))
+    tap(plate('brief'));wait_room('brief');wait_page('brief-sum');shot('single-brief');tap(hot('cancel'));wait_room('single')
+    tap(plate('fly'));pg.wait_for_function("window.rb&&rb.me&&rb.fight&&!document.getElementById('flybar').hidden",timeout=180000);pg.wait_for_timeout(3000);shot('single-air')
+    end_mission();debrief('single');wait_room('single');tap(plate('menu'));pg.wait_for_function("!rb.shell.room")
+    # ---------------- Fly Now ----------------
+    tap(plate('fly'));pg.wait_for_function("window.rb&&rb.fight&&rb.me&&!document.getElementById('flybar').hidden",timeout=180000);pg.wait_for_timeout(3000)
+    end_mission();wait_room('debrief');wait_page('debrief');k=0
+    while page().startswith('debrief-map') and k<20: enter();k+=1
+    check(page()=='debrief-board',name+': Fly Now: the debrief\'s board ("Fly Now Mode - Score")');shot('flynow-board');tap(hot('cancel'));pg.wait_for_function("!rb.shell.room",timeout=30000)
+    check(not errs,name+': no page errors '+str(errs[:3]))
+    ctx.close()
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required'])
+    run(b,'desktop',False);run(b,'phone',True)
+print(('FAILED ' if bad else '')+'%d of %d checks passed (rbplay_page)'%(n-bad,n));sys.exit(1 if bad else 0)
