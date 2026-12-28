@@ -43,8 +43,8 @@ bring new ones back into games via the yaml format".
 - **Damaged and wrecked copies:** `<name>_damaged.glb` (a ship or building hit but standing) and `<name>-wreck.glb` (a
   crashed craft or UFO, its origin on the ground it lies on). If a mod brings none, the game shows its own effects on the
   whole model.
-- **Cost, to stay quick on phones:** about 20,000 triangles for an aircraft or craft (5,000 for its `_lod1`), 15,000 for a
-  UFO, 30,000 for a ship, 3,000 for a building or vehicle; one or two pictures each at most 2048 pixels.
+- **Cost and quality:** the triangle and picture budgets for every kind (minimum, target and ceiling), the detail levels
+  (`_lod1`, `_lod2`), the battle budget, accuracy and the Plain/Historical marking rule are in `docs/MODEL-QUALITY.md`.
 - **Materials by name:** a material whose name holds `glow` is a lit panel (the game can pulse or dim it); `burner`
   brightens with the throttle (jet nozzles); `glass` is drawn see-through.
 - **No markings painted in the model's picture.** Roundels, crosses, numbers and squadron colours are laid on by the game
