@@ -44,6 +44,11 @@ else{
   check(has([0xb8,0x40,0x77,0x1b,0x00])||has([0xb9,0x40,0x77,0x1b,0x00]),'and the lookouts\' reach on Expert (1,800,000)');
   {const i=ex.indexOf(Buffer.from([0x75,0x00,0x66,0xc7,0x05]));check(i>0&&ex.indexOf(Buffer.from([0x5a,0x10,0x66,0xc7,0x05]))>0&&ex.indexOf(Buffer.from([0x22,0x01]))>0&&has([0x81,0xfe,0xa8,0x61,0,0]),'and the firing computer\'s errors (117, 4186, 290; 250 m)');}
   check(has([0x81,0xc6,0x20,0x03])||has([0x66,0x81,0xc6,0x20,0x03]),'and a torpedo\'s 800');
+  {const T=RU.sea.tactics,hx=h=>has(Buffer.from(h,'hex'));
+   check(has(i32s(T.states.flat()))&&has(i16s(T.throwers_deg))&&has(i16s(T.give_up_min.flat()))&&has(i16s(T.by_level))&&has(i16s(T.hedgehog_by_period))&&has(i32s(T.radar_cm))&&has(i16s(T.radar_size))&&has(i32s(T.horizon_cm)),'and the escorts\' tactics\' tables (states, throwers, give-up times, Combat Level shares, the ahead-thrown weapon, radar)');
+   check(['c60604','c6460102','66c746026400','810600000500','68e2040000','68f4010000','6681f94006','66817ddcaa2a','817de000800200','817de000800000','b83cf6ffff','81fb9ce6ffff','b9401f0000','81feb8880000','81fec8af0000','810600001e00','8186c601000080380100'].every(hx),'and their figures in its code (throwers, charges, reloads, speeds, settings, ranges, the box\'s legs)');
+   check(hx('8b831c010000b9080000008945fc99f7f98b4dfc03c18b4df83bc17d03894712'),'and the firing computer\'s cap on the guessed speed (9/8 of her top)');
+   check(['6888130000','3de0930400','3d400d0300','3da0860100','683cf6ffff','6844a70500','817b44c0971a01'].every(hx),'and the aircraft\'s attack\'s figures');}
   {const ps=Buffer.from(rd(C,'ps.exe'));check(ps.indexOf(i16s(RU.career.score.period_percent))>=0&&ps.indexOf(i16s(RU.realism.boxes.map(b=>b.off_percent)))>=0,'the career\'s and the realism\'s shares are in the CD\'s menus\' program');}
   /* the On-Line Manual */
   {const O=require('../aotd/aotdolm.js'),D=path.join(CD,'OLM'),m=new Map();for(const f of fs.readdirSync(D))if(/\.sct$/i.test(f))m.set(f,fs.readFileSync(path.join(D,f)));

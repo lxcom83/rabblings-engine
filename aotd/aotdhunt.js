@@ -1,0 +1,212 @@
+/* Rabblings Engine: Aces of the Deep, the escorts' and aircraft's hunt as the simulator plays it (SIM/SUBSIM.EXE, read from
+   the player's own copy; addresses are the floppy's, every figure found again in the CD's). Our own code on the shared sea
+   parts (sea/escort.js for the sensors' reach, sea/air.js's aircraft); the figures are rulesets/aotd/sea.yaml tactics and
+   aircraft_attack. Where the program was not followed the code says "ours". Plain JS, no DOM.
+
+     RabAotdHunt.create(T, A, o) -> H     T sea.yaml tactics, A aircraft_attack; o {R, period, level (Combat Level 0..3)}
+       H.escort(e, boat, env, dt, W)      one escort's step (world.js calls it in place of RabSeaEscort.hunt)
+       H.plane(spec, pos, plane)          an aircraft of sea/air.js flying the program's attack runs
+       H.STATES, H.BEHAVIOURS             the program's own names; e.ai.g.st / .beh hold the escort's
+   The escort's state moves only by the program's table (0x72C50) on the program's events: 2 sighted, 7 ASDIC or
+   hydrophone contact, 8 sent to a point, 10 contact gone under, 11 attack run, 12 back to station, 13 box search, 14 sent
+   to join another, 15 radar contact. */
+(function(root){
+'use strict';
+const need=(g,p)=>root[g]||require(p);
+const ES=need('RabSeaEscort','../sea/escort.js');
+const KN=1852/3600,TAU=Math.PI*2,D2R=Math.PI/180,G0=9.81,clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const angDiff=(a,b)=>{let d=(a-b)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return d;};
+const brg=(a,b)=>Math.atan2(b.x-a.x,-(b.z-a.z)),dist=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
+const STATES=['QUIET','DIRECTED_SEARCH','SONAR_SEARCH','SURFACE_ATTACK','DEPTH_CHARGE_ATTACK','CHASE_HFDF','BOX_SEARCH','SLAVE','SINKING','INVALID_TRANSITION','CHASE_RADAR_CONTACT'];
+const BEHAVIOURS=['SENTRY_WALK','RANDOM_WALK','RETURN_TO_STATION','TOKEN_DEPTH_CHARGE','THOROUGH_DEPTH_CHARGE','SERIOUS_DEPTH_CHARGE','PLASTER_ATTACK','CREEPING_ATTACK','RAM_SUBMARINE','CIRCLE_CONTACT','RENDEZVOUS','RENDEZVOUS_ABREAST','ON_STATION','NOTHING_SPECIAL'];
+const S={QUIET:0,DIRECTED:1,SONAR:2,SURFACE:3,DCA:4,HFDF:5,BOX:6,SLAVE:7,SINKING:8,RADAR:10};
+const BH={SENTRY:0,RANDOM:1,RETURN:2,SERIOUS:5,PLASTER:6,CREEPING:7,CIRCLE:9,RENDEZVOUS:10,ABREAST:11,ON_STATION:12};
+const DEF={states:null,search_kn:12.5,search_with_partner_kn:10,surface_kn:20,creeping_kn:5,deaf_kn:16,fresh_s:60,attack_age_s:300,turn_s:30,bow_deg:60,
+  arrive_window_s:120,above_m:50,throwers_deg:[60,-60,90,-90,30,-30,120,-120],throwers:4,rails:2,charges:100,throw_ms:[16.33,15],roll_ms:3,reload_s:600,
+  set_shallow_m:25,set_mid_m:65,set_spread_m:40,hedgehog_m:[350,450],hedgehog_deg:22.5,hedgehog_reload_s:3600,hedgehog_bombs:16,hedgehog_ms:[65.33,30],
+  hedgehog_by_period:[0,0,0,0,150,250,350,450],give_up_min:[[5,10,15,18,21,24,27,30],[15,30,45,60,75,90,105,120],[30,60,90,120,150,180,210,300]],
+  by_level:[717,819,921,1024],crew_throw:[24,48],box_leg_m:800,box_first_s:10,standoff_m:500,rendezvous_m:3200,abreast_m:200,chase_done_m:500,directed_m:2500,
+  spread_kn:7,hunters_max:3,radar_cm:[0,280000,560000,3704000,3704000,5556000,5556000,5556000],radar_mast_cm:1199,
+  radar_size:[102,30,151,101,224,172,331,243,491,314,727,385,1077,456,1596,527,2365,598,3503,669,5190,740,7689,811,11391,882,16875,953,25000,1024],
+  horizon_cm:[570900,807400,1141800,1614800,2283700,3229600,4567400,6459200,9134800,12918600]};
+const ADEF={height_m:50,line_deg:15,open_m:3000,run_m:2000,release_m:1000,stick:4,spacing_m:50,set_m:25,gun_s:4.17,leave_m:185200,surface_m:8,attack_kmh:222};
+/* the escorts' radar (0x37270): the horizon by the heights' mean (0x36DD4), the target's size by her height, the angle
+   down and her aspect (0x36E7C), and the share of the set's reach by that size (0x36C5C) */
+function radarReach(T,cm,mastCm,hCm,d,aspect){if(!(cm>0)||!(hCm>0))return 0;const H=T.horizon_cm,m=(mastCm+hCm)/2-100;let hz;
+  const i=Math.floor(Math.log2(Math.max(1,m)))-6;if(i<0)hz=H[0];else if(i>=9)hz=H[9];else{const p=Math.pow(2,i+6);hz=H[i]+Math.trunc((m-p)*(H[i+1]-H[i])/p);}
+  if(hz<d*100)return 0;const e=Math.atan2(mastCm/100,Math.max(1,d)),s7=Math.trunc(hCm/7),A=hCm-s7;let size=Math.max(hCm,s7+A*(Math.sin(e)+Math.abs(Math.sin(aspect))));
+  size=Math.min(size,25000);const Z=T.radar_size;let k=0;while(k+2<Z.length&&size>Z[k])k+=2;return cm*Z[k+1]/1024/100;}
+function create(T0,A0,o){const T=Object.assign({},DEF,T0||{}),AA=Object.assign({},ADEF,A0||{}),R=o.R||Math.random,period=clamp(o.period|0,0,7),level=clamp(o.level===undefined?3:o.level|0,0,3);
+  const lvl=T.by_level[level]/1024;
+  const st=(g,n)=>T.states[g.st][n];
+  /* an escort's own figures, thrown when she first acts (0x17244): her crew, her give-up time, her radar, her ahead-thrown weapon */
+  function init(e,W){const C=e.convoy,n=C?C.escorts.length:1;const r=Math.floor(R()*1024);let skill=T.crew_throw[0]*period>r?2:T.crew_throw[1]*period>r?1:0;   /* 0x19944 */
+    if(n<3)skill=0;else if(n<5&&skill===2)skill=1;   /* 0x17274: a small escort's crews no better than trained */
+    const kind=R()<.5?2:period>1?1:0,cm=kind===2?T.radar_cm[period]:kind===1?T.radar_cm[period-1]:0;   /* 0x17418 */
+    const g={st:S.QUIET,beh:BH.RETURN,pt:null,depth:0,fix:-1e9,boxT:-1e9,lead:null,follow:null,arrive:null,boxAt:null,leg:0,tgt:null,kn:null,course:null,
+      skill,giveUp:T.give_up_min[skill][period]*60*lvl,radar:{kind,cm:cm*lvl},hh:{has:Math.floor(R()*1024)<T.hedgehog_by_period[period],ready:0},
+      L:{n:T.charges,ready:0,empty:false},ping:R()*5,log:[]};
+    e.ai.g=g;e.charges=g.L.n;return g;}
+  const G=e=>e.ai.g;
+  const ready=(e,W)=>{const L=G(e).L;return W.time>=L.ready;};   /* 0x1C368: the throwers ready, or their reload done */
+  const passed=(e,p)=>{if(!(e.speed>0))return false;const vx=Math.sin(e.heading),vz=-Math.cos(e.heading);return vx*(p.x-e.x)+vz*(p.z-e.z)<0;};   /* 0xB99C */
+  function note(e,W,what){const g=G(e);g.log.push({t:W.time,st:STATES[g.st],beh:BEHAVIOURS[g.beh],what});if(g.log.length>60)g.log.shift();}
+  /* the program's event: the state by its table, then the event's own work (0x14BD0) */
+  function ev(e,n,W,b){const g=G(e),was=g.st;if(e.gone)return;g.st=st(g,n);const top=e.spec.top;
+    switch(n){
+      case 0:g.beh=R()<.5?BH.SENTRY:BH.RANDOM;break;
+      case 2:fix(e,b,W);share(e,W,b);break;
+      case 7:fix(e,b,W);g.kn=T.search_kn;share(e,W,b);break;
+      case 10:g.kn=T.search_kn;g.boxT=W.time;break;
+      case 11:if(g.st===S.DCA){g.kn=top;const d=dist(e,g.pt);g.arrive=W.time+d/(top*KN);dropOne(e,W);note(e,W,'run in');}break;   /* 0x14E44: flat out, one charge rolled now, arriving by her top speed */
+      case 12:if(g.st===S.QUIET){unlink(e);g.beh=BH.RETURN;g.arrive=null;g.boxAt=null;g.kn=null;}break;
+      case 15:if(g.st===S.RADAR)fix(e,b,W);break;}
+    if(was===S.QUIET&&g.st!==S.QUIET&&g.st!==S.SLAVE&&(n===2||n===7||n===15))helpers(e,W);
+    if(was!==g.st)note(e,W,'event '+n);}
+  function fix(e,b,W){const g=G(e);g.pt={x:b.x,z:b.z};g.depth=b.depth;g.fix=W.time;g.tgt=b;}
+  const copyFix=(f,t)=>{const a=G(f),c=G(t);c.pt=a.pt&&{x:a.pt.x,z:a.pt.z};c.depth=a.depth;c.fix=a.fix;c.tgt=a.tgt;};
+  /* 0x1447C: a contact shared with the escort's leader (who is told, or gives the attack to the nearer) and her partner */
+  function share(e,W,b){const g=G(e);if(g.lead&&!g.lead.gone){const Ld=g.lead;copyFix(e,Ld);
+      if(dist(e,g.pt)<dist(Ld,g.pt)&&ready(e,W)&&!passed(e,g.pt))swapUp(e,W);else if(G(Ld).st!==S.SLAVE)ev(Ld,7,W,b);}
+    if(g.follow&&!g.follow.gone)copyFix(e,g.follow);}
+  function unlink(e){const g=G(e);if(g.lead){const l=G(g.lead);if(l.follow===e)l.follow=null;}if(g.follow){const f=G(g.follow);if(f.lead===e)f.lead=null;}g.lead=g.follow=null;}
+  /* 0x15B98: a partner nearer the contact takes the attack; the leader becomes her partner, sent to join her */
+  function swapUp(e,W){const g=G(e);let top=g.lead;if(G(top).lead)top=G(top).lead;const Ld=g.lead,t=G(top);
+    G(Ld).follow=g.follow;if(g.follow)G(g.follow).lead=Ld;g.follow=top;g.lead=null;t.lead=e;
+    g.st=t.st;g.beh=t.beh;g.kn=t.kn;if(g.st===S.BOX)boxStart(e,W,t.leg,5461*60/32768);t.st=S.SLAVE;t.beh=BH.RENDEZVOUS;t.kn=top.spec.top;t.arrive=null;note(e,W,'takes the attack');}
+  /* 0x15AE4: after her pattern the attacker hands the attack to her partner and follows */
+  function handOver(e,W){const g=G(e);if(!g.follow||g.st===S.SLAVE)return false;const F=g.follow,f=G(F);
+    if(!f.follow){f.follow=e;f.lead=null;g.lead=F;g.follow=null;}else{const FF=f.follow;f.lead=null;G(FF).follow=e;g.lead=FF;g.follow=null;}
+    f.st=g.st;f.beh=g.beh;g.st=S.SLAVE;note(e,W,'hands over');return true;}
+  /* 0x6B0C, 0x157E8: the nearest quiet escorts of her convoy sent to join a hunting one, chained two deep, while fewer than
+     three (and fewer than the part of the war) hunt; when it is called: ours (on her first contact) */
+  function helpers(e,W){const C=e.convoy;if(!C)return;const hunting=C.escorts.filter(s=>s.ai&&s.ai.g&&s.ai.g.st!==S.QUIET&&!s.gone).length;let n=hunting;
+    const lim=Math.min(T.hunters_max,period);if(n>=lim)return;const quiet=C.escorts.filter(s=>s!==e&&!s.gone&&s.ai&&(!s.ai.g||s.ai.g.st===S.QUIET)).sort((a,b)=>dist(a,e)-dist(b,e));
+    for(const c of quiet){if(n>=lim)break;if(!c.ai.g)init(c,W);const g=G(e),cg=G(c);let to=null;if(!g.follow)to=e;else if(!G(g.follow).follow)to=g.follow;if(!to)break;
+      G(to).follow=c;cg.lead=to;copyFix(e,c);cg.beh=BH.RENDEZVOUS;ev(c,14,W);cg.kn=c.spec.top;cg.boxT=g.boxT;n++;note(c,W,'sent to join');}}
+  /* 0x1C1A4: a charge's setting about the depth aimed at */
+  function setting(dm,W){let s;if(dm<=T.set_shallow_m)s=T.set_shallow_m;else if(dm<T.set_mid_m)s=T.set_shallow_m+R()*2*(dm-T.set_shallow_m);else s=dm-T.set_spread_m+R()*2*T.set_spread_m;
+    return W.deepest?Math.min(s,W.deepest):s;}   /* W.deepest: the manual's 150 m early in the war (documented, not found in the program) */
+  function charge(W,e,x,z,set){W.charges.push({x,z,y:0,set,t:0,done:false,by:e.id,sink:T.sink_ms});W.events.push({type:'drop',by:e.id});}
+  /* 0x1C200: the full pattern, the first four throwers' charges thrown out at their bearings and one rolled; then the
+     throwers reload (10 minutes); 0x1C300: one charge rolled */
+  function pattern(e,W){const g=G(e),L=g.L;if(!ready(e,W))return false;const [vh,vv]=T.throw_ms,ft=2*vv/G0,rng=vh*ft,vx=Math.sin(e.heading)*e.speed,vz=-Math.cos(e.heading)*e.speed;
+    for(let i=0;i<T.throwers;i++){const a=e.heading+T.throwers_deg[i]*D2R;charge(W,e,e.x+Math.sin(a)*rng+vx*ft,e.z-Math.cos(a)*rng+vz*ft,setting(g.depth,W));}
+    charge(W,e,e.x,e.z,setting(g.depth,W));
+    if(L.n>0){L.n-=T.throwers+T.rails;L.ready=W.time+T.reload_s;}else L.empty=true;e.charges=Math.max(0,L.n);note(e,W,'pattern');return true;}
+  function dropOne(e,W){const g=G(e),L=g.L;if(L.empty&&W.time<L.ready)return;charge(W,e,e.x,e.z,setting(g.depth,W));if(L.n>0)L.n--;else L.empty=true;e.charges=Math.max(0,L.n);}
+  /* 0x16330: the ahead-thrown weapon, sixteen bombs about 400 m ahead, going off only on striking (the fuse: ours) */
+  function hedgehog(e,W){const g=G(e),h=g.hh;if(!h.has||W.time<h.ready||!g.tgt)return false;if(Math.abs(angDiff(brg(e,g.tgt),e.heading))>T.hedgehog_deg*D2R)return false;
+    const [vh,vv]=T.hedgehog_ms,ft=2*vv/G0,cx=e.x+Math.sin(e.heading)*(vh*ft+e.speed*ft),cz=e.z-Math.cos(e.heading)*(vh*ft+e.speed*ft),side=Math.sqrt(T.hedgehog_bombs)|0;
+    for(let i=0;i<side;i++)for(let j=0;j<side;j++)W.charges.push({x:cx+(i-(side-1)/2)*5,z:cz+(j-(side-1)/2)*5,y:0,set:300,t:0,done:false,by:e.id,contact:true,sink:7});
+    h.ready=W.time+T.hedgehog_reload_s;W.events.push({type:'hedgehog',by:e.id});note(e,W,'hedgehog');return true;}
+  /* 0x15154, at the moment of arriving over the point: the pattern, or the ahead-thrown weapon when the boat is well above
+     the charges' setting; the boat warned when she is close and deep (0x1520D); then the attack handed over, or a box search */
+  function arrive(e,b,W){const g=G(e),d=dist(e,g.pt),win=Math.max(T.arrive_window_s/60*e.speed*60,40),r=R()<.5;
+    if(!r&&d>win){plan(e,b,W);return;}
+    const above=g.tgt&&(g.depth-g.tgt.depth)>=T.above_m;
+    if(r||g.beh===BH.PLASTER||!g.tgt||!above)pattern(e,W);else hedgehog(e,W);
+    if(g.tgt===b&&!b.lost&&dist(e,b)<250&&b.depth>30&&!(W.hydroBroken&&W.hydroBroken()))W.events.push({type:'warn',text:(r||g.beh===BH.PLASTER||!above)?'Depth charges in the water!':'Whistle bombs in the water!'});
+    if(g.tgt)g.depth=g.tgt.depth;
+    if(handOver(e,W)){const l=g.lead;if(l)follow(e,l,W);}else{g.st=S.SONAR;g.boxT=W.time;boxStart(e,W,0,T.box_first_s);}}
+  /* 0x152FC: a box search begun: legs growing by 800 m, a right angle at each */
+  function boxStart(e,W,leg,delay){const g=G(e);g.leg=leg;g.boxAt=W.time+delay;ev(e,13,W);g.kn=g.follow&&g.st!==S.SLAVE?T.search_with_partner_kn:T.search_kn;}
+  function boxStep(e,b,W){const g=G(e);g.boxAt=null;if(g.st!==S.BOX&&g.st!==S.SLAVE)return;
+    if(W.time-g.fix>g.giveUp&&W.time-g.boxT>g.giveUp){ev(e,12,W);return;}
+    if(g.leg>0){const right=angDiff(brg(e,g.pt||e),e.heading)>=0;g.course=e.heading+(right?1:-1)*Math.PI/2;}else if(g.pt&&!passed(e,g.pt))g.course=brg(e,g.pt);   /* which way it turns: ours (0x16030 not read) */
+    g.leg+=T.box_leg_m;const v=Math.max(e.speed,(g.kn||T.search_kn)*KN);g.boxAt=W.time+g.leg/v;}
+  /* 0x14ED0: the sonar search's plan, run every step: the run in when the point is near the bow and close, the throwers
+     ready and the fix fresh enough, led by the boat's own speed and course when the fix is under a minute old */
+  function plan(e,b,W){const g=G(e);if(!g.pt)return;const d=dist(e,g.pt),off=Math.abs(angDiff(brg(e,g.pt),e.heading)),turnD=e.spec.top*KN*T.turn_s;
+    if(off<T.bow_deg*D2R||!(e.speed>0)){const age=W.time-g.fix;
+      if(ready(e,W)&&d<turnD&&age<T.attack_age_s){g.kn=e.spec.top;
+        if(age<T.fresh_s&&g.tgt&&!g.tgt.lost){const t=g.tgt,v=t.speed||0;g.pt={x:g.pt.x+Math.sin(t.heading)*v*age,z:g.pt.z-Math.cos(t.heading)*v*age};g.depth=t.depth;g.fix=W.time;}
+        g.course=brg(e,g.pt);ev(e,11,W,b);}
+      else g.course=brg(e,g.pt);}
+    else if((g.beh===BH.PLASTER||R()<.5)&&ready(e,W))ev(e,11,W,b);
+    else{g.kn=T.search_kn;const tr=e.spec.turn||e.length*2.6;if(d>tr)g.course=brg(e,g.pt);else{dropOne(e,W);g.course=e.heading;boxStart(e,W,0,(tr-d)/Math.max(1,e.speed));}}
+    if(W.time-g.fix>g.giveUp&&W.time-g.boxT>g.giveUp)ev(e,12,W);}
+  /* 0x155F4: the attack chosen for a leader with partners: circling while her throwers reload on a fresh fix; creeping
+     when her convoy has a support group (the program's depth test, 0x15649, passes for any boat under water); plaster on
+     a fix 2 to 6 minutes old (as written, never reached past the creeping test); else the serious attack */
+  function choose(L,W){const g=G(L),age=W.time-g.fix;
+    if(!ready(L,W)&&age<120)g.beh=BH.CIRCLE;else if(L.convoy&&L.convoy.support&&g.depth*-100<15000)g.beh=BH.CREEPING;
+    else if(L.convoy&&L.convoy.support&&age>=120&&age<360)g.beh=BH.PLASTER;else g.beh=BH.SERIOUS;}
+  /* 0x14B20: a partner circling the point at 500 m, a step of 0x413 a call */
+  function circle(e,p,W){const g=G(e);if(W.time-g.fix>g.giveUp&&W.time-g.boxT>g.giveUp){ev(e,12,W);return;}const d=dist(e,p);
+    if(d<1000){const a=brg(p,e)+0x413/65536*TAU;g.course=brg(e,{x:p.x+Math.sin(a)*T.standoff_m,z:p.z-Math.cos(a)*T.standoff_m});}else g.course=brg(e,p);}
+  const abreast=(L,side)=>({x:L.x+Math.cos(L.heading)*side,z:L.z+Math.sin(L.heading)*side});   /* 0x15876: where a partner keeps beside her leader (1 km abeam: ours) */
+  /* 0x154C4: a partner follows her leader's state */
+  function follow(e,L,W){const g=G(e);if(L.gone||L.flood>.25){ev(e,8,W);return;}const l=G(L);
+    switch(l.st){case S.QUIET:ev(e,12,W);break;
+      case S.SLAVE:if(l.lead)follow(e,l.lead,W);break;
+      case S.SURFACE:if(l.pt)circle(e,l.pt,W);g.kn=T.surface_kn;break;
+      case S.DIRECTED:case S.SONAR:case S.BOX:g.course=brg(e,abreast(L,1000));break;
+      case S.DCA:choose(L,W);if(l.beh===BH.PLASTER){g.course=brg(e,abreast(L,1000));g.kn=T.search_kn;}
+        else if(l.beh===BH.CREEPING){if(l.follow===e&&l.pt)circle(e,l.pt,W);else g.course=brg(e,abreast(L,1000));g.kn=T.creeping_kn;}
+        else if(l.beh===BH.SERIOUS||l.beh===BH.CIRCLE){if(l.pt)circle(e,l.pt,W);g.kn=T.search_kn;}else ev(e,12,W);break;
+      case S.HFDF:break;default:ev(e,12,W);}}
+  /* the sensors (0x16700 on): sighting, the radar, and below 16 kn the ASDIC's pings every 5 s and the hydrophones */
+  function sense(e,b,env,dt,W){const g=G(e);if(b.lost)return;const d=dist(e,b),M=env.mods||{};
+    const eye=ES.eyes(e,b,env)*(M.sight===undefined?1:M.sight);if(eye>0&&d<eye&&R()<1-Math.exp(-dt*.25*(1-Math.pow(d/eye,2)*.85)))ev(e,2,W,b);   /* how often a sighting comes: ours (0x36F90 not read) */
+    if(g.radar.cm>0){const up=b.surfaced||b.depth<b.spec.draft+2.5,h=up?(b.spec.hullCm||500):(b.scope&&b.scope.up||b.snorkel)?(b.spec.mastCm||200):0;
+      if(h>0&&d<radarReach(T,g.radar.cm,T.radar_mast_cm,h,d,angDiff(brg(e,b),b.heading)))ev(e,15,W,b);}
+    if(e.speed/KN>T.deaf_kn)return;g.ping-=dt;if(g.ping>0)return;g.ping+=(M.asdic&&M.asdic.ping_s)||5;
+    const reach=ES.asdic(e,b,env);if(reach>0&&d<reach){const G2=M.asdic||{},rel=Math.abs(angDiff(brg(e,b),e.heading)),aimed=g.st!==S.QUIET&&g.pt;
+      let p=aimed?(G2.held||.9):(2*(G2.beam_deg||4))/(2*(G2.cone_deg||80));if(rel>Math.PI-(G2.astern_deg||15)*D2R)p*=.5;if(R()<p){ev(e,7,W,b);return;}}
+    const ear=ES.hear(e,b,env);if(ear>0&&d<ear)ev(e,7,W,b);}
+  function escort(e,b,env,dt,W){if(e.gone)return;if(!e.ai.g)init(e,W);const g=G(e);
+    if(e.flood>.25){if(g.st!==S.SINKING){unlink(e);g.st=S.SINKING;note(e,W,'sinking');}return;}
+    if(W.alarm&&g.st===S.QUIET&&!g.alarmSeen&&dist(e,W.alarm)<W.alarm.reach){g.alarmSeen=W.alarm;g.pt={x:W.alarm.x,z:W.alarm.z};g.fix=W.time;g.depth=60;ev(e,8,W,b);}   /* a torpedo's hit sends the escorts near to the point (0x170B4's event 8; who sends it: ours) */
+    if(g.alarmSeen&&g.alarmSeen!==W.alarm)g.alarmSeen=null;
+    sense(e,b,env,dt,W);
+    const top=e.spec.top;
+    switch(g.st){
+      case S.QUIET:break;
+      case S.SONAR:plan(e,b,W);if(g.st===S.SONAR)g.kn=g.follow?T.search_with_partner_kn:T.search_kn;break;
+      case S.DIRECTED:if(g.pt){g.course=brg(e,g.pt);if(dist(e,g.pt)<T.directed_m+T.spread_kn*KN*(W.time-g.fix))ev(e,10,W,b);}break;
+      case S.RADAR:case S.HFDF:if(g.pt){g.course=brg(e,g.pt);g.kn=top;if(dist(e,g.pt)<T.chase_done_m)ev(e,12,W,b);}break;
+      case S.SURFACE:if(!g.tgt){ev(e,12,W);break;}g.course=brg(e,g.pt);g.kn=top;
+        if(g.tgt.depth<4.5){g.gun=(g.gun||0)+dt;if(g.gun>6&&dist(e,b)<4000&&W.shoot){g.gun=0;W.shoot(e,dist(e,b));}if(W.time-g.fix>120)ev(e,10,W,b);}   /* the guns' rate: ours */
+        else if(dist(e,g.pt)<T.directed_m+T.spread_kn*KN*(W.time-g.fix))ev(e,10,W,b);break;
+      case S.DCA:{const d=dist(e,g.pt);if(d>T.hedgehog_m[0]&&d<T.hedgehog_m[1])hedgehog(e,W);
+        if(passed(e,g.pt)&&!g.arrive){boxStart(e,W,0,0);break;}if(g.beh===BH.CREEPING)g.kn=T.creeping_kn;g.course=brg(e,g.pt);
+        if(g.arrive!==null&&W.time>=g.arrive){g.arrive=null;arrive(e,b,W);}break;}
+      case S.BOX:break;
+      case S.SLAVE:{const L=g.lead;if(!L){ev(e,12,W);break;}if(g.beh===BH.RENDEZVOUS){let t=L;if(G(L)&&G(L).lead)t=G(L).lead;if(dist(e,t)<T.rendezvous_m)g.beh=BH.ABREAST;g.course=brg(e,t);g.kn=top;}
+        else if(g.beh===BH.ABREAST){const p=abreast(L,1000);if(dist(e,p)<T.abreast_m)g.beh=BH.ON_STATION;else{g.course=brg(e,p);g.kn=top;}}
+        else follow(e,L,W);break;}}
+    if(g.boxAt!==null&&W.time>=g.boxAt)boxStep(e,b,W);
+    /* the convoy keeps her on station while she is quiet */
+    e.ai.mode=g.st===S.QUIET?'station':'hunt';e.ai.contact=g.pt&&g.st!==S.QUIET?{x:g.pt.x,z:g.pt.z,depth:g.depth}:null;
+    if(g.st!==S.QUIET&&g.st!==S.SINKING){if(g.course!==null&&g.course!==undefined)e.steer(g.course,g.kn===null?T.search_kn:g.kn);else if(g.kn!==null)e.steer(e.heading,g.kn);}}
+  /* ---- aircraft (0x3FFBC): a boat near the surface sighted (sea/air.js, ours), then the program's runs: opened out to 3 km
+     when not lined up, down to 50 m, lined up within 15 degrees, the run from 2 km, the stick released from 1 km (its timing:
+     ours, so that the stick falls across her), up to four charges set at 25 m spaced 50 m along the track, the guns while
+     lined up on a surfaced boat, pass after pass until the load is gone; home beyond 185 km */
+  function plane(spec,pos,P){const base=P.step;P.phase=0;P.load=P.left;P.bombs=spec.bombs||0;
+    P.step=(dt,b,env,W)=>{if(P.gone)return P;if(P.mode!=='attack'){const was=P.mode,left=P.left;P.left=P.mode==='patrol'?P.left:0;base(dt,b,env,{charges:[],events:W.events,R,get alert(){return W.alert;},set alert(v){W.alert=v;}});P.left=left;
+        if(was==='patrol'&&P.mode!=='patrol'&&left>0){P.mode='attack';P.phase=0;}return P;}
+      P.t+=dt;P.fuel-=dt;const d=dist(P,b),toB=brg(P,b),off=Math.abs(angDiff(toB,P.heading)),near=!b.lost&&b.depth<AA.surface_m,line=AA.line_deg*D2R;
+      if(d>AA.leave_m){P.gone=true;return P;}
+      const turn=to=>{P.heading+=clamp(angDiff(to,P.heading),-dt*.5,dt*.5);};
+      if(P.phase!==0)P.alt+=clamp(AA.height_m-P.alt,-dt*12,dt*12);
+      const guns=()=>{P.gunT=(P.gunT||0)+dt;if(P.gunT>=AA.gun_s&&b.surfaced&&d<1500){P.gunT=0;W.events.push({type:'gun',by:P.id,x:b.x+(R()-.5)*30,z:b.z+(R()-.5)*30});
+        if(R()<[1,.7,.4,.1][level]*.25){b.damage(.02*(W.damageScale===undefined?1:W.damageScale),'sunk by aircraft');W.events.push({type:'shell hit',x:b.x,z:b.z});W.alert=true;}}};   /* a burst's hits: the program's share by the Combat Level (0x23EF8), times ours */
+      if(P.phase===0){if(off>=line||d>AA.open_m)P.phase=1;else turn(toB+Math.PI);}
+      else if(P.phase===1){turn(toB);if(off<line&&d<AA.run_m)P.phase=2;}
+      else if(P.phase===2){turn(toB);if(P.left>0)P.speed=Math.min(AA.attack_kmh,P.spec.kmh||AA.attack_kmh)/3.6;if(d<AA.release_m)P.phase=3;else if(off<line&&near)guns();}
+      else if(P.phase===3){if(P.left<=0&&P.bombs<=0){P.mode='home';P.cx=P.x;P.cz=P.z;}
+        else if(near){if(off<line){guns();const n=Math.min(AA.stick,P.left),fall=Math.sqrt(2*P.alt/G0),lead=P.speed*fall+(n-1)*AA.spacing_m/2;
+            if(d<=lead+5){release(P,b,W,n,fall);P.phase=0;}}else P.phase=0;}
+        else{P.mode='home';P.cx=P.x;P.cz=P.z;}}
+      P.x+=Math.sin(P.heading)*P.speed*dt;P.z-=Math.cos(P.heading)*P.speed*dt;return P;};
+    function release(P,b,W,n,fall){for(let k=0;k<n;k++){const along=P.speed*fall+k*AA.spacing_m;W.charges.push({x:P.x+Math.sin(P.heading)*along,z:P.z-Math.cos(P.heading)*along,y:0,set:AA.set_m,t:0,air:true,by:P.id});}
+      P.left-=n;if(P.left<=0&&P.bombs>0){P.bombs--;W.charges.push({x:P.x+Math.sin(P.heading)*P.speed*fall,z:P.z-Math.cos(P.heading)*P.speed*fall,y:0,set:2,t:0,air:true,by:P.id});}
+      W.events.push({type:'air attack',id:P.id,x:P.x,z:P.z});W.alert=true;
+      if(!b.lost&&dist(P,b)<250&&b.depth>0&&!(W.hydroBroken&&W.hydroBroken()))W.events.push({type:'warn',text:'Depth charges in the water!'});}
+    return P;}
+  return {escort,plane,init,radarReach:(cm,h,d,a)=>radarReach(T,cm,T.radar_mast_cm,h,d,a),setting:(dm,W)=>setting(dm,W||{}),T,AA,STATES,BEHAVIOURS};}
+const api={create,STATES,BEHAVIOURS,radarReach:(T,cm,mast,h,d,a)=>radarReach(Object.assign({},DEF,T||{}),cm,mast,h,d,a)};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdHunt=api;
+})(typeof window!=='undefined'?window:globalThis);

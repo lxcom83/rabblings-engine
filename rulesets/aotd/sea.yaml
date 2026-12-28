@@ -109,7 +109,8 @@ hydrophones:                       # (game: SUBSIM.EXE 0x16F20) an escort hearin
   reach_cm: [0, 0, 0, 0, 0, 0, 0, 4505, 18984, 35468, 54236, 75604, 99933, 127632, 159169, 195075, 235955, 282499, 335491, 395825, 464518, 542728, 631773, 733154, 848581, 980000, 1129626, 1299981, 1493938, 1714766, 1966188, 2252442]
 tdc:                               # (game: SUBSIM.EXE 0x3AD7C, figures set at 0x41616) the firing computer's errors, thrown once when a target is locked
   range: 117                       # (game) the range up to 117/1024 too long
-  speed: 290                       # (game) her speed up to 290/1024 too fast (the program caps it at 9/8 of her top speed: not applied)
+  speed: 290                       # (game) her speed up to 290/1024 too fast
+  speed_cap: 1.125                 # (game: 0x3AF65) but never more than her top speed and an eighth (+0x11C + +0x11C / 8)
   course: 4186                     # (game) her course up to 4186/65536 of a turn (23 degrees) off
   near_m: 250                      # (game: 25000, reading cm) none closer than this
   far_m: 5000                      # (game: 500000) the full errors at this range, less nearer in proportion
@@ -152,7 +153,7 @@ tactics:                           # (game: SUBSIM.EXE) the escorts' hunt as the
   # (game: 0x79280) minutes a contact is hunted before giving up, by the escort crew (green, trained, expert) and the part of the war; times the Combat Level's share below
   give_up_min: [[5, 10, 15, 18, 21, 24, 27, 30], [15, 30, 45, 60, 75, 90, 105, 120], [30, 60, 90, 120, 150, 180, 210, 300]]
   by_level: [717, 819, 921, 1024]  # (game: 0x794B0, 0x330D8) out of 1024 by the Combat Level (Easy to Expert): give-up times and radar ranges
-  crew_throw: [24, 48]             # (game: 0x19944) an escort crew: a throw of 0 to 1023 under 24 x the part of the war expert, under 48 x trained, else green (fixed green before the third part)
+  crew_throw: [24, 48]             # (game: 0x19944) an escort crew: a throw of 0 to 1023 under 24 x the part of the war expert, under 48 x trained, else green; with fewer than three escorts green, fewer than five no better than trained (0x17274)
   box_leg_m: 800                   # (game: 0x15436, 0x13880) the box search's legs grow by this, turning a right angle each
   box_first_s: 10                  # (game: 0x152E3, 0x1555) after a pattern the box search begins this much later
   standoff_m: 500                  # (game: 0x14B91) a partner circles the point this far off, stepping 0x413 a call
@@ -162,8 +163,8 @@ tactics:                           # (game: SUBSIM.EXE) the escorts' hunt as the
   directed_m: 2500                 # (game: 0x1493F, 0x3D090) a directed search reaches the point: sonar search
   spread_kn: 7                     # (game: 0x5466 a clock step, reading: about 7 kn) the point's spread with its age
   hunters_max: 3                   # (game: 0x6B0C) escorts hunting one contact at most this, and no more than the part of the war
-  # (game: 0x793EC) radar's reach in cm by the part of the war: a throw of one in two (bit 4) the better set (kind 2), else (after the second part) the part before's (kind 1)
-  radar_cm: [0, 280000, 560000, 3704000, 3704000, 5556000, 5556000, 5556000, 5556000]
+  # (game: 0x793F0, 0x17418) radar's reach in cm by the part of the war: a throw of one in two (bit 4) this, the better set (kind 2), else (from the third part) the part before's (kind 1, 0x793EC)
+  radar_cm: [0, 280000, 560000, 3704000, 3704000, 5556000, 5556000, 5556000]
   radar_mast_cm: 1199              # (game: 0x17804, 0x383, + 300) the escort's aerial
   radar_size: [102, 30, 151, 101, 224, 172, 331, 243, 491, 314, 727, 385, 1077, 456, 1596, 527, 2365, 598, 3503, 669, 5190, 740, 7689, 811, 11391, 882, 16875, 953, 25000, 1024]   # (game: 0x76FBC) the target's size and the share of the reach (of 1024)
   horizon_cm: [570900, 807400, 1141800, 1614800, 2283700, 3229600, 4567400, 6459200, 9134800, 12918600]   # (game: 0x76FFC) the radar horizon by the heights' mean, 64 to 32768 (0x77024)
@@ -179,3 +180,4 @@ aircraft_attack:                   # (game: SUBSIM.EXE 0x3FFBC, 0x409F0) an airc
   gun_s: 4.17                      # (game: 0x4066A, 0x88C) between bursts
   leave_m: 185200                  # (game: 0x4001E, 0x11A97C0) leaves beyond this
   surface_m: 8                     # (game: 0x402D0, -800) the boat this near the surface to be attacked
+  attack_kmh: 222                  # (game: 0x40234, 0x5A744 cm a minute) a depth-charge run flown at this, or the aircraft's top speed if slower

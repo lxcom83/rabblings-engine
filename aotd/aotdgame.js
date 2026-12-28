@@ -54,7 +54,8 @@ function read(get,rules){rules=rules||{};const G={warnings:[]};
       /* hours the battery lasts at each speed (reading: the motors' battery figure taken against the flank speed's, which
          runs the battery flat in the published hour and a quarter of a Type VIIC) */
       endurance:es.slice(0,6).filter(s=>s.kn>=0).map(s=>[s.kn,s.battery<0?1.25*flank/-s.battery:120]).sort((a,b)=>a[0]-b[0]).filter((s,k,a)=>!k||s[0]>a[k-1][0]),
-      tubes:{bow:t(0),bowReload:t(1),stern:t(2),sternReload:t(3),outFore:t(4),outAft:t(5)},shape:U16(r,58),snorkel:i===4||i===6};});
+      tubes:{bow:t(0),bowReload:t(1),stern:t(2),sternReload:t(3),outFore:t(4),outAft:t(5)},shape:U16(r,58),snorkel:i===4||i===6,
+      mastCm:U16(r,0x42),hullCm:U16(r,0x46)};});   /* (game: SUBSIM.EXE 0x37270 reads these two as the heights the escorts' radar sees: a raised mast, the boat surfaced) */
   for(const b of G.boats){if(!b.endurance.length||b.endurance[0][0]>0)b.endurance.unshift([0,110]);if(b.endurance.length<2)b.endurance.push([b.subKn||7,1.25]);}
   /* ---- the ships: MERCHANT.DAT (34 bytes), ESCORT.DAT (48), WARSHIP.DAT (39) */
   const title=n=>{const s=G.shapes[n]||'';return (G.titles[s]||s||'').replace(/\b\w+/g,w=>w[0]+w.slice(1).toLowerCase());};

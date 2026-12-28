@@ -59,7 +59,7 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
   for(const s of W.ships)if(s.kind==='escort')s.charges=s.spec.charges;
   const ev=(type,x)=>{const e=Object.assign({type,t:W.time},x||{});W.events.push(e);return e;};
   W.take=()=>W.events.splice(0);
-  W.lock=id=>{const s=W.ships.find(q=>q.id===id);if(!s){W.tdc.unlock();return false;}W.tdc.lock(id,{x:s.x,z:s.z,course:s.heading,speed:s.speed},W.boat);ev('lock',{id});return true;};
+  W.lock=id=>{const s=W.ships.find(q=>q.id===id);if(!s){W.tdc.unlock();return false;}W.tdc.lock(id,{x:s.x,z:s.z,course:s.heading,speed:s.speed,top:s.spec.top*KN},W.boat);ev('lock',{id});return true;};
   W.torpSpeed=type=>{const T=W.TYPES[type||'G7e']||TP.TYPES.G7e;return T.settings[clamp(W.set.speed,0,T.settings.length-1)];};
   W.solution=n=>{const tube=W.tubes.find(t=>t.n===(n||W.nextTube()))||W.tubes[0],type=tube.load||W.set.type,set=W.torpSpeed(type);
     return W.tdc.solution(W.boat,set.kn*KN,{stern:!tube.bow,reach:W.boat.spec.length/2,maxRange:set.range});};
@@ -103,7 +103,7 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
     /* escorts hunt */
     if(W.wakeSeen&&W.time>=W.wakeSeen.t){W.alarm={x:W.wakeSeen.x+(R()-.5)*500,z:W.wakeSeen.z+(R()-.5)*500,reach:5000};W.wakeSeen=null;}
     const H={charges:W.charges,events:W.events,R,shoot:W.shoot,alarm:W.alarm,deepest:W.deepest};
-    for(const s of W.ships)if(s.kind==='escort'){const was=s.ai.mode;ES.hunt(s,b,env,dt,H);if(was!==s.ai.mode&&s.ai.mode==='attack'){W.alert=true;}}
+    for(const s of W.ships)if(s.kind==='escort'){const was=s.ai.mode;if(W.hunt)W.hunt(s,b,env,dt,W);else ES.hunt(s,b,env,dt,H);if(was!==s.ai.mode&&s.ai.mode==='attack'){W.alert=true;}}
     for(const e of W.events)if(e.type==='detected'&&!e.seen){e.seen=1;W.alert=true;}
     /* rams */
     for(const s of W.ships){if(s.gone||b.lost)continue;const d=Math.hypot(s.x-b.x,s.z-b.z);if(d<s.length*.45&&b.depth<s.draft+b.spec.draft+4&&!s.rammed){s.rammed=true;b.damage(b.surfaced?.75:.5,'rammed');s.hit(0,60);ev('ram',{by:s.id,x:b.x,z:b.z});W.alert=true;}else if(d>s.length)s.rammed=false;}
@@ -121,8 +121,13 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
       if(t.done==='premature'&&!t.told){t.told=1;ev('premature',{id:t.id,x:t.x,z:t.z});W.alert=true;W.alarm={x:t.x,z:t.z,reach:4000};}}
     W.torps=W.torps.filter(t=>!t.done||W.time-(t.doneAt||(t.doneAt=W.time))<5);
     /* depth charges sink to their depth and go off */
-    for(const c of W.charges){if(c.done)continue;c.t+=dt;c.y+=ES.SINK*dt;if(c.y>=c.set){c.done=true;W.blasts.push({t:W.time,x:c.x,z:c.z});if(W.blasts.length>10)W.blasts.shift();const r=ES.blast(c,b);ev('depthcharge',{x:c.x,z:c.z,y:c.y,shake:r.shake,damage:r.damage,r:r.r,air:!!c.air});if(W.onBlast)W.onBlast(c,r);
-        if(r.damage>0){b.damage(r.damage*(W.damageScale===undefined?1:W.damageScale),'sunk by depth charges');W.alert=true;}if(r.shake>.2)W.alert=true;}}
+    /* c.sink: a game's own sinking speed (m/s); c.contact: a bomb that goes off only on striking the boat's hull (the ahead-thrown weapon) */
+    const boom=c=>{c.done=true;W.blasts.push({t:W.time,x:c.x,z:c.z});if(W.blasts.length>10)W.blasts.shift();const r=ES.blast(c,b);ev('depthcharge',{x:c.x,z:c.z,y:c.y,shake:r.shake,damage:r.damage,r:r.r,air:!!c.air,contact:!!c.contact});if(W.onBlast)W.onBlast(c,r);
+        if(r.damage>0){b.damage(r.damage*(W.damageScale===undefined?1:W.damageScale),'sunk by depth charges');W.alert=true;}if(r.shake>.2)W.alert=true;};
+    for(const c of W.charges){if(c.done)continue;c.t+=dt;c.y+=(c.sink||ES.SINK)*dt;
+      if(c.contact){const lx=c.x-b.x,lz=c.z-b.z,along=lx*Math.sin(b.heading)-lz*Math.cos(b.heading),across=lx*Math.cos(b.heading)+lz*Math.sin(b.heading);
+        if(!b.lost&&!b.surfaced&&Math.abs(along)<b.spec.length/2&&Math.abs(across)<b.spec.beam/2+1&&Math.abs(c.y-b.depth)<3)boom(c);else if(c.y>=c.set)c.done=true;continue;}
+      if(c.y>=c.set)boom(c);}
     W.charges=W.charges.filter(c=>!c.done);
     /* sinking and the score */
     for(const s of W.ships){if(s.down&&!s.counted){s.counted=true;W.score.sunk.push({name:s.name,type:s.spec.name,tons:s.tons,kind:s.kind});W.score.tons+=s.kind==='merchant'?s.tons:0;W.score.warships=(W.score.warships||0)+(s.kind==='escort'?1:0);ev('sinking',{id:s.id,name:s.name,x:s.x,z:s.z});W.alert=true;}}
