@@ -192,6 +192,21 @@ function template(bytes){const b=asBytes(bytes);if(b.length<32)throw new Error('
     else if(it.type===6){it.colour=q+2<=e?U16(b,q):0;}
     items.push(it);}
   return {id:U32(b,0),name:text(b,4,20),items};}
+/* a career saved by the shell (SHELL\SW GAME00.SAV to GAME09.SAV, PS.EXE ".SAV"; read from saves made in DOSBox): its title (40 bytes,
+   "Kretz in port 10/1/39"), then the career as the hall of fame's record: +2 u16 the day (days from 1 January 1900), +4 u16 the
+   career's first day, +6 u16 the flotilla (reading), +10 the name (20 bytes), +0x20 u8 the rank, +0x23 u8 the base, +0x24 the
+   grid (5 bytes), +0x2F u32 tonnage, +0x33 u32 score, +0x39 u16 ships sunk, +0x3F u16 the boat's number, +0x41 u8 her type, then
+   the ships sunk (10 bytes each) */
+function careerSave(bytes){const b=asBytes(bytes);if(b.length<0x28+0x6F)throw new Error('This is not a saved career.');const o=0x28,ships=U16(b,o+0x39),list=[];
+  for(let k=0;k<ships&&o+0x6F+k*10+10<=b.length;k++){const q=o+0x6F+k*10;list.push({day:U16(b,q),kind:U16(b,q+2),tons:U32(b,q+6)});}
+  return {title:text(b,0,40),day:U16(b,o+2),startDay:U16(b,o+4),flotilla:U16(b,o+6),name:text(b,o+10,20),rank:b[o+0x20],base:b[o+0x23],grid:text(b,o+0x24,5),
+    tons:U32(b,o+0x2F),score:U32(b,o+0x33),sunk:list,number:U16(b,o+0x3F),type:b[o+0x41]};}
+/* a career written back over the player's own save it came from (its other bytes kept as they were): the title, the day, the name,
+   rank, base, tonnage, score, the ships sunk, the boat's number and type */
+function careerSaveWrite(orig,c,title){const b0=asBytes(orig),o=0x28,n=(c.sunk||[]).length,b=new Uint8Array(o+0x6F+n*10);b.set(b0.subarray(0,Math.min(b0.length,o+0x6F)));
+  const w16=(a,v)=>{b[a]=v&255;b[a+1]=(v>>8)&255;},w32=(a,v)=>{w16(a,v&0xffff);w16(a+2,(v>>>16)&0xffff);},str=(a,t,len)=>{for(let k=0;k<len;k++)b[a+k]=k<t.length?t.charCodeAt(k)&255:0;};
+  str(0,String(title).slice(0,39),40);w16(o+2,c.day|0);str(o+10,String(c.name).slice(0,19),20);b[o+0x20]=c.rank|0;b[o+0x23]=c.base|0;w32(o+0x2F,c.tons|0);w32(o+0x33,c.score|0);w16(o+0x39,n);w16(o+0x3F,c.number|0);b[o+0x41]=c.type|0;
+  (c.sunk||[]).forEach((q,k)=>{const a=o+0x6F+k*10;w16(a,q.day|0);w16(a+2,q.kind==='escort'?10:q.kind==='warship'?11:6);w16(a+4,1);w32(a+6,q.tons|0);});return b;}
 /* the hall of fame (SHELL\SW TOP_MISS.DAT, TOP_CAR.DAT, the player's own; as read, checked on the original's screens in DOSBox):
    u16 count, then each record: 0x6F bytes (+10 the name, 20 bytes; +0x2F u32 tonnage; +0x33 u32 score; +0x39 u16 ships sunk),
    then 10 bytes for each ship sunk (u16 day, u16 kind, u16, u32 tons) */
@@ -280,6 +295,6 @@ function version(lines,names){const L=(lines||[]).find(l=>/^Version [\d.]+ sim, 
   return {sim:m?m[1]:null,shell:m?m[2]:null,cd:!!cd,olm:!!olm,name:cd?'CD':'floppy'};}
 /* the CD's file names: its file system has no # (SUBTYPE.ST_, CST_EDIT.TEM, 2_BUTT.DEF for the floppy's SUBTYPE.ST#, ...) */
 const alias=n=>{n=String(n).toLowerCase();if(/\.st_$/.test(n))return n.slice(0,-1)+'#';if(n==='cst_edit.tem'||n==='cst_edit.crn')return n.replace('_','#');if(n==='2_butt.def')return '2-butt.def';return n;};
-const api={hallOfFame,version,alias,histSave,dyn:A.dyn,layers:A.layers,palette:A.palette,screen:A.screen,pictures:A.pictures,vol,shape,drawOrder,ramps,table,ports,airbases,gridSquares,CHART,CHART_SEA,CHART_LAND,CHART_ICE,CHART_RIVER,project,unproject,chart,depthMap,stars,strings,articles,template,edges,font,look,screenFile,sound,music,UNIT};
+const api={careerSaveWrite,careerSave,hallOfFame,version,alias,histSave,dyn:A.dyn,layers:A.layers,palette:A.palette,screen:A.screen,pictures:A.pictures,vol,shape,drawOrder,ramps,table,ports,airbases,gridSquares,CHART,CHART_SEA,CHART_LAND,CHART_ICE,CHART_RIVER,project,unproject,chart,depthMap,stars,strings,articles,template,edges,font,look,screenFile,sound,music,UNIT};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotd=api;
 })(typeof window!=='undefined'?window:globalThis);

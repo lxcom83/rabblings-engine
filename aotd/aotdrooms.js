@@ -57,7 +57,13 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
   R.home=n=>{R.stack.length=0;enter(!n||n==='MAIN'?HOME:n);};
   const careers=()=>keep.get('careers')||[];
   /* the ten places for careers, as the shell lists them (PS.EXE 0x75AD: "%d - %s", an empty one "[%s]") */
-  const slots=()=>{const l=careers(),n=Math.max(10,l.length),o=[];for(let i=0;i<n;i++){const c=l[i];o.push((i+1)+' - '+(c?c.name+' - '+rankName(c.rank)+' U-'+c.number:'['+T(123)+']'));}return o;};
+  /* the player's own saved careers (GAME00.SAV to GAME09.SAV in his copy) fill the places ours leave empty; loaded, one becomes ours */
+  const theirSave=i=>{const f=A.file&&A.file('game'+String(i).padStart(2,'0')+'.sav');if(!f)return null;try{return (root.RabAotd||require('./aotdfiles.js')).careerSave(f);}catch(e){return null;}};
+  const fromSave=(sv,i)=>{const c=C.create(RU.career||{},{name:sv.name,period:0,seed:(sv.day*7919+i)&0x7fffffff});const P=(RU.career&&RU.career.periods)||[];let per=0;P.forEach((q,k)=>{if(sv.day>=C.dayOf(...q.start))per=k;});
+    return Object.assign(c,{name:sv.name,rank:sv.rank,type:sv.type,number:sv.number,flotilla:sv.flotilla,base:sv.base,period:per,day:sv.day,startDay:sv.startDay,tons:sv.tons,score:sv.score,
+      sunk:sv.sunk.map(q=>({kind:q.kind===10?'escort':q.kind===11?'warship':'merchant',tons:q.tons,day:q.day})),saveBytes:Array.from(A.file('game'+String(i).padStart(2,'0')+'.sav')),first:sv.score===0&&!sv.sunk.length,fromSave:'game'+String(i).padStart(2,'0')+'.sav'});};
+  R.theirSave=theirSave;R.fromSave=fromSave;
+  const slots=()=>{const l=careers(),n=Math.max(10,l.length),o=[];for(let i=0;i<n;i++){const c=l[i],sv=c?null:theirSave(i);o.push((i+1)+' - '+(c?c.name+' - '+rankName(c.rank)+' U-'+c.number:sv?sv.title:'['+T(123)+']'));}return o;};
   const saveCareers=l=>keep.set('careers',l);
   const rankName=r=>T(27+r),medalName=m=>m>0?T(31+m):'',typeName=t=>T(20+t),baseName=b=>T(37+b),flotName=f=>T(46+f),periodName=p=>T(12+p);
   const when=d=>{const D=C.date(d);return MON[D.m-1]+' '+D.d+', '+D.y;};
@@ -94,6 +100,7 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
     CARDIALO:{enter(st){st.lists.saved={rows:slots(),top:0,sel:0};},
       button(st,it){const l=careers(),sel=st.lists.saved.sel;
         if(it.text==='New'){R.go('NEWCARE');return true;}
+        if(it.text==='Load'&&!l[sel]&&theirSave(sel)){R.career=fromSave(theirSave(sel),sel);R.careerSlot=sel;R.saved=null;R.home('CAREER');return true;}
         if(it.text==='Load'&&l[sel]){R.career=l[sel];R.careerSlot=sel;R.saved=JSON.stringify(R.career);R.home('CAREER');return true;}
         if(it.name==='Up'){st.lists.saved.sel=Math.max(0,sel-1);return true;}if(it.name==='Down'){st.lists.saved.sel=Math.min(st.lists.saved.rows.length-1,sel+1);return true;}
         if(it.text==='Detail'&&l[sel]){R.career=l[sel];R.careerSlot=sel;R.go('DETAIL');return true;}}},
@@ -116,7 +123,13 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
         const d=R.career?C.date(R.career.day):null;st.texts.D1=d?MON[d.m-1]:'';st.texts.D2=d?String(d.d):'';st.texts.D3=d?String(d.y):'';}},
     RUMORS:{enter(st){st.lines=wrap(A,'sw_sml4.fnt',T(168),200);}},
     SAVECAR:{enter(st){st.lists.saved={rows:slots(),top:0,sel:R.careerSlot||0};},
-      button(st,it){if(it.text==='Save'){store();R.back();return true;}if(it.text==='Delete'){const l=careers();l[st.lists.saved.sel]=null;saveCareers(l);ON.SAVECAR.enter(st);return true;}}},
+      /* Save: kept in the browser, and written back in the shell's own format for the player's folder (SHELL\SW GAMEnn.SAV, a file to download),
+         over the save it came from or another of his as the pattern for the bytes not read; the original loads it (checked in DOSBox) */
+      button(st,it){if(it.text==='Save'){store();const c=R.career,sel=st.lists.saved.sel|0;let base=c&&c.saveBytes?new Uint8Array(c.saveBytes):null;
+          for(let i=0;!base&&i<10;i++){const f=A.file&&A.file('game'+String(i).padStart(2,'0')+'.sav');if(f)base=f;}
+          if(c&&c.fromSave&&base&&o.download){   /* only for a career that came from his own saves: no file nobody asked for */
+           const D=C.date(c.day),RA=root.RabAotd||require('./aotdfiles.js');o.download('GAME'+String(sel).padStart(2,'0')+'.SAV',RA.careerSaveWrite(base,c,c.name+' in port '+D.m+'/'+D.d+'/'+String(D.y).slice(2)));}
+          R.back();return true;}if(it.text==='Delete'){const l=careers();l[st.lists.saved.sel]=null;saveCareers(l);ON.SAVECAR.enter(st);return true;}}},
     DETAIL:{enter(st){const c=R.career;if(!c)return;st.lines=[c.name,rankName(c.rank)+'   U-'+c.number+', '+typeName(c.type),medalName(c.medal),flotName(c.flotilla)+' Flotilla, '+baseName(c.base),
         T(141)+': '+c.tons,T(142)+': '+c.score,T(140)+': '+(c.sunk||[]).length,when(c.day)];}},
     BEST:{button(st,it){if(it.text==='TOP MISSIONS'){R.go('TOPSCOR',{top:'missions'});return true;}if(it.text==='TOP CAREERS'){R.go('TOPSCOR',{top:'careers'});return true;}if(it.text==='HISTORIC ACES'){R.go('TOPCOMM');return true;}}},
