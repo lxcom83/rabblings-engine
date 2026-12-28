@@ -96,6 +96,9 @@ function create(env){
     '#rbshell .rpanel.dark{color:#f3e2b8}#rbshell .rpanel.bg{background-size:100% 100%;background-repeat:no-repeat}'+
     '#rbshell .rpanel h3{margin:0 0 .4em;text-align:center;font-size:1.2em;letter-spacing:.04em}#rbshell .rpanel table{border-collapse:collapse;width:100%}#rbshell .rpanel td{padding:1px 6px 1px 0;vertical-align:top}#rbshell .rpanel td.n{text-align:right}'+
     '#rbshell .rpanel .pick{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #0003;color:inherit;font:inherit;padding:3px 4px;cursor:pointer;min-height:calc(18px*var(--k,1) + 8px)}#rbshell .rpanel .pick:hover,#rbshell .rpanel .pick:focus-visible{background:#a8783e55}#rbshell .rpanel .pick.on{background:#7a1a12;color:#f6e2b0}'+
+    '#rbshell .sdesc .scom,#rbshell .slist .scom{color:#f6f2e6;font:calc(12px*var(--k,1))/1.25 Arial,Helvetica,sans-serif;overflow:hidden}#rbshell .sdesc .scom{position:absolute;left:6%;top:21%;width:88%;height:30%}#rbshell .sdesc .srow{position:absolute;left:6%;top:76%;width:88%;height:12%;color:#f6f2e6;font:calc(11px*var(--k,1)) Arial,Helvetica,sans-serif;white-space:nowrap}'+
+    '#rbshell .srow span{display:inline-block;overflow:hidden;vertical-align:top}#rbshell .srow span:nth-child(1){width:23%}#rbshell .srow span:nth-child(2){width:31%}#rbshell .srow span:nth-child(3){width:46%}'+
+    '#rbshell .slist .slistrows::-webkit-scrollbar{display:none}#rbshell .slist .pick.srow{display:block;width:100%;height:calc(100%/13);min-height:0;padding:0;border:0;background:none;color:#a9a294;font:calc(11px*var(--k,1)) Arial,Helvetica,sans-serif;text-align:left;cursor:pointer;white-space:nowrap}#rbshell .slist .pick.srow.on{color:#fff;background:none}#rbshell .slist .pick.srow:hover{color:#e4ddcc;background:none}'+
     '#rbshell .fnlist .pick.fn{display:block;width:100%;height:'+(100/6)+'%;min-height:0;padding:0 2px;text-align:left;background:none;border:0;color:#f3ead2;font:calc(14px*var(--k,1)) "Times New Roman",Times,serif;cursor:pointer;white-space:nowrap;overflow:hidden}#rbshell .fnlist .pick.fn.on{color:#e8a23a}#rbshell .fnlist .pick.fn:hover{color:#ffd88a}'+
     '#rbshell .rpanel .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}#rbshell .rpanel .row>span{flex:0 0 7.5em}'+
     '#rbshell .rpanel button.ch,#rbshell .rbtn{background:linear-gradient(#e9c98c,#a8783e);color:#2a1a0a;border:1px solid #5a3a1a;border-radius:3px;padding:3px 9px;font:bold 1em "Times New Roman",Times,serif;cursor:pointer;min-height:calc(20px*var(--k,1) + 6px)}#rbshell .rpanel button.ch.on{background:linear-gradient(#7a1a12,#4a0a08);color:#f6e2b0}'+
@@ -185,9 +188,11 @@ function create(env){
   /* ---------- the single mission ---------- */
   const keep=env.keep,J=(k,d)=>{try{const v=keep.get(k,null);return v?JSON.parse(v):d;}catch(e){return d;}},setJ=(k,v)=>keep.set(k,JSON.stringify(v));
   let SINGLES=null;
-  async function gameSingles(){if(SINGLES)return SINGLES;SINGLES=[];for(const n of env.names().filter(n=>/\.DSC$/i.test(n))){const b=await env.read(n);const d=b&&singles(n.replace(/\.DSC$/i,''),b);if(d&&!/^deleteme$/i.test(d.file))SINGLES.push(d);}
+  async function gameSingles(){if(SINGLES)return SINGLES;SINGLES=[];for(const n of env.names().filter(n=>/\.DSC$/i.test(n))){const b=await env.read(n);const d=b&&singles(n.replace(/\.DSC$/i,''),b);if(d)SINGLES.push(d);}
     SINGLES.sort((a,b)=>a.file.localeCompare(b.file));return SINGLES;}
   const own=()=>J('single.own',[]);
+  const hidden=()=>J('single.hidden',[]);   /* the game's missions deleted here: hidden from the list (the player's own files are never changed) */
+  const gameSq=q=>!q?'':/^\d+( RNAS)?$/.test(q.name)?q.name+' Squadron':q.name;   /* (game) the list's way: "1 Squadron", "Jasta  2", "94th Aero" */
   const chosen=()=>J('single.chosen',null);
   const sideOf=k=>k<19?'german':'allied';
   const flyable=k=>{const r=env.rb();return r&&r.has&&r.has(k);};
@@ -198,7 +203,7 @@ function create(env){
     if(!flyable(plane))return {error:'Your plane in this mission, '+pname(plane)+', is not one we can fly yet.'};
     const sqName=id=>{const q=w&&w.sq.get(id);return q?K.sqName(q):'Squadron '+id;},hh=ms=>{const m=Math.floor(ms/6e4);return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
     const flights=f.mis.flights.map(g=>({n:g.count,plane:g.planes[0],squadron:sqName(g.squadron),side:sideOf(g.planes[0]),mine:g===FT,at:hh(g.start)}));
-    return {file:d.file,kind:KIND_OF(d.type),plane,map:f.dat.map,squadron:FT.squadron,name:d.name,text:d.text,type:d.type,squadronName:sq?K.sqName(sq):'',base:b?b.name:'',day,hour:hh(FT.start),seat:f.mis.player.position,flights,pilot:f.dat.pilot.name};}
+    return {file:d.file,listSq:sq?gameSq(sq):'',kind:KIND_OF(d.type),plane,map:f.dat.map,squadron:FT.squadron,name:d.name,text:d.text,type:d.type,squadronName:sq?K.sqName(sq):'',base:b?b.name:'',day,hour:hh(FT.start),seat:f.mis.player.position,flights,pilot:f.dat.pilot.name};}
   function briefOf(m){const types=strings('briefstr.dat'),out=[];if(!m)return ['No mission chosen.'];
     out.push(m.name||'Your mission');if(m.text)out.push(m.text);
     const k=KINDS.find(x=>x[0]===m.kind);const tw=m.type!=null&&types.get(300+m.type)?types.get(300+m.type):k?k[1]:m.kind;out.push(tw[0].toUpperCase()+tw.slice(1)+(m.type!=null&&k&&!m.file?' (flown as our '+k[1].toLowerCase()+')':''));
@@ -211,27 +216,39 @@ function create(env){
     if(m.squadronName)out.push('Squadron: '+m.squadronName+(m.base?', '+m.base:''));if(m.day!=null)out.push('Date: '+CP.dateText(m.day));
     if(m.map!=null)out.push('Over: '+MAPNAMES[m.map]);out.push('Enemy pilots: '+(m.skill||'veteran'));return out;}
   const ROOM={};
-  ROOM.single={open(){const c=chosen();if(c)showBrief(c,true);},act:{
+  /* the Selected Mission panel (game: singdesc.bmp at 159, 330, always shown): the comments, then the file, the type and the squadron */
+  function descPanel(m){if(!R)return;let d=R.querySelector('.sdesc');if(!d){const pic=vol.get('singdesc.bmp'),P=pal('rmmain.pal');d=el('div','position:absolute;z-index:1;background-size:100% 100%',{className:'sdesc'});d.dataset.id='selected';at(d,159,330,330,130);
+      if(pic)d.style.backgroundImage='url('+url(root.RabRB.bitmap(pic),P)+')';d.append(el('div',null,{className:'scom'}),el('div',null,{className:'srow'}));R.append(d);}
+    const types=strings('briefstr.dat');d.querySelector('.scom').textContent=m?(m.text||briefOf(m).slice(1).join('. ')):'';
+    const r=d.querySelector('.srow');r.innerHTML='';if(m)for(const t of [m.file||m.name||'Mine',m.file?(types.get(300+m.type)||''):((KINDS.find(x=>x[0]===m.kind)||[0,''])[1]),m.file?(m.listSq||m.squadronName||''):'(yours)'])r.append(el('span',null,{textContent:t}));}
+  ROOM.single={async open(){const c=chosen();const rid=R;if(c){descPanel(c);return;}descPanel(null);const L=await gameSingles(),a=L.find(d=>/^ace1$/i.test(d.file))||L[0];if(!a||R!==rid)return;const f=await fromGame(a);if(f&&!f.error&&R===rid&&!chosen()){setJ('single.chosen',f);descPanel(f);}},act:{
     fly(){const m=chosen();if(!m){select();return;}fly(m);},
     brief(){showBrief(chosen());},select,new:()=>builder(null),edit(){const m=chosen();builder(m&&m.own?m:null);}}};
   function showBrief(m,small){closePanel();const p=small?panel(352,372,284,104):panel(200,70,420,330);if(!p)return;if(!small)add(p,'h3','Briefing');
     const lines=briefOf(m);if(small){p.dataset.info='1';add(p,'div',lines[0]);add(p,'div',lines.slice(1).join('. ').slice(0,140),'dim');p.title=lines.join('\n');p.onclick=()=>showBrief(m);p.style.cursor='pointer';return;}
     for(const l of lines)add(p,'div',l);const r=add(p,'div',null,'row');btn(r,'Fly','Fly this mission',()=>{if(m)fly(m);});btn(r,'Close','Close the brief (Escape)',closePanel);}
-  async function select(){closePanel();const L=await gameSingles(),mine=own(),sl=pba('singlist.pba'),PL=pal('rmmain.pal');const bg=sl[0]&&url(sl[0],PL);
-    const p=panel(196,52,350,360,'dark',bg);if(!p)return;p.style.overflow='hidden';
-    const com=el('div','position:absolute;left:7.5%;top:11.5%;width:84%;height:15%;overflow:auto;font-size:.9em;font-weight:normal',{className:'dim'});
-    const list=el('div','position:absolute;left:9.5%;top:35.5%;width:87.5%;height:55%;overflow:auto');p.append(com,list);
-    const all=[...mine.map(m=>Object.assign({own:true},m)),...L.map(d=>({game:d,name:d.name,text:d.text,type:d.type}))];let pick=null;
-    const types=strings('briefstr.dat'),sqn=d=>{return 'Squadron '+d.squadron;};const w=await W();
+  /* Select Mission (game: singlist.pba at 145, 60): the comments at the top, the missions in three columns, Filename, Type and
+     Squadron, a dozen and more at a time with the arrows to page, the one picked bright; Select, Cancel and Delete where the
+     game puts them. Delete takes away a mission made here, or hides one of the game's from the list */
+  async function select(){closePanel();const L=await gameSingles(),mine=own(),gone=new Set(hidden()),sl=pba('singlist.pba'),PL=pal('rmmain.pal');const bg=sl[0]&&url(sl[0],PL);if(!R)return;
+    const p=panel(145,60,350,360,'dark slist',bg);if(!p)return;p.style.overflow='hidden';p.style.zIndex='4';p.dataset.id='select-list';
+    const com=el('div','position:absolute;left:7.4%;top:8.3%;width:85%;height:11%;overflow:hidden',{className:'scom'});
+    const list=el('div','position:absolute;left:11.5%;top:35.6%;width:85%;height:54%;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain',{className:'slistrows'});p.append(com,list);
+    const w=await W(),sqOf=d=>{const q=w&&w.sq.get(d.squadron);return q?gameSq(q):'';},types=strings('briefstr.dat');
+    const all=[...mine.map(m=>Object.assign({own:true},m)),...L.filter(d=>!gone.has(d.file)).map(d=>({game:d,name:d.file,text:d.text,type:d.type}))];
+    const c0=chosen();let pick=all.find(m=>c0&&(m.game?c0.file===m.game.file:c0.id&&c0.id===m.id))||all[0]||null,top=0;const ROWS=13;
+    const say=()=>{com.textContent=pick?(pick.text||briefOf(pick).slice(1).join('. ')):'';};
     if(!all.length)add(list,'div','No missions: make one with New, or choose the game\'s Single folder with its files.','dim');
-    for(const m of all){const b=el('button',null,{className:'pick',type:'button'});const sq=m.game&&w&&w.sq.get(m.game.squadron);
-      b.textContent=(m.name||'Mine')+'  '+(m.game?(types.get(300+m.game.type)||'')+(sq?', '+K.sqName(sq):''):'(yours) '+(KINDS.find(x=>x[0]===m.kind)||[0,''])[1]);b.title=m.text||briefOf(m).join('. ');
-      b.onclick=()=>{click();pick=m;for(const x of list.children)x.classList&&x.classList.remove('on');b.classList.add('on');com.textContent=m.text||briefOf(m).slice(1).join('. ');};
-      b.ondblclick=()=>choose();list.append(b);}
-    async function choose(){if(!pick)return;let m=pick;if(m.game){const f=await fromGame(m.game);if(!f||f.error){com.textContent=f?f.error:'This mission could not be read.';return;}m=f;}setJ('single.chosen',m);closePanel();showBrief(m,true);}
-    const bar=el('div','position:absolute;left:0;right:0;bottom:2%;display:flex;justify-content:center;gap:2%');p.append(bar);
-    for(const [w2,i,tip,f] of [['select',2,'Choose this mission',choose],['cancel',3,'Close the list (Escape)',()=>{closePanel();const c=chosen();if(c)showBrief(c,true);}],['delete',4,'Delete a mission you made',()=>{if(!pick||!pick.own)return;setJ('single.own',own().filter(x=>x.id!==pick.id));if(chosen()&&chosen().id===pick.id)keep.set('single.chosen','');select();}],['new',5,'Make a new mission',()=>builder(null)]]){
-      const u=sl[5+(i-2)*2]||null;const b=el('button',null,{className:'rbox',title:tip,type:'button'});b.dataset.id='list-'+w2;b.style.cssText='position:relative;width:24%;aspect-ratio:90/26';if(u)b.append(el('img',null,{src:url(u,PL),alt:w2}));else b.textContent=w2;b.onclick=()=>{click();f();};bar.append(b);}}
+    const fill=()=>{if(!all.length)return;const st=list.scrollTop;list.innerHTML='';for(const m of all){const b=el('button',null,{className:'pick srow',type:'button'});
+        for(const t of [m.game?m.game.file:(m.name||'Mine'),m.game?(types.get(300+m.game.type)||''):(KINDS.find(x=>x[0]===m.kind)||[0,''])[1],m.game?sqOf(m.game):'(yours)'])b.append(el('span',null,{textContent:t}));
+        b.title=m.text||briefOf(m).join('. ');b.classList.toggle('on',m===pick);b.onclick=()=>{click();pick=m;fill();say();};b.ondblclick=()=>choose();list.append(b);}list.scrollTop=st;};
+    fill();say();if(pick){const at0=all.indexOf(pick);if(at0>=ROWS)list.scrollTop=list.scrollHeight*at0/all.length;}   /* (ours) the rows also scroll by a swipe or the wheel */
+    async function choose(){if(!pick)return;let m=pick;if(m.game){const f=await fromGame(m.game);if(!f||f.error){com.textContent=f?f.error:'This mission could not be read.';return;}m=f;}setJ('single.chosen',m);closePanel();descPanel(m);}
+    const put=(e,x,y,ww,h)=>{e.style.position='absolute';e.style.zIndex='5';at(e,x,y,ww,h);R.append(e);panels.push(e);return e;};
+    for(const [d,i,y,tip] of [[-1,1,177,'The page before'],[1,3,358,'The next page']]){const b=put(el('button',null,{className:'rbox',type:'button',title:tip}),153,y,20,20);b.dataset.id='list-'+(d<0?'up':'down');if(sl[i])b.append(el('img',null,{src:url(sl[i],PL),alt:''}));b.onclick=()=>{click();list.scrollTop+=d*list.clientHeight;};}
+    for(const [w2,i,x,tip,f] of [['select',5,152,'Choose this mission',choose],['cancel',7,274,'Close the list (Escape)',()=>{closePanel();}],['delete',9,395,'Delete this mission: one you made goes; one of the game\'s is taken off this list',()=>{if(!pick)return;
+        if(pick.own){setJ('single.own',own().filter(x=>x.id!==pick.id));if(chosen()&&chosen().id===pick.id)keep.set('single.chosen','');}else{setJ('single.hidden',[...gone,pick.game.file]);if(chosen()&&chosen().file===pick.game.file)keep.set('single.chosen','');}select();}]]){
+      const u=sl[i];const b=el('button',null,{className:'plate free',title:tip,type:'button'});b.dataset.id='list-'+w2;if(u)b.append(el('img',null,{className:'up',src:url(u,PL),alt:w2}),el('img',null,{className:'down',src:url(sl[i+1]||u,PL),alt:''}));else b.textContent=w2;b.style.width=pct(90,640);b.style.height=pct(26,480);put(b,x,385);b.onclick=()=>{click();f();};}}
   function builder(m){closePanel();const r=env.rb(),ids=[];for(let k=0;k<43;k++)if(flyable(k))ids.push(k);if(!ids.length)return;
     const s=Object.assign({kind:'dog',plane:ids.includes(+keep.get('plane',''))?+keep.get('plane',''):ids[0],foePlane:null,foes:1,wingmen:0,skill:keep.get('foe','veteran'),map:0,target:3},m||{});
     const p=panel(176,56,452,404);if(!p)return;add(p,'h3',m?'Edit mission':'New mission');
@@ -247,7 +264,7 @@ function create(env){
     const tg=selectRow(p,'Target','What to attack',[[3,'Rail yard'],[4,'Bridge'],[5,'Factory'],[0,'Aerodrome'],[2,'Supply dump']],s.target,v=>{s.target=+v;});tg.parentNode.hidden=s.kind!=='ground';
     const nr=el('div',null,{className:'row'});nr.append(el('span',null,{textContent:'Name'}));const nm=el('input',null,{value:s.name||'',maxLength:20,placeholder:'My mission',title:'A name for the list'});nr.append(nm);p.append(nr);
     const bar=add(p,'div',null,'row');
-    btn(bar,'Save','Keep this mission and choose it',()=>{s.name=nm.value.trim()||'My mission';s.own=true;s.id=s.id||('m'+Date.now().toString(36));s.squadron=null;s.day=null;const L=own().filter(x=>x.id!==s.id);L.unshift(s);setJ('single.own',L.slice(0,30));setJ('single.chosen',s);closePanel();showBrief(s,true);}).dataset.id='b-save';
+    btn(bar,'Save','Keep this mission and choose it',()=>{s.name=nm.value.trim()||'My mission';s.own=true;s.id=s.id||('m'+Date.now().toString(36));s.squadron=null;s.day=null;const L=own().filter(x=>x.id!==s.id);L.unshift(s);setJ('single.own',L.slice(0,30));setJ('single.chosen',s);closePanel();descPanel(s);}).dataset.id='b-save';
     btn(bar,'Fly','Keep it and fly it now',()=>{bar.querySelector('[data-id=b-save]').click();fly(chosen());}).dataset.id='b-fly';
     btn(bar,'Game files','This mission in the game\'s own form, three files for its Single folder (fly it once first)',()=>{const g=s.id&&J('single.files.'+s.id,null);
       if(!g){nm.title='Fly this mission once, then its game files can be saved';nm.focus();return;}const base=(s.name||'MISSION').replace(/[^A-Za-z0-9]/g,'').slice(0,8).toUpperCase()||'MISSION';
