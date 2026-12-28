@@ -200,6 +200,7 @@ function libArticle(id,page,S){const P=LIB.get(id);if(!P)return;S=S||RabAotdOlm.
     for(const f of (Sc.films||[])){const b=document.createElement('button');b.textContent='Film: '+(f.text||f.n);b.disabled=true;b.title='The CD\'s film '+f.n+' (its .RBT): not shown yet';links.appendChild(b);}});
   if(links.children.length)T.appendChild(links);B.appendChild(F);
   const ids=LIB.chapters.flatMap(c=>c.pages.map(p=>p.id)),k=ids.indexOf(id);
+  $('libfoot').hidden=false;   /* shown before the pages are measured, so that each page is the height it will have */
   libFlow={id,F,B,page:0,pages:1,k,ids,S};libLayout();libTurn(page==='last'?libFlow.pages-1:page|0);}
 function libLayout(){const L=libFlow;if(!L)return;const W=L.B.clientWidth,H=L.B.clientHeight,gap=36,cols=W>=980?2:1,cw=Math.floor((W-48-gap*(cols-1))/cols);
   L.step=cw*cols+gap*cols;L.F.style.cssText='height:'+(H-24)+'px;column-width:'+cw+'px;column-gap:'+gap+'px;margin:12px 24px;';

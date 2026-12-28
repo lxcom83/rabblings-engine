@@ -150,7 +150,15 @@ with sync_playwright() as p:
     check(pat['moved']>0,'the boat sails on the game\'s chart (%.2f degrees, day %d)'%(pat['moved'],pat['day']))
     pg.evaluate("aotd.sea&&aotd.sea.order('home')");pg.evaluate("""()=>{for(let i=0;i<6000&&aotd.sea&&!aotd.sea.over;i++){aotd.sea.speed=1024;aotd.frame(1,1);if(aotd.sea&&aotd.sea.world.boat.lost)break;}aotd.frame(120,1/10);}""")
     scr=pg.evaluate('aotd.rooms.screen');check(scr=='DEBRIEF','the patrol ends with the patrol summary (%s)'%scr);shot(pg,'14-patrol-debrief')
+    # ---- the CD's historic missions set from its own saves (SIM/SAVE/HISTnn.SAV)
+    if home=='MAIN_CD':
+        pg.evaluate("aotd.rooms.home('MAIN_CD')");button(pg,'SINGLE MISSION');button(pg,'HISTORIC MISSION');pg.evaluate("(()=>{const s=aotd.rooms.state;s.lists.list.sel=2;})()")
+        click_item(pg,"x.type===1&&x.action===2600");hm=pg.evaluate("aotd.rooms.mission&&aotd.rooms.mission.save?{n:aotd.rooms.mission.save.merchants.length,c:aotd.rooms.mission.save.commander}:null")
+        check(hm and hm['n']==33 and hm['c']=='Luth','a historic mission takes the CD\'s own saved set-up (%s)'%hm)
     # ---- a full early-war career: a new commander in the opening moves, several war patrols out and home
+    if home=='MAIN_CD':
+        pg.evaluate("aotd.rooms.home('MAIN_CD')");button(pg,'ON-LINE MANUAL');pg.wait_for_timeout(300);pg.locator('#libbody .libsect button',has_text='History').first.click();pg.locator('#libbody .pg',has_text='The Happy Time').first.click();pg.wait_for_timeout(200)
+        check('Happy' in pg.inner_text('#libtitle'),'the Library opened before the career');pg.click('#libclose')
     pg.evaluate("aotd.rooms.home('MAIN')");button(pg,'CAREER MENU');button(pg,'New');pg.keyboard.type('Weddig');button(pg,'Select');button(pg,'Continue')
     done=0
     for k in range(4):
