@@ -97,8 +97,9 @@ else (async()=>{const R=require('../redbaron/rbfiles.js'),Te=require('../redbaro
   {const L=run('MISSION3',5,{fly:true});check([...L.forms].some(f=>/diamond/.test(f))&&[...L.forms].length>=2,'MISSION3: formations by waypoint, read from the file ('+[...L.forms].join(', ')+')');}
   {const m=S.read({dat:get('MISSION8','dat'),mis:get('MISSION8','mis'),dsc:get('MISSION8','dsc')});check(RS.season(sky,C.fromJulian(m.dat.day)).ground==='w','MISSION8 (31 December 1917) is flown over winter ground');
    const a=S.read({dat:get('MISSIONA','dat'),mis:get('MISSIONA','mis'),dsc:get('MISSIONA','dsc')});check(RS.season(sky,C.fromJulian(a.dat.day)).ground==='f','MISSIONA (31 October 1918) over autumn ground');}
-  /* our fill-in packs, if made */
-  {const PL=require('../redbaron/rbpl.js'),zlib=require('zlib'),f=path.join(__dirname,'../redbaron/art/pl/pl-winter.pack.gz');if(fs.existsSync(f)){const p=PL.read(zlib.gunzipSync(fs.readFileSync(f)));const wl=[...new Set(R.materials(rb.get('wbaron.dml')).filter(x=>x.file).map(x=>x.file))];
-    check(p.names().length>=50&&wl.filter(x=>p.has(x)).length>=50&&p.names().every(x=>/\.bmp$/.test(x)&&!/^03/.test(x)),'the winter fill-in pack holds ground pictures only, named as the game\'s winter list names them');
-    check(fs.existsSync(path.join(__dirname,'../redbaron/art/pl/LICENSE.md'))&&fs.existsSync(path.join(__dirname,'../redbaron/art/pl/PromisedLandLicenseCC3BY.doc')),'the fill-ins carry their licence and its own document');}}
+  /* our own seasons' ground (rbground.js) has a kind for every picture of the game's summer list, so nothing of the
+     season's list is left to the game's own on the Rabblings side */
+  {const Gd=require('../redbaron/rbground.js'),sl=[...new Set(R.materials(rb.get('sbaron.dml')).filter(x=>x.file).map(x=>x.file))];
+   check(sl.length>=55&&sl.every(x=>Gd.kindOf(x)),'our ground: a kind of ours for each of the '+sl.length+' pictures the game\'s summer list names '+sl.filter(x=>!Gd.kindOf(x)).join(' '));
+   check(!fs.existsSync(path.join(__dirname,'../redbaron/rbpl.js'))&&!fs.existsSync(path.join(__dirname,'../redbaron/art/pl')),'no fill-in ground is left in the build');}
   done();})();

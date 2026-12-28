@@ -83,9 +83,15 @@ for(const kind of Mi.KINDS.map(k=>k.id))for(const [plane,side] of [[10,'german']
 /* our seasons' ground (rbground.js), without the game: which kinds it has, where a made-up summer picture's river is, our
    picture laid with the water there and nowhere else, and the true-colour picture the ground's reader takes */
 {const Gd=require('../redbaron/rbground.js');
- check(Gd.kindOf('rivera2.bmp')==='river'&&Gd.kindOf('river5.bmp')===null&&Gd.kindOf('road5.bmp')==='road'&&Gd.kindOf('village9.bmp')==='village'&&Gd.kindOf('villag11.bmp')==='village'&&Gd.kindOf('srail3.bmp')==='rail'&&Gd.kindOf('trench8.bmp')==='trench'&&Gd.kindOf('nomansla.bmp')==='wrecked'&&Gd.kindOf('sdevas1.bmp')===null&&Gd.kindOf('generic1.bmp')===null&&Gd.kindOf('saero.bmp')===null,
-   'our ground: the kinds of the game\'s summer pictures we have pictures for (river5\'s streams in woods, the aerodromes and the open land not yet)');
- check(Gd.SETS.village.join()==='spring'&&Gd.SETS.rail.join()==='winter'&&['road','river','trench','wrecked'].every(k=>Gd.SETS[k].length===3),'our ground: villages in spring, rails in winter, roads, rivers and the front in every season');
+ check(Gd.kindOf('rivera2.bmp')==='river'&&Gd.kindOf('road5.bmp')==='road'&&Gd.kindOf('village9.bmp')==='village'&&Gd.kindOf('villag11.bmp')==='village'&&Gd.kindOf('srail3.bmp')==='rail'&&Gd.kindOf('trench8.bmp')==='trench'&&Gd.kindOf('nomansla.bmp')==='wrecked'
+   &&Gd.kindOf('generic1.bmp')==='open'&&Gd.kindOf('farm1.bmp')==='fields'&&Gd.kindOf('forest9.bmp')==='woods'&&Gd.kindOf('river5.bmp')==='lake'&&Gd.kindOf('lake2.bmp')==='lake'&&Gd.kindOf('mtn03.bmp')==='hills'&&Gd.kindOf('saero.bmp')==='aero'&&Gd.kindOf('saero4.bmp')==='aero'&&Gd.kindOf('sdevas1.bmp')==='scarred'&&Gd.kindOf('sdevas4.bmp')==='wrecked'&&Gd.kindOf('snow3.bmp')===null,
+   'our ground: the kind of every one of the game\'s summer pictures, the open land, fields, woods, lakes, hills, aerodromes and the partly wrecked land too');
+ check(Object.keys(Gd.SETS).length===13&&Object.values(Gd.SETS).every(s=>s.join()==='fall,winter,spring'),'our ground: every kind in autumn, winter and spring');
+ {const w=16,h=16,px=new Uint8Array(w*h*4);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,c=x<6?[46,68,31]:x<11?[105,135,69]:[40,70,150];px[i]=c[0];px[i+1]=c[1];px[i+2]=c[2];px[i+3]=255;}
+  const K=Gd.masks(px,w,h);check(K.F[8*w+2]>.9&&K.F[8*w+8]<.1&&K.W[8*w+14]>.9&&K.W[8*w+8]<.1,'our ground: a summer picture\'s woods and water found by their colours');
+  const U=Gd.up(K.W,w,h,64,64,1);check(U.length===64*64&&U[32*64+60]>.9&&U[32*64+32]<.1&&U[32*64+0]<.1,'our ground: a mask drawn four times larger, held at its edges (the water on the right does not wrap round to the left)');
+  const base={w:4,h:4,px:new Uint8Array(64).fill(200)},woods={w:4,h:4,px:new Uint8Array(64).fill(30)};for(const f of ['F','W','K','C','rel','L'])K[f]=Gd.up(K[f],w,h,64,64,1);
+  const o=Gd.compose('lake',64,64,{masks:K,base,woods,water:[20,40,90],scale:4,season:'fall'});check(o[(32*64+4)*4]<60&&o[(32*64+32)*4]>=190&&o[(32*64+62)*4+2]<120&&o[(32*64+62)*4]<40,'our ground: a lake of ours, our woods where the game has trees, our grass and our water where it has them');}
  const w=32,h=32,px=new Uint8Array(w*h*4);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,water=x>=12&&x<20;px[i]=water?40:70;px[i+1]=water?70:140;px[i+2]=water?150:50;px[i+3]=255;}
  const M=Gd.mask('river',px,w,h);check(M[16*w+15]>.9&&M[16*w+2]<.05&&M[16*w+28]<.05,'our ground: a summer picture\'s water found by its colour');
  const base={w:4,h:4,px:new Uint8Array(64).fill(200)},out=Gd.compose('river',w,h,{base,water:[20,40,60],mask:M});

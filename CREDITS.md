@@ -13,7 +13,6 @@ The Rabblings Engine is made by Lucas Morrow. These people and projects have wor
 ## Pictures
 
 - Some stand-in pictures in the flight and submarine games were made with help from Google Gemini and checked by us before use.
-- **"The Promised Land" graphics** by Mitch "Kessler" Kent (licensor representative Erik "Flybert" Aamot): seasonal terrain textures, used as fill-ins on Red Baron 3D's Rabblings side until our own are made. Creative Commons Attribution 3.0 Unported, http://creativecommons.org/licenses/by/3.0/ . Adapted (repackaged) by us; no endorsement by the authors is implied. See `redbaron/art/pl/LICENSE.md`.
 
 ## Older games
 
