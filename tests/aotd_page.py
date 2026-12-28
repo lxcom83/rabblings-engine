@@ -164,7 +164,7 @@ with sync_playwright() as p:
         pg.evaluate("aotd.rooms.home('MAIN_CD')");button(pg,'ON-LINE MANUAL');pg.wait_for_timeout(300);pg.locator('#libbody .libsect button',has_text='History').first.click();pg.locator('#libbody .pg',has_text='The Happy Time').first.click();pg.wait_for_timeout(200)
         check('Happy' in pg.inner_text('#libtitle'),'the Library opened before the career');pg.click('#libclose')
     pg.evaluate("aotd.rooms.home('MAIN')");button(pg,'CAREER MENU');button(pg,'New');pg.keyboard.type('Weddig');button(pg,'Select');button(pg,'Continue')
-    done=0;lost=[];careers=1;counted=0
+    done=0;lost=[];careers=1;counted=0;accounted=0
     for k in range(7):
         if done>=3: break
         if pg.evaluate("!!(aotd.rooms.career&&aotd.rooms.career.over)") or pg.evaluate('aotd.rooms.screen')!='CAREER':
@@ -173,7 +173,7 @@ with sync_playwright() as p:
             counted+=pg.evaluate("aotd.rooms.career.patrols");careers+=1
             pg.evaluate("aotd.rooms.home('MAIN')");button(pg,'CAREER MENU');button(pg,'New');pg.keyboard.type('Weddig%d'%careers);button(pg,'Select');button(pg,'Continue')
             if pg.evaluate('aotd.rooms.screen')!='CAREER': break
-        button(pg,'WAR PATROL');button(pg,'Accept');pg.keyboard.press('F5')
+        n0=pg.evaluate('aotd.rooms.career.patrols');button(pg,'WAR PATROL');button(pg,'Accept');pg.keyboard.press('F5')
         r=pg.evaluate("""()=>{const P=aotd.sea,W=P.world,B=W.boat;let hide=0;
           for(let i=0;i<24000&&aotd.sea&&!aotd.sea.over;i++){const near=W.planes.length||W.ships.some(q=>!q.gone&&Math.hypot(q.x-B.x,q.z-B.z)<15000);
             if(near&&!hide){P.order('depth',Math.round((B.spec.crushDepth||200)*.4));P.order('telegraph','1/3');P.order('silent',true);hide=1;}if(hide){P.speed=16;const h=W.ships.filter(q=>!q.gone&&q.ai&&q.ai.g&&q.ai.g.st>=2).map(q=>[Math.hypot(q.x-B.x,q.z-B.z),q]).sort((a,b)=>a[0]-b[0])[0];
@@ -182,14 +182,18 @@ with sync_playwright() as p:
               else if(hide===2&&(!h||h[0]>1200)){P.order('silent',true);P.order('telegraph','1/3');hide=1;}
               if(!near&&B.depth>60){P.order('silent',false);P.order('depth','surface');P.order('telegraph','2/3');hide=0;}}else P.speed=1024;
             P.step(1);if(i%200===0)aotd.frame(1,1/10);if(i===2500)P.order('home');}
-          for(let i=0;i<120;i++)aotd.frame(1,1/10);return {screen:aotd.rooms.screen,over:aotd.sea?null:'ended',lost:B.lost?[B.lost,P.log.slice(-10).map(l=>Math.round(l.t||0)+' '+l.text).join(' | ')]:null};}""")
-        lost.append(r['lost']);print('      patrol %d: %s'%(k+1,{x:r[x] for x in ('screen','over')}),flush=True)
+          const days=Math.ceil(W.time/86400),sunk=P.sinkings.length;for(let i=0;i<120;i++)aotd.frame(1,1/10);return {days,sunk,screen:aotd.rooms.screen,over:aotd.sea?null:'ended',lost:B.lost?[B.lost,P.log.slice(-10).map(l=>Math.round(l.t||0)+' '+l.text).join(' | ')]:null};}""")
+        lost.append(r['lost']);c1=pg.evaluate('aotd.rooms.career.patrols')
+        # the program's rule (PS.EXE, aotdcareer.js): a patrol counts only with a score or longer than 5 days; a short quiet one does not
+        short=not r['lost'] and r['sunk']==0 and r['days']<=5
+        if r['screen']=='DEBRIEF' and (c1>n0 or r['lost'] or short): accounted+=1
+        print('      patrol %d: %s'%(k+1,{x:r[x] for x in ('screen','over','days','sunk')}),'counted' if c1>n0 else 'lost' if r['lost'] else 'short' if short else 'NOT COUNTED',flush=True)
         if r['screen']=='DEBRIEF':
             done+=1;shot(pg,'16-career-debrief-%d'%(k+1));click_item(pg,"x.type===1");
             if pg.evaluate('aotd.rooms.screen')=='CAREERC': click_item(pg,"x.type===1")
     c=pg.evaluate("aotd.rooms.career&&{patrols:aotd.rooms.career.patrols,period:aotd.rooms.career.period,over:aotd.rooms.career.over,day:aotd.rooms.career.day}")
     counted+=(c and c['patrols']) or 0
-    check(done>=3 and counted+len([x for x in lost if x])>=done,'early-war careers: %d war patrols played through the page, %d counted, in %d careers (%s, boats lost: %s)'%(done,counted,careers,c,[x[0] for x in lost if x]))
+    check(done>=3 and accounted>=done,'early-war careers: %d war patrols played through the page, %d counted, in %d careers (%s, boats lost: %s)'%(done,counted,careers,c,[x[0] for x in lost if x]))
     check(not errs,'no page errors: %s'%errs[:4])
     # ---- a phone on its side
     pg2,errs2=page(844,390,is_mobile=True,has_touch=True);shot(pg2,'15-phone-main')
