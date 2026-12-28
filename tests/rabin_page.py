@@ -2,7 +2,7 @@
 real browser: it is there, with the letter badge, in Classic and in Rabblings; it opens the one Rabblings menu; that menu has the
 Classic / Rabblings slider on its first tab where the game has one. Red Baron 3D and Aces of the Deep are checked in their own
 page tests (rbkeys_page.py, aotd_page.py), with the player's own files.
-    python3 tests/rabin_page.py [folder for pictures] [--doom DOOM2.WAD]
+    python3 tests/rabin_page.py [folder for pictures] [--doom DOOM2.WAD] [--aces the Aces Over Europe folder]
 Doom is checked only with --doom (the player's own WAD, never kept in the repository); the pictures then show the game's art
 and are to be kept private. The games of our own (Skies, Sea, Earth Defence) need no files."""
 import functools, http.server, os, sys, threading
@@ -12,6 +12,8 @@ args = [a for a in sys.argv[1:] if not a.startswith('--')]
 SHOTS = args[0] if args else None
 WAD = sys.argv[sys.argv.index('--doom') + 1] if '--doom' in sys.argv else None
 if WAD in args: args.remove(WAD)
+AOE = sys.argv[sys.argv.index('--aces') + 1] if '--aces' in sys.argv else None   # the folder holding the player's own SIM1.DYN, SIM2.DYN, COMMON1.DYN, SHELL1.DYN
+if AOE in args: args.remove(AOE)
 SHOTS = args[0] if args else None
 if SHOTS: os.makedirs(SHOTS, exist_ok=True)
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -71,6 +73,18 @@ with sync_playwright() as p:
             pg.keyboard.press('Enter'); pg.wait_for_timeout(400); opens(pg, 'Doom (%s)' % look, True); shot(pg, 'doom-rabmenu-' + look)
             pg.click('.rab-resume'); pg.wait_for_timeout(200); check(pg.evaluate('dlab.MENU.list') == 'main', 'Doom (%s): Resume goes back to the game\'s menu' % look)
             check(not errs, 'Doom (%s): no page errors %s' % (look, errs[:3])); pg.context.close()
+    # ---------- Aces Over Europe, with the player's own files: no menu of the game's drawn yet, so the badge; its settings moved in ----------
+    if AOE:
+        for look in ['c', 'r']:
+            pg, errs = page('aces/index.html?look=%s' % look); pg.wait_for_timeout(600)
+            pg.locator('#loadbox input[type=file]:not([webkitdirectory])').first.set_input_files([os.path.join(AOE, f) for f in ['SIM1.DYN', 'SIM2.DYN', 'COMMON1.DYN', 'SHELL1.DYN']]); pg.wait_for_timeout(1500)
+            pg.locator('#loadbox .rl-go').click(); pg.wait_for_function("document.getElementById('load').style.display==='none'", timeout=120000); pg.wait_for_timeout(800)
+            pg.evaluate('RabAcesPage.fly()'); pg.wait_for_timeout(2500)
+            vis = pg.evaluate("[...document.querySelectorAll('#flybar button')].filter(b=>b.offsetParent).map(b=>b.id)")
+            check(not any(k in vis for k in ('lookb', 'qualb', 'skyb', 'cumb', 'sndb2')), 'Aces (%s): the look, quality, sky and sound are not in the bar %s' % (look, vis))
+            pg.keyboard.press('F10'); pg.wait_for_timeout(300); opens(pg, 'Aces (%s)' % look, True); shot(pg, 'aces-rabmenu-' + look)
+            pg.click('.rab-mtabs button[data-t=sound]'); check(pg.locator('.rab-mrow', has_text='Music').count() == 1 and pg.locator('.rab-mrow', has_text='Quality').count() == 1, 'Aces (%s): Sound, Music, Volume and Quality are in it' % look)
+            pg.click('.rab-resume'); check(not errs, 'Aces (%s): no page errors %s' % (look, errs[:3])); pg.context.close()
     b.close()
 print('rabin page: ' + ('all passed' if not fails else '%d FAILED' % len(fails)))
 sys.exit(1 if fails else 0)
