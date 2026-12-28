@@ -71,9 +71,12 @@ vec3 rabCountry(vec3 base,vec3 col,vec2 p,float dist,vec2 uv,vec3 nrm){
     else if(kind<2.5){vec3 fu=texture2D(uArtMud,(q+sd)/11.).rgb/uMMud;f*=mix(vec3(1.),fu,max(.35,soilK));}
     else if(kind<3.5){float r=sin(q.x*6.2832/3.+ci*2.);f*=1.+.05*r*soilK;f*=mix(1.,gd,soilK*.4);
       /* stooks: the sheaves stood up in rows to dry, each with its shadow */
+      ${'#ifndef RAB_LOW'}
       vec2 sk=vec2(q.x/7.,q.y/5.5),ski=floor(sk),skf=fract(sk)-.5;vec4 sh2=cT(ski+vec2(ci*3.,row*7.));
       if(sh2.r<.8&&uCSnow<.5){vec2 o2=(sh2.gb-.5)*.4;float sd2=length((skf-o2)*vec2(7.,5.5));float st2=(1.-smoothstep(.55,.55+pw,sd2))*min(1.,1.1/pw);
-        float ss=(1.-smoothstep(.6,.6+pw,length((skf-o2)*vec2(7.,5.5)-vec2(.6,.4))))*min(1.,1.1/pw);f*=1.-.35*ss;f=mix(f,cc*1.25,st2);}}
+        float ss=(1.-smoothstep(.6,.6+pw,length((skf-o2)*vec2(7.,5.5)-vec2(.6,.4))))*min(1.,1.1/pw);f*=1.-.35*ss;f=mix(f,cc*1.25,st2);}
+      ${'#endif'}
+      }
     else if(kind<4.5){vec3 fu=texture2D(uArtMud,(q+sd)/11.).rgb/uMMud;float ft=dot(fu,vec3(.33));f=mix(f,f*.62,smoothstep(1.0,1.35,ft)*max(.3,soilK));
       f*=.9+.14*cN(p/31.)+.06*(cN(q/vec2(5.,40.))-.5);   /* drifts along the furrows */}
     else{f*=mix(1.,gd,soilK*.6);f*=.9+.2*cN(p/9.);}
@@ -100,7 +103,10 @@ vec3 rabCountry(vec3 base,vec3 col,vec2 p,float dist,vec2 uv,vec3 nrm){
     float hedge=max(cHedge(dR,pw)*okR,cHedge(dC,pw)*okC)*(1.-nearYard)*step(uCFs.w+2.5,R.z)*(1.-onFront)*step(.55,farm);
     /* their shadow, thrown along the sun */
     vec3 hc=vec3(.032,.05,.02)*(.7+.6*cN(p/7.))*(.85+.3*cN(p/53.));if(uCSnow>.5)hc=mix(hc,vec3(.22,.21,.2),.35);
-    float sh=0.;{vec2 ps=q+vec2(c*uCSunG.x+s*uCSunG.y,-s*uCSunG.x+c*uCSunG.y)*3.2;float dR2=min(mod(ps.y,H),H-mod(ps.y,H));sh=(1.-smoothstep(1.2,1.2+pw,dR2))*okR*min(1.,2./pw);}
+    float sh=0.;
+    ${'#ifndef RAB_LOW'}
+    {vec2 ps=q+vec2(c*uCSunG.x+s*uCSunG.y,-s*uCSunG.x+c*uCSunG.y)*3.2;float dR2=min(mod(ps.y,H),H-mod(ps.y,H));sh=(1.-smoothstep(1.2,1.2+pw,dR2))*okR*min(1.,2./pw);}
+    ${'#endif'}
     f*=1.-.35*sh*(1.-hedge)*(1.-onFront)*step(.55,farm);
     f=mix(f,hc,hedge);
     /* the tracks between the regions, the farmyard and the lane */
@@ -111,9 +117,14 @@ vec3 rabCountry(vec3 base,vec3 col,vec2 p,float dist,vec2 uv,vec3 nrm){
     outc=mix(outc,f,smoothstep(.45,.6,farm));}
   ${'#ifdef RAB_FRONT'}
   /* the front: the fields given up, the ground torn, shell holes everywhere in no man's land and thinning behind */
-  if(frontz>.01){vec2 pr=mat2(.83,-.56,.56,.83)*p;float bl=smoothstep(.35,.65,cN(p/57.));
+  if(frontz>.01){
+    ${'#ifdef RAB_LOW'}
+    vec3 torn=pow(texture2D(uCFront,p/210.).rgb,vec3(2.2))*.9;
+    ${'#else'}
+    vec2 pr=mat2(.83,-.56,.56,.83)*p;float bl=smoothstep(.35,.65,cN(p/57.));
     vec3 torn=pow(mix(texture2D(uCShell,p/31.).rgb,texture2D(uCShell,pr/47.+.31).rgb,bl),vec3(2.2))*.95;vec3 far2=pow(texture2D(uCFront,p/210.).rgb,vec3(2.2))*.9;
     torn=mix(torn,far2,smoothstep(120.,1200.,dist)*.65);
+    ${'#endif'}
     float nz=cN(p/140.)+.5*cN(p/45.)-.75;
     float tz=smoothstep(.62,.9,frontz+.35*nz);                    /* the churned belt of no man's land, its edges ragged */
     float tpatch=smoothstep(.3,.6,frontz)*smoothstep(.25,.45,nz+frontz*.3);   /* behind the lines: patches of torn earth in the grass */
@@ -171,7 +182,7 @@ function create(THREE,P,o){o=o||{};const T=THREE,R=P.rules,Q=o.quality||(()=>'hi
     if(P.front){U.uCFront.value=load('front-'+(season==='summer'?'spring':season),'country/front-'+(season==='summer'?'spring':season)+'.jpg');}
     const lf=S.leaves;U.uSeasonLeaf.value.set(lf?Math.pow(lf[0]/255,2.2):0,lf?Math.pow(lf[1]/255,2.2):0,lf?Math.pow(lf[2]/255,2.2):0,lf?(season==='winter'?1:season==='autumn'?.75:.35):0);
     for(const m of mats)m.color&&m.userData.season&&m.userData.season(season);}
-  const defines=()=>{const q=Q(),d={RAB_WOODS:''};if(P.front){d.RAB_FRONT='';if(R.quality[q]&&R.quality[q].craters)d.RAB_CRATERS='';}return d;};
+  const defines=()=>{const q=Q(),d=q==='low'?{RAB_LOW:''}:{RAB_WOODS:''};if(P.front){d.RAB_FRONT='';if(R.quality[q]&&R.quality[q].craters)d.RAB_CRATERS='';}return d;};
 
   /* ---------- the cuts: trenches and streams let into the ground near the camera ---------- */
   const QR=()=>R.quality[Q()]||R.quality.high;
@@ -252,14 +263,14 @@ function create(THREE,P,o){o=o||{};const T=THREE,R=P.rules,Q=o.quality||(()=>'hi
     /* the lines smoothed (a moving mean) and every few metres: the bays are too small to see from far off */
     const soft=(P,step)=>{const out=[];for(let k=0;k<P.length;k+=step){let sx=0,sy=0,n=0;for(let j=Math.max(0,k-step);j<=Math.min(P.length-1,k+step);j++){sx+=P[j][0];sy+=P[j][1];n++;}out.push([sx/n,sy/n]);}if(out.length<2)return P;return out;};
     const dark=lin([36,30,25]),spoil=lin([168,150,122]),spoilW=lin([224,222,222]);
-    for(const t of P.trenches){const P1=soft(t.points,t.line==='front'?6:t.line==='support'?5:3),wid=t.line==='communication'?.7:1.1;const mid=P1[Math.floor(P1.length/2)],key=Math.floor(mid[0]/CH)+','+Math.floor(mid[1]/CH);
+    for(const t of P.trenches){const P1=soft(t.points,t.line==='front'?10:t.line==='support'?8:t.line==='reserve'?5:2),wid=t.line==='communication'?.7:1.1;const mid=P1[Math.floor(P1.length/2)],key=Math.floor(mid[0]/CH)+','+Math.floor(mid[1]/CH);
       add(key,P1,[[-wid,wid,dark],[-wid-2.6,-wid,spoil],[wid,wid+2.2,spoil]]);}
     const wcol=lin([70,84,84]),bcol=lin([84,76,62]),scol=lin([150,146,136]);
     for(const ch of P.channels||[]){const P1=ch.points.filter((p,i)=>i%2===0||i===ch.points.length-1),w=ch.width/2,mid=P1[Math.floor(P1.length/2)];
       /* in pieces of 2 km, so each is culled on its own */
       for(let k=0;k+1<P1.length;k+=160){const part=P1.slice(k,Math.min(P1.length,k+161)),m2=part[Math.floor(part.length/2)],key='w'+Math.floor(m2[0]/CH)+','+Math.floor(m2[1]/CH);
         add(key,part,ch.kind==='canal'?[[-w,w,wcol],[-w-.6,-w,scol],[w,w+.6,scol],[-w-3.4,-w-.6,lin([126,118,98])]]:[[-w,w,wcol],[-w-2,-w,bcol],[w,w+2,bcol]]);}void mid;}
-    for(const wl of P.wire){const P1=soft(wl.points,2),mid=P1[Math.floor(P1.length/2)],key=Math.floor(mid[0]/CH)+','+Math.floor(mid[1]/CH);add(key,P1,[[-wl.width/2,wl.width/2,lin([92,84,74])]]);}
+    for(const wl of P.wire){const P1=soft(wl.points,4),mid=P1[Math.floor(P1.length/2)],key=Math.floor(mid[0]/CH)+','+Math.floor(mid[1]/CH);add(key,P1,[[-wl.width/2,wl.width/2,lin([92,84,74])]]);}
     for(const [k,r] of by){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(r.P,3));g.setAttribute('color',new T.Float32BufferAttribute(r.C,3));g.computeVertexNormals();
       const m=new T.Mesh(g,ribbonMat);m.name='rab-trench-lines-'+k;m.renderOrder=1;m.userData.spoil=r.C;group.add(m);ribbons.push(m);}}
   /* ---------- the wire: pickets in four rows, leaning every way, near the camera ---------- */
