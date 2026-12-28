@@ -124,7 +124,9 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
     TOPSCOR:{enter(st){const RA=root.RabAotd||require('./aotdfiles.js'),fl=A.file(st.top==='careers'?'top_car.dat':'top_miss.dat');let theirs=[];try{theirs=fl?RA.hallOfFame(fl):[];}catch(e){theirs=[];}
         const l=theirs.concat(st.top==='careers'?(careers().filter(Boolean).map(c=>({name:c.name,tons:c.tons,sunk:(c.sunk||[]).length,score:c.score}))):(keep.get('topMissions')||[])).sort((a,b)=>b.score-a.score).slice(0,10);
         st.texts.top=st.top==='careers'?T(149):T(150);for(const [k,f] of [['name','name'],['tonnage','tons'],['sunk','sunk'],['score','score']]){const rows=l.map(x=>String(x[f]));while(rows.length<10)rows.push(k==='name'?'---':'');st.lists[k]={rows,top:0,sel:0};}}},
-    TOPCOMM:{enter(st){const f=A.file('top_comm.lst'),a=f?(root.RabAotd||require('./aotdfiles.js')).articles(f):[];st.arts=a;st.k=0;st.lines=a[0]?wrap(A,'sw_sml4.fnt',a[0].title+'\n'+a[0].text,260):[];}},
+    /* the top commanders as the original's (seen in DOSBox): their names in the tight list, the first lit; his own words wrapped to the box; his picture */
+    TOPCOMM:{enter(st){const f=A.file('top_comm.lst'),a=f?(root.RabAotd||require('./aotdfiles.js')).articles(f):[];st.arts=a;st.lists.list={rows:a.map(x=>x.title),top:0,sel:0};showC(st);},
+      list(st){showC(st);},button(st,it){const Ls=st.lists.list;if(it.name==='Button'&&it.text==='u'){Ls.sel=Math.max(0,Ls.sel-1);fit(Ls,7);showC(st);return true;}if(it.name==='Button'&&it.text==='d'){Ls.sel=Math.min(st.arts.length-1,Ls.sel+1);fit(Ls,7);showC(st);return true;}}},
     VEHICLE:{enter(st){const f=A.file('vehicle.lst');st.arts=f?(root.RabAotd||require('./aotdfiles.js')).articles(f):[];st.k=st.k||0;st.stats=false;showV(st);},
       button(st,it){if(it.name==='next'){st.k=(st.k+1)%st.arts.length;showV(st);return true;}if(it.name==='previous'){st.k=(st.k+st.arts.length-1)%st.arts.length;showV(st);return true;}
         if(it.name==='stats'){st.stats=!st.stats;showV(st);return true;}if(it.text==='Done'||it.name==='Button'&&!it.text&&false){R.back();return true;}
@@ -133,6 +135,7 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
   function showV(st){const a=st.arts[st.k];if(!a)return;const L2=a.text.split('\n');st.texts.name=(L2[0]||a.title).trim();st.vehicle=a.title.toLowerCase();
     const body=st.stats?(L2[1]||'').split('|').join('\n'):L2.slice(2).join(' ');st.lines=wrap(A,'sw_sml4.fnt',body,212);st.texts.description='';}
   function fit(Ls,n){if(Ls.sel<Ls.top)Ls.top=Ls.sel;if(Ls.sel>=Ls.top+n)Ls.top=Ls.sel-n+1;}
+  function showC(st){const a=st.arts[st.lists.list.sel];st.lines=a?wrap(A,'sw_sml4.fnt',a.text,274):[];st.pic=st.lists.list.sel;}
   function show(st){const a=st.arts[st.lists.list.sel];st.lines=a?wrap(A,'sw_sml4.fnt',a.text,258):[];}
   function mineOf(st,name){const ch={};for(const [k,v] of Object.entries(st.picks)){picks[name+'.'+k]=v;}const p=st.picks;
     return {sub:p.sub,crew:p.crew,pack:p.pack,convoy:p.convoy,escort:p.escort,air:p.air,time:p.time,weather:p.weather,period:p.period,target:p.target!==undefined?p.target:p.warship};}
@@ -167,6 +170,7 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
     const D=S.draw(A,Ly,{hide:R.bare?Ly.items.map((q,k)=>k):[],texts:st.texts,picks:st.picks,checks:st.checks,lists:st.lists,hover:R.hover,down:R.down,caret:st.caretItem?Ly.items.findIndex(x=>x.name===st.caretItem):-1,
       after(px){if(st.lines){const box=Ly.items.find(x=>x.type===2&&/brief|summary|Orders|text|description/i.test(x.name))||Ly.items.find(x=>x.type===8&&x.w>100&&x.h>60);
           if(box){const lab=box.type===2,ox=lab?0:3,oy=lab?2:3;st.lines.forEach((l,k)=>{const y=box.y+oy+k*10;if(y+9<=box.y+box.h+(R.screen==='VEHICLE'?4:0))S.text(A,px,'sw_sml4.fnt',l,box.x+ox,y,[0,188,184,178]);});}}   /* in a label at its corner, two down; in a box three in (as seen in DOSBox) */
+        if(R.screen==='TOPCOMM'&&st.pic!==undefined){const it=Ly.items.find(x=>x.type===5&&x.name==='Picture'),P=it&&A.pics(it.file),p=P&&P[st.pic];if(p)S.blit(px,p,it.x+Math.floor((it.w-p.w)/2),it.y+Math.floor((it.h-p.h)/2));}
         if(R.screen==='NEWCARE'){const P=A.pics('emblem2.bmp'),p=P&&P[st.emblem|0],it=Ly.items.find(x=>x.name==='Emblem');if(p&&it){S.rect(px,it.x,it.y,it.w,it.h,180);S.blit(px,p,it.x+Math.round((it.w-p.w)/2),it.y+Math.round((it.h-p.h)/2));}}
         if(o.decorate)o.decorate(R.screen,px,st,Ly);}});
     if(D&&Ly.rab&&o.badge&&!R.bare&&!R.dialog)o.badge(D,Ly.rab);
@@ -191,7 +195,7 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
       const sel=st.picks[it.name]|0;R.dialog={tem:'GETFROML',title:(it.title||'').replace(/^U-boat/,'Uboat'),rows,list:{rows,top:Math.max(0,sel-5),sel},yes:()=>{st.picks[it.name]=R.dialogSel;if(h.pick)h.pick(st,it);}};R.hover=-1;R.down=-1;return;}
     if(it.type===14){st.checks[it.name]=!(st.checks[it.name]!==undefined?st.checks[it.name]:it.checked);if(h.check)h.check(st,it);return;}
     if(it.type===15){st.caretItem=it.name;return;}
-    if(it.type===9){const Ls=st.lists[it.name];if(Ls){const F=A.font('sw_sml4.fnt'),k=Math.floor((y-it.y)/(F?F.h:10))+(Ls.top||0);if(k<Ls.rows.length){Ls.sel=k;if(h.list)h.list(st,it);}}return;}
+    if(it.type===9){const Ls=st.lists[it.name];if(Ls){const F=A.font('sw_sml4.fnt'),k=Math.floor((y-it.y)/(it.look===1010?9:F?F.h:10))+(Ls.top||0);if(k<Ls.rows.length){Ls.sel=k;if(h.list)h.list(st,it);}}return;}
     if(it.type===1)press(it,i,Ly);};
   function press(it,i,Ly){const st=R.state,h=ON[R.screen]||{};if(it.rab){o.rabblings();return;}if(h.button&&h.button(st,it,i,Ly))return;
     if(it.action===104){if(o.leave)o.leave();return;}
