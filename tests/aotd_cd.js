@@ -42,6 +42,7 @@ else{
   check(has([0x68,0xc9,0x77,0x03,0x00])&&has([0x81,0xc3,0xc7,0x58,0,0])&&has([0xbe,0x90,0xd0,0x03,0x00])&&has([0x66,0x81,0x7d,0xec,0xc7,0x11])&&has([0x66,0x3d,0x55,0x75]),'and the ASDIC\'s figures (22727, 227273, 250000, 25 degrees, astern)');
   {const T=[];for(let s=0;s<11;s++)for(let e=0;e<16;e++)T.push([0,0,3,0,9,0,5,2,1,0,9,4,0,6,7,10][e]);const i=ex.indexOf(Buffer.from([0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,9,0,0,0,0,0,0,0,5,0,0,0,2,0,0,0,1,0,0,0,0,0,0,0,9,0,0,0,4,0,0,0,0,0,0,0,6,0,0,0,7,0,0,0,10,0,0,0]));check(i>0,'and the escorts\' states\' table (its first row)');}
   check(has([0xb8,0x40,0x77,0x1b,0x00])||has([0xb9,0x40,0x77,0x1b,0x00]),'and the lookouts\' reach on Expert (1,800,000)');
+  {const i=ex.indexOf(Buffer.from([0x75,0x00,0x66,0xc7,0x05]));check(i>0&&ex.indexOf(Buffer.from([0x5a,0x10,0x66,0xc7,0x05]))>0&&ex.indexOf(Buffer.from([0x22,0x01]))>0&&has([0x81,0xfe,0xa8,0x61,0,0]),'and the firing computer\'s errors (117, 4186, 290; 250 m)');}
   check(has([0x81,0xc6,0x20,0x03])||has([0x66,0x81,0xc6,0x20,0x03]),'and a torpedo\'s 800');
   {const ps=Buffer.from(rd(C,'ps.exe'));check(ps.indexOf(i16s(RU.career.score.period_percent))>=0&&ps.indexOf(i16s(RU.realism.boxes.map(b=>b.off_percent)))>=0,'the career\'s and the realism\'s shares are in the CD\'s menus\' program');}
   /* the On-Line Manual */
