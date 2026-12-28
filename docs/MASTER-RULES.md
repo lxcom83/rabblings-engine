@@ -1,8 +1,8 @@
 # Rabblings Engine — Master Rules
 
-> **This is a copy of version 1.12.** The master copy is kept by the engine owner. If this copy and the master ever disagree, the master wins. Copies are replaced whole when the version changes; never edit one.
+> **This is a copy of version 1.13.** The master copy is kept by the engine owner. If this copy and the master ever disagree, the master wins. Copies are replaced whole when the version changes; never edit one.
 
-**Status:** the master set of rules for the Rabblings Engine. Version 1.12, 27 December 2026.
+**Status:** the master set of rules for the Rabblings Engine. Version 1.13, 29 December 2026.
 **Master copy:** the file in the engine owner's Google Drive (Rabblings Master Files / Games and engine). Any other copy, including one on the website or in a project, is a copy and says which version it is. Only the engine owner approves a change, and every change raises the version.
 **Supersedes:** every earlier integration or "adding a game" document. Where another document disagrees with this one, this one wins.
 **Audience:** anyone adding to the engine or changing it, including an AI working on its own. This document is self-contained; you should not need another one to follow it.
@@ -236,6 +236,8 @@ These are part of the standard, and they are built before the games that depend 
 | Level and art export, the level editor | As set out under "Levels" and "Art and audio" |
 
 **Changed in version 1.8, for branches already under way:** mods gain settings, devices, dependencies, permanent ids, YAML events, strings files and full-colour upscaled sprites; saves move to the `.rabsave` format with original-save converters; multiplayer and the fixed limits are new sections; the network rule now names outside fonts, script hosts and analytics. A branch started under 1.7 needs no rework for anything it has not yet built, and is brought up to 1.8 when it is next reviewed.
+
+**Changed in version 1.13:** every game's own menu gets one more button, Rabblings, with the letter badge, in that menu's own style and in Classic and Rabblings alike, which opens the one shared Rabblings menu; no game keeps a panel or bar of its own for our settings (see "The Rabblings badge and menu", "The way in from the game's own menu"). The engine owner's decision of 29 December 2026.
 
 **Changed in version 1.12:** every flight game offers the same realism settings, with a Low to High slider, kept apart from the Classic / Rabblings slider (see "Realism in the flight games"). The engine owner's decision of 27 December 2026.
 
@@ -551,6 +553,14 @@ Along the bottom, on every tab: **Apply**, **Back to defaults**, **The game's ow
 
 - **One menu, built once.** It lives in the shared layer. A game adds its own entries to it; it does not build a second menu, and it does not hide a setting anywhere the badge cannot reach.
 - **The original's own menus are kept.** In Classic they work as they did. The badge is beside them, never in place of them.
+
+**The way in from the game's own menu** (version 1.13, 29 December 2026, the engine owner's decision).
+
+- **Wherever a game has its own menu** (its Escape, pause, end-flight or options menu, or for a game of our own its menu screen), that menu gets **one** extra button, labelled **Rabblings**, with the letter badge (`buttons/menu-badge-letter`) on it, drawn in the original's own style (its box, its button, its font and colours) so that it fits that menu. It is there in **both Classic and Rabblings**, and wherever that menu appears (after a crash too).
+- **It opens the one shared Rabblings menu** (`ui/menu.js`): the bronze skin, the tabs, the Classic / Rabblings slider on the first tab where the game has one, and Apply, Back to defaults, The game's own menu, Leave game and Resume. `RabMenu.mark(button)` puts the badge and the word on a game's own button.
+- **The original's buttons stay where they are.** The new one goes under them, in the first free place inside the same box; only where the box has no room left are its buttons set a little closer, by as little as fits, and the game's notes say so.
+- **No home-made Rabblings panels anywhere.** Every extra of ours lives in the Rabblings menu, as a setting in its tabs or as a clearly labelled action (a row with a button that does it at once, such as View, Hide, Keys or Stick). No game keeps a bar, box or panel of its own for our settings.
+- **The badge stays as above** (the corner, F10, fading in Classic): the button in the game's own menu is one more way in, not a replacement. Where a game's own key was F10, that key moves to a free one, and the game's notes say so.
 - **It is there from the first playable build.** A Stage 2 game shows the badge even if its menu holds only sound, controls and saves so far. Entries a game does not have yet are left out, not shown greyed. The slider joins the menu with the game's first improvement, in Stage 3, and is never left out after that.
 - **Apply means now.** The moment the player presses Apply in the menu, the running game changes to match: the new keys work, the picture, sound and way of playing follow the new settings, and the player sees it in the game behind the menu before they resume. No reload, no restart, no going back to the title screen.
 - **Nothing changes until they press it.** While the player is still choosing, the game keeps its old settings. Resume, or leaving the menu, without pressing Apply puts everything back as it was, and the menu says so first if there are changes not yet applied.

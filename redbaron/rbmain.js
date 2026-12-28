@@ -301,7 +301,7 @@ function back(abort){if(window.RabRBBoard&&RabRBBoard.LOG.cur){if(abort===true)R
  if(CAR&&mission&&!mission.over&&abort!==true)mission.finish();   /* leaving a career's mission ends it: it counts as flown; Abort Mission (rbkeys.js) does not */
  CAR=null;if(window.RabRBKeys)RabRBKeys.end();document.body.classList.remove('rbfly','rbclassic','rbreadout');SND.engine(0,false);document.body.classList.remove('hudpit');if(window.RabRBPit)RabRBPit.hide();mode='hangar';if(mission){mission.end();mission=null;}if(MIS)MIS.hide();paused=false;document.body.classList.remove('bare');if(world){world.t.group.visible=false;if(world.objects)world.objects.visible=false;}for(const f of foes)f.model.visible=false;if(fight){fight.clear();fight=null;}for(const f of foes){scene.remove(f.model);dispose(f.model);}foes=[];hangarStage.visible=true;scene.fog=null;if(meModel)meModel.visible=false;if(pit&&pit.parent)pit.parent.remove(pit);$('bar').hidden=false;$('flybar').hidden=true;$('touch').hidden=true;show();
  if(SHELL&&SHELL.afterFlight)SHELL.afterFlight();}   /* a flight begun in a room goes back to that room */
-$('back').onclick=()=>back();$('viewb').onclick=()=>{view=view==='cockpit'?'chase':'cockpit';};$('again').onclick=()=>{if(!CAR)fly();};const togglePause=()=>{paused=!paused;for(const b of ['pauseb','pauseb2'])if($(b))$(b).classList.toggle('on',paused);};$('pauseb').onclick=togglePause;if($('pauseb2'))$('pauseb2').onclick=togglePause;$('hideb').onclick=hideBars;$('unhide').onclick=hideBars;
+$('again').onclick=()=>{if(!CAR)fly();};const togglePause=()=>{paused=!paused;for(const b of ['pauseb'])if($(b))$(b).classList.toggle('on',paused);};$('pauseb').onclick=togglePause;$('unhide').onclick=hideBars;
 for(const [id,v] of [['upb',1],['downb',-1]]){const b=$(id);b.addEventListener('pointerdown',e=>{upHeld=v;e.preventDefault();});for(const ev of ['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>{upHeld=0;});}
 /* the keys in the air are the game's own (redbaron/rbkeys.js, from RB3D.HLP): only the stick (the arrows), the guns (Space),
    the throttle's 1 to 0 and our own H (hide the buttons) and C (cockpit or outside) are here. Free move keeps its own keys */
@@ -319,18 +319,18 @@ function hideBars(){document.body.classList.toggle('bare');}
 /* ---------- the game's keys and in-flight menus (redbaron/rbkeys.js): End Flight on Escape, the preferences on a right-click ---------- */
 let GP={range:100,clouds:'full'};
 if(window.RabRBKeys)RabRBKeys.attach({THREE,camera,scene:()=>scene,me:()=>me,fight:()=>fight,mission:()=>mission,world:()=>world,files:()=>FILES,view:()=>view,setView:v=>{view=v;},
-  paused:()=>paused,setPaused:v=>{paused=!!v;for(const b of ['pauseb','pauseb2'])if($(b))$(b).classList.toggle('on',paused);},thr:()=>thr,setThr:v=>{thr=Math.max(0,Math.min(1,v));},
-  flying:()=>mode==='fly'&&!!me,free:()=>free,ours:()=>free||!(window.RabRBLook&&RabRBLook.how&&RabRBLook.how.mode()==='c'),back:()=>back(),career:()=>!!CAR,pit:()=>pit,model:()=>meModel,sound:()=>window.RabRBSound||null,hide:hideBars,
+  paused:()=>paused,setPaused:v=>{paused=!!v;for(const b of ['pauseb'])if($(b))$(b).classList.toggle('on',paused);},thr:()=>thr,setThr:v=>{thr=Math.max(0,Math.min(1,v));},
+  flying:()=>mode==='fly'&&!!me,free:()=>free,rabMenu:()=>{if(RMENU)RMENU.open();},rabOpen:()=>!!(RMENU&&RMENU.isOpen()),back:()=>back(),career:()=>!!CAR,pit:()=>pit,model:()=>meModel,sound:()=>window.RabRBSound||null,hide:hideBars,
   applyPrefs:p=>{GP=p;},
   /* End Mission: the mission's own end (its debrief), or for Fly Now back to where it began; Abort: nothing kept; Restart: from the beginning */
   endMission:()=>{if(mission&&!mission.over){mission.finish();paused=false;if(SHELL&&window.RabRBBoard)setTimeout(()=>back(),0);}else back();},   /* (game) End Mission goes on to the debrief's map and board */
   abort:()=>back(true),
   restart:()=>{const c=CAR;if(mission){mission.end();mission=null;}if(MIS)MIS.hide();paused=false;CAR=c;fly();}});
-/* our buttons in the air: the Rabblings bar of the Escape menu (rbkeys.js); a word or two each, the rest in their titles */
-{const fb=$('flybar'),add=(id,txt,title,fn,key)=>{const b=document.createElement('button');b.id=id;b.textContent=txt;b.title=title;if(key)b.dataset.key=key;b.onclick=()=>fn();fb.append(b);return b;};
- add('flykeysb','Keys','Every key of the game as a button',()=>RabRBKeys.keypad());
- add('flyprefsb','Options','The in-flight preferences: sound, terrain, objects, screen (a right-click)',()=>RabRBKeys.prefsMenu(),'R-click');
- $('toskiesb').onclick=()=>{back(true);location.href='../skies/index.html';};}
+/* the Rabblings menu (redbaron/rbmenu.js, ui/menu.js): the corner badge, F10, and the Rabblings button of the game's own End Flight
+   menu (rbkeys.js). Everything of ours is in it; #flybar is only where the shared flight parts keep their buttons, never shown */
+const pick=id=>({get:()=>{const e=$(id);return e&&e.value?e.value:keep.get(id,id==='feel'?'easy':'veteran');},set:v=>{const e=$(id);if(e&&e.onchange){e.value=v;e.onchange();}else keep.set(id,v);}});
+const RMENU=window.RabRBMenu?RabRBMenu.install({flying:()=>mode==='fly'&&!!me,free:()=>free,paused:()=>paused,setPaused:v=>{paused=!!v;for(const b of ['pauseb'])if($(b))$(b).classList.toggle('on',paused);},
+  view:()=>view,setView:v=>{view=v;},hide:hideBars,back:a=>back(a),shell:()=>SHELL,feel:pick('feel'),foe:pick('foe')}):null;
 let thr=.8,propT=0,touchFire=false,lastShots=0,myShots=0;const touch={x:0,y:0,on:false};
 /* the touch stick: drag anywhere on the left half; the throttle slider on the right */
 {const st=$('stick');st.addEventListener('pointerdown',e=>{touch.on=true;touch.id=e.pointerId;st.setPointerCapture(e.pointerId);touch.cx=e.clientX;touch.cy=e.clientY;});

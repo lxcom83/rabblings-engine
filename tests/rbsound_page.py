@@ -72,9 +72,10 @@ def run(b,name,phone):
     pg.evaluate("(()=>{const f=rb.fight.planes[1];for(let i=0;i<40&&!f.dead;i++)rb.fight.hit(f,rb.fight.planes[0],99);})()");pg.wait_for_timeout(500);h=pg.evaluate(H)   # planes are made of parts now: hit until it is shot down
     check(h['counts'].get('plane_burning',0)>=1 and any(s['file']=='80360000.wav' for s in h['started']),name+': shot down close by, the fire is carried by the falling plane')
     check(any(s['file']=='80220000.wav' for s in h['started']),name+': and a strike close by was played from the game\'s own file')
-    # sound off and on (our Sound button in the Escape menu's Rabblings bar, and the game's in-flight Sound Preferences: a right-click, Sounds..., Mute)
+    # sound off and on (Sound in the Rabblings menu, reached by the Rabblings button of the Escape menu; and the game's in-flight Sound Preferences: a right-click, Sounds..., Mute)
     tp=lambda l:l.tap() if phone else l.click()
-    (tp(pg.locator('#rbmenub')) if phone else pg.keyboard.press('Escape'));sb=pg.locator('.rbours #soundb');tp(sb);pg.wait_for_timeout(300);h=pg.evaluate(H)
+    (tp(pg.locator('#rbmenub')) if phone else pg.keyboard.press('Escape'));tp(pg.locator('.rbsim [data-id=fm-rabblings]'));tp(pg.locator('.rab-mtabs button[data-t=sound]'))
+    tp(pg.locator('.rab-mrow:has(b:has-text("Sound")) .rab-seg button:text-is("Off")'));tp(pg.locator('.rab-mbar .rab-apply'));tp(pg.locator('.rab-mbar .rab-resume'));pg.wait_for_timeout(300);h=pg.evaluate(H)
     check(not h['on'] and h['live']==0,name+': Sound off: nothing sounds')
     if phone: pg.evaluate(HOLD)
     else: pg.mouse.click(400,300,button='right')

@@ -8,8 +8,11 @@
        pause(), resume(),             the game stops everything, then carries on exactly where it was
        how,                           the game's RabOptions.game(...) (its Classic / Rabblings options); optional. how.waits(k), optional, gives a sentence
                                       when that choice could not take effect at once: it is shown before the player chooses. how.choose may return a sentence too
-       settings: [{id, tab:'sound', label, type:'range'|'toggle'|'choice', min, max, step, options:[[value,label]],
-                   get(), set(v), def, note, under}],     anything else the player may change; tab is 'how', 'controls' or 'sound'.
+       settings: [{id, tab:'sound', label, type:'range'|'toggle'|'choice'|'action', min, max, step, options:[[value,label]],
+                   get(), set(v), def, note, under, hide()}],     anything else the player may change; tab is 'how', 'controls' or 'sound'.
+                                      hide(), optional: true while the row means nothing (it is left out, not greyed).
+                                      type 'action' is something to do, not a setting: {id, tab, label, button (its word, default the label),
+                                      act(), close} act() is called the moment its button is pressed, with the menu put away first (close:false keeps it open)
                                       turns(v), optional with under: 'r' or 'c' when choosing v also puts that option on or off, so that the player sees it at once.
                                       under: 'art' puts it behind a Customise button beside that option of `how`, on a page of its own, to keep the first page short
        saves(box),                    optional: draws the game's saves, export and import into box
@@ -27,6 +30,9 @@
 
    seat({x,y,w,h}, size) gives the badge a place of the game's own, in the page's pixels: all of the box answers to the finger, and the badge, size
    pixels across (48 if left out, never more than fits), sits exactly in its middle. The game draws whatever lies behind it. seat(null): back to the corner
+
+   RabMenu.mark(button, size): a game's own menu gets one more button, in that menu's style, with the letter badge and the word
+   Rabblings on it, which opens this menu; there in Classic and in Rabblings alike (29 December 2026). RabMenu.badgeSrc(name).
 
    The key that opens it is F10 in every game and cannot be remapped away. Key and button remapping itself is the
    shared set-up panel of input/pad.js, opened from the Controls tab. */
@@ -48,7 +54,7 @@ function style(){if(styled)return;styled=true;const s=document.createElement('st
  '@media (pointer:coarse){.rab-badge{width:56px;height:56px}.rab-menu .rab-mtabs button{min-height:44px!important}.rab-tip::after{content:"";position:absolute;inset:-12px}}'+   /* a small question mark, and a thumb's room round it */
  '.rab-menu{position:fixed;inset:0;z-index:9001;background:rgba(8,6,4,.78);display:flex;align-items:center;justify-content:center;font:16px/1.45 Georgia,"Times New Roman",serif;color:#efe2c4}'+
  '.rab-menu[hidden]{display:none}.rab-menu *{box-sizing:border-box}.rab-mbox{width:min(760px,96vw);max-height:94vh;display:flex;flex-direction:column;background:#221a12;border:2px solid #8a6a3a;border-radius:10px;box-shadow:0 0 0 1px #000,0 10px 40px #000}'+
- '.rab-mhead{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid #5a4528}.rab-mhead img{width:96px;height:96px}.rab-mhead b{font-size:1.25em;color:#f0d890}.rab-mhead span{opacity:.8;font-size:.9em}'+
+ '.rab-mhead{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid #5a4528}.rab-mhead img{width:96px;height:96px}.rab-mhead img.rab-mhead-s{display:none}.rab-mhead b{font-size:1.25em;color:#f0d890}.rab-mhead span{opacity:.8;font-size:.9em}'+
  '.rab-mtabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px 10px 0}.rab-menu button{font:inherit;color:inherit;cursor:pointer;background:#33261a;border:1px solid #8a6a3a;border-radius:6px;padding:8px 12px;min-height:40px}'+
  '.rab-menu button:focus-visible{outline:2px solid #f0d890;outline-offset:1px}.rab-mtabs button{border-radius:6px 6px 0 0;border-bottom:0}.rab-mtabs button.on,.rab-seg button.on{background:#c9a04a;color:#1c140a;font-weight:700}'+
  '.rab-mbody{padding:12px 14px;overflow:auto;flex:1;min-height:220px;border-top:1px solid #5a4528}.rab-mrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #3a2c1c}'+
@@ -59,7 +65,9 @@ function style(){if(styled)return;styled=true;const s=document.createElement('st
  '.rab-pop{position:fixed;z-index:5;max-width:min(320px,calc(100vw - 16px));padding:8px 10px;background:#17110b;border:1px solid #c9a04a;border-radius:6px;color:#efe2c4;font:400 14px/1.4 Georgia,serif;box-shadow:0 6px 18px #000;pointer-events:none}.rab-pop[hidden]{display:none}'+
  '.rab-mnote{opacity:.8;font-size:.9em;margin:6px 0}.rab-mbar{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-top:1px solid #5a4528}.rab-mbar .sp{flex:1}'+
  '.rab-mbar .rab-apply.need{background:#c9a04a;color:#1c140a;font-weight:700}.rab-mbar .rab-leave{background:#6a2218;border-color:#a8483a}.rab-mbar .rab-resume{background:#4a3a22;font-weight:700}'+
- '.rab-mask{padding:10px 14px;background:#3a2414;border-top:1px solid #a8483a}.rab-mask[hidden]{display:none}.rab-mask button{margin:6px 6px 0 0}';
+ '.rab-mask{padding:10px 14px;background:#3a2414;border-top:1px solid #a8483a}.rab-mask[hidden]{display:none}.rab-mask button{margin:6px 6px 0 0}'+
+ /* a short screen (a phone on its side): the heading smaller and the rows given what is left, so Apply and Resume stay on the screen */
+ '@media (max-height:520px){.rab-mhead{padding:4px 12px}.rab-mhead img{display:none}.rab-mhead img.rab-mhead-s{display:block;width:48px;height:48px}.rab-mbody{min-height:60px;padding:6px 12px}.rab-mtabs{padding-top:4px}.rab-mbar{padding:6px 12px}.rab-mbox{max-height:98vh}}';
 
  /* the bronze menu kit (ui/skins/bronze): each piece is stretched from its middle, so its corners stay sharp at any size */
  const u=(g,n)=>'url("'+piece(g,n)+'")',bi=(g,n,sl,w)=>'border-style:solid;border-color:transparent;border-width:'+w+';border-image:'+u(g,n)+' '+sl+' fill / '+w+' stretch;background:none;';
@@ -94,7 +102,7 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
   if(cfg.fade){for(const ev of ['mousemove','touchstart','keydown'])addEventListener(ev,wake,{passive:true,capture:true});wake();}
   /* ---- the menu ---- */
   const el=document.createElement('div');el.className='rab-menu';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Rabblings menu');
-  el.innerHTML='<div class="rab-mbox"><div class="rab-mhead"><img alt="" src="'+esc(badgeSrc('menu-badge-full'))+'"><div><b>'+esc(cfg.title||'Rabblings menu')+'</b><br><span class="rab-mstate"></span></div></div>'+
+  el.innerHTML='<div class="rab-mbox"><div class="rab-mhead"><img alt="" src="'+esc(badgeSrc('menu-badge-full'))+'"><img alt="" class="rab-mhead-s" src="'+esc(badgeSrc('menu-badge-letter'))+'"><div><b>'+esc(cfg.title||'Rabblings menu')+'</b><br><span class="rab-mstate"></span></div></div>'+
     '<div class="rab-mtabs" role="tablist"></div><div class="rab-mbody"></div><div class="rab-mask" hidden></div>'+
     '<div class="rab-mbar"><button class="rab-apply">Apply</button><button class="rab-defs">Back to defaults</button><span class="sp"></span>'+
     '<button class="rab-own">The game\'s own menu</button><button class="rab-leave">Leave game</button><button class="rab-resume">Resume</button></div></div>';
@@ -115,7 +123,8 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
   function seg(pairs,cur,pick){const d=document.createElement('div');d.className='rab-seg';for(const [v,l] of pairs){const b=document.createElement('button');b.textContent=l;if(v===cur)b.className='on';b.onclick=()=>pick(v);d.appendChild(b);}return d;}
   /* an option put on its classic way takes back the finer choices, not yet applied, that would have turned it on again */
   function quiet(k,v){if(v==='c')for(const s of S)if(s.under===k&&s.turns&&P.has('set:'+s.id)){const now=s.get();P.put('set:'+s.id,now,now);}}
-  function setting(s){const now=s.get(),v=P.get('set:'+s.id,now),r=row(s.label,P.has('set:'+s.id),s.note),put=x=>{P.put('set:'+s.id,now,x);const t=s.under&&s.turns&&hk.includes(s.under)&&s.turns(x);if(t)P.put('how:'+s.under,H.set[s.under],t);said='';draw();};
+  function setting(s){if(s.type==='action'){const r=row(s.label,false,s.note),b=document.createElement('button');b.type='button';b.textContent=s.button||s.label;b.className='rab-act';b.dataset.act=s.id;b.onclick=()=>{if(s.close!==false)shut();s.act();};r.appendChild(b);return r;}   /* something to do, not to keep: done at once, the menu put away first */
+    const now=s.get(),v=P.get('set:'+s.id,now),r=row(s.label,P.has('set:'+s.id),s.note),put=x=>{P.put('set:'+s.id,now,x);const t=s.under&&s.turns&&hk.includes(s.under)&&s.turns(x);if(t)P.put('how:'+s.under,H.set[s.under],t);said='';draw();};
     if(s.type==='range'){const i=document.createElement('input');i.type='range';i.min=s.min==null?0:s.min;i.max=s.max==null?10:s.max;i.step=s.step||1;i.value=v;i.setAttribute('aria-label',s.label);
       const o=document.createElement('span');o.textContent=v;i.oninput=()=>{o.textContent=i.value;};i.onchange=()=>put(+i.value);r.append(i,o);}
     else if(s.type==='choice')r.appendChild(seg(s.options,v,put));
@@ -123,7 +132,7 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
     return r;}
   function draw(){tip(null);body.innerHTML='';for(const b of q('.rab-mtabs').children)b.className=b.dataset.t===tab?'on':'';
     q('.rab-defs').hidden=!(tab==='how'||S.some(s=>s.tab===tab&&'def' in s));
-    if(sub){const o=H.opts.find(x=>x.k===sub),r=document.createElement('div'),b=document.createElement('button'),t=document.createElement('b');r.style.cssText='display:flex;align-items:center;gap:12px;margin-bottom:6px';b.textContent='Back';b.className='rab-back';b.onclick=()=>back();t.textContent=o.name;r.append(b,t);body.appendChild(r);for(const s of under(sub))body.appendChild(setting(s));mark();return;}
+    if(sub){const o=H.opts.find(x=>x.k===sub),r=document.createElement('div'),b=document.createElement('button'),t=document.createElement('b');r.style.cssText='display:flex;align-items:center;gap:12px;margin-bottom:6px';b.textContent='Back';b.className='rab-back';b.onclick=()=>back();t.textContent=o.name;r.append(b,t);body.appendChild(r);for(const s of under(sub))if(!(s.hide&&s.hide()))body.appendChild(setting(s));mark();return;}
     if(tab==='how'&&H&&hk.length){   /* the slider is always kept, and always first */
       const ends=document.createElement('div');ends.className='rab-ends';ends.innerHTML='<span>Classic</span><span>Rabblings</span>';
       const sl=document.createElement('input');sl.type='range';sl.min=0;sl.max=hk.length;sl.step=1;sl.setAttribute('aria-label','Classic to Rabblings');const n=levelOf(hk,hval);
@@ -133,7 +142,7 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
       for(const o of H.opts){const hold=(H.waits&&H.waits(o.k))||'',r=row(o.name,P.has('how:'+o.k),o.why);if(hold){const w=tipFrom(hold,'!');w.classList.add('rab-wait');r.firstChild.appendChild(w);r.addEventListener('pointerover',e=>{if(e.pointerType==='mouse'&&!e.target.closest('.rab-tip'))tip(w);});r.addEventListener('pointerleave',()=>{if(tipFor===w)tip(null);});}   /* what has to wait says so before it is chosen */
         const more=under(o.k);if(more.length){const b=document.createElement('button');b.textContent='Customise';b.className='rab-more';if(more.some(s=>P.has('set:'+s.id)))r.classList.add('changed');b.onclick=()=>{sub=o.k;draw();body.scrollTop=0;body.querySelector('.rab-back').focus();};r.appendChild(b);}
         r.appendChild(seg([['c',o.c],['r',o.r]],hval(o.k),v=>{P.put('how:'+o.k,H.set[o.k],v);quiet(o.k,v);said='';draw();if(hold){const w=body.querySelector('[data-opt="'+o.k+'"] .rab-wait');if(w)tip(w);}}));r.dataset.opt=o.k;body.appendChild(r);}}
-    for(const s of S)if(s.tab===tab&&!apart(s))body.appendChild(setting(s));
+    for(const s of S)if(s.tab===tab&&!apart(s)&&!(s.hide&&s.hide()))body.appendChild(setting(s));
     if(tab==='controls'&&root.RabPad&&root.RabPad.openSetup){const r=row('Keys and buttons',false,'Change any key, controller button or on-screen button. '+KEY+' always opens this menu.');
       const b=document.createElement('button');b.textContent='Change';b.onclick=()=>root.RabPad.openSetup();r.appendChild(b);body.appendChild(r);}
     if(tab==='saves')cfg.saves(body);
@@ -197,6 +206,12 @@ function savesFor(o){const last=o.last||'last',el=(t,x)=>{const e=document.creat
     const bad=o.save(last);if(!bad)return S&&S.temporary?{why:'This browser does not keep saved games, so this one would be lost.',file:()=>S.download(String(last)).ok,go}:go();
     return {why:bad,file:S&&S.unsaved&&S.unsaved()?()=>S.downloadUnsaved().ok:null,go};}
   return {tab,leave};}
-const api={create,savesFor,pending,levelOf,KEY,TABS};
+/* the way in from a game's own menu (Master Rules, "The Rabblings badge and menu", 29 December 2026): one more button in the
+   original's own menu, in that menu's own style, with the letter badge on it and the word Rabblings. button is the game's own
+   button, already styled as its others; size the badge's size in pixels (never under 28). The game's onclick opens its RabMenu */
+function mark(button,size){if(!button||typeof document==='undefined')return button;const n=Math.max(28,size||28),i=document.createElement('img');i.alt='';i.draggable=false;i.src=badgeSrc('menu-badge-letter');i.className='rab-inbadge';
+  i.style.cssText='width:'+n+'px;height:'+n+'px;vertical-align:middle;margin:-4px 6px -4px 0;flex:none;pointer-events:none';const t=button.textContent.trim()||'Rabblings';button.textContent='';button.append(i,document.createTextNode(t));
+  button.classList.add('rab-in');button.dataset.rabblings='1';if(!button.title)button.title='The Rabblings menu: how it plays, controls, sound and screen ('+KEY+')';return button;}
+const api={create,savesFor,pending,levelOf,mark,badgeSrc:n=>badgeSrc(n||'menu-badge-letter'),KEY,TABS};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabMenu=api;
 })(typeof window!=='undefined'?window:globalThis);
