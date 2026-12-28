@@ -192,6 +192,14 @@ function template(bytes){const b=asBytes(bytes);if(b.length<32)throw new Error('
     else if(it.type===6){it.colour=q+2<=e?U16(b,q):0;}
     items.push(it);}
   return {id:U32(b,0),name:text(b,4,20),items};}
+/* the hall of fame (SHELL\SW TOP_MISS.DAT, TOP_CAR.DAT, the player's own; as read, checked on the original's screens in DOSBox):
+   u16 count, then each record: 0x6F bytes (+10 the name, 20 bytes; +0x2F u32 tonnage; +0x33 u32 score; +0x39 u16 ships sunk),
+   then 10 bytes for each ship sunk (u16 day, u16 kind, u16, u32 tons) */
+function hallOfFame(bytes){const b=asBytes(bytes),out=[];if(b.length<2)return out;const n=U16(b,0);let o=2;
+  for(let i=0;i<n&&o+0x6F<=b.length;i++){const ships=U16(b,o+0x39),rec={name:text(b,o+10,20),tons:U32(b,o+0x2F),score:U32(b,o+0x33),sunk:ships,list:[]};
+    for(let k=0;k<ships&&o+0x6F+k*10+10<=b.length;k++){const q=o+0x6F+k*10;rec.list.push({day:U16(b,q),kind:U16(b,q+2),tons:U32(b,q+6)});}
+    out.push(rec);o+=0x6F+ships*10;}
+  return out;}
 /* .FNT: 'FNT:' u32 size; u8 kind (0xff one bit a pixel, 0xfd a byte a pixel of colours 0 to 3, 0xfe not read), u8 widest,
    u8 height, u8 baseline, u8 first letter, u8 letters (0: 256), u16 unpacked length, then a packed part (RabDyn.packed: u8
    packing, u32 length): u16 offset of each letter, a width for each, then the letters' rows (one bit: rows of whole bytes) */
@@ -272,6 +280,6 @@ function version(lines,names){const L=(lines||[]).find(l=>/^Version [\d.]+ sim, 
   return {sim:m?m[1]:null,shell:m?m[2]:null,cd:!!cd,olm:!!olm,name:cd?'CD':'floppy'};}
 /* the CD's file names: its file system has no # (SUBTYPE.ST_, CST_EDIT.TEM, 2_BUTT.DEF for the floppy's SUBTYPE.ST#, ...) */
 const alias=n=>{n=String(n).toLowerCase();if(/\.st_$/.test(n))return n.slice(0,-1)+'#';if(n==='cst_edit.tem'||n==='cst_edit.crn')return n.replace('_','#');if(n==='2_butt.def')return '2-butt.def';return n;};
-const api={version,alias,histSave,dyn:A.dyn,layers:A.layers,palette:A.palette,screen:A.screen,pictures:A.pictures,vol,shape,drawOrder,ramps,table,ports,airbases,gridSquares,CHART,CHART_SEA,CHART_LAND,CHART_ICE,CHART_RIVER,project,unproject,chart,depthMap,stars,strings,articles,template,edges,font,look,screenFile,sound,music,UNIT};
+const api={hallOfFame,version,alias,histSave,dyn:A.dyn,layers:A.layers,palette:A.palette,screen:A.screen,pictures:A.pictures,vol,shape,drawOrder,ramps,table,ports,airbases,gridSquares,CHART,CHART_SEA,CHART_LAND,CHART_ICE,CHART_RIVER,project,unproject,chart,depthMap,stars,strings,articles,template,edges,font,look,screenFile,sound,music,UNIT};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotd=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -120,8 +120,10 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
     DETAIL:{enter(st){const c=R.career;if(!c)return;st.lines=[c.name,rankName(c.rank)+'   U-'+c.number+', '+typeName(c.type),medalName(c.medal),flotName(c.flotilla)+' Flotilla, '+baseName(c.base),
         T(141)+': '+c.tons,T(142)+': '+c.score,T(140)+': '+(c.sunk||[]).length,when(c.day)];}},
     BEST:{button(st,it){if(it.text==='TOP MISSIONS'){R.go('TOPSCOR',{top:'missions'});return true;}if(it.text==='TOP CAREERS'){R.go('TOPSCOR',{top:'careers'});return true;}if(it.text==='HISTORIC ACES'){R.go('TOPCOMM');return true;}}},
-    TOPSCOR:{enter(st){const l=(st.top==='careers'?(careers().filter(Boolean).map(c=>({name:c.name,tons:c.tons,sunk:(c.sunk||[]).length,score:c.score}))):(keep.get('topMissions')||[])).sort((a,b)=>b.score-a.score).slice(0,10);
-        st.texts.top=st.top==='careers'?T(149):T(150);for(const [k,f] of [['name','name'],['tonnage','tons'],['sunk','sunk'],['score','score']])st.lists[k]={rows:l.map(x=>String(x[f])),top:0,sel:-1};}},
+    /* the hall of fame: the player's own (TOP_MISS.DAT, TOP_CAR.DAT, from his copy) with ours, ten rows, the empty ones "---", the first lit (as seen) */
+    TOPSCOR:{enter(st){const RA=root.RabAotd||require('./aotdfiles.js'),fl=A.file(st.top==='careers'?'top_car.dat':'top_miss.dat');let theirs=[];try{theirs=fl?RA.hallOfFame(fl):[];}catch(e){theirs=[];}
+        const l=theirs.concat(st.top==='careers'?(careers().filter(Boolean).map(c=>({name:c.name,tons:c.tons,sunk:(c.sunk||[]).length,score:c.score}))):(keep.get('topMissions')||[])).sort((a,b)=>b.score-a.score).slice(0,10);
+        st.texts.top=st.top==='careers'?T(149):T(150);for(const [k,f] of [['name','name'],['tonnage','tons'],['sunk','sunk'],['score','score']]){const rows=l.map(x=>String(x[f]));while(rows.length<10)rows.push(k==='name'?'---':'');st.lists[k]={rows,top:0,sel:0};}}},
     TOPCOMM:{enter(st){const f=A.file('top_comm.lst'),a=f?(root.RabAotd||require('./aotdfiles.js')).articles(f):[];st.arts=a;st.k=0;st.lines=a[0]?wrap(A,'sw_sml4.fnt',a[0].title+'\n'+a[0].text,260):[];}},
     VEHICLE:{enter(st){const f=A.file('vehicle.lst');st.arts=f?(root.RabAotd||require('./aotdfiles.js')).articles(f):[];st.k=st.k||0;st.stats=false;showV(st);},
       button(st,it){if(it.name==='next'){st.k=(st.k+1)%st.arts.length;showV(st);return true;}if(it.name==='previous'){st.k=(st.k+st.arts.length-1)%st.arts.length;showV(st);return true;}
