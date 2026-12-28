@@ -25,7 +25,7 @@
                                   under it, any missing), radius, player (always LOD0), important (a number, more matters
                                   more: the target 2, a wingman or a ship under attack 1), dot ('keep' the lowest copy, or
                                   'hide' where the game draws its own dot)}. h.important may be changed each frame
-       D.untrack(h | object)
+       D.untrack(h | object);  D.handles   the tracked models' handles (h.px, h.level, h.shown, h.hero), for tests
        D.update()                 after begin: the hero slots filled and each tracked model's level shown
        D.end(renderer | triangles)   after the frame is drawn: the budget eased (renderer.info's triangles)
        D.scale, D.step            the budget's multiplier on the switch sizes (1 within budget), and that in steps of a
@@ -72,7 +72,7 @@ function create(o){o=o||{};let Q=o.quality||(()=>'high');const list=[];
     track(obj,x){const h=Object.assign({obj,levels:[],radius:1,player:false,important:0,dot:'keep',level:null,shown:null},x||{});
       if(!h.levels||!h.levels.some(Boolean))h.levels=[obj];list.push(h);return h;},
     untrack(h){const i=list.findIndex(x=>x===h||x.obj===h);if(i>=0)list.splice(i,1);},
-    get tracked(){return list.length;},
+    get tracked(){return list.length;},get handles(){return list.slice();},
     update(){if(!D.camera)return;const S=SETTINGS[D.quality()],at=[];D.counts=[0,0,0,0];
       for(const h of list){h.obj.updateWorldMatrix&&h.obj.updateWorldMatrix(true,false);const p=h.at?h.at():vec()?V.setFromMatrixPosition(h.obj.matrixWorld):h.obj.position;
         h.px=pixels(D.camera,p,h.radius,D.height);h.hero=false;if(h.obj.visible!==false)at.push(h);}

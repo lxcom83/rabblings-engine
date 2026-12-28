@@ -182,8 +182,12 @@ These are starting figures, to be measured on real machines and adjusted.
 5. **What is out of sight is not drawn:** behind the camera, below the horizon, under the sea for a surface view, inside a
    closed hull.
 
-Engine work still to do for this (on the list): `_lod2` loading, hero slots, the scene budget and screen-size LOD for every
-game, and impostor cards. Today the flight games use `_lod1` by distance and the land uses its own chunk detail.
+Engine work done: `render/detail.js` (RabDetail) picks every level by size on the screen, with hero slots and the scene
+budget above, for the scenery, the traffic, Sea's ships and Skies' planes. It loads `_lod2` where there is one (a scenery
+or traffic pack's `<kind>_lod2` mesh; a model folder's `lods.json` lists the files). The scenery and traffic are crowds:
+they go by screen size and the budget, not hero slots, and at the normal view switch where they did before. Still to do:
+impostor cards (below 8 pixels the lowest copy is drawn, or the game's own dot), `_lod2` files for the models, and the land,
+which keeps its own chunk detail.
 
 ## Accuracy: historical machines are modelled from the real thing
 
