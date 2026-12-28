@@ -36,7 +36,7 @@ function font(bytes){const b=bytes instanceof Uint8Array?bytes:new Uint8Array(by
 function near(P,r,g,b){let best=0,bd=1e9;for(let i=1;i<256;i++){const d=(P[i*4]-r)**2+(P[i*4+1]-g)**2+(P[i*4+2]-b)**2;if(d<bd){bd=d;best=i;}}return best;}
 function page(w=640,h=480){const px=new Uint8Array(w*h);
   const P={w,h,px,
-    blit(pic,x,y,o={}){if(!pic)return P;const sc=o.zoom?1/o.zoom:(o.scale||1),[sx,sy,sw,sh]=o.src||[0,0,pic.w,pic.h],dw=Math.floor(sw/sc),dh=Math.floor(sh/sc);
+    blit(pic,x,y,o={}){if(!pic)return P;x=Math.round(x);y=Math.round(y);const sc=o.zoom?1/o.zoom:(o.scale||1),[sx,sy,sw,sh]=o.src||[0,0,pic.w,pic.h],dw=Math.floor(sw/sc),dh=Math.floor(sh/sc);
       for(let j=0;j<dh;j++){const Y=y+j;if(Y<0||Y>=h)continue;const row=(sy+j*sc|0)*pic.w;for(let i=0;i<dw;i++){const X=x+i;if(X<0||X>=w)continue;const v=pic.px[row+(sx+i*sc|0)];if(v||o.solid)px[Y*w+X]=o.ink!=null&&v?o.ink:v;}}return P;},
     fill(x,y,ww,hh,c){for(let j=Math.max(0,y);j<Math.min(h,y+hh);j++)px.fill(c,j*w+Math.max(0,x),j*w+Math.min(w,x+ww));return P;},
     rect(x,y,ww,hh,c){P.fill(x,y,ww,1,c);P.fill(x,y+hh-1,ww,1,c);P.fill(x,y,1,hh,c);P.fill(x+ww-1,y,1,hh,c);return P;},

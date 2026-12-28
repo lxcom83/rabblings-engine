@@ -67,11 +67,11 @@ function create(env){
       out.kind=BS(300+FT.type);out.flight=f.mis.flights.indexOf(FT)+1;out.takeoff=hh(FT.start);
       const kindOf=wp=>{const at=SG.place(wp.place,nDiv);if(at.division!=null)return 6;const l=L[at.landmark];return l?l.kindNo:null;};
       FT.waypoints.forEach((wp,i)=>{const k=kindOf(wp);out.wps.push({n:i+1,time:hh(wp.ms),ft:Math.round(wp.alt/8),kind:k,action:wp.action,target:wp.action===3||wp.action===4&&i===1||[5,7,8,13].includes(wp.action),form:wp.formation,en:wp.enroute,xy:unitsXY(G,f.dat.map,wp.x,wp.y)});});
-      const tg=out.wps.find(x=>x.target)||out.wps[1];if(tg){out.targetKind=tg.kind;out.target=BS(400+(tg.kind==null?6:tg.kind));const a=FT.waypoints[0],b=FT.waypoints[tg.n-1];out.miles=Math.round(Math.hypot(b.x-a.x,b.y-a.y)/MU/MILE);tg.target=true;out.formTg=tg.form;}
+      const tg=out.wps.find(x=>x.target)||out.wps[1];if(tg){out.targetKind=tg.kind;out.target=BS(400+(tg.kind==null?6:tg.kind));const a=FT.waypoints[0],b=FT.waypoints[tg.n-1];out.miles=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/MU/MILE);tg.target=true;out.formTg=tg.form;}
       out.formEn=(FT.waypoints[1]||FT.waypoints[0]).enroute||0;
       const pl=f.dat.pilot||{};const rankOf=()=>{const n=w&&w.sq.get(FT.squadron)?w.sq.get(FT.squadron).nation:'british';return (K&&w?K.ranks(w,n)[pl.rank|0]:'')||'';};
-      for(let i=0;i<FT.count;i++){const pid=FT.pilots[i];let who='';if(i===f.mis.player.position)who=rankOf()+' '+(pl.surname||'Doe');else{const p=SG.pilot?SG.pilot(pid,{pilots:w?w.pilots:[],extras:f.dat.extras}):null;who=p&&p.name?p.name:'';}
-        out.crew.push({who:who.trim(),plane:env.pname(FT.planes[i]),me:i===f.mis.player.position});}
+      for(let i=0;i<FT.count;i++){const pid=FT.pilots[i];let who='',short='';if(i===f.mis.player.position){who=rankOf()+' '+(pl.surname||'Doe');const n=w&&w.sq.get(FT.squadron)?w.sq.get(FT.squadron).nation:'british';short=(K&&w?K.abbr(w,n,pl.rank|0):'')+' '+(pl.surname||'Doe');}else{const p=SG.pilot?SG.pilot(pid,{pilots:w?w.pilots:[],extras:f.dat.extras}):null;who=p&&p.name?p.name:'';}
+        out.crew.push({who:who.trim(),short:short.trim(),plane:env.pname(FT.planes[i]),me:i===f.mis.player.position});}
       return out;}
     /* one of ours or the career's: what it says of itself */
     const w2=w,pl=env.pilot&&env.pilot();out.day=m.day!=null?m.day:pl?pl.day:null;const q=m.squadron!=null&&w2?w2.sq.get(m.squadron):pl&&w2?w2.sq.get(pl.squadron):null;
@@ -80,7 +80,7 @@ function create(env){
     out.crew.push({who:nm,plane:env.pname(m.plane),me:true});for(let i=0;i<(m.wingmen|0);i++)out.crew.push({who:'',plane:env.pname(m.plane)});return out;}
 
   /* the briefing (game: summary, then the kneeboard's pages; Continue, Replay on the last, Done) */
-  async function brief(R,m,o={}){const M=await model(m);if(!R.isConnected)return;const B=page(R),F=font('chalk10.pft');let at=0;
+  async function brief(R,m,o={}){const M=await model(m);if(!R.isConnected)return;const B=page(R,'rmbrief.pal'),F=font('chalk10.pft');let at=0;
     const crewLine=(c,i)=>(i===0?BS(106):BS(107)+' '+(i+1))+' : '+(c.who?c.who+', ':'')+c.plane+(c.me?'  '+BS(161):'');
     const head=()=>{B.centre(F,M.squadron,320,43);B.centre(F,BS(100)+' - '+(M.day!=null?dateWords(M.day):''),320,60);};
     const pages=['sum','nav','en','tg'].concat(M.targetKind!=null?['photo']:[]);
@@ -90,7 +90,7 @@ function create(env){
       else{/* the left half: the board's words, narrow; the right: the kneeboard */B.text(F,M.squadron,57,43);B.text(F,BS(100)+' - '+(M.day!=null?dateWords(M.day):''),57,60);
         if(p==='nav'){B.text(F,BS(104)+' : '+M.kind+' - '+BS(117)+' :',30,94);let y=111;for(const w of M.wps.slice(1)){B.text(F,'  '+w.n+' : '+w.time+' , '+BS(114)+' '+w.ft+' ft., '+(w.kind!=null?BS(400+w.kind):'')+(w.target?' ('+BS(91)+')':''),30,y);y+=17;if(y>380)break;}}
         else{B.text(F,BS(104)+' : '+M.kind,30,94);if(M.target)B.text(F,BS(109)+' : '+M.target+(M.miles!=null?' '+BS(114)+' '+M.miles+' '+BS(115):''),30,111);B.text(F,BS(116)+' '+M.flight+' : '+BS(103)+(M.takeoff?' '+M.takeoff:''),30,128);
-          M.crew.forEach((c,i)=>B.text(F,(i===0?BS(146)||'Leader':BS(107)+' '+(i+1))+' : '+(c.who?c.who+', ':'')+c.plane+(c.me?'  '+BS(161):''),30,162+17*i));}
+          M.crew.forEach((c,i)=>B.text(F,(i===0?BS(92)||'Leader':BS(107)+' '+(i+1))+' : '+(c.short||c.who?(c.short||c.who)+', ':'')+c.plane+(c.me?'  '+BS(161):''),30,162+17*i));}
         knee(B,M,p);}
       const last=at===pages.length-1;chalkBox(B,'b-next',27,404,78,last?BS(133)||'Replay':BS(134)||'Continue',last?'From the start again':'The next page (Enter)',()=>{at=last?0:at+1;draw();});
       chalkBox(B,'cancel',27,427,78,BS(135)||'Done',o.then==='fly'?'Done: on to the flight (Escape)':'Done (Escape)',()=>env.done('brief',o));R.dataset.page='brief-'+p;B.show();}
@@ -106,12 +106,15 @@ function create(env){
         const grid=5*MILE/(193.6/2);for(let gx=x0+((-sx*2)%grid+grid)%grid;gx<x0+w0;gx+=grid)pg.fill(Math.round(gx),y0,1,h0,B.ink);for(let gy=y0+((-sy*2)%grid+grid)%grid;gy<y0+h0;gy+=grid)pg.fill(x0,Math.round(gy),w0,1,B.ink);
         landmarksOn(B,M.map,{x:x0,y:y0,w:w0,h:h0,sx,sy,z:2,size:2});
         for(let i=1;i<pts.length;i++){const a=S(pts[i-1]),b=S(pts[i]);pg.line(a[0],a[1],b[0],b[1],B.ink);}
-        const S2=pba('mapicons.pba');M.wps.forEach(w=>{if(!w.xy)return;const [a,b]=S(w.xy);if(!inK([a,b]))return;const ic=S2[(w.target?12:9)*3+1];if(ic)pg.blit(ic,a-8,b-8);});
+        /* (game) the chart is all in the board's sepia: every colour of it to the grey of its brightness */const ramp=once('sepia',()=>{const r=[];for(let i=0;i<256;i++){const k=i*4,l=(B.PL[k]*.3+B.PL[k+1]*.59+B.PL[k+2]*.11);r.push(P_.near(B.PL,l,l*.93,l*.95));}return r;});
+        for(let y=y0;y<y0+h0;y++)for(let x=x0;x<x0+w0;x++){const i=y*640+x;pg.px[i]=ramp[pg.px[i]];}
         B.text('planinfo.pft','0 mi',x0+136,y0+4);B.text('planinfo.pft','5 mi',x0+136+Math.round(grid),y0+4);}
       B.pg.fill(345,372,165,18,B.white);B.text(T,BS(144)||'Navigation chart',350,373);}
     if(p==='en'||p==='tg'){const f=pic('formatn.bmp');pg.blit(f,...KNEE.form,{solid:true});const n=p==='en'?M.formEn:M.formTg;B.centre(T,BS(500+(n|0))||'',482,50);
       const I=pba('formicon.pba'),FS=root.rb&&root.rb.formations?root.rb.formations(n):null;const pos=FS||[[0,0],[1,1],[2,2],[3,3]];
-      M.crew.forEach((c,i)=>{const q=pos[i]||[i,i],x=385+q[0]*54,y=125+q[1]*54;pg.blit(I[0],x,y);if(i===0)B.text('planinfo.pft',BS(146)||'Lead',x+24,y+4);else{pg.blit(I[4],x+4,y-2);B.text('planinfo.pft',String(i+1),x+24,y+8);}});}
+      for(let i=0;i<4;i++){const q=pos[i]||[i,i],x=380+q[0]*55,y=119+q[1]*54;pg.blit(I[0],x,y);if(i===0)B.text('planinfo.pft',BS(146)||'Lead',x+26,y+11);else{B.text('planinfo.pft',String(i+1),x+26,y+11);if(!M.crew[i])pg.blit(I[4],x+2,y-4);}
+        if(i<3){const n2=pos[i+1]||[i+1,i+1];for(let k=1;k<5;k++){const t=k/5;pg.fill(Math.round(x+20+(n2[0]-q[0])*55*t),Math.round(y+22+(n2[1]-q[1])*54*t),2,1,B.ink);}}}
+      pg.blit(I[4],380+4*55-14,119+4*54-24);}
     if(p==='photo'){pg.blit(pic('recon.dib'),...KNEE.photo,{solid:true});const reg=P_.REGIONS[P_.regionOf(M.map)],mp=reg&&pic(reg.pic),t=M.wps.find(w=>w.target);
       if(mp&&t&&t.xy){/* (ours) the target's ground from the region's map, close to and in greys: the game photographs its own 3D ground */const sx=Math.max(0,Math.round(t.xy.x-34)),sy=Math.max(0,Math.round(t.xy.y-47));const tmp=P_.page(268,376);tmp.blit(mp,0,0,{zoom:4,src:[sx,sy,67,94],solid:true});
         const gl=[];for(let i=0;i<256;i++){const k=i*4,l=(B.PL[k]*.3+B.PL[k+1]*.59+B.PL[k+2]*.11)|0;gl.push(P_.near(B.PL,l,l,l));}for(let i=0;i<tmp.px.length;i++)tmp.px[i]=gl[tmp.px[i]]||1;pg.blit({w:268,h:376,px:tmp.px},348,38,{solid:true});pg.blit(pic('recon.dib'),...KNEE.photo);}
@@ -121,7 +124,7 @@ function create(env){
      dots), and the cities' names (small6.pft, haloed) */
   function landmarksOn(B,map,v){const S=pba('mapicons.pba'),pg=B.pg,X=q=>v.x+(q.x-v.sx)*v.z,Y=q=>v.y+(q.y-v.sy)*v.z,inV=(a,b)=>a>=v.x&&b>=v.y&&a<v.x+v.w&&b<v.y+v.h,half=[4,8,16][v.size];
     const put=(i,q)=>{const a=X(q),b=Y(q);if(!inV(a,b))return;const ic=S[i*3+v.size];if(ic)pg.blit(ic,Math.round(a-half),Math.round(b-half));};
-    for(const l of marks(map)){const q=P_.mapXY(map,l.lat,l.lon);if(!q)continue;if(l.kindNo===1){if(v.labels!==false){const a=X(q),b=Y(q);if(inV(a,b))B.text('small6.pft',l.name,Math.round(a+11*v.z/0.5/2),Math.round(b-8*v.z/0.5/2),B.ink,{halo:B.white,zoom:Math.max(1,v.z*2)});}continue;}
+    for(const l of marks(map)){const q=P_.mapXY(map,l.lat,l.lon);if(!q)continue;if(l.kindNo===1)continue;   /* (game) the cities' names are in the region's picture itself */
       if(v.only&&!v.only.has(l.kindNo))continue;let i=KIND_ICON[l.kindNo];if(i==null)continue;if((l.kindNo===0||l.kindNo===2)&&l.side==='allied')i+=1;put(i,q);}
     if(!v.only||v.only.has(6))for(const d of divisions(map)){const q=P_.mapXY(map,d.lat,d.lon);if(q)put(d.side==='allied'?8:7,q);}}
 
@@ -152,13 +155,13 @@ function create(env){
     phase==='map'?drawMap():drawBoard();return {get phase(){return phase;},get at(){return at;}};}
 
   /* ---------------- the mission builder (the planner) ---------------- */
-  const MTYPES=[[2,'attack','ground'],[0,'balloon attack','balloon'],[4,'combat air patrol','intercept'],[7,'escort','escort'],[11,'barrage patrol','patrol'],[13,'lone wolf patrol','dog'],[3,'offensive patrol','patrol']];
+  const MTYPES=[[2,'Attack Target','ground'],[6,'Attack Balloon','balloon'],[4,'Combat Air Patrol','intercept'],[7,'Escort','escort'],[1,'Barrage Patrol','patrol'],[13,'Lone Wolf','dog'],[11,'Offensive Patrol','patrol']];   /* (game) the mission types the card offers a fighter flight, in the help's words */
   const WEATHER=['Clear','High Clouds','Partly Cloudy','Cloudy','Storm Pending'],SEASON=['Summer','Autumn','Winter','Spring'];
   async function planner(R,o={}){const w=await env.W();if(!R.isConnected)return;if(!w){env.done('planner',{none:true});return;}const B=page(R);const F=font('chalk10.pft'),PI=font('planinfo.pft'),P1=font('planinf1.pft');
     const s=Object.assign({first:'Default',last:'Player',region:2,weather:0,season:3,hour:6,minute:0,historical:true,generate:false,day:C.day(1918,6,1)},o.init||{});
     const fl={service:0,sqi:0,plane:0,count:2,type:0,hour:6,minute:0,start:null,target:null,player:true,ord:[]};let stage='init',msg='';
     const regMap=()=>P_.REGIONS[s.region].map,nat=()=>['german','french','british','american'][fl.service];
-    const squads=()=>{const m=regMap();if(m==null)return [];return w.squadrons.filter(q=>q.nation===nat()).map(q=>({q,b:K.baseOf(w,q,s.day)})).filter(x=>x.b&&x.b.map===m&&C.planesOn(x.q,s.day).length);};
+    const squads=()=>{const m=regMap();if(m==null)return [];return w.squadrons.filter(q=>q.nation===nat()).map(q=>({q,b:K.baseOf(w,q,s.day)})).filter(x=>x.b&&x.b.map===m&&C.planesOn(x.q,s.day).length).sort((a,b)=>(a.q.role==='fighter'?0:1)-(b.q.role==='fighter'?0:1)||a.q.id-b.q.id);};   /* (game) the fighter squadrons first: Jasta 2 on the Marne */
     const curSq=()=>squads()[fl.sqi%Math.max(1,squads().length)]||null,planesOf=()=>{const x=curSq();return x?C.planesOn(x.q,s.day).filter(k=>env.flyable(k)):[];};
     const arrows=(id,x,y,tip,f)=>{const S=pba('buttons.pba');if(S[12])B.pg.blit(S[12],x,y);if(S[13])B.pg.blit(S[13],x+13,y);B.hot(id+'-l',x,y,13,13,tip+': back',()=>{f(-1);draw();});B.hot(id+'-r',x+13,y,13,13,tip+': on',()=>{f(1);draw();});};
     const tick=(id,x,y,on,tip,f)=>{const S=pba('buttons.pba');if(S[22])B.pg.blit(S[22],x,y);if(on&&S[23])B.pg.blit(S[23],x,y);B.hot(id,x,y,18,18,tip,()=>{f();draw();});};
@@ -166,7 +169,7 @@ function create(env){
     function drawInit(){board(B,s.region);B.centre(F,(PS(60)?'MISSION BUILDER':'MISSION BUILDER')+' - Historical Squadron locations',320,55);B.centre(F,'Set initial conditions',320,83);
       const ul=(t,cx,y)=>{const ww=F.width(t);B.text(F,t,cx-ww/2,y);B.pg.fill(Math.round(cx-ww/2-6),y+18,ww+12,1,B.grey);};
       ul('Player pilot name',110,125);B.text(F,'First : '+s.first,56,153);B.text(F,'Last : '+s.last,56,181);
-      ul(PS(199)||'Region',328,125);B.centre(F,PS(200+[1,0,2,3].indexOf(regMap()))||P_.REGIONS[s.region].name,328,153);arrows('region',313,172,'Region',d=>{s.region=((s.region-1+d+4)%4)+1;});
+      ul(PS(199)||'Region',328,125);B.centre(F,PS(200+regMap())||P_.REGIONS[s.region].name,328,153);arrows('region',313,172,'Region',d=>{s.region=((s.region-1+d+4)%4)+1;});
       ul('Weather',520,125);B.centre(F,WEATHER[s.weather],520,153);arrows('weather',507,172,'Weather',d=>{s.weather=(s.weather+d+5)%5;});
       ul('Season',328,209);B.centre(F,SEASON[s.season],328,237);arrows('season',313,254,'Season',d=>{s.season=(s.season+d+4)%4;});
       ul('Time of day',520,209);B.centre(F,pad(s.hour)+' : '+pad(s.minute),520,237);arrows('hour',487,254,'The hour',d=>{s.hour=(s.hour+d+24)%24;});arrows('minute',525,254,'The minutes',d=>{s.minute=(s.minute+d*15+60)%60;});
@@ -175,17 +178,18 @@ function create(env){
       ul('Mission date',418,293);const t=C.dateOf(s.day);B.text(F,PS(1000+t.m-1),361,321);B.text(F,String(t.d),412,321);B.text(F,String(t.y),449,321);
       arrows('month',362,339,'The month',d=>{s.day=C.day(t.y,Math.max(1,Math.min(12,t.m+d)),1);});arrows('dday',405,339,'The day',d=>{s.day+=d;});arrows('year',449,339,'The year',d=>{s.day=C.day(Math.max(1916,Math.min(1918,t.y+d)),t.m,1);});
       chalkBox(B,'b-continue',27,404,96,PS(139)||'Continue','On to the map',()=>{stage='card';msg='';draw();});chalkBox(B,'cancel',27,427,96,'Cancel','Leave the builder (Escape)',()=>env.done('planner',{none:true}));
-      if(o.quick)chalkBox(B,'b-quick',408,427,96,'Quick','Our own quick builder: your plane, the enemy\'s, how many, how good (Rabblings)',()=>env.done('planner',{quick:true}));}
+      chalkBox(B,'b-ace',508,404,96,'Locate Ace','Find an ace on the map (not here yet)',()=>{msg='Locate Ace: not here yet';draw();});chalkBox(B,'b-squad',508,427,96,'Locate Squad','Find a squadron on the map (not here yet)',()=>{msg='Locate Squad: not here yet';draw();});
+      if(o.quick)chalkBox(B,'b-quick',404,427,96,'Quick','Our own quick builder: your plane, the enemy\'s, how many, how good (Rabblings)',()=>env.done('planner',{quick:true}));}
     function view(){const reg=P_.REGIONS[s.region];return {x:10,y:10,w:610,h:450,sx:0,sy:0,z:.5,size:0,pic:pic(reg.pic)};}
     function drawMap(){const v=view(),pg=B.pg;pg.blit(v.pic,10,10,{scale:2,solid:true});pg.blit(pic('planchlk.bmp'),-1,1,{src:[0,0,642,10]});pg.blit(pic('planbrd.dib'),0,0,{solid:true});const S=pba('buttons.pba');if(S[10])pg.blit(S[10],RING_X[s.region],22);
-      if(regMap()!=null)landmarksOn(B,regMap(),Object.assign(v,{labels:true}));
+      if(regMap()!=null)landmarksOn(B,regMap(),v);{const S3=pba('buttons.pba');if(S3[8])for(let i=0;i<14;i++)pg.blit(S3[8],30,208+10.45*i);}   /* (game) every kind in the legend shown, ticked */
       const P=q=>[10+q.x/2,10+q.y/2];if(fl.start&&fl.target){const a=P(fl.start),b=P(fl.target);pg.line(a[0],a[1],b[0],b[1],fl.player?B.red:B.yellow,2);}
       for(const q of [fl.start,fl.target])if(q){const [a,b]=P(q);pg.rect(Math.round(a-5),Math.round(b-5),11,11,B.red);}
       if(stage!=='card'&&stage!=='flight'){B.hot('map',10,22,610,438,'The map: pick the '+(stage==='start'?'START':stage==='target'?'TARGET':'')+' point',e=>{if(stage!=='start'&&stage!=='target')return;const r=R.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*640,y=(e.clientY-r.top)/r.height*480;pick((x-10)*2,(y-10)*2);});}
       const card1=pic('plancrd1.bmp');pg.blit(card1,20,25,{solid:true});const sq=curSq(),pls=planesOf(),plane=pls[fl.plane%Math.max(1,pls.length)];
       const mt=MTYPES[fl.type];
       if(stage==='flight'){B.centre(PI,(sq?strings('snames.dat').get(sq.q.id)||sq.q.name:'')+': '+BS(200+(sq?sq.q.roleNo:1)),145,35);B.text(PI,'Flight: 1',26,50);B.text(PI,'Takeoff: '+pad(fl.hour)+':'+pad(fl.minute),126,50);
-        B.text(PI,'Mission:  '+mt[1],26,65);B.text(PI,'Target :  '+(fl.tkind!=null?BS(400+fl.tkind):'')+' at '+fl.miles+' miles',26,80);B.text(PI,fl.count+' aircraft',26,95);B.text(PI,'2 waypoints',126,95);
+        B.text(PI,'Mission:  '+(BS(300+mt[0])||mt[1].toLowerCase()),26,65);B.text(PI,'Target :  '+(fl.tkind!=null?BS(400+fl.tkind):'')+' at '+fl.miles+' miles',26,80);B.text(PI,fl.count+' aircraft',26,95);B.text(PI,'2 waypoints',126,95);
         B.text(PI,"Player's Flight",30,110);pg.rect(102,108,14,13,B.ink);if(fl.player)B.text(PI,'v',106,108);B.hot('f-player',100,107,18,15,"Player's flight: you fly in it",()=>{fl.player=!fl.player;draw();});
         for(const [id,x,y,ww,t,f] of [['f-delete',30,124,110,'Delete Flight',()=>{fl.start=fl.target=null;stage='card';draw();}],['f-create',150,124,110,'Create Flight',()=>{msg='One flight in ours (Rabblings Engine)';draw();}],['f-done',30,143,70,'Done',()=>{if(!fl.player){msg='No assigned flight for player';draw();return;}stage='roster';msg='';draw();}],['f-prev',108,143,70,'Prev',()=>{}],['f-next',186,143,70,'Next',()=>{}]]){pg.rect(x,y,ww,14,B.ink);B.centre(PI,t,x+ww/2,y);B.hot(id,x,y,ww,14,t,f);}}
       else{B.centre(PI,'Create Flight',145,35);B.text(PI,'Service :  '+(PS(300+fl.service)),26,50);B.text(PI,'Squadron :  '+(sq?(strings('snames.dat').get(sq.q.id)||sq.q.name)+' '+BS(200+sq.q.roleNo):'none'),26,65);
@@ -208,7 +212,7 @@ function create(env){
       if(stage==='start'){fl.start=best.q;fl.startL=best.l;stage='target';}else{fl.target=best.q;fl.targetL=best.l;fl.tkind=best.kind;fl.miles=Math.round(Math.hypot(fl.target.x-fl.start.x,fl.target.y-fl.start.y)*193.6/MILE);stage='flight';}draw();}
     function drawRoster(){board(B,s.region);const sq=curSq(),pls=planesOf(),plane=pls[fl.plane%Math.max(1,pls.length)],mt=MTYPES[fl.type],nm=sq?(strings('snames.dat').get(sq.q.id)||sq.q.name)+' '+BS(200+sq.q.roleNo):'';
       B.centre(F,nm+' (Player squadron)',320,43);B.centre(F,'MISSION BUILDER - '+dateWords(s.day)+' (Historical Squadron locations)',320,60);
-      B.text(F,BS(104)+' : '+mt[1]+'   '+BS(109)+' : '+(fl.tkind!=null?BS(400+fl.tkind):'')+' at '+fl.miles+' miles',57,94);B.text(F,BS(116)+' 1 : '+BS(103)+' '+pad(fl.hour)+':'+pad(fl.minute),57,128);
+      B.text(F,BS(104)+' : '+(BS(300+mt[0])||mt[1].toLowerCase())+'   '+BS(109)+' : '+(fl.tkind!=null?BS(400+fl.tkind):'')+' at '+fl.miles+' miles',57,94);B.text(F,BS(116)+' 1 : '+BS(103)+' '+pad(fl.hour)+':'+pad(fl.minute),57,128);
       B.centre(F,PS(150)+' :',475,111);const COLS=[[379,PS(151)],[444,PS(152)],[511,PS(153)],[577,PS(154)]];for(const [cx,t] of COLS)B.centre(F,t,cx,128);B.pg.rect(346,124,265,1,B.grey);
       const spec=k=>{const r=env.rb();return r&&r.specs?r.specs[k]:null;},rockets=k=>{const x=spec(k);return !!(x&&x.rockets);},bombs=k=>{const x=spec(k);return !!(x&&x.bombs);};
       for(let i=0;i<fl.count;i++){const y=162+17*i;fl.ord[i]=fl.ord[i]||{std:true,inc:true,bomb:false,rocket:false};const od=fl.ord[i];
