@@ -352,13 +352,76 @@ The throw is the menus' own (0x43BE8).
   +0x18C) and at 0x150A7; 12 (back to QUIET) from eleven places; 13 (into BOX_SEARCH, its box +0x1FE set to 0x4000) at
   0x15342; 8 (DIRECTED_SEARCH) at 0x154DC; 10 and 5 from the station-keeping code (0x147D0 to 0x14952); 14 (SLAVE) at
   0x15818 with the behaviour RENDEZVOUS.
-- **The behaviour for an attack** (+0x28C, 0x155F4): with no other ship to help (0x1C368 on the escort's group) and the
-  attack's point worked out less than 0x10000 of the clock ago (2 minutes: reading), CIRCLE_CONTACT; else, when the
-  escort's kind allows it (its type's +0x323) and the contact is shallower than 15,000 (+0x1A2: reading, cm), CREEPING_ATTACK
-  (the partner made SLAVE, 0x15B80); else, so allowed, with the point 2 to 6 minutes old, PLASTER_ATTACK; else
-  SERIOUS_DEPTH_CHARGE. Not applied in ours yet: the partner's working and the patterns' charges are not read.
+- **Units** (read from the escorts' code): lengths in cm, speeds in cm a minute (+0x34, +0x11C; +0x120 holds the same in
+  1/100 kn: v x 60 / 1852, 0xA414), times in the clock's 32768 a minute ([0x996A8] the clock a minute); 0x28EE4 is a x b >> 15,
+  0x28F02 a x b / c, 0x28F10 (a << 15) / b, 0x28EAC a x b >> 10.
+- **The escort's figures** (0x17244, from the convoy's builder 0x19D7C): her crew (0x19944: a throw of 0 to 1023 under 24 x
+  the part of the war expert, under 48 x trained, else green; the convoy's +0x25, its escorts' count: under 3 green, under 5
+  no better than trained), her give-up time +0x1C2 (minutes from 0x79280 by crew and part of the war, << 15, times the Combat
+  Level's share 0x794B0 by 0x330D8), HF/DF +0x1D4 (0x79470), the ahead-thrown weapon +0x1D5 (0x79480), the noise-maker +0x1D6
+  (0x79460: streamed at 12 to 18 kn within 500 m of the point, 0x14574; ASDIC and hydrophones off while it is), her radar
+  (+0x202 its reach, +0x206 its kind: a throw of bit 0x10 the part of the war's own set from 0x793F0, kind 2; else from the
+  third part the part before's, kind 1; times the Combat Level's share). Her throwers (0x1C12C, +0x218): 4 throwers, 2 rails,
+  100 charges, for every escort (ESCORT.DAT's charge figures are not used). The convoy's +0x323 (0x19E3C): a support group of
+  four more escorts joins a convoy of more than six escorts from the fourth part of the war.
+- **The states' work** (0x145E4, by the state through 0x72F10): QUIET with RETURN_TO_STATION back to station (0x1659C);
+  DIRECTED_SEARCH to the point, SONAR_SEARCH on reaching 2.5 km plus the point's spread (0x5466 a step: about 7 kn); SONAR_SEARCH
+  the plan below (0x14ED0) at 12.5 kn (10 with a partner); SURFACE_ATTACK at the boat, guns within 4 km, SONAR_SEARCH 2 minutes
+  after she is lost under; DEPTH_CHARGE_ATTACK: the ahead-thrown weapon at 350 to 450 m (0x16330), a box search when she has
+  passed the point (0xB99C), creeping at 5 kn; CHASE_HFDF and CHASE_RADAR_CONTACT to the point, back to QUIET within 500 m;
+  BOX_SEARCH by its timer (0x15384, event 0x17): legs growing by 800 m (0x13880), a right angle each (0x16030 picks the side),
+  QUIET when both the fix and the box are older than her give-up time; SLAVE: RENDEZVOUS at top speed to her leader, abreast
+  within 3.2 km, ON_STATION within 200 m, then her leader's state's work (0x154C4).
+- **The events' own work** (0x14BD0 after the table, through 0x72F3C): 0 a walk thrown; 2 (a sighting) and 7 (an ASDIC or
+  hydrophone contact, 0x16C1B, 0x16E17, 0x17089) the point and the fix's time set to the contact's place, shared with her
+  leader and partner (0x1447C: a partner nearer the point with her throwers ready takes the attack, 0x15B98), and for 7 her
+  speed 12.5 kn; 8 (sent to a point, 0x170B4); 10 her speed 12.5 kn and the box's time; 11 into DEPTH_CHARGE_ATTACK: top
+  speed, her arrival timed by her top speed (event 0x18, 0x2B24F -> 0x15154) and one charge rolled at once (0x1C300); 12 into
+  QUIET: partners let go, RETURN_TO_STATION, 12.5 kn if the convoy makes 12 kn or less, else her top; 13 into BOX_SEARCH; 14
+  into SLAVE (0x157E8: joining a hunting escort, chained two deep; the convoy's 0x6B0C sends its nearest quiet escorts while
+  fewer than three, and fewer than the part of the war, hunt); 15 into CHASE_RADAR_CONTACT (0x16763).
+- **The plan** (0x14ED0): the point within 60 degrees of her bow (0x2AAA): when her throwers are ready (0x1C368), she is within
+  30 s at her top speed of it (top x 0x4000 >> 15) and the fix is under 5 minutes old (0x28000): top speed; a fix under a
+  minute old (0x8000) is led by the boat's own course and speed over its age (0x327CC) and her depth taken; event 11.
+  Otherwise she steers for it. Not within 60 degrees: with PLASTER_ATTACK, or a throw of bit 4, and her throwers ready, event
+  11 at once; else 12.5 kn, turning for it, or, too close to turn (+0xF0), one charge rolled, her course held and a box search
+  when she has run past. Either way, QUIET when both times are past her give-up time.
+- **Arriving** (0x15154): further off than two minutes' run (at least 40 m) and a throw of bit 0x20 clear: planned again.
+  Else the full pattern (0x1C200), unless (that throw clear, not plastering) the boat is 50 m or more above the point's depth:
+  then the ahead-thrown weapon. The pattern: the first four throwers' charges (0x1E128) thrown out at 16.33 and 15 m/s (0x661,
+  0x5DC: reading cm/s) at their bearings off the bow (0x7366C: 60, -60, 90, -90, 30, -30, 120, -120 degrees), one rolled at 3
+  m/s astern, each set by 0x1C1A4 about the point's depth (shallower than 25 m: 25 m; to 65 m: evenly from 25 m to as far past
+  the boat; deeper: within 40 m either way); throwers + rails taken off the charges and the throwers reloaded 10 minutes later
+  (0x50000). A charge sinks at 180 m a minute (+0x91, -18000). The boat is warned (0x1520D: she is the target, her hydrophones
+  under half damaged, within 250 m, deeper than 30 m): "Depth charges in the water!" (event 0x3E) or "Whistle bombs in the
+  water!" (0x3F). Then the point's depth is the boat's, and the attack is handed to her partner (0x15AE4: the partner takes
+  her state and attack, she becomes SLAVE) or she goes back to SONAR_SEARCH with a box search 10 s later (0x1555).
+- **The ahead-thrown weapon** (0x16330): fitted (+0x1D5), an hour since the last (0x1E0000), the boat within 22.5 degrees of the
+  bow on a firing solution (0x32838): sixteen bombs (four rows of four, 5 m apart) thrown at 65.33 and 30 m/s (0x1985, 0xBB8),
+  about 400 m ahead; the sound 0x24.
+- **The attack for a leader with partners** (+0x28C, 0x155F4, called for her when a partner follows her, 0x1554D): her
+  throwers reloading (0x1C368) and the fix under 2 minutes old: CIRCLE_CONTACT; else a support group with her convoy (its
+  +0x323) and the point shallower than 15,000 (+0x1A2, which as written is true of any depth under the surface: depths are
+  negative): CREEPING_ATTACK; else, a support group, the fix 2 to 6 minutes old: PLASTER_ATTACK (never reached as written);
+  else SERIOUS_DEPTH_CHARGE. TOKEN_ and THOROUGH_DEPTH_CHARGE and RAM_SUBMARINE are named but never set. The partner's part
+  (0x154C4): plastering, abreast of her leader at 12.5 kn; creeping, her leader's own partner circling the point at 500 m
+  (0x14B20, a step of 0x413 each call) at 5 kn, the others abreast; serious or circling, circling the point at 12.5 kn.
+- **The escorts' radar** (0x37270, from 0x1674A each step): for each boat, near the surface (above 4.5 m) her surfaced height
+  (her type's +0x46: SUB.DAT 400 to 600 cm), else a raised periscope or snorkel her mast's (+0x42: 100 or 200 cm); the radar
+  horizon (0x36DD4) from the heights' mean less 100 (the escort's aerial 0x383 + 300 cm) by the table at 0x76FFC (64 to 32768
+  at 0x77024: 5.7 to 129 km); the target's size (0x36E7C: h/7 + 6h/7 x (sin of the angle down + sin of her aspect), at least h)
+  and its share of the set's reach (0x36C5C, the table at 0x76FBC: a step, 30/1024 for under 1 m to all of it at 250 m).
+  Within it: event 15; within 1.25 times, a boat with a warning receiver of the radar's kind or better (+0x19D) is warned
+  (her vt+0x78). RADAR.DAT itself (loaded at +0xA55) has no use that was found.
+- **The aircraft** (0x3FFBC, each step): beyond 185.2 km (0x11A97C0) of the boat she leaves; approaching (+0x179 1, 0x3FE10)
+  a boat near the surface; attacking (2) in four phases (+0x190): 0 turned away until not lined up (15 degrees, 0xAAA) or
+  beyond 3 km; 1 down to 50 m (0x8648, 0x1388), turning in, phase 2 within 15 degrees and 2 km; 2 the run (with depth
+  charges at 0x5A744 cm a minute, 222 km/h), phase 3 within 1 km and the release timed (0x4045E, event 0x14: the time to
+  the boat less 10 s and a throw under 5 s: its unit not settled), her guns (0x40682: bursts 0x88C apart) while lined up on a
+  boat above 8 m; 3 guns while lined up, else phase 0; out of weapons (0x3FF80) home. The release (0x409F0): a salvo of
+  rockets (+0x195), up to four depth charges (+0x196: one now, the rest 50 m of her track apart, events 0x15) set at 25 m
+  (0x4083C), with "Depth charges in the water!" for a close, listening boat, or one bomb (+0x198, 0x40880).
 - RADAR.DAT is loaded into the tables at +0xA55 and its flag +0xAD9 set (0x2A8CC); no other use of either was found.
-  Aircraft attacks: no routine of theirs found yet.
 - **The firing computer** (the TDC object at 0x9907C; its figures set at 0x41616: +0x2E 117, +0x30 4186, +0x32 290). On
   locking a target (0x3AD7C, from 0x259EA): on Easy (0x100) none, and its quality (+0x40) full; else three throws, under
   117, 290 and 4186; the crew ([0xA5D23]: 2 elite takes a quarter off each, 0 green adds a quarter), then the Combat Level
@@ -368,9 +431,11 @@ The throw is the menus' own (0x43BE8).
   (0x3AFA0: 1024 - (1024 - q) x range / 500000) only colours the plot (0x25A16). The errors are thrown again only on a new
   lock: watching her longer does not shrink them.
 
-Not read yet: the escorts' radar, the events that move their states, the behaviours' depth-charge patterns, aircraft attacks, depth charges' damage and depth setting
-(the manual's 150 m early is used meanwhile), the firing computer's errors, which kinds of ship are which in the shell's
-rule, and the clock's unit.
+Not read yet: how often a sighting comes (0x36F90), where a partner keeps abreast (0x15876), which way a box search turns
+(0x16030), when the convoy's 0x6B0C is called, the hedgehog bombs' own fuse, the release timer's unit, depth charges'
+damage (the manual's 150 m deepest setting early in the war is still applied: the program's setting rule has no cap).
+The shell's rule's kinds (0x23AC0) are the objects' own (the saves show them): 1 the boat, 6 a merchant, 10 an escort, 11 a
+warship (2 not seen).
 
 ## The CD's On-Line Manual (`OLM/`, `aotd/aotdolm.js`)
 
@@ -396,6 +461,14 @@ pages as loose files. Read here from the files alone:
   u32 each row into each). Control under 128: that many colours; 128 to 191: the next colour (low 6 bits) times; 192 up:
   that many clear. The first loop's first cel is the photograph; the rest turn the page.
 - **A palette**: 25 its first colour, 29 u16 how many, 32 its kind (0: 4 bytes each, a used flag first; 1: 3), colours at 37.
+- **The manual's rooms** (kind 17, the scripts' heaps; `RabAotdOlm.roomScreens`): each room's object (marked 0x1234) holds its
+  whole screen 18 words on: 10 the contents (screen 2), 100 the book (1), 110 the U-boat (300; 301 its other side), 120 the
+  interviews (7), 200 the game's reference (5), 300 history (3), 400 the appendix (4), 500 the maps (6), 600 the main map
+  (10), 700 the period map (12); 130 (a commander's film and life: screens 20 to 28) and 410 (the credits: 40 to 47) set
+  theirs as they go. Each room's buttons are named in its heap (historicalButton, gameRefButton, mapButton, appendixButton,
+  videoLibButton, uBoatTourButton; uWarButton, uForceButton, equipButton; tutorialButton, ashoreButton, atSeaButton,
+  tacticsButton; techSuppButton, custSvcButton, biblioButton, glossaryButton, creditsButton, sneakButton; kretschButton ...).
+  Screen 1111 is another game's (Sierra's catalogue).
 - **Films** (`N.RBT`, 35, 358 MB): "SOL", version 3; not read yet (Sierra's Robot).
 
 ## The CD's opening film (`INTRO/INTRO.DFL`)
@@ -404,10 +477,22 @@ A FLIC (0xAF12, 1,166 frames of 320 by 160 by 8 bits, 71 ms each), with three ki
 21 names its sound (INTRO.RAW, raw 8-bit samples), 22 three words (reading: its sound's marks), and 20, the pictures,
 packed a way of Dynamix's own (PLAYFLIC.EXE): not read yet, so the film is not shown.
 
-## The CD's historic missions (`SIM/SAVE/HIST00` to `HIST15.SAV`)
+## The CD's historic missions (`SIM/SAVE/HIST00` to `HIST15.SAV`, `RabAotd.histSave`)
 
-Whole saved states of the simulator for each of HISTORIC.LST's sixteen missions (17 to 29 KB: "Just a test", the
-commander's name, the patrol square, then the world's objects): not read yet. Ours sets each mission from its own article.
+The simulator's own saves of each of HISTORIC.LST's sixteen missions (17 to 29 KB; SUBSIM.EXE's savegame.cpp writes the
+objects as they lie in memory between u32 marks, 0xF5 to 0xFF). Read here:
+
+- The header: 0 the description ("Just a test"), 50 the commander (20 bytes), 76 the grid square (4), 42 u16 the day (1 is 1
+  January 1900: the article's date, or the night before), 46 u16 the part of the war (0 to 7), 48 u16 the minute of the day
+  (reading).
+- Each object behind u32 0xF3 and u32 its kind (1 the boat, 6 a merchant, 10 an escort, 11 a warship), then its memory:
+  +0 x, +4 z (i32 cm; z is to the north), +8 its depth (cm, negative under the surface), +0x184 (a warship's +0x1A8) a
+  pointer to its row in the tables (ESCORT.DAT at the tables' +0x215, 48 bytes a row; MERCHANT.DAT +0x426, 34; WARSHIP.DAT
+  +0x59D, 39; the tables' own address, which differs between the saves, is the one that puts every pointer on a row), a
+  merchant's +0x58 10 for a tanker, else 8; the boat's type (SUB.DAT's row) at +0x195.
+- The convoy (0xF5, then 0x334 bytes): +0x25 its escorts' count, +0x30 its speed in 1/100 kn, +0x323 its support group.
+- Some saves hold the boat at 0, 0 or the convoy's ships about the convoy's own centre: then where the convoy lies from the
+  boat is taken from the article. No convoy course was found in them.
 
 ## Music
 

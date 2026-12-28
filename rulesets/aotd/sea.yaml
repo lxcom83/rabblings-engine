@@ -30,7 +30,7 @@ merchant_tons:                     # (game: SUBSIM.EXE 0x2FC00) a merchant's own
   least: 2000                      # (game) never under this
   round_in: 4                      # (game) three throws in four put it to a round thousand (rand & 3 not 0) ...
   round_to: 1000                   # (game) ... of the thousands, a thousand under to two over
-air_cover:                         # (game: SUBSIM.EXE 0x19944) over a convoy
+air_cover:                         # (reading, to be put right: SUBSIM.EXE 0x19944 is the program's thrower of a crew's quality, used here as air cover's level) over a convoy
   from_period: 2                   # (game) from the third part of the war, or when the mission asks for it
   throw: 1023                      # (game) a throw of 0 to 1023 ...
   heavy_per_period: 24             # (game) ... under this times the part of the war: heavy cover
