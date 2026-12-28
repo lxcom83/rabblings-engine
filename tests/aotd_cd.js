@@ -49,6 +49,9 @@ else{
    check(['c60604','c6460102','66c746026400','810600000500','68e2040000','68f4010000','6681f94006','66817ddcaa2a','817de000800200','817de000800000','b83cf6ffff','81fb9ce6ffff','b9401f0000','81feb8880000','81fec8af0000','810600001e00','8186c601000080380100'].every(hx),'and their figures in its code (throwers, charges, reloads, speeds, settings, ranges, the box\'s legs)');
    check(hx('8b831c010000b9080000008945fc99f7f98b4dfc03c18b4df83bc17d03894712'),'and the firing computer\'s cap on the guessed speed (9/8 of her top)');
    {const win=(a,h)=>ex.slice(a+0x486a,a+0x486a+0x400).indexOf(Buffer.from(h,'hex'))>=0;check(win(0x322c4,'c6432b01')&&win(0x1b3c4,'81c600400600')&&win(0x39188,'6a3e')&&win(0x39188,'6a3f')&&win(0x8774,'00800200'),'and the air cover\'s carrier group, its 4 km, its aircraft 62 and 63 and the convoy\'s 5-minute reports (in the routines matching the floppy\'s 0x2E004, 0x1A2B0, 0x36538, 0x77D0)');}
+   {const at=(a,h)=>Buffer.from(ex.slice(a+0x486a,a+0x486a+h.length/2)).toString('hex')===h;
+    check(at(0x2be8,'817f4470170000')&&at(0x2c4f,'817f44d0070000')&&at(0x13e79,'b8320000002b8672030000')&&at(0x150cc,'c7867203000050c30000'),'the CD\'s charge harm to the boat as the floppy\'s: 60 m, 20 m, the bottom (moved, same figures)');
+    check(at(0x225fe,'c78691000000f862ffff')&&at(0x225d3,'680c81ffff')&&at(0x2248a,'c78691000000b0b9ffff')&&at(0x169a3,'0500c0506800710200')&&at(0x16501,'00400000eb05bf00c00000'),'and its ahead-thrown bombs (6.7 m/s, 325 m), a partner\'s 1.6 km to port, a box search\'s quarter turns');}
    check(['6888130000','3de0930400','3d400d0300','3da0860100','683cf6ffff','6844a70500','817b44c0971a01'].every(hx),'and the aircraft\'s attack\'s figures');}
   /* the CD's saved historic set-ups (SIM/SAVE/HISTnn.SAV), read and checked against the missions' own articles */
   {const arts=R.articles(rd(C,'historic.lst')),S=[];for(let k=0;k<16;k++)S.push(R.histSave(rd(C,'hist'+String(k).padStart(2,'0')+'.sav')));

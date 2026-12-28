@@ -190,6 +190,10 @@ else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));const sim=R.d
    {const hx=h=>h.match(/../g).map(x=>parseInt(x,16));
     check(has(0x2428,hx('817f4470170000'))&&has(0x2494,hx('817f44d0070000'))&&has(0x24b4,hx('b8c0270900'))&&RU.sea.depth_charge_damage.reach_cm===6000&&RU.sea.depth_charge_damage.lethal_cm===2000&&RU.sea.depth_charge_damage.points===600000,
       'a charge\'s harm to the boat (0x2410): within 60 m (0x1770), destroyed within 20 m (0x7d0), 600000 over the distance in points');
+    check(has(0x1e30e,hx('c78691000000f862ffff'))&&has(0x1e2e3,hx('680c81ffff'))&&has(0x1e19a,hx('c78691000000b0b9ffff'))&&RU.sea.tactics.hedgehog_sink_ms===6.7&&RU.sea.tactics.hedgehog_set_m===325&&RU.sea.tactics.sink_ms===3,
+      'the ahead-thrown bombs sink 6.7 m/s and are set to 325 m, a charge 3 m/s (0x1E2BC, 0x1E128)');
+    check(has(0x15886,hx('660500c0'))&&has(0x1588b,hx('6800710200'))&&RU.sea.tactics.abreast_off_m===1600,'a partner keeps 1.6 km off her leader\'s port beam (0x15878)');
+    check(has(0x153fb,hx('bb00400000'))&&has(0x15402,hx('bb00c00000'))&&has(0x153f2,[0xe8]),'a box search turns a quarter to starboard or to port by 0x16030 (0x15384)');
     check(has(0x12dc0,hx('b8320000002b8372030000'))&&has(0x22b2,hx('050cfeffff'))&&has(0x13fa4,hx('c7867203000050c30000')),
       'a boat pushed past the bottom lies on it (0x12D9C: 0.5 m above the sea\'s depth less 5 m, 500 m where none is known)');}
    check(has(0x1996f,[0x6b,0xc9,0x18])&&has(0x19988,[0x6b,0xc9,0x30])&&has(0x19965,[0x80,0xe7,0x03])&&has(0x19e02,[0xe8])&&RU.sea.crew_quality.expert_per_period===24,'a crew\'s quality (0x19944, the escorts\' and warships\'): the simulator\'s 24 and 48 times the part of the war against a throw of 0 to 1023');

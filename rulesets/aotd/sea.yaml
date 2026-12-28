@@ -141,6 +141,8 @@ tactics:                           # (game: SUBSIM.EXE) the escorts' hunt as the
   roll_ms: 3                       # (game: 0x1C2A2, -300) a rolled charge's speed astern
   reload_s: 600                    # (game: 0x1C2E3, 0x50000) the throwers reloaded after a pattern
   sink_ms: 3                       # (game: 0x1E19A, -18000 cm a minute) a charge's sinking speed
+  hedgehog_sink_ms: 6.7            # (game: 0x1E30E, -40200 cm a minute) the ahead-thrown weapon's bombs sink this fast
+  hedgehog_set_m: 325              # (game: 0x1E2E3, -32500 cm) and are set this deep (they go off on striking: ours, the manual's)
   # (game: 0x1C1A4) a charge's setting: shallower than 25 m: 25 m; to 65 m: thrown evenly between 25 m and as far past the boat; deeper: within 40 m either way
   set_shallow_m: 25
   set_mid_m: 65
@@ -162,6 +164,7 @@ tactics:                           # (game: SUBSIM.EXE) the escorts' hunt as the
   standoff_m: 500                  # (game: 0x14B91) a partner circles the point this far off, stepping 0x413 a call
   rendezvous_m: 3200               # (game: 0x149FB, 0x4E200) a joining escort comes abreast within this
   abreast_m: 200                   # (game: 0x14A53, 0x4E20) on station beside its leader within this
+  abreast_off_m: 1600              # (game: 0x15878, 0x27100) where a partner keeps: this far off her leader's port beam
   chase_done_m: 500                # (game: 0x14865, 0xC350) at the point of a radar or HF/DF contact: back to station
   directed_m: 2500                 # (game: 0x1493F, 0x3D090) a directed search reaches the point: sonar search
   spread_kn: 7                     # (game: 0x5466 a clock step, reading: about 7 kn) the point's spread with its age
