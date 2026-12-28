@@ -47,14 +47,16 @@ async function rules(){if(RULES)return RULES;const R={},files={};for(const f of 
  for(const f of Object.keys(files)){const d=files[f],k=f.replace(/\.yaml$/,'');if(k==='characters')R.characters=d;else if(k==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);Object.defineProperty(CB,'difficulty',{get:()=>(CB.N.difficulty||[25,50,75])[OPT.difficulty|0]});return RULES=R;}
 let CB=null;   /* the Combat Menu's rules (combat.js) */
 const FRQ={q:[],w:null,hit:false};
-function frPush(e){if(e.type!=='move')FRQ.hit=true;if(FRQ.w){const w=FRQ.w;FRQ.w=null;w(e);}else{if(e.type==='move'&&FRQ.q.length&&FRQ.q[FRQ.q.length-1].type==='move')FRQ.q.pop();FRQ.q.push(e);if(FRQ.q.length>60)FRQ.q.shift();}}
+function frPush(e){if(e.type!=='move'&&e.type!=='up')FRQ.hit=true;if(FRQ.w){const w=FRQ.w;FRQ.w=null;w(e);}else{if(e.type==='move'&&FRQ.q.length&&FRQ.q[FRQ.q.length-1].type==='move')FRQ.q.pop();FRQ.q.push(e);if(FRQ.q.length>60)FRQ.q.shift();}}
 {const fc=$('front').firstElementChild,at=e=>{const r=fc.getBoundingClientRect();return {x:Math.floor((e.clientX-r.left)/r.width*320),y:Math.floor((e.clientY-r.top)/r.height*200)};};
- fc.addEventListener('pointermove',e=>frPush({type:'move',...at(e)}));fc.addEventListener('pointerdown',e=>{e.preventDefault();frPush({type:'down',button:e.button,...at(e)});});
+ fc.addEventListener('pointermove',e=>frPush({type:'move',...at(e)}));fc.addEventListener('pointerdown',e=>{e.preventDefault();frPush({type:'down',button:e.button,...at(e)});});fc.addEventListener('pointerup',e=>frPush({type:'up',button:e.button,...at(e)}));
  fc.addEventListener('contextmenu',e=>e.preventDefault());fc.addEventListener('wheel',e=>{e.preventDefault();frPush({type:'wheel',dy:e.deltaY,...at(e)});},{passive:false});
  addEventListener('keydown',e=>{if($('front').hidden)return;e.preventDefault();frPush({type:'key',key:e.key});});}
 function frontIO(){const fc=$('front').firstElementChild,g=fc.getContext('2d'),img=g.createImageData(320,200);
  return {show(S){S.rgba(img.data);g.putImageData(img,0,0);},wait:ms=>new Promise(r=>setTimeout(r,ms)),now:()=>performance.now(),
-  input(){return new Promise(r=>{if(FRQ.q.length)return r(FRQ.q.shift());FRQ.w=r;});},skip(){if(!FRQ.hit)return false;FRQ.hit=false;FRQ.q.length=0;return true;},
+  input(){return new Promise(r=>{if(FRQ.q.length)return r(FRQ.q.shift());FRQ.w=r;});},
+  /* the next input, or null after ms (a held button repeats on that) */
+  poll(ms){return new Promise(r=>{if(FRQ.q.length)return r(FRQ.q.shift());const w=e=>{clearTimeout(t);r(e);};FRQ.w=w;const t=setTimeout(()=>{if(FRQ.w===w)FRQ.w=null;r(null);},ms);});},skip(){if(!FRQ.hit)return false;FRQ.hit=false;FRQ.q.length=0;return true;},
   sound(samples,rate){audio();MIX.remove('film');MIX.add('film',samples,rate);const h=MIX.play('film',{});return h?{stop(){h.stop();}}:null;}};}
 async function frontArt(){const pal0=T.readPalette(dat.get('genpal')),cache=new Map(),fonts=new Map(),films=new Map();
  for(const [k,f] of shapes)cache.set(k,TSFront.readShp(new Uint8Array(await f.arrayBuffer())));
@@ -579,18 +581,24 @@ function playTrack(n){if(MUS.track===n&&MUS.el&&!MUS.el.paused)return;const f=tr
 function musicNow(){const r=musicRow();if(!r)return;playTrack(fight?r.fight:(MUS.turn?r.explore_next:r.explore));}
 /* ---------- experience and levels (levels.yaml) ---------- */
 function expFor(n){const L=RULES&&RULES.levels;if(!L)return Infinity;const t=L.experience;return n<t.length?t[n]:t[t.length-1]+(n-t.length+1)*(L.after_table||160000);}
-function giveExp(n,list){const who=list||party.filter(q=>q.hp>0);for(const p of who){p.exp=(p.exp|0)+n;levelUp(p);}}
-/* rising a level, as the program does it (levels.yaml): more than the table's number for the present level */
-function levelUp(p){const L=RULES&&RULES.levels;if(!L)return;p.level=p.level||1;const S={str:0,dex:1,int:2,will:3,hlt:4};
+function giveExp(n,list){const who=list||party.filter(q=>q.hp>0);for(const p of who)p.exp=(p.exp|0)+n;}
+/* rising a level, as the program does it (levels.yaml): experience above the table's number for the present level. The
+   original looks for this only at the end of a won fight (MAIN.EXE 0x6d547, its one caller): then the level sound (1139)
+   and the character screen's level steps, one member after another (gen.js levelUp). Health and mana rise by the rolls of
+   levels.yaml; the skill points are the best of three rolls of 1 to Dex (combat skills) and of 1 to Int (the others), at
+   least Dex/4 for both, as the program has it. A member short of two levels goes through the steps twice (ours: unchecked). */
+function needsLevel(p){return (p.exp|0)>expFor(p.level||1);}
+function riseLevel(p){const L=RULES.levels,S={str:0,dex:1,int:2,will:3,hlt:4};p.level=(p.level||1)+1;
  const gain=([st,fl])=>{const v=p.st[S[st]]|0;return Math.max(roll(1,Math.max(1,v)),Math.trunc(v/(fl||4)));};
- while((p.exp|0)>expFor(p.level)){p.level++;const hp=gain(L.health);p.max+=hp;p.hp+=hp;const mp=gain(L.mana);p.mmax=(p.mmax|0)+mp;p.mp=(p.mp|0)+mp;
-  if(Array.isArray(L.skill_points)){const [cs,os,n,fl]=L.skill_points,best=v=>{let b=0;for(let i=0;i<n;i++)b=Math.max(b,roll(1,Math.max(1,v)));return Math.max(b,Math.trunc(p.st[1]/(fl||4)));};
-   const COMBAT=(RULES.characters&&RULES.characters.skills||[]).filter(k=>k.combat).map(k=>k.id);
-   for(const [stat,combat] of [[cs,true],[os,false]]){const pts=best(p.st[S[stat]]|0);p.skillPoints=(p.skillPoints|0)+pts;
-    if(L.skill_auto){const pick=Object.entries(p.skills||{}).filter(([k])=>COMBAT.includes(k)===combat).sort((a,b)=>b[1]-a[1])[0];if(pick){p.skills[pick[0]]+=pts;p.skillPoints-=pts;}}}}
-  if(L.spells_by_level&&CB.skill(p,'cast_spells')){const can=Math.floor(p.st[2]/5),k=CB.skill(p,'cast_spells');for(const sp of (RULES.spells||[]).filter(x=>(x.min_skill|0)<=k).sort((a,b)=>(a.min_skill|0)-(b.min_skill|0))){if(p.spells.length>=can)break;if(!p.spells.includes(sp.id))p.spells.push(sp.id);}}
-  toast('Congratulations! '+p.name+' has made level '+p.level);log('  '+p.name+' reaches level '+p.level+' (+'+hp+' health, +'+mp+' mana)');}}
-function cWon(){if(!fight)return;const msg='The way is clear.';fight=null;setTimeout(musicNow,0);hudState.combat=null;say2(msg);toast(msg);}
+ const hp=gain(L.health);p.max+=hp;p.hp+=hp;const mp=gain(L.mana);p.mmax=(p.mmax|0)+mp;p.mp=(p.mp|0)+mp;
+ const [cs,os,n,fl]=Array.isArray(L.skill_points)?L.skill_points:['dex','int',3,4],best=v=>{let b=0;for(let i=0;i<n;i++)b=Math.max(b,roll(1,Math.max(1,v)));return Math.max(b,Math.trunc(p.st[1]/(fl||4)));};
+ log('  '+p.name+' reaches level '+p.level+' (+'+hp+' health, +'+mp+' mana)');
+ return {level:p.level,combat:best(p.st[S[cs]]|0),other:best(p.st[S[os]]|0),cast:CB?CB.skill(p,'cast_spells'):(p.skills&&p.skills.cast_spells|0)};}
+async function levelUps(){if(!RULES||!RULES.levels||!party.some(needsLevel)||!hudArt)return;playSound(1139);
+ const R=await rules();busy=true;document.exitPointerLock&&document.exitPointerLock();const F=new TSFront.Front(hudArt,frontIO()),G=new TSGen.Gen(F,R);$('front').hidden=false;FRQ.q.length=0;
+ try{for(let i=0;i<party.length;i++)while(needsLevel(party[i])){const up=riseLevel(party[i]),sh=party.map(sheetOf);await G.levelUp(sh,i,up);}}catch(e){console.error(e);}
+ for(const p of party)p.weapon=CB?CB.skill(p,CB.weaponSkill(p)):p.weapon;$('front').hidden=true;busy=false;drawParty&&drawParty();}
+function cWon(){if(!fight)return;const msg='The way is clear.';fight=null;setTimeout(musicNow,0);hudState.combat=null;say2(msg);toast(msg);levelUps();}
 
 let fallen=false;
 /* the whole party dead, as in the original: the nocturnal army (DEAD 0), then the words of the end (DEAD 1), then back to

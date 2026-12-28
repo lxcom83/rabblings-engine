@@ -17,6 +17,8 @@ Release built against: the GOG copy (game.gog, a raw image of the CD; `MAIN.EXE`
 | Creatures | Read from MAIN.EXE's memory | Their armour, dice, bonuses, blows, attack, defence, speed and flags |
 | Spells | Read from MAIN.EXE | Kind, dice, bonus, power, the resist contest, healing and damage |
 | Levels | Read from MAIN.EXE | The experience table, health and mana gains, skill points, regaining out of a fight |
+| Rising a level | Read from MAIN.EXE and played in both (29 Dec) | It happens only at the end of a won fight; the Congratulations box over the sheet matches to the pixel; the combat-points and other-points lists, the hold-to-repeat, the right click that stops at the starting value, Exit with points left (lost), and the one spell to learn (LEARN / KNOW, right click on it undoes) all behave the same |
+| Adventure buttons | Clicked in both (29 Dec) | The square at the top right opens Load/Save and the round 0 below it opens Options (ours had them the wrong way round until 29 Dec) |
 | The party and companions | Read from the game's memory | The four's real starting skills; all ten companions from the program's join routine |
 | Shops | Read from MAIN.EXE | Stock by shop, prices by the Merchant skill, stealing as a contest |
 | Quick characters | Read from MAIN.EXE | The rolls, each archetype's stat order, skill shares and spells |
@@ -34,7 +36,7 @@ Release built against: the GOG copy (game.gog, a raw image of the CD; `MAIN.EXE`
 ## Known differences
 
 - There is no copy-protection question.
-- Spending skill points after a level-up happens by itself (each lot goes to the character's best skill of that sort) until a screen for it is made.
+- A character short of two levels goes through the level steps twice in a row; the original was not seen doing this.
 - The names of the stealth, missile and talk icons are ours.
 
 ## Our stand-ins, marked "(ours)"
@@ -45,9 +47,10 @@ In the YAML files under `rulesets/thunderscape/`, where a mod can change them:
 - the Options screen's three difficulty steps as the program's 0-100 setting (`combat.yaml`)
 - which picture each spell shows, and how fast (`combat.yaml`, `magic:`); the `magic:` block's old dice and resist values are no longer read, because spells now follow `spells.yaml`
 - shop names, keepers' faces, and whether a caught thief may come back (`stores.yaml`)
-- spending level-up skill points automatically (`levels.yaml`)
 
-In the code (`thunder/tmain.js`), marked "(ours)" where they are:
+In the code (`thunder/tmain.js`, `thunder/gen.js`), marked "(ours)" where they are:
+
+- where the scroll knob of the level lists runs to when the list is scrolled (`gen.js`, `pointsList`)
 
 - how a potion's or scroll's power (its record's +0x41, read from the game) becomes the strength of the spell it casts: power / 20 steps. Which spell it casts is the game's own (+0x3f). The Potion of Armor's record names Strength, not Armor; we follow the record. Spell 9 in the items' numbering is not in the program's spell table, and no item uses it.
 - how things standing in a square are lit
