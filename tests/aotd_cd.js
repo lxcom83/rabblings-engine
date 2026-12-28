@@ -39,6 +39,12 @@ else{
   const ex=Buffer.from(rd(C,'subsim.exe')),has=b=>ex.indexOf(Buffer.from(b))>=0,i32s=a=>Buffer.from(new Int32Array(a).buffer),i16s=a=>Buffer.from(new Int16Array(a).buffer);
   check(has(i32s(RU.sea.hydrophones.reach_cm)),'the hydrophones\' table is in the CD\'s program');
   check(has(i16s(RU.sea.duds.per_period)),'so is the dud torpedoes\' table');
+  /* round 9's figures found again in the CD's program by their code (the floppy's addresses in tests/aotd_play.js) */
+  const hx=h=>Buffer.from(h,'hex');
+  check(has(hx('81c6abeaffff'))&&has(hx('68aa0a0000'))&&has(hx('c78691000000b0b9ffff'))&&has(hx('68501affff')),'the aircraft\'s release (10 s less a throw of 5 s, the CD throwing it by its helper 0x36F10) and the bomb\'s fall and sinking are in the CD\'s program');
+  check(has(hx('b800350c00'))&&has(hx('81c1a00f0000'))&&has(hx('68cc0c0000'))&&has(hx('6844040000'))&&has(hx('6850c30000'))&&has(hx('6858f8ffff')),'so are the guns\' 8 km, 40 m misses, 6 s and 2 s reloads and the aircraft\'s round');
+  check(has(hx('68cccc0c00'))&&has(hx('81c1204e0000'))&&has(hx('3d00009000'))&&has(hx('6681c1dc05'))&&has(i32s(RU.damage.water.pressure)),'and the water: the pumps, 200 m, the 9/8 warning, the leak\'s base and the pressure table');
+  check(has(hx('81ffc0c62d00'))&&has(hx('0500000f00'))&&has(hx('0500800700'))&&has(hx('6a07')),'and contact broken: 30 km, half an hour, every quarter hour');
   check(has([0x68,0xc9,0x77,0x03,0x00])&&has([0x81,0xc3,0xc7,0x58,0,0])&&has([0xbe,0x90,0xd0,0x03,0x00])&&has([0x66,0x81,0x7d,0xec,0xc7,0x11])&&has([0x66,0x3d,0x55,0x75]),'and the ASDIC\'s figures (22727, 227273, 250000, 25 degrees, astern)');
   {const T=[];for(let s=0;s<11;s++)for(let e=0;e<16;e++)T.push([0,0,3,0,9,0,5,2,1,0,9,4,0,6,7,10][e]);const i=ex.indexOf(Buffer.from([0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,9,0,0,0,0,0,0,0,5,0,0,0,2,0,0,0,1,0,0,0,0,0,0,0,9,0,0,0,4,0,0,0,0,0,0,0,6,0,0,0,7,0,0,0,10,0,0,0]));check(i>0,'and the escorts\' states\' table (its first row)');}
   check(has([0xb8,0x40,0x77,0x1b,0x00])||has([0xb9,0x40,0x77,0x1b,0x00]),'and the lookouts\' reach on Expert (1,800,000)');
