@@ -53,12 +53,21 @@ function goSea(m){try{P=RabAotdSea.create({G,mission:m,rules:RU,realism:m.realis
   {const o0=P.order,ST2={depth:1,blow:1,telegraph:2,course:2,rudder:2,lock:5,fire:4,gun:5,silent:1,scope:5};P.order=(w,v)=>{const r=o0(w,v);if(r&&SND&&ST2[w])SND.voice(ST2[w],KEEP.get('voices','E'));return r;};}
   ST=ST||RabAotdStations.create(AS,{words:LW,G,notes,chartPx:()=>{if(!CHARTPX)try{CHARTPX=RabAotd.chart(n=>AS.file(n));}catch(e){CHARTPX={w:1,h:1,px:new Uint8Array(1)};}return CHARTPX;}});
   if(ensureView())V.setLook(HOW.get('look'),seaPal());
-  ui.station=m.kind==='patrol'?'bridge':'scope';ui.look=0;ui.menu=-1;ui.chartZoom=m.kind==='patrol'?5:4;mode='sea';   /* the original starts a mission surfaced and stopped, the convoy reported some 30 km off */
+  ui.station='control';ui.status=true;ui.look=0;ui.menu=-1;ui.chartZoom=m.kind==='patrol'?5:4;mode='sea';   /* the original starts a mission surfaced and stopped, the convoy reported some 30 km off */
   keysPad();}
+/* the notes page (F9) as the original's (seen in DOSBox): the date, the boat and her port, the deck gun's rounds and the BOLDs, the patrol
+   quadrant and the next sunset (or sunrise), the ships sunk ("none"), the tonnage */
+function sunTimes(lat,day){const n=((day%365)+365)%365,dec=-23.44*Math.cos(2*Math.PI*(n+10)/365)*Math.PI/180,phi=lat*Math.PI/180,c=-Math.tan(phi)*Math.tan(dec);
+  if(c>=1)return null;if(c<=-1)return null;const h=Math.acos(c)*12/Math.PI;return {rise:12-h,set:12+h};}
 function notes(P){const M=P.mission,c=M.career,B=P.world.boat,D=RabAotdCareer.date(c?c.day+P.day:(M.day||14805)+P.day),N=ROOMS&&ROOMS.names;
-  const tons=P.sinkings.reduce((a,s)=>a+(s.kind==='merchant'?s.tons:0),0),lines=[[D.d+' '+['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][D.m-1]+' '+String(D.y).slice(2),'']];
-  const mw=LW.misc;lines[0]=['',lines[0][0]];lines.push(['U-'+(c?c.number:64)+' '+(N?N.typeName(P.type):''),c&&N?(mw[112]||'Port')+': '+N.baseName(c.base):'']);lines.push([(mw[115]||'Deck gun')+': '+(P.gun.rounds===Infinity?'-':P.gun.rounds)+' '+(mw[113]||'rounds'),'']);lines.push([(mw[117]||'Patrol quadrant')+': '+((M.orders&&M.orders.grid)||M.grid||''),'']);
-  lines.push(['','']);lines.push([mw[119]||'SHIPS SUNK',mw[120]||'TONNAGE']);if(!P.sinkings.length)lines.push(['  -','']);for(const s of P.sinkings.slice(-5))lines.push(['  '+s.name,String(s.tons)]);
+  const tons=P.sinkings.reduce((a,s)=>a+(s.kind==='merchant'?s.tons:0),0),mw=LW.misc,hhmm=h=>{h=((h%24)+24)%24;const H=Math.floor(h),m=Math.floor((h-H)*60);return String(H).padStart(2,'0')+':'+String(m).padStart(2,'0');};
+  const day=RabAotdCareer.dayOf?null:null,lat=P.lat!==undefined?P.lat:48,doy=(()=>{const d0=Date.UTC(D.y,0,1),d1=Date.UTC(D.y,D.m-1,D.d);return Math.round((d1-d0)/864e5);})(),S=sunTimes(lat,doy),hr=P.world.hour;
+  let sun='';if(S){const up=hr>=S.rise&&hr<S.set;sun=(mw[118]||'Next')+' '+(up?(mw[94]||'sunset'):(mw[93]||'sunrise'))+': '+hhmm(up?S.set:S.rise);}
+  const lines=[['',D.d+' '+['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][D.m-1]+' '+String(D.y).slice(2)]];
+  lines.push(['U-'+(c?c.number:64)+' '+(N?N.typeName(P.type):''),c&&N?(mw[112]||'Port')+': '+N.baseName(c.base):(mw[112]||'Port')+': '+(N&&N.baseName?N.baseName(2):'')]);
+  lines.push([(mw[115]||'Deck gun')+': '+(P.gun.rounds===Infinity?'-':P.gun.rounds)+' '+(mw[113]||'rounds'),(mw[116]||'BOLDs')+': '+(P.bold|0)]);
+  lines.push([(mw[117]||'Patrol quadrant')+': '+((M.orders&&M.orders.grid)||M.grid||''),sun]);
+  lines.push(['','']);lines.push([mw[119]||'SHIPS SUNK',mw[120]||'TONNAGE']);if(!P.sinkings.length)lines.push(['  '+(mw[114]||'none'),'']);for(const s of P.sinkings.slice(-5))lines.push(['  '+s.name,String(s.tons)]);
   lines.push([mw[121]||'TONNAGE THIS PATROL',String(tons)]);lines.push([mw[122]||'CAREER TONNAGE',String((c?c.tons:0)+tons)]);return lines;}
 function toast(t){ui.toast=t;ui.toastT=performance.now()+3500;}
 /* the crew's reports and the mission's end as the original's popups (aotd/aotdstations.js report): the speaker's face and the words, put away by a press or after a while */
@@ -109,7 +118,7 @@ function act(r){if(r.menu!==undefined)ui.menu=r.menu;if(r.ui)Object.assign(ui,r.
     else if(r.pick==='speed')P.order('telegraph',v);
     else if(r.pick==='course'){if(v==='l10')P.order('course',B.heading-10*Math.PI/180);else if(v==='r10')P.order('course',B.heading+10*Math.PI/180);else P.order('rudder',v==='hl'?-1:v==='hr'?1:0);}
     else if(r.pick==='time'){if(v===1)P.speed=1;else P.order('speed',v);}
-    else if(r.pick==='attack'){if(v==='lock')P.order('lock',{bearing:B.heading+ui.look});else if(v==='fire')P.order('fire','next');else if(v==='stern'){const t=P.world.nextTube(false);if(t)P.order('fire',t);}else if(v==='gun')P.order('gun','fire');else if(v==='unman')P.order('gun','unman');else if(v==='silent')P.order('silent',!P.silent);}
+    else if(r.pick==='attack'||r.pick==='gun'){if(v==='lock')P.order('lock',{bearing:B.heading+ui.look});else if(v==='fire')P.order('fire','next');else if(v==='stern'){const t=P.world.nextTube(false);if(t)P.order('fire',t);}else if(v==='gun')P.order('gun','fire');else if(v==='unman')P.order('gun','unman');else if(v==='silent')P.order('silent',!P.silent);}
     else if(r.pick==='report'){const s=P.status();toast(v==='status'?'Course '+s.course+', '+s.kn+' kn, depth '+s.depth+' m':v==='battery'?(LW.menu[16]||'Battery')+': '+s.battery+'%':v==='fuel'?(LW.menu[17]||'Fuel')+': '+s.fuel:v==='air'?(LW.menu[13]||'Oxygen')+': '+s.air+'%':v==='damage'?'Hull '+s.hull+'%':'Contacts: '+P.world.contacts.size);}
     else if(r.pick==='sound'){const L=[...P.world.contacts.values()].map(c=>Math.round(((c.bearing*180/Math.PI)%360+360)%360));toast(L.length?'Bearings: '+L.slice(0,6).join(', '):'No contacts.');}
     else if(r.pick==='stations')ui.station=v;

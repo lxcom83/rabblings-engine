@@ -103,7 +103,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
       const why=E.pumps>400?(L[16]||'our damaged pumps won\'t work.'):B.battery<=0?(L[18]||'our battery is dead, our pumps won\'t work.'):d>200?(L[15]||'we\'re too deep for the pumps to work.'):P.silent?(L[82]||'our pumps will probably keep up with the water leaks if we secure from silent running.'):(L[17]||'our pumps cannot keep up with the water leaking into the boat.');
       say((L[13]||'Too much water aboard to hold this depth. Come up so the pumps can work.')+' '+why,'damage');}}
   const D=DM.create({parts:dmgT},{rng:R,repairs:box('realistic-repairs')?'slow':'quick'});
-  const P={world:W,G,mission:M,speed:1,speeds:MI.time_compression||[1,2,4,8,16,32,64,128,256,512,1024,2048,4096],log:[],over:null,damage:D,realism:real,time:0,day:0,
+  const P={type,world:W,G,mission:M,speed:1,speeds:MI.time_compression||[1,2,4,8,16,32,64,128,256,512,1024,2048,4096],log:[],over:null,damage:D,realism:real,time:0,day:0,
     gun:{manned:false,rounds:box('limited-ammo')?(MI.deck_gun_rounds||220):Infinity,reload:0},silent:false,sinkings:[],lat:0,lon:0,type,period};
   const say=(text,kind)=>{P.log.push({t:W.time,day:P.day,hour:W.hour,text,kind:kind||'crew'});if(P.log.length>400)P.log.shift();};
   P.say=say;
@@ -271,7 +271,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   const SAYS={contact:e=>{const s=W.ships.find(q=>q.id===e.id);if(!s)return null;const b=deg(Math.atan2(s.x-B.x,-(s.z-B.z)));return s.kind==='escort'?'Escort spotted, bearing '+b+'!':'Smoke on the horizon, bearing '+b+'.';},
     hit:e=>'Torpedo hit! '+(e.name||''),dud:()=>'Dud!',premature:()=>'Torpedo detonated early!',sinking:e=>'Ship sinking! '+(e.name||''),miss:()=>'Torpedo missed.',detected:()=>'They have found us!',
     'crash dive':()=>'Alarm!',surfaced:()=>'Surfaced.',dived:()=>'Dived.',aircraft:()=>'Aircraft!','air attack':()=>'Bombs!',warn:e=>e.text,'battery low':()=>'Batteries low.',reloaded:e=>'Tube '+e.n+' loaded.'};
-  function events(){for(const e of W.events){if(e._s)continue;e._s=1;const f=SAYS[e.type];if(f){const t=f(e);if(t)say(t);}
+  function events(){for(const e of W.events){if(e._s)continue;e._s=1;const f=SAYS[e.type];if(f){const t=f(e);if(t)say(t,'event');}
       if(e.type==='sinking'){const s=W.ships.find(q=>q.id===e.id);if(s)P.sinkings.push({name:s.name,kind:s.kind==='escort'?'escort':s.spec.kind==='warship'?'warship':'merchant',tons:s.tons,cls:s.spec.clsN,day:P.day});}
       if(e.type==='depthcharge'&&e.shake>.3&&W.events.length<400){}}
     if(W.events.length>600)W.events.splice(0,300);}

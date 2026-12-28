@@ -27,7 +27,15 @@ const PAL={camera:'clear',control:'control',scope:'scope',uzo:'binoc',bridge:'cl
    is the voice tubes, the stopwatch and the clock. What each holds: the game's MENU: words for the voice tubes; the
    instruments open as the original's popups (INSTR below), the menus kept for a copy without their pictures */
 const TABS=[{pic:0,id:'control'},{pic:8,id:'crew'},{pic:12,id:'speed'},{pic:14,id:'course'},{pic:16,id:'time'},{pic:18,id:'depth'},{pic:22,id:'map'}];
+/* each control room's dials (centre x, y, needle length): depth, speed, battery, course; placed by eye on the original's screens (each room seen running in DOSBox) */
+const DIALS_AT=[[[259,66,21],[222,67,7],[229,89,6],[194,86,10]],[[287,70,22],[230,67,7],[232,87,6],[195,85,10]],[[285,55,22],[230,66,9],[232,87,8],[195,86,11]]];
 const TABS_CONTROL=[{pic:8,id:'crew'},{pic:10,id:'watch'},{pic:16,id:'time'}];
+/* each station's own bar, as seen in DOSBox (POPUP.BMP's pictures: 0 the stations, 2 the binoculars, 4 the deck gun, 6 a torpedo, 8 the voice tubes,
+   10 the stopwatch, 12 the telegraph, 14 the compass, 16 the clock, 18 depth, 20 the radio, 22 the globe), centred on the screen */
+const TAB_OF={0:'control',2:'uzo',4:'gun',6:'torpedoes',8:'crew',10:'watch',12:'speed',14:'course',16:'time',18:'depth',20:'radio',22:'map'};
+const STATION_TABS={control:[8,10,16],scope:[0,6,8,10,12,14,18],uzo:[4,6,8,10,12,14,18],bridge:[0,2,8,10,12,14,16],chart:[0,8,12,14,16,18,22],torpedo:[0,8,12,14,16,18],
+  damage:[0,8,10,16,18],log:[0,8,16,18,20],notes:[0,8,10,16,20]};
+const tabsFor=name=>(STATION_TABS[name]||STATION_TABS.chart).map(pic=>({pic,id:TAB_OF[pic]}));
 const deg=a=>((Math.round(a*180/Math.PI)%360)+360)%360;
 function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc||[];
   const near=(pal,rgb)=>{let best=0,bd=1e9;for(let i=1;i<256;i++){const d=(pal[i*4]-rgb[0])**2+(pal[i*4+1]-rgb[1])**2+(pal[i*4+2]-rgb[2])**2;if(d<bd){bd=d;best=i;}}return best;};
@@ -46,9 +54,10 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
     torpedoes:[['Fire','fire'],['Fire stern','stern'],['Torpedo room','torpedo']],
     radio:[['Radio room','radio'],[W8(27)||'Status Report','status']],
     watch:[['Start','start'],['Stop','stop']],
+    gun:[['Deck gun','gun'],['Unman gun','unman']],
     map:[['Zoom out','out'],['Zoom in','in']],
     stations:[['Control','control'],['Periscope','scope'],['UZO','uzo'],['Bridge','bridge'],['Chart','chart'],['Torpedoes','torpedo'],['Damage','damage'],['Log','log'],['Notes','notes'],['Radio','radio']]};
-  const tabX=i=>13+i*42,tabsOf=name=>name==='control'?TABS_CONTROL:TABS,cx0=name=>name==='control'?(W-3*42)>>1:13,tx=(name,i)=>cx0(name)+i*42;
+  const tabX=i=>13+i*42,tabsOf=tabsFor,cx0=name=>(W-tabsFor(name).length*42)>>1,tx=(name,i)=>cx0(name)+i*42;
   /* the instruments' popups, as the original opens them from the bar (seen in it running: the telegraph and speed at 40,70
      over the chart; the clock at 8,20): SPEEDIND, HEADIND, DEPTHIND (192 by 90) and CLOCK (96 by 103) from SIM/AOD.DYN,
      with their needles drawn over them; a press on a dial gives the order (the dials' centres and scales: placed by eye on
@@ -98,8 +107,8 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
     if(ui.menu>=0&&ui.menu<TB.length&&MENUS[ui.sub||TB[ui.menu].id]){const L=MENUS[ui.sub||TB[ui.menu].id],x=(W-90)>>1,h=L.length*10+4,y=H-16-h,bg=ink(pal,[168,168,190]),fg=ink(pal,[30,30,50]),hi=ink(pal,[230,230,245]);
       SH.rect(px,x,y,90,h,bg);SH.ring(px,x,y,90,h,[hi,hi,fg,fg]);L.forEach(([w],k)=>SH.text(A,px,'sw_sml4.fnt',w,x+((90-SH.measure(A,'sw_sml4.fnt',w))>>1),y+3+k*10,[0,hi,fg,fg]));   /* centred on the screen, each line centred, as the original's */}}
   /* the status line as the original prints it (Ctrl+I): "Course 025 Speed 11 Depth 000 DUK 999 Comp 0008x, 0008x", in one
-     green line in the control room, in two red lines over the chart (seen in it running) */
-  function status(px,pal,P,ui,name){if(!ui.status)return;const s=P.status(),c=name==='control'?ink(pal,[80,220,80]):ink(pal,[220,20,20]),z=(v,n)=>String(Math.max(0,Math.round(v||0))).padStart(n,'0');
+     green line (the simulator's palettes' 247) on every station, in two red lines (254) over the chart (seen in it running) */
+  function status(px,pal,P,ui,name){if(!ui.status)return;const s=P.status(),c=name==='chart'?254:247,z=(v,n)=>String(Math.max(0,Math.round(v||0))).padStart(n,'0');
     const a='Course '+z(s.course,3)+' Speed '+z(s.kn,2)+' Depth '+z(s.depth,3),b='DUK '+(s.duk===null?'999':z(s.duk,3))+' Comp '+z(s.speed,4)+'x, '+z(ui.want||s.speed,4)+'x';
     if(name==='chart'){SH.text(A,px,'sw_sml4.fnt',a,10,4,[0,c,c,c]);SH.text(A,px,'sw_sml4.fnt',b,10,12,[0,c,c,c]);}else SH.text(A,px,'sw_sml4.fnt',a+' '+b,8,1,[0,c,c,c]);}
   const words=(px,t,x,y,c,font)=>SH.text(A,px,font||'sw_sml4.fnt',t,x,y,[0,c,c,c]);
@@ -109,7 +118,9 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
   const CHART=[5,5,248,170];   /* the plot's blue, as the original's chart has it (x 5 to 247, y 5 to 169) */
   /* the plot's north-south scale: 7/8 of its east-west, as the original's rings are (measured on its chart: 137 by 121 pixels) */
   const CHART_KY=7/8,CHART_C=[128,89];   /* and the boat at 128,89 */
-  function draw(name,P,ui){ui=ui||{};const B=P.world.boat,WW=P.world;let scr=SCR[name];if(Array.isArray(scr))scr=scr[clamp(ui.pan===undefined?2:ui.pan,0,2)];
+  /* the control room is the boat's own: CONTROL0 the Type II, CONTROL1 the Type VII, CONTROL2 the Type IX (as seen in DOSBox: the original does not pan; game boat_class) */
+  const roomOf=P=>{const t=P.type===undefined?3:P.type;return [0,0,1,1,1,2,2][t]===undefined?1:[0,0,1,1,1,2,2][t];};
+  function draw(name,P,ui){ui=ui||{};const B=P.world.boat,WW=P.world;let scr=SCR[name];if(Array.isArray(scr))scr=scr[roomOf(P)];
     const S=A.scr(scr),pal=A.pal(PAL[name])||A.pal('clear')||new Uint8Array(1024),px=new Uint8Array(W*H),clear=new Uint8Array(W*H);if(S)px.set(S.px);
     const white=ink(pal,[235,235,235]),dark=ink(pal,[20,20,24]),red=ink(pal,[210,30,30]),yel=ink(pal,[240,230,60]),grn=ink(pal,[40,200,60]),ink2=ink(pal,[40,40,70]);
     if(name==='scope'||name==='uzo'){/* the glass: the screen's own black inside its rims (reading: colour 0) */
@@ -122,24 +133,25 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
       if(WW.tdc.id){const e=WW.tdc.estimate(B);if(e)words(px,'R '+Math.round(e.range)+' m',box[0]+8,box[1]+4,yel);}}
     if(name==='camera'){/* the torpedo camera (the original's F10): the world alone */px.fill(0);clear.fill(1);}
     if(name==='bridge'){/* the open bridge (F4): the world itself, as the original shows it, with no picture over it (reading) */px.fill(0);clear.fill(1);}
-    if(name==='control'){const p=clamp(ui.pan===undefined?2:ui.pan,0,2);
-      if(p===2){/* the original's F1 is CONTROL2 (matched on its screen) with the periscope's tube in front, as the original's control room has it (ours: drawn to match its picture, which
+    if(name==='control'){const p=roomOf(P);
+      {/* the original's F1 is CONTROL2 (matched on its screen) with the periscope's tube in front, as the original's control room has it (ours: drawn to match its picture, which
            is in none of the game's pictures: the program draws it): two rails, the shaded tube, its cap and its collar */
-        const G=v=>ink(pal,[v,v,Math.max(0,v-8)]),rail=G(4),cap=G(28),col=G(10),sh=[56,72,96,118,140,150,146,132,118,104,92,82,72,64,58];
+        /* shaded as the original's (its columns' and rows' mean brightness measured on its screens, the same in every room) */
+        const G=v=>ink(pal,[v,v,Math.max(0,v-12)]),rail=G(0),cap=G(0),col=G(8),sh=[27,48,54,70,75,90,103,99,97,94,109,128,126,114,93,75,64,62,75,88,114,141,86];
         for(let y=0;y<186;y++){px[y*W+145]=rail;px[y*W+177]=rail;}
-        for(let y=19;y<176;y++)for(let x=150;x<174;x++)px[y*W+x]=G(sh[Math.min(sh.length-1,Math.floor((x-150)/24*sh.length))]+((y*7+x*3)%5===0?6:0));
-        for(let y=0;y<19;y++)for(let x=148;x<176;x++)px[y*W+x]=y>15?G(48):cap;for(let y=176;y<186;y++)for(let x=146;x<177;x++)px[y*W+x]=col;
+        for(let y=18;y<176;y++){const f=(80+56*Math.max(0,y-20)/155)/90;for(let x=150;x<173;x++)px[y*W+x]=G(Math.min(255,Math.round(sh[x-150]*f+((y*7+x*3)%5===0?6:0))));}
+        for(let y=14;y<18;y++)for(let x=150;x<173;x++)px[y*W+x]=cap;for(let y=176;y<186;y++)for(let x=149;x<175;x++)px[y*W+x]=col;
         /* the depth gauge (0 to 250 m round its face), the small ones: speed and the battery (reading: their places) */
-        needle(px,285,55,22,-2.4+clamp((B.depth-B.spec.draft)/250,0,1)*4.8,dark);needle(px,230,66,9,-2.4+clamp(B.kn/18,0,1)*4.8,dark);needle(px,232,87,8,-2.4+clamp(B.battery,0,1)*2.4,dark);needle(px,195,86,11,B.heading,dark);}}
+        const N=DIALS_AT[p]||DIALS_AT[2];needle(px,N[0][0],N[0][1],N[0][2],-2.4+clamp((B.depth-B.spec.draft)/250,0,1)*4.8,dark);needle(px,N[1][0],N[1][1],N[1][2],-2.4+clamp(B.kn/18,0,1)*4.8,dark);needle(px,N[2][0],N[2][1],N[2][2],-2.4+clamp(B.battery,0,1)*2.4,dark);needle(px,N[3][0],N[3][1],N[3][2],B.heading,dark);}}
     if(name==='chart'){if(ui.nav)nav(px,pal,P,ui);else chart(px,pal,P,ui,{white,dark,red,yel,grn,ink2});}
     if(name==='torpedo')tubes(px,pal,P,ui,{white,dark,red,yel,grn,ink2});
     if(name==='damage'){const L=P.damage.parts.filter(p=>p.damage>0).sort((a,b)=>b.damage-a.damage),sev=[misc[25]||'MINOR',misc[26]||'MODERATE',misc[27]||'SERIOUS',misc[28]||'CRITICAL'];
-      SH.rect(px,8,8,186,Math.max(14,12+L.length*10),ink(pal,[235,230,225]));words(px,misc[24]||'Damage severity',12,10,ink2);
-      if(!L.length)words(px,'-',12,22,ink2);L.slice(0,14).forEach((p,k)=>{words(px,(p.name||p.id).slice(0,28),12,22+k*10,ink2);words(px,sev[P.damage.severity(p)],150,22+k*10,p.damage>=50?red:ink2);});}
-    if(name==='log'||name==='radio'){const L=P.log.filter(l=>name==='radio'?l.kind==='radio':true),c=ink(pal,name==='log'?[40,40,50]:[30,30,40]),x0=name==='log'?58:116,w=name==='log'?120:180,rows=[];
+      if(L.length){SH.rect(px,8,8,186,Math.max(14,12+L.length*10),ink(pal,[235,230,225]));words(px,misc[24]||'Damage severity',12,10,ink2);}   /* nothing over the picture while she is unhurt (as seen) */
+L.slice(0,14).forEach((p,k)=>{words(px,(p.name||p.id).slice(0,28),12,22+k*10,ink2);words(px,sev[P.damage.severity(p)],150,22+k*10,p.damage>=50?red:ink2);});}
+    if(name==='log'||name==='radio'){const L=P.log.filter(l=>name==='radio'?l.kind==='radio':l.kind!=='crew'),c=ink(pal,name==='log'?[40,40,50]:[30,30,40]),x0=name==='log'?58:116,w=name==='log'?120:180,rows=[];
       for(const l of L){const h=Math.floor(l.hour),m=Math.floor((l.hour-h)*60);for(const t of RabWrap(A,(String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+' '+l.text),w))rows.push(t);}
-      if(!rows.length)words(px,misc[143]||'No log entries.',x0+12,175,c,'sw_log.fnt');rows.slice(-15).forEach((t,k)=>words(px,t,x0,22+k*10,c,'sw_log.fnt'));}
-    if(name==='notes'){const c=ink(pal,[30,30,40]),N=o.notes?o.notes(P):[];N.forEach((l,k)=>{if(Array.isArray(l)){words(px,l[0],56,56+k*11,c,'sw_log.fnt');words(px,l[1],266-SH.measure(A,'sw_log.fnt',l[1]),56+k*11,c,'sw_log.fnt');}else words(px,l,56,56+k*11,c,'sw_log.fnt');});}
+      if(!rows.length)words(px,misc[143]||'No log entries.',x0+12,170,c,'sw_log.fnt');rows.slice(-15).forEach((t,k)=>words(px,t,x0,22+k*10,c,'sw_log.fnt'));}
+    if(name==='notes'){const c=ink(pal,[30,30,40]),N=o.notes?o.notes(P):[];N.forEach((l,k)=>{if(Array.isArray(l)){words(px,l[0],56,51+k*11,c,'sw_log.fnt');words(px,l[1],266-SH.measure(A,'sw_log.fnt',l[1]),51+k*11,c,'sw_log.fnt');}else words(px,l,56,51+k*11,c,'sw_log.fnt');});}
     status(px,pal,P,ui,name);bar(px,pal,ui,name,P);
     if(ui.report)report(px,pal,ui.report);
     if(ui.toast){const tw=Math.min(300,SH.measure(A,'sw_sml4.fnt',ui.toast)+8);SH.rect(px,(W-tw)>>1,12,tw,11,dark);words(px,ui.toast,((W-tw)>>1)+4,13,white);}
@@ -216,7 +228,7 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
   function hit(name,x,y,P,ui){ui=ui||{};
     if(ui.report&&y>=121&&y<178)return {ui:{report:null}};   /* a press on the crew's report puts it away */
     const TB=tabsOf(name);
-    if(y>=H-16){const i=Math.floor((x-cx0(name))/42);if(i>=0&&i<TB.length){if(TB[i].id==='control')return {pick:'stations',value:'control',menu:-1,ui:{sub:null,nav:false}};if(TB[i].id==='map')return {pick:'stations',value:'chart',menu:-1,ui:{sub:null,nav:!(ui.nav&&name==='chart'),navC:null}};return {menu:ui.menu===i?-1:i,ui:{sub:null}};}}
+    if(y>=H-16){const i=Math.floor((x-cx0(name))/42);if(i>=0&&i<TB.length){if(TB[i].id==='control')return {pick:'stations',value:'control',menu:-1,ui:{sub:null,nav:false}};if(TB[i].id==='uzo')return {pick:'stations',value:'uzo',menu:-1,ui:{sub:null,nav:false}};if(TB[i].id==='map')return {pick:'stations',value:'chart',menu:-1,ui:{sub:null,nav:!(ui.nav&&name==='chart'),navC:null}};return {menu:ui.menu===i?-1:i,ui:{sub:null}};}}
     if(ui.menu>=0&&ui.menu<TB.length&&!ui.sub&&INSTR[TB[ui.menu].id]&&A.pics(INSTR[TB[ui.menu].id].pic)){const r=instrumentHit(TB[ui.menu].id,x,y,P);return r===null?{menu:-1,ui:{sub:null}}:r;}   /* a press outside the instrument closes it */
     if(ui.menu>=0&&ui.menu<TB.length){const id=ui.sub||TB[ui.menu].id,L=MENUS[id];if(!L)return {menu:-1,ui:{sub:null}};const mx=(W-90)>>1,h=L.length*10+4,my=H-16-h;
       if(x>=mx&&x<mx+90&&y>=my&&y<my+h){const k=Math.floor((y-my-3)/10),it=L[clamp(k,0,L.length-1)];if(it[1]&&it[1].sub)return {ui:{sub:it[1].sub}};return {pick:id,value:it[1],menu:-1,ui:{sub:null}};}return {menu:-1,ui:{sub:null}};}
@@ -226,7 +238,6 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
     if(name==='chart'){if(x>=258&&x<278&&y<24)return {ui:{chartZoom:Math.max(0,(ui.chartZoom===undefined?4:ui.chartZoom)-1)}};if(x>=280&&x<302&&y<24)return {ui:{chartZoom:Math.min(6,(ui.chartZoom===undefined?4:ui.chartZoom)+1)}};
       const [x0,y0,x1,y1]=CHART;if(x>x0&&x<x1&&y>y0&&y<y1)return {order:'course',value:(Math.atan2(x-CHART_C[0],-(y-CHART_C[1])/CHART_KY)+TAU)%TAU};}
     if(name==='torpedo'){if(y>=108&&y<182){if(x>=80&&x<155)return {torp:0};if(x>=158&&x<232)return {torp:1};}}
-    if(name==='control'){if(x<24)return {ui:{pan:Math.max(0,(ui.pan===undefined?2:ui.pan)-1)}};if(x>W-24)return {ui:{pan:Math.min(2,(ui.pan===undefined?2:ui.pan)+1)}};}
     return null;}
   return {draw,hit,STATIONS,TABS,TABS_CONTROL,MENUS,INSTR,DIAL,faceFor,CREW_FACE,crewName};}
 const api={create,STATIONS};
