@@ -59,22 +59,26 @@ const ART=root.RabFlyArt||(typeof require!=='undefined'?require('../flight/art.j
 
 /* the ground's Rabblings material: the same lit atlas, with grain, colour and cloud shadows worked into its colour */
 function groundMaterial(THREE,land,U,CAM){const m=new THREE.MeshLambertMaterial({map:land.atlas.texture});
+  /* the shared countryside (world/country.js, flight/country.js) on the game's open land and fields: a trial, only on the
+     Rabblings side's Ground and only when asked for (?gfx=country): see COUNTRY below */
+  const CO=COUNTRY(THREE,land);if(CO)m.defines=Object.assign({},CO.defines());
   const art=ART&&root.document?ART.textures(THREE):null,AON={value:art&&art.ready?1:0};if(art)art.onReady(()=>{AON.value=1;});
   m.onBeforeCompile=sh=>{sh.uniforms.uDet={value:detail(THREE)};sh.uniforms.uRab=U;sh.uniforms.uCam=CAM;   /* three.js does not give this kind of material the camera's place, so it has its own */
     sh.uniforms.uArtOn=AON;const GX=root.RabFlyGfx,FON=!!(GX&&GX.on('fields'));sh.uniforms.uKind={value:land.kinds||null};sh.uniforms.uKindM={value:new THREE.Vector4(land.ground?1/land.ground.cell:0,land.ground?land.ground.n:1,land.ground?land.ground.nd:1,land.kinds&&FON?1:0)};sh.uniforms.uSunG=SUNG;sh.uniforms.uArtMud0={value:art?art.mud:null};U.kindM=sh.uniforms.uKindM;const C=k=>({value:new THREE.Vector3(...(ART?ART.MEAN[k]:[.5,.5,.5]))});
     for(const k of ['Grass','Fields','Forest','Mud','Water','Grain'])sh.uniforms['uArt'+k]={value:art?art[k.toLowerCase()]:null};
     for(const k of ['Grass','Fields','Forest','Mud','Water'])sh.uniforms['uM'+k]=C(k.toLowerCase());
     {const F=plough(THREE);if(F)F.onReady(t=>{sh.uniforms.uArtMud.value=t;sh.uniforms.uMMud.value.set(...PLOUGH_MEAN);});}   /* bare brown land: our ploughed field */
+    if(CO)Object.assign(sh.uniforms,CO.uniforms,CO.ground);
     sh.vertexShader='varying vec3 vWp;\n'+sh.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\n vWp=(modelMatrix*vec4(transformed,1.)).xyz;');
-    sh.fragmentShader='varying vec3 vWp;uniform sampler2D uDet;uniform vec4 uRab;uniform vec3 uCam;uniform float uArtOn;\nuniform sampler2D uArtGrass,uArtFields,uArtForest,uArtMud,uArtWater,uArtGrain;uniform vec3 uMGrass,uMFields,uMForest,uMMud,uMWater;\n'+(GFXF()?root.RabFlyGfx.fieldsGLSL+'\n':'')+(ART?(GFXF()?ART.groundGLSL.replace('texture2D(uArtGrass,p/42.)','texture2D(uArtGrass,p/7.)').replace('texture2D(uArtMud,p/140.).rgb','rabMud(p)'):ART.groundGLSL):'vec3 rabArt(vec3 c,vec2 p,float d,float t){return c;}')+'\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    sh.fragmentShader='varying vec3 vWp;uniform sampler2D uDet;uniform vec4 uRab;uniform vec3 uCam;uniform float uArtOn;\nuniform sampler2D uArtGrass,uArtFields,uArtForest,uArtMud,uArtWater,uArtGrain;uniform vec3 uMGrass,uMFields,uMForest,uMMud,uMWater;\n'+(CO?'uniform sampler2D uWt;uniform vec4 uMap;uniform float uCell;\n'+CO.glsl+'\n':'')+(GFXF()?root.RabFlyGfx.fieldsGLSL+'\n':'')+(ART?(GFXF()?ART.groundGLSL.replace('texture2D(uArtGrass,p/42.)','texture2D(uArtGrass,p/7.)').replace('texture2D(uArtMud,p/140.).rgb','rabMud(p)'):ART.groundGLSL):'vec3 rabArt(vec3 c,vec2 p,float d,float t){return c;}')+'\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
  {float dist=length(vWp-uCam),near=1.-smoothstep(200.,1600.,dist),mid=1.-smoothstep(2500.,11000.,dist);
   vec3 a=texture2D(uDet,vWp.xz*.0083).rgb,c=texture2D(uDet,vWp.zx*.00047).rgb;
-  vec3 col=diffuseColor.rgb;if(uArtOn>.5)col=rabArt(col,vWp.xz,dist,uRab.w);${GFXF()?'if(uArtOn>.5)col=rabFields(col,vWp.xz,dist);':''}float lum=dot(col,vec3(.3,.59,.11)),g=(a.r-.5)*.6*mid+(c.b-.5)*.3;
+  vec3 col=diffuseColor.rgb;if(uArtOn>.5)col=rabArt(col,vWp.xz,dist,uRab.w);${CO?'if(uArtOn>.5){vec2 mp=vec2(vWp.x,-vWp.z);col=rabCountry(col,col,mp,dist,mp/uMap.zw,vec3(0.,1.,0.));}':GFXF()?'if(uArtOn>.5)col=rabFields(col,vWp.xz,dist);':''}float lum=dot(col,vec3(.3,.59,.11)),g=(a.r-.5)*.6*mid+(c.b-.5)*.3;
   if(near>.01){vec3 b=texture2D(uDet,vec2(vWp.x*.0331+vWp.z*.0191,vWp.z*.0331-vWp.x*.0191)+a.gb*.22).rgb;g+=(b.g-.5)*1.05*near;col*=1.-smoothstep(.6,.76,b.r)*.16*near;}
   col=mix(vec3(lum),col,1.08)*(1.+g*(1.1-.5*lum));
   float cs=smoothstep(.5,.68,texture2D(uDet,(vWp.xz+uRab.xy)*.000083).r);col*=1.-cs*uRab.z;
   diffuseColor.rgb=max(col,vec3(0.));}`);};
-  m.customProgramCacheKey=()=>'rb-ground-rab-art'+(GFXF()?'-fields':'');m.userData.art=AON;m.userData.artReady=()=>!!(art&&art.ready);return m;}
+  m.customProgramCacheKey=()=>'rb-ground-rab-art'+(CO?'-country':GFXF()?'-fields':'');m.userData.art=AON;m.userData.artReady=()=>!!(art&&art.ready);return m;}
 
 /* our ploughed field (redbaron/art/field-ploughed.jpg) for the ground's bare brown land, in place of the shared mud picture */
 const ART_DIR=(()=>{try{const x=root.document&&[...document.scripts].find(s=>/rblook\.js/.test(s.src));if(x)return x.src.replace(/[^/]*$/,'')+'art/';}catch(e){}return 'art/';})();
@@ -83,6 +87,15 @@ function plough(THREE){if(PL_T)return PL_T;if(!root.document||!THREE.TextureLoad
   t=new THREE.TextureLoader().load(ART_DIR+'field-ploughed.jpg',()=>{ready=true;for(const f of fns.splice(0))f(t);});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if('encoding' in t&&THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;
   PL_T={onReady(f){if(ready)f(t);else fns.push(f);},get ready(){return ready;},texture:t};return PL_T;}
 const GFXF=()=>!!(root.RabFlyGfx&&root.RabFlyGfx.on('fields')),SUNG={value:null};
+/* ?gfx=country: the shared countryside's fields, hedges, tracks, crops by the season and woods on the game's open land.
+   Its scripts are fetched only then; until they are in, and in Classic, nothing changes */
+const CWANT=()=>!!(root.RabFlyGfx&&root.RabFlyGfx.on('country'));
+if(root.document&&CWANT()&&!root.RabFlyCountry){const B=(()=>{const x=[...document.scripts].find(q=>/rblook\.js/.test(q.src));return x?x.src.replace(/[^/]*$/,'')+'../':'../';})();
+  let chain=Promise.resolve();for(const f of ['levels/level.js','levels/landgen.js','world/country.js','flight/country.js'])chain=chain.then(()=>new Promise(ok=>{if(f==='levels/level.js'&&root.RabLevel||f==='levels/landgen.js'&&root.RabLandGen)return ok();const sc=document.createElement('script');sc.src=B+f;sc.onload=sc.onerror=()=>ok();document.head.appendChild(sc);}));
+  chain.then(()=>{for(const L of lands)if(L.rab&&!L.land.country){L.rab.dispose();L.rab=null;}dirty=true;});}
+function COUNTRY(THREE,land){if(!CWANT()||!root.RabFlyCountry||!root.RabRBGround||!land.ground)return null;if(land.country)return land.country;
+  try{const s=String(land.season||'s')[0];land.country=root.RabFlyCountry.forGround(THREE,land.ground,root.RabRBGround.kindOf,{season:s==='f'?'autumn':s==='w'?'winter':'summer',era:'ww1',quality:()=>'high'});}catch(e){console.warn('No countryside:',e.message);land.country=null;}
+  return land.country;}
 const lands=[];let lastT=0;
 const ATM=FL.atmosphere({hour:HOUR,clouds:CLOUDS,haze:HAZE,seed:7,wind:[.004,.0022],sun:1.25,ground:0x4a4636,ambient:.78,name:'rb-beyond'}),lightsOf=FL.lights,restore=scene=>ATM.restore(scene);
 

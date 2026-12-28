@@ -350,6 +350,23 @@ function create(THREE,P,o){o=o||{};const T=THREE,R=P.rules,Q=o.quality||(()=>'hi
   setSeason(season);
   return {group,uniforms:U,glsl:GLSL,defines,cut:{uniforms:CU,glsl:CUT_GLSL},bridge,pack,scatterShader,season:s=>{if(s===undefined)return season;setSeason(s);},update,setSun,stats,dispose,plan:P};}
 
-const api={create,GLSL,CUT_GLSL,KCODE};
+/* ---------- another game's own ground, with our countryside on its open land ----------
+   forGround(THREE, G, kindOf, o) -> K, as create's, from a ground as flight/land.js takes it (G: {n, nd, cell, height(x, y),
+   square(x, y)}) and the kind of each of its pictures (kindOf(key): 'open' | 'fields' | 'woods' | ... as
+   redbaron/rbground.js names them). Its open land and farmland get our fields and hedges, its woods our woods; the rest
+   (villages, roads, rivers, the front) stay the game's own pictures. K.ground holds what that game's shader needs beside
+   K.uniforms: {uWt, uMap, uCell} (the land's weights, where it lies, its square). o: {season, era, quality, seed} */
+const TYPE_OF={open:'grass',fields:'fields',woods:'forest',lake:'forest',hills:'rock',aero:'concrete',scarred:'mud',village:'town',road:'concrete',rail:'concrete',river:'water',trench:'mud',wrecked:'mud'};
+function forGround(THREE,G,kindOf,o){o=o||{};const T=THREE,n=G.n,nd=G.nd,cell=G.cell,LV=root.RabLevel||require('../levels/level.js'),TY=LV.TYPES;
+  const heights=new Float32Array((n+1)*(nd+1));for(let j=0;j<=nd;j++)for(let i=0;i<=n;i++)heights[j*(n+1)+i]=G.height(i,j);
+  const types=new Uint8Array(n*nd),memo=new Map();for(let j=0;j<nd;j++)for(let i=0;i<n;i++){const sq=G.square(i,j),key=sq&&sq.key;let t=memo.get(key);if(t===undefined){t=TY.indexOf(TYPE_OF[kindOf(key)]||'concrete');memo.set(key,t);}types[j*n+i]=t;}
+  const level={format:'rabblings-level/1',id:'ground',land:{size:[n,nd],cell,origin:[0,0],water:-1e4,heights,types,typeNames:TY.slice(),generator:{seed:o.seed||1918}},lines:[],places:[],objects:[]};
+  const P=CK().plan(level,{era:o.era||null,seed:o.seed||1918,rules:Object.assign({},o.rules||{},{hamlets:{every:1e9,houses:[0,0],church:0,r:1,keep_off:0},farms:{share:0,buildings:[],orchard:0,away_from_roads:0}})});
+  const K=create(T,P,{heightAt:(x,z)=>0,water:-1e4,origin:[0,0],cell,quality:o.quality,season:o.season});
+  const wts=new Uint8Array(n*nd*4),W={fields:0,forest:1,grass:2,water:3};for(let k=0;k<n*nd;k++){const c=W[TY[types[k]]];if(c!=null)wts[k*4+c]=255;}
+  const wt=new T.DataTexture(wts,n,nd,T.RGBAFormat);wt.magFilter=T.LinearFilter;wt.minFilter=T.LinearFilter;wt.generateMipmaps=false;wt.needsUpdate=true;
+  K.ground={uWt:{value:wt},uMap:{value:new T.Vector4(0,0,n*cell,nd*cell)},uCell:{value:cell}};const d0=K.dispose;K.dispose=()=>{d0();wt.dispose();};return K;}
+
+const api={create,forGround,GLSL,CUT_GLSL,KCODE};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlyCountry=api;
 })(typeof window!=='undefined'?window:globalThis);
