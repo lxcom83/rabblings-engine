@@ -231,7 +231,7 @@ function create(env){
     done(kind,o={}){if(kind==='brief'){if(o.then==='next')open('nextmis',{from:'campaign'});else if(o.then==='fly'&&o.m)fly(o.m);else open('single');}
       else if(kind==='debrief'){const LG=root.RabRBBoard.LOG;if(LG.last)LG.last.shown=true;if(o.then==='campaign'||o.then==='nextmis')open('campaign',{view:'last'});else if(o.then==='single'||o.then==='brief'||o.then==='planner')open('single');else menu();}   /* a career's mission is flown from the Next Mission room: back to the campaign */
       else if(kind==='planner'){if(o.quick){open('single');builder(null);}else open('single');}}}):null;
-  if(BD&&root.RabRBBoard.LOG)root.RabRBBoard.LOG.words=strings('debrfstr.dat');
+  if(BD&&root.RabRBBoard.LOG){root.RabRBBoard.LOG.words=strings('debrfstr.dat');root.RabRBBoard.LOG.briefWords=strings('briefstr.dat');}
   let lastBoard=null;
   ROOM.brief={open(o){if(BD&&R)lastBoard=BD.brief(R,o.m||chosen(),o);}};
   ROOM.debrief={open(o){const LG=root.RabRBBoard&&root.RabRBBoard.LOG;if(BD&&R)lastBoard=BD.debrief(R,LG&&LG.last,o);}};

@@ -141,8 +141,10 @@ def run(b,name,phone):
     tap(pg.locator('#rbshell [data-id=scancel]'));tap(plate('graphic'));pg.wait_for_selector('#rbshell [data-id=graphic-panel]');check(pg.locator('#rbshell [data-id=goptions]').count()==1,name+': Graphic Setting: the game\'s panel with Graphic Options')
     tap(pg.locator('#rbshell [data-id=gcancel]'));tap(plate('back'));pg.wait_for_function("!rb.shell.room")
     # ---- campaign: a pilot, the squadron, the record, the medals ----
-    tap(plate('campaign'));wait_room('dossier',60000);pg.wait_for_function("(document.querySelector('#rbshell .rlayer')||{dataset:{}}).dataset.page==='new'",timeout=60000);shot('campaign-dossier')
-    check(True,name+': campaign with no pilot: the New Pilot Dossier')
+    tap(plate('campaign'));pg.wait_for_function("rb.shell.room==='campaign'||rb.shell.room==='dossier'",timeout=60000)
+    if pg.evaluate("rb.shell.room")=='campaign': pg.wait_for_selector('#rbcareer.inroom button:has-text("New pilot")',timeout=60000);tap(plate('newpilot'))   # the Rabblings side: our career's screen in the room, New Pilot the game's book
+    wait_room('dossier',60000);pg.wait_for_function("(document.querySelector('#rbshell .rlayer')||{dataset:{}}).dataset.page==='new'",timeout=60000);shot('campaign-dossier')
+    check(True,name+': campaign: the New Pilot Dossier (Classic: at once with no pilot; Rabblings: New Pilot)')
     tap(hot('tab-service'));tap(hot('svc-british'));tap(hot('tab-date'));tap(pg.locator('#rbshell .rhot[data-id^=doe-]').nth(13));tap(hot('tab-squadrons'));tap(pg.locator('#rbshell .rhot[data-id^=sq-]').first)
     tap(hot('tab-rank'));tap(hot('rank-0'));pg.locator('#rbshell [data-id=d-surname]').fill('Tester');shot('campaign-dossier-filled')
     tap(hot('cancel'));wait_room('campaign',30000);pg.wait_for_function("rb.career.pilot",timeout=20000)
@@ -177,7 +179,9 @@ def run(b,name,phone):
     pg.wait_for_timeout(300);check(pg.evaluate("rb.shell.rooms.viewer.showing")!='',name+': object preview shows a building from its list ('+str(pg.evaluate("rb.shell.rooms.viewer.showing"))+')');shot('preview-building')
     tap(plate('specs'));pg.wait_for_selector('#rbshell .rpanel h3');pg.keyboard.press('Escape');pg.keyboard.press('Escape');pg.wait_for_function("!rb.shell.room")
     # ---- ace preview ----
-    tap(plate('aces'));wait_room('acesbook');pg.wait_for_function("(document.querySelector('#rbshell .rlayer')||{dataset:{}}).dataset.page==='cover'");shot('aces')
+    tap(plate('aces'));pg.wait_for_function("rb.shell.room==='aces'||rb.shell.room==='acesbook'",timeout=30000)
+    if pg.evaluate("rb.shell.room")=='aces': pg.wait_for_selector('#rbshell [data-id=b-acesbook]');tap(pg.locator('#rbshell [data-id=b-acesbook]'))   # the Rabblings side: our list, the book a button away
+    wait_room('acesbook');pg.wait_for_function("(document.querySelector('#rbshell .rlayer')||{dataset:{}}).dataset.page==='cover'");shot('aces')
     check(True,name+': Ace Preview: the Historical Aces book, its index');tap(hot('tab-G'));check(page()=='nation-0' and pg.locator('#rbshell .rhot[data-id^=ace-]').count()==18,name+': G: the German aces\' index, eighteen of them')
     tap(pg.locator('#rbshell .rhot[data-id=ace-40]'));check(page()=='ace-40',name+': a name: his page (Manfred von Richthofen)');shot('ace-dossier')
     if phone: tap(hot('nextp'))

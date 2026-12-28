@@ -75,7 +75,7 @@ function create(env){
       return out;}
     /* one of ours or the career's: what it says of itself */
     const w2=w,pl=env.pilot&&env.pilot();out.day=m.day!=null?m.day:pl?pl.day:null;const q=m.squadron!=null&&w2?w2.sq.get(m.squadron):pl&&w2?w2.sq.get(pl.squadron):null;
-    out.squadron=q?q.name.replace(/\s+/g,' ').trim()+' '+BS(200+(q.roleNo|0)):'';out.kind={dog:BS(312)||'lone wolf patrol',patrol:BS(311)||'barrage patrol',intercept:BS(304)||'combat air patrol',escort:BS(307)||'escort',balloon:BS(306)||'balloon attack',ground:BS(300)||'attack'}[m.kind]||m.kind||'';
+    out.squadron=q?q.name.replace(/\s+/g,' ').trim()+' '+BS(200+(q.roleNo|0)):'';{const KD=root.RabRBMission&&root.RabRBMission.KINDS.find(k=>k.id===m.kind);out.kind=m.type!=null?BS(300+m.type):KD&&KD.game?BS(KD.game):m.kind==='dog'?BS(313):m.kind||'';}   /* the game's own word for the kind of mission (briefstr.dat 300 + type) */
     out.takeoff=m.hour||'';const nm=pl?(K.ranks(w2,pl.nation)[pl.rank]||'')+' '+(pl.surname||pl.name.split(' ').pop()):(BS(152)||'Pilot');
     out.crew.push({who:nm,plane:env.pname(m.plane),me:true});for(let i=0;i<(m.wingmen|0);i++)out.crew.push({who:'',plane:env.pname(m.plane)});return out;}
 
@@ -251,7 +251,7 @@ const LOG={cur:null,last:null,
       else L.events.push({t,kind:'kill',x:P.x,z:P.z,what:(e.by&&!e.by.ai?LOG.word(200,'Player')+' '+LOG.word(327,'shot')+' ':'')+(e.name||'')+(e.by&&!e.by.ai?'':' '+LOG.word(43,'').replace(/.*/,'down'))});});},
   end(o={}){const L=LOG.cur;if(!L)return;const tr=L.track[L.track.length-1];const t=L.t0+L.el*1000;if(tr||L.events.length){const p=o.me&&o.me.pos?o.me.pos:{x:tr?tr[1]:0,z:tr?tr[2]:0};L.events.push({t,kind:'end',x:p.x,z:p.z,what:LOG.word(0,'End of mission.')});}
     Object.assign(L,{endT:t,score:o.score|0,result:o.result||'',target:o.target||'',crew:o.crew||[],lines:o.lines||[]});LOG.last=L;LOG.cur=null;},
-  word:(k,d)=>{const s=LOG.words&&LOG.words.get(k);return s||d;},words:null};
+  word:(k,d)=>{const s=LOG.words&&LOG.words.get(k);return s||d;},words:null,briefWords:null,brief:k=>LOG.briefWords&&LOG.briefWords.get(k)||null};
 const api={create,KNEE,TABS,RING_X,LOG};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBBoard=api;
 })(typeof window!=='undefined'?window:globalThis);

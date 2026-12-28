@@ -92,11 +92,12 @@ def run(b,name,phone):
     check(page().startswith('ace-'),name+': an ace\'s page');shot('ace');tap(hot('cancel'));pg.wait_for_function("!rb.shell.room")
     # ---------------- a single mission from the builder ----------------
     tap(plate('single'));wait_room('single');tap(plate('new'));wait_room('planner');wait_page('planner-init');tap(hot('region-r'));tap(hot('b-continue'));wait_page('planner-card')
-    tap(hot('svc-d'));tap(hot('svc-d'));shot('planner-card')   # the British
+    for i in range(3): tap(hot('svc-d'))
+    shot('planner-card')   # the Americans, at Verdun in June 1918
     tap(hot('c-continue'));wait_page('planner-start')
     pt=pg.evaluate("(()=>{const L=RabRB.landmarks(rb.files.get('lndmrks2.dat'));const a=L.find(l=>l.kindNo===0&&l.side==='allied'),t=L.find(l=>l.kindNo===0&&l.side==='german');return [RabRBPage.mapXY(2,a.lat,a.lon),RabRBPage.mapXY(2,t.lat,t.lon)];})()")
     for q in pt: pg.evaluate("q=>rb.shell.rooms.board.then(b=>b.pick(q.x,q.y))",q);pg.wait_for_timeout(150)
-    check(page()=='planner-flight',name+': the builder: Verdun, a British flight, its start and target on the map');shot('planner-flight')
+    check(page()=='planner-flight',name+': the builder: Verdun, an American flight, its start and target on the map');shot('planner-flight')
     tap(hot('f-done'));wait_page('planner-roster');tap(hot('b-save'));pg.locator('#rbshell [data-id=s-name]').fill('Play');pg.locator('#rbshell [data-id=s-desc]').fill('Over Verdun');tap(hot('s-save'));tap(hot('s-ok'));tap(hot('cancel'));wait_room('single')
     ch=pg.evaluate("JSON.parse(localStorage.getItem('rb3d.single.chosen'))");check(ch['name']=='PLAY' and ch['map']==2,name+': saved and chosen '+str({k:ch.get(k) for k in ['name','map','kind','plane']}))
     tap(plate('brief'));wait_room('brief');wait_page('brief-sum');shot('single-brief');tap(hot('cancel'));wait_room('single')
