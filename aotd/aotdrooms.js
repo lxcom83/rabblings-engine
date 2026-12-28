@@ -18,7 +18,8 @@ const NAMES={1000:'MAIN',1001:'MAIN_CD',2000:'SINGLE',2010:'TRAINING',2100:'HIST
   3000:'CARDIALO',3050:'NEWCARE',3100:'CAREER',3110:'TONNAGE',3200:'SAVECAR',3300:'STARTCA',3350:'CAREERC',3500:'RUMORS',4000:'BEST',4200:'TOPSCOR',4210:'DETAIL',4300:'TOPCOMM',5000:'VEHICLE',6000:'OPTIONS'};
 const MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 /* words wrapped to a width in the small font, for the briefings and summaries */
-function wrap(A,font,t,w){const out=[];for(const para of String(t).split('\n')){let line='';for(const word of para.split(/\s+/)){const tryL=line?line+' '+word:word;if(S.measure(A,font,tryL)>w&&line){out.push(line);line=word;}else line=tryL;}out.push(line);}return out;}
+/* words wrapped to a width, the original's spaces kept (two after a full stop, as seen in DOSBox) */
+function wrap(A,font,t,w){const out=[];for(const para of String(t).split('\n')){let line=null;for(const word of para.split(' ')){const tryL=line===null?word:line+' '+word;if(line!==null&&line.trim()&&word&&S.measure(A,font,tryL.replace(/ +$/,''))>w){out.push(line.replace(/ +$/,''));line=word;}else line=tryL;}out.push((line||'').replace(/ +$/,''));}return out;}
 function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>null,set:()=>{}},T=n=>(o.words||[])[n-1]||'';
   const HOME=o.main||'MAIN';   /* the CD's main menu (MAIN_CD, with its On-Line Manual) when the player's copy has the manual */
   const R={screen:HOME,stack:[],state:{},hover:-1,down:-1,dialog:null,career:null,mission:null,last:null};
@@ -47,7 +48,7 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
      escort, +0x4F air, +0x51 pack, +0x53 time, +0x55 weather and +0x06 the part of the war, words) */
   {const f=A.file&&A.file('simin.dat');if(f&&f.length>=0x6f){const w=o=>f[o]|f[o+1]<<8;const v={sub:f[0x41],crew:w(0x47),convoy:w(0x49),warship:w(0x4b),escort:w(0x4d),air:w(0x4f),pack:w(0x51),time:w(0x53),weather:w(0x55),period:w(6)};
     for(const scr of ['CONVOY','WARSHIP'])for(const [k,x] of Object.entries(v))if(x>=0&&x<20)picks[scr+'.'+k]=x;}}
-  function enter(name,state){R.screen=name;R.state=state||{};R.hover=-1;R.down=-1;const Ly=L(name);if(!Ly){R.screen=HOME;return;}
+  function enter(name,state){R.bare=false;R.screen=name;R.state=state||{};R.hover=-1;R.down=-1;const Ly=L(name);if(!Ly){R.screen=HOME;return;}
     const st=R.state;st.picks=st.picks||{};st.checks=st.checks||{};st.texts=st.texts||{};st.lists=st.lists||{};
     for(const it of Ly.items)if(it.type===17&&st.picks[it.name]===undefined){const v=picks[name+'.'+it.name],n=choices(it).length;st.picks[it.name]=v!==undefined&&(!n||v<n)?v:it.pick||0;}
     (ON[name]||{}).enter&&ON[name].enter(st,Ly);}
@@ -128,20 +129,25 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
   function showV(st){const a=st.arts[st.k];if(!a)return;const L2=a.text.split('\n');st.texts.name=(L2[0]||a.title).trim();st.vehicle=a.title.toLowerCase();
     const body=st.stats?(L2[1]||'').split('|').join('\n'):L2.slice(2).join(' ');st.lines=wrap(A,'sw_sml4.fnt',body,212);st.texts.description='';}
   function fit(Ls,n){if(Ls.sel<Ls.top)Ls.top=Ls.sel;if(Ls.sel>=Ls.top+n)Ls.top=Ls.sel-n+1;}
-  function show(st){const a=st.arts[st.lists.list.sel];st.lines=a?wrap(A,'sw_sml4.fnt',a.text,250):[];}
+  function show(st){const a=st.arts[st.lists.list.sel];st.lines=a?wrap(A,'sw_sml4.fnt',a.text,258):[];}
   function mineOf(st,name){const ch={};for(const [k,v] of Object.entries(st.picks)){picks[name+'.'+k]=v;}const p=st.picks;
     return {sub:p.sub,crew:p.crew,pack:p.pack,convoy:p.convoy,escort:p.escort,air:p.air,time:p.time,weather:p.weather,period:p.period,target:p.target!==undefined?p.target:p.warship};}
-  /* the mission's difficulty (ours: the original's sum is not read yet): the escorts, air cover, the crew and the light */
-  function diff(st){const p=st.picks,f=C.factor(REAL,realGet());let d=40+((p.escort|0)*12)+(p.air===0?10:0)-((p.crew|0)*8)+((p.time|0)===1?10:0)+((p.weather|0)*3)+((p.convoy|0)*-3);
-    st.texts.difficulty=Math.max(1,Math.min(100,Math.round(d*f/100)))+'%';}
+  /* the mission's difficulty (game, PS.EXE 0x5164): 100, then for each choice times its share (career.yaml
+     mission_difficulty), each step cut to a whole number; the convoy's size and the pack for a convoy, the target for a warship */
+  function difficulty(p,convoy){const D=(RU.career&&RU.career.mission_difficulty)||{};let d=100;const by=(t,k)=>{const v=(D[t]||[])[k|0];d=Math.trunc(d*(v===undefined?100:v)/100);};
+    by('sub',p.sub);by('crew',p.crew);if(convoy)by('convoy',p.convoy);else by('warship',p.target!==undefined?p.target:p.warship);by('escort',p.escort);by('air',p.air);
+    if(convoy)by('pack',p.pack);by('time',p.time);by('weather',p.weather);by('period',p.period);return d;}
+  R.difficulty=difficulty;
+  function diff(st){st.texts.difficulty=difficulty(st.picks,R.screen==='CONVOY')+'%';}
   function upd(st){st.texts.difficulty=C.factor(REAL,st.r)+'%';}
   function store(){if(!R.career)return;const l=careers();l[R.careerSlot===undefined?l.length:R.careerSlot]=R.career;saveCareers(l);}
   R.store=store;
   /* the end of a mission or a patrol (aotd/aotdsea.js) */
   R.result=rep=>{rep=rep||{};const f=C.factor(REAL,realGet());
-    if(R.mission&&R.mission.kind!=='patrol'||!R.career){const sc=C.score(RU.career||{},rep.sinkings||[]);const s=Math.trunc(sc.score*f/100);
+    if(R.mission&&R.mission.kind!=='patrol'||!R.career){const sc=C.score(RU.career||{},rep.sinkings||[]),M=R.mission||{};let s=Math.trunc(sc.score*f/100);   /* the realism factor, then (PS.EXE 0x6C2E) the mission's difficulty; half for a boat lost, a quarter off one ended early */
+      if(M.kind==='convoy'||M.kind==='warship'){s=Math.trunc(s*difficulty(M.choices||{},M.kind==='convoy')/100);if(rep.lost)s>>=1;else if(rep.early)s-=s>>2;}
       const top=keep.get('topMissions')||[];top.push({name:R.career?R.career.name:'Kaleun',tons:sc.tons,sunk:(rep.sinkings||[]).length,score:s});keep.set('topMissions',top.sort((a,b)=>b.score-a.score).slice(0,10));
-      R.summary=T(140)+': '+(rep.sinkings||[]).length+'\n'+T(141)+': '+sc.tons+'\n'+T(142)+': '+s+(rep.lost?'\n'+T(115):'')+(C.singleMedal(RU.career||{},s,rep.lost)>0?'\n'+medalName(C.singleMedal(RU.career||{},s,rep.lost)):'');
+      R.summary=T(140)+': '+(rep.sinkings||[]).length+'\n'+T(141)+': '+sc.tons+'\n'+T(142)+': '+s+(rep.lost?'\n'+T(115):'')+(C.singleMedal(RU.career||{},s,rep.lost&&!(M.kind==='convoy'||M.kind==='warship'))>0?'\n'+medalName(C.singleMedal(RU.career||{},s,rep.lost&&!(M.kind==='convoy'||M.kind==='warship'))):'');
       R.after='SINGLE';R.home('DEBRIEF');return;}
     const c=R.career,r=C.endPatrol(RU.career||{},c,{sinkings:rep.sinkings,days:rep.days,lost:rep.lost,early:rep.early,factor:f,damage:rep.damage});R.lastReport=r;
     const sc=C.score(RU.career||{},rep.sinkings||[]);
@@ -154,15 +160,18 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
   /* ---- input */
   const items=()=>(L(R.screen)||{items:[]}).items;
   R.draw=()=>{const Ly=L(R.screen);if(!Ly)return null;const st=R.state;const extra=[];
-    const D=S.draw(A,Ly,{texts:st.texts,picks:st.picks,checks:st.checks,lists:st.lists,hover:R.hover,down:R.down,caret:st.caretItem?Ly.items.findIndex(x=>x.name===st.caretItem):-1,
+    const D=S.draw(A,Ly,{hide:R.bare?Ly.items.map((q,k)=>k):[],texts:st.texts,picks:st.picks,checks:st.checks,lists:st.lists,hover:R.hover,down:R.down,caret:st.caretItem?Ly.items.findIndex(x=>x.name===st.caretItem):-1,
       after(px){if(st.lines){const box=Ly.items.find(x=>x.type===2&&/brief|summary|Orders|text|description/i.test(x.name))||Ly.items.find(x=>x.type===8&&x.w>100&&x.h>60);
-          if(box){st.lines.forEach((l,k)=>{const y=box.y+3+k*10;if(y+9<=box.y+box.h+(R.screen==='VEHICLE'?4:0))S.text(A,px,'sw_sml4.fnt',l,box.x+3,y,[0,188,184,178]);});}}
+          if(box){const lab=box.type===2,ox=lab?0:3,oy=lab?2:3;st.lines.forEach((l,k)=>{const y=box.y+oy+k*10;if(y+9<=box.y+box.h+(R.screen==='VEHICLE'?4:0))S.text(A,px,'sw_sml4.fnt',l,box.x+ox,y,[0,188,184,178]);});}}   /* in a label at its corner, two down; in a box three in (as seen in DOSBox) */
         if(R.screen==='NEWCARE'){const P=A.pics('emblem2.bmp'),p=P&&P[st.emblem|0],it=Ly.items.find(x=>x.name==='Emblem');if(p&&it){S.rect(px,it.x,it.y,it.w,it.h,176);S.blit(px,p,it.x+Math.round((it.w-p.w)/2),it.y+Math.round((it.h-p.h)/2));}}
         if(o.decorate)o.decorate(R.screen,px,st,Ly);}});
-    if(D&&Ly.rab&&o.badge)o.badge(D,Ly.rab);
+    if(D&&Ly.rab&&o.badge&&!R.bare)o.badge(D,Ly.rab);
     return D;};
   R.move=(x,y)=>{R.hover=S.hit(L(R.screen)||{items:[]},x,y);};
-  R.click=(x,y,btn)=>{const Ly=L(R.screen);if(!Ly)return;const i=S.hit(Ly,x,y);if(i<0)return;const it=Ly.items[i],st=R.state,h=ON[R.screen]||{};
+  /* a press off the panel shows the whole painting, the next press anywhere brings the panel back (as seen in DOSBox) */
+  R.bare=false;
+  R.click=(x,y,btn)=>{const Ly=L(R.screen);if(!Ly)return;if(R.bare){R.bare=false;return;}const i=S.hit(Ly,x,y);
+    if(i<0){if(Ly.scr&&!Ly.items.some(q=>q.type!==6&&x>=q.x&&y>=q.y&&x<q.x+q.w&&y<q.y+q.h))R.bare=true;return;}const it=Ly.items[i],st=R.state,h=ON[R.screen]||{};
     if(it.type===17){const n=choices(it).length||1;st.picks[it.name]=((st.picks[it.name]|0)+(btn===2?n-1:1))%n;if(h.pick)h.pick(st,it);return;}
     if(it.type===14){st.checks[it.name]=!(st.checks[it.name]!==undefined?st.checks[it.name]:it.checked);if(h.check)h.check(st,it);return;}
     if(it.type===15){st.caretItem=it.name;return;}
@@ -173,7 +182,7 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
     if(it.action===7000){if(o.library)o.library();return;}   /* ON-LINE MANUAL: our Library */
     if(/^(Cancel|Done|RETURN TO MAIN|Return)$/i.test(it.text||'')){R.back();return;}
     const to=NAMES[it.action];if(to&&L(to)){if(to==='MAIN')R.home('MAIN');else R.go(to);}}
-  R.key=(code,ch)=>{const Ly=L(R.screen);if(!Ly)return;const st=R.state;
+  R.key=(code,ch)=>{const Ly=L(R.screen);if(!Ly)return;if(R.bare){R.bare=false;return;}const st=R.state;
     if(st.caretItem&&(ch&&ch.length===1&&/[ -~]/.test(ch)||code==='Backspace')){const k=st.caretItem,v=st.texts[k]||'';st.texts[k]=code==='Backspace'?v.slice(0,-1):(v+ch).slice(0,20);return;}
     const want=code==='Enter'?13:code==='Escape'?27:0;
     if(want){const b=Ly.items.find(x=>x.type===1&&x.key===want);if(b){press(b,Ly.items.indexOf(b),Ly);return;}

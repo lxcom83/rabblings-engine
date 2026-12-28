@@ -67,6 +67,21 @@ medals:
     from: 4
     never: true
 
+# ---- a single mission's difficulty (game, PS.EXE 0x5164, tables 0x456B0 to 0x45700): 100 times each choice's share
+#      in turn (each step cut to a whole number), shown on the convoy and warship screens; a single mission's score is
+#      taken times it after the realism factor (0x6C2E), then halved for a boat lost, or a quarter off (0x65409, reading: ended early)
+mission_difficulty:
+  sub: [100, 95, 90, 88, 86, 90, 88, 60, 70]   # Type IIC, IID, VIIB, VIIC, VIIC/41, IXB, IXC/40, (two more in the table)
+  crew: [100, 95, 90]           # green, veteran, elite
+  convoy: [100, 90, 80]         # small, medium, large (a convoy encounter only)
+  warship: [100, 100, 100]      # the warship encounter's target
+  escort: [20, 80, 90, 100]     # none, light, medium, heavy
+  air: [100, 80]                # yes, no
+  pack: [100, 95, 90, 85]       # none, small, medium, large (a convoy encounter only)
+  time: [100, 100, 90, 85]      # dawn, day, dusk, night
+  weather: [100, 96, 92, 88]    # clear, overcast, cloudy, stormy
+  period: [80, 85, 95, 90, 95, 95, 100, 100]
+
 # ---- a single mission's medal (game): by the mission's score, after the realism factor; half for a boat lost
 single_medal: [{over: 60000, medal: 4}, {over: 50000, medal: 3}, {over: 30000, medal: 2}, {over: 10000, medal: 1}]
 
