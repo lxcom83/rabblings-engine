@@ -1,10 +1,10 @@
 /* Rabblings Engine: Aces of the Deep, the world seen: sea, sky, ships, aircraft, torpedoes and the blasts, from the
    bridge, the periscope or the binoculars. Our own code. Classic draws the game's own shapes (SIM/SHAPES.VOL, through
    aotd/aotdmodel.js) in the colours of the weather's palette, on a flat sea and a plain sky in the palette's own colours,
-   as the original does; Rabblings draws the shared sea (sea/ocean.js) and sky (render/sky.js), and our own Sea models
+   as the original does (its own SEA.BMP over the sea and SKY.BMP round the sky); Rabblings draws the shared sea (sea/ocean.js) and sky (render/sky.js), and our own Sea models
    (deep/models) where we have one for that kind of ship, the game's own shape where we do not (aotd/ORIGINAL-VS-OURS.md).
 
-     RabAotdView.create(THREE, canvas, {G, vol (SHAPES.VOL), pal (the weather's palette), ramps, rabblings, models: base path})
+     RabAotdView.create(THREE, canvas, {G, vol (SHAPES.VOL), pal (the weather's palette), ramps, rabblings, models: base path, seaPic, skyPic (SEA.BMP, SKY.BMP)})
        -> V: {frame(P, cam), resize(w, h), setLook(rabblings, pal), dispose()}
        cam: {mode: 'bridge' | 'scope' | 'uzo' | 'outside', look (radians off the bow), zoom, pitch}  */
 (function(root){
@@ -28,7 +28,14 @@ function create(THREE,canvas,o){o=o||{};const G=o.G,A=root.RabAotd,M=root.RabAot
     if(rab&&root.RabOcean){sea=root.RabOcean.create(THREE,scene,{quality:'low'});scene.background=col(150,180,205);scene.fog=new THREE.Fog(0xa8b8c4,2000,30000);
       if(root.RabSky)try{const grp=new THREE.Group();scene.add(grp);sky=root.RabSky.create({scene:grp,THREE},{hour:12,clouds:.3,seed:7});}catch(e){sky=null;}}
     else{scene.background=raw(SKY);scene.fog=new THREE.Fog(pc(SEA_FAR),800,18000);
-      const g=new THREE.PlaneGeometry(80000,80000);g.rotateX(-Math.PI/2);flat=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:pc(SEA_NEAR),fog:true}));scene.add(flat);}}
+      /* the original's own sea and sky (SIM/AOD.DYN SEA.BMP's first picture, 160 by 160, laid over the flat sea; SKY.BMP, 64 by
+         160, round the sky) in the weather's palette when the page gives them (o.seaPic, o.skyPic); else the palette's own colours */
+      const tex=(pic,rep)=>{if(!pic||!pal)return null;const d=new Uint8Array(pic.w*pic.h*4);for(let i=0;i<pic.w*pic.h;i++){const c=pic.px[i]*4;d[i*4]=pal[c];d[i*4+1]=pal[c+1];d[i*4+2]=pal[c+2];d[i*4+3]=255;}
+        const T=new THREE.DataTexture(d,pic.w,pic.h,THREE.RGBAFormat);T.needsUpdate=true;T.magFilter=THREE.NearestFilter;T.minFilter=THREE.LinearFilter;if(THREE.sRGBEncoding)T.encoding=THREE.sRGBEncoding;
+        if(rep){T.wrapS=T.wrapT=THREE.RepeatWrapping;T.repeat.set(rep,rep);}T.flipY=false;return T;};
+      const seaT=tex(o.seaPic,80000/(o.seaTileM||64)),skyT=tex(o.skyPic);
+      const g=new THREE.PlaneGeometry(80000,80000);g.rotateX(-Math.PI/2);flat=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:seaT?0xffffff:pc(SEA_NEAR),map:seaT||null,fog:true}));flat.userData.tex=!!seaT;scene.add(flat);
+      if(skyT){const sg=new THREE.SphereGeometry(30000,24,12,0,TAU,0,Math.PI/2);sky={mesh:new THREE.Mesh(sg,new THREE.MeshBasicMaterial({map:skyT,side:THREE.BackSide,fog:false,depthWrite:false})),dispose(){scene.remove(this.mesh);}};sky.mesh.renderOrder=-1;scene.add(sky.mesh);}}}
   look();
   function shapeModel(n){const name=(G.shapes[n]||'')+'.dts';if(cache.has(name))return cache.get(name).clone();let g=null;
     try{const b=o.vol&&o.vol.get(name);if(b){g=M.build(THREE,A.shape(b),{pal,ramps:o.ramps,baked:true});}}catch(e){g=null;}
@@ -67,13 +74,14 @@ function create(THREE,canvas,o){o=o||{};const G=o.G,A=root.RabAotd,M=root.RabAot
     if(sea){sea.update(camera,t,1/30,{sun:[.4,.8,.3],light:P.light?P.light:1});}
     if(flat){flat.position.set(camera.position.x,0,camera.position.z);}
     const L=W.light?W.light():1,dim=Math.max(.08,L);amb.intensity=.55*dim;sun.intensity=.8*dim;
-    if(!rab){scene.background=raw(SKY).multiplyScalar(Math.max(.05,L));scene.fog.color=pc(SEA_FAR).multiplyScalar(Math.max(.05,L));if(flat)flat.material.color=pc(SEA_NEAR).multiplyScalar(Math.max(.05,L));}
+    if(!rab){scene.background=raw(SKY).multiplyScalar(Math.max(.05,L));scene.fog.color=pc(SEA_FAR).multiplyScalar(Math.max(.05,L));if(flat)flat.material.color=flat.userData.tex?new THREE.Color(1,1,1).multiplyScalar(Math.max(.05,L)):pc(SEA_NEAR).multiplyScalar(Math.max(.05,L));
+      if(sky&&sky.mesh){sky.mesh.position.set(camera.position.x,0,camera.position.z);sky.mesh.material.color.setScalar(Math.max(.05,L));}}
     renderer.render(scene,camera);}
   /* the vehicle preview's model, turning (the menus' VEHICLE screen): the game's own shape by its name, on its own */
   const pv={scene:new THREE.Scene(),name:null,g:null,cam:new THREE.PerspectiveCamera(30,3.2,1,5000)};pv.scene.add(new THREE.AmbientLight(0xffffff,.6));{const l=new THREE.DirectionalLight(0xffffff,.8);l.position.set(.5,1,.4);pv.scene.add(l);}
-  function preview(name,t){if(pv.name!==name){if(pv.g)pv.scene.remove(pv.g);pv.g=null;pv.name=name;let g=null;try{const b=o.vol&&o.vol.get(name+'.dts');if(b)g=M.build(THREE,A.shape(b),{pal:o.clearPal||pal,ramps:o.ramps,baked:true});}catch(e){g=null;}
+  function preview(name,t,back){if(pv.name!==name){if(pv.g)pv.scene.remove(pv.g);pv.g=null;pv.name=name;let g=null;try{const b=o.vol&&o.vol.get(name+'.dts');if(b)g=M.build(THREE,A.shape(b),{pal:o.clearPal||pal,ramps:o.ramps,baked:true});}catch(e){g=null;}
       if(g){const bb=new THREE.Box3().setFromObject(g),c=bb.getCenter(new THREE.Vector3()),sz=bb.getSize(new THREE.Vector3());g.position.sub(c);pv.g=new THREE.Group();pv.g.add(g);pv.g.userData.r=Math.max(sz.x,sz.y,sz.z);pv.scene.add(pv.g);}}
-    pv.scene.background=o.previewBack||new THREE.Color(0x30343c);if(pv.g){pv.g.rotation.y=t*.4;const r=pv.g.userData.r;pv.cam.position.set(0,r*.45,r*3.2);pv.cam.lookAt(0,-r*.42,0);}   /* the model in the screen's upper band (ours: the place, and the plain dark ground behind it) */
+    pv.scene.background=back||o.previewBack||new THREE.Color(0x30343c);   /* back: the screen itself with the original's own ground (SHELL VPBACK.BMP) in the window, from the page */if(pv.g){pv.g.rotation.y=t*.4;const r=pv.g.userData.r;pv.cam.position.set(0,r*.45,r*3.2);pv.cam.lookAt(0,-r*.42,0);}   /* the model in the screen's upper band (ours: the place, and the plain dark ground behind it) */
     pv.cam.aspect=camera.aspect;pv.cam.updateProjectionMatrix();renderer.render(pv.scene,pv.cam);return !!pv.g;}
   return {frame,preview,renderer,scene,camera,resize(w,h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();},
     setLook(r,p){rab=!!r;if(p)pal=p;cache.clear();look();},get rabblings(){return rab;}};}

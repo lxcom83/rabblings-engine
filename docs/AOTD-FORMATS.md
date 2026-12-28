@@ -457,9 +457,50 @@ The throw is the menus' own (0x43BE8).
   (0x3AFA0: 1024 - (1024 - q) x range / 500000) only colours the plot (0x25A16). The errors are thrown again only on a new
   lock: watching her longer does not shrink them.
 
-Not read yet: how often a sighting comes (0x36F90), where a partner keeps abreast (0x15876), which way a box search turns
-(0x16030), when the convoy's 0x6B0C is called, the hedgehog bombs' own fuse, the release timer's unit, depth charges'
-damage (the manual's 150 m deepest setting early in the war is still applied: the program's setting rule has no cap).
+Read in round 9:
+- **Units**: [0x996A8] is the clock's ticks a frame (0x41722: 0x8000 / (frames a second x 60), times the time
+  compression, 0x2E9BE); the event queue at [0xA6902] counts the clock's ticks (546 a second).
+- **The aircraft's release** (0x40249 within 0x186A0 cm of the intercept point; 0x40460): 0xAA10 turns her onto the
+  intercept's heading; event 0x14 at clock + frames x [0x996A8] - 0x1555 + throw % 0xAAA; 0x409F0 (the event) lets go
+  +0x195 bombs (0x40778) at once, up to four of the +0x196 depth bombs (0x4083C now, event 0x15 for the rest at
+  0x1388 x [0x996A8] / speed ticks apart), a +0x198 torpedo (0x40880). The load (0x8E44): +0x195 bombs, +0x196 depth
+  bombs, +0x198 torpedoes, +0x192 rounds, from the plane's table at +0x26, +0x28, +0x2A, +0x22 + 0x24. A depth bomb
+  (0x1E128: vertical 0, horizontal the plane's speed in cm/s, her heading, set -2500) falls by 0x1DBAC (+0x81 += +0x7D
+  each frame, gravity -58800 cm a minute a second at 0x1DB6C), its horizontal speed zeroed on the water (0x1E0B2), then
+  sinks at +0x91 (-18000) and goes off at its setting (0x1E094 to 0x1E010).
+- **Guns**: a gun (0x1BC14: +0 rounds, +4 next shot, +8 reload ticks, +0x10 target, +0x14 aim 0x400, +0x16 quality);
+  0x1BCAC sets the next shot 8 reloads on (called when there is no target, 0x2F869); 0x1BCD4 fires: none past 0xC3500 cm
+  or 0x6000 off the bow; k = ((0x400 - aim) x quality >> 10) x 0xC350 / max(range, 0xC350); a throw & 0x3FF over k
+  misses by (excess x 8 + 0xFA0) cm at the bearing (+0x8000 three times in four) +- 0x400; aim -= aim >> 4; the shell
+  0x1E368 (harm +0x8D 0x32, 500 m/s). Guns made: the boat 0x13E3E (220 rounds, 0xCCC), escorts 0x17837 (1000, 0xCCC),
+  warships 0x3685A (10000, 0x444), armed merchants 0x2FE5E (0x1999 + throw >> 3), aircraft 0x3F8B3 (1000, 0x10000).
+  0x23DB8 each frame: each thing that strikes (its kind's +0x20) against each target (0xDFB4 a cube, 0xAF50 half its
+  travel + 0x1F4 of four points), harm over 10: 0x23390 and 0x23AC0, else a spark (0x23508). The aircraft's round
+  (0x40684, 0x1E480: harm 1, vertical -0x7A8, horizontal 0xC350) only sparks. 0x23AC0 on the boat (kind 1): DLG 50,
+  sound 0x16, and with Vulnerable Boat 0x2A2C (points: throw % 20 + 20 - 10, the realism word's 0x100 -10, 0x200 -5,
+  0x800 +5).
+- **The hedgehog's fuse**: its kind 0x73FBC's +0x20 is 0x1E228 (returns 0): it never strikes; its step 0x1E094 goes off at
+  the setting (-32500). Thrown up 0x1985, out 0xBB8 cm/s (0x164A6), sixteen (0x16330).
+- **Damage's effects** (0x2C14 after each part's damage, 0x26DC): ten words at 0x90324 (effects 0 to 9), each the sum of
+  weight x part % then / 10, at most 0x400 (0x2BEC); the weights (got by running 0x2C14 under emulation over the program,
+  one part at 100 at a time) are damage.yaml's effects. Used: 0xC23C (kind 1 the diesels' use +E4, 3 the motors -E1, 5
+  the change of depth -E3, 7 the turn -E2, 6 none while the compressor is damaged), 0xC32C (top speeds), 0xC09C (kind 0
+  fuel leak by E8 squared, 2 the battery 0x1000000 x (1024 - E5) / 1024, 4 the water). The part record (9 bytes at +0x16
+  of the compartment): damage, cumulative share, an effect routine (two batteries: 0x24F8), a word (low byte the repair
+  time, x3 over 90 %, halved under 50 %, less by the crew (0xA5D23: green 0, veteran 1, elite 2)), the repair counter.
+- **The water** (0xC09C kind 4): in = (0x800000 << 15) / P(depth) x (E7 / 1024) squared, P from 0x72328 (49152, 40960,
+  32768, 24576, 16384, 8192 by 50 m, 2048 past 300 m); pumps (0xBF98: not in silent running +0x1A5, a battery) out =
+  0xCCCCC x (1024 - E9) / 1024, times (depth + 200 m) / 50 m when under 50 m of that; the net (+0x178) halved or
+  quartered by the crew (0xBB5F), per frame at +0x17C; the bilge +0x174 (0x800000 full), the tanks +0x170. 0x120CB: past
+  0x900000 together, leaking and not rising, DLG 13 and a reason (0x10 pumps over 400, 0x12 no battery, 0xF deeper than
+  200 m, 0x52 silent running, 0x11 else); at under 175 m the bilge goes into the tanks (0xBE20, ours not).
+- **Contact broken**: 0x2DBA0 by the mission's kind [0xA5D35] (2 and 3: 0x2DBC3 event 0x28 at + 0xF0000; 4: event 0x35);
+  event 0x28 (0x2B155) again at + 0x78000 and 0x105F4: 0x13418 looks at each ship in [0x90389] for one within 0x2DC6C0 cm
+  or within 1.25 x its +0x48; none: 0x1F550(7), the mission over with ODD_TEXT 7 (the texts at 0xA667E; DLG at 0xA6726).
+
+Not read yet: when the convoy's 0x6B0C is called, the plane's height at the release (0x8648 sets the height wanted;
+the climb rates +0x48/+0x4C from 0x36DD4), the bilge into the tanks (0x121A6, 0xBE20), the warships' and merchants' guns'
+use (found, not played), the rest of the effects' uses (0xC32C beyond the top speeds).
 The shell's rule's kinds (0x23AC0) are the objects' own (the saves show them): 1 the boat, 6 a merchant, 10 an escort, 11 a
 warship (2 not seen).
 

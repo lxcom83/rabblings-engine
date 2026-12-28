@@ -164,15 +164,15 @@ at sea in motion (ships, escorts, aircraft), and the sound.
 
 | Ours | Why | Where |
 |---|---|---|
-| Read from the simulator since (checked against the floppy's program 4.27 and found again in the CD's 4.30): the escorts' states, events, attacks, patterns, box search, give-up times and radar, the aircraft's runs, the firing computer's errors and its speed cap, the torpedo loads (LOADOUT.DAT), which escorts and warships sail in each part of the war, each merchant's tonnage, a torpedo's first part of the war, the dud chance, ships' strength and sinking, the deck gun's aim, the lookouts' reach by Combat Level (game). Read in round 8: sighting by eye, the convoy's report, air cover, depth charges' harm and ramming, BOLD, the box search's turns, a partner's station, the ahead-thrown bombs' sinking. Still ours: the hedgehog's contact fuse (the program's one explosion call is at the set depth, 325 m), the aircraft's release timing (found, not yet followed: 0x40460 sets the release 10 s less a throw of up to 5 s before the plane would reach her, by the program's intercept 0x32C4C; the stick's charges then every 50 m of flight, 0x409F0), the aircraft's and escorts' guns' hits (the program flies each burst and strikes what it meets, 0x23DB8; ours a chance), the escorts' guns' rate, what a damaged part does to the boat (a pressure-hull part takes half off the hull: the crew only say it leaks), ships' flooding, battery and fuel use | the routines for them not read yet | aotd/aotdhunt.js, sea/*.js, rulesets/aotd/sea.yaml |
+| Read from the simulator since (checked against the floppy's program 4.27 and found again in the CD's 4.30): the escorts' states, events, attacks, patterns, box search, give-up times and radar, the aircraft's runs, the firing computer's errors and its speed cap, the torpedo loads (LOADOUT.DAT), which escorts and warships sail in each part of the war, each merchant's tonnage, a torpedo's first part of the war, the dud chance, ships' strength and sinking, the deck gun's aim, the lookouts' reach by Combat Level (game). Read in round 8: sighting by eye, the convoy's report, air cover, depth charges' harm and ramming, BOLD, the box search's turns, a partner's station, the ahead-thrown bombs' sinking. Read in round 9 (below, "Round 9"): the aircraft's release, the guns (escorts', aircraft's) and a shell's harm, the hedgehog's fuse, what damage does and the water in the boat, contact broken. Still ours: the water's weight on the boat and the bilge's draining into the tanks at 175 m (0x121A6, not read), the warships' and armed merchants' guns (found, 2 s and 12 s, not played: our warships and merchants do not fire), ships' flooding (their strength and sinking are the program's; how long a ship takes to go down is ours), the battery's and fuel's use at each speed (the program's effects on them are played; the base rates are ours, from the published figures) | the routines for them not read yet | aotd/aotdhunt.js, sea/*.js, rulesets/aotd/sea.yaml |
 | Convoy and escort sizes for each choice, the mission's difficulty, the date and quadrant of a single mission | the program's numbers not read | aotd/aotdgame.js, aotdrooms.js |
 | The draught of each boat, its test depth (85% of the table's deepest) | not in the tables as read | aotd/aotdgame.js |
 | Damage: the 36 parts and their names are the game's; where each lies, how strong, how fast mended | the program's damage model not read | rulesets/aotd/damage.yaml, sea/damage.js |
-| The instrument popups (telegraph, compass, gauges) as menus, the globe's navigation map (ours zooms the chart), the original's "You have broken contact with the enemy. Mission Over." not yet played; the few keys not in the manual (0 the radio room, 9 the torpedo camera, G head home, A anti-aircraft as a toast) | the original's voice-tube menus were not followed; every key also has a tab, for touch | aotd/aotdstations.js, aotdmain.js |
+| The instruments' dials' centres and scales, where the telegraph's sectors begin and end, which crew member speaks a report, the navigation map's colours (sampled from its screen) and its panel's boxes, the air bases' reach drawn as its blue rings; the few keys not in the manual (0 the radio room, 9 the torpedo camera, G head home, A anti-aircraft) | placed by eye on the original's screens; every key also has a tab or a press, for touch | aotd/aotdstations.js, aotdmain.js |
 | The radio room is key 0, the torpedo camera key 9 (the manual puts the camera on F10) | F10 opens the Rabblings badge in every game (Master Rules) | aotd/aotdmain.js |
 | The F4 view is the world alone (BRIDGE.SCR is not drawn over it) | the original's F4 shows no picture over the sea; where BRIDGE.SCR is used was not found | aotd/aotdstations.js |
 | The needles in the control room, the chart's colours and plot, the torpedo room's tube marks | placed by eye on the original's screens | aotd/aotdstations.js |
-| Classic sea and sky: one colour each from the weather's palette | the original's sea bands (SEA.BMP, SKY.BMP) not yet used | aotd/aotdview.js |
+| Classic sea and sky: SEA.BMP's first picture laid over the flat sea (one 160 pixels to 64 m) and SKY.BMP round the sky; how the original lays them (its perspective, the other sea pictures by the sea state, the bow waves) | not read | aotd/aotdview.js |
 | Ships' names | the game gives its ships none that were found | sea/ships.js's made-up names |
 | Which sound file plays for what | read from the files' names | aotd/aotdsound.js |
 | The status line starts on | the original's default not seen | aotd/aotdmain.js |
@@ -291,18 +291,63 @@ going to the game's own orders. The shared part is input/voice.js, for any game.
 
 - The music plays in the menus on the shared AdLib player (not yet compared with the original by spectrogram: DOSBox ran
   without sound); the crew's voices answer orders with each station's first phrase (which phrase means what: ours).
-- The vehicle preview turns the game's own shape over a plain dark ground (the original's own ground, VPBACK.BMP, is
-  not drawn behind it yet).
+- The vehicle preview turns the game's own shape over the original's own ground (SHELL VPBACK.BMP, 304 by 92 at 8,26);
+  where in the window and how fast it turns: ours.
 - Saves: the copy has no career saves to convert from (no SAVE files in it), so a converter could not be checked and was
   not built; careers are kept in the browser.
 - SIMIN.DAT / SIMOUT.DAT and the career saves are not converted; careers are kept in the browser (local store).
-- A pressure-hull part wrecked past 90 per cent cannot be mended at sea (the manual), and ours lets it leak for as long as
-  the boat is under water: on a long patrol that can flood her ("flooded"). What the program does with a leaking part
-  was not found (its parts' effects are not read), so this is ours.
-- The aircraft's release (0x40460, 0x409F0) is found but not followed: read as it stands, the stick would start 5 to 10 s
-  before the plane reaches the boat and fall short; the aim point the plane flies to (0x40950) is to be read first.
 - The original's convoy battle was run side by side with ours (round 8, the same convoy encounter: approach, attack, the
   escorts' counter-attack; screenshots at the same moments). Put right from it: the menus' last choices, the escorts'
   sighting (they now see a surfaced boat at about 22 km as the original's did), the charges' harm, the tab bar and status
-  line. Still different: the chart's rings are drawn about 11% taller than the original's; the crew's reports are toasts,
-  not the original's popups; the original ends the mission when contact is broken; the globe's map.
+  line. Put right in round 9: the chart's rings (7/8 as tall as wide, the boat at 128,89), the crew's reports and the end
+  as the original's popups, the instruments' popups, the navigation map, contact broken.
+- The aircraft's release (round 9, played by the program as read): the stick by 0x40460 falls on the boat only when
+  the throw is long; at 222 km/h and 50 m most sticks fall 100 to 400 m short of her. Not yet run beside the original
+  (an aircraft attack in DOSBox was not set up), so whether the reading is right is open (the plane's real height at
+  the release, set by 0x8648 and the climb rates at +0x48/+0x4C, was not read).
+- An unhurt boat takes water below 200 m (the leak's base 150 of 1024, the pumps nothing there): by the program, so a
+  long stay deep floods her; how heavy the water makes her is ours.
+
+## Round 9: read from the program
+
+- **The aircraft's release** (0x40249, 0x40460): within 1 km of the intercept point (0x32C4C: the boat carried on by
+  her course and speed) the plane is turned onto the intercept heading and the release set for the intercept's time
+  less 10 s (0x1555 ticks) plus a throw of up to 5 s (0xAAA). At the release (event 0x14, 0x409F0) up to four depth
+  bombs, the first at once and the rest one each 50 m of her flight (event 0x15). A bomb (0x4083C, 0x1E128) leaves her
+  with her speed and heading, falls under 9.8 m/s/s (0x1DBAC), stops on the water (0x1E0B2) and sinks 3 m/s
+  (-18000 cm a minute) to its 25 m.
+- **The guns** (0x1BC14, 0x1BCD4, 0x23DB8): a ship's gun is laid on her target by an aim that starts at 1024 and
+  closes by a sixteenth each shot; the share of 1024 a shot is laid true is that closed, times the crew's 1024, times
+  500 m over the range (500 m at least). A shot not laid falls 40 m and 8 cm a point beyond her or (three in four)
+  short. None past 8 km or more than 135 degrees off the bow, at a boat deeper than 4.5 m. The first shot comes 8
+  reloads after the gun has her, then one each reload: escorts 6 s, warships 2 s, armed merchants 12 to 15.75 s.
+  Shells fly and strike what they meet (0x23DB8: within half a step and 5 m of the target's points, 0xAF50). A shell
+  striking the boat (0x23AC0): "We've been hit!  We're taking on water!", and with Vulnerable Boat 10 and a throw
+  under 20 points (Easy 10 less, Medium 5 less, Expert 5 more) to one of four parts (0x2A2C). The aircraft's guns
+  (0x40684): a round each 4.17 s along her heading, 500 m/s and 19.6 m/s down; its harm is 1, under the 10 that does
+  any (0x23E7C), so it strikes with a spark and does nothing.
+- **The ahead-thrown bombs' fuse**: no contact fuse. Their kind (0x73FBC) gives nothing to the striking check (+0x20
+  is 0x1E228, which returns none), so they go off at their setting only, as any charge (0x1E094), at 325 m.
+- **What damage does** (0x2C14, played under emulation over the program, tools: unicorn): ten effects, each a share of
+  1024 = the sum of weight x the part's per cent, over 10 (damage.yaml effects): the diesels' and motors' speed (the
+  propellers 70, the shaft 30, the diesels or motors 70), the turn (the rudders 50), the change of depth (the planes 25
+  each, the trim valves 40, two pumps 10), the battery (each battery 50: the charge it holds, 0xC09C kind 2), noise,
+  the water leak (150 with no damage; each pressure-hull part 100, each hatch 15), the pumps (each 25). The fuel leak
+  and the diesels' fuel use read compartment 8's sixth part, which does not exist: never set.
+- **The water** (0xC09C kind 4, 0xBB30, 0x120CB): in a minute 32768 over the table at 0x72328 (49152 at the surface,
+  falling by 50 m steps to 2048 at 300 m) times (leak/1024) squared of the bilge; the pumps take out a tenth of the
+  bilge a minute less their damage, less from 150 m and nothing from 200 m, nothing in silent running or with a flat
+  battery (0xBF98); the net is halved for a veteran crew and quartered for an elite one (0xBB5F). Leaking, not rising,
+  with the tanks and bilge past 9/8 of the tanks (0x12139): "there is too much water in the boat to maintain current
+  depth...", and why (pumps damaged, too deep, the battery dead, silent running, or the pumps cannot keep up).
+- **Contact broken** (0x2DBC3, 0x2B155, 0x105F4, 0x13418): for a convoy or warship mission, half an hour in and then
+  every quarter of an hour: no ship within 30 km nor within 1.25 times the horizon between her and the boat ends it:
+  "You have broken contact with the enemy.  Mission Over." (ODD_TEXT 7). The world's own ends (the convoy got away,
+  all sunk) are not this game's and are off.
+- **Screens**: the instruments open as the original's popups (SPEEDIND, HEADIND, DEPTHIND at 40,70; CLOCK at 8,20,
+  with its afternoon ring), their dials pressed for orders; the crew's reports and the mission's end as the original's
+  popup (FACES.BMP's face, the band and the words' box); the globe opens the navigation map (the chart, the original's
+  colours, MAPICONS.BMP's panel, SET COURSE); the chart's rings 7/8 as tall as wide; SEA.BMP and SKY.BMP on the Classic
+  side; VPBACK.BMP behind the vehicle preview. Screenshots: /home/claude/gen/aotd-shots/r9 (ours) beside
+  /home/claude/gen/aotd/orig (the original's).
+

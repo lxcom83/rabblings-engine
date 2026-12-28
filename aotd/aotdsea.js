@@ -284,7 +284,8 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
       case 'load':{const t=W.tubes.find(q=>q.n===v.tube);if(t&&!t.load){W.set.type=v.type;return true;}return false;}
       case 'gun':if(v==='man'){if(!B.surfaced){say('Sorry sir, we can\'t do that right now.');return false;}P.gun.manned=true;return ok(true);}if(v==='unman'){P.gun.manned=false;P.gun.firing=false;return true;}
         if(v==='fire'){if(!P.gun.manned)P.order('gun','man');if(!W.tdc.id)P.order('lock','nearest');P.gun.firing=!!W.tdc.id;return P.gun.firing;}return false;
-      case 'speed':{const i=P.speeds.indexOf(P.speed),j=clamp(i+(v>0?1:-1),0,P.speeds.length-1);P.speed=typeof v==='number'&&Math.abs(v)>1?v:P.speeds[j];return true;}
+      case 'speed':{const step=v==='up'||v===2?1:v==='down'||v===-2?-1:0;let i=P.speeds.indexOf(P.speed);if(i<0)i=P.speeds.findIndex(q=>q>=P.speed);   /* a step up or down the clock's speeds (+2/-2 or 'up'/'down'), else the speed given */
+        if(step){P.speed=P.speeds[clamp(i+step,0,P.speeds.length-1)];return true;}if(typeof v==='number'&&v>=1){P.speed=v;return true;}return false;}
       case 'home':if(M.kind!=='patrol'){P.end('Mission ended');return true;}
         {const [hx,hz]=GM.metres(origin.lat,origin.lon,base.outLat,base.outLon);P.target={x:hx,z:hz};P.homeward=true;B.order('course',(Math.atan2(hx-B.x,-(hz-B.z))+TAU)%TAU);say('Inbound.');return true;}
       case 'bold':if(!(P.bold>0)){say('Sorry sir, we have no BOLD.');return false;}if(B.surfaced||B.depth<((SEA.bold||{}).below_m||4.5))return false;P.bold--;W.blasts.push({t:W.time,x:B.x,z:B.z});if(W.blasts.length>10)W.blasts.shift();say('BOLD released.');return true;
