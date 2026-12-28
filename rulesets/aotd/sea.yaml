@@ -115,3 +115,67 @@ tdc:                               # (game: SUBSIM.EXE 0x3AD7C, figures set at 0
   far_m: 5000                      # (game: 500000) the full errors at this range, less nearer in proportion
   by_level: [0, 0.75, 1, 1.25]     # (game) Easy none, Medium a quarter less, Expert a quarter more
   by_crew: [1.25, 1, 0.75]         # (game: [0xA5D23]) green a quarter more, elite a quarter less
+tactics:                           # (game: SUBSIM.EXE) the escorts' hunt as the program plays it (aotd/aotdhunt.js); lengths in the program's cm, speeds in its 1/100 kn, times in its clock (32768 a minute) turned into s
+  # (game: 0x72C50) the next state by the state (rows: QUIET, DIRECTED_SEARCH, SONAR_SEARCH, SURFACE_ATTACK, DEPTH_CHARGE_ATTACK, CHASE_HFDF, BOX_SEARCH, SLAVE, SINKING, INVALID_TRANSITION, CHASE_RADAR_CONTACT) and the event (columns 0 to 15)
+  states: [[0,0,3,0,9,0,5,2,1,0,9,4,0,6,7,10],[0,1,3,1,2,0,5,2,1,1,2,4,0,6,7,10],[0,2,3,2,2,0,2,2,1,2,9,4,0,6,7,2],[0,3,3,3,9,9,3,3,3,3,2,3,0,6,3,3],[0,4,3,4,4,0,4,4,1,4,9,4,0,6,7,4],[0,5,3,5,5,0,5,2,1,5,9,4,6,5,7,10],[0,6,3,6,6,0,6,2,1,6,9,4,0,6,7,6],[7,7,7,7,7,7,7,7,1,7,7,7,0,7,7,7],[8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8],[9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9],[0,10,3,10,0,0,5,2,1,10,0,10,0,6,7,10]]
+  search_kn: 12.5                  # (game: 0x4E2) the speed searching, following a contact, plastering
+  search_with_partner_kn: 10       # (game: 0x3E8) searching with a partner
+  surface_kn: 20                   # (game: 0x7D0) a partner closing a surfaced boat
+  creeping_kn: 5                   # (game: 0x1F4) a creeping attack's speed
+  deaf_kn: 16                      # (game: 0x16A88, 0x640) no ASDIC or hydrophones above this
+  fresh_s: 60                      # (game: 0x14FB4, 0x8000) a fix younger than this is led by the boat's speed and course
+  attack_age_s: 300                # (game: 0x14F9B, 0x28000) no attack run on a fix older than this
+  turn_s: 30                       # (game: 0x14F43, top x 0x4000 >> 15) the run starts within 30 s at top speed of the point
+  bow_deg: 60                      # (game: 0x14F22, 0x2AAA) the point within this of the bow: a run planned; else turned to (a throw of one in two, bit 4, runs at once)
+  arrive_window_s: 120             # (game: 0x15163, 2 x speed, at least 40 m) on arriving, further off than this: planned again, unless a throw of one in two (bit 0x20)
+  above_m: 50                      # (game: 0x151D2, 0x1388) the boat this far above the charges' setting: the ahead-thrown weapon instead
+  throwers_deg: [60, -60, 90, -90, 30, -30, 120, -120]   # (game: 0x7366C) each thrower's bearing off the bow, the first four used
+  throwers: 4                      # (game: 0x1C185) throwers fitted to every escort
+  rails: 2                         # (game: 0x1C188) counted with the throwers in each pattern (one charge rolled)
+  charges: 100                     # (game: 0x1C18C) charges every escort carries (ESCORT.DAT's figure is not used by the program)
+  throw_ms: [16.33, 15]            # (game: 0x1C268, 0x661, 0x5DC: reading cm/s) a thrown charge's speed out and up
+  roll_ms: 3                       # (game: 0x1C2A2, -300) a rolled charge's speed astern
+  reload_s: 600                    # (game: 0x1C2E3, 0x50000) the throwers reloaded after a pattern
+  sink_ms: 3                       # (game: 0x1E19A, -18000 cm a minute) a charge's sinking speed
+  # (game: 0x1C1A4) a charge's setting: shallower than 25 m: 25 m; to 65 m: thrown evenly between 25 m and as far past the boat; deeper: within 40 m either way
+  set_shallow_m: 25
+  set_mid_m: 65
+  set_spread_m: 40
+  hedgehog_m: [350, 450]           # (game: 0x14AB8) the ahead-thrown weapon fired between these ranges of the point
+  hedgehog_deg: 22.5               # (game: 0x16469, 0x1000) within this of the bow
+  hedgehog_reload_s: 3600          # (game: 0x16583, 0x1E0000) reloaded after an hour
+  hedgehog_bombs: 16               # (game: 0x16330) four rows of four, 5 m apart
+  hedgehog_ms: [65.33, 30]         # (game: 0x1985, 0xBB8: reading cm/s) thrown out and up: about 400 m ahead
+  hedgehog_by_period: [0, 0, 0, 0, 150, 250, 350, 450]   # (game: 0x79480) out of 1024: the chance an escort has it
+  hfdf_by_period: [0, 0, 0, 0, 150, 250, 350, 450]       # (game: 0x79470) out of 1024: the chance of HF/DF (+0x1D4; its use read only as far as the convoy counting it)
+  foxer_by_period: [0, 0, 0, 0, 0, 0, 760, 900]          # (game: 0x79460) out of 1024: streamed at 12 to 18 kn within 500 m of the point, deafening the escort (+0x1D6, reading: a noise-maker)
+  # (game: 0x79280) minutes a contact is hunted before giving up, by the escort crew (green, trained, expert) and the part of the war; times the Combat Level's share below
+  give_up_min: [[5, 10, 15, 18, 21, 24, 27, 30], [15, 30, 45, 60, 75, 90, 105, 120], [30, 60, 90, 120, 150, 180, 210, 300]]
+  by_level: [717, 819, 921, 1024]  # (game: 0x794B0, 0x330D8) out of 1024 by the Combat Level (Easy to Expert): give-up times and radar ranges
+  crew_throw: [24, 48]             # (game: 0x19944) an escort crew: a throw of 0 to 1023 under 24 x the part of the war expert, under 48 x trained, else green (fixed green before the third part)
+  box_leg_m: 800                   # (game: 0x15436, 0x13880) the box search's legs grow by this, turning a right angle each
+  box_first_s: 10                  # (game: 0x152E3, 0x1555) after a pattern the box search begins this much later
+  standoff_m: 500                  # (game: 0x14B91) a partner circles the point this far off, stepping 0x413 a call
+  rendezvous_m: 3200               # (game: 0x149FB, 0x4E200) a joining escort comes abreast within this
+  abreast_m: 200                   # (game: 0x14A53, 0x4E20) on station beside its leader within this
+  chase_done_m: 500                # (game: 0x14865, 0xC350) at the point of a radar or HF/DF contact: back to station
+  directed_m: 2500                 # (game: 0x1493F, 0x3D090) a directed search reaches the point: sonar search
+  spread_kn: 7                     # (game: 0x5466 a clock step, reading: about 7 kn) the point's spread with its age
+  hunters_max: 3                   # (game: 0x6B0C) escorts hunting one contact at most this, and no more than the part of the war
+  # (game: 0x793EC) radar's reach in cm by the part of the war: a throw of one in two (bit 4) the better set (kind 2), else (after the second part) the part before's (kind 1)
+  radar_cm: [0, 280000, 560000, 3704000, 3704000, 5556000, 5556000, 5556000, 5556000]
+  radar_mast_cm: 1199              # (game: 0x17804, 0x383, + 300) the escort's aerial
+  radar_size: [102, 30, 151, 101, 224, 172, 331, 243, 491, 314, 727, 385, 1077, 456, 1596, 527, 2365, 598, 3503, 669, 5190, 740, 7689, 811, 11391, 882, 16875, 953, 25000, 1024]   # (game: 0x76FBC) the target's size and the share of the reach (of 1024)
+  horizon_cm: [570900, 807400, 1141800, 1614800, 2283700, 3229600, 4567400, 6459200, 9134800, 12918600]   # (game: 0x76FFC) the radar horizon by the heights' mean, 64 to 32768 (0x77024)
+aircraft_attack:                   # (game: SUBSIM.EXE 0x3FFBC, 0x409F0) an aircraft's attack on a boat near the surface
+  height_m: 50                     # (game: 0x401C5, 0x1388) the attack flown at
+  line_deg: 15                     # (game: 0x40184, 0xAAA) lined up within this
+  open_m: 3000                     # (game: 0x40197, 0x493E0) opens out to here when not lined up
+  run_m: 2000                      # (game: 0x401F4, 0x30D40) the run begins within this
+  release_m: 1000                  # (game: 0x40249, 0x186A0) the release is timed from here
+  stick: 4                         # (game: 0x40A27) depth charges at most in a stick
+  spacing_m: 50                    # (game: 0x40A62, 0x1388) along the track between them
+  set_m: 25                        # (game: 0x40868, -2500) the charges' setting
+  gun_s: 4.17                      # (game: 0x4066A, 0x88C) between bursts
+  leave_m: 185200                  # (game: 0x4001E, 0x11A97C0) leaves beyond this
+  surface_m: 8                     # (game: 0x402D0, -800) the boat this near the surface to be attacked
