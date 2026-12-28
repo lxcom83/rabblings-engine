@@ -10,6 +10,7 @@ game: "aotd"
 severity: [25, 50, 90]          # (game) the per cent at which the crew's reports change ([25], [50], [90] in LANGUAGE.TXT)
 repair_minutes_per_point: {quick: 0.2, slow: 0.67}   # (ours) Realistic Repairs on is the slow one
 at_sea_limit: 90                # (reading: "Repairs can't be performed at sea") at or past this a part waits for port
+hull_share: 0.5                 # (ours) the share a pressure-hull part's damage takes off the hull's strength (the crew only say it leaks)
 parts:
   - {id: "stern-doors", text: 0, zone: 1, box: [[-0.5, 0.00, 0.42], [0.5, 0.75, 0.50]], links: ["tubes-stern"]}
   - {id: "rudders", text: 1, zone: 1, box: [[-0.5, 0.00, 0.42], [0.5, 0.75, 0.50]], links: ["rudder"]}

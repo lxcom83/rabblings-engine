@@ -78,6 +78,11 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   if(!box('limited-fuel'))B.spec.fuel=B.fuel=B.spec.fuel*1e3;
   const dmgT=(RU.damage&&RU.damage.parts||[]).map(p=>{const L=B.spec.length,BM=B.spec.beam,H=BM*1.4;const [a,b]=p.box;return {id:p.id,name:W8.damage?W8.damage[p.text]:p.id,zone:p.zone,
     box:[[a[0]*BM,a[1]*H-B.spec.draft,a[2]*L],[b[0]*BM,b[1]*H-B.spec.draft,b[2]*L]],links:p.links};});
+  /* a damaged pressure-hull part takes this share off the hull's strength (ours: the game's own crew only say the fittings
+     leak, severe at 50 per cent (LANGUAGE.TXT 2C, 3B, 4C); the program's harm makes such a part 100 per cent from one charge
+     close by, so a hull that took nine tenths off for it (rounds 1 to 7) sank the boat in ten minutes; half leaves her able
+     to hold her depth, leaking) */
+  const HULL_SHARE=RU.damage&&RU.damage.hull_share!==undefined?RU.damage.hull_share:.5;
   const D=DM.create({parts:dmgT},{rng:R,repairs:box('realistic-repairs')?'slow':'quick'});
   const P={world:W,G,mission:M,speed:1,speeds:MI.time_compression||[1,2,4,8,16,32,64,128,256,512,1024,2048,4096],log:[],over:null,damage:D,realism:real,time:0,day:0,
     gun:{manned:false,rounds:box('limited-ammo')?(MI.deck_gun_rounds||220):Infinity,reload:0},silent:false,sinkings:[],lat:0,lon:0,type,period};
@@ -258,7 +263,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
     const quiet=P.speed>64&&!W.planes.length&&!W.torps.some(t=>!t.done)&&!W.charges.length&&!W.ships.some(q=>!q.gone&&Math.hypot(q.x-B.x,q.z-B.z)<20000);W.maxStep=quiet?10:.25;
     while(left>1e-6&&!P.over){const h=Math.min(left,P.speed>64?(quiet?120:30):P.speed>8?4:1);left-=h;W.step(h);P.time+=h;P.day=Math.floor(W.time/86400);
       D.step(h,{surfaced:B.surfaced,silent:P.silent});if(D.leak>0&&!B.surfaced)B.damage(D.leak*h*.00002,'flooded');
-      if(D.sys.hull>0)B.hull=Math.min(B.hull,1-D.sys.hull*.9);
+      if(D.sys.hull>0)B.hull=Math.min(B.hull,1-D.sys.hull*HULL_SHARE);
       gunStep(h);strategic(h);coverStep(h);events();
       if(B.lost){P.end('Boat lost: '+B.lost,true);break;}
       if(W.over&&!W.open){P.end(W.over.why);break;}
