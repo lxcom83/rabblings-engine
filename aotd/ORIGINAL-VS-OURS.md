@@ -97,6 +97,29 @@ at sea in motion (ships, escorts, aircraft), and the sound.
 | Which sound file plays for what | read from the files' names | aotd/aotdsound.js |
 | The status line starts on | the original's default not seen | aotd/aotdmain.js |
 
+## The two releases
+
+Either copy loads; the release is told from LANGUAGE.TXT's own line and shown to the tests (`aotd.version`).
+
+| | Floppy | CD |
+|---|---|---|
+| LANGUAGE.TXT | Version 4.27 sim, 4.7 shell | Version 4.30 sim, 4.8 shell |
+| Programs' dates | 12 Oct 1994 | 27 Oct 1994 |
+| Release notes | README, "Version 1.0" | INSTALL/ENGLISH/READ.ME, "Version 1.0 CD" |
+| Historic missions | 10 | 16 (HISTORIC.LST), with SIM/SAVE/HIST00 to HIST15.SAV |
+| Opening film | INTRO/*.DDA | INTRO/INTRO.DFL (a FLIC) and INTRO.RAW |
+| On-Line Manual | none | OLM (articles, photos, films) |
+| File names | SUBTYPE.ST# ... | SUBTYPE.ST_ ... (no # on a CD): read as the floppy's |
+
+The same in both: AOD.DYN, SHELLVOL.DYN, every table (ESCORT, MERCHANT, TORPEDO, SUB ...), the 52 shapes (the CD's
+SHAPES.VOL holds them unpacked). The CD's SUBSIM.EXE and PS.EXE were rebuilt: 1,435 of the floppy's 1,865 routines are the
+same instruction for instruction; the rest moved or were tidied by the compiler (the CD calls one helper for a throw under
+n, which is the floppy's throw % n). Every rule this game takes from the program was checked against the floppy's
+(addresses in docs/AOTD-FORMATS.md are the floppy's) and found again, figure for figure, in the CD's (tests/aotd_cd.js):
+the dud table, ASDIC, hydrophones, the escorts' states, the lookouts' reach, a torpedo's harm, the career's and realism's
+shares. Text changes: the CD's LANGUAGE.TXT adds "out of compressed air" at the end of its DLG list; SHELL.TXT puts the
+date as day, month, year and names the lost or decorated commander in its own sentences; TOP_COMM.LST mends a comma.
+
 ## Taken from the manual
 
 Sources: [M1] the Aces of the Deep manual (Dynamix 1994), sierrahelp.com, Aces_of_the_Deep_-_Manual.pdf; [M2] the
