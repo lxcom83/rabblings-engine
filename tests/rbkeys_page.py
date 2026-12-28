@@ -125,6 +125,20 @@ def run(b,name,phone,look):
     act('fps');pg.wait_for_timeout(250);check(pg.locator('#rbfps').is_visible(),name+': Alt+F: the frame rate');act('fps')
     act('wing');pg.wait_for_timeout(250);check(pg.locator('#rbwing').is_visible(),name+': Alt+I: the wing angle indicator');act('wing')
     act('transp');check(St()['see'],name+': Alt+T: see-through');act('transp')
+    # R: rockets. The Camel carries none (Acspecs.dat 148); a Nieuport 17 carries eight, flown from the page's own Fly Now
+    r0=St()['rockets'];key('KeyR') if not phone else act('rockets')
+    check(r0==0 and St()['rocketsFlying']==0 and 'rocket' in pg.inner_text('#rbmsg').lower(),name+': R with no rockets aboard: "No rockets"')
+    pg.evaluate("RabRBKeys.begin({rockets:8})")
+    for i in range(2): act('rockets') if phone else key('KeyR')
+    check(St()['rockets']==6 and St()['rocketsFlying']>=1,name+': R fires a rocket at a time (Le Prieur, eight aboard): '+str([St()['rockets'],St()['rocketsFlying']]))
+    ok=True
+    try: pg.wait_for_function("RabRBKeys.state.rocketsFlying===0",timeout=90000)
+    except Exception: ok=False
+    check(ok,name+': a rocket bursts or is spent within four seconds of the flight\'s own time')
+    if not phone:
+        act('extcam');y0=pg.evaluate("RabRBKeys.camYaw!=null?RabRBKeys.camYaw:0");pg.keyboard.down('Enter');pg.keyboard.down('ArrowLeft');pg.wait_for_timeout(600)
+        sc=St()['stickcam'];pg.keyboard.up('ArrowLeft');pg.keyboard.up('Enter');pg.wait_for_timeout(200)
+        check(sc and not St()['stickcam'],name+': Enter held: the stick moves the camera, not the plane; let go, the stick flies again');act('cockpit')
     # pause, with the game's word
     if phone: tap(pg.locator('#pauseb'))
     else: key('KeyP')
