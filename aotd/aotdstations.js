@@ -81,7 +81,7 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
       const extra=Math.max(0,rows.length-1)*9;SH.rect(px,0,127,W,38+extra,boxc);hline(127,lite);hline(128,lite2);hline(133+0,boxc);hline(142,dk);hline(143,dk2);hline(158+extra,lite2);hline(159+extra,lite);hline(163+extra,dk2);hline(164+extra,dk);
       SH.rect(px,5,144,310,14+extra,fill);const tw=SH.measure(A,'sw_sml4.fnt',R.title);SH.text(A,px,'sw_sml4.fnt',R.title,160-(tw>>1),131,[0,dk,dk,lite2]);
       rows.slice(0,3).forEach((t,k)=>SH.text(A,px,'sw_sml4.fnt',t,85,145+k*9,[0,dk,dk,lite2]));if(f)SH.blit(px,f,15,121);return;}
-    /* the mission's end (seen: "You have broken contact with the enemy.  Mission Over."): the band, the face, the words in a raised box 40 to 280 */
+    /* the mission's end (as seen in the original): the band, the face, the words in a raised box 40 to 280 */
     SH.rect(px,0,129,W,34,fill);hline(128,lite2);hline(142,dk);hline(163,dk);
     if(f)SH.blit(px,f,15,121);
     SH.rect(px,40,128,240,42,boxc);hline(128,lite,40,280);hline(169,dk,40,280);for(let y=128;y<170;y++){px[y*W+40]=lite;px[y*W+279]=dk;}

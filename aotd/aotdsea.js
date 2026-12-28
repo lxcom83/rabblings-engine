@@ -101,7 +101,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
     /* 0x12144: leaking, not rising, the tanks and the bilge past 9/8 of the tanks: the chief engineer's warning, and why */
     if(net>0&&B.vz>=0&&!B.surfaced&&P.bilge+B.ballast>(WA.warn||1.125)&&W.time-floodSaid>120){floodSaid=W.time;const L=W8.dlg||[];
       const why=E.pumps>400?(L[16]||'our damaged pumps won\'t work.'):B.battery<=0?(L[18]||'our battery is dead, our pumps won\'t work.'):d>200?(L[15]||'we\'re too deep for the pumps to work.'):P.silent?(L[82]||'our pumps will probably keep up with the water leaks if we secure from silent running.'):(L[17]||'our pumps cannot keep up with the water leaking into the boat.');
-      say((L[13]||'Herr Kaleun, there is too much water in the boat to maintain current depth... we must reduce depth in order to give our pumps a chance to work.')+' '+why,'damage');}}
+      say((L[13]||'Too much water aboard to hold this depth. Come up so the pumps can work.')+' '+why,'damage');}}
   const D=DM.create({parts:dmgT},{rng:R,repairs:box('realistic-repairs')?'slow':'quick'});
   const P={world:W,G,mission:M,speed:1,speeds:MI.time_compression||[1,2,4,8,16,32,64,128,256,512,1024,2048,4096],log:[],over:null,damage:D,realism:real,time:0,day:0,
     gun:{manned:false,rounds:box('limited-ammo')?(MI.deck_gun_rounds||220):Infinity,reload:0},silent:false,sinkings:[],lat:0,lon:0,type,period};
@@ -121,20 +121,20 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   let nextConvoy=86400*(.3+R()*.6),nextPlane=86400*(.4+R());
   /* contact broken (game: SUBSIM.EXE 0x2DBC3 sets event 0x28 half an hour in for a convoy or warship mission, 0x2B155 runs
      it every quarter of an hour, 0x105F4/0x13418): no ship within 30 km (0x2DC6C0) nor within 1.25 times the horizon
-     between her and the boat (+0x48): "You have broken contact with the enemy.  Mission Over." (ODD_TEXT 7, 0x1F550) */
+     between her and the boat (+0x48): the game's own line (ODD_TEXT 7, 0x1F550) */
   const BC=SEA.broken_contact||{first_s:1800,every_s:900,within_m:30000,horizon:1.25};let contactAt=(M.kind==='convoy'||M.kind==='warship')&&!o.noBreak?-1:null;
   function contactStep(){if(contactAt===null)return;if(contactAt<0)contactAt=W.time+BC.first_s;if(W.time<contactAt)return;contactAt=W.time+BC.every_s;
     const hz=s=>HT?HT.horizon(((s.spec&&s.spec.mast)||12)*100,Math.max(100,(B.spec.height||5)*100-Math.max(0,B.depth-B.spec.draft)*100)):0;
     const kept=W.ships.some(s=>{if(s.gone||s.down)return false;const d=Math.hypot(s.x-B.x,s.z-B.z);return d<BC.within_m||d<BC.horizon*hz(s);});
-    if(!kept){const t=(W8.odd&&W8.odd[7])||'You have broken contact with the enemy.  Mission Over.';say(t,'radio');P.end(t,false);P.over.broken=true;}}
+    if(!kept){const t=(W8.odd&&W8.odd[7])||'Contact lost. The mission is over.';say(t,'radio');P.end(t,false);P.over.broken=true;}}
   /* the warships' and the merchants' guns (game: 0x36374 warships, 2 s and 10000 rounds; 0x2F859 merchants, 12 to 15.75 s and
      0 to 32 rounds; both by 0x1BCD4 as the escorts'), at a boat on the surface that they see (aotdhunt sees, the sighting
-     rule). "What gall!  That merchant is firing at us!" on a merchant's first shot (DLG 58; when the program says it: ours) */
+     rule). the game's line (DLG 58) on a merchant's first shot (DLG 58; when the program says it: ours) */
   let gallSaid=false;
   if(HT)W.everyTick=(dt,b,env)=>{if(b.lost||b.depth-b.spec.draft>=4.5)return;
     for(const s of W.ships){if(s.kind==='escort'||s.gone||s.down||s.flood>.5)continue;const kind=s.spec&&s.spec.kind==='warship'?'warship':'merchant',d=Math.hypot(s.x-b.x,s.z-b.z);
       if(d>8000||!HT.sees(b,d,env,kind==='merchant'?1.5:1))continue;const sh=HT.gunAt(s,b,W,kind);
-      if(sh&&kind==='merchant'&&!gallSaid){gallSaid=true;say((W8.dlg&&W8.dlg[58])||'What gall!  That merchant is firing at us!');}}};
+      if(sh&&kind==='merchant'&&!gallSaid){gallSaid=true;say((W8.dlg&&W8.dlg[58])||'The merchant is shooting back!');}}};
   function strategic(dt){if(M.kind!=='patrol')return;const w=P.where();P.lat=w.lat;P.lon=w.lon;
     /* convoys: one crosses near the patrol area now and then (ours), along one of the game's routes for this part of the war */
     nextConvoy-=dt;if(nextConvoy<=0){nextConvoy=86400/(PA.convoys_per_day||.6)*(.5+R());const cr=GM.convoyOnRoute(G,period,R);
@@ -235,7 +235,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
      Expert 5 more) in one of four parts thrown (0x2A2C, as a ram), with Vulnerable Boat on; a ship loses strength as from
      the deck gun (W.hitRule 'shell') */
   const SHH=SEA.shell_harm||{base:10,throw:20,by_level:[-10,-5,0,5]};
-  W.shellRule=(sh,t)=>{if(t!==B){const r=t.hit((R()-.5)*1.6,28,W.hitRule(t,'shell'));return r;}say((W8.dlg&&W8.dlg[50])||"We've been hit!  We're taking on water!",'damage');if(B.invulnerable)return;
+  W.shellRule=(sh,t)=>{if(t!==B){const r=t.hit((R()-.5)*1.6,28,W.hitRule(t,'shell'));return r;}say((W8.dlg&&W8.dlg[50])||'Hit! Water coming in!','damage');if(B.invulnerable)return;
     const lv=real.combat===undefined?3:clamp(real.combat|0,0,3),pts=Math.max(0,SHH.base+Math.floor(R()*SHH.throw)+(SHH.by_level[lv]||0));
     const [c,k]=HULL4[Math.floor(R()*4)],part=zones[c]&&zones[c][k];if(part&&pts>0)for(const e of D.hit(part.id,pts))say((e.name||e.part)+' damaged!','damage');};
   W.onBlast=(c,r)=>{if(B.invulnerable||W.chargeRule)return;if(!(r.r<60))return;
@@ -260,7 +260,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   function gunStep(dt){const g=P.gun;if(!g.manned)return;if(!B.surfaced){g.manned=false;return;}g.reload=Math.max(0,g.reload-dt);
     if(g.firing&&g.reload===0&&g.rounds>0){const t=W.ships.find(s=>s.id===W.tdc.id)||null;if(!t||t.gone){g.firing=false;return;}const d=Math.hypot(t.x-B.x,t.z-B.z);
       const dmg=Math.round(D.sys['deck-gun']*100);
-      if(d>(GA.range_m||6000)||dmg>90){g.firing=false;say(W8.sim&&W8.sim.noArc||'The target is not in our deck gun\'s firing arc.');return;}
+      if(d>(GA.range_m||6000)||dmg>90){g.firing=false;say(W8.sim&&W8.sim.noArc||'The deck gun cannot bear on that target.');return;}
       g.reload=(GA.seconds||6)*(1+D.sys['deck-gun']);g.rounds--;const lv=real.combat===undefined?3:clamp(real.combat|0,0,3),u=()=>R()*2-1,gs=()=>(R()+R()+R()-1.5)/.5;
       const rough=(1+W.sea*2)*Math.sqrt(Math.max(1,P.speed)),rErr=(u()*GE[lv]+u()*dmg*10)/GPER+gs()*(15+d*.012)*rough,bErr=(u()*GB[lv]+u()*dmg*10)/65536*TAU+gs()*.003*rough;
       const los=Math.atan2(t.x-B.x,-(t.z-B.z)),a=TP.angDiff(t.heading,los),side=t.length*Math.abs(Math.sin(a))+t.spec.beam*Math.abs(Math.cos(a)),deep=t.length*Math.abs(Math.cos(a))+t.spec.beam*Math.abs(Math.sin(a));
