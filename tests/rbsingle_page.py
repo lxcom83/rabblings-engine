@@ -56,7 +56,7 @@ with sync_playwright() as P:
         check(m['day'] is not None and m['wps']>=2 and m['crew']>=1 and m['takeoff'],name+': the briefing board is the file\'s: its date, take-off, flight and waypoints '+str(m))
         if SHOTS: pg.wait_for_timeout(300);pg.screenshot(path='%s/%s-brief.png'%(SHOTS,name))
         pg.keyboard.press('Escape');pg.wait_for_function("rb.shell.room==='single'",timeout=20000)
-        plate('fly').click();pg.wait_for_function("window.rb&&rb.mission&&rb.mission.file&&!document.getElementById('flybar').hidden",timeout=240000)
+        plate('fly').click();pg.wait_for_function("window.rb&&rb.mission&&rb.mission.file&&document.body.classList.contains('rbfly')",timeout=240000)
         r=pg.evaluate(PROBE)
         check(r['player']['planeId']==r['player']['plane'],name+': the player flies the file\'s plane for his seat (%d)'%r['player']['plane'])
         a=r['player']['at'];d=((r['player']['pos'][0]-a['x']/26.2)**2+(r['player']['pos'][2]+a['y']/26.2)**2)**.5
@@ -94,7 +94,7 @@ with sync_playwright() as P:
     pg.wait_for_selector('#rbshell .rpanel h3:text-is("New mission")')   # our own builder: Quick on the Rabblings side, Edit on Classic
     pg.locator('#rbshell .rpanel .row:has(span:text-is("Mission")) button:text-is("Patrol")').click()
     pg.locator('#rbshell .rpanel input').fill('Ours one');pg.locator('#rbshell .rpanel [data-id=b-fly]').click()
-    pg.wait_for_function("window.rb&&rb.mission&&!rb.mission.file&&!document.getElementById('flybar').hidden",timeout=240000)
+    pg.wait_for_function("window.rb&&rb.mission&&!rb.mission.file&&document.body.classList.contains('rbfly')",timeout=240000)
     g=pg.evaluate("""()=>{const id=JSON.parse(localStorage.getItem('rb3d.single.chosen')).id,k=JSON.parse(localStorage.getItem('rb3d.single.files.'+id)||'null');if(!k)return null;
       const r=RabRBSingle.read({dat:Uint8Array.from(k.dat),mis:Uint8Array.from(k.mis),dsc:Uint8Array.from(k.dsc)}),FT=RabRBSingle.playerFlight(r.mis);
       return {problems:r.problems,flights:r.mis.flights.length,plane:FT.planes[r.mis.player.position],flown:rb.fight.planes[0].planeId,type:r.dsc.kind,groups:new Set(rb.fight.planes.filter(e=>!e.still).map(e=>{let x=e;while(x.lead)x=x.lead;return x;})).size};}""")

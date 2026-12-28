@@ -26,6 +26,8 @@ def check(ok,what):
     global n,bad;n+=1
     if not ok: bad+=1;print('FAIL  '+what)
     elif '-v' in sys.argv: print('ok    '+what)
+# a long press of the touch Menu button: the in-flight preferences
+HOLD="new Promise(r=>{const b=document.getElementById('rbmenub');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'touch'}));setTimeout(()=>{b.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'touch'}));b.click();r();},750);})"
 def run(b,name,phone,look):
     ctx=b.new_context(viewport={'width':780,'height':390} if phone else {'width':1100,'height':800},has_touch=phone,is_mobile=phone);pg=ctx.new_page();errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)[:300]));pg.on('console',lambda m:m.type=='error' and errs.append(m.text[:300]))
@@ -60,11 +62,13 @@ def run(b,name,phone,look):
     tap(pg.locator('#rbshell [data-id=min-up]'));tap(pg.locator('#rbshell [data-id=ai-up]'))
     check(pg.inner_text('#rbshell [data-id=ai]')=='Novice',name+': the Enemy AI Level turns from Random to Novice')
     # FLY NOW from the settings: the settings kept and flown
-    tap(pg.locator('#rbshell [data-id=fn-fly]'));pg.wait_for_function("window.rb&&rb.fight&&rb.me&&!document.getElementById('flybar').hidden",timeout=180000);pg.wait_for_timeout(1500)
+    tap(pg.locator('#rbshell [data-id=fn-fly]'));pg.wait_for_function("window.rb&&rb.fight&&rb.me&&document.body.classList.contains('rbfly')",timeout=180000);pg.wait_for_timeout(1500)
     fs=pg.evaluate("JSON.parse(localStorage.getItem('rb3d.flynow'))");check(fs['minutes']==1 and fs['ai']=='novice' and pg.evaluate("rb.me.name")=='Sopwith Camel',name+': FLY NOW keeps the settings and flies them '+str(fs))
     # ---------------- in the air ----------------
     s=St();check(s['view']=='cockpit',name+': the flight starts in the cockpit, as the game\'s')
-    vis=pg.evaluate("[...document.querySelectorAll('#flybar>button')].filter(b=>b.offsetParent).map(b=>b.id)");check(vis==['flymenub'],name+': one Menu button in the air, our others under it '+str(vis))
+    vis=pg.evaluate("[...document.querySelectorAll('#flybar button,#toskies')].filter(b=>b.offsetParent).map(b=>b.id)");check(vis==[],name+': no buttons of ours along the top in the air, as the game has none '+str(vis))
+    tb=pg.evaluate("['rbmenub','rbkeysb'].map(i=>!!document.getElementById(i).offsetParent)");check(tb==[phone,phone],name+': the touch Menu and Keys buttons '+('shown on a touch screen' if phone else 'not on a desktop')+' '+str(tb))
+    check('(R)' not in (pg.get_attribute('#again','title') or ''),name+': Again does not claim R, the game\'s rockets key')
     if look=='c': check(not pg.locator('#hud').is_visible(),name+': Classic: no text of ours on the screen')
     else:
         fsz=pg.evaluate("parseFloat(getComputedStyle(document.getElementById('hud')).fontSize)");check(pg.locator('#hud').is_visible() and fsz>=14,name+': Rabblings: one readout, readable (%.0f px)'%fsz)
@@ -72,26 +76,38 @@ def run(b,name,phone,look):
     def key(k): pg.keyboard.press(k);pg.wait_for_timeout(120)
     def act(id):
         if phone:
-            if not pg.locator('#rbkeypad').is_visible(): tap(pg.locator('#flymenub'));tap(pg.locator('#flykeysb'))
+            if not pg.locator('#rbkeypad').is_visible(): tap(pg.locator('#rbkeysb'))
             tap(pg.locator('#rbkeypad [data-id=kp-%s]'%id));pg.wait_for_timeout(120)
         else: key({'menu':'Escape','pause':'KeyP','cockpit':'F1','slew':'F2','extslew':'F3','extcam':'F4','chase':'F5','delayed':'F6','flyby':'F7','targetview':'F8','map':'Numpad0','pageb':'Home','pagef':'End',
                    'tgtenemy':'KeyE','tgtfriend':'KeyF','tgtform':'KeyM','tgtany':'KeyN','tgtengage':'KeyD','tgtthreat':'KeyT','tgtland':'KeyL','tgtground':'KeyO','engine':'Tab','thrup':'Equal','thrdown':'Minus',
                    'rudl':'Comma','rudc':'Period','rudr':'Slash','unjam':'KeyU','apfull':'Control+KeyA','aplevel':'Shift+KeyA','apnav':'Alt+KeyA','apoff':'KeyA','tcdown':'BracketLeft','tcup':'BracketRight','tcoff':'Backslash',
                    'transp':'Alt+KeyT','fps':'Alt+KeyF','wing':'Alt+KeyI','bail':'KeyJ'}[id])
     # End Flight: Escape (or the Menu's End flight), the game's four, paused; Return To Sim back
-    if phone: tap(pg.locator('#flymenub'));tap(pg.locator('#flyendb'))
+    if phone: tap(pg.locator('#rbmenub'))
     else: key('Escape')
     ids=pg.evaluate("[...document.querySelectorAll('.rbsim[data-id=endflight] button')].map(b=>b.textContent)");check(ids==['End Mission','Abort Mission','Restart Mission','Return To Sim'] and pg.evaluate("rb.paused"),name+': End Flight: the game\'s four, the game paused '+str(ids));shot('endflight')
+    OURS=['back','toskiesb','hideb','viewb','pauseb2','flykeysb','flyprefsb']
+    def bar(): return pg.evaluate("[...document.querySelectorAll('.rbours #flybar>button')].filter(b=>b.offsetParent).map(b=>[b.id,b.textContent,!!b.title])")
+    if look=='c':
+        check(pg.locator('.rbours').count()==0,name+': Classic: the End Flight menu is the game\'s four and nothing of ours')
+        pg.evaluate("RabRBKeys.closeMenu();RabRBLook.how.all('r')");pg.wait_for_timeout(400);key('Escape')
+    ob=bar();check(all(i in [x[0] for x in ob] for i in OURS) and all(len(x[1].split())<=2 and x[2] for x in ob),name+': Rabblings: the End Flight menu carries the Rabblings bar, each a word or two with a hover popup '+str([x[0] for x in ob]))
+    r1=pg.locator('.rbsim[data-id=endflight]').bounding_box();r2=pg.locator('.rbours').bounding_box();check(r2['y']>=r1['y']+r1['height']-1 or r2['x']>=r1['x']+r1['width']-1,name+': the Rabblings bar keeps clear of the game\'s menu '+str([r1,r2]));shot('endflight-rabblings')
+    v0=St()['view'];tap(pg.locator('.rbours #viewb'));pg.wait_for_timeout(200);check(St()['menu'] is None and St()['view']!=v0 and pg.locator('.rbours').count()==0,name+': its View puts the menu away and changes the view')
+    if look=='c': pg.evaluate("RabRBLook.how.all('c')");pg.wait_for_timeout(400)
+    act('cockpit')
+    if phone: tap(pg.locator('#rbmenub'))
+    else: key('Escape')
     tap(pg.locator('[data-id=fm-return]'));check(St()['menu'] is None and not pg.evaluate("rb.paused"),name+': Return To Sim: back to the flight')
     # the in-flight preferences: a right-click (the Menu's Options on a phone)
-    if phone: tap(pg.locator('#flymenub'));tap(pg.locator('#flyprefsb'))
+    if phone: pg.evaluate(HOLD)
     else: pg.mouse.click(550,300,button='right')
     ids=pg.evaluate("[...document.querySelectorAll('.rbsim[data-id=prefs] button')].map(b=>b.textContent)");check(ids==['Sounds...','Terrain...','Object...','Screen...','Cancel'],name+': the in-flight preferences, the game\'s five '+str(ids))
     tap(pg.locator('[data-id=fp-terrain]'));pg.locator('.rbsim[data-id=terrain] [data-id=r-full]').check();pg.evaluate("()=>{const r=document.querySelector('.rbsim[data-id=terrain] [data-id=s-terrainrange]');r.value=40;r.dispatchEvent(new Event('input'));}")
     tap(pg.locator('.rbsim[data-id=terrain] [data-id=p-ok]'));pg.wait_for_timeout(400);p=pg.evaluate("JSON.parse(localStorage.getItem('rb3d.simprefs'))")
     check(p['range']==40 and p['clouds']=='full' and pg.evaluate("(()=>{const f=rb.scene.fog;return !!f&&(f.isFog?f.far<20000:f.userData.bd<f.density);})()"),name+': Terrain Preferences: Terrain Range and Cloud Detail kept and drawn '+str([p['range'],p['clouds']]))
     for k in ['fp-object','fp-screen','fp-sounds']:
-        if phone: tap(pg.locator('#flymenub'));tap(pg.locator('#flyprefsb'))
+        if phone: pg.evaluate(HOLD)
         else: pg.mouse.click(550,300,button='right')
         tap(pg.locator('[data-id=%s]'%k));check(pg.locator('.rbsim [data-id=p-cancel]').is_visible(),name+': '+k[3:]+' panel opens');tap(pg.locator('.rbsim [data-id=p-cancel]'))
     # the views, F1 to F8
@@ -150,7 +166,7 @@ def run(b,name,phone,look):
         lk=pg.evaluate("RabRBLook.how.mode()");key('KeyL');check(pg.evaluate("RabRBLook.how.mode()")==lk,name+': L is the game\'s landmark target, not our look')
     # Restart Mission: the flight begun again
     f0=pg.evaluate("window.__f=rb.fight,1")
-    if phone: tap(pg.locator('#flymenub'));tap(pg.locator('#flyendb'))
+    if phone: tap(pg.locator('#rbmenub'))
     else: key('Escape')
     tap(pg.locator('[data-id=fm-restart]'));pg.wait_for_function("rb.fight&&rb.fight!==window.__f&&rb.me",timeout=120000);pg.wait_for_timeout(800);check(St()['view']=='cockpit',name+': Restart Mission: the flight from the beginning')
     # J three times: bailed out; the End Flight menu without Return To Sim

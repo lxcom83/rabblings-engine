@@ -39,7 +39,7 @@ with sync_playwright() as P:
     def fly(name,look='c',weather=0,secs=0):
         pg.evaluate("([w,l])=>{localStorage.setItem('rb3d.flynow',JSON.stringify({weather:w}));RabRBLook.how.all(l);RabRBLook.how.choose('start','c');}",[weather,look])
         pg.evaluate("n=>{rb.shell&&rb.shell.leaveFor&&rb.shell.leaveFor('menu');return rb.single({file:n});}",name)
-        pg.wait_for_function("window.rb&&rb.mission&&rb.mission.file&&!document.getElementById('flybar').hidden",timeout=240000)
+        pg.wait_for_function("window.rb&&rb.mission&&rb.mission.file&&document.body.classList.contains('rbfly')",timeout=240000)
         pg.evaluate("()=>{rb.paused=true;document.body.classList.add('bare');}")
         if secs: pg.evaluate("s=>{const f=rb.fight,m=rb.mission;for(let t=0;t<s;t+=1/30){f.step(1/30,false,{pitch:0,roll:0,yaw:0,throttle:0});m.step(1/30);}}",secs)
         pg.wait_for_timeout(1500)

@@ -13,6 +13,9 @@
      RabRBKeys.scale()             time compression: 1, 2, 4, 8 or 16
      RabRBKeys.camera(view, o)     the external views (F3 to F8) and the camera keys (F9 to F12, Z, X): true when it set the camera
      RabRBKeys.frame(dt)           once a frame in the air: messages, the time and wing indicators, the map, a crash's menu
+     the screen in the air: no buttons of ours, as the game's. Escape is the game's End Flight menu; on the Rabblings side it
+                                   carries our Rabblings bar (#flybar) in a box of its own. Touch: #rbmenub (End Flight; held, the
+                                   in-flight preferences) and #rbkeysb (the Keys pad)
      RabRBKeys.state               for checks: {tc, ap, rudder, engine, target, view, menu, map, fps, wing, see}
    env: {THREE, camera, me(), fight(), mission(), world(), files(), view() / setView(v), paused() / setPaused(v), thr() / setThr(v),
          endMission(), abort(), restart(), hide(), flying(), free(), career(), pit(), look() -> 'c' | 'r', sound} */
@@ -71,6 +74,8 @@ function style(){if(doc.getElementById('rbkeys-style'))return;const s=el('style'
   '.rbsim button.def{outline:1px solid #000;outline-offset:-4px}.rbsim button:focus-visible{outline:2px solid #6a4a1a;outline-offset:-4px}.rbsim .cols{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;justify-content:center}'+
   '.rbsim fieldset{border:1px solid #000;margin:6px 0;padding:4px 8px 6px;min-width:120px}.rbsim legend{padding:0 3px}.rbsim label{display:flex;align-items:center;gap:6px;font-weight:bold;margin:3px 0;cursor:pointer}'+
   '.rbsim input[type=range]{width:120px;accent-color:#333}.rbsim .side{display:flex;flex-direction:column;justify-content:flex-start;min-width:136px}'+
+  '.rbsim.tight button{margin:2px 0;min-height:33px}.rbsim.tight{padding:4px 8px}'+
+  '.rbours{position:fixed;left:50%;transform:translateX(-50%);z-index:30;padding:6px 8px 8px;background:#0b0d10ee;border:1px solid #d8b25a;border-radius:8px;width:340px;max-width:96vw;box-sizing:border-box}.rbours-h{font:bold 12px system-ui,sans-serif;color:#d8b25a;text-align:center;margin:0 0 5px;letter-spacing:.06em}'+
   '#rbmsg{position:fixed;left:0;right:0;top:2px;text-align:center;z-index:8;pointer-events:none;font:14px system-ui,Arial,sans-serif;color:#7a1010;text-shadow:0 0 2px #fff8}#rbmsg div{margin:1px 0}'+
   '#rbtc{position:fixed;right:64px;top:8px;z-index:8;pointer-events:none;font:bold 16px system-ui,Arial,sans-serif;color:#7a1010;text-shadow:0 0 2px #fff8}#rbfps{position:fixed;left:8px;top:8px;z-index:8;pointer-events:none;font:13px monospace;color:#ff0;text-shadow:0 0 2px #000}'+
   '#rbwing{position:fixed;right:64px;top:34px;z-index:8;pointer-events:none}#rbmap{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;max-width:94vw;max-height:84vh;border:2px solid #5a3a1a;box-shadow:0 4px 18px #000a;touch-action:none}'+
@@ -92,19 +97,31 @@ function draw(){if(!ui)return;const now=performance.now();S.msgs=S.msgs.filter(m
   const want=lines.join('\n');if(ui.msg.dataset.t!==want){ui.msg.dataset.t=want;ui.msg.innerHTML='';for(const l of lines)ui.msg.append(el('div',{textContent:l}));}}
 
 /* ---------- the menus: End Flight (Escape), the in-flight preferences (a right-click), and their panels ---------- */
-function closeBox(){if(ui&&ui.box){ui.box.remove();ui.box=null;}if(S.menu){const was=S.menu;S.menu=null;if(was.paused===false&&E)E.setPaused(false);}}
+function closeBox(){home();if(ui&&ui.box){ui.box.remove();ui.box=null;}if(S.menu){const was=S.menu;S.menu=null;if(was.paused===false&&E)E.setPaused(false);}}
 function box(kind,o={}){build();closeBox();ui.pad.hidden=true;   /* a menu over the Keys pad: the pad put away */const b=el('div',{className:'rbsim'});b.dataset.id=kind;if(o.title)b.append(el('h4',{textContent:o.title}));if(o.msg)b.append(el('div',{className:'msg',textContent:o.msg}));
   doc.body.append(b);ui.box=b;const wasPaused=E.paused();if(!o.keepRunning)E.setPaused(true);S.menu={kind,paused:o.keepRunning?null:wasPaused};return b;}
 function button(into,id,text,tip,fn,def){const b=el('button',{type:'button',textContent:text,title:tip||''});b.dataset.id=id;if(def)b.classList.add('def');b.onclick=e=>{e.stopPropagation();fn();};into.append(b);return b;}
+/* our buttons (#flybar of index.html: Hangar, Theatres, Hide, View, Pause, Keys, Options, and those the other parts add: Look,
+   Quality, Sound, Sky, Stick, Bomb, End) are never on the screen in the air, as the game has none: on the Rabblings side they
+   are the Rabblings bar of the Escape menu, under the game's four. A press puts the menu away, then does what it does */
+function ourBar(b){const fb=doc.getElementById('flybar');if(!fb||!(E.ours&&E.ours()))return;const sec=el('div',{className:'rbours'});sec.dataset.id='rabblings';
+  sec.append(el('div',{className:'rbours-h',textContent:'Rabblings'}));sec.append(fb);fb.hidden=false;
+  sec.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('button');if(t&&fb.contains(t))closeBox();},true);
+  doc.body.append(sec);ui.ours=sec;place(b,sec);}
+/* its own box under the game's, which keeps the game's size and place; on a short screen beside it, on the right */
+function place(b,sec){const r=b.getBoundingClientRect(),W=innerWidth,H=innerHeight;if(r.bottom+8+sec.offsetHeight<=H-4){sec.style.top=Math.round(r.bottom+8)+'px';return;}
+  const w=Math.min(340,W-r.right-16);if(w<180){sec.style.top=Math.max(4,H-sec.offsetHeight-4)+'px';return;}
+  Object.assign(sec.style,{transform:'none',left:Math.round(r.right+8)+'px',width:w+'px'});sec.style.top=Math.round(Math.max(4,Math.min(r.top+r.height/2-sec.offsetHeight/2,H-sec.offsetHeight-4)))+'px';}
+function home(){const fb=doc&&doc.getElementById('flybar');if(fb&&fb.parentNode!==doc.body){fb.hidden=true;doc.body.append(fb);}if(ui&&ui.ours){ui.ours.remove();ui.ours=null;}}
 /* End Flight: End Mission, Abort Mission, Restart Mission, Return To Sim (the game's own four); after a crash the same less Return To Sim */
 function endMenu(why){const over=!!why,b=box('endflight',{msg:why||''});
   button(b,'fm-end','End Mission','End the mission now: it counts as flown',()=>{closeBox();E.endMission();});
   button(b,'fm-abort','Abort Mission','Cancel the mission: nothing of it is kept',()=>{closeBox();E.abort();});
   button(b,'fm-restart','Restart Mission','Start the mission again from the beginning',()=>{closeBox();E.restart();});
   if(!over)button(b,'fm-return','Return To Sim','Back to the flight (Escape)',()=>{closeBox();},true);
-  focusIn(b);}
+  ourBar(b);focusIn(b);}
 /* the in-flight preferences (the game's right-click menu): Sounds, Terrain, Object, Screen, Cancel */
-function prefsMenu(){const b=box('prefs');
+function prefsMenu(){const b=box('prefs');b.classList.add('tight');   /* the game's five sit closer than End Flight's four */
   button(b,'fp-sounds','Sounds...','Sound Preferences',soundPanel);button(b,'fp-terrain','Terrain...','Terrain Preferences',terrainPanel);
   button(b,'fp-object','Object...','Object Preferences',objectPanel);button(b,'fp-screen','Screen...','Screen Resolutions',screenPanel);
   button(b,'fp-cancel','Cancel','Back to the flight (Escape)',closeBox,true);focusIn(b);}
@@ -223,7 +240,8 @@ function seeThrough(on){const g=E.pit&&E.pit();const m=E.model&&E.model();for(co
 
 /* ---------- the keyboard ---------- */
 function typing(e){return /INPUT|SELECT|TEXTAREA/.test((e.target&&e.target.tagName)||'');}
-function onKey(e){if(!E||!E.flying()||E.free()||typing(e))return;
+function onKey(e){if(!E||!E.flying()||typing(e))return;if(E.free()&&!S.menu&&e.code!=='Escape')return;   /* Free move (ours): its own keys, and Escape's menu */
+  if(E.free()&&!S.menu){e.preventDefault();e.stopImmediatePropagation();endMenu();return;}
   if(ui&&!ui.pad.hidden&&e.code==='Escape'){ui.pad.hidden=true;e.preventDefault();return;}
   if(S.menu){if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!(S.menu.kind==='endflight'&&S.crashSeen))closeBox();}return;}
   if(e.code==='KeyA'){e.preventDefault();act(e.ctrlKey?'apfull':e.shiftKey?'aplevel':e.altKey?'apnav':'apoff');return;}
@@ -318,6 +336,11 @@ function camera(view,o){const T=E.THREE,me=o.me,cam=o.camera,dt=o.dt,H=o.heightA
 function attach(env){E=env;if(!doc)return;build();
   addEventListener('keydown',onKey,true);addEventListener('keyup',offKey,true);addEventListener('blur',()=>{for(const k in S.held)S.held[k]=false;});
   /* the right mouse button: the in-flight preferences, as the game's */
+  /* a touch screen has no Escape and no right mouse button: Menu is the End Flight menu, held it is the in-flight preferences; Keys the Keys pad */
+  const mb=doc.getElementById('rbmenub');if(mb){let t=0,held=false;mb.addEventListener('pointerdown',e=>{e.preventDefault();held=false;clearTimeout(t);t=setTimeout(()=>{held=true;if(E.flying()&&!E.free()){if(S.menu)closeBox();ui.pad.hidden=true;prefsMenu();}},550);});
+    for(const ev of ['pointerup','pointercancel','pointerleave'])mb.addEventListener(ev,()=>clearTimeout(t));mb.addEventListener('contextmenu',e=>e.preventDefault());
+    mb.addEventListener('click',e=>{e.stopPropagation();if(held){held=false;return;}if(!E.flying())return;ui.pad.hidden=true;if(S.menu){if(!(S.menu.kind==='endflight'&&S.crashSeen))closeBox();}else endMenu();});}
+  const kb=doc.getElementById('rbkeysb');if(kb)kb.addEventListener('click',e=>{e.stopPropagation();if(E.flying()&&!E.free()){if(S.menu)closeBox();keypad();}});
   const cv=doc.getElementById('view');if(cv)cv.addEventListener('contextmenu',e=>{if(!E.flying()||E.free())return;e.preventDefault();if(!S.menu)prefsMenu();});
   if(root.RabRBPit)root.RabRBPit.padlock=()=>S.slew&&E.view()==='cockpit'?tpos():null;}
 function begin(o={}){strings();S.rockets=o.rockets|0;S.rk=S.rk||[];for(const r of S.rk)if(r.mesh&&r.mesh.parent)r.mesh.parent.remove(r.mesh);S.rk=[];S.side=0;S.tc=1;S.ap=null;S.rud=0;S.target=null;S.tkind=null;S.slew=false;S.map=false;S.flyby=null;S.delayed=0;S.crashSeen=false;S.bails=[];S.msgs=[];S.held={};S.wasJam=false;

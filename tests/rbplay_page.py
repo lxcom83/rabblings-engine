@@ -49,8 +49,8 @@ def run(b,name,phone):
         if phone: tap(hot('ev-next') if page().startswith('debrief-map') else hot('b-next'))
         else: pg.keyboard.press('Enter')
         pg.wait_for_timeout(150)
-    def end_mission():   # the game's End Flight menu: Escape, or the Menu's End flight on a phone; then End Mission
-        if phone: tap(pg.locator('#flymenub'));tap(pg.locator('#flyendb'))
+    def end_mission():   # the game's End Flight menu: Escape, or the touch Menu button on a phone; then End Mission
+        if phone: tap(pg.locator('#rbmenub'))
         else: pg.keyboard.press('Escape')
         tap(pg.locator('.rbsim[data-id=endflight] [data-id=fm-end]'))
     def debrief(where):   # the map, event by event, then the blackboard and Done
@@ -71,7 +71,7 @@ def run(b,name,phone):
         for i in range(len(pages)-1): enter();seen.append(page())
         check(seen==['brief-'+x for x in pages],name+': mission %d: the briefing board and every kneeboard page '%(m+1)+','.join(seen));shot('m%d-brief-last'%m)
         tap(hot('cancel'));wait_room('nextmis');tap(plate('plan'));wait_page('brief-nav');tap(hot('cancel'));wait_room('nextmis');tap(plate('rebrief'));wait_page('brief-sum');tap(hot('cancel'));wait_room('nextmis')
-        tap(plate('fly'));pg.wait_for_function("window.rb&&rb.mission&&rb.car&&!document.getElementById('flybar').hidden",timeout=180000);pg.wait_for_timeout(2500);shot('m%d-air'%m)
+        tap(plate('fly'));pg.wait_for_function("window.rb&&rb.mission&&rb.car&&document.body.classList.contains('rbfly')",timeout=180000);pg.wait_for_timeout(2500);shot('m%d-air'%m)
         pg.evaluate("rb.paused=false");pg.wait_for_timeout(2500)
         end_mission();debrief('m%d'%(m+1));wait_room('campaign')
         check(pg.evaluate("rb.career.pilot.missions")==m+1,name+': mission %d flown and counted (%s)'%(m+1,pg.evaluate("rb.career.pilot.missions")))
@@ -101,10 +101,10 @@ def run(b,name,phone):
     tap(hot('f-done'));wait_page('planner-roster');tap(hot('b-save'));pg.locator('#rbshell [data-id=s-name]').fill('Play');pg.locator('#rbshell [data-id=s-desc]').fill('Over Verdun');tap(hot('s-save'));tap(hot('s-ok'));tap(hot('cancel'));wait_room('single')
     ch=pg.evaluate("JSON.parse(localStorage.getItem('rb3d.single.chosen'))");check(ch['name']=='PLAY' and ch['map']==2,name+': saved and chosen '+str({k:ch.get(k) for k in ['name','map','kind','plane']}))
     tap(plate('brief'));wait_room('brief');wait_page('brief-sum');shot('single-brief');tap(hot('cancel'));wait_room('single')
-    tap(plate('fly'));pg.wait_for_function("window.rb&&rb.me&&rb.fight&&!document.getElementById('flybar').hidden",timeout=180000);pg.wait_for_timeout(3000);shot('single-air')
+    tap(plate('fly'));pg.wait_for_function("window.rb&&rb.me&&rb.fight&&document.body.classList.contains('rbfly')",timeout=180000);pg.wait_for_timeout(3000);shot('single-air')
     end_mission();debrief('single');wait_room('single');tap(plate('menu'));pg.wait_for_function("!rb.shell.room")
     # ---------------- Fly Now ----------------
-    tap(plate('fly'));pg.wait_for_function("window.rb&&rb.fight&&rb.me&&!document.getElementById('flybar').hidden",timeout=180000);pg.wait_for_timeout(3000)
+    tap(plate('fly'));pg.wait_for_function("window.rb&&rb.fight&&rb.me&&document.body.classList.contains('rbfly')",timeout=180000);pg.wait_for_timeout(3000)
     end_mission();wait_room('debrief');wait_page('debrief');k=0
     while page().startswith('debrief-map') and k<20: enter();k+=1
     check(page()=='debrief-board',name+': Fly Now: the debrief\'s board ("Fly Now Mode - Score")');shot('flynow-board');tap(hot('cancel'));pg.wait_for_function("!rb.shell.room",timeout=30000)

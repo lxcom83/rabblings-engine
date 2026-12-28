@@ -20,6 +20,8 @@ def check(ok,what):
     elif '-v' in sys.argv: print('ok    '+what)
 H="RabRBSound.heard()"
 FRAMES="new Promise(r=>{let k=0;const f=()=>++k>=%d?r():requestAnimationFrame(f);requestAnimationFrame(f);})"
+# a long press of the touch Menu button: the in-flight preferences
+HOLD="new Promise(r=>{const b=document.getElementById('rbmenub');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'touch'}));setTimeout(()=>{b.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'touch'}));b.click();r();},750);})"
 def run(b,name,phone):
     ctx=b.new_context(viewport={'width':780,'height':390} if phone else {'width':1000,'height':620},has_touch=phone,is_mobile=phone);pg=ctx.new_page();errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)[:200]));pg.on('console',lambda m:m.type=='error' and errs.append(m.text[:200]))
@@ -70,11 +72,11 @@ def run(b,name,phone):
     pg.evaluate("(()=>{const f=rb.fight.planes[1];for(let i=0;i<40&&!f.dead;i++)rb.fight.hit(f,rb.fight.planes[0],99);})()");pg.wait_for_timeout(500);h=pg.evaluate(H)   # planes are made of parts now: hit until it is shot down
     check(h['counts'].get('plane_burning',0)>=1 and any(s['file']=='80360000.wav' for s in h['started']),name+': shot down close by, the fire is carried by the falling plane')
     check(any(s['file']=='80220000.wav' for s in h['started']),name+': and a strike close by was played from the game\'s own file')
-    # sound off and on (our Sound button under the Menu, and the game's in-flight Sound Preferences: a right-click, Sounds..., Mute)
+    # sound off and on (our Sound button in the Escape menu's Rabblings bar, and the game's in-flight Sound Preferences: a right-click, Sounds..., Mute)
     tp=lambda l:l.tap() if phone else l.click()
-    tp(pg.locator('#flymenub'));sb=pg.locator('#soundb');tp(sb);pg.wait_for_timeout(300);h=pg.evaluate(H)
+    (tp(pg.locator('#rbmenub')) if phone else pg.keyboard.press('Escape'));sb=pg.locator('.rbours #soundb');tp(sb);pg.wait_for_timeout(300);h=pg.evaluate(H)
     check(not h['on'] and h['live']==0,name+': Sound off: nothing sounds')
-    if phone: tp(pg.locator('#flymenub'));tp(pg.locator('#flyprefsb'))
+    if phone: pg.evaluate(HOLD)
     else: pg.mouse.click(400,300,button='right')
     tp(pg.locator('.rbsim [data-id=fp-sounds]'));mu=pg.locator('.rbsim[data-id=sound] [data-id=r-mute]');check(mu.is_checked(),name+': the game\'s Sound Preferences show it muted')
     tp(mu);tp(pg.locator('.rbsim[data-id=sound] [data-id=p-ok]'))

@@ -29,7 +29,7 @@ function create(ui){if(typeof document==='undefined'||!ui||!ui.flybar)return nul
     debrief(M){bomb.hidden=true;end.hidden=true;for(const m of more)m.el.hidden=true;brief.hidden=true;deb.innerHTML='';const h=document.createElement('h3');h.textContent='Debrief: '+M.label+(M.date?', '+M.date:'');deb.append(h);
       for(const l of M.result.lines){const p=document.createElement('div');p.textContent=l;deb.append(p);}
       const tb=document.createElement('table');for(const [a,b] of M.result.numbers){const tr=document.createElement('tr');const x=document.createElement('td'),y=document.createElement('td');x.textContent=a;y.textContent=b;tr.append(x,y);tb.append(tr);}deb.append(tb);
-      for(const [txt,title,fn] of [['Again','Fly this mission again (R)',ui.again],['Hangar','Back to the hangar (Escape)',ui.back],['Look','Hide this and look about',()=>{deb.hidden=true;}]]){const b=document.createElement('button');b.textContent=txt;b.title=title;b.onclick=fn;deb.append(b);}
+      for(const [txt,title,fn] of [['Again','Fly this mission again',ui.again],['Hangar','Back to the hangar (Escape)',ui.back],['Look','Hide this and look about',()=>{deb.hidden=true;}]]){const b=document.createElement('button');b.textContent=txt;b.title=title;b.onclick=fn;deb.append(b);}
       deb.hidden=false;},
     hide(){cur=null;bomb.hidden=end.hidden=true;for(const m of more)m.el.hidden=true;brief.hidden=deb.hidden=true;if(hold){hold(false);hold=null;}},
     get briefing(){return !brief.hidden;}};
