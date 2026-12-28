@@ -46,6 +46,14 @@ ok(A.movers.filter(m=>m.kind==='train').every(m=>near(m,'rail')<2)&&A.movers.fil
   for(const date of dates){const L1=read(),P1=C.plan(L1,{era:'ww1',date}),S=R.traffic(R.network(L1,P1),{seed:2,front:P1.front,frontDepth:P1.frontDepth});
     for(let t=0;t<=120;t++){if(t)S.step(.25,null);for(const m of S.movers)if(Math.abs(P1.frontDepth(m.x,m.y))<=300){bad.push(date+' '+m.id);break;}}}
   ok(!bad.length,'every front date, two minutes of traffic, nothing in no man\'s land'+(bad.length?': '+bad.slice(0,4).join(', '):''));}
+/* trains stop at the stations; road traffic waits at a level crossing while a train is near; each kind keeps to its ways */
+{const S=R.traffic(N,{seed:4,stations:P.stations,crossings:P.crossings});const stops=new Set(),on={};let held=0,shutBad=0;
+  for(let t=0;t<2400;t++){S.step(.5,null);for(const m of S.movers){if(m.atStation)stops.add(m.atStation);if(m.held)held++;if(m.on)(on[m.kind]||(on[m.kind]=new Set())).add(m.on);}
+    for(const g of S.gates)if(g.closed!==S.movers.some(q=>q.kind==='train'&&Math.hypot(q.x-g.x,q.y-g.y)<S.rules.level_crossing.train_near))shutBad++;}
+  ok(stops.size>=2,'the trains stop at the stations ('+[...stops].join(', ')+')');
+  ok(S.gates.length>=1&&held>0&&shutBad===0,'the gates shut while a train is near, and road traffic waits at them ('+held+' waits)');
+  ok(!on.lorry.has('farmlane')&&!on.column.has('farmlane')&&on.cart.has('farmlane')&&[...on['staff-car']].every(k=>k==='road'),'lorries and columns keep off the farm tracks, the carts use them, staff cars keep to the roads');
+  ok(on.column.has('lane'),'columns march the village lanes too');}
 /* the models, to MODEL-FORMAT.md */
 const idx=JSON.parse(fs.readFileSync(path.join(__dirname,'..','flight','models','traffic','index.json'),'utf8'));
 for(const k of ['lorry','cart','staff-car','locomotive','wagon','barge','marcher']){const m=idx.models[k];ok(m&&fs.existsSync(path.join(__dirname,'..','flight','models','traffic',m.file))&&m.far<m.tris&&m.tris<=800,k+': its model and far copy ('+(m&&m.tris)+' / '+(m&&m.far)+' triangles)');}

@@ -139,8 +139,9 @@ async function fly(){const m=missions[+$('mission').value];if(!m)return;const n=
     if(world.country)world.season(seasonFor(m));
     /* the traffic on the countryside's ways (world/routes.js), drawn (flight/traffic.js): lorries, carts, staff cars, columns of
        men, trains, barges; in WW1 the guns behind the lines firing into no man's land */
-    if(world.plan&&!world.traffic&&window.RabRoutes&&window.RabFlyTraffic&&URLQ.get('traffic')!=='off'){const N=RabRoutes.network(L,world.plan),S=RabRoutes.traffic(N,{seed:world.plan.seed,front:world.plan.front,frontDepth:world.plan.front?world.plan.frontDepth:null});
-      const D=RabFlyTraffic.create(THREE,{traffic:S,groundAt:world.groundAt,heightAt:world.heightAt,quality:()=>QQ.get(),fx:FX,crater:world.crater,models:MODELS+'traffic/'});world.group.add(D.group);world.traffic={N,S,D};
+    if(world.plan&&!world.traffic&&window.RabRoutes&&window.RabFlyTraffic&&URLQ.get('traffic')!=='off'){const N=RabRoutes.network(L,world.plan),S=RabRoutes.traffic(N,{seed:world.plan.seed,front:world.plan.front,frontDepth:world.plan.front?world.plan.frontDepth:null,stations:world.plan.stations,crossings:world.plan.crossings});
+      const D=RabFlyTraffic.create(THREE,{traffic:S,groundAt:world.groundAt,heightAt:world.heightAt,quality:()=>QQ.get(),fx:FX,crater:world.crater,models:MODELS+'traffic/',
+        night:()=>{const y=sun.position.y/(sun.position.length()||1);return Math.max(0,Math.min(1,(.22-y)/.22))+(SKY.get&&SKY.get()==='evening'?.45:0);},dusty:()=>({summer:1,spring:.5,autumn:.35,winter:0})[world.season()]||0});world.group.add(D.group);world.traffic={N,S,D};
       const d0=world.dispose;world.dispose=()=>{D.dispose();d0();};
       for(const t of world.targets)if(/^bridge:/.test(t.id)){const h0=t.hide,cid=world.plan.crossings.some(c=>c.id===t.id)?t.id:'crossing:'+t.id.slice(7);t.hide=()=>{h0();N.broken(cid);};}}   /* a crossing knocked out: the traffic goes round */
     msg('Loading the scenery...');await world.loaded;if(n!==flying)return;
