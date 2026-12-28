@@ -187,6 +187,11 @@ else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));const sim=R.d
   {const ex=rd('SIM/SUBSIM.EXE'),D=0x486a,i32=a=>ex[a+D]|ex[a+D+1]<<8|ex[a+D+2]<<16|ex[a+D+3]<<24;
    check([0,1,2,3,4,5,6].every(t=>i32(0x78030+t*4)===RU.sea.loadout.boat_class[t]),'the boats\' classes for LOADOUT.DAT are the simulator\'s');
    const has=(a,bytes)=>bytes.every((v,k)=>ex[a+D+k]===v);
+   {const hx=h=>h.match(/../g).map(x=>parseInt(x,16));
+    check(has(0x2428,hx('817f4470170000'))&&has(0x2494,hx('817f44d0070000'))&&has(0x24b4,hx('b8c0270900'))&&RU.sea.depth_charge_damage.reach_cm===6000&&RU.sea.depth_charge_damage.lethal_cm===2000&&RU.sea.depth_charge_damage.points===600000,
+      'a charge\'s harm to the boat (0x2410): within 60 m (0x1770), destroyed within 20 m (0x7d0), 600000 over the distance in points');
+    check(has(0x12dc0,hx('b8320000002b8372030000'))&&has(0x22b2,hx('050cfeffff'))&&has(0x13fa4,hx('c7867203000050c30000')),
+      'a boat pushed past the bottom lies on it (0x12D9C: 0.5 m above the sea\'s depth less 5 m, 500 m where none is known)');}
    check(has(0x1996f,[0x6b,0xc9,0x18])&&has(0x19988,[0x6b,0xc9,0x30])&&has(0x19965,[0x80,0xe7,0x03])&&has(0x19e02,[0xe8])&&RU.sea.crew_quality.expert_per_period===24,'a crew\'s quality (0x19944, the escorts\' and warships\'): the simulator\'s 24 and 48 times the part of the war against a throw of 0 to 1023');
    const hx=(a,h)=>has(a,[...Buffer.from(h,'hex')]);
    check(hx(0x2e08d,'66833d2b5d0a0000')&&hx(0x2e099,'c6432b01')&&hx(0x1a2cc,'69f2c800000081c600400600')&&hx(0x36561,'6a3e')&&hx(0x36585,'6a3f')&&hx(0x36578,'833dc290090003')&&hx(0x7804,'810300800200')&&RU.sea.air_cover.near_cm===0x64000&&RU.sea.air_cover.step_cm===200,

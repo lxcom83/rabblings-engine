@@ -180,7 +180,9 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   if(DCD)W.chargeRule=(c,b)=>{const L=b.spec.length/2*15/16,fx=Math.sin(b.heading),fz=-Math.cos(b.heading);let d=Infinity;
       for(const k of [0,1,-1]){const px=b.x+fx*L*k,pz=b.z+fz*L*k;d=Math.min(d,Math.hypot(c.x-px,c.z-pz,c.y-b.depth));}
       const out={damage:0,shake:clamp(1-d/300,0,1),r:d},reach=(DCD.reach_cm||6000)/100;if(B.invulnerable||b.lost||d>=reach)return out;
-      if(DCD.push!==false){const dz=reach-d;b.depth=c.y<b.depth?b.depth+dz:Math.max(0,b.depth-dz);if(b.depth>=(b.spec.crushDepth||275)){b.damage(1,'You were killed by a pressure hull failure');return out;}}
+      const floor=(W.seaFloor||(DCD.sea_floor_m||500))-5;if(b.onBottom&&b.depth<floor-1.5)b.onBottom=false;
+      if(DCD.push!==false&&!b.onBottom){const dz=reach-d;b.depth=c.y<b.depth?b.depth+dz:Math.max(0,b.depth-dz);
+        if(b.depth>floor){b.depth=floor-.5;b.onBottom=true;}}   /* pushed past the bottom (0x12D9C): she lies on it, 0.5 m above the bottom less 5 m (the sea's depth, 500 m where the program has none), and no charge pushes her while she lies there; past the crush depth the hull fails as at any depth */
       if(d<(DCD.lethal_cm||2000)/100){b.damage(1,'You were killed by a depth charge');out.damage=1;return out;}
       const rel=((Math.atan2(c.x-b.x,-(c.z-b.z))-b.heading)*65536/TAU)|0,v=Math.abs((((rel+0xc000)%65536+65536)%65536<<16>>16)),i0=v>>12,comp=i0<=3?i0:i0===4?7:i0-1;   /* 0x23B0 */
       const pts=Math.floor((DCD.points||600000)/(d*100)),C=(DCD.compartments||[])[comp];if(!C)return out;const excess=pts-C[0];out.damage=excess>0?excess/1000:0;
