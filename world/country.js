@@ -190,8 +190,8 @@ function plan(level,o){o=o||{};const R=rules(o.rules),L=level,D=L.land,[w,h]=D.s
       for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=ox+(i+.5)*cell,y=oy+(j+.5)*cell,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l)),q=Math.hypot(x-ax-dx*t,y-ay-dy*t);if(q<fdist[j*w+i])fdist[j*w+i]=q;}}}
   const craterD=d=>{const C=T.craters,nm=T.no_mans_land[1]/2;if(d<nm)return C.no_mans_land;return Math.max(0,C.front*(1-(d-nm)/C.rear));};
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=ox+(i+.5)*cell,y=oy+(j+.5)*cell,t=names[D.types[j*w+i]],q=(j*w+i)*4;
-    const town=towns.some(p=>Math.abs(p.x-x)<(p.r||400)&&Math.hypot(p.x-x,p.y-y)<(p.r||400)*.42)||airfields.some(a=>Math.hypot(a.x-x,a.y-y)<(a.r||1000)*.85);   /* a town's middle; its fields come up to its houses */
-    grid[q]=farmland(t)&&!town?255:0;grid[q+1]=t==='fields'||t==='mud'?255:0;grid[q+2]=front?Math.round(Math.min(1,craterD(fdist[j*w+i]))*255):0;grid[q+3]=town?255:0;}
+    const inTown=towns.some(p=>Math.abs(p.x-x)<(p.r||400)&&Math.hypot(p.x-x,p.y-y)<(p.r||400)*.42),town=inTown||airfields.some(a=>Math.hypot(a.x-x,a.y-y)<(a.r||1000)*.85);   /* a town's middle; its fields come up to its houses */
+    grid[q]=farmland(t)&&!town?255:0;grid[q+1]=t==='fields'||t==='mud'?255:0;grid[q+2]=front?Math.round(Math.min(1,craterD(fdist[j*w+i]))*255):0;grid[q+3]=inTown?255:0;}
   /* ----- hamlets: every few kilometres along the roads, away from the towns, with lanes of their own ----- */
   {const H=R.hamlets;let n=0;for(const {l,P} of roads){if(l.kind!=='road')continue;const d=lengths(P),Ln=d[d.length-1];
       for(let s=H.every*.6;s<Ln-300;s+=H.every*(.8+.4*H32(seed,n,5))){const [x,y,ux,uy]=pointAt(P,d,s),r=H.r;n++;
@@ -263,7 +263,7 @@ function plan(level,o){o=o||{};const R=rules(o.rules),L=level,D=L.land,[w,h]=D.s
   for(const {l:A,P:PA} of roads.filter(r=>r.l.kind==='rail'))for(const {l:B,P:PB} of roads.filter(r=>r.l.kind!=='rail')){for(const X of crossings(PA,PB)){
     if(cross.some(c=>Math.hypot(c.x-X.x,c.y-X.y)<40))continue;cross.push({id:'crossing:'+A.id+':'+B.id+':'+Math.round(X.sa),kind:'level-crossing',type:'gates',x:Math.round(X.x),y:Math.round(X.y),heading:Math.round(headingOf(...X.ub)),length:12,width:(B.width||6)+2,way:B.id,over:A.id,takes:['troops','vehicles','trains'],name:'Level crossing'});}}
   /* ----- the hedges, piece by piece ----- */
-  const kindAt=(x,y)=>{const i=fl((x-ox)/cell),j=fl((y-oy)/cell);if(i<0||j<0||i>=w||j>=h)return {farm:0,arable:false,front:0,town:false};const q=(j*w+i)*4;return {farm:grid[q]/255,arable:grid[q+1]>127,front:grid[q+2]/255,town:grid[q+3]>127};};
+  const kindAt=(x,y)=>{const i=fl((x-ox)/cell),j=fl((y-oy)/cell);if(i<0||j<0||i>=w||j>=h)return {farm:0,arable:false,front:0,town:false};   /* town: a town's middle (an airfield is neither farm nor town) */const q=(j*w+i)*4;return {farm:grid[q]/255,arable:grid[q+1]>127,front:grid[q+2]/255,town:grid[q+3]>127};};
   /* the share of farmland at a place, as the ground blends the grid's cells (between their middles), looked up where warp says */
   const farmShare=(x,y,warp)=>{const [qx,qy]=warp?warp(x,y):[x,y],fx=(qx-ox)/cell-.5,fy=(qy-oy)/cell-.5,i=fl(fx),j=fl(fy),u=fx-i,v=fy-j;
     const g=(a,b)=>{a=a<0?0:a>=w?w-1:a;b=b<0?0:b>=h?h-1:b;return grid[(b*w+a)*4]/255;};return (g(i,j)*(1-u)+g(i+1,j)*u)*(1-v)+(g(i,j+1)*(1-u)+g(i+1,j+1)*u)*v;};

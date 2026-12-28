@@ -63,7 +63,10 @@ vec3 rabCountry(vec3 base,vec3 col,vec2 p,float dist,vec2 uv,vec3 nrm){
     vec2 sd=vec2(c,s)*(si*7.1+ci*3.3);   /* each strip's rows its own way */
     vec3 f=cc*(.88+.24*cN(p/60.+ci*.37+row*.21))*(.9+.2*texture2D(uDet,p*.0011+ci*.13).g);   /* wetter and drier patches, the soil's lie */
     float gd=dot(texture2D(uArtGrass,p/23.+.4).rgb,vec3(.33))/dot(uMGrass,vec3(.33));
-    if(kind<.5)f*=mix(1.,gd,soilK*.8);
+    if(kind<.5){f*=mix(1.,gd,soilK*.8);
+      /* grazed grass: darker tussocks and rushes in clumps, paler trodden ground by the gate and along the hedges */
+      float tu=smoothstep(.55,.8,cN(p/5.3+ci))*smoothstep(.3,.7,cN(p/61.));f*=1.-.22*tu*(1.-smoothstep(.2,1.,pw));
+      f=mix(f,f*vec3(1.12,1.08,.9),(1.-smoothstep(3.,9.,min(min(lx,W-lx),min(ly,H-ly))))*.5*cN(p/13.));}
     else if(kind<1.5){bool roots=cu>.5;   /* the grain plain, rippled by the wind; roots (beet, potatoes) in their rows */
       if(roots){float r=sin(q.x*6.2832/.7+ci);f=mix(f,mix(f,soil*1.3,.5),(r*.5+.5)*(1.-smoothstep(.15,.5,pw))*.8);}
       else{f*=1.+.1*(cN(q/vec2(9.,26.)+ci)-.5)*soilK+.06*(cN(p/3.)-.5)*soilK;}
@@ -122,6 +125,11 @@ vec3 rabCountry(vec3 base,vec3 col,vec2 p,float dist,vec2 uv,vec3 nrm){
     f=mix(f,dirt,max(trk,lane*min(1.,uCFy.y*2./pw)));
     float yr=uCFy.x*(.62+.3*cN(p/41.)),yard=hasFarm*(1.-smoothstep(yr-5.,yr,fd));f=mix(f,mix(dirt*1.1,margin*.8,.35*cN(p/6.)),yard*.85);
     outc=mix(outc,f,smoothstep(.45,.6,farm));}
+  /* in the towns and hamlets: gardens and allotments, small plots of grass, vegetables and fruit behind the houses */
+  if(G.a>.05){vec2 gp=floor(p/vec2(17.,23.));vec4 gh=cT(gp+vec2(211.,57.));vec2 gl=fract(p/vec2(17.,23.));float ge=min(min(gl.x,1.-gl.x)*17.,min(gl.y,1.-gl.y)*23.);
+    vec3 gc=gh.r<.45?uCGrass*(.95+.15*gh.g):gh.r<.7?mix(uCGrass,vec3(.11,.08,.05),.55):gh.r<.85?uCGrass*vec3(.8,.92,.7):uCGrass*1.1;
+    gc*=.88+.24*cN(p/3.1);gc=mix(gc,uCGrass*.6,(1.-smoothstep(.4,.4+pw,ge))*min(1.,.8/pw));gc=mix(gc,uCGrass*.95,smoothstep(2.,12.,pw));
+    outc=mix(outc,gc,smoothstep(.05,.5,G.a)*(1.-texture2D(uWt,uv).a)*.9);}
   ${'#ifdef RAB_FRONT'}
   /* the front: the fields given up, the ground torn, shell holes everywhere in no man's land and thinning behind */
   if(frontz>.01){

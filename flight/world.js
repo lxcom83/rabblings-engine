@@ -156,7 +156,7 @@ function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);
         const key=Math.floor(A[0]/2000)+','+Math.floor(A[1]/2000);let c=chunks.get(key);if(!c)chunks.set(key,c={P:[],C:[],G:[]});
         const row=(Q,j)=>prof.map(([o,col,g],i)=>{const e=(i===0||i===n-1)?0:(h(Q[0]+i,Q[1])-.5)*(g>.5?.6:.35),x=Q[0]+Q[2]*(o+e),y=Q[1]+Q[3]*(o+e),v=.9+.2*h(x*.7,y*1.3);return [x,heightAt(x,-y)+.3,-y,col.map(q=>q*v),g];});
         const ra=row(A),rb=row(B);
-        for(let i=0;i+1<n;i++)for(const q of [ra[i],rb[i+1],rb[i],ra[i],ra[i+1],rb[i+1]]){c.P.push(q[0],q[1],q[2]);c.C.push(...q[3]);c.G.push(q[4]);}}}
+        for(let i=0;i+1<n;i++)for(const q of [ra[i],rb[i],rb[i+1],ra[i],rb[i+1],ra[i+1]]){c.P.push(q[0],q[1],q[2]);c.C.push(...q[3]);c.G.push(q[4]);}}}
     const rm=new T.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
     rm.onBeforeCompile=sh=>{Object.assign(sh.uniforms,K.cut.uniforms);sh.uniforms.uCGrass=K.uniforms.uCGrass;sh.uniforms.uCSnow=K.uniforms.uCSnow;
       sh.vertexShader='attribute float aGrass;varying float vGrass;varying vec3 vRW;\n'+sh.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\n vRW=(modelMatrix*vec4(transformed,1.)).xyz;vGrass=aGrass;');
