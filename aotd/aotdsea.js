@@ -84,8 +84,8 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
      0x120CB): it comes in by the square of the leak and by the depth (the table at 0x72328, 32768 over 49152 at the
      surface to 2048 at 300 m), the pumps put out a tenth of the bilge a minute less their damage, nothing at 200 m and
      below (from 150 m less), nothing in silent running or with the battery flat (0xBF98); the net is halved for a veteran
-     crew, quartered for an elite one (0xBB5F). The water's weight past that 9/8 (B.water, m/s down) and the bilge's draining
-     into the tanks at 175 m (0x121A6) are ours. The fuel leak and the diesels' fuel use read an unused part (compartment 8's sixth,
+     crew, quartered for an elite one (0xBB5F). The water's weight past that 9/8 (B.water, m/s down) is ours; the bilge's draining
+     into the tanks at 175 m (0x121A6, now played as read, below) is the program's. The fuel leak and the diesels' fuel use read an unused part (compartment 8's sixth,
      0x2D87, 0x2E87): the program never sets them */
   const EF=RU.damage&&RU.damage.effects||null,WA=RU.damage&&RU.damage.water||{},PRESS=WA.pressure||[49152,40960,32768,24576,16384,8192,2048];
   const effects=()=>{const o={};if(!EF)return o;for(const k in EF){const e=EF[k];let v=e.base*10||0;for(const id in e.by){const p=D.parts.find(q=>q.id===id);if(p)v+=e.by[id]*Math.round(p.damage);}o[k]=Math.min(1024,Math.trunc(v/10));}return o;};
@@ -101,7 +101,11 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
     /* 0x12144: leaking, not rising, the tanks and the bilge past 9/8 of the tanks: the chief engineer's warning, and why */
     if(net>0&&B.vz>=0&&!B.surfaced&&P.bilge+B.ballast>(WA.warn||1.125)&&W.time-floodSaid>120){floodSaid=W.time;const L=W8.dlg||[];
       const why=E.pumps>400?(L[16]||'our damaged pumps won\'t work.'):B.battery<=0?(L[18]||'our battery is dead, our pumps won\'t work.'):d>200?(L[15]||'we\'re too deep for the pumps to work.'):P.silent?(L[82]||'our pumps will probably keep up with the water leaks if we secure from silent running.'):(L[17]||'our pumps cannot keep up with the water leaking into the boat.');
-      say((L[13]||'Too much water aboard to hold this depth. Come up so the pumps can work.')+' '+why,'damage');}}
+      say((L[13]||'Too much water aboard to hold this depth. Come up so the pumps can work.')+' '+why,'damage');}
+    /* 0x121A6: past that 9/8, leaking and not rising, the pumps running and deeper than 175 m, the bilge is pumped into the tanks
+       up to their full (0x800000) at once; the next such transfer waits 17 minutes for a whole tank's worth moved (0x88888 ticks) */
+    if(net>0&&B.vz>=0&&!B.surfaced&&pumpsOn&&P.bilge>0&&P.bilge+B.ballast>(WA.warn||1.125)&&d>(WA.to_tanks_m||175)&&W.time>=(P.tanksAt||0)){
+      const mv=Math.min(P.bilge,Math.max(0,1-B.ballast));P.bilge-=mv;B.ballast=1;P.tanksAt=W.time+mv*(WA.to_tanks_min||17.07)*60;}}
   const D=DM.create({parts:dmgT},{rng:R,repairs:box('realistic-repairs')?'slow':'quick'});
   const P={type,world:W,G,mission:M,speed:1,speeds:MI.time_compression||[1,2,4,8,16,32,64,128,256,512,1024,2048,4096],log:[],over:null,damage:D,realism:real,time:0,day:0,
     gun:{manned:false,rounds:box('limited-ammo')?(MI.deck_gun_rounds||220):Infinity,reload:0},silent:false,sinkings:[],lat:0,lon:0,type,period};
