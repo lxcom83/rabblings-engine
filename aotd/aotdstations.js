@@ -199,9 +199,9 @@ L.slice(0,14).forEach((p,k)=>{words(px,(p.name||p.id).slice(0,28),12,22+k*10,ink
     LB(lab(47,'TARGET'),270,108);LB(lab(44,'SPEED'),258,118);LB(lab(45,'COURSE'),258,136);LB(lab(48,'RANGE'),258,154);
     counter(285,51,3,B.kn);counter(285,69,3,s.course);counter(285,87,3,s.depth);
     let e=WW.tdc.id?WW.tdc.estimate(B):null;
-    /* no target locked: the contact as reported (seen in DOSBox: at a convoy encounter's start the panel holds the convoy's speed, course and its range in whole kilometres) */
-    if(!e&&WW.convoy&&P.mission&&(P.mission.kind==='convoy'||P.mission.kind==='warship')){const C=WW.convoy,L=C.merchants&&C.merchants.length?C.merchants:C.ships;if(L&&L.length){let x=0,z=0;for(const q of L){x+=q.x;z+=q.z;}x/=L.length;z/=L.length;
-      e={speed:(C.kn||0)*0.5144,course:C.course||0,range:Math.round(Math.hypot(x-B.x,z-B.z)/1000)*1000};}}
+    /* no target locked: the ship last pointed at on the chart (seen in DOSBox: the pointer over a plotted ship fills the panel with her speed,
+       course and range, in whole kilometres, and it stays when the pointer moves on) */
+    if(!e&&ui.pointed){const q=WW.ships.find(t=>t.id===ui.pointed&&!t.gone);if(q)e={speed:q.speed||0,course:q.heading||0,range:Math.round(Math.hypot(q.x-B.x,q.z-B.z)/1000)*1000};}
     counter(285,124,3,e?e.speed/0.5144:null);counter(285,142,3,e?deg(e.course):null);counter(271,160,5,e?e.range:null);}
   const white=pal=>ink(pal,[240,240,240]);
   /* ---- the navigation map (the bar's globe), as the original's (seen in it running): the game's chart (SIM's MAP00 to
@@ -252,6 +252,9 @@ L.slice(0,14).forEach((p,k)=>{words(px,(p.name||p.id).slice(0,28),12,22+k*10,ink
       const L=tw[n]&&tw[n].length?tw[n]:['Type:  '+k].concat((T.settings||[]).slice(0,1).map(s=>'Range: '+s.range+' m'),(T.settings||[]).slice(0,1).map(s=>'Speed: '+s.kn+' kt'));
       L.forEach((l,j)=>SH.text(A,px,'sw_sml4.fnt',l,x+2,y+3+j*9,[0,ink(pal,[81,81,101]),ink(pal,[81,81,101]),ink(pal,[81,81,101])],{clip:[x+1,y+1,x+74,y+73]}));
       if(WW.set.type===k&&carried.length>1)SH.ring(px,x-1,y-1,77,76,[c.yel,c.yel,c.yel,c.yel]);});}   /* ours: the type to fire marked, as a press on its card chooses it */
+  /* the ship plotted nearest the pointer on the tactical chart, within 6 pixels (for the target panel) */
+  function point(name,x,y,P,ui){ui=ui||{};if(name!=='chart'||ui.nav)return null;const z=ui.chartZoom===undefined?4:ui.chartZoom;if(z>=5)return null;const B=P.world.boat,[x0,y0,x1,y1]=CHART,m=[1500,4000,10000,24400,48800][z]||48800,k=(x1-x0)/2/m;
+    let best=null,bd=6;for(const s of P.world.ships){if(s.gone)continue;const a=CHART_C[0]+(s.x-B.x)*k,b=CHART_C[1]+(s.z-B.z)*k*CHART_KY,d=Math.hypot(a-x,b-y);if(d<bd){bd=d;best=s.id;}}return best;}
   function hit(name,x,y,P,ui){ui=ui||{};
     if(ui.report&&y>=121&&y<178)return {ui:{report:null}};   /* a press on the crew's report puts it away */
     const TB=tabsOf(name);
@@ -266,7 +269,7 @@ L.slice(0,14).forEach((p,k)=>{words(px,(p.name||p.id).slice(0,28),12,22+k*10,ink
       const [x0,y0,x1,y1]=CHART;if(x>x0&&x<x1&&y>y0&&y<y1)return {order:'course',value:(Math.atan2(x-CHART_C[0],-(y-CHART_C[1])/CHART_KY)+TAU)%TAU};}
     if(name==='torpedo'){if(y>=108&&y<182){if(x>=80&&x<155)return {torp:0};if(x>=158&&x<232)return {torp:1};}}
     return null;}
-  return {draw,hit,STATIONS,TABS,TABS_CONTROL,MENUS,INSTR,DIAL,faceFor,CREW_FACE,crewName};}
+  return {draw,hit,point,STATIONS,TABS,TABS_CONTROL,MENUS,INSTR,DIAL,faceFor,CREW_FACE,crewName};}
 const api={create,STATIONS};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdStations=api;
 })(typeof window!=='undefined'?window:globalThis);

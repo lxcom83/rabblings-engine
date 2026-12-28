@@ -104,7 +104,7 @@ requestAnimationFrame(loop);
 const at=e=>{const r=scr.getBoundingClientRect();return [Math.floor((e.clientX-r.left)/r.width*320),Math.floor((e.clientY-r.top)/r.height*200)];};
 let drag=null;
 scr.addEventListener('contextmenu',e=>e.preventDefault());
-scr.addEventListener('pointermove',e=>{const [x,y]=at(e);if(mode==='shell'&&ROOMS)ROOMS.move(x,y);if(drag&&mode==='sea'){ui.look+=(e.clientX-drag)/scr.getBoundingClientRect().width*(ui.zoom>3?.3:1.4);drag=e.clientX;}});
+scr.addEventListener('pointermove',e=>{const [x,y]=at(e);if(mode==='shell'&&ROOMS)ROOMS.move(x,y);if(mode==='sea'&&P&&ui.station==='chart'&&ST&&ST.point){const id=ST.point('chart',x,y,P,ui);if(id)ui.pointed=id;}if(drag&&mode==='sea'){ui.look+=(e.clientX-drag)/scr.getBoundingClientRect().width*(ui.zoom>3?.3:1.4);drag=e.clientX;}});
 scr.addEventListener('pointerup',()=>{drag=null;});
 scr.addEventListener('pointerdown',e=>{const [x,y]=at(e);const btn=e.button===2?2:1;
   if(mode==='shell'&&ROOMS){const was=ROOMS.screen;ROOMS.click(x,y,btn);if(SND&&RabAotdShell.hit(RabAotdShell.layout(A,was)||{items:[]},x,y)>=0)SND.click();return;}
