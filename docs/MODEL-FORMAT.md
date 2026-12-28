@@ -38,8 +38,9 @@ bring new ones back into games via the yaml format".
 - **Origin:** the middle of the thing: a plane's centre of gravity, a ship's middle at the waterline, a building's middle
   at ground level.
 - **Moving parts are their own nodes**, named as below, each turning about its own X axis through its own origin.
-- **Detail levels:** a copy for far away is a second file named `<name>_lod1.glb` (fewer triangles, same origin and axes).
-  If a mod brings none, its full model is used at every distance.
+- **Detail levels:** copies for further off are second and third files named `<name>_lod1.glb` and `<name>_lod2.glb`
+  (fewer triangles, same origin, axes and part names). No `_lod2`: the `_lod1` is used instead; no `_lod1` either: the
+  full model at every size. A folder's `lods.json` lists which copies are there (the engine fetches only those).
 - **Damaged and wrecked copies:** `<name>_damaged.glb` (a ship or building hit but standing) and `<name>-wreck.glb` (a
   crashed craft or UFO, its origin on the ground it lies on). If a mod brings none, the game shows its own effects on the
   whole model.
@@ -94,7 +95,7 @@ is `<name>_damaged.glb`. The page that moves them is `deep/dpmain.js`.
 
 One model per kind (ours today: `church`, `barn`, `cottage`, `farmhouse`, `hangar-wood`, `hangar-canvas`, `hangar-steel`,
 `nissen`, `windsock`, `gun-pit`, `fuel-tank`, the trees and more, in `flight/models/scenery/`). Inside a scenery pack the
-near copy's mesh is named `<kind>`, its far copy `<kind>_lod1` and its ruin `<kind>_wreck`. Destructible scenery uses the
+near copy's mesh is named `<kind>`, its far copies `<kind>_lod1` and `<kind>_lod2` (if it has one) and its ruin `<kind>_wreck`. Destructible scenery uses the
 ruin when it is destroyed. Trees and hedges (`tree-*`, `hedge`) sway and are never wrecked.
 
 ## Bringing models into a game through YAML

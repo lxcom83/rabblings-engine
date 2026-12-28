@@ -50,8 +50,16 @@ const tpl=new Map();
 async function template(id){const p=RabFlyPlanes.get(id)||RabFlyPlanes.list[0];if(tpl.has(p.model))return tpl.get(p.model);
   let t,stand=false;try{t=await RabFlyModel.load(THREE,MODELS+p.model+'.glb');}
   catch(e){/* no model of its own yet: the Spitfire, its paint tinted so the sides can be told apart */t=await RabFlyModel.load(THREE,MODELS+'supermarine-spitfire-ix.glb');stand=true;}
-  const r={t,stand};tpl.set(p.model,r);return r;}
-async function modelFor(id,side){const r=await template(id);return RabFlyModel.make(THREE,r.t,{tint:r.stand&&side!=='blue'?0xd8c49a:null});}
+  const far=await RabFlyModel.lods(THREE,MODELS+(stand?'supermarine-spitfire-ix':p.model)+'.glb');
+  const r={t,stand,lod1:far.lod1,lod2:far.lod2};tpl.set(p.model,r);return r;}
+async function modelFor(id,side){const r=await template(id);return RabFlyModel.make(THREE,r.t,{tint:r.stand&&side!=='blue'?0xd8c49a:null,lod1:r.lod1,lod2:r.lod2});}
+/* which copy of each plane is drawn, by its size on the screen (render/detail.js): yours always the full model, then the
+   hero slots (Low none more, Medium 3, High 7): the one ahead of your guns first, then your own side's, then the biggest */
+const DETAIL=RabDetail.page().set({quality:()=>QQ.get()});
+function detailMark(){if(!mine||!me)return;const fw=tmp.set(0,0,-1).applyQuaternion(me.quat),fx=fw.x,fy=fw.y,fz=fw.z;let best=null,bc=Math.cos(12*Math.PI/180);
+  for(const P of planes){const h=P.g&&P.g.userData.det;if(!h||P.e===mine)continue;h.important=P.e.side===mine.side?1:0;if(P.e.side===mine.side||P.e.dead)continue;
+    const d=P.e.p.pos,dx=d.x-me.pos.x,dy=d.y-me.pos.y,dz=d.z-me.pos.z,l=Math.hypot(dx,dy,dz)||1,c=(dx*fx+dy*fy+dz*fz)/l;if(c>bc&&l<2500){bc=c;best=h;}}
+  if(best)best.important=2;}
 
 /* ---------- the menu ---------- */
 /* the era: the mission's own, or the player's choice where the mission lets him choose (two buttons); the planes offered
@@ -118,7 +126,7 @@ function dmgFill(){if(!dmgOpen||!mine||!mine.dmg)return;const r=mine.dmg.report(
   const h=document.createElement('b');h.textContent='Damage';P.append(h);
   if(!r.length){const d=document.createElement('div');d.textContent='Sound';P.append(d);return;}
   for(const x of r.slice(0,12)){const d=document.createElement('div');d.className='r'+(x.gone||x.share>=.5?' bad':'');const a=document.createElement('span'),b=document.createElement('span');a.textContent=x.name;b.textContent=x.note;d.title=x.name+': '+x.note;d.append(a,b);P.append(d);}}
-function clearFlight(){CAMP.clear(scene);if(mission){mission.end();mission=null;}if(fight){fight.clear();fight=null;}for(const p of planes){scene.remove(p.g);RabFlyModel.dispose(p.g);}planes.length=0;FX.clear();me=null;mine=null;}   /* each plane's copy of its model is done with: its own paints and blur discs are given back */
+function clearFlight(){CAMP.clear(scene);if(mission){mission.end();mission=null;}if(fight){fight.clear();fight=null;}for(const p of planes){scene.remove(p.g);DETAIL.untrack(p.g);RabFlyModel.dispose(p.g);}planes.length=0;FX.clear();me=null;mine=null;}   /* each plane's copy of its model is done with: its own paints and blur discs are given back */
 function menu(){mode='menu';clearFlight();UI.hide();$('menu').hidden=false;$('flybar').hidden=true;$('thr').hidden=true;$('touch').hidden=true;$('sight').hidden=true;$('hud').textContent='';document.body.classList.remove('bare');hitShow('');dmgShow(false);}
 /* a plane that remembers what its pilot last asked of it, so its model's surfaces can follow */
 function flier(id){const P=RabFlyPlane.plane(RabFlyPlanes.spec(id)||RabFlyPlanes.list[0].spec),step=P.step;P.lastInput={pitch:0,roll:0,yaw:0,throttle:.8};P.step=(dt,inp,g)=>{P.lastInput=inp;step(dt,inp,g);};P.type=id;P.info=RabFlyPlanes.get(id)||{};return P;}
@@ -161,11 +169,11 @@ async function fly(){const m=missions[+$('mission').value];if(!m)return;const n=
     me=flier(pu.type);me.pos=new THREE.Vector3();me.quat=new THREE.Quaternion();const g0=models[pu.type+'|'+pu.side];
     mine=fight.addPlane(me,{side:pu.side,name:me.info.short||'you',model:g0,guns:me.info.guns,hp:me.info.hp,gunner:me.info.gunner||me.info.gunners,radius:me.info.radius,skill:.55,parts:PS.parts(pu.type)});mine.ownStep=true;
     fight.onDamage=(e,ev)=>{if(e===mine)said(ev);};hitShow('');dmgShow(false);
-    if(me.info.eye)eye.fromArray(me.info.eye);else eye.set(0,.95,.25);planes.push({e:mine,g:g0});scene.add(g0);
+    if(me.info.eye)eye.fromArray(me.info.eye);else eye.set(0,.95,.25);planes.push({e:mine,g:g0});scene.add(g0);g0.userData.det=DETAIL.track(g0,{levels:g0.userData.levels,radius:g0.userData.radius,player:true});
     me.model.gear=Math.max(1,g0.userData.gear);if(g0.userData.tail>4&&g0.userData.tail<20)me.model.ga=g0.userData.tail*Math.PI/180;
     const spawn=(u,i,at)=>{if(u.kind==='balloon')return CAMP.balloon(u,at,{THREE,scene,fight,heightAt:world.heightAt});   /* a kite balloon: skcampaign.js */
       const ty=(u.types||[u.type])[i%(u.types||[u.type]).length],p=flier(ty);p.pos=at.pos.clone();p.quat=at.quat.clone();p.speed=Math.min(at.speed||Math.max(110,p.vstall*2.2),p.vmax*.85);p.throttle=.85;   /* none starts faster than it can fly */
-      const T0=tpl.get((RabFlyPlanes.get(ty)||RabFlyPlanes.list[0]).model),g=RabFlyModel.make(THREE,T0.t,{tint:T0.stand&&u.side!=='blue'?0xd8c49a:null});
+      const T0=tpl.get((RabFlyPlanes.get(ty)||RabFlyPlanes.list[0]).model),g=RabFlyModel.make(THREE,T0.t,{tint:T0.stand&&u.side!=='blue'?0xd8c49a:null,lod1:T0.lod1,lod2:T0.lod2});g.userData.det=DETAIL.track(g,{levels:g.userData.levels,radius:g.userData.radius});
       scene.add(g);const e=fight.addPlane(p,{side:u.side,model:g,ai:true,name:p.info.short||ty,skill:u.skill,guns:p.info.guns,hp:p.info.hp,gunner:p.info.gunner||p.info.gunners,radius:p.info.radius,parts:PS.parts(ty)});planes.push({e,g});return e;};   /* every plane is hit part by part (flight/damage.js) */
     mission=RabFlySortie.start({THREE,scene,fight,me:mine,mission:M,level:L,spawn,heightAt:world.heightAt,ui:UI,targets:world.targets,
       foo:{player:fooPick,test:URLQ.get('foo'),seed:URLQ.get('fooseed')==null?undefined:URLQ.get('fooseed'),sky:()=>SKY.get()},
@@ -236,13 +244,14 @@ function look(dt){if(!world)return;const S=world.S;ATM.keepFog(scene);ATM.ensure
   world.tint(new THREE.Color(L.ambientColour).lerp(new THREE.Color(1,1,1),.6).multiplyScalar(K?.8+.25*Math.min(1,K.power):1));
   /* our ground pictures are left out on Low, for phones */
   const art=RabFlyArt.textures(THREE);world.uniforms.uArtOn.value=art.ready&&QQ.get()!=='low'?1:0;
+  DETAIL.begin(camera,renderer);detailMark();DETAIL.update();
   world.sun(sun.position.clone().normalize());world.update(camera,paused?0:dt,120000,renderer);
   if(world.traffic){const tr=world.traffic;tr.S.step(paused?0:dt,{x:camera.position.x,y:-camera.position.z});tr.D.update(camera,paused?0:dt);}}
 /* the frame drawn with the grade, and the sun's shadows near the camera on High (only the scenery's near copies cast them) */
 const NEAR={traverse:f=>{if(world)for(const m of world.scatter.group.children)if(/-near$/.test(m.name))f(m);if(world&&world.country)for(const m of world.country.group.children)if(m.isMesh)f(m);}};
 function draw(){const L=world&&world.land;let dusk=0;{const y=sun.position.y/(sun.position.length()||1);dusk=Math.max(0,Math.min(1,(.35-y)/.3));}
   if(GFX&&mode==='fly')GFX.before(renderer,scene,camera,L,{low:QQ.get()!=='high',dusk,planes:planes.map(p=>p.g).filter(Boolean),objects:world?NEAR:null});
-  renderer.render(scene,camera);if(GFX&&mode==='fly')GFX.after(scene);}
+  renderer.render(scene,camera);DETAIL.end(renderer);if(GFX&&mode==='fly')GFX.after(scene);}
 function frame(now){if(running)requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||0);last=now;
   if(RVIEW)RVIEW.update(mode==='fly'?{fight,camera,sun:sunDir.copy(sun.position).normalize()}:{});
   if(mode==='fly'){flyStep(dt);look(dt);FX.update(paused?0:dt,camera,{fight,heightAt:world.heightAt,rich:true,paused});

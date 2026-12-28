@@ -47,22 +47,35 @@ let W=null,playing=false,paused=false,tc=1,view='outside',over=0,overShown=false
 const look={yaw:0,pitch:-.03},scope={brg:0,zoom:1.5},ext={yaw:2.4,pitch:.16,dist:150};
 const models=new Map(),torpMeshes=[],chargeMeshes=[];let boatG=null;
 const KNOWN={};   /* per ship: where its last wake mark was laid */
-function clearModels(){for(const g of models.values())scene.remove(g);models.clear();if(boatG){scene.remove(boatG);boatG=null;}for(const m of torpMeshes)m.visible=false;for(const m of chargeMeshes)m.visible=false;for(const k in KNOWN)delete KNOWN[k];fx.clear();}
+function clearModels(){for(const g of models.values()){scene.remove(g);DT.untrack(g);}models.clear();if(boatG){scene.remove(boatG);DT.untrack(boatG);boatG=null;}for(const m of torpMeshes)m.visible=false;for(const m of chargeMeshes)m.visible=false;for(const k in KNOWN)delete KNOWN[k];fx.clear();}
 function build(){clearModels();boatG=RabDeepModels.uboat(THREE);scene.add(boatG);for(const s of W.ships){const g=RabDeepModels.ship(THREE,s.type);g.rotation.order='YXZ';scene.add(g);models.set(s.id,g);}boatG.rotation.order='YXZ';
   for(const g of [boatG,...models.values()])dress(g,false);}
-/* ---------------------------------------------------------------- the ships from tools/rabblings_ship.py (deep/models/*.glb): the full model near, its lod1 far
-   off, the damaged copy once she is hit. Until they are in, or if they cannot be fetched, the models made in code (dpmodels.js) stay. */
+/* ---------------------------------------------------------------- the ships from tools/rabblings_ship.py (deep/models/*.glb): the full model, its _lod1 and
+   _lod2 (if there is one), chosen by how big she looks on the screen (render/detail.js: through the periscope at x6 the full
+   model much further off), the damaged copy once she is hit. The boat is the player's, always the full model; the target and
+   an escort hunting the boat are the hero slots' first claim. Until they are in, or if they cannot be fetched, the models
+   made in code (dpmodels.js) stay. */
 const GLB={freighter:'ship-freighter',tanker:'ship-tanker',corvette:'ship-corvette-flower',destroyer:'ship-destroyer',trawler:'ship-trawler-armed',uboat:'uboat-type-viic'};
 const GL={};
-function loadGlb(type){if(GL[type]||!GLB[type]||!THREE.GLTFLoader||Q.get('glb')==='0')return;const G=GL[type]={};const L=new THREE.GLTFLoader();
-  for(const k of ['full','lod1','damaged'])L.load('models/'+GLB[type]+(k==='full'?'':'_'+k)+'.glb',g=>{G[k]=g.scene;g.scene.traverse(o=>{if(o.isMesh){o.material.side=THREE.FrontSide;}});if(G.full&&G.lod1)for(const m of [boatG,...models.values()])if(m)dress(m,false);},undefined,()=>{G.failed=true;console.warn('Rabblings Deep: '+GLB[type]+' could not be loaded; the model made in code stays');});}
-for(const t in GLB)loadGlb(t);
-function dress(g,damaged){const type=g===boatG?'uboat':g.name,G=GL[type];if(!G||G.failed||!G.full||!G.lod1)return;if(g.userData.glb===(damaged?'d':'f'))return;
+function loadGlb(type,lods){if(GL[type]||!GLB[type]||!THREE.GLTFLoader||Q.get('glb')==='0')return;const G=GL[type]={};const L=new THREE.GLTFLoader();
+  let left=4;const done=()=>{if(--left===0&&G.full&&G.lod1)for(const m of [boatG,...models.values()])if(m)dress(m,!!m.userData.hurt);};
+  if(!lods.has(GLB[type],'lod2')){RabDetail.note('Rabblings Deep: ships without a _lod2 (one or more): the _lod1 stands in');left--;}
+  for(const k of ['full','lod1','lod2','damaged'])if(k!=='lod2'||lods.has(GLB[type],'lod2'))L.load('models/'+GLB[type]+(k==='full'?'':'_'+k)+'.glb',g=>{G[k]=g.scene;g.scene.traverse(o=>{if(o.isMesh){o.material.side=THREE.FrontSide;}});done();},undefined,()=>{
+    if(k==='lod2'){RabDetail.note('Rabblings Deep: '+GLB[type]+'_lod2.glb could not be loaded; the _lod1 stands in');done();return;}if(k==='damaged'){done();return;}
+    G.failed=true;console.warn('Rabblings Deep: '+GLB[type]+' could not be loaded; the model made in code stays');});}
+RabDetail.lods('models/').then(lods=>{for(const t in GLB)loadGlb(t,lods);});
+const DT=RabDetail.page().set({quality:()=>QUAL.get()});
+function dress(g,damaged){const type=g===boatG?'uboat':g.name,G=GL[type];if(damaged)g.userData.hurt=true;if(!G||G.failed||!G.full||!G.lod1)return;if(g.userData.glb===(damaged?'d':'f'))return;
   if(damaged&&!G.damaged)return;
-  if(g.userData.lod)g.remove(g.userData.lod);const lod=new THREE.LOD(),a=(damaged?G.damaged:G.full).clone(),b=(damaged?G.damaged:G.lod1).clone();lod.addLevel(a,0);lod.addLevel(b,type==='uboat'?400:900);g.add(lod);
+  if(g.userData.lod){g.remove(g.userData.lod);DT.untrack(g);}
+  /* the copies under one group, one shown at a time (render/detail.js); the damaged copy at every size */
+  const lod=new THREE.Group(),levels=damaged?[G.damaged.clone()]:[G.full.clone(),G.lod1.clone(),G.lod2?G.lod2.clone():null];lod.name='detail';
+  for(const L of levels)if(L){L.visible=false;lod.add(L);}g.add(lod);
   for(const c of g.children)if(c!==lod)c.visible=false;g.userData.lod=lod;g.userData.glb=damaged?'d':'f';
+  const box=new THREE.Box3().setFromObject(levels[0]),sz=box.getSize(new THREE.Vector3());
+  g.userData.det=DT.track(g,{levels,radius:Math.max(sz.x,sz.y,sz.z)/2,player:g===boatG});
   /* the moving parts, by name, each turning about its own X */
-  const P=g.userData.parts={};for(const L of [a,b])L.traverse(o=>{if(/^(prop(_[lr])?|rudder|radar|rangefinder|planes_bow|planes_stern|gun_\d)$/.test(o.name)){(P[o.name]||(P[o.name]=[])).push({o,q:o.quaternion.clone()});}});}
+  const P=g.userData.parts={};for(const L of levels.filter(Boolean))L.traverse(o=>{if(/^(prop(_[lr])?|rudder|radar|rangefinder|planes_bow|planes_stern|gun_\d)$/.test(o.name)){(P[o.name]||(P[o.name]=[])).push({o,q:o.quaternion.clone()});}});}
 const AX=new THREE.Vector3(1,0,0),qa=new THREE.Quaternion();
 function turn(g,name,a){const P=g.userData.parts&&g.userData.parts[name];if(!P)return;for(const p of P){qa.setFromAxisAngle(AX,a);p.o.quaternion.copy(p.q).multiply(qa);}}
 function animate(g,speed,rudder,t,planes){if(!g.userData.parts)return;const spin=t*speed*1.6;for(const n of ['prop','prop_l','prop_r'])turn(g,n,n==='prop_l'?-spin:spin);turn(g,'rudder',-rudder*.6);turn(g,'radar',t*1.2);
@@ -216,8 +229,10 @@ function frame(dtReal,forced){const b=W&&W.boat;if(!W)return;
   S.sky.hour=W.hour;S.sky.clouds=W.sea>.6?.75:.3;S.sky.update(dtReal);
   if(night){SL.hide(S);S.sky.mesh.visible=!sea.under;}
   else{const want=dusk?'evening':W.sea>.6?'overcast':'clear';if(SL.get()!==want)SL.set(want);SL.apply(S,THREE,scene,camera,dtReal);if(S.dome)S.dome.visible=S.dome.visible&&!sea.under;}
-  /* the camera */
+  /* the camera, and the detail of each ship by her size in its view: the target, and an escort hunting the boat, count most */
   place(dtReal);
+  for(const s of W.ships){const g=models.get(s.id),h=g&&g.userData.det;if(h)h.important=s.id===W.tdc.id?2:s.kind==='escort'&&s.ai&&s.ai.mode!=='station'?1:0;}
+  DT.begin(camera,renderer);DT.update();
   const fogC=haze.color;hzC.copy(fogC);zenC.copy(hemi.color).multiplyScalar(.75).lerp(fogC,.35);
   const st=sea.update(camera,W.time,dt,{sun:[sun.position.x,sun.position.y,sun.position.z],sunColour:sun.color,sky:hzC,zenith:zenC,fog:haze,light:clamp(1-L.night,.04,1)*(W.sea>.6?.7:1)});
   if(st.under){sun.intensity*=st.light*.5;hemi.color.setRGB(.35,.7,.75);hemi.groundColor.setRGB(.02,.08,.1);hemi.intensity=1.1*st.light+.05;}
@@ -230,7 +245,7 @@ function frame(dtReal,forced){const b=W&&W.boat;if(!W)return;
   if(playing)refreshHud(false);
   /* draw */
   if(view==='chart'&&playing)chart.draw(W);
-  else if(!(view==='scope'&&!b.scope.up&&playing)&&!(view==='uzo'&&!b.surfaced&&playing))renderer.render(scene,camera);
+  else if(!(view==='scope'&&!b.scope.up&&playing)&&!(view==='uzo'&&!b.surfaced&&playing)){renderer.render(scene,camera);DT.end(renderer);}
   else{renderer.setClearColor(0x000000);renderer.clear();}}
 function place(dtReal){const b=W.boat;shakeAmp*=Math.exp(-dtReal*2.2);const sh=shakeAmp>.01?shakeAmp:0,j=()=>(Math.random()-.5)*sh;
   if(view==='bridge'||view==='uzo'||view==='chart'){if(boatG.userData.glb)v3.set(.55,7.2,-2.4);else v3.set(0,5.95,-3.2);boatG.updateMatrixWorld();boatG.localToWorld(v3);camera.position.copy(v3);

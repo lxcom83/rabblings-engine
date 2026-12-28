@@ -6,8 +6,11 @@
        o: {heightAt(x, z)   the ground under a place, world metres (x east, z south)
            pack             the models (or S.models(pack) later); things are placed and hit before the models come
            cell (250)       metres a side of a piece of the world: only pieces near the camera are built, the rest dropped
-           near (700), far (3500)   the near copy within near, the far copy out to far, nothing beyond (the haze);
+           near (700), far (3500)   the copy drawn goes by how big the thing looks on the screen (render/detail.js): at
+                            the normal view the near copy within near, the far copy (and its _lod2, if the pack has one)
+                            beyond; through a zoomed view the near copy further off. Nothing beyond far (the haze);
                             instances shrink away over the last fifth, so the edge does not show
+           detail           the page's RabDetail (else RabDetail.page()): its view and its scene budget
            quality()        'high' or 'low' (flight/look.js quality): Low thins the woods and hedges and draws less far
            wind (true)      the trees sway a little (in the vertex shader)
            hp(kind)         hit points by kind (a round does 100): default trees 500, hedges 250, buildings by size
@@ -31,7 +34,7 @@
      S.hit(a, b, power) -> null | {id, kind, at, destroyed, hp}   a round's path from a to b (THREE.Vector3s): the first
                             thing it meets loses power (100) of its hit points; at none left it is destroyed
      S.state() -> [{id, kind, how, x, y, z, h, s}]   everything knocked down, to keep;  S.restore(list) puts it back as it was
-     S.stats() -> {draws, instances, near, far, wrecks, tris, cells, built}
+     S.stats() -> {draws, instances, near, far, lod2, wrecks, tris, cells, built}
      S.group, S.dispose()
 
    A game uses it so (flight/world.js does this for Rabblings Skies):
@@ -43,11 +46,12 @@
      S.rule({id: 'woods', fill: (x0, z0, x1, z1, q) => placesIn(x0, z0, x1, z1).filter(p => groundPictureAt(p.x, p.z) === 'forest')})
    and its buildings as S.add, their hits given to S.hit and S.destroy.
 
-   One draw for each model and detail (near, far, wreck): about 60 at most, however many trees. Each piece keeps its
+   One draw for each model and detail (near, far, _lod2, wreck): about 60 at most, however many trees. Each piece keeps its
    instances in its own arrays; the draws are refilled from them only when the pieces seen change. */
 (function(root){
 'use strict';
 const TREES=/^tree-|^hedge$/;
+const DET=()=>root.RabDetail||(typeof require!=='undefined'?require('../render/detail.js'):null);
 const DEF_HP={hedge:250,'tree-stump':300};
 /* a mulberry32 for anything this file makes up itself */
 function rng(seed){let a=(seed>>>0)||1;return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296;};}
@@ -58,9 +62,11 @@ function load(THREE,base){base=base.replace(/\/?$/,'/');
     const tex=new THREE.TextureLoader().load(base+idx.picture);tex.flipY=false;if(THREE.sRGBEncoding)tex.encoding=THREE.sRGBEncoding;tex.anisotropy=4;
     const L=new THREE.GLTFLoader(),kinds={};
     return Promise.all(Object.keys(idx.models).map(k=>new Promise((ok,bad)=>L.load(base+idx.models[k].file,g=>{g.scene.updateMatrixWorld(true);const geo={};
-      g.scene.traverse(n=>{if(!n.isMesh)return;const name=n.name.replace(/_\d+$/,''),part=name===k?'near':name===k+'_lod1'?'far':name===k+'_wreck'?'wreck':null;
+      g.scene.traverse(n=>{if(!n.isMesh)return;const name=n.name.replace(/_\d+$/,''),part=name===k?'near':name===k+'_lod1'?'far':name===k+'_lod2'?'lod2':name===k+'_wreck'?'wreck':null;
         if(part&&!geo[part]){const gg=n.geometry.clone();gg.applyMatrix4(n.matrixWorld);geo[part]=gg;}});
-      kinds[k]=Object.assign({info:idx.models[k]},geo);ok();},undefined,e=>bad(new Error('Could not load '+k+': '+(e&&e.message||e))))))).then(()=>({kinds,texture:tex,index:idx}));});}
+      kinds[k]=Object.assign({info:idx.models[k]},geo);ok();},undefined,e=>bad(new Error('Could not load '+k+': '+(e&&e.message||e))))))).then(()=>{
+      const no=Object.keys(kinds).filter(k=>!kinds[k].lod2);if(no.length&&DET())DET().note('scenery at '+base+': '+no.length+' of '+Object.keys(kinds).length+' kinds have no _lod2 yet; their far copy stands in');
+      return {kinds,texture:tex,index:idx};});});}
 
 function create(THREE,o){o=o||{};const T=THREE,C=o.cell||250,heightAt=o.heightAt||(()=>0),Q=o.quality||(()=>'high'),MAX=o.max||60000;
   const group=new T.Group();group.name='rab-scatter';
@@ -69,10 +75,11 @@ function create(THREE,o){o=o||{};const T=THREE,C=o.cell||250,heightAt=o.heightAt
   let pack=null,kinds=new Map(),qual=Q(),near=0,far=0,vis=[],dirty=true,wDirty=true,frame=0;
   const setRange=()=>{near=qual==='low'?(o.near||700)*.55:(o.near||700);far=qual==='low'?(o.far||3500)*.6:(o.far||3500);U.uFar.value=far;};setRange();
   const key=(i,j)=>i*100003+j;
-  const cellAt=(i,j,make)=>{const k=key(i,j);let c=cells.get(k);if(!c&&make){c={i,j,fixed:[],built:false,kinds:null,recs:null,grid:null,y0:0,y1:0,off:new Map(),lod:-1};cells.set(k,c);}return c;};
+  const cellAt=(i,j,make)=>{const k=key(i,j);let c=cells.get(k);if(!c&&make){c={i,j,fixed:[],built:false,kinds:null,recs:null,grid:null,y0:0,y1:0,off:new Map(),lv:new Map(),sl:new Map(),slot:k=>c.sl.get(k)};cells.set(k,c);}return c;};
   /* how big a kind is, from the pack's sizes (before the models come, a guess) */
+  const RD=DET(),detail=()=>o.detail||(RD?RD.page():null);
   const SIZE={};const sizeOf=k=>{if(SIZE[k])return SIZE[k];const inf=pack&&pack.kinds[k]&&pack.kinds[k].info;const s=inf?inf.size:TREES.test(k)?[8,8,14]:[12,10,8];
-    const tree=TREES.test(k)&&k!=='hedge';SIZE[k]={r:tree?Math.max(s[0],s[1])*.36:Math.max(s[0],s[1])/2,hw:s[0]/2,hd:s[1]/2,h:s[2],tree,trunk:tree?Math.max(.6,s[0]*.08):0};return SIZE[k];};
+    const tree=TREES.test(k)&&k!=='hedge';SIZE[k]={r:tree?Math.max(s[0],s[1])*.36:Math.max(s[0],s[1])/2,hw:s[0]/2,hd:s[1]/2,h:s[2],tree,trunk:tree?Math.max(.6,s[0]*.08):0,ball:Math.max(s[0],s[1],s[2])/2};return SIZE[k];};
   const hpOf=k=>o.hp?o.hp(k):DEF_HP[k]!=null?DEF_HP[k]:TREES.test(k)?500:Math.round(600+sizeOf(k).hw*sizeOf(k).hd*12);
   const wreckOf=k=>k==='hedge'||k==='tree-stump'?null:TREES.test(k)?'tree-stump':k;
 
@@ -89,11 +96,19 @@ function create(THREE,o){o=o||{};const T=THREE,C=o.cell||250,heightAt=o.heightAt
 #endif`);};
     if(o.shader){const ob=m.onBeforeCompile;m.onBeforeCompile=sh=>{ob(sh);o.shader(sh,id);};}
     m.customProgramCacheKey=()=>'rab-scatter-'+id+(o.shader?'-x':'');mats[id]=m;return m;}
-  function kindOf(k){let K=kinds.get(k);if(K)return K;K={k,mesh:[null,null,null],cap:[0,0,0]};kinds.set(k,K);return K;}
-  const PARTS=['near','far','wreck'];
+  function kindOf(k){let K=kinds.get(k);if(K)return K;K={k,mesh:[null,null,null,null],cap:[0,0,0,0]};kinds.set(k,K);return K;}
+  const PARTS=['near','far','wreck','lod2'],DRAW=[0,1,3];   /* the draws' slots: 0 near, 1 far (_lod1), 2 wreck, 3 _lod2 */
+  /* the slot a detail level (0..3) of a kind is drawn from: no _lod2, the far copy; no far copy, the near */
+  const slotFor=(k,lv)=>{const P=pack&&pack.kinds[k];if(!P)return 0;const RDx=DET(),have=[P.near,P.far,P.lod2],i=RDx?RDx.fallback(have,lv):lv?1:0;return i===2?3:Math.max(0,i);};
+  /* the level of a kind in a piece that far off, by its size on the screen; at the normal view (60 degrees, 1080 lines)
+     its near copy within near, as before; prev holds it past the switch */
+  const T60=Math.tan(Math.PI/6);
+  function levelOf(camera,k,d,prev){const D=detail(),R0=DET(),b=sizeOf(k).ball;if(!D)return d<near?0:1;
+    const px=R0.pixelsAt(camera,d,b,D.height),ref=b*1080/(near*T60);
+    return D.level(px,prev,{bias:ref/R0.SIZES.lod0});}
   function meshFor(K,lod,need){const P=pack&&pack.kinds[K.k],g=P&&(P[PARTS[lod]]||(lod===2&&K.k==='tree-stump'?P.near:null));if(!g)return null;   /* a tree's wreck: the stump's own model */
     if(K.mesh[lod]&&K.cap[lod]>=need)return K.mesh[lod];let cap=Math.max(64,K.cap[lod]);while(cap<need)cap*=2;
-    let m=K.mesh[lod];if(!m){m=new T.InstancedMesh(g,material(TREES.test(K.k)&&lod<2&&K.k!=='tree-stump'&&o.wind!==false,lod===2),cap);m.name='rab-'+K.k+'-'+PARTS[lod];m.frustumCulled=false;m.count=0;group.add(m);K.mesh[lod]=m;}
+    let m=K.mesh[lod];if(!m){m=new T.InstancedMesh(g,material(TREES.test(K.k)&&lod!==2&&K.k!=='tree-stump'&&o.wind!==false,lod===2),cap);m.name='rab-'+K.k+'-'+PARTS[lod];m.frustumCulled=false;m.count=0;group.add(m);K.mesh[lod]=m;}
     else{m.instanceMatrix=new T.InstancedBufferAttribute(new Float32Array(cap*16),16);}
     m.instanceMatrix.setUsage&&m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(cap*3),3);K.cap[lod]=cap;return m;}
 
@@ -116,8 +131,8 @@ function create(THREE,o){o=o||{};const T=THREE,C=o.cell||250,heightAt=o.heightAt
       c.kinds.set(k,{mt,cl,n:ps.length});}
     /* a grid of 50 m inside the piece, so a round looks only at what is near its path */
     const G=5,gs=C/G,grid=Array.from({length:G*G},()=>[]);for(const r of recs){const gi=Math.min(G-1,Math.max(0,Math.floor((r.x-x0)/gs))),gj=Math.min(G-1,Math.max(0,Math.floor((r.z-z0)/gs)));grid[gj*G+gi].push(r);}
-    c.recs=recs;c.grid=grid;c.y0=recs.length?y0:heightAt(x0+C/2,z0+C/2);c.y1=recs.length?y1:c.y0;c.built=true;c.lod=-1;c.off.clear();}
-  function unbuild(c){if(c.recs)for(const r of c.recs)if(live.get(r.p.id)===r)live.delete(r.p.id);c.built=false;c.kinds=null;c.recs=null;c.grid=null;c.off.clear();c.lod=-1;dirty=true;}
+    c.recs=recs;c.grid=grid;c.y0=recs.length?y0:heightAt(x0+C/2,z0+C/2);c.y1=recs.length?y1:c.y0;c.built=true;c.lv.clear();c.sl.clear();c.off.clear();}
+  function unbuild(c){if(c.recs)for(const r of c.recs)if(live.get(r.p.id)===r)live.delete(r.p.id);c.built=false;c.kinds=null;c.recs=null;c.grid=null;c.off.clear();c.lv.clear();c.sl.clear();dirty=true;}
 
   /* ---------- once a frame ---------- */
   const fr=new T.Frustum(),pm=new T.Matrix4(),box=new T.Box3(),bmin=new T.Vector3(),bmax=new T.Vector3();
@@ -132,23 +147,26 @@ function create(THREE,o){o=o||{};const T=THREE,C=o.cell||250,heightAt=o.heightAt
     if(frame%30===0)for(const c of cells.values())if(c.built){const dx=Math.max(c.i*C-p.x,0,p.x-(c.i+1)*C),dz=Math.max(c.j*C-p.z,0,p.z-(c.j+1)*C);if(Math.hypot(dx,dz)>far*1.3+C)unbuild(c);}
     if(!pack)return;
     camera.updateMatrixWorld();pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);fr.setFromProjectionMatrix(pm);
-    const now=[];let total=0;
+    const now=[];let total=0,changed=false;
     for(const [d,c] of want){if(!c.built||!c.recs.length)continue;bmin.set(c.i*C-30,c.y0-2,c.j*C-30);bmax.set((c.i+1)*C+30,c.y1+2,(c.j+1)*C+30);box.set(bmin,bmax);if(!fr.intersectsBox(box))continue;
-      const dy=Math.max(c.y0-p.y,0,p.y-c.y1),dd=Math.hypot(d,dy),lod=dd<near?0:1;c.dist=dd;let n=0;for(const v of c.kinds.values())n+=v.n;if(total+n>MAX&&total)break;total+=n;now.push(c,lod);}
-    let same=!dirty&&now.length===vis.length;if(same)for(let i=0;i<now.length;i++)if(now[i]!==vis[i]){same=false;break;}
-    if(same&&(o.thin||o.range)){for(let i=0;i<now.length;i+=2){const c=now[i],b=Math.floor((c.dist||0)/150);if(c.band!==b){c.band=b;same=false;}}}else for(let i=0;i<now.length;i+=2)now[i].band=Math.floor((now[i].dist||0)/150);
+      const dy=Math.max(c.y0-p.y,0,p.y-c.y1),dd=Math.hypot(d,dy);c.dist=dd;let n=0;for(const v of c.kinds.values())n+=v.n;if(total+n>MAX&&total)break;total+=n;
+      /* each kind's level in this piece, by its size on the screen */
+      for(const k of c.kinds.keys()){const was=c.lv.get(k),lv=levelOf(camera,k,dd,was);if(lv!==was){c.lv.set(k,lv);changed=true;}}
+      now.push(c);}
+    let same=!dirty&&!changed&&now.length===vis.length;if(same)for(let i=0;i<now.length;i++)if(now[i]!==vis[i]){same=false;break;}
+    if(same&&(o.thin||o.range)){for(const c of now){const b=Math.floor((c.dist||0)/150);if(c.band!==b){c.band=b;same=false;}}}else for(const c of now)c.band=Math.floor((c.dist||0)/150);
     if(!same){vis=now;fill();}
     if(wDirty)fillWrecks(p);}
   /* how many of a kind's instances in a piece are drawn: none past its range, a share of the trees far off */
   const drawn=(c,k,v)=>{const d=c.dist||0;if(o.range){const r=o.range(k);if(r!=null&&d>r)return 0;}if(o.thin&&TREES.test(k)&&k!=='hedge'&&k!=='tree-stump'){const t=o.thin(d);if(t<1)return Math.ceil(v.n*Math.max(0,t));}return v.n;};
   function fill(){dirty=false;const counts=new Map();
-    for(let i=0;i<vis.length;i+=2){const c=vis[i],lod=vis[i+1];c.drawn=new Map();for(const [k,v] of c.kinds){const n=drawn(c,k,v);c.drawn.set(k,n);if(!n)continue;let a=counts.get(k);if(!a){a=[0,0];counts.set(k,a);}a[lod]+=n;}}
-    for(const K of kinds.values())for(const lod of [0,1])if(K.mesh[lod]&&!(counts.get(K.k)||[0,0])[lod]){K.mesh[lod].count=0;K.mesh[lod].visible=false;}
+    for(const c of vis){c.drawn=new Map();c.sl.clear();for(const [k,v] of c.kinds){const n=drawn(c,k,v);c.drawn.set(k,n);const sl=slotFor(k,c.lv.get(k)||0);c.sl.set(k,sl);if(!n)continue;let a=counts.get(k);if(!a){a=[0,0,0,0];counts.set(k,a);}a[sl]+=n;}}
+    for(const K of kinds.values())for(const lod of DRAW)if(K.mesh[lod]&&!(counts.get(K.k)||[0,0,0,0])[lod]){K.mesh[lod].count=0;K.mesh[lod].visible=false;}
     const at=new Map();
-    for(const [k,a] of counts){const K=kindOf(k);for(const lod of [0,1]){if(!a[lod])continue;const m=meshFor(K,lod,a[lod]);if(!m)continue;m.count=a[lod];m.visible=true;at.set(k+lod,0);}}
-    for(let i=0;i<vis.length;i+=2){const c=vis[i],lod=vis[i+1];c.off.clear();c.lod=lod;
-      for(const [k,v] of c.kinds){const K=kinds.get(k),m=K&&K.mesh[lod],n=c.drawn.get(k);if(!m||!n)continue;const off=at.get(k+lod);m.instanceMatrix.array.set(n<v.n?v.mt.subarray(0,n*16):v.mt,off*16);m.instanceColor.array.set(n<v.n?v.cl.subarray(0,n*3):v.cl,off*3);c.off.set(k,off);at.set(k+lod,off+n);}}
-    for(const K of kinds.values())for(const lod of [0,1]){const m=K.mesh[lod];if(m&&m.visible){m.instanceMatrix.updateRange.count=-1;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;}}}
+    for(const [k,a] of counts){const K=kindOf(k);for(const lod of DRAW){if(!a[lod])continue;const m=meshFor(K,lod,a[lod]);if(!m)continue;m.count=a[lod];m.visible=true;at.set(k+lod,0);}}
+    for(const c of vis){c.off.clear();
+      for(const [k,v] of c.kinds){const lod=c.sl.get(k),K=kinds.get(k),m=K&&K.mesh[lod],n=c.drawn.get(k);if(!m||!n)continue;const off=at.get(k+lod);m.instanceMatrix.array.set(n<v.n?v.mt.subarray(0,n*16):v.mt,off*16);m.instanceColor.array.set(n<v.n?v.cl.subarray(0,n*3):v.cl,off*3);c.off.set(k,off);at.set(k+lod,off+n);}}
+    for(const K of kinds.values())for(const lod of DRAW){const m=K.mesh[lod];if(m&&m.visible){m.instanceMatrix.updateRange.count=-1;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;}}}
   /* the wrecks: few, drawn wherever they are within far */
   function fillWrecks(p){wDirty=false;const by=new Map();
     for(const g of gone.values()){if(g.how!=='wreck')continue;const wk=wreckOf(g.kind);if(!wk)continue;if(Math.hypot(g.x-p.x,g.z-p.z)>far*1.2)continue;let a=by.get(wk);if(!a){a=[];by.set(wk,a);}a.push(g);}
@@ -163,7 +181,7 @@ function create(THREE,o){o=o||{};const T=THREE,C=o.cell||250,heightAt=o.heightAt
     const g={id:p.id,kind:k,how,x:r.x,y:r.y,z:r.z,h:p.heading||0,s:r.s};gone.set(p.id,g);live.delete(p.id);r.dead=true;
     /* hide its one instance: in its piece's own arrays, and in the draw if it is in it now */
     const v=r.c.kinds&&r.c.kinds.get(k);if(v){v.mt.fill(0,r.n*16,r.n*16+16);const off=r.c.off.get(k);
-      if(off!=null&&(!r.c.drawn||r.n<(r.c.drawn.get(k)||0))){const K=kinds.get(k),m=K&&K.mesh[r.c.lod];if(m){m.instanceMatrix.array.fill(0,(off+r.n)*16,(off+r.n)*16+16);m.instanceMatrix.updateRange.count=-1;m.instanceMatrix.needsUpdate=true;}}}
+      if(off!=null&&(!r.c.drawn||r.n<(r.c.drawn.get(k)||0))){const K=kinds.get(k),m=K&&K.mesh[r.c.sl.get(k)];if(m){m.instanceMatrix.array.fill(0,(off+r.n)*16,(off+r.n)*16+16);m.instanceMatrix.updateRange.count=-1;m.instanceMatrix.needsUpdate=true;}}}
     wDirty=true;return {id:p.id,kind:k,x:r.x,y:r.y,z:r.z,how,target:!!p.target,place:p.place};}
   function destroy(q,how){const out=[];
     if(typeof q==='string'||typeof q==='number'){const r=live.get(q);if(r){const h=kill(r,how);if(h)out.push(h);}
@@ -195,10 +213,10 @@ function create(THREE,o){o=o||{};const T=THREE,C=o.cell||250,heightAt=o.heightAt
   function freePack(p){if(!p)return;for(const K of Object.values(p.kinds||{}))for(const part of PARTS)if(K&&K[part]&&K[part].dispose)K[part].dispose();if(p.texture&&p.texture.dispose)p.texture.dispose();}
   function models(p){if(dead){freePack(p);return;}pack=p;for(const k in SIZE)delete SIZE[k];for(const m of Object.values(mats)){m.map=p.texture;m.needsUpdate=true;}for(const c of cells.values())if(c.built)unbuild(c);dirty=true;wDirty=true;}
   if(o.pack)models(o.pack);
-  function stats(){let draws=0,inst=0,nearN=0,farN=0,wrecks=0,tris=0,built=0;
-    for(const K of kinds.values())K.mesh.forEach((m,l)=>{if(!m||!m.visible||!m.count)return;draws++;inst+=m.count;if(l===0)nearN+=m.count;else if(l===1)farN+=m.count;else wrecks+=m.count;const g=m.geometry;tris+=m.count*(g.index?g.index.count:g.attributes.position.count)/3;});
+  function stats(){let draws=0,inst=0,nearN=0,farN=0,l2=0,wrecks=0,tris=0,built=0;
+    for(const K of kinds.values())K.mesh.forEach((m,l)=>{if(!m||!m.visible||!m.count)return;draws++;inst+=m.count;if(l===0)nearN+=m.count;else if(l===1)farN+=m.count;else if(l===3)l2+=m.count;else wrecks+=m.count;const g=m.geometry;tris+=m.count*(g.index?g.index.count:g.attributes.position.count)/3;});
     for(const c of cells.values())if(c.built)built++;
-    return {draws,instances:inst,near:nearN,far:farN,wrecks,tris:Math.round(tris),cells:cells.size,built,down:gone.size,nearAt:Math.round(near),farAt:Math.round(far)};}
+    return {draws,instances:inst,near:nearN,far:farN,lod2:l2,wrecks,tris:Math.round(tris),cells:cells.size,built,down:gone.size,nearAt:Math.round(near),farAt:Math.round(far)};}
   function dispose(){dead=true;for(const K of kinds.values())for(let l=0;l<K.mesh.length;l++){const m=K.mesh[l];if(m){group.remove(m);if(m.geometry)m.geometry.dispose();m.dispose&&m.dispose();K.mesh[l]=null;K.cap[l]=0;}}
     for(const m of Object.values(mats))m.dispose();freePack(pack);pack=null;}
   return {group,add,rule,update,ready,destroy,hit,state,restore,clearDamage,models,stats,dispose,get cells(){return cells;},live,get gone(){return gone;},sizeOf,hpOf,get near(){return near;},get far(){return far;}};}
