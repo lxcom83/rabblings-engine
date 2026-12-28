@@ -96,6 +96,7 @@ The nodes that are never drawn (docs/MODEL-QUALITY.md, What the land game needs)
 (the decks people stand on) carry a material that is cut away completely (alpha 0, `alphaMode` MASK), so even a loader
 that does not know them draws nothing; `deep/dpmain.js` also hides them by name. `ladder_<n>` is an empty node at the
 foot of a ladder, with the ladder's top in its `extras.top` ([x, y, z] in the model's own glTF axes, metres). A model may have
+`eye_bridge`, `eye_uzo` and `eye_periscope` (empties) place the views: Sea puts the bridge view and the UZO's at them, and the periscope's head along the boat at `eye_periscope` (its height is the periscope's own); a model without them gets the old figures. A model may have
 several picture sets (a hull and an upperworks or tower set, each base colour, normal and ORM) and a tiling deck set
 whose UVs repeat every 2 m.
 

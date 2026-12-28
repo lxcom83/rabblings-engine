@@ -153,7 +153,10 @@ const V=BT.VIIC;
    check(full&&!j0.images.some(i=>i.uri)&&!(j0.extensionsUsed||[]).includes('KHR_draco_mesh_compression'),slug+': every material has base colour, normal and one ORM picture, all packed in the file, no Draco');
    const col=j0.nodes.find(x=>x.name==='collision'),cm=col&&j0.materials[j0.meshes[col.mesh].primitives[0].material];let ct=0;if(col)for(const p of j0.meshes[col.mesh].primitives)ct+=j0.accessors[p.indices].count/3;
    check(col&&ct<=200&&cm.alphaMode==='MASK'&&cm.pbrMetallicRoughness.baseColorFactor[3]===0,slug+': a collision node of '+ct+' triangles, its material cut away (never drawn)');}
+ {const j=read('uboat-type-viic.glb'),E={};for(const nd of j.nodes)if(/^eye_/.test(nd.name))E[nd.name]=nd.translation||[0,0,0];
+  check(E.eye_bridge&&E.eye_uzo&&E.eye_periscope&&Math.abs(E.eye_bridge[1]-(5.55+1.6))<.15&&E.eye_uzo[1]>6.9,'the VIIC carries its eyes: eye_bridge 1.6 m over the bridge floor ('+(E.eye_bridge&&E.eye_bridge[1].toFixed(2))+' m), eye_uzo at the UZO over the coaming, eye_periscope');}
  const dp=fs.readFileSync(path.join(__dirname,'../deep/dpmain.js'),'utf8');
+ check(/\^eye_\//.test(dp)&&/eye_uzo/.test(dp)&&/eye_periscope/.test(dp),'Sea places its bridge, UZO and periscope views by the model\'s eye_ nodes');
  check(/HIDDEN=\/\^\(collision\|walk\)\$\//.test(dp)&&/rudder2\?/.test(dp),'Sea hides the collision and walk shapes by name and turns a second rudder');}
 console.log(bad?'deep: '+bad+' of '+n+' checks FAILED':'deep: all '+n+' checks passed');
 process.exit(bad?1:0);
