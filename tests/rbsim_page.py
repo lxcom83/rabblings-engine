@@ -71,7 +71,7 @@ with sync_playwright() as P:
     # winter
     fly('MISSION8','c');c=pg.evaluate("rb.mission.conditions");g=pg.evaluate("rb.world.gkey")
     check(c['season']=='winter' and ':w:' in g,'MISSION8 (31 December 1917): winter, its ground from the game\'s winter archive (%s)'%g);shot('winter-c')
-    fly('MISSION8','r');g=pg.evaluate("rb.world.gkey");check(g.endswith(':w:winter'),'MISSION8, Rabblings: our winter fill-in ground (%s)'%g);shot('winter-r')
+    fly('MISSION8','r');g=pg.evaluate("rb.world.gkey");check(g.endswith(':w:winter'),'MISSION8, Rabblings: our own winter ground (%s)'%g);shot('winter-r')
     # cloud
     fly('MISSION5','c',3);k=pg.evaluate("()=>{const L=RabRBLook.lands.find(x=>x.day);return L?L.day.clouds.children.length:0}")
     check(k>=20,'cloudy weather (the Fly Now setting): the game\'s cloud sheets over the map (%d)'%k)
