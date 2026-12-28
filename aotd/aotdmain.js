@@ -29,7 +29,7 @@ async function take(got){$('loadmsg').textContent='Reading your Aces of the Deep
     A=RabAotdShell.assets(shellGet);AS=RabAotdShell.assets(simGet);SND=window.RabAotdSound?RabAotdSound.create(simGet):null;if(SND)SND.mute(KEEP.get('sound','on')==='off');
     const txt=n=>{const b=FILES.get(n);let s='';for(const c of b)s+=String.fromCharCode(c);return s.replace(/\r/g,'').split('\n');};
     WORDS=txt('shell.txt');const L=txt('language.txt'),sect=k=>{const i=L.indexOf(k);if(i<0)return [];const o=[];for(let j=i+2;j<L.length&&L[j]!=='';j++)o.push(L[j]);return o;};
-    LW={menu:sect('MENU:'),damage:sect('DAMAGE:'),parts:sect('PARTS:'),misc:sect('MISC:'),dlg:sect('DLG:'),odd:sect('ODD_TEXT:')};
+    LW={menu:sect('MENU:'),damage:sect('DAMAGE:'),parts:sect('PARTS:'),misc:sect('MISC:'),dlg:sect('DLG:'),odd:sect('ODD_TEXT:'),crew:sect('CREW:')};
     VER=RabAotd.version(L,new Set([...FILES.keys(),...OLMF.keys()]));window.aotd.version=VER;   /* the release: floppy 4.27/4.7 or CD 4.30/4.8 */
     RU=await rules();G=RabAotdGame.read(simGet,RU.sea);if(G.warnings.length)console.warn(G.warnings);
     ROOMS=RabAotdRooms.create({A,words:WORDS,game:G,rules:RU,keep,start:goSea,leave:()=>{location.href='../index.html';},main:VER&&VER.olm?'MAIN_CD':'MAIN',library:VER&&VER.olm?openLib:null});
@@ -62,7 +62,7 @@ function notes(P){const M=P.mission,c=M.career,B=P.world.boat,D=RabAotdCareer.da
   lines.push([mw[121]||'TONNAGE THIS PATROL',String(tons)]);lines.push([mw[122]||'CAREER TONNAGE',String((c?c.tons:0)+tons)]);return lines;}
 function toast(t){ui.toast=t;ui.toastT=performance.now()+3500;}
 /* the crew's reports and the mission's end as the original's popups (aotd/aotdstations.js report): the speaker's face and the words, put away by a press or after a while */
-function crewSays(t,kind){ui.report={text:t,face:ST?ST.faceFor(t,kind):7,talk:true};ui.reportT=performance.now()+Math.max(4000,60*String(t).length);}
+function crewSays(t,kind,end){const f=ST?ST.faceFor(t,kind):7;ui.report={text:t,face:f,title:end?null:(ST?ST.crewName(f):''),talk:true};ui.reportT=performance.now()+Math.max(4000,60*String(t).length);}
 let lastLog=0;
 function seaFrame(dt){if(!P)return;if(!paused)P.step(Math.min(.1,dt));if(SND){SND.events(P);SND.engine(paused?null:P);}
   if(P.log.length!==lastLog){const l=P.log[P.log.length-1];if(l)crewSays(l.text,l.kind);lastLog=P.log.length;}
@@ -71,7 +71,7 @@ function seaFrame(dt){if(!P)return;if(!paused)P.step(Math.min(.1,dt));if(SND){SN
   const st=ui.station,three=st==='scope'||st==='uzo'||st==='bridge'||st==='camera';
   if(three&&V){view.hidden=false;V.frame(P,{mode:st,look:ui.look,zoom:ui.zoom});}else view.hidden=true;
   const D=ST.draw(st,P,ui);blit(D);
-  if(P.over&&P.endWait===undefined){P.endWait=4;crewSays(P.over.why,P.over.lost?'damage':'crew');ui.reportT=performance.now()+8000;}
+  if(P.over&&P.endWait===undefined){P.endWait=4;crewSays(P.over.why,P.over.lost?'damage':'crew',true);ui.reportT=performance.now()+8000;}
   if(P.over)P.endWait-=dt;
   if(P.over&&P.endWait<=0){const rep=P.report();P=null;if(SND)SND.engine(null);view.hidden=true;mode='shell';ROOMS.result(rep);keysPad();}}
 function blit(D){const d=img.data;for(let i=0;i<64000;i++){const c=D.px[i]*4;d[i*4]=D.pal[c];d[i*4+1]=D.pal[c+1];d[i*4+2]=D.pal[c+2];d[i*4+3]=D.clear&&D.clear[i]?0:255;}ctx.putImageData(img,0,0);}

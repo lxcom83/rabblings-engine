@@ -309,7 +309,11 @@ going to the game's own orders. The shared part is input/voice.js, for any game.
 - The aircraft's release (round 9, played by the program as read): the stick by 0x40460 falls on the boat only when
   the throw is long; at 222 km/h and 50 m most sticks fall 100 to 400 m short of her. Not yet run beside the original
   (an aircraft attack in DOSBox was not set up), so whether the reading is right is open (the plane's real height at
-  the release, set by 0x8648 and the climb rates at +0x48/+0x4C, was not read).
+  the release: 0x8648 sets the height wanted and the plane pitches to it at up to 30 degrees, 0x86FC, so it is down to
+  50 m well before). Tried in DOSBox (round 9: a convoy encounter, Crescendo, air cover on): the first watch officer
+  reported "Plane spotted!  Bearing 89!" at about 5 km from the convoy, but the boat was then at 133 m (the cause not
+  found: the crew's own dive on the plane, or the test's keys), so no attack on the surface was seen; screenshots
+  /home/claude/gen/aotd/orig/ap_00 to ap_11, a9_*.
 - An unhurt boat takes water below 200 m (the leak's base 150 of 1024, the pumps nothing there): by the program, so a
   long stay deep floods her; how heavy the water makes her is ours.
 
@@ -353,6 +357,8 @@ going to the game's own orders. The shared part is input/voice.js, for any game.
   with its afternoon ring), their dials pressed for orders; the crew's reports and the mission's end as the original's
   popup (FACES.BMP's face, the band and the words' box); the globe opens the navigation map (the chart, the original's
   colours, MAPICONS.BMP's panel, SET COURSE); the chart's rings 7/8 as tall as wide; SEA.BMP and SKY.BMP on the Classic
-  side; VPBACK.BMP behind the vehicle preview. Screenshots: /home/claude/gen/aotd-shots/r9 (ours) beside
+  side; VPBACK.BMP behind the vehicle preview. A crew member's report has his title (LANGUAGE.TXT CREW:) over his words
+  in a sunk strip, as seen ("First Watch Officer" over "Plane spotted!  Bearing 89!"); the mission's end a raised box with
+  no title. Screenshots: /home/claude/gen/aotd-shots/r9 (ours) beside
   /home/claude/gen/aotd/orig (the original's).
 

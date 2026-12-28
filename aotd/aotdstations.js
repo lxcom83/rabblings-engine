@@ -69,15 +69,23 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
      FACES.BMP, two to each of the nine crew in LANGUAGE.TXT's CREW: order) at 15,121, a band across the screen and the words'
      box over it, 40 to 280 by 128 to 170, the words in the small font. Who speaks for what: ours (by the report's words) */
   const CREW_FACE={second:0,navigator:1,chief:2,sound:3,radio:4,electric:5,diesel:6,first:7,torpedo:8};
+  const crewName=i=>(WD.crew&&WD.crew[i])||['Second Watch Officer','Navigator','Chief Engineer','Sound Man','Radio Mate','Electric engine mate','Diesel engine mate','First Watch Officer','Torpedo mate'][i]||'';
   function faceFor(text,kind){const t=String(text||'');if(kind==='radio')return CREW_FACE.radio;if(kind==='damage'||/water|hull|pump|damaged|leak|depth|rammed|hit!/i.test(t))return CREW_FACE.chief;
     if(/hydrophone|screws|audible|Contact bearing|No contacts/i.test(t))return CREW_FACE.sound;if(/torpedo|tube|Dud/i.test(t))return CREW_FACE.torpedo;if(/batter/i.test(t))return CREW_FACE.electric;
-    if(/fuel|diesel/i.test(t))return CREW_FACE.diesel;if(/course|aground|patrol area|Destination/i.test(t))return CREW_FACE.navigator;if(/Smoke|Escort|sighted|spotted|Plane|Aircraft|radar/i.test(t))return CREW_FACE.second;return CREW_FACE.first;}
-  function report(px,pal,R){const F=A.pics('faces.bmp'),c=v=>ink(pal,v),fill=c([121,121,150]),lite=c([174,174,199]),dk=c([60,60,85]),boxc=c([134,134,158]);
-    SH.rect(px,0,129,W,34,fill);for(let x=0;x<W;x++){px[128*W+x]=c([154,154,178]);px[142*W+x]=dk;px[163*W+x]=dk;}
-    const f=F&&F[(R.face|0)*2+(R.talk?1:0)];if(f)SH.blit(px,f,15,121);
-    SH.rect(px,40,128,240,42,boxc);for(let x=40;x<280;x++){px[128*W+x]=lite;px[169*W+x]=dk;}for(let y=128;y<170;y++){px[y*W+40]=lite;px[y*W+279]=dk;}
-    const rows=[];let ln='';for(const w of String(R.text).split(/ +/)){const n=ln?ln+' '+w:w;if(SH.measure(A,'sw_sml4.fnt',n)>200&&ln){rows.push(ln);ln=w;}else ln=n;}if(ln)rows.push(ln);
-    rows.slice(0,3).forEach((t,k)=>SH.text(A,px,'sw_sml4.fnt',t,50,139+k*10,[0,dk,dk,dk]));}
+    if(/fuel|diesel/i.test(t))return CREW_FACE.diesel;if(/course|aground|patrol area|Destination|too deep/i.test(t))return CREW_FACE.navigator;if(/Smoke|Escort|sighted|spotted|Plane|Aircraft|radar/i.test(t))return CREW_FACE.first;return CREW_FACE.first;}   /* seen: the first watch officer reports a plane, the navigator "We are too deep sir." */
+  function report(px,pal,R){const F=A.pics('faces.bmp'),c=v=>ink(pal,v),fill=c([121,121,150]),lite=c([174,174,199]),lite2=c([154,154,178]),dk=c([60,60,85]),dk2=c([81,81,101]),boxc=c([134,134,158]);
+    const f=F&&F[(R.face|0)*2+(R.talk?1:0)],rows=[];let ln='';const wrapW=R.title?220:200;for(const w of String(R.text).split(' ')){const n=ln?ln+' '+w:w;if(SH.measure(A,'sw_sml4.fnt',n)>wrapW&&ln){rows.push(ln);ln=w;}else ln=n;}if(ln)rows.push(ln);
+    const hline=(y,col,x0,x1)=>{for(let x=x0||0;x<(x1||W);x++)px[y*W+x]=col;};
+    if(R.title){/* a crew member's report (seen in it running: "First Watch Officer" over "Plane spotted!  Bearing 89!"): the band 127 to 164, his
+         title centred, the words in a sunk strip 5 to 315 by 143 to 158 beside his face */
+      const extra=Math.max(0,rows.length-1)*9;SH.rect(px,0,127,W,38+extra,boxc);hline(127,lite);hline(128,lite2);hline(133+0,boxc);hline(142,dk);hline(143,dk2);hline(158+extra,lite2);hline(159+extra,lite);hline(163+extra,dk2);hline(164+extra,dk);
+      SH.rect(px,5,144,310,14+extra,fill);const tw=SH.measure(A,'sw_sml4.fnt',R.title);SH.text(A,px,'sw_sml4.fnt',R.title,160-(tw>>1),131,[0,dk,dk,lite2]);
+      rows.slice(0,3).forEach((t,k)=>SH.text(A,px,'sw_sml4.fnt',t,85,145+k*9,[0,dk,dk,lite2]));if(f)SH.blit(px,f,15,121);return;}
+    /* the mission's end (seen: "You have broken contact with the enemy.  Mission Over."): the band, the face, the words in a raised box 40 to 280 */
+    SH.rect(px,0,129,W,34,fill);hline(128,lite2);hline(142,dk);hline(163,dk);
+    if(f)SH.blit(px,f,15,121);
+    SH.rect(px,40,128,240,42,boxc);hline(128,lite,40,280);hline(169,dk,40,280);for(let y=128;y<170;y++){px[y*W+40]=lite;px[y*W+279]=dk;}
+    rows.slice(0,3).forEach((t,k)=>SH.text(A,px,'sw_sml4.fnt',t,50,139+k*10,[0,dk,dk,lite2]));}
   function instrumentHit(id,x,y,P){const I=INSTR[id],lx=x-I.x,ly=y-I.y,pic=A.pics(I.pic),w=pic&&pic[0]?pic[0].w:192,h=pic&&pic[0]?pic[0].h:90;if(lx<0||ly<0||lx>=w||ly>=h)return null;
     const at=d=>{const [cx,cy,r]=DIAL[d],dx=lx-cx,dy=ly-cy;return Math.hypot(dx,dy)<=r?((Math.atan2(dx,-dy)*180/Math.PI)+360)%360:null;};
     if(id==='speed'){const a=at('tele');if(a!==null){const t=TELE.find(q=>a>=q[1]&&a<q[2]||a+360>=q[1]&&a+360<q[2]);if(t)return {pick:'speed',value:t[0]};}return {};}
@@ -206,7 +214,7 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
       words(px,'Type: '+k,x+4,y,c.ink2);(T.settings||[]).slice(-1).forEach(s=>{words(px,'Range: '+s.range+' m',x+4,y+10,c.ink2);words(px,'Speed: '+s.kn+' kt',x+4,y+20,c.ink2);});
       words(px,'Bow '+((WW.stock.bow[k])|0)+', stern '+((WW.stock.stern[k])|0),x+4,y+30,c.ink2);if(WW.set.type===k)SH.ring(px,x,y-2,74,68,[c.yel,c.yel,c.yel,c.yel]);});}
   function hit(name,x,y,P,ui){ui=ui||{};
-    if(ui.report&&y>=121&&y<178&&x<282)return {ui:{report:null}};   /* a press on the crew's report puts it away */
+    if(ui.report&&y>=121&&y<178)return {ui:{report:null}};   /* a press on the crew's report puts it away */
     const TB=tabsOf(name);
     if(y>=H-16){const i=Math.floor((x-cx0(name))/42);if(i>=0&&i<TB.length){if(TB[i].id==='control')return {pick:'stations',value:'control',menu:-1,ui:{sub:null,nav:false}};if(TB[i].id==='map')return {pick:'stations',value:'chart',menu:-1,ui:{sub:null,nav:!(ui.nav&&name==='chart'),navC:null}};return {menu:ui.menu===i?-1:i,ui:{sub:null}};}}
     if(ui.menu>=0&&ui.menu<TB.length&&!ui.sub&&INSTR[TB[ui.menu].id]&&A.pics(INSTR[TB[ui.menu].id].pic)){const r=instrumentHit(TB[ui.menu].id,x,y,P);return r===null?{menu:-1,ui:{sub:null}}:r;}   /* a press outside the instrument closes it */
@@ -220,7 +228,7 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
     if(name==='torpedo'){if(y>=108&&y<182){if(x>=80&&x<155)return {torp:0};if(x>=158&&x<232)return {torp:1};}}
     if(name==='control'){if(x<24)return {ui:{pan:Math.max(0,(ui.pan===undefined?2:ui.pan)-1)}};if(x>W-24)return {ui:{pan:Math.min(2,(ui.pan===undefined?2:ui.pan)+1)}};}
     return null;}
-  return {draw,hit,STATIONS,TABS,TABS_CONTROL,MENUS,INSTR,DIAL,faceFor,CREW_FACE};}
+  return {draw,hit,STATIONS,TABS,TABS_CONTROL,MENUS,INSTR,DIAL,faceFor,CREW_FACE,crewName};}
 const api={create,STATIONS};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdStations=api;
 })(typeof window!=='undefined'?window:globalThis);
