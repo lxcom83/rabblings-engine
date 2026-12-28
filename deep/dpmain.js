@@ -57,16 +57,27 @@ function build(){clearModels();boatG=RabDeepModels.uboat(THREE);scene.add(boatG)
    made in code (dpmodels.js) stay. */
 const GLB={freighter:'ship-freighter',tanker:'ship-tanker',corvette:'ship-corvette-flower',destroyer:'ship-destroyer',trawler:'ship-trawler-armed',uboat:'uboat-type-viic'};
 const GL={};
+/* a model's collision boxes and the decks people walk on (docs/MODEL-QUALITY.md) are never drawn; the files' own version,
+   so a rebuilt model is fetched afresh. The pictures (base colour, normal, ORM) are the files' own, kept as GLTFLoader makes them */
+const HIDDEN=/^(collision|walk)$/,MODELS_V='20261229hd';
 function loadGlb(type,lods){if(GL[type]||!GLB[type]||!THREE.GLTFLoader||Q.get('glb')==='0')return;const G=GL[type]={};const L=new THREE.GLTFLoader();
-  let left=4;const done=()=>{if(--left===0&&G.full&&G.lod1)for(const m of [boatG,...models.values()])if(m)dress(m,!!m.userData.hurt);};
+  let left=3;const done=()=>{if(--left===0&&G.full&&G.lod1)for(const m of [boatG,...models.values()])if(m)dress(m,!!m.userData.hurt);};
   if(!lods.has(GLB[type],'lod2')){RabDetail.note('Rabblings Deep: ships without a _lod2 (one or more): the _lod1 stands in');left--;}
-  for(const k of ['full','lod1','lod2','damaged'])if(k!=='lod2'||lods.has(GLB[type],'lod2'))L.load('models/'+GLB[type]+(k==='full'?'':'_'+k)+'.glb',g=>{G[k]=g.scene;g.scene.traverse(o=>{if(o.isMesh){o.material.side=THREE.FrontSide;}});done();},undefined,()=>{
-    if(k==='lod2'){RabDetail.note('Rabblings Deep: '+GLB[type]+'_lod2.glb could not be loaded; the _lod1 stands in');done();return;}if(k==='damaged'){done();return;}
+  for(const k of ['full','lod1','lod2'])if(k!=='lod2'||lods.has(GLB[type],'lod2'))L.load('models/'+GLB[type]+(k==='full'?'':'_'+k)+'.glb?v='+MODELS_V,g=>{G[k]=g.scene;g.scene.traverse(o=>{if(o.isMesh){o.material.side=THREE.FrontSide;}if(HIDDEN.test(o.name))o.visible=false;});done();},undefined,()=>{
+    if(k==='lod2'){RabDetail.note('Rabblings Deep: '+GLB[type]+'_lod2.glb could not be loaded; the _lod1 stands in');done();return;}
     G.failed=true;console.warn('Rabblings Deep: '+GLB[type]+' could not be loaded; the model made in code stays');});}
+/* the damaged copy is fetched the first time a ship of the kind is hit; it shares the full model's own normal, ORM and deck
+   pictures (the same in both files), so they are held once */
+function loadDamaged(type){const G=GL[type];if(!G||G.dmg||!G.full)return;G.dmg=1;
+  new THREE.GLTFLoader().load('models/'+GLB[type]+'_damaged.glb?v='+MODELS_V,g=>{const by={};G.full.traverse(o=>{if(o.isMesh)by[o.material.name]=o.material;});
+    g.scene.traverse(o=>{if(!o.isMesh)return;if(HIDDEN.test(o.name))o.visible=false;const m=o.material,f=by[m.name];m.side=THREE.FrontSide;
+      if(f){o.material=f;return;}const f2=by[m.name.replace(/_damaged$/,'')];if(!f2)return;
+      for(const k of ['normalMap','aoMap','roughnessMap','metalnessMap'])if(f2[k]&&m[k]&&m[k]!==f2[k]){m[k].dispose();m[k]=f2[k];}m.needsUpdate=true;});
+    G.damaged=g.scene;for(const m of [boatG,...models.values()])if(m&&m.userData.hurt&&(m===boatG?'uboat':m.name)===type)dress(m,true);},undefined,()=>{});}
 RabDetail.lods('models/').then(lods=>{for(const t in GLB)loadGlb(t,lods);});
 const DT=RabDetail.page().set({quality:()=>QUAL.get()});
 function dress(g,damaged){const type=g===boatG?'uboat':g.name,G=GL[type];if(damaged)g.userData.hurt=true;if(!G||G.failed||!G.full||!G.lod1)return;if(g.userData.glb===(damaged?'d':'f'))return;
-  if(damaged&&!G.damaged)return;
+  if(damaged&&!G.damaged){loadDamaged(type);return;}
   if(g.userData.lod){g.remove(g.userData.lod);DT.untrack(g);}
   /* the copies under one group, one shown at a time (render/detail.js); the damaged copy at every size */
   const lod=new THREE.Group(),levels=damaged?[G.damaged.clone()]:[G.full.clone(),G.lod1.clone(),G.lod2?G.lod2.clone():null];lod.name='detail';
@@ -75,10 +86,10 @@ function dress(g,damaged){const type=g===boatG?'uboat':g.name,G=GL[type];if(dama
   const box=new THREE.Box3().setFromObject(levels[0]),sz=box.getSize(new THREE.Vector3());
   g.userData.det=DT.track(g,{levels,radius:Math.max(sz.x,sz.y,sz.z)/2,player:g===boatG});
   /* the moving parts, by name, each turning about its own X */
-  const P=g.userData.parts={};for(const L of levels.filter(Boolean))L.traverse(o=>{if(/^(prop(_[lr])?|rudder|radar|rangefinder|planes_bow|planes_stern|gun_\d)$/.test(o.name)){(P[o.name]||(P[o.name]=[])).push({o,q:o.quaternion.clone()});}});}
+  const P=g.userData.parts={};for(const L of levels.filter(Boolean))L.traverse(o=>{if(/^(prop(_[lr])?|rudder2?|radar|rangefinder|planes_bow|planes_stern|gun_\d)$/.test(o.name)){(P[o.name]||(P[o.name]=[])).push({o,q:o.quaternion.clone()});}});}
 const AX=new THREE.Vector3(1,0,0),qa=new THREE.Quaternion();
 function turn(g,name,a){const P=g.userData.parts&&g.userData.parts[name];if(!P)return;for(const p of P){qa.setFromAxisAngle(AX,a);p.o.quaternion.copy(p.q).multiply(qa);}}
-function animate(g,speed,rudder,t,planes){if(!g.userData.parts)return;const spin=t*speed*1.6;for(const n of ['prop','prop_l','prop_r'])turn(g,n,n==='prop_l'?-spin:spin);turn(g,'rudder',-rudder*.6);turn(g,'radar',t*1.2);
+function animate(g,speed,rudder,t,planes){if(!g.userData.parts)return;const spin=t*speed*1.6;for(const n of ['prop','prop_l','prop_r'])turn(g,n,n==='prop_l'?-spin:spin);turn(g,'rudder',-rudder*.6);turn(g,'rudder2',-rudder*.6);turn(g,'radar',t*1.2);
   if(planes!==undefined){turn(g,'planes_bow',planes*.4);turn(g,'planes_stern',-planes*.4);}}
 function menuWorld(){W=RabDeepSim.create({mode:'free',seed:3,hour:HOURS[OPT.time],sea:SEAS[OPT.sea],range:900,bearing:-.9,tcourse:.4,tkn:7});W.boat.order('telegraph','1/3');sea.waves(W.W);build();view='outside';ext.yaw=2.3;ext.pitch=.12;ext.dist=130;}
 function start(mode){const seed=(Date.now()%100000)+1;
