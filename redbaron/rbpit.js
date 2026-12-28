@@ -249,9 +249,13 @@ const QUICK={left:[Math.PI/2,0],right:[-Math.PI/2,0],back:[Math.PI,.15],up:[0,1.
 const KEYS={Numpad8:'panel',Numpad5:'up',Numpad2:'back',Numpad7:'fl',Numpad4:'left',Numpad1:'bl',Numpad9:'fr',Numpad6:'right',Numpad3:'br',PageUp:'fup',PageDown:'panel',NumpadDivide:'ahead'};
 const UP45=.785;let ctrlUp=false;
 function steer(dt,s){let ty=look.ty,tp=look.tp;const hk=Object.keys(held).filter(k=>held[k]).pop();look.pad=false;
-  const pads=navigator.getGamepads?navigator.getGamepads():[];for(const p of pads){if(!p||p.axes.length<4)continue;const ax=p.axes[2],ay=p.axes[3];if(Math.hypot(ax,ay)>.2){ty=-ax*2.6;tp=-ay*1.1;look.pad=true;}}
-  const lock=!hk&&!look.pad&&!look.drag&&api.padlock&&s.me?api.padlock():null;   /* a target chosen (E, F, M, N, D, T, L, O): the view follows it (rbkeys.js) */
-  if(hk){[ty,tp]=QUICK[hk];if(ctrlUp&&hk!=='ahead'&&hk!=='up')tp=hk==='panel'?UP45:tp+UP45;}else if(lock){const l=lock.clone().sub(s.me.pos).applyQuaternion(s.me.quat.clone().invert());ty=Math.atan2(-l.x,-l.z);tp=Math.max(-.7,Math.min(1.4,Math.atan2(l.y,Math.hypot(l.x,l.z))));}
+  const pads=navigator.getGamepads?navigator.getGamepads():[];let hat=null;for(const p of pads){if(!p)continue;if(p.axes.length>=4){const ax=p.axes[2],ay=p.axes[3];if(Math.hypot(ax,ay)>.2){ty=-ax*2.6;tp=-ay*1.1;look.pad=true;}}
+    /* (game) the joystick's hat: its eight ways are the eight fixed views round the plane (a gamepad's cross, buttons 12 to 15
+       in the standard layout); with Ctrl each 45 degrees up */
+    const b=i=>!!(p.buttons[i]&&p.buttons[i].pressed),u=b(12),d=b(13),l=b(14),r=b(15);if(u||d||l||r)hat=u?(l?'fl':r?'fr':'ahead'):d?(l?'bl':r?'br':'back'):l?'left':'right';}
+  look.hat=hat;if(hat)held.__hat=true;else delete held.__hat;
+  const hk2=look.hat||hk;const lock=!hk2&&!look.pad&&!look.drag&&api.padlock&&s.me?api.padlock():null;   /* a target chosen (E, F, M, N, D, T, L, O): the view follows it (rbkeys.js) */
+  if(hk2&&QUICK[hk2]){[ty,tp]=QUICK[hk2];if(ctrlUp&&hk2!=='up')tp=hk2==='panel'?UP45:tp+UP45;}else if(lock){const l=lock.clone().sub(s.me.pos).applyQuaternion(s.me.quat.clone().invert());ty=Math.atan2(-l.x,-l.z);tp=Math.max(-.7,Math.min(1.4,Math.atan2(l.y,Math.hypot(l.x,l.z))));}
   else if(!look.pad&&look.quick)[ty,tp]=QUICK[look.quick];
   const k=Math.min(1,dt*(look.drag?30:7));let dy=ty-look.yaw;while(dy>Math.PI)dy-=Math.PI*2;while(dy<-Math.PI)dy+=Math.PI*2;look.yaw+=dy*k;look.pitch+=(tp-look.pitch)*k;
   if(look.yaw>Math.PI)look.yaw-=Math.PI*2;if(look.yaw<-Math.PI)look.yaw+=Math.PI*2;st.active=s.view==='cockpit'&&!s.free;}

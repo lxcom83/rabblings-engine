@@ -254,7 +254,7 @@ async function fly1(){SND.start();SND.load(FILES);LOGGED=false;if(window.RabRBBo
   if(window.RabRBPit)RabRBPit.fly({THREE,id:pid,side:SIDE(id),files:FILES,by:BY,pal:PAL,camera,setThr:v=>{thr=v;}});   /* the instruments and looking about: rbpit.js */
   if(!CAR&&SINGLE&&!SINGLE.file&&SINGLE.id)try{const g=gameFiles();if(g)keep.set('single.files.'+SINGLE.id,JSON.stringify({dat:[...g.dat],mis:[...g.mis],dsc:[...g.dsc]}));}catch(e){console.warn('The mission could not be put in the game\'s form: '+e.message);}   /* our builder's mission in the game's own form, for its Game files button (rbrooms.js) */
   me.name=NAMES[id];hangarStage.visible=false;scene.fog=new THREE.Fog(SKY,4000,26000);mode='fly';$('bar').hidden=true;$('flybar').hidden=false;$('flybar').classList.remove('open');$('touch').hidden=!matchMedia('(pointer:coarse)').matches;
-  document.body.classList.add('rbfly');view=pid!=null&&window.RabRBPit?'cockpit':'chase';if(free)view='chase';if(window.RabRBKeys)RabRBKeys.begin({onField:!!(mission&&mission.onField)});}   /* the game starts every flight in the cockpit (F1) */
+  document.body.classList.add('rbfly');view=pid!=null&&window.RabRBPit?'cockpit':'chase';if(free)view='chase';if(window.RabRBKeys)RabRBKeys.begin({onField:!!(mission&&mission.onField),rockets:rocketsFor(id)});}   /* the game starts every flight in the cockpit (F1) */
  catch(e){console.error(e);CAR=null;$('hud').textContent='The map could not be built: '+e.message;}}
 /* ---------- the career (redbaron/rbcareer.js, the screens rbcareerui.js): pilots kept with RabSaves ---------- */
 let CUI=null,CAR=null,CSAVES=null,CWORLD=null;
@@ -292,6 +292,8 @@ function gameFiles(){if(!window.RabRBSingle||!fight||!world)return null;const C=
  const m=RabRBSingle.fromAir({map:k,day,ms:10*36e5,type,name:nm,text:SINGLE&&SINGLE.text||'Made in the Rabblings builder.',divisions:(data.divisions[k]||[]).length,places:marks,heightAt:world.t.heightAt,squadron,flights,pilot:{surname:'Doe',first:'John',nation}});   /* (ours) our missions have no hour: ten in the morning */
  return RabRBSingle.write(m);}
 /* the debrief's last words (rbboard.js): the score and result as the mission gave them, the flight's members */
+/* the rockets his plane carries (Acspecs.dat 148, rbfly.js specs): unless a mission of the builder left them off (its Rockets boxes) */
+function rocketsFor(k){const s=SPECS[k];if(!s||!(s.rockets>0))return 0;if(!CAR&&SINGLE&&SINGLE.rockets===false)return 0;return s.rockets;}
 function endLog(M){if(!window.RabRBBoard||!RabRBBoard.LOG.cur)return;const r=M&&M.result||{},fp=fight&&fight.planes||[];
  const crew=[{who:(CAR&&CAR.pilot?CAR.pilot.name:'Player'),kills:fight?fight.kills:0,status:me&&me.crashed||fp[0]&&fp[0].dead?4:0,plane:fp[0]&&fp[0].dead?2:fp[0]&&fp[0].hp<fp[0].hp0?1:0}];
  RabRBBoard.LOG.end({me,score:r.score!=null?r.score:M&&M.outcome&&M.outcome.score||0,result:(r.lines&&r.lines[0])||'',crew,lines:(r.lines||[]).slice(1)});}
@@ -316,7 +318,7 @@ let extDrag=null;   /* a mouse drag outside the cockpit swings the camera round 
 function hideBars(){document.body.classList.toggle('bare');}
 /* ---------- the game's keys and in-flight menus (redbaron/rbkeys.js): End Flight on Escape, the preferences on a right-click ---------- */
 let GP={range:100,clouds:'full'};
-if(window.RabRBKeys)RabRBKeys.attach({THREE,camera,me:()=>me,fight:()=>fight,mission:()=>mission,world:()=>world,files:()=>FILES,view:()=>view,setView:v=>{view=v;},
+if(window.RabRBKeys)RabRBKeys.attach({THREE,camera,scene:()=>scene,me:()=>me,fight:()=>fight,mission:()=>mission,world:()=>world,files:()=>FILES,view:()=>view,setView:v=>{view=v;},
   paused:()=>paused,setPaused:v=>{paused=!!v;for(const b of ['pauseb','pauseb2'])if($(b))$(b).classList.toggle('on',paused);},thr:()=>thr,setThr:v=>{thr=Math.max(0,Math.min(1,v));},
   flying:()=>mode==='fly'&&!!me,free:()=>free,back:()=>back(),career:()=>!!CAR,pit:()=>pit,model:()=>meModel,sound:()=>window.RabRBSound||null,hide:hideBars,
   applyPrefs:p=>{GP=p;},

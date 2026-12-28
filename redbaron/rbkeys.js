@@ -204,7 +204,7 @@ function act(id){if(!E||!E.flying())return false;const T=E.THREE;
     case 'thrup':if(!S.ap)E.setThr(clamp(Math.round((E.thr()+.1)*10)/10,0,1));break;case 'thrdown':if(!S.ap)E.setThr(clamp(Math.round((E.thr()-.1)*10)/10,0,1));break;
     case 'rudl':S.rud=clamp(S.rud+.25,-1,1);break;case 'rudr':S.rud=clamp(S.rud-.25,-1,1);break;case 'rudc':S.rud=0;break;
     case 'bombs':{const M=E.mission();if(M&&!M.over&&M.drop&&M.bombsFull>0){/* missionui.js drops on B itself; here for the Keys pad */if(!S.fromKey)M.drop();}else message('No bombs');break;}
-    case 'rockets':message('No rockets');break;   /* (ours) our planes carry none */
+    case 'rockets':fireRocket();break;   /* (game) Le Prieur rockets on the planes that carry them (Acspecs.dat 148: eight on the Nieuports and the Spad VII) */
     case 'unjam':{const F=E.fight(),me=F&&F.planes[0];let any=false;if(me)for(const G of me.guns||[me.belt])if(G&&G.jam>0){G.jam=Math.min(G.jam,.6);any=true;}if(any)message(say('unjammed'));break;}
     case 'apfull':setAp('full');break;case 'aplevel':setAp('level');break;case 'apnav':setAp('nav');break;case 'apoff':setAp(null);break;
     case 'tcup':{if(enemyNear()){message('Enemy planes nearby');S.tc=1;break;}const i=TC.indexOf(S.tc);S.tc=TC[Math.min(TC.length-1,i+1)];break;}
@@ -229,16 +229,30 @@ function onKey(e){if(!E||!E.flying()||E.free()||typing(e))return;
   if(e.code==='KeyA'){e.preventDefault();act(e.ctrlKey?'apfull':e.shiftKey?'aplevel':e.altKey?'apnav':'apoff');return;}
   if(e.altKey&&(e.code==='KeyT'||e.code==='KeyF'||e.code==='KeyI')){e.preventDefault();act(e.code==='KeyT'?'transp':e.code==='KeyF'?'fps':'wing');return;}
   if(e.code==='KeyJ'){act('bail');return;}
+  if(e.code==='Enter'||e.code==='NumpadEnter'){S.held.stickcam=true;e.preventDefault();return;}   /* (game) Enter held: the stick moves the camera or the slewable view, not the plane */
   if(HOLD[e.code]){S.held[HOLD[e.code]]=true;e.preventDefault();return;}
   const id=BY_CODE[e.code];if(!id||e.metaKey)return;if(e.ctrlKey&&id!=='menu')return;
   if(e.repeat&&!/^thr|^rud/.test(id))return;
   if(e.code==='Tab'||/^F\d+$/.test(e.code)||e.code==='Slash'||e.code==='Escape'||e.code==='Home'||e.code==='End')e.preventDefault();
   if(id==='menu'){e.stopImmediatePropagation();}
   S.fromKey=true;try{act(id);}finally{S.fromKey=false;}}
-function offKey(e){if(HOLD[e.code])S.held[HOLD[e.code]]=false;}
+function offKey(e){if(HOLD[e.code])S.held[HOLD[e.code]]=false;if(e.code==='Enter'||e.code==='NumpadEnter')S.held.stickcam=false;}
 
 /* ---------- each frame ---------- */
-function frame(dt){if(!ui||!E)return;const flying=E.flying()&&!E.free();
+/* the rockets (ours, the program's own rule not followed: each R fires one, from the left and right struts in turn; it
+   flies on at 110 m/s more than the plane, falling a little, for four seconds; within 7 m of a plane or a balloon it bursts
+   as fourteen rounds' worth (the fight's own burst), and on the ground it bursts where it falls) */
+function fireRocket(){const me=E&&E.me(),F=E&&E.fight(),T=E&&E.THREE,sc=E&&E.scene&&E.scene();if(!me||!T)return;if(!(S.rockets>0)){message(say('norockets')||'No rockets');return;}
+  S.rockets--;S.side^=1;const q=me.quat,f=new T.Vector3(0,0,-1).applyQuaternion(q),r=new T.Vector3(1,0,0).applyQuaternion(q),pos=me.pos.clone().addScaledVector(r,S.side?2.2:-2.2).addScaledVector(f,1.5);
+  const vel=f.clone().multiplyScalar((me.speed||40)+110);let mesh=null;if(sc){mesh=new T.Mesh(new T.BoxGeometry(.25,.25,1.6),new T.MeshBasicMaterial({color:0xffd27a}));mesh.position.copy(pos);mesh.quaternion.copy(q);sc.add(mesh);}
+  S.rk.push({pos,vel,life:4,mesh});const Snd=E.sound&&E.sound();if(Snd&&Snd.event)Snd.event('rocket_fired',{at:pos});message((S.rockets)+' '+(S.rockets===1?'rocket':'rockets')+' left',1.5);}
+function stepRockets(dt){if(!S.rk||!S.rk.length)return;const F=E.fight(),W=E.world(),me0=F&&F.planes[0];
+  for(const r of S.rk){r.life-=dt;r.vel.y-=2*dt;r.pos.addScaledVector(r.vel,dt);if(r.mesh)r.mesh.position.copy(r.pos);let boom=false;
+    if(F)for(const e of F.planes){if(e===me0||e.dead||!e.p)continue;if(e.p.pos.distanceTo(r.pos)<7+(e.radius||0)){boom=true;break;}}
+    const g=W&&W.t&&W.t.heightAt?W.t.heightAt(r.pos.x,r.pos.z):-1e9;if(r.pos.y<=g)boom=true;
+    if(boom||r.life<=0){r.life=0;if(boom&&F&&F.burst)F.burst(r.pos,14,7,me0);const Snd=E.sound&&E.sound();if(boom&&Snd&&Snd.event)Snd.event('air_burst',{at:r.pos});if(r.mesh&&r.mesh.parent)r.mesh.parent.remove(r.mesh);}}
+  S.rk=S.rk.filter(r=>r.life>0);}
+function frame(dt){if(!ui||!E)return;const flying=E.flying()&&!E.free();if(flying&&!(E.paused&&E.paused()))stepRockets(dt*(S.tc||1));
   ui.msg.hidden=!flying;ui.tc.hidden=!(flying&&S.tc>1);ui.tc.textContent=S.tc+'x';
   if(!flying){ui.fps.hidden=ui.wing.hidden=ui.map.hidden=true;return;}
   const now=performance.now();S.frames.push(now);while(S.frames.length&&now-S.frames[0]>1000)S.frames.shift();ui.fps.hidden=!S.fps;if(S.fps)ui.fps.textContent=S.frames.length+' fps';
@@ -268,7 +282,15 @@ function drawMap(){const W=E.world(),me=E.me(),c=ui.map.getContext('2d'),N=560;i
   c.fillStyle='#3a2410';c.font='bold 14px "Times New Roman",serif';c.fillText('N',N/2-5,16);c.font='12px "Times New Roman",serif';c.fillText((R*2/1000)+' km across  (Home / End)',8,N-8);}
 
 /* ---------- the stick as flown ---------- */
+/* (game) with Enter held, or the joystick's button 2, the stick moves the camera outside (F3 to F8) or the slewable view in
+   the cockpit instead of the plane's controls; the controls are left where they are. A gamepad's second button is ours */
+const padButton2=()=>{const ps=typeof navigator!=='undefined'&&navigator.getGamepads?navigator.getGamepads():[];for(const p of ps)if(p&&p.buttons[1]&&p.buttons[1].pressed)return true;return false;};
+function stickCam(inp,dt){const v=E.view(),x=inp.roll||0,y=inp.pitch||0;S.stickcam=true;
+  if(v==='cockpit'){const L=root.RabRBPit&&root.RabRBPit.look;if(L){L.quick=null;L.ty=clamp(L.ty-x*2.2*dt,-Math.PI,Math.PI);L.tp=clamp(L.tp+y*1.4*dt,-.7,1.4);}S.slew=true;}
+  else{S.cam.yaw-=x*1.4*dt;S.cam.pitch=clamp(S.cam.pitch+y*1.2*dt,-1.4,1.4);}
+  return Object.assign({},inp,{pitch:S.lastIn?S.lastIn.pitch:0,roll:S.lastIn?S.lastIn.roll:0});}
 function input(inp,dt){if(!E)return inp;const me=E.me();
+  if(S.held.stickcam||padButton2()){inp=stickCam(inp,dt);}else{S.stickcam=false;S.lastIn={pitch:inp.pitch||0,roll:inp.roll||0};}
   if(S.ap&&me&&!me.crashed){const a=autopilot(me);if(a){if(a.throttle!=null)E.setThr(a.throttle);return Object.assign({},inp,a,{throttle:S.engine?a.throttle:0});}}
   const o=Object.assign({},inp);o.yaw=clamp((o.yaw||0)+S.rud,-1,1);if(!S.engine)o.throttle=0;return o;}
 const scale=()=>S.tc;
@@ -298,12 +320,12 @@ function attach(env){E=env;if(!doc)return;build();
   /* the right mouse button: the in-flight preferences, as the game's */
   const cv=doc.getElementById('view');if(cv)cv.addEventListener('contextmenu',e=>{if(!E.flying()||E.free())return;e.preventDefault();if(!S.menu)prefsMenu();});
   if(root.RabRBPit)root.RabRBPit.padlock=()=>S.slew&&E.view()==='cockpit'?tpos():null;}
-function begin(o={}){strings();S.tc=1;S.ap=null;S.rud=0;S.target=null;S.tkind=null;S.slew=false;S.map=false;S.flyby=null;S.delayed=0;S.crashSeen=false;S.bails=[];S.msgs=[];S.held={};S.wasJam=false;
+function begin(o={}){strings();S.rockets=o.rockets|0;S.rk=S.rk||[];for(const r of S.rk)if(r.mesh&&r.mesh.parent)r.mesh.parent.remove(r.mesh);S.rk=[];S.side=0;S.tc=1;S.ap=null;S.rud=0;S.target=null;S.tkind=null;S.slew=false;S.map=false;S.flyby=null;S.delayed=0;S.crashSeen=false;S.bails=[];S.msgs=[];S.held={};S.wasJam=false;
   if(S.see){S.see=false;}closeBox();if(ui)ui.pad.hidden=true;S.engine=!o.onField;   /* (game) on the field he sits with the engine off: Tab starts it */
   if(o.onField)message(say('takeoff'),6);apply(prefs());}
-function end(){closeBox();if(ui){ui.pad.hidden=true;ui.map.hidden=ui.wing.hidden=ui.fps.hidden=ui.tc.hidden=true;ui.msg.hidden=true;}S.tc=1;S.ap=null;S.map=false;}
+function end(){closeBox();for(const r of S.rk||[])if(r.mesh&&r.mesh.parent)r.mesh.parent.remove(r.mesh);S.rk=[];if(ui){ui.pad.hidden=true;ui.map.hidden=ui.wing.hidden=ui.fps.hidden=ui.tc.hidden=true;ui.msg.hidden=true;}S.tc=1;S.ap=null;S.map=false;}
 const api={KEYS,BY_CODE,attach,begin,end,act,input,scale,camera,frame,keypad,endMenu,prefsMenu,closeMenu:closeBox,prefs,message,
-  get state(){return {tc:S.tc,ap:S.ap,rudder:S.rud,engine:S.engine,target:S.target?(S.target.name||'target'):null,targetKind:S.tkind,slew:!!S.slew,view:E?E.view():null,menu:S.menu?S.menu.kind:null,map:S.map,page:S.page,fps:S.fps,wing:S.wing,see:S.see,cam:Object.assign({},S.cam),thr:E?E.thr():null};},
+  get state(){return {rockets:S.rockets|0,rocketsFlying:(S.rk||[]).length,stickcam:!!S.stickcam,tc:S.tc,ap:S.ap,rudder:S.rud,engine:S.engine,target:S.target?(S.target.name||'target'):null,targetKind:S.tkind,slew:!!S.slew,view:E?E.view():null,menu:S.menu?S.menu.kind:null,map:S.map,page:S.page,fps:S.fps,wing:S.wing,see:S.see,cam:Object.assign({},S.cam),thr:E?E.thr():null};},
   get flying(){return !!(E&&E.flying());}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBKeys=api;
 })(typeof window!=='undefined'?window:globalThis);
