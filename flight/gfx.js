@@ -25,7 +25,7 @@ const on=k=>want.has(k);
 
 /* ---------- the fields ---------- */
 const fieldsGLSL=`
-uniform sampler2D uKind;uniform vec4 uKindM;uniform vec3 uSunG;
+uniform sampler2D uKind,uArtMud0;uniform vec4 uKindM;uniform vec3 uSunG;
 float gH(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec2 gH2(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 float gN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gH(i),gH(i+vec2(1.,0.)),f.x),mix(gH(i+vec2(0.,1.)),gH(i+1.),f.x),f.y);}
@@ -45,7 +45,7 @@ float gHedge(vec2 p,vec4 R,vec4 F,float pw){float w=3.+2.2*gN(p/6.);float t=smoo
   float h=F.w*(1.-smoothstep(w-pw,w+pw,F.y))*t;return h*min(1.,w/pw);}
 vec2 rabFurrow(vec2 p){vec4 R=gRegion(p);vec4 F=gField(p,R);float a=R.w+(F.x>.5?1.5708:0.);return (gR(a)*p)/11.;}
 float gAllow(vec2 p){vec2 cu=vec2(p.x,-p.y)*uKindM.x;return texture2D(uKind,(floor(cu)+.5)/uKindM.yz).r*uKindM.w;}
-vec2 rabMudUV(vec2 p){return gAllow(p)>.01?rabFurrow(p):p/140.;}
+vec3 rabMud(vec2 p){return gAllow(p)>.01?texture2D(uArtMud,rabFurrow(p)).rgb:texture2D(uArtMud0,p/90.).rgb*vec3(.76,.7,.64);}   /* the front's churned earth is not ploughed: the shared mud there */
 vec3 rabFields(vec3 col,vec2 p,float dist){
   float allow=gAllow(p);
   float fade=1.-smoothstep(4500.,11000.,dist);if(allow<.01||fade<.01)return col;
