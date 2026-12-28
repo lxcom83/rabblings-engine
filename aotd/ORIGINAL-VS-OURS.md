@@ -9,15 +9,55 @@ online play.
 
 ## What was compared, and how
 
-| Comparison point | How to get there | Result |
-|---|---|---|
-| Main menu | start, Return past the intro | ours matches the original to the pixel but for the mouse pointer (42 pixels) |
-| Single Mission | Main, SINGLE MISSION | the same picture, panel and buttons; the badge at its foot is the war badge with its eagle cut away (below) |
-| Convoy Encounter | Single, CONVOY ENCOUNTER | the panel, boxes, labels and choices match; the animation box (CONV.DDA) is empty in ours |
-| Historic Mission | Single, HISTORIC MISSION | the list and the article match; the picture box (HIST.DDA) is empty in ours |
-| Mission briefing | Convoy, Accept | the same screen and words; the date, quadrant and the convoy's sizes are ours (below) |
-| Stations F1 to F9 | a convoy encounter, then each key | the same screens (control room, periscope, UZO, the chart, torpedo room, damage control, log, notes); what is drawn over them is placed by eye |
-| The career's screens | Career menu, New, Select, Continue, War Patrol | the same screens and the game's own sentences; compared by eye only |
+Round 10 (29 December): a fixed list of points, each taken in the original (floppy 4.27, in DOSBox 0.74 on a scratch copy of
+the player's own files) and in ours on Classic from the same files, at the same moment and size (320 by 200), the badge hidden
+(`RabMenu.hideBadge`), pressed at the same pixels in both. For each pair a difference picture was made and every difference
+named, then fixed or listed below. The pictures are kept privately (never in the repository). Tools: a driver for our page
+(Playwright, commands through a pipe), `dbx.sh` for DOSBox (clicks in game pixels, keys, shots), a pairing script (side by side
+and the differing pixels).
+
+| # | Comparison point | How to reach it (both) | Result (differing pixels of 64,000; the mouse pointer alone is about 30) |
+|---|---|---|---|
+| 1 | Main menu | start, Return twice past the intro | the same; ours has the Rabblings button in the pin's place (the standard) |
+| 2 | The whole painting | a press off the menu's panel | was missing: now a press off any panel shows the painting alone and the next brings the panel back (as the original) |
+| 3 | Single Mission | Main, SINGLE MISSION | the same but for the badge (masked) |
+| 4 | Convoy Encounter | Single, CONVOY ENCOUNTER | fixed: the Mission Difficulty (now the shell's own sum, 72% for IXB elite Crescendo as the original), the sunken boxes (two rings), small labels; left: the animation box (CONV.DDA, a film) |
+| 5 | A choice pressed | Convoy, the U-boat Type box | was a step to the next choice: now the shell's own list (GETFROML, "Uboat Type"), Select or Cancel, as the original |
+| 6 | Warship Encounter | Single, WARSHIP ENCOUNTER | the same (76%); the animation box empty (film) |
+| 7 | Historic Mission | Single, HISTORIC MISSION | fixed: the list's lit row, the article wrapped to the box with the original's two spaces; left: the picture box (HIST.DDA, a film) |
+| 8 | Realism | Convoy, Realism | was ticks beside labels: now the original's boxes with a blue cross beside their buttons |
+| 9 | Briefing | Convoy, Accept | the same (202 pixels, the date and quadrant being the mission's own) |
+| 10 | Select a Career | Main, CAREER MENU | fixed: ten places, "N - [empty]" (PS.EXE 0x75AD); the player's own saved careers listed by their titles |
+| 11 | New Career | Select a Career, New | fixed: the arrows' greys, the emblem's box, the period's list ("Select start date") |
+| 12 | Assignment | New, a name, Select | fixed: no "This is your first command." here (the original keeps it for the first patrol's orders) |
+| 13 | Career menu | Assignment, Continue | the same |
+| 14 | No Save? | Career menu, WAR PATROL (a career not saved) | was missing: the shell's own question (TWOBUTTO), Yes or No |
+| 15 | War Patrol orders | No Save?, Yes | fixed: the first patrol's words ("This is your first command.  Your orders: ... " and the remark last), wrapped to 135 |
+| 16 | Hall of Fame | Main, HALL OF FAME | the same but for the badges (masked) |
+| 17 | Top Missions, Top Careers | Hall of Fame, each | were empty: now the player's own (TOP_MISS.DAT, TOP_CAR.DAT read) with ours, ten rows, "---" for the empty, the first lit |
+| 18 | Top Commanders | Hall of Fame, HISTORIC ACES | fixed: the names in the list, his words wrapped to the box, his own picture (masks on the pictures are ours) |
+| 19 | Vehicle preview | Main, VEHICLE PREVIEW | fixed: the shape broadside, bow to the right, to the scale of the 100 m bar, the bar drawn, the pad not drawn over, the first's Previous greyed; left: the shape's colours paler than the original's |
+| 20 | View Career | Career menu, VIEW CAREER (a career loaded from the original's own save) | was a page of text: now rank and name, the four boxes, the ships sunk by date, kind and tons, the award's picture |
+| 21 | Nightclub | Career menu, NIGHTCLUB | was always "It's quiet": now the rumours of the last weeks from the player's RUMORLOG.DAT, Next to the last |
+| 22 | Loading, the start at sea | War Patrol or Convoy, Accept | fixed: a mission starts in the control room with the status line on (as seen); ours shows no "Loading Simulation" box (it loads at once) |
+| 23 | Control room (F1) | at sea | fixed: the room is the boat's own (CONTROL0 Type II, CONTROL1 Type VII, CONTROL2 Type IX: the original does not pan), the tube shaded as the original's, each room's dials placed; DUK reads 999 in deep water in both (ours: no shallows near ports yet) |
+| 24 | Periscope (F2), both powers | F2 | fixed: the stadia line and scale, the cross and the bearing tape (2 pixels a degree, the bearing off the bow) read pixel by pixel; the horizon at 63 |
+| 25 | UZO (F3) | F3 | fixed as the periscope's (its own places), the tape in its framed box; the horizon at 93 |
+| 26 | Bridge (F4) | F4 | fixed: the eye two metres over the deck, the horizon at 99, the shapes' shading darker; left: the tower's front is smooth in the original, faceted in ours |
+| 27 | Chart (F5) | F5 | fixed: the status line in red (palette 254), the target panel from the ship pointed at, heard contacts as orange bearing lines to their range |
+| 28 | Navigation map | the globe on the chart's bar | compared in round 9 |
+| 29 | Torpedo room (F6) | F6 | was bars and text: now each torpedo a slot with its type's own picture, the types' big pictures over cards of the game's words |
+| 30 | Damage (F7) | F7 | fixed: nothing over the picture while unhurt |
+| 31 | Log (F8) | F8 | fixed: "No log entries." where the original has it (the crew's words are not logged) |
+| 32 | Notes (F9) | F9 | fixed: the port, BOLDs, the next sunset, "none" |
+| 33 | Each station's bar | each station | fixed: every station has the original's own tabs (3 to 7, centred) |
+| 34 | Instrument popups, crew report popups | the bar's dials, any report | compared in round 9 (matched) |
+| 35 | An aircraft's attack | a late-war convoy (Defeat), air cover, VIIC, surfaced at flank toward the convoy | seen: "Plane spotted!", the time compression dropped to 1x, the crew did not dive on their own, and both runs seen damaged the boat (Bridge Hatch, then Pressure Hull, which sank her); ours now drops the stick across her |
+| 36 | Shelled by escorts | the same run, near the convoy | seen: "We are being shelled, sir!", splashes, then "Pressure hull damaged!" (ours: as round 9 read) |
+| 37 | A torpedo attack and the counter-attack | round 8's run (convoy encounter, Opening Moves) | compared in round 8; the chart's heard contacts fixed now |
+| 38 | Game Over | the boat lost | fixed: the whole screen red, the words in the raised box alone, "Game Over." on its own line |
+| 39 | Patrol Summary | after a mission | fixed: the shell's own format (the date, the boat, KILLED IN ACTION!) |
+| 40 | Medals, ranks, port scenes | a patrol home | films (DDA): not drawn (below) |
 
 **A convoy encounter in motion** (same choices: Type IXB, elite, small pack, small convoy, heavy escort, day, clear,
 the opening moves): the original's chart at the start, after one and after three minutes of fast time, beside ours at
@@ -164,18 +204,18 @@ at sea in motion (ships, escorts, aircraft), and the sound.
 
 | Ours | Why | Where |
 |---|---|---|
-| Read from the simulator since (checked against the floppy's program 4.27 and found again in the CD's 4.30): the escorts' states, events, attacks, patterns, box search, give-up times and radar, the aircraft's runs, the firing computer's errors and its speed cap, the torpedo loads (LOADOUT.DAT), which escorts and warships sail in each part of the war, each merchant's tonnage, a torpedo's first part of the war, the dud chance, ships' strength and sinking, the deck gun's aim, the lookouts' reach by Combat Level (game). Read in round 8: sighting by eye, the convoy's report, air cover, depth charges' harm and ramming, BOLD, the box search's turns, a partner's station, the ahead-thrown bombs' sinking. Read in round 9 (below, "Round 9"): the aircraft's release, the guns (escorts', aircraft's) and a shell's harm, the hedgehog's fuse, what damage does and the water in the boat, contact broken. Still ours: the water's weight on the boat and the bilge's draining into the tanks at 175 m (0x121A6, not read), when a merchant's crew say "What gall!" (on her first shot, ours), ships' flooding (their strength and sinking are the program's; how long a ship takes to go down is ours), the battery's and fuel's use at each speed (the program's effects on them are played; the base rates are ours, from the published figures) | the routines for them not read yet | aotd/aotdhunt.js, sea/*.js, rulesets/aotd/sea.yaml |
-| Convoy and escort sizes for each choice, the mission's difficulty, the date and quadrant of a single mission | the program's numbers not read | aotd/aotdgame.js, aotdrooms.js |
+| Read from the simulator since (checked against the floppy's program 4.27 and found again in the CD's 4.30): the escorts' states, events, attacks, patterns, box search, give-up times and radar, the aircraft's runs, the firing computer's errors and its speed cap, the torpedo loads (LOADOUT.DAT), which escorts and warships sail in each part of the war, each merchant's tonnage, a torpedo's first part of the war, the dud chance, ships' strength and sinking, the deck gun's aim, the lookouts' reach by Combat Level (game). Read in round 8: sighting by eye, the convoy's report, air cover, depth charges' harm and ramming, BOLD, the box search's turns, a partner's station, the ahead-thrown bombs' sinking. Read in round 9 (below, "Round 9"): the aircraft's release, the guns (escorts', aircraft's) and a shell's harm, the hedgehog's fuse, what damage does and the water in the boat, contact broken. Read in round 10: the bilge pumped into the tanks below 175 m (0x121A6). Seen in round 10: the aircraft's sticks fall across a surfaced boat (the release as read would drop them short; kept as aim: read). Still ours: the water's weight on the boat, when a merchant's crew say "What gall!" (on her first shot, ours), ships' flooding (their strength and sinking are the program's; how long a ship takes to go down is ours), the battery's and fuel's use at each speed (the program's effects on them are played; the base rates are ours, from the published figures) | the routines for them not read yet | aotd/aotdhunt.js, sea/*.js, rulesets/aotd/sea.yaml |
+| Convoy and escort sizes for each choice, the date and quadrant of a single mission (the mission's difficulty is the shell's own since round 10) | the program's numbers not read | aotd/aotdgame.js, aotdrooms.js |
 | The draught of each boat, its test depth (85% of the table's deepest) | not in the tables as read | aotd/aotdgame.js |
 | Damage: the 36 parts and their names are the game's; where each lies, how strong, how fast mended | the program's damage model not read | rulesets/aotd/damage.yaml, sea/damage.js |
 | The instruments' dials' centres and scales, where the telegraph's sectors begin and end, which crew member speaks a report, the navigation map's colours (sampled from its screen) and its panel's boxes, the air bases' reach drawn as its blue rings; the few keys not in the manual (0 the radio room, 9 the torpedo camera, G head home, A anti-aircraft) | placed by eye on the original's screens; every key also has a tab or a press, for touch | aotd/aotdstations.js, aotdmain.js |
-| The radio room is key 0, the torpedo camera key 9 (the manual puts the camera on F10) | F10 opens the Rabblings badge in every game (Master Rules) | aotd/aotdmain.js |
+| The radio room is key 0, the torpedo camera key 9 (the manual puts the camera on F10); the career saves are also kept in the browser, and one loaded from the player's GAMEnn.SAV is written back as a file to download | F10 opens the Rabblings badge in every game (Master Rules) | aotd/aotdmain.js |
 | The F4 view is the world alone (BRIDGE.SCR is not drawn over it) | the original's F4 shows no picture over the sea; where BRIDGE.SCR is used was not found | aotd/aotdstations.js |
 | The needles in the control room, the chart's colours and plot, the torpedo room's tube marks | placed by eye on the original's screens | aotd/aotdstations.js |
 | Classic sea and sky: SEA.BMP's first picture laid over the flat sea (one 160 pixels to 64 m) and SKY.BMP round the sky; how the original lays them (its perspective, the other sea pictures by the sea state, the bow waves) | not read | aotd/aotdview.js |
 | Ships' names | the game gives its ships none that were found | sea/ships.js's made-up names |
 | Which sound file plays for what | read from the files' names | aotd/aotdsound.js |
-| The status line starts on | the original's default not seen | aotd/aotdmain.js |
+| The status line starts on (seen in round 10: on, in the control room) | matched | aotd/aotdmain.js |
 
 ## The two releases
 
@@ -281,40 +321,50 @@ speech to the browser maker's servers; we store and send no sound), a Mic button
 words in rulesets/aotd/voice.yaml (English and German; ours, the original's word list not being in this copy), each
 going to the game's own orders. The shared part is input/voice.js, for any game.
 
-## Open
+## Status (29 December, round 10)
 
-- The films (intro, port scenes, the award and rank ceremonies, the menus' animation boxes): DDA is read only as far as
-  its frame count and sizes; its pictures' packing is not one we know yet, so they are left out rather than guessed. The
-  CD's opening film (INTRO.DFL, a FLIC with Dynamix's own picture chunks) and its manual's 35 films (.RBT) likewise.
-- The training missions and the floppy's historic missions: the simulator loads them from saved games (0x1FA3C: kind 0
-  SAVE\HIST??.SAV, kind 1 SAVE\TRNG??.SAV, else SAVE\GAME??.SAV; the mission kinds' names at 0x78644: Historic, Training,
-  Convoy Encounter, Warship Encounter, War Patrol, Saved Game). Neither release carries a TRNG save (the floppy's
-  CHUNK.INF lists none; the CD's SIM/SAVE holds HIST00 to HIST15 only), and the floppy's HIST00 to HIST09 are only in its
-  install archive (RESOURCE.002), not in the installed folder, so the training missions (the shell's three: Shakedown
-  Cruise, Torpedo Run, Escorts and Air Cover) and the floppy's historic missions stay ours. ACONVOYS.DAT is named by
-  neither program.
+**Matched** (seen side by side, above): every menu screen of the shell; the choices' lists, the realism screen, the shell's own
+questions; the mission's difficulty and a single mission's score (PS.EXE's sums); the hall of fame, the top commanders, the
+career's record, the nightclub, from the player's own files; the career saves in the original's own format (read, and written
+back: the original loads a career written by ours, checked in DOSBox); every station's screen, its bar, its instruments; the
+periscope's and UZO's reticles and tapes; the patrol summary and Game Over; at sea the program's own rules listed in "Round 9"
+and above.
 
-- The music plays in the menus on the shared AdLib player (not yet compared with the original by spectrogram: DOSBox ran
-  without sound); the crew's voices answer orders with each station's first phrase (which phrase means what: ours).
-- The vehicle preview turns the game's own shape over the original's own ground (SHELL VPBACK.BMP, 304 by 92 at 8,26);
-  where in the window and how fast it turns: ours.
-- Saves: the copy has no career saves to convert from (no SAVE files in it), so a converter could not be checked and was
-  not built; careers are kept in the browser.
-- SIMIN.DAT / SIMOUT.DAT and the career saves are not converted; careers are kept in the browser (local store).
-- The original's convoy battle was run side by side with ours (round 8, the same convoy encounter: approach, attack, the
-  escorts' counter-attack; screenshots at the same moments). Put right from it: the menus' last choices, the escorts'
-  sighting (they now see a surfaced boat at about 22 km as the original's did), the charges' harm, the tab bar and status
-  line. Put right in round 9: the chart's rings (7/8 as tall as wide, the boat at 128,89), the crew's reports and the end
-  as the original's popups, the instruments' popups, the navigation map, contact broken.
-- The aircraft's release (round 9, played by the program as read): the stick by 0x40460 falls on the boat only when
-  the throw is long; at 222 km/h and 50 m most sticks fall 100 to 400 m short of her. Not yet run beside the original
-  (an aircraft attack in DOSBox was not set up), so whether the reading is right is open (the plane's real height at
-  the release: 0x8648 sets the height wanted and the plane pitches to it at up to 30 degrees, 0x86FC, so it is down to
-  50 m well before). Tried in DOSBox (round 9: a convoy encounter, Crescendo, air cover on): the first watch officer
-  reported "Plane spotted!  Bearing 89!" at about 5 km from the convoy, but the boat was then at 133 m (the cause not
-  found: the crew's own dive on the plane, or the test's keys), so no attack on the surface was seen (screenshots kept locally, not shipped).
-- An unhurt boat takes water below 200 m (the leak's base 150 of 1024, the pumps nothing there): by the program, so a
-  long stay deep floods her; how heavy the water makes her is ours.
+**Settled in round 10:**
+- *Aircraft's bombs*: seen in DOSBox (a late-war convoy with air cover, the boat surfaced at flank): both attacks seen damaged
+  the boat (the bridge hatch; then the pressure hull, which sank her). The release as read (the intercept less 10 s plus up to
+  5 s, 0x40460) would drop the stick 100 to 400 m short, so the reading is kept as `aim: read` and ours flies `aim: seen`: the
+  stick falls across her, give or take a second (sea.yaml). Where the reading goes wrong was not found (likely a unit in the
+  intercept routine 0x32C4C).
+- *The crew diving on their own at a plane*: they do not (seen three times: the boat stayed surfaced); ours does not either.
+  The original drops the time compression to 1x on each report; ours does too.
+- *Bilge to the tanks at 175 m*: read (0x121A6): past the warning, leaking, the pumps running and deeper than 175 m, the bilge is
+  pumped into the tanks up to full, then a wait of 17 minutes a tank's worth; played.
+- *The three aotd_play checks* that were flaky: passing (87 without files, 133 with).
+
+**Still ours** (decided, not hidden): the water's weight past 9/8 (how fast she sinks), the convoy and escort sizes behind each
+choice, a single mission's date and the boat's number, the damage parts' places and strengths, ships' flooding times, the
+battery and fuel rates, the nightclub's 45-day window (matched on what the original showed), the vehicle preview's colours,
+the masks over the Nazi symbols (crude boxes on some commanders' pictures), the Rabblings button in the main menu.
+
+**Not yet matched (could be, with more work):** the radio log's messages (SIM RADIOLOG.DAT: LZHUF like the rumours, its records'
+fields not all read); 1-pixel differences in some labels' heights and the big title font's shading; the bridge's tower front
+(smooth in the original); the vehicle preview's colours.
+
+### Proposed "cannot be matched" (for the owner to agree by name)
+
+1. **The films** (the menus' animation boxes CONV/HIST/DPTHCG.DDA, the medal and rank ceremonies MEDAL/RANK.DDA, the port and
+   prisoner scenes STRAFED2/PRISONR2.DDA; the CD's INTRO.DFL and its manual's 35 RBT films). What differs: ours shows the boxes
+   empty and plays no ceremony film (the words are shown). Why: the pictures' packing is Dynamix's own and not documented. What
+   was tried: DDA is read to its frames (u16 frame count, u16 a second figure, then each frame's stream ending 80 00 00: literal
+   runs, 00 count colour runs, 0x80 u16 skips and 0x81+ short skips), but a row control (b5 00 db 00 in CONV.DDA) and the frames'
+   placing are not understood, so a frame cannot be drawn right; DFL's picture chunks 20 to 22 and Robot v3 (RBT) not read. A
+   guessed film would not be the original's.
+2. **The training missions and the floppy's historic missions**: the simulator loads them from SAVE\TRNG??.SAV and
+   SAVE\HIST??.SAV (0x1FA3C); neither release installs a TRNG save, and the floppy's HIST00 to HIST09 are only inside its
+   install archive (RESOURCE.002, not unpacked by the installer onto the player's disk). Ours builds them from the articles' own
+   words (the CD's HIST saves are read).
+3. **Online and the same result on every machine**: the original is single-player DOS; ours runs in floating point.
 
 ## Round 9: read from the program
 

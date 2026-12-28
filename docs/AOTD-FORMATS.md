@@ -568,10 +568,36 @@ comes to 120 to 126. The instruments are AdLib's own `.BNK` layout (MELODIC.BNK 
 two operators of 13 (key scale, multiple, feedback, attack, sustain, sustaining, decay, release, level, tremolo, vibrato,
 key-scale rate, connection) and two wave bytes. Read by `aotd/aotdsound.js` for the shared AdLib player.
 
+## Round 10: the shell's files and sums (read, and checked on the original's screens in DOSBox)
+
+- **`SHELL\SW\TOP_MISS.DAT`, `TOP_CAR.DAT`** (the hall of fame, `RabAotd.hallOfFame`): u16 count, then each record 0x6F bytes
+  (+10 the name, 20 bytes; +0x2F u32 tonnage; +0x33 u32 score; +0x39 u16 ships sunk) and 10 bytes for each ship sunk (u16 day,
+  u16 kind: 6 merchant, 10 escort, 11 warship; u16 the ship's class: for a merchant 0 merchant, 1 tanker, 2 troop ship; u32 tons).
+- **`SHELL\SW\GAME00.SAV` to `GAME09.SAV`** (a career saved, `RabAotd.careerSave`, written by `careerSaveWrite`): its title
+  (40 bytes, "Kretz in port 10/1/39"), then one record as the hall of fame's: +2 u16 the day (days from 1 January 1900, the same
+  count as `RabAotdCareer.dayOf`), +4 u16 the career's first day, +6 u16 the flotilla (reading), +0x20 u8 the rank, +0x23 u8
+  the base, +0x24 a grid (5 bytes), +0x3F u16 the boat's number, +0x41 u8 her type; the bytes between not read (kept as they
+  were when written back). A save written by ours over one of the player's was loaded by the original (its View Career showed
+  the rank, tonnage, ships, score and each sinking as written).
+- **`SHELL\SW\RUMORLOG.DAT`** (the nightclub, `RabAotd.rumors`): u16 count (307), then LZHUF (`RabDyn` kind 3) to the end;
+  each rumour u16 year (39), month, day, u16 (15), u8, u16 length, the words. `SIM\RADIOLOG.DAT` is packed the same way (its u16
+  count reads 0; its records' fields after the date not all read).
+- **PS.EXE's sums**: the mission's difficulty (0x5164, tables 0x456B0 to 0x45700: career.yaml `mission_difficulty`), a single
+  mission's score (0x6C2E: the realism factor, then the difficulty, half for a boat lost); the summaries' formats (0x46005 the
+  career's, 0x46051 a single mission's); the career places' rows (0x75AD "%d - %s", an empty one "[%s]").
+- **Menu items**: look 2030 is a sunken box of two rings; button look 1004 is a place to press drawn by the picture under it;
+  list look 1010 has rows of 9 (the tight list); a box to tick (type 14) with alignment 2 or 3 is the realism screen's: a 14 pixel
+  box beside a button of 119 (left or right). `GETFROML.TEM` is the list a choice opens, `TWOBUTTO.TEM` and `ONEBUTTO.TEM` the
+  shell's questions.
+- **`DDA`** (films; not drawn): u16 frames, u16 a second figure, three u32s, then the frames: the first after `01 01` and a u32 its
+  length, the rest each a u16 length; each frame's stream: 1 to 0x7F that many colours, 00 count colour a run, 0x80 u16 a skip
+  (80 00 00 the frame's end), 0x81 to 0xFF a short skip; a row control (CONV.DDA's `b5 00 db 00`) and where the frame lies not
+  understood.
+
 ## Not read yet
 
 The chart's own colours; face types 1, 16 against 17; which end of a ramp is full light; the tables' remaining fields (LOADOUT.DAT, ACCEL, BEARING, RADAR, DETECT, EYBALL, MERIPAR, TONNAGE, U_TANKER); the simulator's own
 the rest of SIM/SUBSIM.EXE's rules (above); `ACONVOYS.DAT` (neither program names it: perhaps unused) and the historical missions' set-up (the menus only show HISTORIC.LST's articles; the simulator's set-up for each was not found); `SIMIN.DAT` and `SIMOUT.DAT` beyond the sinkings' records; the career and
-hall-of-fame files; `RADIOLOG.DAT` and `RUMORLOG.DAT` (scrambled); `DDA` animations beyond the header; `BMD` effect
+`RADIOLOG.DAT`'s records (packed as the rumours); `DDA` frames' row control and placing; `BMD` effect
 scripts; the SW_PROP font; the looks' own numbers (matched by eye instead); `COMMON.ALI` and the `.SHD` tables' use; the binoculars' edge; the base
 colour of the SCN pictures other than the chart (the conning tower, the crosshairs).
