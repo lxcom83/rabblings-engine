@@ -23,7 +23,7 @@ let base=null,rules=null,mod=null,modReport=null,S=null,mode='menu',sel=null,spe
 
 /* ---------- the renderer, shared by the globe and the air ---------- */
 const cv=$('view'),renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});if('outputEncoding' in renderer&&THREE.sRGBEncoding)renderer.outputEncoding=THREE.sRGBEncoding;
-const QQ=FL.quality('edefence');QQ.pixels(renderer);const low=()=>QQ.get()==='low';
+const QQ=FL.quality('edefence');if(window.RabDetail)RabDetail.page().set({quality:()=>QQ.get()});QQ.pixels(renderer);const low=()=>QQ.get()==='low';
 const G=RabEDGlobe.create(THREE,{low:low()});
 function fit(){renderer.setSize(innerWidth,innerHeight,false);G.resize(innerWidth,innerHeight);air.camera.aspect=innerWidth/innerHeight;air.camera.updateProjectionMatrix();}
 /* the air's scene, made once: lights, haze, the sky */
@@ -321,7 +321,7 @@ function frame(now){if(running)requestAnimationFrame(frame);const dt=Math.min(.0
 function tick(dt,draw){if(RVIEW&&draw!==false)RVIEW.update(mode==='air'&&A?{fight:A.fight,camera:air.camera,sun:sunDir.copy(sun.position).normalize()}:{});
   if(mode==='globe'){globeStep(dt);if(draw)renderer.render(G.scene,G.camera);}
   else if(mode==='air'&&A){airStep(dt);look(dt);FX.update(paused?0:dt,air.camera,{fight:A.fight,heightAt:H,rich:true,paused});if(A.gm.visible&&!low())FX.shadow(A.gm,A.gm,A.gm.userData.radius*.8,H,[sun.position.x/1000,sun.position.y/1000,sun.position.z/1000]);FX.endShadows();
-    if(draw)renderer.render(air.scene,air.camera);}
+    if(draw){renderer.render(air.scene,air.camera);if(window.RabDetail)RabDetail.page().end(renderer);}}
   if(toastT>0&&mode!=='globe'&&(toastT-=dt)<=0)$('toast').hidden=true;}
 requestAnimationFrame(frame);
 /* ---------- start ---------- */

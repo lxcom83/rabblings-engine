@@ -4,10 +4,16 @@
      RabFlyModel.load(THREE, url, {manager})   -> Promise of a template (loaded once a url); manager: a THREE.LoadingManager
                                         of the caller's own, for a model that is not ours (a mod's: edefence/mods.js
                                         gives one that opens nothing but the file itself)
-     RabFlyModel.make(THREE, template, {tint})   -> a THREE.Group, a copy of the plane with its own moving parts
+     RabFlyModel.make(THREE, template, {tint, lod1, lod2})   -> a THREE.Group, a copy of the plane with its own moving parts
                                         (tint: a colour its paint is multiplied by, to tell one side from the other when
                                         both fly the same model); group.userData.radius, userData.gear (wheels below
-                                        the middle, metres), userData.tail (the tail-down angle on the ground, degrees)
+                                        the middle, metres), userData.tail (the tail-down angle on the ground, degrees).
+                                        lod1, lod2: the templates of its _lod1 and _lod2 (either may be missing): then the
+                                        copy holds each under it, userData.levels [lod0, lod1, lod2], one shown at a time
+                                        by render/detail.js; each copy's moving parts follow the full model's
+     RabFlyModel.lods(THREE, url)      -> Promise of {lod1, lod2}: the url's _lod1 and _lod2 templates, null where there is
+                                        none: only those its folder's lods.json lists are fetched (render/detail.js lods), so
+                                        a missing copy is one console note, never an error
      RabFlyModel.dispose(group)        a copy that is done with: its own paints and blur discs given back (not the
                                         template's shapes or pictures, which the other copies share)
      RabFlyModel.pose(group, {roll, pitch, yaw, throttle, gear, flaps, dt, running, gun, turrets, dmg})   once a frame:
@@ -33,8 +39,15 @@ function disc(THREE,r){if(!DISC){const N=128,px=new Uint8Array(N*N*4);for(let y=
     DISC=new THREE.DataTexture(px,N,N,THREE.RGBAFormat);DISC.magFilter=THREE.LinearFilter;DISC.minFilter=THREE.LinearMipmapLinearFilter;DISC.generateMipmaps=true;DISC.needsUpdate=true;}
   const g=new THREE.CircleGeometry(r,40);g.rotateY(Math.PI/2);   /* facing along the prop's own x, which points forward */
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:DISC,transparent:true,depthWrite:false,side:THREE.DoubleSide}));m.renderOrder=2;m.name='prop-disc';return m;}
+/* a model's far copies, beside it: <name>_lod1.glb, <name>_lod2.glb */
+function lods(THREE,url,o){const D=root.RabDetail;if(!D)return Promise.resolve({lod1:null,lod2:null});const dir=url.replace(/[^/]*$/,''),name=url.replace(/^.*\//,'').replace(/\.glb$/i,'');
+  return D.lods(dir).then(L=>{const one=k=>{if(!L.has(name,k)){D.note('models in '+(dir||'./')+' without a _'+k+' (one or more): '+(k==='lod2'?'the _lod1 stands in':'the full model stands in'));return null;}
+      return load(THREE,dir+name+'_'+k+'.glb',o).catch(()=>{D.note(name+'_'+k+'.glb could not be loaded');return null;});};
+    return Promise.all([one('lod1'),one('lod2')]).then(([lod1,lod2])=>({lod1,lod2}));});}
+const paint=(THREE,root0,o)=>root0.traverse(n=>{if(n.isMesh){n.material=n.material.clone();if(o.tint&&!/glass/i.test(n.material.name||''))n.material.color.multiply(new THREE.Color(o.tint));n.castShadow=false;}});
 function make(THREE,tpl,o){o=o||{};const g=tpl.clone(true),parts={};
-  g.traverse(n=>{if(n.isMesh){n.material=n.material.clone();if(o.tint&&!/glass/i.test(n.material.name||''))n.material.color.multiply(new THREE.Color(o.tint));n.castShadow=false;}
+  paint(THREE,g,o);let l0=null;if(o.lod1||o.lod2){l0=new THREE.Group();l0.name='lod0';while(g.children.length)l0.add(g.children[0]);g.add(l0);}
+  g.traverse(n=>{
     if((['prop','aileron_l','aileron_r','aileron_l2','aileron_r2','elevator','rudder','flaps','gear_l','gear_r','canopy','cannons','body','ring','rear_gun','prop2','prop3','prop4','rudder2'].includes(n.name)||/^turret_/.test(n.name))&&!parts[n.name])parts[n.name]={node:n,rest:n.quaternion.clone()};});
   const box=new THREE.Box3().setFromObject(g),size=box.getSize(new THREE.Vector3());
   g.userData.parts=parts;g.userData.radius=Math.max(size.x,size.z)/2;g.userData.gear=-box.min.y;g.userData.spin=0;g.userData.rabPlane=true;
@@ -48,6 +61,12 @@ function make(THREE,tpl,o){o=o||{};const g=tpl.clone(true),parts={};
   let tailY=null,tailZ=0;g.updateMatrixWorld(true);const v=new THREE.Vector3();
   g.traverse(n=>{if(!n.isMesh||n.parent&&/gear/.test(n.parent.name)||/gear/.test(n.name))return;const p=n.geometry.attributes.position;for(let i=0;i<p.count;i+=3){v.fromBufferAttribute(p,i).applyMatrix4(n.matrixWorld);if(v.z>size.z*.35&&(tailY===null||v.y<tailY)){tailY=v.y;tailZ=v.z;}}});
   if(tailY!==null){const wz=parts.gear_l?new THREE.Box3().setFromObject(parts.gear_l.node).getCenter(new THREE.Vector3()).z:0;g.userData.tail=Math.atan2(tailY-box.min.y,tailZ-wz)*180/Math.PI;}
+  /* the far copies: each moving part (and blur disc) a twin of the full model's, posed with it */
+  if(l0){const levels=[l0],twins=[];
+    for(const [k,t] of [['lod1',o.lod1],['lod2',o.lod2]]){if(!t){levels.push(null);continue;}const c=t.clone(true);c.name=k;paint(THREE,c,o);c.visible=false;g.add(c);levels.push(c);
+      const seen=new Set();c.traverse(n=>{if(parts[n.name]&&parts[n.name].node&&!seen.has(n.name)){seen.add(n.name);twins.push([parts[n.name].node,n]);}});
+      for(const pk of ['prop','prop2','prop3','prop4']){const P=parts[pk],D0=pk==='prop'?parts.disc:P&&P.disc;if(!D0)continue;const n=c.getObjectByName(pk);if(!n||!n.parent)continue;const d=disc(THREE,D0.geometry.parameters.radius);d.visible=false;d.position.copy(n.position);d.quaternion.copy(n.quaternion);n.parent.add(d);twins.push([D0,d]);}}
+    g.userData.levels=levels;g.userData.twins=twins;}
   return g;}
 /* a copy made by make, done with (taken out of its scene by the caller): what is its own is given back, its paints (each
    mesh's material is a copy) and its propellers' blur discs; the shapes and pictures are the template's, shared by every
@@ -77,8 +96,9 @@ function pose(g,s){const P=g.userData.parts,dt=s.dt||0,U=g.userData;if(!P)return
      rest, pointing back and a little up; the gun tips on the ring. He swings it at a gunner's pace, not at once */
   if(P.ring){const a=s.gun,yw=a?Math.atan2(a[0],a[2]):0,el=a?Math.max(-.2,Math.min(1.3,Math.atan2(a[1],Math.hypot(a[0],a[2])))):REST;
     let d=yw-(U.gy||0);d=Math.atan2(Math.sin(d),Math.cos(d));const k2=Math.min(1,dt*4);U.gy=(U.gy||0)+d*k2;U.ge=(U.ge==null?REST:U.ge)+(el-(U.ge==null?REST:U.ge))*k2;
-    turn(P.ring,U.gy);turn(P.rear_gun,-(U.ge-REST));}}
+    turn(P.ring,U.gy);turn(P.rear_gun,-(U.ge-REST));}
+  if(U.twins)for(const [a,b] of U.twins){b.quaternion.copy(a.quaternion);b.visible=a.visible;}}
 const REST=15*Math.PI/180;   /* the builder's rest: the gun 15 degrees above the line astern */
-const api={load,make,pose,dispose};
+const api={load,lods,make,pose,dispose};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlyModel=api;
 })(typeof window!=='undefined'?window:globalThis);

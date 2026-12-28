@@ -1,0 +1,13 @@
+{
+ "about": "The far copies each model here has (docs/MODEL-QUALITY.md, Detail levels): a name is listed when its <name>_lod1.glb or <name>_lod2.glb is in this folder. The engine fetches only what is listed, so add a name when its file is added.",
+ "lod1": [
+  "ship-corvette-flower",
+  "ship-destroyer",
+  "ship-freighter",
+  "ship-tanker",
+  "ship-trawler-armed",
+  "uboat-type-ixc",
+  "uboat-type-viic"
+ ],
+ "lod2": []
+}

@@ -74,7 +74,7 @@ for(const [name,cc] of [['the forest edge, low',cam(5230,7600,35,75,-4)],['over 
 {const S2=scatter(),mb=LV.find(L,'millbrook'),cc=cam(mb.x-300,mb.y-400,250,30,-25);S2.ready(cc.position.x,cc.position.z);for(let i=0;i<3;i++)S2.update(cc,1/30);
   const ch=L.objects.findIndex(o=>o.kind==='church'&&o.place==='millbrook'),id='obj:'+ch,r=S2.live.get(id);ok(r,'Millbrook\'s church is built: '+id);
   const hits=S2.destroy(id);ok(hits.length===1&&hits[0].id===id&&hits[0].how==='wreck'&&hits[0].target,'destroyed by id, it says what was hit: '+JSON.stringify(hits[0]));
-  const K=r.k,off=r.c.off.get(K),m=S2.group.children.find(x=>x.name==='rab-'+K+'-'+(r.c.lod?'far':'near'));
+  const K=r.k,off=r.c.off.get(K),m=S2.group.children.find(x=>x.name==='rab-'+K+'-'+['near','far','wreck','lod2'][r.c.slot(K)]);
   ok(m&&m.instanceMatrix.array.slice((off+r.n)*16,(off+r.n)*16+16).every(v=>v===0),'its one instance is hidden in the draw, nothing else rebuilt');
   S2.update(cc,1/30);let w=S2.stats();ok(w.wrecks===1,'and its wreck is drawn ('+w.wrecks+')');
   ok(S2.destroy(id).length===0,'destroyed twice, it is hit once');
