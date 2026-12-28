@@ -3,7 +3,7 @@
    Placed as the original places them (checked against DOSBox, Doom II 1.9). Our own code, written from the game's screens.
 
    DoomMenu.create(ctx) -> {open(list), close(), get list, draw(t), key(k, ch) -> true if taken, ask(text, yes, no)}
-   ctx: {pic(name, x, y), text(s, x, y), textWidth(s), sfx(name), rules (rules.yaml's menu), game ('doom' or 'doom2'),
+   ctx: {pic(name, x, y), text(s, x, y), textWidth(s), sfx(name), rabblings() and rabRow(x, y) (ours: the main menu's Rabblings row), rules (rules.yaml's menu), game ('doom' or 'doom2'),
          inGame() -> bool, slots() -> [label or null] x6, do: {newGame(skill), endGame(), quit(), save(slot, label), load(slot)},
          get(name), set(name, value)} for the settings messages, detail, screen (3-11), mouse (0-9), sfx (0-15), music (0-15) */
 (function(root){
@@ -14,7 +14,9 @@ const SLOTS=6,LINE=16;
 function create(ctx){
   let list=null,at=0,typing=null,ask=null;
   const R=ctx.rules,skull=t=>t%0.5<0.25?'M_SKULL1':'M_SKULL2';
-  const main=()=>R.main.filter(m=>!(ctx.game==='doom2'&&m==='M_RDTHIS'));
+  /* (ours) the main menu's last row, under the game's own: Rabblings, with the letter badge, drawn in the game's own colours and
+     font, which opens the Rabblings menu (ctx.rabblings; Master Rules, "The Rabblings badge and menu", 29 December 2026) */
+  const main=()=>R.main.filter(m=>!(ctx.game==='doom2'&&m==='M_RDTHIS')).concat(ctx.rabblings?['RABBLINGS']:[]);
   /* each list: its title, where its rows start, its rows (null = the line under a slider, which the cursor skips) */
   const LISTS={
     main:{x:97,y:64,rows:()=>main()},
@@ -39,7 +41,7 @@ function create(ctx){
     else if(list==='save')ctx.pic('M_SAVEG',72,28);
     if(list==='load'||list==='save'){const names=ctx.slots();for(let i=0;i<SLOTS;i++){const y=L.y+i*LINE;box(L.x,y);
         const s=typing&&typing.slot===i?typing.text+(t%0.5<0.25?'_':''):(names[i]||'empty slot');ctx.text(s,L.x,y);}}
-    else rows.forEach((m,i)=>{if(m)ctx.pic(m,L.x,L.y+i*LINE);});
+    else rows.forEach((m,i)=>{if(m==='RABBLINGS'){if(ctx.rabRow)ctx.rabRow(L.x,L.y+i*LINE);}else if(m)ctx.pic(m,L.x,L.y+i*LINE);});
     if(list==='options'){ctx.pic(ctx.get('messages')?'M_MSGON':'M_MSGOFF',L.x+120,L.y+LINE);ctx.pic(ctx.get('detail')?'M_GDLOW':'M_GDHIGH',L.x+175,L.y+LINE*2);
       thermo(L.x,L.y+LINE*4,9,ctx.get('screen')-3);thermo(L.x,L.y+LINE*6,10,ctx.get('mouse'));}
     if(list==='sound'){thermo(L.x,L.y+LINE,16,ctx.get('sfx'));thermo(L.x,L.y+LINE*3,16,ctx.get('music'));}
@@ -67,6 +69,7 @@ function create(ctx){
       else if(row==='M_LOADG')open('load');
       else if(row==='M_SAVEG'){if(!ctx.inGame()){question('start a game first, then save it.\n\npress a key.',null,null);return true;}open('save');}
       else if(row==='M_RDTHIS'){question('the help screens are not in yet.\n\npress a key.',null,null);}
+      else if(row==='RABBLINGS'){ctx.rabblings();}
       else if(row==='M_QUITG'){question('are you sure you want to quit?\n\n(press y to quit.)',()=>{list=null;ctx.do.quit();},null);}}
     else if(list==='skill'){const s=at;if(s===4)question('nightmare is not fair at all.\nare you sure?\n\npress y or n.',()=>{list=null;ctx.do.newGame(4);},null);else{list=null;ctx.do.newGame(s);}}
     else if(list==='options'){

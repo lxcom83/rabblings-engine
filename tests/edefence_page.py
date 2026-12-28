@@ -55,6 +55,9 @@ with sync_playwright() as p:
     labels = pg.evaluate("[...document.querySelectorAll('button, .filebtn')].filter(b => b.offsetParent).map(b => [b.textContent.trim(), b.title])")
     check(all(len(t.split()) <= 2 and len(why) > 8 for t, why in labels), 'every button on the menu is a word or two, with hover text: %s' % [t for t, _ in labels])
     shot(pg, '00-menu')
+    # the Rabblings button on the game's own menu (and on the globe's bar): the letter badge on it, and it opens the Rabblings menu
+    check(pg.evaluate("!!document.querySelector('#rabm img.rab-inbadge')&&!!document.querySelector('#rabg img.rab-inbadge')"), 'the menu and the globe\'s bar have the Rabblings button, with the letter badge')
+    pg.click('#rabm'); check(pg.is_visible('.rab-menu'), 'it opens the Rabblings menu'); shot(pg, '00b-rabmenu'); pg.click('.rab-resume')
 
     # ---------- the globe: a UFO on radar, a craft scrambled ----------
     pg.click('#newb'); pg.evaluate('RabED.step(1/30, 20)')

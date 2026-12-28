@@ -82,7 +82,12 @@ with sync_playwright() as p:
     if done['over']:
         txt = pg.inner_text('#debrief'); check(pg.is_visible('#debrief') and 'Tonnage sunk' in txt, 'the target sunk, the debrief comes by itself: ' + txt.replace('\n', ' / ')[:110])
         pg.click('#again'); pg.evaluate('deepGame.frame(3)')
-    pg.click('#pauseb'); check(pg.is_visible('#pause'), 'Pause stops the game'); pg.click('#resume'); check(not pg.is_visible('#pause'), 'Resume carries on')
+    pg.click('#pauseb'); check(pg.is_visible('#pause'), 'Pause stops the game')
+    # the Rabblings button on the game's own pause card (and on its menu): the letter badge on it, and it opens the Rabblings menu
+    check(pg.evaluate("!!document.querySelector('#rabp img.rab-inbadge')&&!!document.querySelector('#rabm img.rab-inbadge')"), 'the pause card and the menu have the Rabblings button, with the letter badge')
+    pg.click('#rabp'); check(pg.is_visible('.rab-menu') and pg.evaluate('deepGame.paused'), 'it opens the Rabblings menu, the game held still'); shot(pg, '6b-rabmenu')
+    pg.click('.rab-resume'); check(pg.is_visible('#pause') and pg.evaluate('deepGame.paused'), 'Resume goes back to the pause card, still paused')
+    pg.click('#resume'); check(not pg.is_visible('#pause'), 'Resume carries on')
     pg.click('#pauseb'); pg.click('#endb'); pg.evaluate('deepGame.frame(120, .05)')
     txt = pg.inner_text('#debrief') if pg.is_visible('#debrief') else ''
     check(pg.is_visible('#debrief') and 'Torpedoes fired' in txt and 'Tonnage sunk' in txt, 'End brings the debrief: ' + txt.replace('\n', ' / ')[:130]); shot(pg, '4-debrief')
@@ -154,10 +159,12 @@ with sync_playwright() as p:
     FAKE = """window.__sr={on:false,say(t){const r=this.rec;if(!r||!this.on)return false;const a=[{transcript:t,confidence:.9}];a.isFinal=true;r.onresult({resultIndex:0,results:[a]});return true;}};
       window.SpeechRecognition=class{constructor(){window.__sr.rec=this;}start(){window.__sr.on=true;}stop(){window.__sr.on=false;}abort(){window.__sr.on=false;}};"""
     pg6, errs6, _ = page(before=FAKE)
-    tipv = pg6.get_attribute('#optVoice [data-v=on]', 'data-tip') or ''
+    def voice_row(pg):
+        pg.click('#rabm'); pg.click('.rab-mtabs button[data-t=controls]'); return pg.locator('.rab-mrow', has_text='Voice').first
+    row = voice_row(pg6); tipv = row.locator('.rab-tip').get_attribute('data-tip') or ''; pg6.click('.rab-resume')
     check('servers' in tipv and 'store and send no sound' in tipv, 'the Voice option\'s popup says the speech may go to the browser maker\'s servers')
     pg6.click('#goFree'); pg6.evaluate('deepGame.frame(3)'); check(not pg6.is_visible('.rab-mic'), 'Voice is off by default: no Mic button at sea')
-    pg6.evaluate('deepGame.pause(true)'); pg6.click('#tomenu'); pg6.click('#optVoice [data-v=on]'); pg6.click('#goFree'); pg6.evaluate('deepGame.frame(3)')
+    pg6.evaluate('deepGame.pause(true)'); pg6.click('#tomenu'); voice_row(pg6).locator('.rab-seg button', has_text='On').click(); pg6.click('.rab-apply'); pg6.click('.rab-resume'); pg6.click('#goFree'); pg6.evaluate('deepGame.frame(3)')
     check(pg6.is_visible('.rab-mic'), 'Voice on in the menu: the Mic button shows at sea')
     pg6.click('.rab-mic'); check(pg6.evaluate('__sr.on'), 'a tap on Mic starts listening')
     v = pg6.evaluate("""(()=>{const b=deepGame.world.boat,o={};__sr.say('ahead full');o.t=b.orders.telegraph;__sr.say('periscope depth');o.d=b.orders.depth;__sr.say('chart');o.v=deepGame.view;__sr.say('bridge');o.v2=deepGame.view;return o;})()""")

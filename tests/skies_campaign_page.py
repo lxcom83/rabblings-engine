@@ -150,7 +150,7 @@ with sync_playwright() as p:
     c = pg.evaluate("i => RabSkies.missions[i].data.campaign", i)
     check(any(g['type'] == 're8' and g['side'] == 'blue' for g in c['groups']), 'May 1918: a D.VII sent up after %s' % ', '.join('%d %s' % (g['count'], g['name']) for g in c['groups'] if g['side'] == 'blue'))
     fly(pg); pg.click('#skbrief button:has-text("Fly")')
-    pg.click('#flybar button:has-text("Clouds")')   # the heaped clouds off for this picture, so none stands between the two
+    pg.evaluate("document.getElementById('cumb').click()")   # the heaped clouds off for this picture, so none stands between the two
     r = pg.evaluate("""() => { const S = RabSkies, T = THREE, me = S.me, re = S.fight.planes.find(q => q.unit === 'raiders'); const rest = re.model.userData.parts.ring.node.quaternion.clone(); let fired = 0, t = 0; const n0 = re.shots;
       { const at = re.p.pos.clone().add(new T.Vector3(25, 22, 230).applyQuaternion(re.p.quat)); me.pos.copy(at); me.quat.copy(re.p.quat); me.speed = re.p.speed; me.vel.copy(new T.Vector3(0, 0, -1).applyQuaternion(me.quat).multiplyScalar(me.speed)); }
       while (t < 5) { S.step(1/30, 1, false); t += 1/30; }   /* the Fokker flies on by itself, closing from behind */
@@ -165,7 +165,7 @@ with sync_playwright() as p:
     check(w['wound'] and w['fired'] == 0 and w['said'], 'the observer hit (%s): his Lewis falls silent (%d rounds in the next 3 s)' % (w['said'], w['fired']))
     pg.evaluate("""() => { const S = RabSkies, T = THREE, re = S.fight.planes.find(q => q.unit === 'raiders'), ring = re.p.pos.clone().add(new T.Vector3(0, .6, 1.2).applyQuaternion(re.p.quat));
       S.camera.position.copy(re.p.pos).add(new T.Vector3(-2.8, 4.2, 5.5).applyQuaternion(re.p.quat)); S.camera.lookAt(ring); S.renderer.render(S.scene, S.camera); }""")
-    shot(pg, '9b-re8-observer-ring-turned'); pg.click('#flybar button:has-text("clouds")')
+    shot(pg, '9b-re8-observer-ring-turned'); pg.evaluate("document.getElementById('cumb').click()")
     check(not errs, 'no page errors: %s' % errs[:5])
 
     # ---------- what the release review found ----------

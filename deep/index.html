@@ -16,7 +16,7 @@ button:disabled{opacity:.35;cursor:default}
 .lab{color:var(--dim);font-size:12px;min-width:44px}
 #gauges{left:8px;top:8px;display:grid;grid-template-columns:auto auto;gap:1px 10px;font-variant-numeric:tabular-nums;padding:6px 10px;min-width:150px}
 #gauges b{font-weight:600;color:#fff;text-align:right}#gauges span{color:var(--dim)}#gauges b.bad{color:var(--red)}#gauges b.good{color:var(--green)}
-#bar{right:8px;top:8px;max-width:calc(100% - 200px);justify-content:flex-end}
+#bar{right:64px;top:8px;max-width:calc(100% - 200px);justify-content:flex-end}
 #helm{left:8px;bottom:8px;max-width:min(470px,calc(50% - 12px))}
 #attack{right:8px;bottom:8px;max-width:min(470px,calc(50% - 12px))}
 #tdc{font-variant-numeric:tabular-nums;color:#cfe;font-size:13px;width:100%;min-height:1.3em}
@@ -38,7 +38,7 @@ button:disabled{opacity:.35;cursor:default}
 .card{background:#0b1620f2;border:1px solid var(--line);border-radius:14px;padding:18px 20px;max-width:560px;width:100%;margin:auto}
 .card h1{margin:0;color:var(--brass);font-size:34px;letter-spacing:.5px}.card h2{margin:0 0 8px;color:var(--brass)}.card p{color:var(--dim);margin:6px 0 12px}
 .card .big{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
-.card .big button{min-height:56px;font-size:18px;font-weight:600}
+.card .big button{min-height:56px;font-size:18px;font-weight:600}.card .big button.rabin{display:flex;align-items:center;justify-content:center;gap:2px}
 .card .opt{display:grid;grid-template-columns:84px 1fr;gap:6px 10px;align-items:center;margin-top:8px}
 .card .opt .row button{flex:1}
 .card table{width:100%;border-collapse:collapse;margin:8px 0}.card td{padding:3px 4px;border-bottom:1px solid #1e3040}.card td:last-child{text-align:right;font-variant-numeric:tabular-nums}
@@ -120,12 +120,11 @@ button:disabled{opacity:.35;cursor:default}
   <span class="lab">Sea</span><div class="row" id="optSea"><button data-v="calm" data-tip="A calm sea: easy to see a periscope">Calm</button><button data-v="moderate" data-tip="Moderate: two-metre waves">Moderate</button><button data-v="rough" data-tip="A rough Atlantic sea: six-metre waves, ASDIC poor, hard to hold periscope depth">Rough</button></div>
   <span class="lab">Target</span><div class="row" id="optTarget"><button data-v="freighter" data-tip="Free sail: a 5,500-ton freighter">Freighter</button><button data-v="tanker" data-tip="Free sail: an 8,200-ton tanker">Tanker</button></div>
   <span class="lab">Escort</span><div class="row" id="optEscort"><button data-v="none" data-tip="Free sail: no escort">None</button><button data-v="corvette" data-tip="Free sail: a Flower-class corvette guards her">Corvette</button></div>
-  <span class="lab">Voice</span><div class="row" id="optVoice"><button data-v="off" data-tip="No spoken orders">Off</button><button data-v="on" data-tip="Give spoken orders (&quot;crash dive&quot;, &quot;fire tube one&quot;, &quot;all stop&quot;): tap the Mic button to listen. It uses your browser's own speech recognition; in some browsers (Chrome among them) what you say is sent to the browser maker's servers to be understood. We store and send no sound.">On</button></div>
-  <span class="lab">Quality</span><div class="row" id="optQual"><button data-v="high" data-tip="Finer sea and more clouds">High</button><button data-v="low" data-tip="Quicker on phones and slow computers">Low</button></div>
  </div>
+ <div class="big"><button id="rabm" class="rabin" style="grid-column:1/-1">Rabblings</button></div>
  <p style="margin-top:14px"><a href="../theatres/index.html" title="Back to Theatres of War">◀ Back</a> · <span data-tip="Keys: W S speed, A D rudder, PgUp PgDn depth, C crash dive, B P U O M views, R raise the periscope, Z zoom, T lock, Space fire, 1 to 5 choose a tube, + − time, Esc pause">Keys</span></p>
 </div></div>
-<div id="pause" class="screen" hidden><div class="card"><h2>Paused</h2><div class="big"><button id="resume" class="on">Resume</button><button id="endb" data-tip="End the patrol and see the debrief">End</button></div><p><a href="#" id="tomenu">Menu</a></p></div></div>
+<div id="pause" class="screen" hidden><div class="card"><h2>Paused</h2><div class="big"><button id="resume" class="on">Resume</button><button id="endb" data-tip="End the patrol and see the debrief">End</button><button id="rabp" class="rabin" style="grid-column:1/-1">Rabblings</button></div><p><a href="#" id="tomenu">Menu</a></p></div></div>
 <div id="debrief" class="screen" hidden><div class="card"><h2 id="dtitle">Debrief</h2><p id="dwhy"></p><table id="dtable"></table><div class="big"><button id="again" class="on">Again</button><button id="dmenu">Menu</button></div></div></div>
 <div id="pop"></div>
 <script src="../lib/three/three.min.js"></script><script src="../lib/three/GLTFLoader.js"></script>
@@ -135,5 +134,5 @@ button:disabled{opacity:.35;cursor:default}
 <script src="../sea/sub.js?v=20261228r9"></script><script src="../sea/torpedo.js?v=20261228r7"></script><script src="../sea/ships.js?v=20261228r7"></script><script src="../sea/escort.js?v=20261228r7"></script><script src="../sea/world.js?v=20261228r9"></script>
 <script src="dpmodels.js?v=20261228rv"></script><script src="dpchart.js?v=20261231b"></script><script src="dpsound.js?v=20261231b"></script>
 <script src="../mod/yaml.js?v=20261228v"></script><script src="../input/voice.js?v=20261228v"></script>
-<script src="../render/detail.js?v=20261228dt"></script><script src="dpmain.js?v=20261228dt"></script>
+<script src="../render/detail.js?v=20261228dt"></script><script src="../ui/skin.js?v=20261229m"></script><script src="../ui/menu.js?v=20261229m"></script><script src="dpmain.js?v=20261229m"></script>
 </body></html>

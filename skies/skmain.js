@@ -26,9 +26,8 @@ const GFX0=!!window.RabFlyGfx;   /* with the haze that thins with height, the ha
 const FL=RabFlyLook,QQ=FL.quality('skies');QQ.pixels(renderer);
 const ATM=FL.atmosphere({hour:11,clouds:.3,haze:GFX0?.000028:.000017,seed:7,wind:[.003,.0018],sun:1.05,ground:0x4a5038,ambient:.72,name:'skies-beyond'});
 const SKY=RabFlyArt.skyLook('skies',{on:()=>true,lights:FL.lights});
-/* Quality: a button of its own (there is no Classic look to choose between: this game is only ever ours) */
-{const q=document.createElement('button');q.id='qualb';q.title='Quality. High: the sharpest picture, the most trees and hedges, sun shadows. Medium: between. Low: quicker on phones and older computers.';const NM={low:'Low',medium:'Medium',high:'High'},NX={low:'medium',medium:'high',high:'low'};const lab=()=>{q.textContent=NM[QQ.get()]||'High';};lab();
-  q.onclick=()=>{QQ.set(NX[QQ.get()]||'low');lab();QQ.pixels(renderer);};$('flybar').insertBefore(q,$('again'));}
+/* Quality, the weather, the low clouds and the stick are set in the Rabblings menu (below): there is no Classic look to choose
+   between, as this game is only ever ours. The shared sky (flight/art.js) still keeps its Sky and Clouds buttons in #flybar, never shown */
 /* the modern look, always ours here: the film grade, sun shadows on High, haze that thins with height */
 const GFX=window.RabFlyGfx||null;if(GFX){GFX.use({grade:true,shadows:true});GFX.heightHaze(THREE,{base:450,scale:1400});}
 /* the countryside's rules (world/country.yaml): read at the start, the shipped ones until then or if it cannot be */
@@ -197,6 +196,21 @@ const REAL=window.RabFlyRealism||null,RVIEW=REAL?REAL.overlay(document,{after:re
 const toggleView=()=>{view=view==='chase'?'cockpit':'chase';},pause=()=>{paused=!paused;$('pauseb').classList.toggle('on',paused);},hide=()=>document.body.classList.toggle('bare');
 const toggleGear=()=>{if(!me||me.info.fixedGear||(me.onGround&&gear>.5))return;gear=gear>.5?0:1;},toggleFlaps=()=>{if(me&&me.info.noFlaps)return;flaps=flaps>.5?0:1;};
 $('dmgb').onclick=()=>dmgShow();$('dmgpanel').onclick=()=>dmgShow(false);$('viewb').onclick=toggleView;$('pauseb').onclick=pause;$('hideb').onclick=hide;$('unhide').onclick=hide;$('gearb').onclick=toggleGear;$('flapb').onclick=toggleFlaps;
+/* the Rabblings menu (ui/menu.js): the corner badge, F10, and the Rabblings button on the menu. This game is only ever ours, so it
+   has no Classic / Rabblings slider; its settings are here, and its own menu (Escape) is the menu screen */
+const QN={low:'Low',medium:'Medium',high:'High'};
+const RMENU=window.RabMenu?RabMenu.create({game:'skies',title:'Theatres of War: Air',fade:true,
+  pause(){RMENU.was=paused;paused=true;},resume(){paused=!!RMENU.was;$('pauseb').classList.toggle('on',paused);},
+  settings:[{id:'weather',tab:'how',label:'Weather',type:'choice',options:[['clear','Clear'],['overcast','Overcast'],['evening','Evening']],get:()=>SKY.get(),set:v=>SKY.set(v),def:'clear',note:'The weather in the sky.'},
+    {id:'cumulus',tab:'how',label:'Low clouds',type:'toggle',get:()=>SKY.cumulus(),set:v=>SKY.cumulus(!!v),def:true,note:'Heaped clouds below the cloud deck, which you can fly through. Off is quicker on slow phones.'},
+    {id:'season',tab:'how',label:'Season',type:'choice',options:[['','By date'],['spring','Spring'],['summer','Summer'],['autumn','Autumn'],['winter','Winter']],get:()=>$('season').value,set:v=>{$('season').value=v;$('season').onchange();},def:'',
+     note:'The time of year over the Vale: the crops, the leaves, snow in winter. By date: the campaign\'s month (summer for a free flight).'},
+    {id:'foo',tab:'how',label:'Foo fighters',type:'choice',options:FOOS.map(f=>[f[0],f[1]]),get:()=>fooPick,set:v=>{fooPick=v;KEEP.set('foo',v);fooLabel();},def:'on',note:'The glowing balls of light that aircrews reported at night in 1944-45. Harmless. WW2 flights only.'},
+    {id:'stick',tab:'controls',label:'Stick',type:'action',button:'Set up',act:()=>{if(window.RabSticks)RabSticks.open();},note:'Set up a joystick, a stick and throttle, or a gamepad.'},
+    {id:'quality',tab:'sound',label:'Quality',type:'choice',options:[['low','Low'],['medium','Medium'],['high','High']],get:()=>QQ.get(),set:v=>{QQ.set(v);QQ.pixels(renderer);},def:'high',
+     note:'High: the sharpest picture, the most trees and hedges, sun shadows. Medium: between. Low: quicker on phones and older computers.'}],
+  ownMenu(){if(mode!=='menu')menu();},leave(){location.href='../theatres/index.html';}}):null;
+if(RMENU&&$('rabb')){RabMenu.mark($('rabb'),28);$('rabb').onclick=()=>RMENU.open();}
 addEventListener('keydown',e=>{if(mode==='menu'){if(e.code==='Enter'&&!/SELECT|INPUT|BUTTON|A/.test(document.activeElement&&document.activeElement.tagName||''))$('fly').click();return;}   /* Enter is the Fly button: nothing when it is disabled (and a button or link that has the focus takes its own Enter) */
   if(e.code==='Space'||/^Arrow/.test(e.code)){e.preventDefault();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}
   if(e.repeat)return;if(e.code==='KeyC')toggleView();if(e.code==='KeyP')pause();if(e.code==='KeyH')hide();if(e.code==='KeyG')toggleGear();if(e.code==='KeyF')toggleFlaps();if(e.code==='KeyX')dmgShow();if(e.code==='KeyR')fly();if(e.code==='Escape')menu();});
