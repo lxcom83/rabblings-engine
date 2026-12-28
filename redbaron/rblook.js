@@ -14,7 +14,7 @@
              Medals: our own medals and rank badges (rbcareerui.js)
      Title   our painted title and, in place of the game's opening film, our four opening paintings (rbshell.js)
      Ground  also lays our ploughed field (art/field-ploughed.jpg) over the bare brown land near the plane, and our own
-             seasons' ground (rbground.js) over the fill-in where we have it
+             seasons' ground (rbground.js) over the game's own for autumn, winter and spring
      New art is ours (redbaron/art/README.md); each set joins one of these options, and Classic shows the game's own.
 
      RabRBLook.how                 the setting: how.mode() 'c' | 'r' | 'mix', how.all('c' | 'r'), how.choose('ground' | 'sky', 'c' | 'r')
@@ -34,7 +34,7 @@
    button) are flight/look.js, shared with Aces Over Europe. */
 (function(root){
 'use strict';
-const OPTS=[{k:'ground',start:'r',name:'Ground',c:'Original',r:'Detailed',why:'Fine grain and drifting cloud shadows over the game\'s own ground pictures, and our own ground for autumn, winter and spring where we have it.'},
+const OPTS=[{k:'ground',start:'r',name:'Ground',c:'Original',r:'Detailed',why:'Fine grain and drifting cloud shadows over the game\'s own ground pictures, and our own ground for autumn, winter and spring.'},
             {k:'sky',start:'r',name:'Sky',c:'Plain',r:'Sun and clouds',why:'A sun, clouds and sunlit hills, with haze that thickens to the horizon.'},
             {k:'planes',start:'r',name:'Planes',c:'Original',r:'Shaded',why:'Smooth light and sheen on the planes, soft shadows below them and a blurred propeller.'},
             {k:'effects',start:'r',name:'Effects',c:'Plain',r:'Fire and smoke',why:'Burning planes trail fire and smoke, damaged engines smoke, the guns flash.'},

@@ -89,19 +89,30 @@ if has('redbaron-R1-room-single-mission.jpg'):
 G = os.path.join(out, 'ground'); SEASON = {'a': 'fall', 'b': 'winter', 'c': 'spring'}
 if any(f.startswith('rbseason-') for f in os.listdir(src)):
     os.makedirs(G, exist_ok=True); meta = {'_about': 'Measured on our seasons\' pictures by tools/redbaron_art.py: the water\'s mean colour (0 to 255)'}
-    def cut(name, to, box=None, size=256, rot=0):
+    def seamless(im):
+        """a crop made to tile: blended towards its own copy turned half round, whose join is in the middle, near the edges"""
+        a = np.asarray(im).astype(np.float32); h, w = a.shape[:2]; r = np.roll(np.roll(a, h // 2, 0), w // 2, 1)
+        ex = np.minimum(np.arange(w), w - 1 - np.arange(w)) / (w / 2); ey = np.minimum(np.arange(h), h - 1 - np.arange(h)) / (h / 2)
+        m = np.clip(1 - np.minimum(ey[:, None], ex[None, :]) / .5, 0, 1)[..., None] ** 1.5   # 1 at the edges, 0 from a quarter in
+        return Image.fromarray(np.clip(a * (1 - m) + r * m, 0, 255).astype(np.uint8))
+    def cut(name, to, box=None, size=256, rot=0, tile=True):
         im = Image.open(S(name)).convert('RGB')
         if box: im = im.crop((box[0], box[1], box[0] + box[2], box[1] + box[3]))
         if rot: im = im.rotate(rot, expand=True)
-        im = im.resize(size if isinstance(size, tuple) else (size, size), Image.LANCZOS); im.save(os.path.join(G, to), quality=82, optimize=True, progressive=True)
+        im = im.resize(size if isinstance(size, tuple) else (size, size), Image.LANCZOS)
+        if box and tile: im = seamless(im)   # a crop of a bigger picture: made to tile, as the ground repeats it cell by cell
+        im.save(os.path.join(G, to), quality=82, optimize=True, progressive=True)
     for f in sorted(os.listdir(src)):
         m = __import__('re').match(r'rbseason-G(\d)([abc])-', f)
         if not m: continue
         g, s = int(m.group(1)), SEASON[m.group(2)]
         if g == 4: cut(f, 'village-%s.jpg' % s, size=640)      # rbground.js takes a part of it for each of the game's village pictures
         elif g == 8: cut(f, 'front-%s.jpg' % s, size=640)
+        elif g in (1, 2, 3): cut(f, '%s-%s.jpg' % ({1: 'open', 2: 'fields', 3: 'woods'}[g], s))   # whole: they tile, as the game's cells repeat them
+        elif g == 9: cut(f, 'aero-%s.jpg' % s, {'fall': (760, 328, 200, 200), 'winter': (352, 688, 200, 200), 'spring': (640, 88, 200, 200)}[s])   # the plainest of the field's grass, clear of the hangars and the worn tracks (the game stands its own hangars there)
         elif g == 5: cut(f, 'road-%s.jpg' % s, (390, 70, 240, 240) if s == 'fall' else (700, 380, 260, 260)); cut(f, 'road-%s-way.jpg' % s, (482, 482, 60, 60), 64)   # fields between the arms; the crossing's dirt
-        elif g == 6: cut(f, 'rail-%s.jpg' % s, (40, 600, 300, 300)); cut(f, 'rail-%s-way.jpg' % s, (466, 0, 104, 280), (256, 96), 90)   # fields; the tracks where they run side by side, turned to run across
+        elif g == 6 and s == 'winter': cut(f, 'rail-%s.jpg' % s, (40, 600, 300, 300)); cut(f, 'rail-%s-way.jpg' % s, (466, 0, 104, 280), (256, 96), 90, tile=False)   # fields; the tracks where they run side by side, turned to run across
+        elif g == 6: cut(f, 'rail-%s.jpg' % s, (40, 600, 300, 300)); cut(f, 'rail-%s-way.jpg' % s, (700, 494, 280, 40) if s == 'fall' else (620, 494, 280, 34), (256, 96), tile=False)   # fields; the line where it runs alone, straight across
         elif g == 7:
             cut(f, 'river-%s.jpg' % s, {'fall': (560, 0, 280, 180), 'winter': (620, 20, 300, 230), 'spring': (560, 20, 300, 230)}[s])
             a = np.asarray(Image.open(S(f)).convert('RGB')).astype(np.float32); r, gg, b = a[..., 0], a[..., 1], a[..., 2]

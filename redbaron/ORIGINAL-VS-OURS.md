@@ -151,7 +151,7 @@ played in it.
 | Waypoint actions and their times | Patrol, loiter, rendezvous, escort, attack, each for its time | Patrols and loiters held for the file's time (the time runs on while the flight fights), round the waypoint, then on; the other actions are flown through | Ours: how a hold is flown (a circle of 700 m) |
 | Whether it went well | The program's rating tables by type | The same: the game's own table for the type (`mrattack`, `mrpatrol`, `mrescort`, `mrdefens`, `mrsuppor`, read from the player's `rbshell.vol` each time), by what the flight did and lost, in the debrief's own words (`debrfstr.dat` 400 to 403). The career's missions are rated by the same tables, as the program does | Bombing, reconnaissance and artillery spotting: the game does not rate them; ours. Defence: what the program counts as the place defended lost is a reading and our flight has nothing to lose there yet (none) |
 | The weather | Not in the files: a single mission is flown in the Fly Now weather setting (preference 0x2d; random in the demo); a career's in the career's | The same: Clear, High Clouds, Partly Cloudy, Cloudy, Storm Pending, from Fly Now's setting; the cloud layers at the program's heights, laid out as it does (a grid of cells, none to three clouds each, the game's own `csheetN` pictures with their alpha), the haze thickened as it does (`sky.yaml`). Clouds are a Classic thing; Rabblings shows our own sky, overcast in cloudy weather | Ours: how much the daylight is dimmed by the weather, and the size of a cloud |
-| The season | By the day (three seasons on fixed days) | The same: autumn and winter ground from the game's own season archives (`3dfall.vol`, `3dwinter.vol`) on Classic; on Rabblings our own seasons' ground where we have it and the Promised Land fill-ins (below) for the rest, and a spring of our own from 20 March to 31 May | Our roads, rivers, rails and trench lines are laid where the game's own summer pictures have them, so the map's courses still join from cell to cell |
+| The season | By the day (three seasons on fixed days) | The same: autumn and winter ground from the game's own season archives (`3dfall.vol`, `3dwinter.vol`) on Classic; on Rabblings our own seasons' ground for every kind of land (since 28 December 2026: the Promised Land fill-ins are no longer used), and a spring of our own from 20 March to 31 May | Our roads, rivers, rails and trench lines are laid where the game's own summer pictures have them, so the map's courses still join from cell to cell |
 | The light by the hour | The light by the hour; a night mission is dark | By the hour, from the career's sunrise and sunset by season: dawn, day, dusk, and a dark night (MISSIONE at 02:24), with the moon and stars on the Rabblings sky; tracers and fires stay bright | Ours: how the light goes with the hour (the program's own was not followed) |
 | Paint | Three bytes a plane | Each plane's first paint | Not followed |
 | The divisions changed by the planner | Read with the pilot file | Read; their unit records are kept as they are and not used | Their units were not followed |
@@ -163,17 +163,11 @@ files), with damage by part. The game's own flight model is not rebuilt from the
 (27 December 2026) is to leave it until someone asks for it. If experienced players find ours does not feel right, that
 is the time to discuss it and improve ours.
 
-## The Promised Land fill-ins (Rabblings side)
+## The Promised Land fill-ins (no longer used)
 
-The PL All Seasons Superpatch's graphics by Mitch "Kessler" Kent are released under CC BY 3.0 (`redbaron/art/pl/LICENSE.md`).
-Compared side by side with the original's and ours (pictures in the private screenshots folder). Each set used is a
-**fill-in, to be replaced by our own**; Classic always shows the original game's own.
-
-| Set | Decision | Why |
-|---|---|---|
-| Autumn, winter and spring ground | Used on Rabblings Ground for what we have no ground of our own for yet: the open land, fields and woods in every season, the aerodromes, the hills, the woods with streams, the autumn and winter villages, and the autumn and spring rails | Far better than the original's (photographic fields, woods and villages). Since 28 December 2026 our own replaces it for the rivers, roads and the front (no man's land, trenches, the wrecked ground) in every season, the villages in spring and the rails in winter (`redbaron/rbground.js`, `redbaron/art/pl/README.md`) |
-| Summer ground | Not used | Ours already: the game's pictures with our own ground detail |
-| Clouds and sky (`csheet`, `hz-cld`, `sky1`) | Not used | Ours already on the Rabblings side (sky pictures, cloud deck, cumulus); Classic keeps the game's own |
-| Smoke, fire, flak, gun flashes | Not used | Ours already (`flight/fx.js`) |
-| Rail, station and ground-object textures | Not used yet | The buildings are drawn from the game's own files on both sides; to look at when they get a Rabblings look |
-| Plane models, skins, sounds, theme | Never | Not covered by the licence |
+The PL All Seasons Superpatch's graphics (by Mitch "Kessler" Kent, CC BY 3.0) were used on the Rabblings side as
+fill-ins for the autumn, winter and spring ground until our own were made. Since 28 December 2026 our own seasons'
+ground (`redbaron/rbground.js`, `redbaron/art/ground/`, made with Gemini for us) covers every kind of land in every
+season, so the fill-ins, their reader and their licence files have been taken out of the build. Classic always shows the
+original game's own; nothing else of the patch (summer ground, clouds, sky, effects, ground objects) was ever used, and its
+plane models, skins, sounds and theme never could be.

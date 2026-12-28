@@ -6,7 +6,8 @@ and the game's own on Classic (Master Rules, "New art replaces the old on the Ra
      Rooms    our backdrops behind Single Mission, Preferences, Fly Now, Realism Options and Ace Preview, the game's boards of
               words kept over the two that carry them, our medal case, our brass groove and knob on the realism slider
      Cockpit  our own panel board, of the material each plane has, with a hole wherever the game's panel file puts a dial
-     Ground   our own winter ground for the rivers, roads, rails and the front, the fill-in for what we have not got yet
+     Ground   our own winter ground for every kind of land: rivers, roads, rails, the front, villages, open land, woods,
+              lakes, hills and aerodromes (no fill-in is left)
    and none of it on Classic. With --shots, pictures of each are written to DIR (keep those private: they show the game's
    own art). Nothing of the game is written anywhere else."""
 import functools, http.server, threading, sys, glob, os, json, subprocess, base64
@@ -121,11 +122,13 @@ with sync_playwright() as p:
     # ---- winter ground: Fly Now in winter ----
     pg.evaluate("localStorage.setItem('rb3d.flynow',JSON.stringify({plane:4,foePlane:null,skill:'veteran',minutes:2,hour:11,weather:0,season:2}))")
     pg.evaluate("rb.single({kind:'dog',plane:4,foes:1,wingmen:0,skill:'veteran'})"); pg.wait_for_function("window.rb&&rb.world&&rb.fight", timeout=180000); pg.wait_for_timeout(1500)
-    g = pg.evaluate("""(()=>{const F=rb.world.gfiles,k=n=>{const b=F.get(n);if(!b)return null;const m=RabRB.bitmap(b);return m.rgba?'ours':m.pal?'fill-in':'game';};
-       return {key:rb.world.gkey,river:k('snriver1.bmp'),road:k('snroad1.bmp'),rail:k('snrail1.bmp'),trench:k('strench1.bmp'),wrecked:k('snomansl.bmp'),snow:k('snow3.bmp'),village:k('svillg01.bmp')}})()""")
+    g = pg.evaluate("""(()=>{const F=rb.world.gfiles,k=n=>{const b=F.get(n);if(!b)return null;const m=RabRB.bitmap(b);return m.rgba?'ours':'game';};
+       return {key:rb.world.gkey,river:k('snriver1.bmp'),road:k('snroad1.bmp'),rail:k('snrail1.bmp'),trench:k('strench1.bmp'),wrecked:k('snomansl.bmp'),snow:k('snow3.bmp'),village:k('svillg01.bmp'),
+         woods:k('snforst1.bmp'),lake:k('snlake1.bmp'),hills:k('snmtn1.bmp'),aero:k('snaero.bmp'),scarred:k('sndevas2.bmp'),fields:k('snfarm.bmp'),pl:typeof RabRBPL}})()""")
     check(g['key'].endswith(':w:winter'), 'Rabblings: Fly Now set to winter flies over winter ground ' + g['key'])
     check(all(g[x] == 'ours' for x in ('river', 'road', 'rail', 'trench', 'wrecked')), 'Rabblings, winter: our own rivers, roads, rails and front ' + str(g))
-    check(g['snow'] == 'fill-in' and g['village'] == 'fill-in', 'Rabblings, winter: the fill-in for the open land and the villages we have no winter picture for yet ' + str(g))
+    check(all(g[x] == 'ours' for x in ('snow', 'village', 'woods', 'lake', 'hills', 'aero', 'scarred', 'fields')), 'Rabblings, winter: our own open land, villages, woods, lakes, hills, aerodromes and fields too ' + str(g))
+    check(g['pl'] == 'undefined', 'Rabblings: no fill-in ground is loaded')
     pg.evaluate("rb.camera.position.y+=400"); shot(pg, 'ground-winter'); pg.evaluate("rb.back()"); pg.wait_for_timeout(300)
     check(not errs, 'Rabblings: no page errors ' + str(errs[:3])); ctx.close()
     # ================= Classic =================

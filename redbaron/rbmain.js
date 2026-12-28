@@ -167,14 +167,12 @@ const sky=new THREE.Group();scene.add(sky);
 /* ---------- the season's ground, the hour and the weather (rbsim.js, flight/daylight.js) ---------- */
 let VOLS=[],SKYR=null,CARR=null,DOGC=null;const SEASONED=new Map(),SHEETS=new Map();
 /* the ground's pictures for a season: Classic lays the game's own season archive over the rest, as the patch's season folders
-   are laid over the 3D patch (3dfall.vol, 3dwinter.vol); Rabblings lays our fill-in from the Promised Land graphics
-   (art/pl/, CC BY 3.0) over it for autumn, winter and spring, and our own season's ground (rbground.js) over that
-   wherever we have it */
+   are laid over the 3D patch (3dfall.vol, 3dwinter.vol); Rabblings lays our own season's ground (rbground.js) over that
+   for autumn, winter and spring */
 async function groundFiles(g,pl){const k=g+(pl?'+pl':'');if(SEASONED.has(k))return SEASONED.get(k);let out=FILES;
   const sv={f:'3DFALL.VOL',w:'3DWINTER.VOL'}[g];const L=VOLS.slice();
   if(sv&&BY.get(sv))try{L.push(RabRB.vol(new Uint8Array(await BY.get(sv).arrayBuffer())));}catch(e){console.warn('The season\'s archive could not be read: '+e.message);}
-  if(pl&&window.RabRBPL)try{const P=await RabRBPL.load(pl);if(P)L.push(P);}catch(e){console.warn('The fill-in ground could not be read: '+e.message);}
-  if(pl&&window.RabRBGround)try{const O=await RabRBGround.load(pl,FILES,PAL);if(O)L.push(O);}catch(e){console.warn('Our ground for the season could not be made: '+e.message);}   /* ours over the fill-in, where we have it (rbground.js) */
+  if(pl&&window.RabRBGround)try{const O=await RabRBGround.load(pl,FILES,PAL);if(O)L.push(O);}catch(e){console.warn('Our ground for the season could not be made: '+e.message);}   /* ours over the game's own (rbground.js) */
   if(L.length>VOLS.length)out=RabRB.layers(L);SEASONED.set(k,out);return out;}
 /* the weather's cloud sheet in the game's own pictures (csheetN.bmp with its alpha, csheetN.aph), for the Classic sky */
 function sheetTex(n){const F=world&&world.gfiles||FILES;const k=n+':'+(world&&world.gkey||'');if(SHEETS.has(k))return SHEETS.get(k);let t=null;
@@ -199,11 +197,11 @@ async function single(s){s=s||{};const has=k=>k!=null&&FILES.has('03'+(+k).toStr
  if(s.target!=null&&$('rbtarget'))$('rbtarget').value=String(s.target);
  SINGLE={file,id:s.id||null,name:s.name||'',text:s.text||'',kind:s.kind,foePlane:has(s.foePlane)?+s.foePlane:null,foes:s.foes|0,wingmen:s.wingmen==null?null:s.wingmen|0,career:!file&&s.squadron!=null&&s.day!=null?{day:s.day,squadron:s.squadron}:null,skill:s.skill&&SKILL[s.skill]!==undefined?SKILL[s.skill]:null};return fly();}
 async function fly1(){SND.start();SND.load(FILES);const id=+$('plane').value,mapFile=$('map').value||'BARON0.TED',dog=!CAR&&$('mission').value.startsWith('dog'),freeNow=!CAR&&$('mission').value==='move',nfoe=SINGLE&&SINGLE.foes?Math.min(4,SINGLE.foes):$('mission').value==='dog2'?2:1;$('hud').textContent='Building the map...';await new Promise(r=>setTimeout(r,30));
- try{/* the season of the day flown (rbsim.js): the game's own season archive (Classic), our fill-in for it (Rabblings) */
+ try{/* the season of the day flown (rbsim.js): the game's own season archive (Classic), our own ground for it (Rabblings) */
   if(window.RabRBRules&&!SKYR)SKYR=await RabRBRules.sky(MODS);if(window.RabRBRules&&!CARR)try{CARR=await RabRBRules.career(MODS);}catch(e){CARR=null;}
   const FN=(()=>{try{return JSON.parse(keep.get('flynow','{}'))||{};}catch(e){return {};}})(),gday=SINGLE&&SINGLE.file?RabRBCampaign.fromJulian(SINGLE.file.dat.day):CAR?CAR.next.day:null;
   let g='s',spring=false;if(SKYR&&window.RabRBSim){if(gday!=null){g=RabRBSim.season(SKYR,gday).ground;const d=RabRBCampaign.dateOf(gday);spring=g==='s'&&(d.m<6);}else if(dog&&SINGLE){const n=FN.season|0;g=['s','f','w','s'][n]||'s';spring=n===3;}}
-  const plKey=RabRBLook.on('ground')&&window.RabRBPL?({f:'fall',w:'winter'}[g]||(spring?'spring':null)):null,gkey=mapFile+':'+g+':'+(plKey||'');
+  const plKey=RabRBLook.on('ground')&&window.RabRBGround?({f:'fall',w:'winter'}[g]||(spring?'spring':null)):null,gkey=mapFile+':'+g+':'+(plKey||'');
   if(!world||world.key!==gkey){if(world){scene.remove(world.t.group);dispose(world.t.group,true);if(world.objects){scene.remove(world.objects);dispose(world.objects);}}
    const map=RabRBTed.read(new Uint8Array(await BY.get(mapFile).arrayBuffer())),k=mapFile.match(/(\d)/)[1],lm=FILES.get('lndmrks'+k+'.dat'),marks=lm?RabRB.landmarks(lm):[],geo=marks.length?RabRBFly.fitGeo(map,FILES,marks):null;
    const GF=await groundFiles(g,plKey),t=RabRBFly.terrain(THREE,GF,map,{pal:PAL,geo,season:g});scene.add(t.group);const t0=performance.now();world={file:mapFile,key:gkey,gfiles:GF,gkey,t,marks,geo,objects:places(t,marks,FILES.has('brigade'+k+'.dat')&&window.RabRBCampaign?RabRBCampaign.divisions(FILES.get('brigade'+k+'.dat')):[])};rb.lastBuildMs=Math.round(performance.now()-t0);scene.add(world.objects);}
