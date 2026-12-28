@@ -202,6 +202,11 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
         if(R.screen==='VEHICLE'&&st.vehicle){/* the screen's 100 m bar under the shape, the original's (seen in DOSBox): 287 pixels at y 109, its ends' ticks, "100 meters" */
           let k=1,b=1e9;for(let i=1;i<256;i++){const v=pal[i*4]+pal[i*4+1]+pal[i*4+2];if(v<b){b=v;k=i;}}R.barInk=k;S.rect(px,17,109,286,1,k);S.rect(px,17,106,1,7,k);S.rect(px,302,106,1,7,k);const t='100 '+T(175);const F='sw_sml4.fnt',tw=S.measure(A,F,t);S.text(A,px,F,t,160-(tw>>1),F==='sw_sml4.fnt'?110:113,[0,k,k,k]);
           }
+        /* the menus' films in their boxes (CONV, WARS, HIST.DDA, read in round 10), looping at the film's own rate */
+        {const FILM={CONVOY:'conv.dda',WARSHIP:'wars.dda',HISTORIC:'hist.dda'}[R.screen],box=FILM&&Ly.items.find(x=>x.name==='anim_box');
+          if(box){const k='dda:'+FILM;if(!A.cache.has(k)){let F=null;try{const f=A.file(FILM);F=f?(root.RabAotd||require('./aotdfiles.js')).dda(f):null;}catch(e){F=null;}A.cache.set(k,F);}
+            const F=A.cache.get(k);if(F&&F.frames.length){const n=R.filmFrame!==undefined?R.filmFrame:Math.floor(Date.now()/1000*F.rate),fr=F.frames[((n%F.frames.length)+F.frames.length)%F.frames.length],bx=box.x+2,by=box.y+2,w=Math.min(F.w,box.w-4),h=Math.min(F.h,box.h-4);
+              for(let y=0;y<h;y++)for(let x=0;x<w;x++)px[(by+y)*320+bx+x]=fr[y*F.w+x];}}}
         if(R.screen==='DETAIL'&&st.medal!==undefined){const it=Ly.items.find(x=>x.type===4&&x.name==='medal'),P=it&&A.pics(it.file),p=P&&P[st.medal];if(p){S.rect(px,it.x,it.y,it.w,it.h,0);S.blit(px,p,it.x+Math.floor((it.w-p.w)/2),it.y+Math.floor((it.h-p.h)/2));}}
         if(R.screen==='TOPCOMM'&&st.pic!==undefined){const it=Ly.items.find(x=>x.type===5&&x.name==='Picture'),P=it&&A.pics(it.file),p=P&&P[st.pic];if(p)S.blit(px,p,it.x+Math.floor((it.w-p.w)/2),it.y+Math.floor((it.h-p.h)/2));}
         if(R.screen==='NEWCARE'){const P=A.pics('emblem2.bmp'),p=P&&P[st.emblem|0],it=Ly.items.find(x=>x.name==='Emblem');if(p&&it){S.rect(px,it.x,it.y,it.w,it.h,180);S.blit(px,p,it.x+Math.round((it.w-p.w)/2),it.y+Math.round((it.h-p.h)/2));}}

@@ -192,6 +192,21 @@ function template(bytes){const b=asBytes(bytes);if(b.length<32)throw new Error('
     else if(it.type===6){it.colour=q+2<=e?U16(b,q):0;}
     items.push(it);}
   return {id:U32(b,0),name:text(b,4,20),items};}
+/* .DDA, the menus' films (read in round 10, drawn as the original's boxes show them in DOSBox): u16 frames, u16 the rate (frames a
+   second, reading), u32, u32, u32 the longest frame; the first frame after u16 (0x0101) and u32 its length, each other after a u32
+   length. A frame is drawn over the last on a screen 320 across: 1 to 0x7F that many colours, 00 n c a run of n, 0x80 u16 a skip
+   (80 00 00 the frame's end), 0x81 to 0xFF a short skip. Returns the frames cut to where they draw: {w, h, rate, frames:[Uint8Array]} */
+function dda(bytes){const b=asBytes(bytes);if(b.length<22)throw new Error('This is not a film.');const n=U16(b,0),rate=U16(b,2)||10,cv=new Uint8Array(320*400),seen=new Uint8Array(320*400);let o=0x12,L=U32(b,o);o+=4;const frames=[];
+  let x0=320,y0=400,x1=-1,y1=-1;
+  const play=(q,end,first)=>{let i=0;while(q<end){const c=b[q];
+      if(c===0x80){if(q+2>=end)break;const k=b[q+1]|b[q+2]<<8;q+=3;if(!k)break;i+=k;}
+      else if(c>0x80){i+=c-0x80;q++;}
+      else if(c===0){if(q+2>=end)break;const k=b[q+1],v=b[q+2];for(let j=0;j<k;j++,i++)if(i<cv.length){cv[i]=v;if(!first)seen[i]=1;}q+=3;}
+      else{for(let j=0;j<c&&q+1+j<end;j++,i++)if(i<cv.length){const v=b[q+1+j];cv[i]=v;if(!first)seen[i]=1;}q+=1+c;}}};
+  for(let f=0;f<n&&o+L<=b.length;f++){play(o,o+L,f===0);frames.push(cv.slice());o+=L;if(o+4>b.length)break;L=U32(b,o);o+=4;}
+  for(let i=0;i<seen.length;i++)if(seen[i]){const x=i%320,y=(i/320)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+  if(x1<0)return {w:0,h:0,rate,frames:[]};const w=x1-x0+1,h=y1-y0+1;
+  return {w,h,x0,y0,rate,frames:frames.map(F=>{const o2=new Uint8Array(w*h);for(let y=0;y<h;y++)o2.set(F.subarray((y+y0)*320+x0,(y+y0)*320+x0+w),y*w);return o2;})};}
 /* the nightclub's rumours (SHELL\SW RUMORLOG.DAT): u16 count, then LZHUF (RabDyn kind 3) to the end; each: u16 year (39 for 1939), month,
    day, u16 (15), u8, u16 length, the words (ending in a newline) */
 function rumors(bytes,unpack){const b=asBytes(bytes),n=U16(b,0),o=unpack(3,b.subarray(2),Math.max(4096,b.length*4)),out=[];let p=0;
@@ -300,6 +315,6 @@ function version(lines,names){const L=(lines||[]).find(l=>/^Version [\d.]+ sim, 
   return {sim:m?m[1]:null,shell:m?m[2]:null,cd:!!cd,olm:!!olm,name:cd?'CD':'floppy'};}
 /* the CD's file names: its file system has no # (SUBTYPE.ST_, CST_EDIT.TEM, 2_BUTT.DEF for the floppy's SUBTYPE.ST#, ...) */
 const alias=n=>{n=String(n).toLowerCase();if(/\.st_$/.test(n))return n.slice(0,-1)+'#';if(n==='cst_edit.tem'||n==='cst_edit.crn')return n.replace('_','#');if(n==='2_butt.def')return '2-butt.def';return n;};
-const api={rumors,careerSaveWrite,careerSave,hallOfFame,version,alias,histSave,dyn:A.dyn,layers:A.layers,palette:A.palette,screen:A.screen,pictures:A.pictures,vol,shape,drawOrder,ramps,table,ports,airbases,gridSquares,CHART,CHART_SEA,CHART_LAND,CHART_ICE,CHART_RIVER,project,unproject,chart,depthMap,stars,strings,articles,template,edges,font,look,screenFile,sound,music,UNIT};
+const api={dda,rumors,careerSaveWrite,careerSave,hallOfFame,version,alias,histSave,dyn:A.dyn,layers:A.layers,palette:A.palette,screen:A.screen,pictures:A.pictures,vol,shape,drawOrder,ramps,table,ports,airbases,gridSquares,CHART,CHART_SEA,CHART_LAND,CHART_ICE,CHART_RIVER,project,unproject,chart,depthMap,stars,strings,articles,template,edges,font,look,screenFile,sound,music,UNIT};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotd=api;
 })(typeof window!=='undefined'?window:globalThis);

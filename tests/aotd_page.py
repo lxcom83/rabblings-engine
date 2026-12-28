@@ -18,7 +18,7 @@ fails=[]
 def check(ok,what):
     print(('ok    ' if ok else 'FAIL  ')+what)
     if not ok: fails.append(what)
-files=[os.path.join(d,f) for d,_,fs in os.walk(GAME) for f in fs if not f.upper().endswith(('.EXE','.386','.BNK','.DIG','.HMP','.DDA','.RBT','.DRV')) and not any(x in d.upper().replace('\\','/').split('/') for x in ('INN','INSTALL')) and ('/OLM' not in d.upper() or os.environ.get('AOTD_OLM'))]   # the CD: its installer and the network's advert left out; its On-Line Manual only when asked
+files=[os.path.join(d,f) for d,_,fs in os.walk(GAME) for f in fs if not f.upper().endswith(('.EXE','.386','.BNK','.DIG','.HMP','.RBT','.DRV')) and not any(x in d.upper().replace('\\','/').split('/') for x in ('INN','INSTALL')) and ('/OLM' not in d.upper() or os.environ.get('AOTD_OLM'))]   # the CD: its installer and the network's advert left out; its On-Line Manual only when asked
 def shot(pg,name):
     if SHOTS: pg.screenshot(path='%s/%s.png'%(SHOTS,name),timeout=180000)
 def click_item(pg,pred):

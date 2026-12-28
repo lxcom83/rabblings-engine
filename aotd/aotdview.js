@@ -46,16 +46,19 @@ function create(THREE,canvas,o){o=o||{};const G=o.G,A=root.RabAotd,M=root.RabAot
     let g=rab?rabModel(kind):null,wait=false;if(rab&&!g&&GLB[kind]){wait=true;}if(!g)g=shapeModel(spec.shape);
     /* our models are made to the ship's length; the game's to its own: either is drawn at the length the tables give */
     const bb=new THREE.Box3().setFromObject(g),len=Math.max(1,bb.max.z-bb.min.z),k=(spec.length||len)/len;g.scale.setScalar(k);
-    const wrap=new THREE.Group();wrap.add(g);wrap.rotation.order='YXZ';scene.add(wrap);m={g:wrap,rab,wait};models.set(key,m);return m;}
+    /* our model's own eyes (eye_bridge, eye_uzo, eye_periscope: the model's bow is -z), at the model's length scale: metres forward, up, to starboard */
+    let eyes=null;if(rab&&!wait){eyes={};for(const nm of ['bridge','uzo','periscope']){const q=g.getObjectByName('eye_'+nm);if(q)eyes[nm]={fwd:-q.position.z*k,up:q.position.y*k,side:q.position.x*k};}}
+    const wrap=new THREE.Group();wrap.add(g);wrap.rotation.order='YXZ';scene.add(wrap);m={g:wrap,rab,wait,eyes};models.set(key,m);return m;}
   const torps=[],splashes=[];
   const splashGeo=new THREE.CylinderGeometry(4,9,1,8,1,true),splashMat=new THREE.MeshBasicMaterial({color:0xe8f0f4,transparent:true,opacity:.85,side:THREE.DoubleSide,fog:true});
+  let ownEyes=null;
   function frame(P,cam){const W=P.world,B=W.boat,seen=new Set();const t=W.time;
     if(sea){sea.waves(W.W);}
     for(const s of W.ships){if(s.gone)continue;const m=modelFor(s.id,s.spec,s.spec.cls||s.kind);seen.add(s.id);
       m.g.position.set(s.x,-(s.extraDraft||0)*.6+(s.heave||0),s.z);m.g.rotation.set(-(s.pitch||0)+(s.trim||0),-s.heading,(s.roll||0)+(s.list||0));}
     for(const p of W.planes){const key='plane:'+p.id;const spec=G.planes.find(q=>q.name===p.name)||{shape:27,length:18};const m=modelFor(key,spec,'plane');seen.add(key);m.g.position.set(p.x,p.alt,p.z);m.g.rotation.set(0,-p.heading,0);}
     /* the own boat, seen from outside or from her bridge */
-    {const key='own';const spec={shape:[43,43,44,44,44,45,45][P.type]||44,length:B.spec.length};const m=modelFor(key,spec,P.type>=5?'ixc':'viic');seen.add(key);m.g.position.set(B.x,-(B.depth-B.spec.draft)+(B.heave||0),B.z);m.g.rotation.set(-(B.pitch||0),-B.heading,B.roll||0);m.g.visible=cam.mode==='outside'||cam.mode==='bridge';}
+    {const key='own';const spec={shape:[43,43,44,44,44,45,45][P.type]||44,length:B.spec.length};const m=modelFor(key,spec,P.type>=5?'ixc':'viic');ownEyes=m.eyes;seen.add(key);m.g.position.set(B.x,-(B.depth-B.spec.draft)+(B.heave||0),B.z);m.g.rotation.set(-(B.pitch||0),-B.heading,B.roll||0);m.g.visible=cam.mode==='outside'||cam.mode==='bridge';}
     for(const [k,m] of models)if(!seen.has(k)){scene.remove(m.g);models.delete(k);}
     /* torpedoes' trails, and the blasts of shells, charges and hits as columns of spray */
     let ti=0;for(const tp of W.torps){if(tp.done)continue;let m=torps[ti];if(!m){m=new THREE.Mesh(new THREE.BoxGeometry(1.2,.3,30),new THREE.MeshBasicMaterial({color:0xd8ecf0,transparent:true,opacity:tp.wake?.8:.15}));scene.add(m);torps.push(m);}
@@ -69,7 +72,11 @@ function create(THREE,canvas,o){o=o||{};const G=o.G,A=root.RabAotd,M=root.RabAot
     if(cam.mode==='camera'){/* the torpedo camera: behind the last torpedo running, else behind the boat */const tp=[...W.torps].reverse().find(t=>!t.done),fx=tp?tp.x:B.x,fz=tp?tp.z:B.z,hd=tp?tp.heading:B.heading;
       camera.position.set(fx-Math.sin(hd)*30,4,fz+Math.cos(hd)*30);camera.lookAt(fx+Math.sin(hd)*200,0,fz-Math.cos(hd)*200);}
     else if(cam.mode==='outside'){const d=B.spec.length*1.4;camera.position.set(B.x-Math.sin(head)*d,18,B.z+Math.cos(head)*d);camera.lookAt(B.x,0,B.z);}
-    else{camera.position.set(B.x+Math.sin(B.heading)*(cam.mode==='bridge'?4:-2),eyeY+(B.heave||0)*.5,B.z-Math.cos(B.heading)*(cam.mode==='bridge'?4:-2));camera.rotation.order='YXZ';camera.rotation.set((cam.pitch||0)+(cam.mode==='bridge'&&rab?-.04:0),-head,cam.mode==='scope'?0:(B.roll||0)*.5);}
+    else{/* Rabblings: the bridge and UZO from the model's own eyes, the periscope along the boat at its eye (its height the game's own); else today's figures */
+      let fwd=cam.mode==='bridge'?4:-2,side=0;const E=rab&&ownEyes&&ownEyes[cam.mode==='scope'?'periscope':cam.mode];
+      if(E){fwd=E.fwd;if(cam.mode!=='scope'){eyeY=E.up-(B.depth-B.spec.draft);side=E.side;}}
+      const sx=Math.cos(B.heading),sz=Math.sin(B.heading);
+      camera.position.set(B.x+Math.sin(B.heading)*fwd+sx*side,eyeY+(B.heave||0)*.5,B.z-Math.cos(B.heading)*fwd+sz*side);camera.rotation.order='YXZ';camera.rotation.set((cam.pitch||0)+(cam.mode==='bridge'&&rab?-.04:0),-head,cam.mode==='scope'?0:(B.roll||0)*.5);}
     camera.fov=fov;
     /* Classic: the horizon where the original's lies on each station's screen (as seen in DOSBox: the periscope's at 63 of 200, the UZO's at 93, the bridge's at 99) */
     {const C=!rab&&{scope:63,uzo:93,bridge:99}[cam.mode];if(C){const h=320/camera.aspect;camera.setViewOffset(320,h,0,(h/2-C*h/200),320,h);}else camera.clearViewOffset();}
