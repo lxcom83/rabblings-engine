@@ -89,6 +89,17 @@ with sync_playwright() as p:
         box=pg.locator('#libnext').bounding_box();check(box['height']>=40,'the Library\'s buttons are big enough to tap')
         pg.click('#libclose');check(pg.evaluate("document.getElementById('lib').hidden") and pg.evaluate('aotd.mode')=='shell','Close goes back to the main menu')
         pg.evaluate('aotd.rooms.home()')
+    # ---- the main menu's Rabblings button (ours, under the game's own), in Classic and in Rabblings: it opens the Rabblings menu
+    for look in ['c','r']:
+        n=pg.evaluate("aotd.rooms.items().filter(x=>x.rab&&x.type===1).length");check(n==1,'the main menu has the Rabblings button under the game\'s own (%s)'%look)
+        pg.evaluate("aotd.frame(1)");badge=pg.evaluate("(()=>{const it=aotd.rooms.items().find(x=>x.rab&&x.type===1),c=document.getElementById('scr'),g=c.getContext('2d'),sx=c.width/320,sy=c.height/200,d=g.getImageData(Math.round((it.x+12)*sx),Math.round((it.y+it.h/2)*sy),1,1).data;return [d[0],d[1],d[2]];})()")
+        check(badge[0]>badge[2]+20,'its letter badge, bronze, drawn on it %s'%badge)
+        button(pg,'RABBLINGS');pg.wait_for_timeout(300)
+        check(pg.locator('.rab-menu').is_visible() and pg.locator('.rab-mbody .rab-ends').count()==1,'it opens the Rabblings menu, the Classic / Rabblings slider on its first tab')
+        shot(pg,'01b-rabmenu-'+look)
+        sl=pg.locator('.rab-mbody > input[type=range]');mx=sl.get_attribute('max');pg.evaluate("(v)=>{const s=document.querySelector('.rab-mbody > input[type=range]');s.value=v;s.dispatchEvent(new Event('input'));s.dispatchEvent(new Event('change'));}",'0' if look=='c' else mx)
+        if pg.locator('.rab-apply').is_enabled(): pg.locator('.rab-apply').click()
+        pg.locator('.rab-resume').click();pg.wait_for_timeout(300);pg.evaluate("aotd.frame(1)");shot(pg,'01c-main-rabblings-'+look)
     button(pg,'SINGLE MISSION');check(pg.evaluate('aotd.rooms.screen')=='SINGLE','Single Mission, pressed on the game\'s own screen');shot(pg,'02-single')
     button(pg,'CONVOY ENCOUNTER');check(pg.evaluate('aotd.rooms.screen')=='CONVOY','Convoy Encounter');
     e0=pg.evaluate("aotd.rooms.state.picks.escort");click_item(pg,"x.type===17&&x.name==='escort'");e1=pg.evaluate("aotd.rooms.state.picks.escort")

@@ -4,7 +4,8 @@
    own copy) and its program. The words are the game's own (SHELL/SW/SHELL.TXT, the word lists, the articles), never ours.
    No DOM: the page gives it a canvas's pixels and the pointer and keys (aotd/aotdmain.js); node walks it in the tests.
 
-     RabAotdRooms.create({A, words: SHELL.TXT's lines, game: RabAotdGame.read(...), rules: {career, realism, sea}, keep, start(mission), leave()})
+     RabAotdRooms.create({A, words: SHELL.TXT's lines, game: RabAotdGame.read(...), rules: {career, realism, sea}, keep, start(mission), leave(),
+                          rabblings() (ours: the main menu's Rabblings button), badge(D, item) (lays its badge on the drawn screen)})
        -> rooms: {screen, draw() -> {px, pal}, click(x, y, button), key(code, ch), move(x, y), go(name), back(), state, career}
      mission given to start(): {kind: 'convoy'|'warship'|'historic'|'training'|'patrol', choices, realism, career, orders}
      rooms.result(report)   the mission's end, from the sea (aotd/aotdsea.js): {sinkings, days, lost, early, score}
@@ -21,7 +22,19 @@ function wrap(A,font,t,w){const out=[];for(const para of String(t).split('\n')){
 function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>null,set:()=>{}},T=n=>(o.words||[])[n-1]||'';
   const HOME=o.main||'MAIN';   /* the CD's main menu (MAIN_CD, with its On-Line Manual) when the player's copy has the manual */
   const R={screen:HOME,stack:[],state:{},hover:-1,down:-1,dialog:null,career:null,mission:null,last:null};
-  const L=n=>S.layout(A,n);
+  /* (ours) the main menu's last button, Rabblings, under the game's own, in their own box, button and font; it opens the Rabblings
+     menu (o.rabblings; Master Rules, "The Rabblings badge and menu", 29 December 2026). On the floppy's main menu it takes the
+     pin's place under the five, as the CD's own main menu puts its sixth there; on the CD's, whose six already fill the panel,
+     the seven are set a little closer (the original's step of 26 pixels made 24) to fit. Its badge is laid on by the page
+     (o.badge), which has the picture. The Options screen (OPTIONS), which no button of the original leads to, is left as it is */
+  const L=n=>{const Ly=S.layout(A,n);if(!Ly||!o.rabblings||!/^MAIN(_CD)?$/.test(Ly.name))return Ly;const k='l:'+Ly.name+'+rab';if(A.cache.has(k))return A.cache.get(k);
+    const boxes=Ly.items.filter(x=>x.type===8).sort((a,b)=>a.y-b.y),btn=b=>Ly.items.find(x=>x.type===1&&x.y>=b.y&&x.y<b.y+b.h);if(boxes.length<2||!boxes.every(btn)){A.cache.set(k,Ly);return Ly;}
+    const step=boxes[1].y-boxes[0].y,last=boxes[boxes.length-1],pin=Ly.items.find(x=>x.type===4&&x.y>=last.y+last.h),BOT=197;
+    let items=Ly.items.filter(x=>x!==pin),st=step;if(last.y+step+last.h>BOT){st=Math.floor((BOT-boxes[0].y-last.h)/boxes.length);
+      const moved=new Map();boxes.forEach((b,i)=>{const d=boxes[0].y+i*st-b.y;moved.set(b,d);moved.set(btn(b),d);});items=items.map(x=>moved.has(x)?Object.assign({},x,{y:x.y+moved.get(x)}):x);}
+    const y=boxes[0].y+boxes.length*st,bt=btn(last);
+    items=items.concat([Object.assign({},last,{y,rab:true}),Object.assign({},bt,{y:y+(bt.y-last.y),words:['RABBLINGS'],text:'RABBLINGS',action:0,key:0,rab:true})]);
+    const out=Object.assign({},Ly,{items,rab:items[items.length-1]});A.cache.set(k,out);return out;};
   const choices=it=>A.words(it.list)||[];
   const fmt=(s,...a)=>{let i=0;return String(s).replace(/%(\d*)l?[sdi]/g,()=>{const v=a[i++];return v===undefined?'':String(v);});};
   /* the realism settings, kept (rulesets/aotd/realism.yaml) */
@@ -146,6 +159,7 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
           if(box){st.lines.forEach((l,k)=>{const y=box.y+3+k*10;if(y+9<=box.y+box.h+(R.screen==='VEHICLE'?4:0))S.text(A,px,'sw_sml4.fnt',l,box.x+3,y,[0,188,184,178]);});}}
         if(R.screen==='NEWCARE'){const P=A.pics('emblem2.bmp'),p=P&&P[st.emblem|0],it=Ly.items.find(x=>x.name==='Emblem');if(p&&it){S.rect(px,it.x,it.y,it.w,it.h,176);S.blit(px,p,it.x+Math.round((it.w-p.w)/2),it.y+Math.round((it.h-p.h)/2));}}
         if(o.decorate)o.decorate(R.screen,px,st,Ly);}});
+    if(D&&Ly.rab&&o.badge)o.badge(D,Ly.rab);
     return D;};
   R.move=(x,y)=>{R.hover=S.hit(L(R.screen)||{items:[]},x,y);};
   R.click=(x,y,btn)=>{const Ly=L(R.screen);if(!Ly)return;const i=S.hit(Ly,x,y);if(i<0)return;const it=Ly.items[i],st=R.state,h=ON[R.screen]||{};
@@ -154,7 +168,7 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
     if(it.type===15){st.caretItem=it.name;return;}
     if(it.type===9){const Ls=st.lists[it.name];if(Ls){const F=A.font('sw_sml4.fnt'),k=Math.floor((y-it.y)/(F?F.h:10))+(Ls.top||0);if(k<Ls.rows.length){Ls.sel=k;if(h.list)h.list(st,it);}}return;}
     if(it.type===1)press(it,i,Ly);};
-  function press(it,i,Ly){const st=R.state,h=ON[R.screen]||{};if(h.button&&h.button(st,it,i,Ly))return;
+  function press(it,i,Ly){const st=R.state,h=ON[R.screen]||{};if(it.rab){o.rabblings();return;}if(h.button&&h.button(st,it,i,Ly))return;
     if(it.action===104){if(o.leave)o.leave();return;}
     if(it.action===7000){if(o.library)o.library();return;}   /* ON-LINE MANUAL: our Library */
     if(/^(Cancel|Done|RETURN TO MAIN|Return)$/i.test(it.text||'')){R.back();return;}

@@ -32,7 +32,7 @@ async function take(got){$('loadmsg').textContent='Reading your Aces of the Deep
     LW={menu:sect('MENU:'),damage:sect('DAMAGE:'),parts:sect('PARTS:'),misc:sect('MISC:'),dlg:sect('DLG:'),odd:sect('ODD_TEXT:'),crew:sect('CREW:')};
     VER=RabAotd.version(L,new Set([...FILES.keys(),...OLMF.keys()]));window.aotd.version=VER;   /* the release: floppy 4.27/4.7 or CD 4.30/4.8 */
     RU=await rules();G=RabAotdGame.read(simGet,RU.sea);if(G.warnings.length)console.warn(G.warnings);
-    ROOMS=RabAotdRooms.create({A,words:WORDS,game:G,rules:RU,keep,start:goSea,leave:()=>{location.href='../index.html';},main:VER&&VER.olm?'MAIN_CD':'MAIN',library:VER&&VER.olm?openLib:null});
+    ROOMS=RabAotdRooms.create({A,words:WORDS,game:G,rules:RU,keep,start:goSea,leave:()=>{location.href='../index.html';},main:VER&&VER.olm?'MAIN_CD':'MAIN',library:VER&&VER.olm?openLib:null,rabblings:()=>{if(RMENU)RMENU.open();},badge:rabBadge});
     voiceSetup();
     $('load').hidden=true;$('load').style.display='none';mode='shell';window.aotd.ready=true;
   }catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
@@ -234,7 +234,14 @@ function keysPad(){const K=$('keys');K.innerHTML='';K.hidden=mode!=='sea';if(VOI
   for(const [w,f] of [['◀',()=>ui.look-=.08],['▶',()=>ui.look+=.08],['Zoom',()=>ui.zoom=ui.zoom>3?1.5:6],['Lock',()=>P.order('lock',{bearing:P.world.boat.heading+ui.look})],['Fire',()=>P.order('fire','next')],['Dive',()=>P.order('depth','crash')]]){
     const b=document.createElement('button');b.textContent=w;b.title=w;b.onclick=f;K.appendChild(b);}}
 /* ---------- the Rabblings badge and its menu */
-if(window.RabMenu)try{RabMenu.create({game:'aotd',title:'Aces of the Deep',how:HOW,pause(){paused=true;if(SND)SND.engine(null);},resume(){paused=false;},
+/* (ours) the Options screen's Rabblings button (aotd/aotdrooms.js): the letter badge (ui/skins), in the screen's own colours, laid on
+   at the button's left, 16 of the game's pixels high (never under 28 on the screen at the sizes the page is shown at) */
+let RMENU=null,BADGE=null;const badgeImg=new Image();badgeImg.onload=()=>{const N=16,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');g.drawImage(badgeImg,0,0,N,N);BADGE={N,d:g.getImageData(0,0,N,N).data,pal:null,px:null};};
+if(window.RabMenu)badgeImg.src=RabMenu.badgeSrc();
+function rabBadge(D,it){const B=BADGE;if(!B)return;const key=D.pal.slice(0,1024).join(',');if(B.pal!==key){B.pal=key;B.px=new Int16Array(B.N*B.N).fill(-1);
+    for(let i=0;i<B.N*B.N;i++){if(B.d[i*4+3]<128)continue;let b=0,bd=1e9;for(let k=1;k<256;k++){const e=(D.pal[k*4]-B.d[i*4])**2+(D.pal[k*4+1]-B.d[i*4+1])**2+(D.pal[k*4+2]-B.d[i*4+2])**2;if(e<bd){bd=e;b=k;}}B.px[i]=b;}}
+  const x0=it.x+4,y0=it.y+Math.round((it.h-B.N)/2);for(let j=0;j<B.N;j++)for(let i=0;i<B.N;i++){const v=B.px[j*B.N+i];if(v>=0)D.px[(y0+j)*320+x0+i]=v;}}
+if(window.RabMenu)try{RMENU=RabMenu.create({game:'aotd',title:'Aces of the Deep',how:HOW,pause(){paused=true;if(SND)SND.engine(null);},resume(){paused=false;},
   settings:[{id:'sound',tab:'sound',label:'Sound',type:'toggle',get:()=>KEEP.get('sound','on')!=='off',set:v=>{KEEP.set('sound',v?'on':'off');if(SND)SND.mute(!v);},def:true,note:'The boat\'s own sounds, from your SOUND folder.'},
     {id:'voice',tab:'controls',label:'Voice',type:'toggle',get:()=>KEEP.get('voice','off')==='on',set:v=>{KEEP.set('voice',v?'on':'off');if(VOICE)VOICE.enable(v&&mode==='sea');},def:false,
      note:'Give spoken orders at sea ("crash dive", "fire tube one", "all stop"): tap the Mic button to listen. It uses your browser\'s own speech recognition; in some browsers (Chrome among them) what you say is sent to the browser maker\'s servers to be understood. We store and send no sound. '+(window.RabVoice&&(window.SpeechRecognition||window.webkitSpeechRecognition)?'':'This browser cannot hear speech.')}],
