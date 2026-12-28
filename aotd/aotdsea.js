@@ -84,8 +84,8 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
      0x120CB): it comes in by the square of the leak and by the depth (the table at 0x72328, 32768 over 49152 at the
      surface to 2048 at 300 m), the pumps put out a tenth of the bilge a minute less their damage, nothing at 200 m and
      below (from 150 m less), nothing in silent running or with the battery flat (0xBF98); the net is halved for a veteran
-     crew, quartered for an elite one (0xBB5F). The water's weight (B.water, m/s down) and the bilge's draining into the
-     tanks at 175 m (0x121A6) are ours. The fuel leak and the diesels' fuel use read an unused part (compartment 8's sixth,
+     crew, quartered for an elite one (0xBB5F). The water's weight past that 9/8 (B.water, m/s down) and the bilge's draining
+     into the tanks at 175 m (0x121A6) are ours. The fuel leak and the diesels' fuel use read an unused part (compartment 8's sixth,
      0x2D87, 0x2E87): the program never sets them */
   const EF=RU.damage&&RU.damage.effects||null,WA=RU.damage&&RU.damage.water||{},PRESS=WA.pressure||[49152,40960,32768,24576,16384,8192,2048];
   const effects=()=>{const o={};if(!EF)return o;for(const k in EF){const e=EF[k];let v=e.base*10||0;for(const id in e.by){const p=D.parts.find(q=>q.id===id);if(p)v+=e.by[id]*Math.round(p.damage);}o[k]=Math.min(1024,Math.trunc(v/10));}return o;};
@@ -97,7 +97,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
     const d=Math.max(0,B.depth-B.spec.draft),pumpsOn=!P.silent&&B.battery>0,inflow=32768/press(B.surfaced?0:d)*Math.pow(E.water_leak/1024,2);
     const pump=pumpsOn?(WA.pump||.1)*(1024-E.pumps)/1024*clamp(((WA.pump_to_m||200)-d)/((WA.pump_to_m||200)-(WA.pump_full_m||150)),0,1):0;
     const net=(inflow-pump)/[1,2,4][crew];P.bilge=Math.max(0,P.bilge+net*h/60);P.waterRate=net;
-    B.water=Math.min(1.2,P.bilge*(WA.sink_ms||2.5));
+    B.water=Math.min(1.2,Math.max(0,P.bilge+(B.surfaced?0:B.ballast)-(WA.warn||1.125))*(WA.sink_ms||2.5));   /* she holds her depth until the water passes the program's 9/8 (its warning); past it its weight sinks her (ours: how fast) */
     /* 0x12144: leaking, not rising, the tanks and the bilge past 9/8 of the tanks: the chief engineer's warning, and why */
     if(net>0&&B.vz>=0&&!B.surfaced&&P.bilge+B.ballast>(WA.warn||1.125)&&W.time-floodSaid>120){floodSaid=W.time;const L=W8.dlg||[];
       const why=E.pumps>400?(L[16]||'our damaged pumps won\'t work.'):B.battery<=0?(L[18]||'our battery is dead, our pumps won\'t work.'):d>200?(L[15]||'we\'re too deep for the pumps to work.'):P.silent?(L[82]||'our pumps will probably keep up with the water leaks if we secure from silent running.'):(L[17]||'our pumps cannot keep up with the water leaking into the boat.');

@@ -27,7 +27,7 @@ water:                          # (game: SUBSIM.EXE 0xC09C kind 4, 0xBB30, 0x120
   pump_full_m: 150              # (game: 0xC1A0, 0x1388) the pumps work less from here ...
   pump_to_m: 200                # (game: 0xC179, 0x4E20) ... and not at all from here down
   warn: 1.125                   # (game: 0x12139, 0x900000) the tanks and the bilge past this: too much water to hold her depth
-  sink_ms: 2.5                  # (ours) a full bilge's weight as metres a second down
+  sink_ms: 2.5                  # (ours) the water past the 9/8 (a full bilge's worth) as metres a second down; below it she holds her depth
 parts:
   - {id: "stern-doors", text: 0, zone: 1, box: [[-0.5, 0.00, 0.42], [0.5, 0.75, 0.50]], links: ["tubes-stern"]}
   - {id: "rudders", text: 1, zone: 1, box: [[-0.5, 0.00, 0.42], [0.5, 0.75, 0.50]], links: ["rudder"]}

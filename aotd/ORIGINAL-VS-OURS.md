@@ -286,8 +286,13 @@ going to the game's own orders. The shared part is input/voice.js, for any game.
 - The films (intro, port scenes, the award and rank ceremonies, the menus' animation boxes): DDA is read only as far as
   its frame count and sizes; its pictures' packing is not one we know yet, so they are left out rather than guessed. The
   CD's opening film (INTRO.DFL, a FLIC with Dynamix's own picture chunks) and its manual's 35 films (.RBT) likewise.
-- The training missions and the floppy's historic missions: the simulator's own set-up for each was not found (the CD's
-  historic saves are read; ACONVOYS.DAT is named by neither program), so they are ours.
+- The training missions and the floppy's historic missions: the simulator loads them from saved games (0x1FA3C: kind 0
+  SAVE\HIST??.SAV, kind 1 SAVE\TRNG??.SAV, else SAVE\GAME??.SAV; the mission kinds' names at 0x78644: Historic, Training,
+  Convoy Encounter, Warship Encounter, War Patrol, Saved Game). Neither release carries a TRNG save (the floppy's
+  CHUNK.INF lists none; the CD's SIM/SAVE holds HIST00 to HIST15 only), and the floppy's HIST00 to HIST09 are only in its
+  install archive (RESOURCE.002), not in the installed folder, so the training missions (the shell's three: Shakedown
+  Cruise, Torpedo Run, Escorts and Air Cover) and the floppy's historic missions stay ours. ACONVOYS.DAT is named by
+  neither program.
 
 - The music plays in the menus on the shared AdLib player (not yet compared with the original by spectrogram: DOSBox ran
   without sound); the crew's voices answer orders with each station's first phrase (which phrase means what: ours).

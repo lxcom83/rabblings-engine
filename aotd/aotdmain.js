@@ -81,7 +81,7 @@ function loop(t){const dt=Math.max(0,(t-last)/1000);last=t;if(!window.aotd.still
 let pvT=0;
 /* behind the vehicle preview: the screen itself with the original's own ground in its window (SHELL VPBACK.BMP, 304 by 92 at 8,26), made once a palette */
 let VPB=null;function vpBack(D){if(VPB&&VPB.pal===D.pal)return VPB.tex;const pic=(A.pics('vpback.bmp')||[])[0],c=document.createElement('canvas');c.width=320;c.height=200;const g=c.getContext('2d'),im=g.createImageData(320,200);
-  for(let i=0;i<64000;i++){const x=i%320,y=(i/320)|0;const v=pic&&x>=8&&x<8+pic.w&&y>=26&&y<26+pic.h?pic.px[(y-26)*pic.w+x-8]:D.px[i],k=v*4;im.data[i*4]=D.pal[k];im.data[i*4+1]=D.pal[k+1];im.data[i*4+2]=D.pal[k+2];im.data[i*4+3]=255;}
+  for(let i=0;i<64000;i++){const x=i%320,y=(i/320)|0;const q=pic&&x>=8&&x<8+pic.w&&y>=26&&y<26+pic.h?pic.px[(y-26)*pic.w+x-8]:0,v=q||D.px[i],k=v*4;   /* colour 0 lets the screen show */im.data[i*4]=D.pal[k];im.data[i*4+1]=D.pal[k+1];im.data[i*4+2]=D.pal[k+2];im.data[i*4+3]=255;}
   g.putImageData(im,0,0);const tex=new THREE.CanvasTexture(c);if(THREE.sRGBEncoding)tex.encoding=THREE.sRGBEncoding;VPB={pal:D.pal,tex};return tex;}
 function ensureView(){if(!V)try{V=RabAotdView.create(THREE,view,{G,vol:VOL,pal:AS.pal('clear'),clearPal:AS.pal('clear'),seaPic:(AS.pics('sea.bmp')||[])[0],skyPic:(AS.pics('sky.bmp')||[])[0],ramps:(()=>{const b=AS.file('shades');return b?RabAotd.ramps(b):null;})(),rabblings:HOW.get('look'),models:'../deep/models/'});fit();}catch(e){console.error(e);V=null;}return V;}
 function frame(dt){if(SND&&!window.aotd.still)SND.music(mode==='shell'?'shell__l.hmp':null);
