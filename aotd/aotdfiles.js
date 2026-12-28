@@ -192,6 +192,11 @@ function template(bytes){const b=asBytes(bytes);if(b.length<32)throw new Error('
     else if(it.type===6){it.colour=q+2<=e?U16(b,q):0;}
     items.push(it);}
   return {id:U32(b,0),name:text(b,4,20),items};}
+/* the nightclub's rumours (SHELL\SW RUMORLOG.DAT): u16 count, then LZHUF (RabDyn kind 3) to the end; each: u16 year (39 for 1939), month,
+   day, u16 (15), u8, u16 length, the words (ending in a newline) */
+function rumors(bytes,unpack){const b=asBytes(bytes),n=U16(b,0),o=unpack(3,b.subarray(2),Math.max(4096,b.length*4)),out=[];let p=0;
+  for(let i=0;i<n&&p+11<=o.length;i++){const y=U16(o,p),m=U16(o,p+2),d=U16(o,p+4),len=U16(o,p+9);if(p+11+len>o.length)break;out.push({y:1900+y,m,d,text:text(o,p+11,len).replace(/\s+$/,'')});p+=11+len;}
+  return out;}
 /* a career saved by the shell (SHELL\SW GAME00.SAV to GAME09.SAV, PS.EXE ".SAV"; read from saves made in DOSBox): its title (40 bytes,
    "Kretz in port 10/1/39"), then the career as the hall of fame's record: +2 u16 the day (days from 1 January 1900), +4 u16 the
    career's first day, +6 u16 the flotilla (reading), +10 the name (20 bytes), +0x20 u8 the rank, +0x23 u8 the base, +0x24 the
@@ -295,6 +300,6 @@ function version(lines,names){const L=(lines||[]).find(l=>/^Version [\d.]+ sim, 
   return {sim:m?m[1]:null,shell:m?m[2]:null,cd:!!cd,olm:!!olm,name:cd?'CD':'floppy'};}
 /* the CD's file names: its file system has no # (SUBTYPE.ST_, CST_EDIT.TEM, 2_BUTT.DEF for the floppy's SUBTYPE.ST#, ...) */
 const alias=n=>{n=String(n).toLowerCase();if(/\.st_$/.test(n))return n.slice(0,-1)+'#';if(n==='cst_edit.tem'||n==='cst_edit.crn')return n.replace('_','#');if(n==='2_butt.def')return '2-butt.def';return n;};
-const api={careerSaveWrite,careerSave,hallOfFame,version,alias,histSave,dyn:A.dyn,layers:A.layers,palette:A.palette,screen:A.screen,pictures:A.pictures,vol,shape,drawOrder,ramps,table,ports,airbases,gridSquares,CHART,CHART_SEA,CHART_LAND,CHART_ICE,CHART_RIVER,project,unproject,chart,depthMap,stars,strings,articles,template,edges,font,look,screenFile,sound,music,UNIT};
+const api={rumors,careerSaveWrite,careerSave,hallOfFame,version,alias,histSave,dyn:A.dyn,layers:A.layers,palette:A.palette,screen:A.screen,pictures:A.pictures,vol,shape,drawOrder,ramps,table,ports,airbases,gridSquares,CHART,CHART_SEA,CHART_LAND,CHART_ICE,CHART_RIVER,project,unproject,chart,depthMap,stars,strings,articles,template,edges,font,look,screenFile,sound,music,UNIT};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotd=api;
 })(typeof window!=='undefined'?window:globalThis);

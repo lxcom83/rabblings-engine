@@ -121,7 +121,12 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
     DEBRIEF:{enter(st){st.lines=wrap(A,'sw_sml4.fnt',R.summary||'',134);},button(st){const n=R.after||'CAREER';R.after=null;R.home(n);return true;}},
     TONNAGE:{enter(st){const l=careers().filter(Boolean).sort((a,b)=>b.tons-a.tons).slice(0,9);for(let k=0;k<9;k++){st.texts['N'+(k+1)]=l[k]?rankName(l[k].rank).slice(0,3)+'. '+l[k].name:'';st.texts['T'+(k+1)]=l[k]?String(l[k].tons):'';}
         const d=R.career?C.date(R.career.day):null;st.texts.D1=d?MON[d.m-1]:'';st.texts.D2=d?String(d.d):'';st.texts.D3=d?String(d.y):'';}},
-    RUMORS:{enter(st){st.lines=wrap(A,'sw_sml4.fnt',T(168),200);}},
+    /* the nightclub (seen in DOSBox): the rumours of the last weeks (RUMORLOG.DAT, those within 45 days before the career's day: ours,
+       matched on what it showed), oldest first; Next the following one, staying on the last; none, "It's quiet at the bar tonight" */
+    RUMORS:{enter(st){const f=A.file('rumorlog.dat'),D=root.RabDyn||(typeof require!=='undefined'?require('../dynamix/files.js'):null);let L=[];
+        try{if(f&&D)L=(root.RabAotd||require('./aotdfiles.js')).rumors(f,D.unpack);}catch(e){L=[];}const today=R.career?R.career.day:0;
+        st.rum=L.filter(q=>{const d=C.dayOf(q.y,q.m,q.d);return d<=today&&d>today-45;});st.k=0;showR(st);},
+      button(st,it){if(it.name==='next'){if(st.k<st.rum.length-1){st.k++;showR(st);}return true;}}},
     SAVECAR:{enter(st){st.lists.saved={rows:slots(),top:0,sel:R.careerSlot||0};},
       /* Save: kept in the browser, and written back in the shell's own format for the player's folder (SHELL\SW GAMEnn.SAV, a file to download),
          over the save it came from or another of his as the pattern for the bytes not read; the original loads it (checked in DOSBox) */
@@ -155,6 +160,7 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
     const body=st.stats?(L2[1]||'').split('|').join('\n'):L2.slice(2).join(' ');st.lines=wrap(A,'sw_sml4.fnt',body,212);st.texts.description='';}
   function fit(Ls,n){if(Ls.sel<Ls.top)Ls.top=Ls.sel;if(Ls.sel>=Ls.top+n)Ls.top=Ls.sel-n+1;}
   function showC(st){const a=st.arts[st.lists.list.sel];st.lines=a?wrap(A,'sw_sml4.fnt',a.text,274):[];st.pic=st.lists.list.sel;}
+  function showR(st){st.lines=wrap(A,'sw_sml4.fnt',st.rum&&st.rum.length?st.rum[st.k].text:T(168),245);}
   function show(st){const a=st.arts[st.lists.list.sel];st.lines=a?wrap(A,'sw_sml4.fnt',a.text,258):[];}
   function mineOf(st,name){const ch={};for(const [k,v] of Object.entries(st.picks)){picks[name+'.'+k]=v;}const p=st.picks;
     return {sub:p.sub,crew:p.crew,pack:p.pack,convoy:p.convoy,escort:p.escort,air:p.air,time:p.time,weather:p.weather,period:p.period,target:p.target!==undefined?p.target:p.warship};}
@@ -190,8 +196,8 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
   /* ---- input */
   const items=()=>{if(R.dialog){const DL=L(R.dialog.tem);if(DL)return DL.items.map((q,k)=>q.name==='button_1'?Object.assign({},q,{text:R.dialog.b1}):q.name==='button_2'?Object.assign({},q,{text:R.dialog.b2}):q);}return (L(R.screen)||{items:[]}).items;};
   R.draw=()=>{const Ly=L(R.screen);if(!Ly)return null;const st=R.state;const extra=[];
-    const D=S.draw(A,Ly,{hide:R.bare?Ly.items.map((q,k)=>k):[],disabled:R.screen==='VEHICLE'&&st.arts?[st.k<=0?'previous':'',st.k>=st.arts.length-1?'next':'']:[],texts:st.texts,picks:st.picks,checks:st.checks,lists:st.lists,hover:R.hover,down:R.down,caret:st.caretItem?Ly.items.findIndex(x=>x.name===st.caretItem):-1,
-      after(px,pal){if(st.lines){const box=Ly.items.find(x=>x.type===2&&/brief|summary|Orders|text|description/i.test(x.name))||Ly.items.find(x=>x.type===8&&x.w>100&&x.h>60);
+    const D=S.draw(A,Ly,{hide:R.bare?Ly.items.map((q,k)=>k):[],disabled:R.screen==='VEHICLE'&&st.arts?[st.k<=0?'previous':'',st.k>=st.arts.length-1?'next':'']:R.screen==='RUMORS'&&st.rum&&st.k>=st.rum.length-1?['next']:[],texts:st.texts,picks:st.picks,checks:st.checks,lists:st.lists,hover:R.hover,down:R.down,caret:st.caretItem?Ly.items.findIndex(x=>x.name===st.caretItem):-1,
+      after(px,pal){if(st.lines){const box=Ly.items.find(x=>x.type===2&&/brief|summary|Orders|text|description|rumor/i.test(x.name))||Ly.items.find(x=>x.type===8&&x.w>100&&x.h>60);
           if(box){const lab=box.type===2,ox=lab?0:3,oy=lab?2:3;st.lines.forEach((l,k)=>{const y=box.y+oy+k*10;if(y+9<=box.y+box.h+(R.screen==='VEHICLE'?4:0))S.text(A,px,'sw_sml4.fnt',l,box.x+ox,y,[0,188,184,178]);});}}   /* in a label at its corner, two down; in a box three in (as seen in DOSBox) */
         if(R.screen==='VEHICLE'&&st.vehicle){/* the screen's 100 m bar under the shape, the original's (seen in DOSBox): 287 pixels at y 109, its ends' ticks, "100 meters" */
           let k=1,b=1e9;for(let i=1;i<256;i++){const v=pal[i*4]+pal[i*4+1]+pal[i*4+2];if(v<b){b=v;k=i;}}R.barInk=k;S.rect(px,17,109,286,1,k);S.rect(px,17,106,1,7,k);S.rect(px,302,106,1,7,k);const t='100 '+T(175);const F='sw_sml4.fnt',tw=S.measure(A,F,t);S.text(A,px,F,t,160-(tw>>1),F==='sw_sml4.fnt'?110:113,[0,k,k,k]);
