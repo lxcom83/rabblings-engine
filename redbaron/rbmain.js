@@ -190,7 +190,7 @@ async function single(s){s=s||{};const has=k=>k!=null&&FILES.has('03'+(+k).toStr
  let file=null;if(s.file&&window.RabRBSingle){const got={};for(const e of ['dat','mis','dsc']){const f=BY.get((s.file+'.'+e).toUpperCase());got[e]=f?new Uint8Array(await f.arrayBuffer()):null;}
    file=RabRBSingle.read(got);if(file.problems.length){$('hud').textContent='This mission could not be read: '+file.problems.join(' ');return;}
    const FT=RabRBSingle.playerFlight(file.mis);s=Object.assign({},s,{plane:FT.planes[file.mis.player.position],map:file.dat.map,kind:'patrol'});}
- if(s.plane==='random'){/* Fly Now's Random (game): any plane with a cockpit of its own, thrown each flight */let L=[];try{const C=FILES.get('cockpit.dat');if(C&&window.RabRBPit)L=[...RabRBPit.cockpits(C).keys()].filter(k=>has(k));}catch(e){}if(!L.length)for(let k=0;k<43;k++)if(has(k))L.push(k);s=Object.assign({},s,{plane:L[Math.floor(Math.random()*L.length)]});}
+ if(s.plane==='random'){/* Fly Now's Random (game): any plane with a cockpit of its own, thrown each flight */let L=[];try{const C=FILES.get('cockpit.dat');if(C&&window.RabRBPit)L=[...RabRBPit.cockpits(C).keys()].filter(k=>has(k));}catch(e){}if(!L.length)for(let k=0;k<43;k++)if(has(k))L.push(k);if(s.foePlane!=null){const o=L.filter(k=>SIDE(k)!==SIDE(+s.foePlane));if(o.length)L=o;}   /* (ours) against a chosen enemy, a plane of the other side */s=Object.assign({},s,{plane:L[Math.floor(Math.random()*L.length)]});}
  if(has(s.plane)){$('plane').value=String(s.plane);schemes();}
  if(s.map!=null&&MAPS[s.map]&&BY.get(MAPS[s.map][0]))$('map').value=MAPS[s.map][0];
  if(s.skill&&SKILL[s.skill]!==undefined)$('foe').value=s.skill;
@@ -245,7 +245,7 @@ async function fly1(){SND.start();SND.load(FILES);const id=+$('plane').value,map
    if(SINGLE&&SINGLE.foePlane!=null&&SPECS[SINGLE.foePlane])ids.splice(0,ids.length,SINGLE.foePlane);
    const lvl=SINGLE&&SINGLE.ai&&SINGLE.ai!=='random'&&SKR&&window.RabRBSkill?RabRBSkill.level(SKR,SINGLE.ai):null;   /* Fly Now's Enemy AI Level (game); Random: a level thrown for each */
    const one=(k,i,ahead)=>{const pl=RabRBFly.plane(SPECS[k]);const fw=new THREE.Vector3(0,0,-1).applyQuaternion(me.quat),rt=new THREE.Vector3(1,0,0).applyQuaternion(me.quat);pl.pos=me.pos.clone().addScaledVector(fw,ahead).addScaledVector(rt,(i?1:-1)*120);pl.pos.y+=i?40:-30;pl.quat=me.quat.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI));
-    const r2=MODEL.plane(k,{detail:1});if(!r2)return;const g=new THREE.Group();r2.group.scale.setScalar(1/RabRBFly.UNIT);g.add(r2.group);scene.add(g);foes.push({model:g,anim:r2.animations});const fe=fight.addPlane(pl,Object.assign({side:SIDE(k),model:g,ai:true,name:NAMES[k],skill,parts:RBP(k),planeId:k},window.RabRBMission&&RabRBMission.crew?RabRBMission.crew({skillRules:SKR,slider:SLD},{level:lvl}):{}));fe.planeId=k;};
+    const r2=MODEL.plane(k,{detail:1});if(!r2)return;const g=new THREE.Group();r2.group.scale.setScalar(1/RabRBFly.UNIT);g.add(r2.group);scene.add(g);foes.push({model:g,anim:r2.animations});const fe=fight.addPlane(pl,Object.assign({side:SIDE(k)===SIDE(id)?(SIDE(id)==='german'?'allied':'german'):SIDE(k),model:g,ai:true,name:NAMES[k],skill,parts:RBP(k),planeId:k},window.RabRBMission&&RabRBMission.crew?RabRBMission.crew({skillRules:SKR,slider:SLD},{level:lvl}):{}));fe.planeId=k;};
    const pick=[];for(let i=0;i<nfoe&&ids.length;i++)pick.push(ids[Math.floor(Math.random()*ids.length)]);
    pick.forEach((k,i)=>one(k,i,1600));
    /* Fly Now: a new enemy every so many minutes, in sight ahead (game) */
