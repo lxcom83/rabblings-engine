@@ -5,6 +5,8 @@
        traffic   RabRoutes.traffic(...): its movers, columns, trains and shells
        fx        flight/fx.js's effects (smoke from the engines, the guns' flashes, the shells' bursts), or none
        crater    the world's own (flight/world.js W.crater): a shell's hole kept on the ground
+     o.night()  0 by day .. 1 at night: the lorries', cars' and engines' lamps lit (masked, as the black-out had them in WW2)
+     o.dusty()  0..1 how dry the ground is (the season's): dust behind what goes on a lane or a farm track
      D.group;  D.update(camera, dt)   once a frame: the movers near enough drawn (a near and a far copy, one draw for each
                kind and copy), a column's men marching (their legs swing in the shader), smoke from the engines, the guns
                firing and the shells bursting near the camera
@@ -42,11 +44,19 @@ function create(THREE,o){const T=THREE,S=o.traffic,Q=o.quality||(()=>'high'),G=o
   function update(camera,dt){U.uT.value+=dt||0;const R=RANGE[Q()]||RANGE.high,cx=camera.position.x,cz=camera.position.z,lists={};
     const put=(k,lod,x,y,h,lift)=>{const z=-y,g=(lift==='water'?H(x,z)-.35:G(x,z)+(lift||.3));pv.set(x,g,z);q.setFromAxisAngle(Y,-h*Math.PI/180);mt.compose(pv,q,sv);(lists[k+lod]||(lists[k+lod]={k,lod,a:[]})).a.push(mt.toArray());};
     smokeT+=dt||0;const puffNow=smokeT>.22;if(puffNow)smokeT=0;let drawn=0,men=0;
+    const night=o.night?o.night():0,dusty=o.dusty?o.dusty():0;
+    /* a lamp: a small glow ahead of a vehicle, two for a lorry or a car, one on an engine's front; dust behind on a track */
+    const lamps=(m,d,ahead,side,h)=>{if(night<.3||!fx||d>3500)return;const a=m.heading*Math.PI/180,fx0=Math.sin(a),fy0=Math.cos(a),rx=fy0,ry=-fx0;
+      for(const sd of side){const x=m.x+fx0*ahead+rx*sd,y=m.y+fy0*ahead+ry*sd;fx.glow(new T.Vector3(x,G(x,-y)+h,-y),{life:.08,size:d<600?.9:1.6+d/1500,col:[1,.86,.6],alpha:Math.min(1,night)*.9});}};
+    const dust=(m,d,back)=>{if(!fx||!puffNow||dusty<.2||d>1800||!m.path||m.held||m.dwell>0)return;if(m.on!=='lane'&&m.on!=='farmlane')return;const a=m.heading*Math.PI/180,x=m.x-Math.sin(a)*back,y=m.y-Math.cos(a)*back;
+      fx.puff(new T.Vector3(x,G(x,-y)+.8,-y),{life:3.5,size:1.4,to:6,col:[.62,.55,.44],alpha:.35*dusty,rise:.5,drag:.6});};
     for(const m of S.movers){const d=Math.hypot(m.x-cx,-m.y-cz);if(d>R.far)continue;const lod=d<R.near?0:1;
       if(m.kind==='column'){if(d>R.men+200)continue;for(const p of S.column(m)){const dd=Math.hypot(p.x-cx,-p.y-cz);if(dd>R.men)continue;put('marcher',dd<R.men*.45?0:1,p.x,p.y,p.heading,.25);men++;}drawn++;continue;}
-      if(m.kind==='train'){const parts=S.train(m);for(const p of parts)put(p.kind,lod,p.x,p.y,p.heading,.5);drawn+=parts.length;
+      if(m.kind==='train'){const parts=S.train(m);for(const p of parts)put(p.kind,lod,p.x,p.y,p.heading,.5);drawn+=parts.length;lamps(m,d,5.3,[0],1.9);
         if(fx&&puffNow&&d<3000&&m.path){const a=m.heading*Math.PI/180,x=m.x+Math.sin(a)*4.2,y=m.y+Math.cos(a)*4.2;fx.puff(new T.Vector3(x,G(x,-y)+4.6,-y),{life:5,size:1.4,to:7,col:[.82,.82,.84],alpha:.55,rise:2.2,drag:.4});}continue;}
-      put(m.kind,lod,m.x,m.y,m.heading,m.kind==='barge'?'water':.3);drawn++;}
+      put(m.kind,lod,m.x,m.y,m.heading,m.kind==='barge'?'water':.3);drawn++;
+      if(m.kind==='lorry')lamps(m,d,3.5,[-.7,.7],1.0);else if(m.kind==='staff-car')lamps(m,d,2.35,[-.55,.55],.85);else if(m.kind==='barge')lamps(m,d,-8,[0],2.9);
+      if(m.kind==='lorry'||m.kind==='cart'||m.kind==='staff-car')dust(m,d,m.kind==='cart'?3:3.6);}
     let draws=0;for(const k of KINDS)for(const lod of [0,1]){const L=lists[k+lod],mesh=meshes[k+lod];if(!L){if(mesh)mesh.count=0;continue;}if(!ready)continue;const M=meshFor(k,lod,L.a.length);if(!M)continue;
       L.a.forEach((a,i)=>M.instanceMatrix.array.set(a,i*16));M.count=L.a.length;M.instanceMatrix.needsUpdate=true;draws++;}
     /* the guns firing and the shells bursting, near enough to see */
