@@ -212,6 +212,11 @@ function savesFor(o){const last=o.last||'last',el=(t,x)=>{const e=document.creat
 function mark(button,size){if(!button||typeof document==='undefined')return button;const n=Math.max(28,size||28),i=document.createElement('img');i.alt='';i.draggable=false;i.src=badgeSrc('menu-badge-letter');i.className='rab-inbadge';
   i.style.cssText='width:'+n+'px;height:'+n+'px;vertical-align:middle;margin:-4px 6px -4px 0;flex:none;pointer-events:none';const t=button.textContent.trim()||'Rabblings';button.textContent='';button.append(i,document.createTextNode(t));
   button.classList.add('rab-in');button.dataset.rabblings='1';if(!button.title)button.title='The Rabblings menu: how it plays, controls, sound and screen ('+KEY+')';return button;}
-const api={create,savesFor,pending,levelOf,mark,badgeSrc:n=>badgeSrc(n||'menu-badge-letter'),KEY,TABS};
+/* comparison pictures only (Master Rules, "Compare the graphics"): hides every Rabblings badge on the page while on; the menu key still
+   works. Never left on for players: it is not stored anywhere and is off whenever the page is opened */
+function hideBadge(on){if(typeof document==='undefined')return false;let st=document.getElementById('rab-hidebadge');
+  if(on&&!st){st=document.createElement('style');st.id='rab-hidebadge';st.textContent='.rab-badge{visibility:hidden!important}';document.head.appendChild(st);}
+  else if(!on&&st)st.remove();return !!on;}
+const api={create,savesFor,pending,levelOf,mark,hideBadge,badgeSrc:n=>badgeSrc(n||'menu-badge-letter'),KEY,TABS};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabMenu=api;
 })(typeof window!=='undefined'?window:globalThis);
