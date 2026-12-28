@@ -55,6 +55,10 @@ function library(pages,o){o=o||{};const lang=o.lang||'en',inLang=id=>{const n=pa
   {const has=new Set(ids),pointed=new Set(ids.map(id=>all.get(id).next.toLowerCase()).filter(n=>has.has(n))),seen=new Set(),out=[];
    for(const s of ids){if(pointed.has(s)||seen.has(s))continue;let c=s;while(c&&has.has(c)&&!seen.has(c)){seen.add(c);out.push(c);c=all.get(c).next.toLowerCase();}}
    for(const id of ids)if(!seen.has(id))out.push(id);ids=out;}
+  /* a page that carries on an article under the same title (Between The Wars twice: its second part is the naval grid
+     chart's) is named by its own first heading */
+  for(let i=1;i<ids.length;i++){const P=all.get(ids[i]),Q=all.get(ids[i-1]);if(P.title.toLowerCase()!==Q.title.toLowerCase()||!P.screens.length)continue;
+    const r=P.screens[0].runs.find(x=>x.text.trim()),h=r?r.text.split('\n')[0].trim():'';if(h&&h.length<48)P.title=h.replace(/\s+/g,' ');}
   const chapters=[];for(const id of ids){const P=all.get(id);let C=chapters.find(c=>c.name.toLowerCase()===P.chapter.toLowerCase());if(!C){C={name:P.chapter,pages:[]};chapters.push(C);}C.pages.push({id,title:P.title,screens:P.screens.length});}
   return {chapters,get:id=>all.get(String(id).toLowerCase())||null,count:ids.length};}
 /* ---- its pictures: RESOURCE.MAP and RESOURCE.000 (ours, from the files: a list of kinds, u8 kind + u16 where its entries
@@ -90,6 +94,17 @@ function picture(R,kind,n){const d=R.get(kind,n);if(!d)return null;let c,P;
   const pal=P?palette(d,P):null,rgba=new Uint8ClampedArray(c.w*c.h*4);
   for(let i=0;i<c.px.length;i++){const v=c.px[i];if(v===c.skip&&kind===0)continue;rgba[i*4]=pal?pal[v*4]:v;rgba[i*4+1]=pal?pal[v*4+1]:v;rgba[i*4+2]=pal?pal[v*4+2]:v;rgba[i*4+3]=255;}
   return {w:c.w,h:c.h,rgba};}
-const api={page,runs,plain,library,resources,lzs,picture};
+/* ---- the manual's own rooms (its scripts' heaps, RESOURCE.000 kind 17): each room object (marked 0x1234) holds its whole
+   screen as the property 18 words on; read here so that each screen is placed where the manual uses it */
+function roomScreens(R){const out=new Map(),pics=new Set(R.list(1));for(const n of R.list(17)){if(n>=64000)continue;const d=R.get(17,n);if(!d)continue;
+    for(let i=0;i+2<d.length&&i<400;i+=2)if((d[i]|d[i+1]<<8)===0x1234){const v=d[i+36]|d[i+37]<<8;if(pics.has(v))out.set(n,v);break;}}
+  return out;}
+/* the manual's menus (its rooms: 10 the contents, 300 history, 200 the game's reference, 400 the appendix, 500 the maps, 120
+   the interviews, 110 the U-boat): which chapter is under which, by its first page (ours, from the menus' buttons' names) */
+const SECTIONS=[{id:'history',room:300,name:'History',chapters:[1,15,21,27]},{id:'reference',room:200,name:'Game reference',chapters:[31,32,34,35]},
+  {id:'appendix',room:400,name:'Appendix',chapters:[43,75,76]},{id:'maps',room:500,name:'Maps',maps:[600,700]},{id:'video',room:120,name:'Interviews',screens:[20,21,22,23,24,25,26,27,28]},
+  {id:'tour',room:110,name:'The U-boat',screens:[300,301]}];
+const CREDITS=[40,41,42,43,44,45,46,47];   /* room 410's screens, turned by its own buttons */
+const api={page,runs,plain,library,resources,lzs,picture,roomScreens,SECTIONS,CREDITS};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdOlm=api;
 })(typeof window!=='undefined'?window:globalThis);

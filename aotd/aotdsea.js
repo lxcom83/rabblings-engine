@@ -25,13 +25,30 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   const real=Object.assign({boxes:{}},o.realism||M.realism||{}),box=k=>!!(real.boxes&&real.boxes[k]);
   const ch=M.choices||{},career=M.career||null,period=career?Math.min(7,career.period):ch.period|0;
   /* ---- the world, by the kind of mission */
-  let wo;
+  let wo;const P_SAVED={};
   if(M.kind==='patrol'){const type=career.type;wo=GM.mission(G,'convoy',{sub:type,crew:career.crew,period,convoy:0,escort:0,time:1,weather:0},SEA,seed);delete wo.convoy;wo.mode='free';wo.ships=[];
     wo.hour=8+R()*8;}
   else if(M.kind==='historic'){/* the boat, the part of the war, where the convoy lies and its heading: read from the mission's own
      article (aotdgame.js historic: reading); what an article does not say is ours */
     const n=ch.mission|0,has=v=>v!==undefined&&v!==null;
-    wo=GM.mission(G,'convoy',{sub:has(ch.sub)?ch.sub:3,crew:1,period:has(ch.period)?ch.period:[0,1,2,3,4,5,6,7][n%8],convoy:1,escort:n%4,time:n%4,weather:0},SEA,seed);if(has(ch.course))wo.course=ch.course;}
+    const SV=M.save||null;   /* the CD's own saved set-up for it (SIM/SAVE/HISTnn.SAV, aotdfiles.js histSave): its boat, part of the war, time of day, convoy and escorts */
+    wo=GM.mission(G,'convoy',{sub:SV&&SV.boat&&G.boats[SV.boat.type]?SV.boat.type:has(ch.sub)?ch.sub:3,crew:1,period:SV?Math.min(7,SV.period):has(ch.period)?ch.period:[0,1,2,3,4,5,6,7][n%8],convoy:1,escort:n%4,time:n%4,weather:0},SEA,seed);if(has(ch.course))wo.course=ch.course;
+    if(SV&&!SV.merchants.length&&SV.warships.length&&SV.boat){/* no convoy in the save: a warship and her escorts (Block Island), each where the save has her from the boat */
+      const ww=GM.mission(G,'warship',{sub:wo.boat?SV.boat.type:3,crew:1,period:Math.min(7,SV.period),escort:1,time:0,weather:0},SEA,seed);
+      const at=(q,spec,kn)=>[spec,{x:q.x-SV.boat.x,z:-(q.z-SV.boat.z),heading:has(ch.course)?ch.course:0,kn:Math.min(spec.top||15,kn),name:spec.name}];
+      const byRow=(L,r)=>L.find(q=>q.row===r);ww.ships=[];for(const w of SV.warships){const t=byRow(G.warships,w.row);if(t)ww.ships.push(at(w,t,12));}
+      for(const e of SV.escorts){const t=byRow(G.escorts,e.row);if(t)ww.ships.push(at(e,t,12));}
+      if(ww.ships.length){Object.assign(wo,{ships:ww.ships,screen:true});delete wo.convoy;wo.mode='free';P_SAVED.ships=true;}}
+    if(SV){if(SV.minute>=0&&SV.minute<1440)wo.hour=SV.minute/60;
+      if(SV.merchants.length&&wo.convoy){const cx=SV.merchants.reduce((a,m)=>a+m.x,0)/SV.merchants.length,cz=SV.merchants.reduce((a,m)=>a+m.z,0)/SV.merchants.length,base=has(ch.course)?ch.course:(wo.convoy.course!==undefined?wo.convoy.course:Math.PI/2);
+        const fx=Math.sin(base),fz=-Math.cos(base),rx=Math.cos(base),rz=Math.sin(base),rel=(x,z)=>{const dx=x-cx,dz=-(z-cz);return {across:dx*rx+dz*rz,along:dx*fx+dz*fz};};   /* the program's z is to the north, ours to the south */
+        const byRow=(L,r)=>L.find(q=>q.row===r);
+        wo.convoy.layout=SV.merchants.map(m=>Object.assign({type:byRow(G.merchants,m.row)||G.merchants[0]},rel(m.x,m.z)));
+        wo.convoy.escorts=SV.escorts.filter(e=>byRow(G.escorts,e.row)).map(e=>{const t=byRow(G.escorts,e.row);return Object.assign({type:t,name:t.name,station:'ahead'},rel(e.x,e.z));})
+          .concat(SV.warships.filter(w=>byRow(G.warships,w.row)).map(w=>{const t=byRow(G.warships,w.row);return Object.assign({type:t,name:t.name,station:'astern'},rel(w.x,w.z));}));   /* a warship sailing with the convoy (HG.76's escort carrier) */
+        if(SV.convoy)wo.convoy.kn=SV.convoy.kn;wo.convoy.course=base;
+        /* where the convoy lies from the boat: the save's own when both are placed in it within 150 km, else the article's bearing */
+        if(SV.boat&&(SV.boat.x||SV.boat.z)){const dx=cx-SV.boat.x,dz=-(cz-SV.boat.z),d=Math.hypot(dx,dz);if(d>2000&&d<150000){P_SAVED.d=d;P_SAVED.brg=Math.atan2(dx,-dz);}}}}}
   else wo=GM.mission(G,M.kind==='warship'?'warship':'convoy',ch,SEA,seed);
   /* dud torpedoes (game: SUBSIM.EXE 0x23754 and 0x2AF70): the part of the war's figure out of 1024 (0x793B0); three quarters
      of it is the share that strike and do not go off, a quarter the share that go off on the way; the Combat Level takes
@@ -74,8 +91,8 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
     P.target={x:tx,z:tz};say((W8.sim&&W8.sim.patrol?W8.sim.patrol:'Patrol quadrant')+' '+(orders.grid||''),'radio');}
   else{/* as the original starts a single mission: the boat surfaced and stopped, the convoy some 30 km off, sailing on (reading:
      matched on its chart at the start of a convoy encounter) */
-    B.order('telegraph','stop');if(W.convoy){const C=W.convoy,a=M.kind==='historic'&&ch.bearing!==undefined&&ch.bearing!==null?ch.bearing:R()*TAU,d=30000,dx=Math.sin(a)*d-C.x,dz=-Math.cos(a)*d-C.z;C.x+=dx;C.z+=dz;for(const s of C.ships){s.x+=dx;s.z+=dz;}}
-    else if(W.ships.length&&M.kind==='warship'){const a=R()*TAU,d=30000,t=W.ships[0],dx=Math.sin(a)*d-t.x,dz=-Math.cos(a)*d-t.z;for(const s of W.ships){s.x+=dx;s.z+=dz;}}}
+    B.order('telegraph','stop');if(W.convoy){const C=W.convoy,a=P_SAVED.brg!==undefined?P_SAVED.brg:M.kind==='historic'&&ch.bearing!==undefined&&ch.bearing!==null?ch.bearing:R()*TAU,d=P_SAVED.d||30000,dx=Math.sin(a)*d-C.x,dz=-Math.cos(a)*d-C.z;C.x+=dx;C.z+=dz;for(const s of C.ships){s.x+=dx;s.z+=dz;}}
+    else if(W.ships.length&&M.kind==='warship'&&!P_SAVED.ships){const a=R()*TAU,d=30000,t=W.ships[0],dx=Math.sin(a)*d-t.x,dz=-Math.cos(a)*d-t.z;for(const s of W.ships){s.x+=dx;s.z+=dz;}}}
   P.where=()=>{if(!origin)return null;const k=111320;return {lat:origin.lat-B.z/k,lon:origin.lon+B.x/(k*Math.cos(origin.lat*Math.PI/180))};};
   let nextConvoy=86400*(.3+R()*.6),nextPlane=86400*(.4+R());
   function strategic(dt){if(M.kind!=='patrol')return;const w=P.where();P.lat=w.lat;P.lon=w.lon;

@@ -19,20 +19,29 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 #lib button{min-height:44px;min-width:44px;background:#33261a;color:#efe2c4;border:1px solid #8a6a3a;border-radius:6px;font:15px Georgia,serif;padding:6px 12px;cursor:pointer}
 #lib button:disabled{opacity:.4}
 #libbody{flex:1;overflow:auto;padding:12px 16px;-webkit-overflow-scrolling:touch}
-#libbody h3{color:#e8c878;margin:14px 0 6px;font-size:16px}
+#libbody h3{color:#e8c878;margin:14px 0 6px;font-size:16px;break-after:avoid}
 #libbody .pg{display:block;width:100%;text-align:left;margin:4px 0}
-#libtext{max-width:46em;margin:0 auto;white-space:pre-wrap}
+#libbody.libmenu{display:flex;flex-direction:column;align-items:center;gap:12px}
+#libbody .libscreen{width:100%;max-width:640px;height:auto;border:1px solid #6b5530;image-rendering:auto}
+#libbody.libmenu:not(.libview) .libscreen{width:auto;max-width:min(100%,640px);max-height:46vh}
+#libbody.libview{justify-content:center}#libbody .libfull{max-width:min(100%,calc((100vh - 150px) * 4 / 3))}
+#libbody .libsect{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;width:100%;max-width:640px}
+#libbody .libsect.libcol{display:block}
+#libbody.libpaged{overflow:hidden;padding:0}
+#libflow{column-fill:auto;transition:transform .25s ease}
+#libtext{white-space:pre-wrap;text-align:left}
 #libtext .h{color:#e8c878;font-weight:bold}
 #libtext .s{font-size:.88em}
-#libbody .libpic{float:right;max-width:45%;height:auto;margin:0 0 10px 14px;border:1px solid #6b5530;image-rendering:auto}
-@media (max-width:620px){#libbody .libpic{float:none;display:block;max-width:100%;margin:0 auto 10px}}
-#libbody .liblinks{clear:both;display:flex;flex-wrap:wrap;gap:6px;max-width:46em;margin:12px auto 0}
+#libbody .libpic{float:right;width:auto;height:auto;margin:4px 0 10px 14px;border:1px solid #6b5530;image-rendering:auto;break-inside:avoid}
+@media (max-width:620px){#libbody .libpic{float:none;display:block;margin:0 auto 10px}}
+#libbody .liblinks{clear:both;display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;break-inside:avoid;white-space:normal}
 #lib footer{display:flex;gap:8px;justify-content:center;padding:8px;border-top:1px solid #6b5530;background:#221a10}
+#lib footer[hidden]{display:none}
 #lib footer span{align-self:center;min-width:5em;text-align:center}
 </style></head><body>
 <div id="stage"><canvas id="view" hidden></canvas><canvas id="scr" width="320" height="200" title=""></canvas></div>
 <div id="keys" hidden></div>
-<div id="lib" hidden><header><button id="libback" title="Back to the chapters">◀</button><b id="libtitle">Library</b><button id="libclose" title="Back to the game's menu">Close</button></header><div id="libbody"></div><footer id="libfoot" hidden><button id="libprev" title="The page before">◀ Page</button><span id="libn"></span><button id="libnext" title="The next page">Page ▶</button></footer></div>
+<div id="lib" hidden><header><button id="libback" title="Back">◀</button><b id="libtitle">Library</b><button id="libclose" title="Back to the game's menu">Close</button></header><div id="libbody"></div><footer id="libfoot" hidden><button id="libprev" title="The page before">◀ Page</button><span id="libn"></span><button id="libnext" title="The next page">Page ▶</button></footer></div>
 <div id="load"><h2>Aces of the Deep</h2><div id="loadbox"></div><p id="loadmsg"></p></div>
 <script src="../lib/three/three.min.js"></script>
 <script src="../lib/three/GLTFLoader.js"></script>
@@ -46,18 +55,18 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 <script src="../ui/loadscreen.js?v=20261227aotd"></script>
 <script src="../dynamix/files.js?v=20261227aotd"></script>
 <script src="../aces/aoefiles.js?v=20261227aotd"></script>
-<script src="aotdfiles.js?v=20261227aotd"></script>
+<script src="aotdfiles.js?v=20261228r7"></script>
 <script src="aotdmodel.js?v=20261227aotd"></script>
-<script src="aotdmask.js?v=20261227aotd"></script>
+<script src="aotdmask.js?v=20261228r7"></script>
 <script src="aotdshell.js?v=20261227aotd"></script>
 <script src="../sea/realism.js?v=20261227aotd"></script>
 <script src="aotdcareer.js?v=20261227aotd"></script>
 <script src="aotdgame.js?v=20261228r7"></script>
-<script src="aotdrooms.js?v=20261227aotd"></script>
+<script src="aotdrooms.js?v=20261228r7"></script>
 <script src="../sea/ocean.js?v=20261227aotd"></script>
 <script src="../sea/sub.js?v=20261227aotd"></script>
 <script src="../sea/torpedo.js?v=20261228r7"></script>
-<script src="../sea/ships.js?v=20261227aotd"></script>
+<script src="../sea/ships.js?v=20261228r7"></script>
 <script src="../sea/escort.js?v=20261228r7"></script>
 <script src="../sea/air.js?v=20261227aotd"></script>
 <script src="../sea/damage.js?v=20261227aotd"></script>
@@ -65,10 +74,10 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 <script src="aotdhunt.js?v=20261228r7"></script>
 <script src="aotdsea.js?v=20261228r7"></script>
 <script src="aotdstations.js?v=20261227aotd"></script>
-<script src="aotdolm.js?v=20261228olm"></script>
+<script src="aotdolm.js?v=20261228r7"></script>
 <script src="aotdview.js?v=20261227aotd"></script>
 <script src="../audio/adlib.js?v=20261227aotd"></script>
 <script src="aotdsound.js?v=20261227aotd"></script>
 <script src="../input/voice.js?v=20261228aotd"></script>
-<script src="aotdmain.js?v=20261227aotd"></script>
+<script src="aotdmain.js?v=20261228r7"></script>
 </body></html>

@@ -60,15 +60,15 @@ function read(get,rules){rules=rules||{};const G={warnings:[]};
   /* ---- the ships: MERCHANT.DAT (34 bytes), ESCORT.DAT (48), WARSHIP.DAT (39) */
   const title=n=>{const s=G.shapes[n]||'';return (G.titles[s]||s||'').replace(/\b\w+/g,w=>w[0]+w.slice(1).toLowerCase());};
   const MK=rules.merchant_classes||['freighter','tanker','troopship'];
-  G.merchants=need('merchant.dat').map((r,i)=>({id:'m'+i,cls:MK[U16(r,0)]||'freighter',name:title(U16(r,4)),kind:'merchant',shape:U16(r,4),tons:U32(r,6),spread:U16(r,10),
+  G.merchants=need('merchant.dat').map((r,i)=>({id:'m'+i,row:i,cls:MK[U16(r,0)]||'freighter',name:title(U16(r,4)),kind:'merchant',shape:U16(r,4),tons:U32(r,6),spread:U16(r,10),
     length:U16(r,12)/100,beam:U16(r,14)/100,draft:U16(r,16)/100,top:U16(r,18)/100,cruise:U16(r,18)/100*.75,turn:U16(r,12)/100*3,strength:U32(r,24),
     tough:Math.max(.4,U32(r,24)/50000),burns:U16(r,0)===1?1:.6,freeboard:Math.max(2,U16(r,16)/100*.7)}));
   const EK=rules.escort_classes||[null,'destroyer','frigate','corvette','sloop'];
-  G.escorts=need('escort.dat').map((r,i)=>({id:'e'+i,cls:EK[U16(r,0)]||'destroyer',name:title(U16(r,6)),kind:'escort',shape:U16(r,6),tons:U16(r,10),
+  G.escorts=need('escort.dat').map((r,i)=>({id:'e'+i,row:i,cls:EK[U16(r,0)]||'destroyer',name:title(U16(r,6)),kind:'escort',shape:U16(r,6),tons:U16(r,10),
     length:U16(r,14)/100,beam:U16(r,16)/100,draft:U16(r,18)/100,top:U16(r,20)/100,cruise:Math.min(16,U16(r,20)/100*.5),turn:U16(r,14)/100*2.6,
     from:U16(r,8),launchers:U16(r,36),charges:U16(r,40),hedgehog:U16(r,42),asdicRange:U16(r,44),hearRange:U16(r,46),asdic:1,pattern:Math.max(3,Math.min(10,U16(r,36))),tough:.6,burns:.4,freeboard:4})).filter(e=>e.tons>0);
   const WK=rules.warship_classes||['light cruiser','heavy cruiser','battleship','aircraft carrier','patrol boat','escort carrier'];
-  G.warships=need('warship.dat').map((r,i)=>({id:'w'+i,cls:WK[U16(r,0)]||'cruiser',clsN:U16(r,0),from:U16(r,8),until:U16(r,10),name:title(U16(r,6)),kind:'warship',shape:U16(r,6),
+  G.warships=need('warship.dat').map((r,i)=>({id:'w'+i,row:i,cls:WK[U16(r,0)]||'cruiser',clsN:U16(r,0),from:U16(r,8),until:U16(r,10),name:title(U16(r,6)),kind:'warship',shape:U16(r,6),
     length:U16(r,12)/100,beam:U16(r,14)/100,tons:U16(r,16),top:U16(r,20)/100,cruise:U16(r,20)/100*.6,draft:Math.max(2,U16(r,14)/100*.33),turn:U16(r,12)/100*3,tough:2+U16(r,16)/12000,burns:.5,freeboard:8}));
   /* ---- the aircraft: PLANE.DAT, 48 bytes */
   G.planes=need('plane.dat').map((r,i)=>({id:U16(r,0),name:title(U16(r,12)),shape:U16(r,12),kmh:U16(r,14),ceiling:U16(r,18),range:U16(r,22),charges:U16(r,40),rockets:U16(r,38),cannon:U16(r,36)}));

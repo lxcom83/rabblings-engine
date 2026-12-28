@@ -84,6 +84,11 @@ const OLM={30:[[0.65,0.09,0.06,0.14]],
   559:[[0.09,0.07,0.13,0.15]],
   604:[[0.26,0.0,0.09,0.08]]};
 const OLM_CHECKED=new Set([30, 32, 34, 38, 40, 42, 44, 46, 48, 50, 52, 54, 55, 56, 58, 60, 62, 64, 66, 72, 74, 76, 78, 80, 84, 86, 88, 90, 92, 94, 96, 98, 99, 100, 102, 104, 106, 108, 110, 112, 114, 116, 118, 120, 122, 124, 126, 128, 130, 132, 134, 136, 138, 140, 142, 144, 146, 148, 150, 152, 154, 156, 158, 160, 162, 164, 166, 168, 170, 172, 174, 178, 180, 182, 184, 186, 188, 190, 192, 194, 196, 198, 200, 202, 204, 206, 208, 210, 220, 230, 240, 250, 270, 280, 283, 284, 287, 288, 289, 290, 403, 405, 410, 412, 419, 421, 423, 424, 425, 427, 428, 433, 435, 436, 450, 453, 507, 508, 509, 510, 511, 512, 513, 514, 516, 517, 519, 520, 521, 522, 523, 524, 526, 527, 528, 529, 530, 531, 532, 534, 535, 536, 537, 538, 539, 540, 541, 542, 543, 544, 545, 546, 547, 548, 550, 551, 552, 553, 554, 555, 556, 557, 558, 559, 560, 561, 562, 563, 564, 565, 600, 601, 602, 603, 604, 605, 606, 607, 608, 609, 610, 611, 612, 613, 615, 616, 617]);
+/* the manual's whole screens (RESOURCE.000 kind 1: its menus' backgrounds, the maps, the interviewed commanders, the credits,
+   the U-boat's two sides): all thirty looked over (28 Dec 2026): none shows a Nazi symbol; 1111 is another game's screen,
+   not the manual's, and is not shown */
+const OLM_SCREENS=new Set([1,2,3,4,5,6,7,10,12,20,21,22,23,24,25,26,27,28,40,41,42,43,44,45,46,47,111,300,301]);
+const olmScreen=n=>OLM_SCREENS.has(n);
 function photo(n,P){if(!OLM_CHECKED.has(n))return false;const m=OLM[n];if(m==='omit')return false;if(!m)return true;
   for(const [fx,fy,fw,fh] of m)rgbaFill(P,Math.round(fx*P.w),Math.round(fy*P.h),Math.max(1,Math.round(fw*P.w)),Math.max(1,Math.round(fh*P.h)));return true;}
 /* a rectangle of an RGBA picture filled from its edges: each pixel the blend of the four edge pixels in its row and column,
@@ -93,6 +98,6 @@ function rgbaFill(P,x0,y0,w,h){const W=P.w,H=P.h,d=P.rgba;x0=Math.max(0,x0);y0=M
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const l=x-x0+1,r=x1-x+1,t=y-y0+1,b=y1-y+1,wl=1/l,wr=1/r,wt=1/t,wb=1/b,s=wl+wr+wt+wb;
     for(let c=0;c<3;c++)d[(y*W+x)*4+c]=(at(x0-1,y,c)*wl+at(x1+1,y,c)*wr+at(x,y0-1,c)*wt+at(x,y1+1,c)*wb)/s;d[(y*W+x)*4+3]=255;}
   for(let pass=0;pass<2;pass++)for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)for(let c=0;c<3;c++){let s=0,n=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const X=x+i,Y=y+j;if(X<0||Y<0||X>=W||Y>=H)continue;s+=d[(Y*W+X)*4+c];n++;}d[(y*W+x)*4+c]=s/n;}}
-const api={screen,picture,fill,LIST,photo,OLM,OLM_CHECKED,optIn:false};
+const api={screen,picture,fill,LIST,photo,OLM,OLM_CHECKED,OLM_SCREENS,olmScreen,optIn:false};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdMask=api;
 })(typeof window!=='undefined'?window:globalThis);

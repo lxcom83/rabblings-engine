@@ -150,35 +150,69 @@ function voiceAct(id,n){if(mode!=='sea'||!P)return false;const B=P.world.boat;
     case 'report':act({pick:'report',value:n});return true;case 'time':if(n===1)P.speed=1;else P.order('speed',n);return true;
     case 'station':ui.station=n;ui.menu=-1;return true;}
   return false;}
-/* ---------- the Library: the CD's On-Line Manual from the player's own copy (aotd/aotdolm.js); its words only for now (its
-   photographs, maps and films are in its RESOURCE.000 and .RBT files, not read yet) */
-let LIB=null,libAt=null;
+/* ---------- the Library: the CD's On-Line Manual from the player's own copy (aotd/aotdolm.js): its menus as the manual has
+   them (each on the whole screen the manual's own room uses), its articles flowed page by page to fill the screen with their
+   photographs beside the words, its maps, its interviewed commanders, its credits and the U-boat's two sides. Every picture
+   passes the Nazi-symbol checks (aotd/aotdmask.js); its films (.RBT) are not shown yet */
+let LIB=null,libAt=null,libFlow=null;
 async function openLib(){const box=$('lib');box.hidden=false;mode='library';
   if(!LIB){$('libbody').textContent='Reading the manual...';const pages=new Map();for(const [k,f] of OLMF)if(/\.sct$/.test(k))pages.set(k,new Uint8Array(await f.arrayBuffer()));
     const lang=(navigator.language||'en').slice(0,2).toLowerCase();LIB=RabAotdOlm.library(pages,{lang:['fr','de'].includes(lang)?lang:'en'});window.aotd.library=LIB;
-    const mp=OLMF.get('resource.map'),dt=OLMF.get('resource.000');if(mp&&dt)try{LIB.res=RabAotdOlm.resources(new Uint8Array(await mp.arrayBuffer()),new Uint8Array(await dt.arrayBuffer()));}catch(e){console.warn(e);}}
-  libChapters();}
-function libChapters(){libAt=null;$('libtitle').textContent='Library';$('libfoot').hidden=true;$('libback').disabled=true;const B=$('libbody');B.innerHTML='';
-  for(const C of LIB.chapters){const h=document.createElement('h3');h.textContent=C.name;B.appendChild(h);
-    for(const p of C.pages){const b=document.createElement('button');b.className='pg';b.textContent=p.title;b.title=p.screens+' pages';b.onclick=()=>libPage(p.id,0);B.appendChild(b);}}}
-function libPage(id,n){const P=LIB.get(id);if(!P)return;libAt={id,n};$('libtitle').textContent=P.title;$('libback').disabled=false;const B=$('libbody');B.innerHTML='';B.scrollTop=0;
-  const T=document.createElement('div');T.id='libtext';const S=P.screens[n];
-  for(const r of S.runs){const e=document.createElement('span');e.textContent=r.text;if(r.font===4)e.className='h';else if(r.font===2)e.className='s';T.appendChild(e);}
-  /* the screen's photograph, its Nazi symbols masked (aotd/aotdmask.js photo: one not looked over, or mostly a symbol, is left out) */
-  for(const pic of (S.pics||[])){if(!LIB.res)break;let I=null;try{I=RabAotdOlm.picture(LIB.res,0,pic.n);}catch(e){}if(!I||!RabAotdMask.photo(pic.n,I))continue;
-    const c=document.createElement('canvas');c.width=I.w;c.height=I.h;c.className='libpic';c.dataset.n=pic.n;c.getContext('2d').putImageData(new ImageData(I.rgba,I.w,I.h),0,0);B.insertBefore(c,B.firstChild);}
-  /* its links: another page (opened), a film (the CD's .RBT films are not shown yet) */
-  const L=document.createElement('div');L.className='liblinks';
-  for(const k of (S.pages||[])){const id=String(k.n),b=document.createElement('button');b.textContent=k.text||('Page '+id);b.title='Open this article';b.onclick=()=>{if(LIB.get(id))libPage(id,0);};if(LIB.get(id))L.appendChild(b);}
-  for(const f of (S.films||[])){const b=document.createElement('button');b.textContent='Film: '+(f.text||f.n);b.disabled=true;b.title='The CD\'s film '+f.n+' (its .RBT): not shown yet';L.appendChild(b);}
-  B.appendChild(T);if(L.children.length)B.appendChild(L);$('libfoot').hidden=false;$('libn').textContent=(n+1)+' / '+P.screens.length;
+    const mp=OLMF.get('resource.map'),dt=OLMF.get('resource.000');if(mp&&dt)try{LIB.res=RabAotdOlm.resources(new Uint8Array(await mp.arrayBuffer()),new Uint8Array(await dt.arrayBuffer()));LIB.rooms=RabAotdOlm.roomScreens(LIB.res);}catch(e){console.warn(e);}}
+  libHome();}
+/* a whole screen (640 by 480) or a photograph as a canvas, only when it has been looked over for Nazi symbols */
+function libCanvas(kind,n,cls){if(!LIB.res)return null;if(kind===1&&!RabAotdMask.olmScreen(n))return null;let I=null;try{I=RabAotdOlm.picture(LIB.res,kind,n);}catch(e){}
+  if(!I||(kind===0&&!RabAotdMask.photo(n,I)))return null;const c=document.createElement('canvas');c.width=I.w;c.height=I.h;c.className=cls;c.dataset.n=n;c.dataset.kind=kind;c.getContext('2d').putImageData(new ImageData(I.rgba,I.w,I.h),0,0);return c;}
+const libScreenOf=room=>LIB.rooms&&LIB.rooms.get(room);
+function libClear(title,back){libFlow=null;$('libtitle').textContent=title;$('libfoot').hidden=true;$('libback').disabled=!back;$('libback').onclick=back||(()=>{});const B=$('libbody');B.innerHTML='';B.className='';B.scrollTop=0;return B;}
+function libBtn(B,text,tip,fn,cls){const b=document.createElement('button');b.className=cls||'pg';b.textContent=text;if(tip)b.title=tip;b.onclick=fn;B.appendChild(b);return b;}
+/* the contents (the manual's room 10 on its own screen) */
+function libHome(){libAt=null;const B=libClear('Library',null);B.className='libmenu';const pic=libCanvas(1,libScreenOf(10),'libscreen');if(pic)B.appendChild(pic);
+  const L=document.createElement('div');L.className='libsect';B.appendChild(L);
+  for(const S of RabAotdOlm.SECTIONS){const ok=S.chapters?libChapters(S).length:S.maps?true:LIB.res;if(!ok)continue;libBtn(L,S.name,libTip(S),()=>libSection(S));}}
+function libTip(S){return S.chapters?libChapters(S).map(c=>c.name).join(', '):S.maps?'The main map and the period map':S.id==='video'?'The commanders the manual interviewed (their films are not shown yet)':'The U-boat from either side';}
+const libBase=id=>parseInt(id,10)%1000;
+function libChapters(S){return LIB.chapters.filter(C=>C.pages.length&&S.chapters.includes(libBase(C.pages[0].id)));}
+/* a menu of the manual (history, the game's reference, the appendix, the maps, the interviews, the U-boat) on its own screen */
+function libSection(S){libAt={section:S.id};const B=libClear(S.name,libHome);B.className='libmenu';const pic=libCanvas(1,libScreenOf(S.room),'libscreen');if(pic)B.appendChild(pic);
+  const L=document.createElement('div');L.className='libsect libcol';B.appendChild(L);
+  if(S.chapters){for(const C of libChapters(S)){const h=document.createElement('h3');h.textContent=C.name;L.appendChild(h);for(const p of C.pages)libBtn(L,p.title,p.screens+' screens in the manual',()=>libArticle(p.id,0,S));
+      if(S.id==='appendix'&&/support/i.test(C.name)&&RabAotdOlm.CREDITS.some(n=>RabAotdMask.olmScreen(n)))libBtn(L,'Credits (the manual\'s own screens)','The CD\'s credits, as the manual shows them',()=>libScreens('Credits',RabAotdOlm.CREDITS,S,0));}}
+  else if(S.maps){for(const r of S.maps){const n=libScreenOf(r);if(n===undefined)continue;libBtn(L,r===600?'Main map':'Period map',r===600?'The main map: the ports of call and the convoy routes':'The period map: where ships were sunk in each part of the war',()=>libScreens(r===600?'Main map':'Period map',[n],S,0));}}
+  else{const names=S.id==='video'?['Hans-Georg Hess','Reinhard Hardegen','Otto Kretschmer','Wilhelm Grap','Gerd Thäter','Erich Topp','Otto Westphalen','Jürgen Oesten','Newsreel']:['Starboard side','Port side'];
+    S.screens.forEach((n,i)=>{if(RabAotdMask.olmScreen(n))libBtn(L,names[i]||String(n),S.id==='video'?'Their portrait (the film of the interview is not shown yet)':'The U-boat',()=>libScreens(S.name,S.screens,S,i));});}}
+/* the manual's whole screens one at a time (the maps, the portraits, the credits, the U-boat's sides) */
+function libScreens(title,list,S,i){const ok=list.filter(n=>RabAotdMask.olmScreen(n));if(!ok.length)return;i=Math.max(0,Math.min(i,ok.length-1));libAt={screens:title,i};
+  const B=libClear(title,()=>libSection(S));B.className='libmenu libview';const c=libCanvas(1,ok[i],'libscreen libfull');if(c)B.appendChild(c);
+  $('libfoot').hidden=ok.length<2;$('libn').textContent=(i+1)+' / '+ok.length;$('libprev').disabled=i===0;$('libnext').disabled=i>=ok.length-1;
+  $('libprev').onclick=()=>libScreens(title,list,S,i-1);$('libnext').onclick=()=>libScreens(title,list,S,i+1);}
+/* an article: all its screens' words flowed as one, each screen's photograph placed where that screen begins, beside the
+   words; laid out in columns the size of the screen and turned a page at a time (two columns on a wide screen) */
+function libArticle(id,page,S){const P=LIB.get(id);if(!P)return;S=S||RabAotdOlm.SECTIONS.find(x=>x.chapters&&x.chapters.includes(libBase((LIB.chapters.find(c=>c.pages.some(q=>q.id===id))||{pages:[{id}]}).pages[0].id)))||RabAotdOlm.SECTIONS[0];
+  const B=libClear(P.title,()=>libSection(S));B.className='libpaged';const F=document.createElement('div');F.id='libflow';const T=document.createElement('div');T.id='libtext';F.appendChild(T);
+  const shown=new Set(),links=document.createElement('div');links.className='liblinks';
+  P.screens.forEach((Sc,k)=>{for(const pic of (Sc.pics||[])){if(shown.has(pic.n))continue;const c=libCanvas(0,pic.n,'libpic');if(c){shown.add(pic.n);T.appendChild(c);}}
+    const mark=document.createElement('span');mark.className='libscr';mark.dataset.screen=k;T.appendChild(mark);
+    /* a screen's words run on into the next screen's where the manual cut them mid-sentence (its screens were cut to fit 640 by 480) */
+    const last=k===P.screens.length-1;Sc.runs.forEach((r,j)=>{let t=r.text.replace(/\s*@\s*$/,'');if(j===Sc.runs.length-1&&!last){const end=t.replace(/\s+$/,'');t=/[.!?:"')\]]$/.test(end)?end+'\n':end+' ';}
+      const e=document.createElement('span');e.textContent=t;if(r.font===4)e.className='h';else if(r.font===2)e.className='s';T.appendChild(e);});
+    for(const k2 of (Sc.pages||[])){const pid=String(k2.n);if(LIB.get(pid)&&!links.querySelector('[data-id="'+pid+'"]')){const b=document.createElement('button');b.dataset.id=pid;b.textContent=k2.text||LIB.get(pid).title;b.title='Open this article';b.onclick=()=>libArticle(pid,0);links.appendChild(b);}}
+    for(const f of (Sc.films||[])){const b=document.createElement('button');b.textContent='Film: '+(f.text||f.n);b.disabled=true;b.title='The CD\'s film '+f.n+' (its .RBT): not shown yet';links.appendChild(b);}});
+  if(links.children.length)T.appendChild(links);B.appendChild(F);
   const ids=LIB.chapters.flatMap(c=>c.pages.map(p=>p.id)),k=ids.indexOf(id);
-  $('libprev').disabled=n===0&&k<=0;$('libnext').disabled=n>=P.screens.length-1&&k>=ids.length-1;
-  $('libprev').onclick=()=>{if(n>0)libPage(id,n-1);else if(k>0){const q=LIB.get(ids[k-1]);libPage(ids[k-1],q.screens.length-1);}};
-  $('libnext').onclick=()=>{if(n<P.screens.length-1)libPage(id,n+1);else if(k<ids.length-1)libPage(ids[k+1],0);};}
-function closeLib(){$('lib').hidden=true;mode='shell';}
-$('libback').onclick=()=>libChapters();$('libclose').onclick=closeLib;
-addEventListener('keydown',e=>{if(mode!=='library')return;if(e.code==='Escape'){libAt?libChapters():closeLib();}else if(e.code==='ArrowRight'&&libAt)$('libnext').click();else if(e.code==='ArrowLeft'&&libAt)$('libprev').click();},true);
+  libFlow={id,F,B,page:0,pages:1,k,ids,S};libLayout();libTurn(page==='last'?libFlow.pages-1:page|0);}
+function libLayout(){const L=libFlow;if(!L)return;const W=L.B.clientWidth,H=L.B.clientHeight,gap=36,cols=W>=980?2:1,cw=Math.floor((W-48-gap*(cols-1))/cols);
+  L.step=cw*cols+gap*cols;L.F.style.cssText='height:'+(H-24)+'px;column-width:'+cw+'px;column-gap:'+gap+'px;margin:12px 24px;';
+  for(const c of L.F.querySelectorAll('.libpic')){c.style.maxHeight=Math.floor((H-24)*.55)+'px';c.style.maxWidth=cols===1&&W<620?'100%':Math.floor(cw*.48)+'px';}
+  L.pages=Math.max(1,Math.ceil((L.F.scrollWidth+gap-2)/L.step));}
+function libTurn(n){const L=libFlow;if(!L)return;n=Math.max(0,Math.min(n,L.pages-1));L.page=n;L.F.style.transform='translateX('+(-n*L.step)+'px)';libAt={id:L.id,page:n};
+  $('libfoot').hidden=false;$('libn').textContent=(n+1)+' / '+L.pages;$('libprev').disabled=n===0&&L.k<=0;$('libnext').disabled=n>=L.pages-1&&L.k>=L.ids.length-1;
+  $('libprev').onclick=()=>{if(L.page>0)libTurn(L.page-1);else if(L.k>0)libArticle(L.ids[L.k-1],'last');};
+  $('libnext').onclick=()=>{if(L.page<L.pages-1)libTurn(L.page+1);else if(L.k<L.ids.length-1)libArticle(L.ids[L.k+1],0);};}
+addEventListener('resize',()=>{if(libFlow){const p=libFlow.page;libLayout();libTurn(p);}});
+function closeLib(){$('lib').hidden=true;mode='shell';libFlow=null;}
+$('libclose').onclick=closeLib;
+addEventListener('keydown',e=>{if(mode!=='library')return;if(e.code==='Escape'){if(libAt&&!$('libback').disabled)$('libback').click();else closeLib();}else if(e.code==='ArrowRight'&&!$('libfoot').hidden)$('libnext').click();else if(e.code==='ArrowLeft'&&!$('libfoot').hidden)$('libprev').click();},true);
 /* buttons on a touch screen for what the keys do (Master Rules: every key prompt also tappable) */
 function keysPad(){const K=$('keys');K.innerHTML='';K.hidden=mode!=='sea';if(VOICE)VOICE.enable(mode==='sea'&&KEEP.get('voice','off')==='on');if(mode!=='sea')return;
   for(const [w,f] of [['◀',()=>ui.look-=.08],['▶',()=>ui.look+=.08],['Zoom',()=>ui.zoom=ui.zoom>3?1.5:6],['Lock',()=>P.order('lock',{bearing:P.world.boat.heading+ui.look})],['Fire',()=>P.order('fire','next')],['Dive',()=>P.order('depth','crash')]]){
