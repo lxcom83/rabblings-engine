@@ -96,6 +96,7 @@ function create(env){
     '#rbshell .rpanel.dark{color:#f3e2b8}#rbshell .rpanel.bg{background-size:100% 100%;background-repeat:no-repeat}'+
     '#rbshell .rpanel h3{margin:0 0 .4em;text-align:center;font-size:1.2em;letter-spacing:.04em}#rbshell .rpanel table{border-collapse:collapse;width:100%}#rbshell .rpanel td{padding:1px 6px 1px 0;vertical-align:top}#rbshell .rpanel td.n{text-align:right}'+
     '#rbshell .rpanel .pick{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #0003;color:inherit;font:inherit;padding:3px 4px;cursor:pointer;min-height:calc(18px*var(--k,1) + 8px)}#rbshell .rpanel .pick:hover,#rbshell .rpanel .pick:focus-visible{background:#a8783e55}#rbshell .rpanel .pick.on{background:#7a1a12;color:#f6e2b0}'+
+    '#rbshell .fnlist .pick.fn{display:block;width:100%;height:'+(100/6)+'%;min-height:0;padding:0 2px;text-align:left;background:none;border:0;color:#f3ead2;font:calc(14px*var(--k,1)) "Times New Roman",Times,serif;cursor:pointer;white-space:nowrap;overflow:hidden}#rbshell .fnlist .pick.fn.on{color:#e8a23a}#rbshell .fnlist .pick.fn:hover{color:#ffd88a}'+
     '#rbshell .rpanel .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}#rbshell .rpanel .row>span{flex:0 0 7.5em}'+
     '#rbshell .rpanel button.ch,#rbshell .rbtn{background:linear-gradient(#e9c98c,#a8783e);color:#2a1a0a;border:1px solid #5a3a1a;border-radius:3px;padding:3px 9px;font:bold 1em "Times New Roman",Times,serif;cursor:pointer;min-height:calc(20px*var(--k,1) + 6px)}#rbshell .rpanel button.ch.on{background:linear-gradient(#7a1a12,#4a0a08);color:#f6e2b0}'+
     '#rbshell .rpanel select,#rbshell .rpanel input{font:bold 1em "Times New Roman",Times,serif;background:#f6ead0;color:#2a1a0a;border:1px solid #5a3a1a;border-radius:3px;padding:2px 4px;max-width:100%;min-height:calc(20px*var(--k,1) + 6px)}'+
@@ -371,7 +372,7 @@ function create(env){
   const GKEY='graphics',G0={odetail:100,adetail:100,density:100,shadows:'on',props:'low',combat:'detailed',maxdetail:'on',pixel:'small',screen:'full',range:100,tdetail:100,ttex:'normal',atex:'default',clouds:'full',res:'1024'};   /* (game) the options as a new install shows them */
   const gGet=()=>{const K=root.RabRBKeys;return Object.assign({},G0,K&&K.prefs?K.prefs():{});},gSet=v=>{try{localStorage.setItem('rb3d.simprefs',JSON.stringify(v));}catch(e){}};
   /* (ours) the Graphic Settings slider's five places: each option at once, from the least drawn to the most */
-  const GPLACE=i=>{const v=[20,40,60,80,100][i];return {odetail:v,adetail:v,density:v,range:v,tdetail:v,shadows:i>=3?'on':'off',props:i>=4?'hi':'low',combat:i>=2?'detailed':'faster',maxdetail:i>=2?'on':'off',pixel:i>=2?'small':'large',ttex:i>=1?'normal':'none',clouds:i>=1?'full':'haze'};};
+  const GPLACE=i=>{const v=[20,40,60,80,100][i];return {odetail:v,adetail:v,density:v,range:v,tdetail:v,shadows:i>=3?'on':'off',combat:i>=2?'detailed':'faster',maxdetail:i>=2?'on':'off',pixel:i>=2?'small':'large',ttex:i>=1?'normal':'none',clouds:i>=1?'full':'haze'};};
   const placeOfG=g=>{for(let i=4;i>=0;i--){const P=GPLACE(i);if(Object.keys(P).every(k=>g[k]===P[k]))return i;}return -1;};
   /* a panel of the game's laid centred over the preferences (prefgrap.pba, prefsond.pba), with a blocker behind it */
   function overPanel(set,PL,id){const w0=set[0].w,h0=set[0].h,x0=(640-w0)>>1,y0=(480-h0)>>1;const block=el('div','position:absolute;inset:0;z-index:3;background:#0000');R.append(block);panels.push(block);
@@ -411,7 +412,7 @@ function create(env){
       let drag=false;for(const t of [tr,kn]){t.addEventListener('pointerdown',e=>{drag=true;try{t.setPointerCapture(e.pointerId);}catch(x){}c.v=fromY(e.clientY);place();e.preventDefault();});t.addEventListener('pointermove',e=>{if(drag){c.v=fromY(e.clientY);place();}});
         for(const ev of ['pointerup','pointercancel'])t.addEventListener(ev,()=>{drag=false;});t.onkeydown=e=>{const d=e.code==='ArrowUp'?1:e.code==='ArrowDown'?-1:0;if(d){e.preventDefault();e.stopPropagation();c.v=Math.max(0,Math.min(1,Math.round(c.v*4+d)/4));place();}};}
       place();const mb=put(el('button',null,{className:'rbox',type:'button',title:'Mute: '+names[i]}),MUTE[i][0],MUTE[i][1],11,11);mb.dataset.id='snd-mute-'+i;const im=el('img',null,{alt:''});mb.append(im);
-      const tick=()=>{im.src=url(set[c.m?2:3],PL);mb.dataset.on=c.m?'1':'';};tick();mb.onclick=()=>{click();c.m=!c.m;tick();};});
+      const tick=()=>{im.src=url(set[c.m?3:2],PL);mb.dataset.on=c.m?'1':'';};tick();mb.onclick=()=>{click();c.m=!c.m;tick();};});
     plate('sok',set[4],set[5],12,195,'Keep these and go back',()=>{keep.set('musicvol',String(cur[0].v));keep.set('music',cur[0].m?'off':'on');keep.set('shellvol',String(cur[1].v));keep.set('shellsnd',cur[1].m?'off':'on');
       if(RS){RS.setVolume(cur[2].v);RS.setOn(!cur[2].m);}else{keep.set('volume',String(cur[2].v));keep.set('sound',cur[2].m?'off':'on');}if(env.music)env.music();closePanel();});
     plate('scancel',set[6],set[7],222,195,'Go back without them (Escape)',closePanel);
@@ -477,7 +478,7 @@ function create(env){
       t.addEventListener('pointermove',e=>{if(drag){cur.skill=Math.max(0,Math.min(1,fromX(e.clientX)));redraw();}});for(const ev of ['pointerup','pointercancel'])t.addEventListener(ev,()=>{if(drag){drag=false;click();}});}
     knob.onclick=e=>{if(e.detail===0){cur.skill=cur.skill>=1?0:Math.min(1,Math.round(cur.skill*4+1)/4);redraw();}};   /* Enter or a tap with no drag (a keyboard's) steps it */
     knob.onkeydown=e=>{const d=e.code==='ArrowRight'?1:e.code==='ArrowLeft'?-1:0;if(d){e.preventDefault();e.stopPropagation();cur.skill=Math.max(0,Math.min(1,Math.round(cur.skill*20+d)/20));redraw();}};
-    const lbl=el('div',null,{className:'rfield'});at(lbl,68,222,150,16);lbl.style.color='#2a1a0a';R.append(lbl);
+    const lbl=el('div',null,{className:'rfield'});at(lbl,68,222,150,16);lbl.style.color='#2a1a0a';lbl.hidden=!ours.on('rooms');R.append(lbl);   /* the figure under the slider is ours: the Rabblings side only */
     const sm=el('div',null,{className:'rfield'});sm.dataset.id='score';at(sm,245,200,74,18);sm.title='The score modifier: what a career mission\'s score is multiplied by with these settings';R.append(sm);
     let ask=0;async function redraw(){const tq=!Y||Y.torque_needs_authentic!==false?cur.model==='authentic':true,cl=!(cur.vulnerable==='off'&&(!Y||Y.invulnerable_no_collisions!==false));
       for(const [k,b,s,v] of boxes){b.firstChild.src=cur[s]===v?onp:off;b.disabled=(s==='torque'&&!tq)||(s==='collisions'&&!cl);b.dataset.on=cur[s]===v?'1':'';}
@@ -510,29 +511,51 @@ function create(env){
       if(u){b.append(el('img',null,{className:'up',src:url(u,PL),alt:bid}),el('img',null,{className:'down',src:url(d||u,PL),alt:''}));b.style.width=pct(u.w,640);b.style.height=pct(u.h,480);}at(b,x,270);R.append(b);
       b.onclick=()=>{click();if(bid==='ok')gSet(cur);open('prefs',{from:came});};}}};
   /* Fly Now's settings: the plane, the enemy's, his skill, minutes before a new enemy and the time, weather and season */
-  ROOM.flynow={open(){if(!R)return;const set=pba('prefflyn.pba'),PL=pal('pref.pal');const ids=[];for(let k=0;k<43;k++)if(flyable(k))ids.push(k);
-    const s=Object.assign({plane:ids.includes(+keep.get('plane',''))?+keep.get('plane',''):ids[0],foePlane:null,skill:keep.get('foe','veteran'),minutes:2,hour:11,weather:0,season:0},J('flynow',{}));
-    const list=(x,which)=>{const name=el('div',null,{className:'rfield'});at(name,24,46,164,16);name.style.left=pct(x+4,640);R.append(name);
-      const box=el('div','position:absolute;overflow:auto',{className:'rpanel dark'});at(box,x+21,84,154,114);box.style.padding='2px';box.dataset.id='list-'+which;R.append(box);
-      const fill=()=>{box.innerHTML='';const opts=which==='foe'?[null].concat(ids.filter(k=>sideOf(k)!==sideOf(s.plane))):ids;
-        for(const k of opts){const b=el('button',null,{className:'pick',type:'button',textContent:k==null?'Any':pname(k)});const cur=which==='foe'?s.foePlane:s.plane;b.classList.toggle('on',k===cur);b.onclick=()=>{click();if(which==='foe')s.foePlane=k;else{s.plane=k;if(s.foePlane!=null&&sideOf(s.foePlane)===sideOf(k))s.foePlane=null;}lists.forEach(f=>f());};box.append(b);}
-        name.textContent=which==='foe'?(s.foePlane==null?'Any':pname(s.foePlane)):pname(s.plane);};return fill;};
-    const lists=[list(18,'mine'),list(233,'foe')];lists.forEach(f=>f());
+  /* Fly Now's settings (game: prefflyn.pba on rmflynow.bmp, every place found on the original's own screen): both planes from
+     their lists (Random first, then the German planes and the Allied, each by name; a name clicked turns gold, Select makes it
+     the choice), the weather and the season, the enemy's level (Novice, Junior, Veteran, Ace, Elite or Random), a new enemy
+     every so many minutes (No Enemies, or 1 to 10), the hour (00:00 to 23:00); OK, Cancel and FLY NOW */
+  const FN_AI=['novice','junior','veteran','ace','elite','random'],FN_AIW=['Novice','Junior','Veteran','Ace','Elite','Random'];
+  const fnLoad=()=>{const j=J('flynow',{});const s=Object.assign({plane:null,foePlane:null,ai:'random',minutes:5,hour:13,weather:0,season:0},j);   /* (game) a new install's Fly Now */
+    if(!j.ai&&j.skill&&FN_AI.includes(j.skill))s.ai=j.skill;if(!FN_AI.includes(s.ai))s.ai='random';s.minutes=Math.max(0,Math.min(10,s.minutes|0));s.hour=Math.max(0,Math.min(23,s.hour|0));return s;};
+  ROOM.flynow={open(){if(!R)return;const set=pba('prefflyn.pba'),PL=pal('pref.pal'),r=env.rb();const s=fnLoad();
+    /* the player's planes are those with a cockpit (cockpit.dat); the enemy's are every plane the game flies */
+    let pits=null;try{const F=r&&r.files,b=F&&F.get('cockpit.dat');if(b&&root.RabRBPit)pits=new Set(root.RabRBPit.cockpits(b).keys());}catch(e){}
+    const all=[];for(let k=0;k<43;k++)if(flyable(k))all.push(k);const byName=l=>l.slice().sort((a,b)=>sideOf(a)!==sideOf(b)?(sideOf(a)==='german'?-1:1):(K=>K(pname(a))<K(pname(b))?-1:K(pname(a))>K(pname(b))?1:0)(n=>n.replace(/[^a-z0-9]/gi,'').toLowerCase()));   /* (game) by name, the stops and capitals not counted: Fokker Dr.I before Fokker D.VII */
+    const mineL=byName(all.filter(k=>!pits||pits.has(k))),foeL=byName(all);if(s.plane!=null&&!mineL.includes(s.plane))s.plane=null;if(s.foePlane!=null&&!foeL.includes(s.foePlane))s.foePlane=null;
+    const ROWS=6,RH=17;
+    const list=(x,which,opts)=>{const field=el('div',null,{className:'rfield'});field.dataset.id='fn-'+which;at(field,x+6,46,186,16);R.append(field);
+      const box=el('div','position:absolute;overflow:hidden',{className:'fnlist'});at(box,x+26,86,160,ROWS*RH);box.dataset.id='list-'+which;R.append(box);
+      let top=0,hi=which==='foe'?s.foePlane:s.plane;const items=[null].concat(opts);
+      const fill=()=>{box.innerHTML='';items.slice(top,top+ROWS).forEach(k=>{const b=el('button',null,{className:'pick fn',type:'button',textContent:k==null?'Random':pname(k),title:k==null?'A plane chosen at random each time':pname(k)+(sideOf(k)==='german'?' (German)':' (Allied)')});
+          b.classList.toggle('on',k===hi);b.onclick=()=>{click();hi=k;fill();};b.ondblclick=()=>{commit();};box.append(b);});
+        const cur=which==='foe'?s.foePlane:s.plane;field.textContent=cur==null?'Random':pname(cur);};
+      const commit=()=>{click();if(which==='foe')s.foePlane=hi;else s.plane=hi;fill();};
+      const arrow=(d,i,y,tip)=>{const b=el('button',null,{className:'rbox',type:'button',title:tip});b.dataset.id='fn-'+which+(d<0?'-up':'-down');at(b,x-2,y,20,20);if(set[i])b.append(el('img',null,{src:url(set[i],PL),alt:''}));
+        b.onclick=()=>{click();top=Math.max(0,Math.min(Math.max(0,items.length-ROWS),top+d*ROWS));fill();};R.append(b);};
+      arrow(-1,8,85,'The list\'s page before');arrow(1,6,178,'The list\'s next page');
+      const sel=el('button',null,{className:'plate free',type:'button',title:'Make the plane picked the choice (or click it twice)'});sel.dataset.id='fn-'+which+'-select';
+      if(set[2])sel.append(el('img',null,{className:'up',src:url(set[2],PL),alt:'select'}),el('img',null,{className:'down',src:url(set[3]||set[2],PL),alt:''}));sel.style.width=pct(90,640);sel.style.height=pct(26,480);at(sel,x+41,206);sel.onclick=commit;R.append(sel);
+      const at0=items.indexOf(hi);if(at0>=ROWS)top=Math.min(at0,Math.max(0,items.length-ROWS));fill();return fill;};
+    list(18,'mine',mineL);list(233,'foe',foeL);
     const tick=(x,y,on,tip,f,k)=>{const b=el('button',null,{className:'rbox',type:'button',title:tip});b.dataset.id=k;at(b,x,y,14,13);b.append(el('img',null,{src:url(set[on?5:4],PL),alt:''}));b.onclick=()=>{click();f();};R.append(b);return b;};
     const WEA=['Clear','High clouds','Partly cloudy','Cloudy','Stormy'],SEA=['Summer','Autumn','Winter','Spring'];const ticks=[];
-    const redrawT=()=>{for(const [b,on] of ticks)b.firstChild.src=url(set[on()?5:4],PL);};
-    WEA.forEach((w,i)=>ticks.push([tick(448,40+16*i,s.weather===i,w+': kept for Fly Now (our sky does not follow it yet)',()=>{s.weather=i;redrawT();},'wea-'+i),()=>s.weather===i]));
-    [169,184,199,215].forEach((y,i)=>ticks.push([tick(448,y,s.season===i,SEA[i]+': kept for Fly Now (our ground does not follow it yet)',()=>{s.season=i;redrawT();},'sea-'+i),()=>s.season===i]));
-    const field=(x,get,tip,step,k)=>{const f=el('div',null,{className:'rfield'});at(f,x,291,130,19);R.append(f);f.dataset.id=k;
-      for(const [d,i,y] of [[1,8,281],[-1,6,309]]){const b=el('button',null,{className:'rbox',type:'button',title:tip+(d>0?': up':': down')});b.dataset.id=k+(d>0?'-up':'-down');at(b,x-33,y,20,20);if(set[i])b.append(el('img',null,{src:url(set[i],PL),alt:''}));b.onclick=()=>{click();step(d);f.textContent=get();};R.append(b);}
+    const redrawT=()=>{for(const [b,on] of ticks){b.firstChild.src=url(set[on()?5:4],PL);b.dataset.on=on()?'1':'';}};
+    WEA.forEach((w,i)=>ticks.push([tick(448,40+16*i,s.weather===i,w,()=>{s.weather=i;redrawT();},'wea-'+i),()=>s.weather===i]));
+    [169,184,199,215].forEach((y,i)=>ticks.push([tick(448,y,s.season===i,SEA[i],()=>{s.season=i;redrawT();},'sea-'+i),()=>s.season===i]));redrawT();
+    const field=(x,get,tip,step,k)=>{const f=el('div',null,{className:'rfield'});at(f,x+34,291,130,19);R.append(f);f.dataset.id=k;f.title=tip;
+      for(const [d,i,y] of [[1,8,278],[-1,6,310]]){const b=el('button',null,{className:'rbox',type:'button',title:tip+(d>0?': up':': down')});b.dataset.id=k+(d>0?'-up':'-down');at(b,x,y,20,20);if(set[i])b.append(el('img',null,{src:url(set[i],PL),alt:''}));b.onclick=()=>{click();step(d);f.textContent=get();};R.append(b);}
       f.textContent=get();};
-    const LV=['novice','veteran','ace'];
-    field(52,()=>s.skill[0].toUpperCase()+s.skill.slice(1),'How good the enemy is',d=>{s.skill=LV[Math.max(0,Math.min(2,LV.indexOf(s.skill)+d))];},'ai');
-    field(266,()=>String(s.minutes),'Minutes before a new enemy comes: kept (our dogfight sends one flight)',d=>{s.minutes=Math.max(1,Math.min(10,s.minutes+d));},'min');
-    field(483,()=>String(s.hour).padStart(2,'0')+':00','The time of day: kept (our sky does not follow it yet)',d=>{s.hour=Math.max(5,Math.min(20,s.hour+d));},'hour');
-    for(const [bid,i,x,tip] of [['ok',13,156,'Keep these for Fly Now'],['cancel',11,330,'Go back without them']]){const b=el('button',null,{className:'plate free',type:'button',title:tip});b.dataset.id=bid;const u=set[i];
-      if(u){b.append(el('img',null,{className:'up',src:url(u,PL),alt:bid}),el('img',null,{className:'down',src:url(set[i+1]||u,PL),alt:''}));b.style.width=pct(u.w,640);b.style.height=pct(u.h,480);}at(b,x,340);R.append(b);
-      b.onclick=()=>{click();if(bid==='ok'){setJ('flynow',s);keep.set('plane',String(s.plane));setSel('foe',s.skill);}open('prefs',{from:came});};}}};
+    field(18,()=>FN_AIW[FN_AI.indexOf(s.ai)],'The enemy pilots\' level',d=>{s.ai=FN_AI[(FN_AI.indexOf(s.ai)+d+FN_AI.length)%FN_AI.length];},'ai');
+    field(233,()=>s.minutes?String(s.minutes).padStart(2,'0')+':00':'No Enemies','How many minutes before a new enemy comes; No Enemies: none at all',d=>{s.minutes=Math.max(0,Math.min(10,s.minutes+d));},'min');
+    field(448,()=>String(s.hour).padStart(2,'0')+':00','The time of day',d=>{s.hour=(s.hour+d+24)%24;},'hour');
+    const save=()=>{setJ('flynow',s);};
+    for(const [bid,i,x,tip] of [['ok',13,156,'Keep these for Fly Now'],['cancel',11,330,'Go back without them (Escape)']]){const b=el('button',null,{className:'plate free',type:'button',title:tip});b.dataset.id=bid;const u=set[i];
+      if(u){b.append(el('img',null,{className:'up',src:url(u,PL),alt:bid}),el('img',null,{className:'down',src:url(set[i+1]||u,PL),alt:''}));b.style.width=pct(u.w,640);b.style.height=pct(u.h,480);}at(b,x,344);R.append(b);
+      b.onclick=()=>{click();if(bid==='ok')save();open('prefs',{from:came});};}
+    const fa=vol.get('flybut-a.bmp'),fb=vol.get('flybut-b.bmp');if(fa){const P=pal('pref.pal'),A=root.RabRB.bitmap(fa),B=fb?root.RabRB.bitmap(fb):A;const b=el('button',null,{className:'plate free',type:'button',title:'Keep these and fly now'});b.dataset.id='fn-fly';
+      b.append(el('img',null,{className:'up',src:url(A,P),alt:'fly now'}),el('img',null,{className:'down',src:url(B,P),alt:''}));b.style.width=pct(A.w,640);b.style.height=pct(A.h,480);at(b,230,396);R.append(b);
+      b.onclick=()=>{click();save();if(env.flyNow)env.flyNow();};}}};
 
   function act(bid){const r=ROOM[id];if(bid==='menu'){menu();return;}if(bid==='back'){if(id==='prefs'){if(came==='single')open('single');else if(came==='campaign')open('campaign',{view:false});else menu();}else if(r&&r.act&&r.act.back)r.act.back();else menu();return;}
     if(bid==='campaign'&&!(r&&r.act&&r.act.campaign)){open('campaign',{view:false});return;}
