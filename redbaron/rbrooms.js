@@ -296,7 +296,7 @@ function create(env){
     medals:()=>medalsRoom('campaign'),newpilot:()=>BK?open('dossier',{from:'campaign',fresh:true}):careerPanel('newPilot'),intel}};
   /* (game) the campaign's date in its box at the top right (rmcampdate.bmp; the place and the words ours to the dot) */
   function campDate(){const pl=P();if(!R||!pl)return;const b=vol.get('rmcampdate.bmp'),PL=pal('rmmain.pal');if(!b||!PL)return;const pc=root.RabRB.bitmap(b);const t=CP.dateOf(pl.day);
-    const d=el('div','position:absolute;pointer-events:none;background-size:100% 100%;z-index:1;display:flex;align-items:flex-end;justify-content:center;color:#f1e3c0;font:calc(12px*var(--k,1) + 2px) Arial,Helvetica,sans-serif;padding-bottom:1%;box-sizing:border-box',{className:'campdate'});
+    const d=el('div','position:absolute;pointer-events:none;background-size:100% 100%;z-index:1;display:flex;align-items:flex-start;justify-content:center;color:#f1e3c0;font:calc(12px*var(--k,1) + 2px) Arial,Helvetica,sans-serif;padding-top:calc(16px*var(--k,1));box-sizing:border-box',{className:'campdate'});
     d.style.backgroundImage='url('+url(pc,PL)+')';at(d,493,3,pc.w,pc.h);d.textContent=String(t.m).padStart(2,'0')+'/'+String(t.d).padStart(2,'0')+'/'+t.y;d.dataset.id='campdate';R.append(d);}
   async function intel(){closePanel();const p=panel(170,46,466,300);if(!p)return;add(p,'h3','Intelligence');const w=await W(),pl=P();
     if(!w||!pl){add(p,'div','Choose a pilot first: the news is for his front and his day.','dim');return;}

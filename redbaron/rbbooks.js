@@ -204,7 +204,7 @@ function create(env){
      month, day and year it came to the front */
   const SPECS=()=>once('planespc',()=>{const b=vol.get('planespc.dat');const m=new Map();if(!b)return m;const v=new DataView(b.buffer,b.byteOffset,b.length),n=v.getUint16(20,true),z=v.getUint16(22,true);
     for(let r=0;r<n;r++){const o=100+r*z,I=k=>v.getInt32(o+k,true),F=k=>v.getFloat32(o+k,true);let t='';for(let k=40;k<56&&b[o+k];k++)t+=String.fromCharCode(b[o+k]);
-      m.set(I(0),{hp:I(4),mph:I(8),hours:F(12),stall:I(16),weight:I(20),span:F(24),length:F(28),fore:I(32),aft:I(36),rounds:t,bombs:I(60),country:I(64),crew:I(68),date:[I(80),I(76),I(72)]});}return m;});
+      m.set(I(0),{hp:I(4),mph:I(8),hours:F(12),stall:I(16),weight:I(20),span:F(24),length:F(28),fore:I(32),aft:I(36),rounds:t,bombs:I(60),country:I(64),crew:I(68),date:[I(72),I(76),I(80)]});}return m;});
   async function squadPilots(R){const w=await env.W(),pl=env.pilot();if(!R.isConnected)return;if(!w||!pl){env.done('squad',{none:true});return;}
     const set=pba('dossquad.pba'),F=font('cour8.pft'),B=squadRoom(R),sq=w.sq.get(pl.squadron),aces=env.mates?await env.mates():[];
     const people=[{you:true,surname:pl.surname||pl.name.split(' ').pop(),first:pl.first||''}].concat(aces).sort((a,b)=>(a.surname+a.first).localeCompare(b.surname+b.first));let at=0;
@@ -228,7 +228,7 @@ function create(env){
     const set=pba('sqinfo.pba'),F=font('cour8.pft'),B=squadRoom(R),sq=w.sq.get(pl.squadron),bk=strings('bookstr.dat'),words=strings('planrstr.dat'),planes=sq?C.planesOn(sq,pl.day):[],aces=env.mates?await env.mates():[];
     let at=0;const base=sq&&K.baseOf(w,sq,pl.day),SP=SPECS();
     function draw(){const pg=B.pg;B.clear();pg.blit(set[4],320,34);const c=(s,cx,y)=>B.text(F,s,cx-Math.floor(F.width(s)/2),y);
-      if(at===0){pg.blit(set[1],64,34);pg.blit(set[8],...BOOK.right);B.text(F,sqLong(sq),118,67);const ip=insig(sq);if(ip)pg.blit(ip,143,123,{solid:true});
+      if(at===0){pg.blit(set[1],64,34);pg.blit(set[14],...BOOK.right);B.text(F,sqLong(sq),118,67);const ip=insig(sq);if(ip)pg.blit(ip,143,123,{solid:true});
         const f=(n,v)=>(bk.get(n)||'%s').replace('%s',v);B.text(F,f(1001,base?base.name:bk.get(106)),90,247);B.text(F,f(1002,base?['Marne','Flanders','Verdun','Alsace','Island'][base.map]:bk.get(107)),90,261);
         B.text(F,f(1003,sq?(bk.get(2000+sq.qualityNo)||sq.quality):''),90,275);B.text(F,(bk.get(1004)||'Aces:')+'  '+(aces.length?aces.map(a=>a.surname).join(', '):bk.get(108)||'None'),90,289);
         planes.forEach((k,i)=>{const n=env.pname(k);B.text(F,n,398,206+14*i);B.hot('plane-'+k,395,205+14*i,170,14,n+': its page',()=>go(i+1));});}
