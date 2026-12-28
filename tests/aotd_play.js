@@ -107,8 +107,15 @@ const yl=f=>Y.parse(fs.readFileSync(path.join(__dirname,'../rulesets/aotd/'+f),'
   {const T=W3.tdc,own={x:0,z:0};let worst=0;for(let i=0;i<60;i++){T.lock('c'+i,{x:0,z:-5000,course:1,speed:9,top:9.5},own);worst=Math.max(worst,T.estimate(own).speed);}T.unlock();
    check(worst<=9.5*1.125+1e-9&&worst>9.5,'the guessed speed never more than 9/8 of her top speed ('+worst.toFixed(2)+' m/s for a top of 9.5)');}}
   const P0=mk(0,2);check(P0.world.damageScale<W3.damageScale&&P0.world.tdc.skill.err<W3.tdc.skill.err&&P0.world.mods.sight<W3.mods.sight&&P0.chartDetail==='all'&&P3.chartDetail==='contacts','Easy and an elite crew: less damage, a better TDC, the boat harder to see, the whole convoy on the chart');}
- const S=ST.create(SH.assets(()=>null),{words:{}});for(const s of ST.STATIONS){const D=S.draw(s,P,{status:true,menu:-1});check(D.px.length===64000,'the '+s+' station is drawn, with no files');}}
+ const S=ST.create(SH.assets(()=>null),{words:{}});for(const s of ST.STATIONS){const D=S.draw(s,P,{status:true,menu:-1});check(D.px.length===64000,'the '+s+' station is drawn, with no files');}
+ {const t1=S.hit('chart',13+42*1+20,195,P,{menu:-1}),t0=S.hit('chart',13+20,195,P,{menu:-1}),sub=S.hit('chart',160,200-16-7*10-4+4,P,{menu:1}),c=S.hit('control',((320-126)>>1)+42+20,195,P,{menu:-1});
+  check(S.TABS.map(t=>t.id).join()==='control,crew,speed,course,time,depth,map'&&t1.menu===1&&t0.pick==='stations'&&t0.value==='control'&&sub&&sub.ui&&sub.ui.sub==='depth'&&c.menu===1&&S.TABS_CONTROL.length===3,
+    'the bar as the original\'s: the control room, the voice tubes (the Chief Engineer opens the depth orders), telegraph, compass, clock, depth, the globe; the control room\'s own three');}}
 /* ---- music: an AdLib .BNK of one instrument, and a song of one note */
+/* ---- air cover (aotdgame.js carrierGroup): an escort carrier in service, cruisers and escorts 4.1 to 8.2 km off */
+{const G={warships:[{cls:'escort carrier',clsN:5,from:2,until:2,name:'A'},{cls:'light cruiser',clsN:0,from:0,until:7,name:'C'}],escorts:[{name:'E',from:0}]};let q=1;const R=()=>{q=(q*16807)%2147483647;return q/2147483647;};
+ const g=GM.carrierGroup(G,2,R,RU.sea.air_cover),none=GM.carrierGroup(G,4,R,RU.sea.air_cover);
+ check(g&&g.carrier.name==='A'&&g.cruisers.length>=1&&g.cruisers.length<=4&&g.escorts.length>=2&&g.escorts.length<=10&&g.d>=4096&&g.d<=8190&&none===null,'air cover: a carrier group ('+(g&&g.cruisers.length)+' cruisers, '+(g&&g.escorts.length)+' escorts, '+(g&&Math.round(g.d))+' m off), none when no escort carrier serves');}
 /* ---- the escorts' hunt by the simulator's rules (aotd/aotdhunt.js, sea.yaml tactics), over hand-made ships */
 {const HU=require('../aotd/aotdhunt.js'),T=RU.sea.tactics;let seq=0;const rnd=()=>{seq=(seq*1103515245+12345)&0x7fffffff;return seq/0x80000000;};
  const H=HU.create(T,RU.sea.aircraft_attack,{R:rnd,period:4,level:3});
@@ -180,7 +187,20 @@ else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));const sim=R.d
   {const ex=rd('SIM/SUBSIM.EXE'),D=0x486a,i32=a=>ex[a+D]|ex[a+D+1]<<8|ex[a+D+2]<<16|ex[a+D+3]<<24;
    check([0,1,2,3,4,5,6].every(t=>i32(0x78030+t*4)===RU.sea.loadout.boat_class[t]),'the boats\' classes for LOADOUT.DAT are the simulator\'s');
    const has=(a,bytes)=>bytes.every((v,k)=>ex[a+D+k]===v);
-   check(has(0x1996f,[0x6b,0xc9,0x18])&&has(0x19988,[0x6b,0xc9,0x30])&&has(0x19965,[0x80,0xe7,0x03]),'air cover: the simulator\'s 24 and 48 times the part of the war against a throw of 0 to 1023');
+   {const hx=h=>h.match(/../g).map(x=>parseInt(x,16));
+    check(has(0x2428,hx('817f4470170000'))&&has(0x2494,hx('817f44d0070000'))&&has(0x24b4,hx('b8c0270900'))&&RU.sea.depth_charge_damage.reach_cm===6000&&RU.sea.depth_charge_damage.lethal_cm===2000&&RU.sea.depth_charge_damage.points===600000,
+      'a charge\'s harm to the boat (0x2410): within 60 m (0x1770), destroyed within 20 m (0x7d0), 600000 over the distance in points');
+    check(has(0x1e30e,hx('c78691000000f862ffff'))&&has(0x1e2e3,hx('680c81ffff'))&&has(0x1e19a,hx('c78691000000b0b9ffff'))&&RU.sea.tactics.hedgehog_sink_ms===6.7&&RU.sea.tactics.hedgehog_set_m===325&&RU.sea.tactics.sink_ms===3,
+      'the ahead-thrown bombs sink 6.7 m/s and are set to 325 m, a charge 3 m/s (0x1E2BC, 0x1E128)');
+    check(has(0x15886,hx('660500c0'))&&has(0x1588b,hx('6800710200'))&&RU.sea.tactics.abreast_off_m===1600,'a partner keeps 1.6 km off her leader\'s port beam (0x15878)');
+    check(has(0x153fb,hx('bb00400000'))&&has(0x15402,hx('bb00c00000'))&&has(0x153f2,[0xe8]),'a box search turns a quarter to starboard or to port by 0x16030 (0x15384)');
+    check(has(0x12dc0,hx('b8320000002b8372030000'))&&has(0x22b2,hx('050cfeffff'))&&has(0x13fa4,hx('c7867203000050c30000')),
+      'a boat pushed past the bottom lies on it (0x12D9C: 0.5 m above the sea\'s depth less 5 m, 500 m where none is known)');}
+   check(has(0x1996f,[0x6b,0xc9,0x18])&&has(0x19988,[0x6b,0xc9,0x30])&&has(0x19965,[0x80,0xe7,0x03])&&has(0x19e02,[0xe8])&&RU.sea.crew_quality.expert_per_period===24,'a crew\'s quality (0x19944, the escorts\' and warships\'): the simulator\'s 24 and 48 times the part of the war against a throw of 0 to 1023');
+   const hx=(a,h)=>has(a,[...Buffer.from(h,'hex')]);
+   check(hx(0x2e08d,'66833d2b5d0a0000')&&hx(0x2e099,'c6432b01')&&hx(0x1a2cc,'69f2c800000081c600400600')&&hx(0x36561,'6a3e')&&hx(0x36585,'6a3f')&&hx(0x36578,'833dc290090003')&&hx(0x7804,'810300800200')&&RU.sea.air_cover.near_cm===0x64000&&RU.sea.air_cover.step_cm===200,
+     'air cover by the simulator: the mission\'s air byte (SIMIN +0x4F) gives the convoy its carrier group 4 to 8 km off, launching PLANE.DAT 62 (and 63 from the fifth part of the war), reports once in 5 minutes');
+   {const ps=rd('SHELL/PS.EXE'),K=18490,st=a=>String.fromCharCode(...ps.slice(a+K,a+K+3));check(st(0x457cf)==='air'&&[...ps.slice(0x4d5c,0x4d62)].map(v=>v.toString(16).padStart(2,'0')).join('')==='66a3294e0600','the menus\' program writes the air choice to the mission\'s +0x4F (PS.EXE 0x4D5C)');}
    check(has(0x2fca0,[0xba,0xd0,0x07,0,0])&&has(0x2fcbe,[0xb9,0xe8,0x03,0,0]),'a merchant\'s tonnage: never under 2,000, put to thousands');
    const s16=a=>{const v=ex[a+D]|ex[a+D+1]<<8;return v>32767?v-65536:v;};
    check(RU.sea.duds.per_period.every((v,i)=>s16(0x793b0+i*2)===v),'dud torpedoes: the parts of the war\'s figures are the simulator\'s');

@@ -119,9 +119,18 @@ function warshipsFor(G,period){const L=G.warships.filter(w=>(w.from|0)<=period&&
 /* a merchant's own tonnage (game: SUBSIM.EXE 0x2FC00): its row's tons, and up to its spread more; never under 2,000;
    three times in four put to a round thousand, a thousand under to two thousand over */
 function merchantTons(m,R,Y){Y=Y||{};const r=()=>Math.floor(R()*32768),k=Y.round_to||1000;let t=(m.tons|0)+(m.spread?r()%m.spread:0);if(t<(Y.least||2000))t=Y.least||2000;if(r()%(Y.round_in||4))t=(Math.trunc(t/k)+(r()&3))*k-k;return t;}
-/* air cover over a convoy (game: SUBSIM.EXE 0x19944): from the third part of the war, or asked for, a throw of 0 to 1023
-   under 24 times the part of the war gives heavy cover (2), under 48 times light (1), else none */
-function airCover(period,asked,R,Y){Y=Y||{};if(!(period>=(Y.from_period===undefined?2:Y.from_period)||asked))return 0;const r=Math.floor(R()*32768)&(Y.throw||1023);return period*(Y.heavy_per_period||24)>r?2:period*(Y.light_per_period||48)>r?1:0;}
+/* a crew's quality (game: SUBSIM.EXE 0x19944, for the escorts' and the warships' crews): a throw of 0 to 1023 under 24 times
+   the part of the war expert (2), under 48 times trained (1), else green (0); before the third part, or when asked (3), thrown */
+function crewQuality(period,R,Y){Y=Y||{};const r=Math.floor(R()*32768)&1023;return period*(Y.expert_per_period||24)>r?2:period*(Y.trained_per_period||48)>r?1:0;}
+/* air cover over a single mission's convoy (game: SUBSIM.EXE 0x2E004, 0x1A24E, 0x1A2B0, 0x1A3BC): AIR.ST#'s "yes" (the
+   mission's byte at SIMIN +0x4F, 0) gives the convoy a carrier group (+0x2B): an escort carrier in service, one to four
+   cruisers, and one to four escorts and one more, twice as many one time in two, 4.1 to 8.2 km off; it launches its
+   aircraft when the convoy reports a contact (0x6AC4, 0x36538). "no": no carrier and no aircraft of its own */
+function carrierGroup(G,period,R,Y){Y=Y||{};const cv=G.warships.filter(w=>w.cls==='escort carrier'&&(w.from|0)<=period&&period<=(w.until===undefined?7:w.until));if(!cv.length)return null;
+  const pick=a=>a[Math.floor(R()*a.length)],cr=G.warships.filter(w=>(w.clsN===0||w.clsN===1)&&(w.from|0)<=period&&period<=(w.until===undefined?7:w.until));
+  const big=Math.floor(R()*2)===0?2:1,nc=1+Math.floor(R()*4),ne=(1+Math.floor(R()*4)+1)*(big>1?2:1);
+  const d=(Y.near_cm||409600)/100+Math.floor(R()*2048)*(Y.step_cm||200)/100,a=R()*Math.PI*2;
+  return {carrier:pick(cv),cruisers:cr.length?Array.from({length:nc},()=>pick(cr)):[],escorts:Array.from({length:ne},()=>pick(escortsFor(G,period))),d,a};}
 function mission(G,kind,ch,rules,seed){rules=rules||{};const R=rng(seed||1),pick=a=>a[Math.floor(R()*a.length)];ch=ch||{};
   const period=ch.period|0,type=ch.sub===undefined?3:ch.sub,crew=ch.crew|0,M=rules.mission||{};
   const hours=M.hours||[5.5,10,18.5,23],seas=M.weather_sea||[.2,.35,.5,.8];
@@ -140,7 +149,7 @@ function mission(G,kind,ch,rules,seed){rules=rules||{};const R=rng(seed||1),pick
   const st=['ahead','port','starboard','astern','portbow','starboardbow'];
   o.convoy={cols,rows:rowsN,mix:Array.from({length:cols*rowsN},()=>pick(mer)),escorts:Array.from({length:nEsc},(x,k)=>({type:pick(es),station:st[k%st.length]}))};
   o.convoy.escorts.forEach(e=>{e.name=e.type.name;});
-  o.air=airCover(period,ch.air===0,R,rules.air_cover);   /* AIR.ST#: yes, no */
+  o.carrierGroup=ch.air===0?carrierGroup(G,period,R,rules.air_cover):null;   /* AIR.ST#: yes, no */
   return o;}
 const TAU=Math.PI*2;
 /* a war patrol's area: weighted by the boat's kind and the part of the war (VIIPATRL.DAT for the Type VIIs and IIs,
@@ -169,6 +178,6 @@ function historic(text){const t=String(text||'').replace(/\s+/g,' '),lo=t.toLowe
   const c=/(?:heading|course of|headed)(?: of)?(?: about)? (\d{1,3}) degrees/i.exec(t);if(c)out.course=(+c[1])*Math.PI/180;
   else{const w=/heading (north|south|east|west)\b/i.exec(t);if(w)out.course=DIRS[w[1].toLowerCase()]*Math.PI/180;}
   return out;}
-const api={historic,read,boat,mission,merchantTons,airCover,escortsFor,warshipsFor,loadout,torpTypes,patrolArea,convoyOnRoute,metres,rng};
+const api={historic,read,boat,mission,merchantTons,crewQuality,carrierGroup,escortsFor,warshipsFor,loadout,torpTypes,patrolArea,convoyOnRoute,metres,rng};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdGame=api;
 })(typeof window!=='undefined'?window:globalThis);

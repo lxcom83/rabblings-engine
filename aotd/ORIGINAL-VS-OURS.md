@@ -57,7 +57,11 @@ at sea in motion (ships, escorts, aircraft), and the sound.
   full, flank), Ctrl+1 to 6 fire a tube, Space select target, arrows and Numpad 4/6 rudder, Numpad 5 level, Numpad 8/2
   and Up/Down depth, Comma and Period turn the view, Z zoom, P periscope depth, Alt+P raise or lower the scope, C crash
   dive, S surface, + - and Enter time, H heading to view, V view to heading, D deck gun, B F O reports, I identify,
-  Backspace repeat, Ctrl+P pause, Ctrl+D abort, Ctrl+O menu, Ctrl+R BOLD (a toast: decoys not simulated yet).
+  Backspace repeat, Ctrl+P pause, Ctrl+D abort, Ctrl+O menu, Ctrl+R BOLD (the program's decoys, below).
+- **Time compression** (seen running the original in DOSBox): keypad + doubles it, and keypad - doubles it too (the
+  program's own quirk, kept off ours: our keypad - halves); the main keyboard's - halves it; the clock's tab opens a popup with
+  its arrows. The status line (Ctrl+I) reads as the original's: "Course 025 Speed 11 Depth 000 / DUK 999 Comp 0008x", two red
+  lines at the chart's top left, one green line in the control room.
 - **Dud torpedoes** (game, SIM/SUBSIM.EXE 0x23754 and 0x2AF70, table at 0x793B0): the program's figure for each part
   of the war, out of 1024 (700, 200, 100, 48, then 32); three quarters of it fail on striking, a quarter go off on the
   way; the Combat Level takes off a half (Easy), a quarter (Medium), an eighth (Hard), nothing (Expert); only with the
@@ -73,7 +77,8 @@ at sea in motion (ships, escorts, aircraft), and the sound.
 - **The escorts' ASDIC** (game, SUBSIM.EXE 0x16774, 0x36D2C): a ping each 5 s, a beam 4 degrees each side; 2,500 m on a
   boat beam-on down to about 230 m end-on near the surface (more the steeper she lies below), nothing steeper than 25
   degrees or shallower than 4.5 m, half the pings lost astern, cut by the weather and by water stirred by charges for 4
-  minutes within 2,500 m. Ours: how far each side of the bow an escort sweeps with no contact (80 degrees) and the chance
+  minutes within 2,500 m (the program's water stirred is the BOLD decoys', not the charges': read in round 7 as the
+  charges', put right). Ours: how far each side of the bow an escort sweeps with no contact (80 degrees) and the chance
   a ping aimed at a held contact finds her (0.9); escorts deaf above 12 to 20 knots.
 - **The escorts' hydrophones** (game, 0x16F20): a boat deeper than 7.5 m, heard by the program's own table of reach by
   her speed, less its figure for her depth: a boat at 2 knots, or below about 200 m, is not heard at all. The manual's
@@ -110,7 +115,44 @@ at sea in motion (ships, escorts, aircraft), and the sound.
   degrees, the run from 2 km at 222 km/h (or slower if she is), the stick from 1 km: up to four charges set at 25 m spaced
   50 m along her track, one bomb a pass, her guns while lined up on a surfaced boat; pass after pass until her load is gone;
   she leaves beyond 185 km.
+- **Sighting by eye** (game, 0x36F90, 0xF0BC): every step, by the boat's height above the water (SUB.DAT: surfaced 4 to 6
+  m, a raised mast 1 or 2 m) against the day's visibility: 58 km times the season's share, less an eighth for each step of
+  weather and the sea's share, times the daylight, and 2 km more; the program's own table (0x76FBC) of the share of that
+  for her size; a merchant's lookouts at one and a half times as far (they report to the convoy), a warship's as an
+  escort's. An escort sees a surfaced Type IXB about 22 km off on a clear day.
+- **Depth charges' harm to the boat** (game, 0x1E010, 0x2410, 0x23B0, 0x2984; only with Vulnerable Boat): from the charge to
+  the nearest of three points along her hull (bow, middle, stern); within 60 m she is pushed up or down away from it by 60 m
+  less the distance (past the bottom she lies on it, 0.5 m above the sea's depth less 5 m, and no charge pushes her while
+  she lies there: 0x12D9C); within 20 m she is destroyed; else 600000 over the distance in cm in points to the compartment
+  the charge lies toward (0x23B0 by its bearing), less the compartment's armour (50, the bow compartment 1000), to one of its
+  parts by the program's table of chances (0x713C4). No deepest setting was found in the program (the manual's 150 m early
+  in the war is kept as a checked hint, marked so in sea.yaml).
+- **Ramming** (game, 0x23C38): points by the Combat Level (Easy 20 and a throw under 40, Medium 20/50, Hard 40/60, Expert
+  60/40) to one of four parts thrown, the boat pushed 20 m and a fifth of a metre a point deeper.
+- **BOLD** (game, 0xBF50, 0x38CD4, 0x79440): the boat carries 12 decoys when a throw under 1024 falls under the part of the
+  war's figure (none in the first three parts, then 400, 800, 900, 1000, 1000); released only deeper than 4.5 m (Ctrl+R),
+  each stirs the escorts' ASDIC and hydrophones within 2.5 km for 4 minutes; "Sorry sir, we have no BOLD."
+- **The box search's turns** (game, 0x15384, 0x16030): a quarter turn to starboard when the escort has a partner and is not
+  one; otherwise to the same side all her life, by a bit of where the program keeps her (ours: a bit of her name).
+- **A partner's station** (game, 0x15878): 1.6 km off her leader's port beam.
+- **The ahead-thrown weapon's bombs** (game, 0x1E2BC): made as depth charges that sink 6.7 m/s (a charge 3 m/s), set to 325 m.
+- **The menus' choices** start on the last mission's, as the original's: read from SIMIN.DAT (the shell's mission record,
+  PS.EXE 0x64DDA: sub +0x41, crew +0x47, convoy +0x49, warship +0x4B, escort +0x4D, air +0x4F, pack +0x51, time +0x53,
+  weather +0x55, the part of the war +0x06).
+- **The bar of tabs** (seen in the original): on the chart seven (control room, the crew's voice tubes, telegraph, compass and
+  rudder, clock, depth gauges, the globe's navigation map); in the control room three (crew, stopwatch, clock), centred;
+  the voice tubes' menu (Chief Engineer, Engine Room, Sound Room, Torpedo Room, Watch Officer, All Stations, Radio Room)
+  centred on the screen. Ours opens the same tabs; the telegraph, compass and gauges open as menus, not the original's
+  instrument popups.
 - **The firing computer's guessed speed** is never more than her top speed and an eighth (0x3AF65).
+- **Air cover in a single mission** (game, 0x2E004, 0x1A2B0, 0x36538, 0x77D0; the menus write the choice to the mission's
+  byte +0x4F, PS.EXE 0x4D5C): "yes" gives the convoy a carrier group 4.1 to 8.2 km off: an escort carrier in service, one to
+  four cruisers and two to five escorts (twice as many one time in two). When the convoy reports a contact (a hit, or a
+  merchant, warship or aircraft sighting the boat; at most once in 5 minutes) one of the three escorts nearest the point,
+  the first quiet one, is sent to it, and the carrier launches a Wildcat-type aircraft (PLANE.DAT 62), and from the fifth
+  part of the war an Avenger-type (63) too, once for each of its last four contacts. With no escort carrier in service in
+  that part of the war there is no carrier group. "no": none. (Earlier ours read 0x19944, the crews' quality roll, as air
+  cover: put right. The crew roll is used for the escorts and warships, as the program does.)
 - **The CD's historic missions** are set from the CD's own saved set-ups (SIM/SAVE/HISTnn.SAV): the boat's type, the date
   (the article's, or the night before), the part of the war, the time of day, every merchant by her own row of MERCHANT.DAT
   in her saved place in the convoy, every escort by her ESCORT.DAT row and place, the escort carriers (HMS Audacity with
@@ -122,11 +164,11 @@ at sea in motion (ships, escorts, aircraft), and the sound.
 
 | Ours | Why | Where |
 |---|---|---|
-| Read from the simulator since (checked against the floppy's program 4.27 and found again in the CD's 4.30): the escorts' states, events, attacks, patterns, box search, give-up times and radar, the aircraft's runs, the firing computer's errors and its speed cap, the torpedo loads (LOADOUT.DAT), which escorts and warships sail in each part of the war, each merchant's tonnage, a torpedo's first part of the war, the dud chance, ships' strength and sinking, the deck gun's aim, the lookouts' reach by Combat Level (game). Still ours: how often a sighting by eye comes (0x36F90 not read), which way a box search turns, where a partner keeps abreast (1 km), when the convoy sends partners, the hedgehog's fuse, the aircraft's release timing and its guns' hits, the escorts' guns' rate, depth charges' damage, ships' flooding, battery and fuel use | the routines for them not read yet | aotd/aotdhunt.js, sea/*.js, rulesets/aotd/sea.yaml |
+| Read from the simulator since (checked against the floppy's program 4.27 and found again in the CD's 4.30): the escorts' states, events, attacks, patterns, box search, give-up times and radar, the aircraft's runs, the firing computer's errors and its speed cap, the torpedo loads (LOADOUT.DAT), which escorts and warships sail in each part of the war, each merchant's tonnage, a torpedo's first part of the war, the dud chance, ships' strength and sinking, the deck gun's aim, the lookouts' reach by Combat Level (game). Read in round 8: sighting by eye, the convoy's report, air cover, depth charges' harm and ramming, BOLD, the box search's turns, a partner's station, the ahead-thrown bombs' sinking. Still ours: the hedgehog's contact fuse (the program's one explosion call is at the set depth, 325 m), the aircraft's release timing (found, not yet followed: 0x40460 sets the release 10 s less a throw of up to 5 s before the plane would reach her, by the program's intercept 0x32C4C; the stick's charges then every 50 m of flight, 0x409F0), the aircraft's and escorts' guns' hits (the program flies each burst and strikes what it meets, 0x23DB8; ours a chance), the escorts' guns' rate, what a damaged part does to the boat (a pressure-hull part takes half off the hull: the crew only say it leaks), ships' flooding, battery and fuel use | the routines for them not read yet | aotd/aotdhunt.js, sea/*.js, rulesets/aotd/sea.yaml |
 | Convoy and escort sizes for each choice, the mission's difficulty, the date and quadrant of a single mission | the program's numbers not read | aotd/aotdgame.js, aotdrooms.js |
 | The draught of each boat, its test depth (85% of the table's deepest) | not in the tables as read | aotd/aotdgame.js |
 | Damage: the 36 parts and their names are the game's; where each lies, how strong, how fast mended | the program's damage model not read | rulesets/aotd/damage.yaml, sea/damage.js |
-| The bar of tabs and the menus they open; the few keys not in the manual (0 the radio room, 9 the torpedo camera, G head home, A anti-aircraft as a toast) | the original's voice-tube menus were not followed; every key also has a tab, for touch | aotd/aotdstations.js, aotdmain.js |
+| The instrument popups (telegraph, compass, gauges) as menus, the globe's navigation map (ours zooms the chart), the original's "You have broken contact with the enemy. Mission Over." not yet played; the few keys not in the manual (0 the radio room, 9 the torpedo camera, G head home, A anti-aircraft as a toast) | the original's voice-tube menus were not followed; every key also has a tab, for touch | aotd/aotdstations.js, aotdmain.js |
 | The radio room is key 0, the torpedo camera key 9 (the manual puts the camera on F10) | F10 opens the Rabblings badge in every game (Master Rules) | aotd/aotdmain.js |
 | The F4 view is the world alone (BRIDGE.SCR is not drawn over it) | the original's F4 shows no picture over the sea; where BRIDGE.SCR is used was not found | aotd/aotdstations.js |
 | The needles in the control room, the chart's colours and plot, the torpedo room's tube marks | placed by eye on the original's screens | aotd/aotdstations.js |
@@ -246,8 +288,7 @@ going to the game's own orders. The shared part is input/voice.js, for any game.
   CD's opening film (INTRO.DFL, a FLIC with Dynamix's own picture chunks) and its manual's 35 films (.RBT) likewise.
 - The training missions and the floppy's historic missions: the simulator's own set-up for each was not found (the CD's
   historic saves are read; ACONVOYS.DAT is named by neither program), so they are ours.
-- The air cover over a single mission still uses 0x19944, which is the program's thrower of a crew's quality (escorts' and
-  aircraft's crews), not air cover as read before: to be put right.
+
 - The music plays in the menus on the shared AdLib player (not yet compared with the original by spectrogram: DOSBox ran
   without sound); the crew's voices answer orders with each station's first phrase (which phrase means what: ours).
 - The vehicle preview turns the game's own shape over a plain dark ground (the original's own ground, VPBACK.BMP, is
@@ -255,4 +296,13 @@ going to the game's own orders. The shared part is input/voice.js, for any game.
 - Saves: the copy has no career saves to convert from (no SAVE files in it), so a converter could not be checked and was
   not built; careers are kept in the browser.
 - SIMIN.DAT / SIMOUT.DAT and the career saves are not converted; careers are kept in the browser (local store).
-- The original's convoy battles in motion have not been compared side by side.
+- A pressure-hull part wrecked past 90 per cent cannot be mended at sea (the manual), and ours lets it leak for as long as
+  the boat is under water: on a long patrol that can flood her ("flooded"). What the program does with a leaking part
+  was not found (its parts' effects are not read), so this is ours.
+- The aircraft's release (0x40460, 0x409F0) is found but not followed: read as it stands, the stick would start 5 to 10 s
+  before the plane reaches the boat and fall short; the aim point the plane flies to (0x40950) is to be read first.
+- The original's convoy battle was run side by side with ours (round 8, the same convoy encounter: approach, attack, the
+  escorts' counter-attack; screenshots at the same moments). Put right from it: the menus' last choices, the escorts'
+  sighting (they now see a surfaced boat at about 22 km as the original's did), the charges' harm, the tab bar and status
+  line. Still different: the chart's rings are drawn about 11% taller than the original's; the crew's reports are toasts,
+  not the original's popups; the original ends the mission when contact is broken; the globe's map.

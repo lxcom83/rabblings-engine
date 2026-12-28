@@ -29,9 +29,14 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
   const realGet=()=>{const k=keep.get('realism');if(k)return k;const d=(REAL.defaults||[]).find(x=>x.id===REAL.start)||{boxes:[],combat:0,sailing:0};return {boxes:Object.fromEntries((d.boxes||[]).map(b=>[b,true])),combat:d.combat,sailing:d.sailing};};
   R.realism=realGet;
   const picks={};   /* the single missions' choices, kept as the original keeps them while it runs */
+  /* the player's last choices, as the original's menus read them back from SIMIN.DAT (PS.EXE 0xBE96 reads it into its
+     mission record; the screens' choices are its +0x41 the boat (a byte), +0x47 crew, +0x49 convoy, +0x4B warship, +0x4D
+     escort, +0x4F air, +0x51 pack, +0x53 time, +0x55 weather and +0x06 the part of the war, words) */
+  {const f=A.file&&A.file('simin.dat');if(f&&f.length>=0x6f){const w=o=>f[o]|f[o+1]<<8;const v={sub:f[0x41],crew:w(0x47),convoy:w(0x49),warship:w(0x4b),escort:w(0x4d),air:w(0x4f),pack:w(0x51),time:w(0x53),weather:w(0x55),period:w(6)};
+    for(const scr of ['CONVOY','WARSHIP'])for(const [k,x] of Object.entries(v))if(x>=0&&x<20)picks[scr+'.'+k]=x;}}
   function enter(name,state){R.screen=name;R.state=state||{};R.hover=-1;R.down=-1;const Ly=L(name);if(!Ly){R.screen=HOME;return;}
     const st=R.state;st.picks=st.picks||{};st.checks=st.checks||{};st.texts=st.texts||{};st.lists=st.lists||{};
-    for(const it of Ly.items)if(it.type===17&&st.picks[it.name]===undefined)st.picks[it.name]=picks[name+'.'+it.name]!==undefined?picks[name+'.'+it.name]:it.pick||0;
+    for(const it of Ly.items)if(it.type===17&&st.picks[it.name]===undefined){const v=picks[name+'.'+it.name],n=choices(it).length;st.picks[it.name]=v!==undefined&&(!n||v<n)?v:it.pick||0;}
     (ON[name]||{}).enter&&ON[name].enter(st,Ly);}
   R.go=(name,state)=>{R.stack.push({screen:R.screen,state:R.state});enter(name,state);};
   R.back=()=>{const p=R.stack.pop();if(p){R.screen=p.screen;R.state=p.state;R.hover=-1;R.down=-1;const h=ON[p.screen];if(h&&h.back)h.back(R.state);}else enter(HOME);};
