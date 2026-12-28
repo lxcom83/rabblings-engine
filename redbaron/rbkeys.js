@@ -211,7 +211,7 @@ function act(id){if(!E||!E.flying())return false;const T=E.THREE;
     case 'tcdown':{const i=TC.indexOf(S.tc);S.tc=TC[Math.max(0,i-1)];break;}case 'tcoff':S.tc=1;break;
     case 'transp':S.see=!S.see;seeThrough(S.see);break;case 'fps':S.fps=!S.fps;break;case 'wing':S.wing=!S.wing;break;
     case 'pause':if(S.menu)break;E.setPaused(!E.paused());break;
-    case 'bail':{const now=performance.now(),win=S.fromKey?1500:4000;S.bails=S.bails.filter(t=>now-t<win);   /* (ours) the taps on the Keys pad given longer than the key */S.bails.push(now);if(S.bails.length>=3){S.bails=[];bail();}break;}
+    case 'bail':{const now=performance.now(),win=S.fromKey?1500:10000;S.bails=S.bails.filter(t=>now-t<win);   /* (ours) the taps on the Keys pad given longer than the key */S.bails.push(now);if(S.bails.length>=3){S.bails=[];bail();}break;}
     case 'menu':{const M=E.mission();if(!S.menu&&M&&M.over&&E.back){E.back();break;}}   /* the debrief up: Escape goes on, as the game's */
       if(S.menu){if(S.menu.kind!=='endflight'||!S.crashSeen)closeBox();}else endMenu();break;
     case 'prefs':prefsMenu();break;
