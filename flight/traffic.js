@@ -30,7 +30,9 @@ function create(THREE,o){const T=THREE,S=o.traffic,Q=o.quality||(()=>'high'),G=o
       const tex=new T.TextureLoader().load((o.models||BASE)+idx.picture);texRef=tex;tex.flipY=false;if(T.sRGBEncoding)tex.encoding=T.sRGBEncoding;
       const L=new T.GLTFLoader();return Promise.all(Object.keys(idx.models).map(k=>new Promise(ok=>L.load((o.models||BASE)+idx.models[k].file,g=>{g.scene.updateMatrixWorld(true);
         g.scene.traverse(n=>{if(!n.isMesh)return;const nm=n.name.replace(/_\d+$/,''),part=nm===k?0:nm===k+'_lod1'?1:-1;if(part<0)return;const gg=n.geometry.clone();gg.applyMatrix4(n.matrixWorld);(geos[k]||(geos[k]=[]))[part]=gg;});ok();},undefined,()=>ok()))))
-        .then(()=>{for(const m of mats)m.map=tex;tex.needsUpdate=true;mats.forEach(m=>{m.needsUpdate=true;});ready=true;});}):Promise.resolve()).catch(e=>{console.warn('Traffic:',e.message);});
+        .then(()=>{for(const m of mats)m.map=tex;tex.needsUpdate=true;mats.forEach(m=>{m.needsUpdate=true;});ready=true;
+          /* every kind's draws made now, empty: the scene holds the same things whatever passes by */
+          for(const k of KINDS)for(const lod of [0,1]){const M=meshFor(k,lod,k==='marcher'?512:64);if(M)M.count=0;}});}):Promise.resolve()).catch(e=>{console.warn('Traffic:',e.message);});
   const walkM=material(true),plainM=material(false);
   function meshFor(k,lod,n){const key=k+lod;let m=meshes[key];const g=geos[k]&&geos[k][lod];if(!g)return null;
     if(!m||m.userData.cap<n){let cap=m?m.userData.cap:32;while(cap<n)cap*=2;if(m){group.remove(m);}m=new T.InstancedMesh(g,k==='marcher'&&lod===0?walkM:plainM,cap);m.userData.cap=cap;m.frustumCulled=false;m.name='rab-traffic-'+k+'-'+lod;group.add(m);meshes[key]=m;}
