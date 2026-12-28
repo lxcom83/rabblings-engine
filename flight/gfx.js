@@ -137,7 +137,8 @@ function heightHaze(THREE,o){if(hazeDone)return;hazeDone=true;o=o||{};const C=TH
    `float hc = ( cameraPosition.y - ${base} ) / ${sc}, hp = ( cameraPosition.y + fogY - ${base} ) / ${sc}, dh = hp - hc;
     float ec = exp( - max( hc, -1.0 ) ), mean = abs( dh ) < 0.01 ? ec : ( ec - exp( - max( hp, -1.0 ) ) ) / dh;
     float fd = fogDepth * clamp( mean, 0.42, 1.6 );
-    float fogFactor = 1.0 - exp( - fogDensity * fogDensity * fd * fd );`);}
+    float fogFactor = 1.0 - exp( - fogDensity * fogDensity * fd * fd );
+    fogFactor = max( fogFactor, smoothstep( 16000.0, 55000.0, fogDepth ) * 0.88 );   /* far off the land always goes into the haze, high up too: no edge to the world */`);}
 const api={on,use,ALL,fieldsGLSL,kinds,before,after,heightHaze,get wanted(){return [...want];}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlyGfx=api;
 })(typeof window!=='undefined'?window:globalThis);

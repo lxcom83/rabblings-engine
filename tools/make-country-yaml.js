@@ -4,8 +4,9 @@ const fs=require('fs'),path=require('path'),C=require('../world/country.js'),Y=r
 const flow=v=>Array.isArray(v)?'['+v.map(flow).join(', ')+']':typeof v==='string'?JSON.stringify(v):String(v);
 const NOTE={seed:'0: the level\'s own seed. Any other number lays the same level out another way',
   fields:'the fields: regions of country about region metres across, each with its own lie; rows and columns in metres; strips: up to this many to a field; size: how much smaller or larger a region\'s fields run; hedged: the share of field edges hedged (pasture regions to arable); stretch: metres of a row edge hedged or not as one; gap, gate, tree: the share of 10 m hedge pieces left out, made a gate, given a tree; track, lane: half-widths of the farm tracks and lanes; yard: the farmyard\'s radius',
-  farms:'a farm at the middle of each region where there is farmland, this share of them; its buildings by model name; orchard trees behind',
-  hamlets:'hamlets along the roads: every so many metres, with so many houses, a church now and then; none within keep_off of a town',
+  farms:'a farm at the middle of each region where there is farmland, this share of them (its buildings: groups.farm); orchard trees behind',
+  hamlets:'hamlets along the roads: every so many metres, with so many houses, a church now and then, walled gardens behind this share of the cottages; none within keep_off of a town',
+  groups:'one map object drawn as a small group: each member [model, along, across (metres from the object, its front to its heading), turn (degrees), chance]; a level may place a farm or a cottage_garden as one object',
   stations:'a station where the railway passes within near_town of a town: platforms platform metres long and a passing loop',
   rivers:'water wider than deep_over metres is deep (boats only); narrower is bank (crossed only at a ford or bridge)',
   crossings:'the bridge (or ford) each kind of way gets over each kind of water, by type (docs/MODEL-FORMAT.md)',

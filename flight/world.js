@@ -138,7 +138,34 @@ function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);
   const runways=[];if(hard)for(const p of fields){const rs=p.runways.map(r=>({x:r.x,y:r.y,len:r.length,wid:r.width,ang:Math.PI/2-r.heading*Math.PI/180}));
     if(ART()&&root.document){const g=ART().runways(T,rs,{y:heightAt(p.x,-p.y)+.12,colour:0xd0d0cc});g.children.forEach(m=>{m.material.fog=true;});group.add(g);runways.push(g);}}
   /* ----- roads and railways: ribbons on the land ----- */
-  {const P=[],C=[],push=(x,z,c)=>{P.push(x,heightAt(x,z)+.35,z);C.push(...c);};
+  if(K){/* with the countryside: each way in its own cross-section, from the edge of its verge to the other: grass verges
+     (the season's grass), ditches, worn and muddy edges, a lighter crown; a lane's two wheel tracks with grass between;
+     the railway's ballast, sleepers and rails. In pieces of 2 km, so each is culled on its own */
+    const lin=c=>c.map(v=>Math.pow(v/255,2.2)),G0=[0,0,0],DITCH=lin([46,44,32]),MUD=lin([92,80,62]),RD=lin([128,122,108]),CR=lin([142,136,122]),LN=lin([116,100,78]),RUT=lin([82,70,54]),BAL=lin([110,104,96]),SL=lin([52,44,36]),RL=lin([120,120,124]);
+    const PROF={road:hw=>[[-hw-3.4,G0,1],[-hw-2.5,DITCH,.3],[-hw-1.9,DITCH,.2],[-hw-1.1,G0,1],[-hw-.25,MUD,0],[-hw+.7,RD,0],[0,CR,0],[hw-.7,RD,0],[hw+.25,MUD,0],[hw+1.1,G0,1],[hw+1.9,DITCH,.2],[hw+2.5,DITCH,.3],[hw+3.4,G0,1]],
+      lane:hw=>[[-hw-1.6,G0,1],[-hw-.3,LN,.15],[-hw*.6,RUT,0],[-hw*.3,LN,0],[-hw*.1,G0,.8],[hw*.1,G0,.8],[hw*.3,LN,0],[hw*.6,RUT,0],[hw+.3,LN,.15],[hw+1.6,G0,1]],
+      rail:hw=>[[-hw-2.4,G0,1],[-hw-1.2,BAL,.1],[-1.2,BAL,0],[-1.05,SL,0],[-.76,RL,0],[-.7,SL,0],[.7,SL,0],[.76,RL,0],[1.05,SL,0],[1.2,BAL,0],[hw+1.2,BAL,.1],[hw+2.4,G0,1]]};
+    const chunks=new Map(),h=(x,y)=>{const v=Math.sin(x*12.9898+y*78.233)*43758.5453;return v-Math.floor(v);};
+    for(const l of (L.lines||[])){if(l.kind!=='road'&&l.kind!=='rail'&&l.kind!=='lane')continue;const pts=GEN().smooth(l.points,l.kind==='lane'?40:120),hw=(l.width||(l.kind==='lane'?4.5:6))/2,prof=PROF[l.kind](l.kind==='rail'?Math.max(hw,2.2):hw),n=prof.length;
+      /* the line every 20 m, its sideways way smoothed through the corners */
+      const d=[0];for(let k=1;k<pts.length;k++)d.push(d[k-1]+Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]));const Ln=d[d.length-1],S=[];
+      for(let s=0,k=1;s<=Ln+.01;s+=Math.min(20,Math.max(1,Ln-s))||20){while(k<pts.length-1&&d[k]<s)k++;const a=pts[k-1],b=pts[k],t=(s-d[k-1])/((d[k]-d[k-1])||1),x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;S.push([x,y]);if(s>=Ln)break;}
+      if(S.length<2)continue;
+      for(let k=0;k<S.length;k++){const a=S[Math.max(0,k-1)],b=S[Math.min(S.length-1,k+1)],dx=b[0]-a[0],dy=b[1]-a[1],L2=Math.hypot(dx,dy)||1;S[k].push(-dy/L2,dx/L2);}
+      for(let k=0;k+1<S.length;k++){const A=S[k],B=S[k+1];if(heightAt(A[0],-A[1])<D.water||heightAt(B[0],-B[1])<D.water)continue;   /* the bridge carries it over the water */
+        const key=Math.floor(A[0]/2000)+','+Math.floor(A[1]/2000);let c=chunks.get(key);if(!c)chunks.set(key,c={P:[],C:[],G:[]});
+        const row=(Q,j)=>prof.map(([o,col,g],i)=>{const e=(i===0||i===n-1)?0:(h(Q[0]+i,Q[1])-.5)*(g>.5?.6:.35),x=Q[0]+Q[2]*(o+e),y=Q[1]+Q[3]*(o+e),v=.9+.2*h(x*.7,y*1.3);return [x,heightAt(x,-y)+.3,-y,col.map(q=>q*v),g];});
+        const ra=row(A),rb=row(B);
+        for(let i=0;i+1<n;i++)for(const q of [ra[i],rb[i+1],rb[i],ra[i],ra[i+1],rb[i+1]]){c.P.push(q[0],q[1],q[2]);c.C.push(...q[3]);c.G.push(q[4]);}}}
+    const rm=new T.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
+    rm.onBeforeCompile=sh=>{Object.assign(sh.uniforms,K.cut.uniforms);sh.uniforms.uCGrass=K.uniforms.uCGrass;sh.uniforms.uCSnow=K.uniforms.uCSnow;
+      sh.vertexShader='attribute float aGrass;varying float vGrass;varying vec3 vRW;\n'+sh.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\n vRW=(modelMatrix*vec4(transformed,1.)).xyz;vGrass=aGrass;');
+      sh.fragmentShader='varying float vGrass;varying vec3 vRW;uniform vec3 uCGrass;uniform float uCSnow;\n'+K.cut.glsl+'\n'+sh.fragmentShader.replace('void main() {','void main() {\n if(rabCut(vRW)>.5)discard;').replace('#include <color_fragment>',
+        '#include <color_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,uCGrass*1.08,vGrass);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.6,.62,.66),uCSnow*(.45+.4*vGrass));');};
+    rm.customProgramCacheKey=()=>'rab-roads-country';
+    for(const [k,c] of chunks){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(c.P,3));g.setAttribute('color',new T.Float32BufferAttribute(c.C,3));g.setAttribute('aGrass',new T.Float32BufferAttribute(c.G,1));g.computeVertexNormals();
+      const m=new T.Mesh(g,rm);m.name='rab-roads-'+k;m.renderOrder=1;group.add(m);}}
+  else{const P=[],C=[],push=(x,z,c)=>{P.push(x,heightAt(x,z)+.35,z);C.push(...c);};
     for(const l of (L.lines||[])){if(l.kind!=='road'&&l.kind!=='rail'&&l.kind!=='lane')continue;const pts=GEN().smooth(l.points,l.kind==='lane'?40:120),hw=(l.width||(l.kind==='lane'?4.5:6))/2,c=l.kind==='rail'?[.09,.08,.07]:l.kind==='lane'?[.2,.17,.13]:[.24,.22,.18];
       for(let k=0;k+1<pts.length;k++){const [ax,ay]=pts[k],[bx,by]=pts[k+1],len=Math.hypot(bx-ax,by-ay),n=Math.max(1,Math.ceil(len/25));const nx=-(by-ay)/len*hw,ny=(bx-ax)/len*hw;
         for(let s=0;s<n;s++){const t0=s/n,t1=(s+1)/n,x0=ax+(bx-ax)*t0,y0=ay+(by-ay)*t0,x1=ax+(bx-ax)*t1,y1=ay+(by-ay)*t1;
@@ -152,7 +179,11 @@ function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);
   /* ----- bridges: a deck and piers; broken, the middle span is down in the water ----- */
   const stone=new T.MeshLambertMaterial({color:0x8d877a}),bridges=[];
   if(K)for(const c of CP.crossings){const own=c.target?places.find(p=>p.kind==='bridge'&&'bridge:'+(p.id||p.name)===c.id):null;const m=K.bridge(c);group.add(m.group);
-      if(own){own.deck=m.top;bridges.push({b:own,whole:m.whole,broken:m.broken,top:m.top,len:m.len,wid:m.wid,a:m.a});}}
+      if(own){own.deck=m.top;bridges.push({b:own,whole:m.whole,broken:m.broken,top:m.top,len:m.len,wid:m.wid,a:m.a});}
+      else{/* the countryside's own crossings are targets too: a pontoon bridge, a ford, a level crossing (a mission can point at
+             them by id, and they stay broken in the damage kept) */
+        const place={kind:c.type==='gates'?'level-crossing':c.kind==='ford'?'ford':c.type,id:c.id.replace(/^crossing:/,''),name:c.name,x:c.x,y:c.y,heading:c.heading,length:c.length,width:c.width,deck:m.top,crossing:true};
+        bridges.push({b:place,whole:m.whole,broken:m.broken,top:m.top,len:m.len,wid:m.wid,a:m.a,extra:true});}}
   for(const b of places.filter(p=>p.kind==='bridge'&&!K)){const a=b.heading*Math.PI/180,ux=Math.sin(a),uy=Math.cos(a),len=b.length||150,wid=b.width||8,hl=len/2,e1=heightAt(b.x-ux*hl,-(b.y-uy*hl)),e2=heightAt(b.x+ux*hl,-(b.y+uy*hl)),top=Math.max(e1,e2,D.water+4)+.6;
     const whole=new T.Group(),broken=new T.Group(),pier=s=>{const p=new T.Mesh(new T.BoxGeometry(wid*.7,top-D.water+3,3),stone);p.position.set(0,(top+D.water-3)/2,s*len);return p;};
     {const d=new T.Mesh(new T.BoxGeometry(wid,1.2,len),stone);d.position.y=top;whole.add(d);}for(const s of [-.3,0,.3])whole.add(pier(s));
@@ -167,7 +198,7 @@ function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);
   const SC=root.RabScatter||(typeof require!=='undefined'?require('./scatter.js'):null);
   const QR=()=>CP?(CP.rules.quality[(o.quality||(()=>'high'))()]||CP.rules.quality.high):null;
   const S=SC.create(T,Object.assign({heightAt,quality:o.quality||(()=>'high'),near:o.near,far:o.far||3500,cell:250},K?{shader:K.scatterShader,
-    range:k=>k==='gate'?QR().gates:k==='hedge'?QR().hedges:null,thin:d=>d<1300?1:Math.max(.3,1-(d-1300)/2600)}:{}));group.add(S.group);
+    range:k=>k==='gate'?QR().gates:k==='hedge'?QR().hedges:k==='wall'?Math.min(QR().hedges,1200):null,thin:d=>d<1300?1:Math.max(.3,1-(d-1300)/2600)}:{}));group.add(S.group);
   /* where the ground's drawing looks a place's land type up (its edges wander by our noise picture, as in the shader below),
      so the woods stand where the ground is drawn as woods and the hedges run along its field edges */
   const DET=FL()&&FL().detail?FL().detail(T):null,dd=DET&&DET.image&&DET.image.data;
@@ -184,9 +215,11 @@ function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);
   const avoid=(x,y)=>{const i=Math.floor((x-ox)/MG),j=Math.floor((y-oy)/MG);return i>=0&&j>=0&&i<mw&&j<mh&&mask[j*mw+i]===1;};
   /* the level's own objects: each building a ground target and solid to fly into, each tree a tree */
   const targets=[],solid=new Map(),SG=60,skey=(i,j)=>i*100003+j,placed=[],byId=new Map();
-  (L.objects||[]).forEach((ob,i)=>{let k=kindOf(ob.kind,i+ob.x*.001);if(ob.era&&era&&ob.era!==era)return;if(EK&&!ob.era&&k in EK.kinds){k=EK.kinds[k];if(!k)return;}
+  /* a group object (a farm, a cottage with its garden) is drawn as its members (world/country.js groups) */
+  const OBJS=CP?[].concat(...(L.objects||[]).map(ob=>CTRY().expand(ob,CP.rules))):(L.objects||[]);
+  OBJS.forEach((ob,i)=>{let k=kindOf(ob.kind,i+ob.x*.001);if(ob.era&&era&&ob.era!==era)return;if(EK&&!ob.era&&k in EK.kinds){k=EK.kinds[k];if(!k)return;}
     const K=KINDS[k],s=ob.scale||1,x=ob.x,y=ob.y,hd=(ob.heading||0)*Math.PI/180,id=ob.id||'obj:'+i;
-    if(!K){if(SC.TREES.test(k))placed.push({id,kind:k,x,z:-y,heading:ob.heading||0,scale:s,shade:.85+.3*((i*7919)%100)/100});return;}
+    if(!K){if(SC.TREES.test(k)||k==='wall')placed.push({id,kind:k,x,z:-y,heading:ob.heading||0,scale:s,shade:.85+.3*((i*7919)%100)/100});return;}
     const B=K.box.map(v=>v*s);
     /* set on the lowest corner of its footprint, so no building hangs over a slope */
     let base=1e9;for(const [a,b] of [[B[0],B[1]],[B[3],B[1]],[B[3],B[4]],[B[0],B[4]],[0,0]]){const cx=x+a*Math.cos(hd)+b*Math.sin(hd),cy=y-a*Math.sin(hd)+b*Math.cos(hd);base=Math.min(base,heightAt(cx,-cy));}base-=.3;
@@ -198,7 +231,8 @@ function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);
     const hide=(e,by)=>{if(ob.down)return;ob.down=true;const hit=S.destroy(id,'wreck');if(W.onWreck)W.onWreck(Object.assign({x,y:base,z:-y,kind:k,id,size:R,by},hit[0]||{}));};
     if(pl.target)targets.push({id,x,y,h:base,heading:hd,kind:k,name:k,place:ob.place||'',strength:K.strength,box:B,hide});});
   for(const br of bridges){const b=br.b,id='bridge:'+(b.id||b.name);
-    targets.push({id,x:b.x,y:b.y,h:br.top-1,heading:br.a,kind:'bridge',name:b.name||'bridge',place:b.id||'',strength:8000,box:[-br.wid/2,-br.len*.2,0,br.wid/2,br.len*.2,2.4],hide:()=>breakBridge(br,true)});}
+    targets.push({id,x:b.x,y:b.y,h:br.extra&&b.kind!=='pontoon'?heightAt(b.x,-b.y):br.top-1,heading:br.a,kind:br.extra?b.kind:'bridge',name:b.name||'bridge',place:b.id||'',strength:br.extra?(b.kind==='pontoon'?3000:b.kind==='ford'?2500:1500):8000,
+      box:[-br.wid/2,-br.len*.2,0,br.wid/2,br.len*.2,2.4],hide:()=>{breakBridge(br,true);if(br.extra&&b.kind==='ford')crater(b.x,b.y,6);}});}
   S.add(placed);
   /* the trenches: no tree stands in one */
   if(CP)for(const t of CP.trenches)for(let k=0;k<t.points.length;k+=3)mark(t.points[k][0],t.points[k][1],3);
@@ -214,7 +248,7 @@ function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);
   function surfaceAt(x,z){if(hard)for(const p of fields)for(const r of p.runways){const a=r.heading*Math.PI/180,dx=x-r.x,dy=-z-r.y;if(Math.abs(dx*Math.sin(a)+dy*Math.cos(a))<=r.length/2&&Math.abs(dx*Math.cos(a)-dy*Math.sin(a))<=r.width/2)return 1;}return 1.6;}
   function groundAt(x,z){let g=heightAt(x,z);const y=-z,list=solid.get(skey(Math.floor(x/SG),Math.floor(y/SG)));
     if(list)for(const b of list){if(b.ob.down)continue;const dx=x-b.x,dy=y-b.y,a=dx*b.c-dy*b.s,c=dx*b.s+dy*b.c;if(a>=b.B[0]&&a<=b.B[3]&&c>=b.B[1]&&c<=b.B[4]&&b.top>g)g=b.top;}
-    for(const br of bridges){const b=br.b;if(Math.abs(x-b.x)<br.len&&Math.abs(y-b.y)<br.len){const a=b.heading*Math.PI/180,dx=x-b.x,dy=y-b.y,al=dx*Math.sin(a)+dy*Math.cos(a),ac=dx*Math.cos(a)-dy*Math.sin(a);
+    for(const br of bridges){const b=br.b;if(br.extra&&b.kind!=='pontoon')continue;if(Math.abs(x-b.x)<br.len&&Math.abs(y-b.y)<br.len){const a=b.heading*Math.PI/180,dx=x-b.x,dy=y-b.y,al=dx*Math.sin(a)+dy*Math.cos(a),ac=dx*Math.cos(a)-dy*Math.sin(a);
       if(Math.abs(al)<br.len/2&&Math.abs(ac)<br.wid/2&&!(br.down&&Math.abs(al)<br.len*.16))g=Math.max(g,b.deck+.6);}}
     return g;}
   /* ----- craters: a scorched round mark on the ground where a bomb fell or a plane came down (one draw for them all).

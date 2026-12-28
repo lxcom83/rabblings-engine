@@ -28,7 +28,7 @@ const SEASON_I={spring:0,summer:1,autumn:2,winter:3};
 
 /* ---------- the land's shader: the fields ---------- */
 const GLSL=`
-uniform sampler2D uCTab,uCReg,uCGrid,uCWoods,uCFront,uCShell;uniform vec4 uCRegM,uCFr,uCFs,uCFh,uCFy;uniform float uCRG,uCPix,uCSnow,uCSeason,uCWoodsOn,uCFrontOn;
+uniform sampler2D uCTab,uCReg,uCGrid,uCWoods,uCFront,uCShell,uCPlough;uniform vec4 uCRegM,uCFr,uCFs,uCFh,uCFy;uniform float uCRG,uCPix,uCSnow,uCSeason,uCWoodsOn,uCFrontOn;
 uniform vec3 uCropA[8],uCropP[4],uCGrass,uCMeanA,uCMeanP,uCSunG;uniform float uCropAS[8],uCropAK[8],uCropPS[4];
 vec4 cT(vec2 i){return texture2D(uCTab,(mod(i,256.)+.5)/256.);}
 float cN(vec2 p){return texture2D(uDet,p).r;}
@@ -49,7 +49,7 @@ vec3 rabCountry(vec3 base,vec3 col,vec2 p,float dist,vec2 uv,vec3 nrm){
   vec3 outc=base;
   /* the woods in the season's own colours, from our pictures */
   ${'#ifdef RAB_WOODS'}
-  {float fw=texture2D(uWt,uv).g;if(fw>.01){vec3 wd=pow(texture2D(uCWoods,p/230.).rgb,vec3(2.2))*.82;vec3 wd2=pow(texture2D(uCWoods,mat2(.8,-.6,.6,.8)*p/610.).rgb,vec3(2.2))*.82;outc=mix(outc,mix(wd,wd2,.4),fw*uCWoodsOn);}}
+  {float fw=texture2D(uWt,uv).g;if(fw>.01){vec3 wd=pow(texture2D(uCWoods,p/230.).rgb,vec3(2.2))*.82;vec3 wd2=pow(texture2D(uCWoods,mat2(.8,-.6,.6,.8)*p/610.).rgb,vec3(2.2))*.82;outc=mix(outc,mix(wd,wd2,.4),fw*uCWoodsOn*(1.-.5*smoothstep(1500.,9000.,dist)));}}   /* far off, the season's woods lean to the woods' own colour */
   ${'#endif'}
   if(farm>.01){
     vec2 site;float style;vec4 R=cRegion(p,site,style);vec2 id=R.xy;float a=R.w,c=cos(a),s=sin(a);vec2 q=vec2(c*p.x+s*p.y,-s*p.x+c*p.y);float sc=mix(uCFs.x,uCFs.y,style);
@@ -68,7 +68,8 @@ vec3 rabCountry(vec3 base,vec3 col,vec2 p,float dist,vec2 uv,vec3 nrm){
       if(roots){float r=sin(q.x*6.2832/.7+ci);f=mix(f,mix(f,soil*1.3,.5),(r*.5+.5)*(1.-smoothstep(.15,.5,pw))*.8);}
       else{f*=1.+.1*(cN(q/vec2(9.,26.)+ci)-.5)*soilK+.06*(cN(p/3.)-.5)*soilK;}
       f*=mix(1.,gd,soilK*.25);}
-    else if(kind<2.5){vec3 fu=texture2D(uArtMud,(q+sd)/11.).rgb/uMMud;f*=mix(vec3(1.),fu,max(.35,soilK));}
+    else if(kind<2.5){vec3 fu=texture2D(uCPlough,(q+sd)/vec2(20.,23.)).rgb/vec3(.32,.26,.2);   /* our ploughed field, its furrows a metre apart */
+      vec3 fb=texture2D(uArtMud,(q+sd)/37.).rgb/uMMud;f*=mix(vec3(1.),fu*mix(vec3(1.),fb,.4),max(.3,soilK));}
     else if(kind<3.5){float r=sin(q.x*6.2832/3.+ci*2.);f*=1.+.05*r*soilK;f*=mix(1.,gd,soilK*.4);
       /* stooks: the sheaves stood up in rows to dry, each with its shadow */
       ${'#ifndef RAB_LOW'}
@@ -77,11 +78,17 @@ vec3 rabCountry(vec3 base,vec3 col,vec2 p,float dist,vec2 uv,vec3 nrm){
         float ss=(1.-smoothstep(.6,.6+pw,length((skf-o2)*vec2(7.,5.5)-vec2(.6,.4))))*min(1.,1.1/pw);f*=1.-.35*ss;f=mix(f,cc*1.25,st2);}
       ${'#endif'}
       }
-    else if(kind<4.5){vec3 fu=texture2D(uArtMud,(q+sd)/11.).rgb/uMMud;float ft=dot(fu,vec3(.33));f=mix(f,f*.62,smoothstep(1.0,1.35,ft)*max(.3,soilK));
+    else if(kind<4.5){vec3 fu=texture2D(uCPlough,(q+sd)/vec2(20.,23.)).rgb/vec3(.32,.26,.2);float ft=dot(fu,vec3(.33));f=mix(f,f*.62,smoothstep(1.0,1.35,ft)*max(.3,soilK));
       f*=.9+.14*cN(p/31.)+.06*(cN(q/vec2(5.,40.))-.5);   /* drifts along the furrows */}
     else{f*=mix(1.,gd,soilK*.6);f*=.9+.2*cN(p/9.);}
+    /* each field uneven: damper hollows and drier rises, the soil's own lie */
+    f*=.9+.2*smoothstep(.2,.8,cN(p/170.+ci*.11))*(.6+.4*cN(p/23.));
     /* the strips' headlands, the grass margin round the field */
     float ed=min(min(lx,W-lx),min(ly,H-ly)),es=min(sx,sw-sx);
+    ${'#ifndef RAB_LOW'}
+    /* wheel ruts where the carts turn on the headland, in the ploughed land and the grain */
+    if(kind>.5&&kind<4.5&&pw<.8){float wob=(cN(p/31.)-.5)*1.2,rut=max(1.-smoothstep(.12,.12+pw,abs(ed-5.2-wob)),1.-smoothstep(.12,.12+pw,abs(ed-6.7-wob)));f=mix(f,soil*1.1,rut*.45*(1.-smoothstep(.3,.8,pw))*step(.35,cN(p/80.+ci)));}
+    ${'#endif'}
     vec3 margin=uCGrass*(.95+.1*gd);
     f=mix(f,mix(f,soil*1.5,.4),(1.-smoothstep(.4,.4+pw,es))*min(1.,.8/pw)*step(1.5,ns));
     f=mix(f,margin,(1.-smoothstep(2.6,2.6+pw,ed))*min(1.,2.6/pw)*.85);
@@ -95,7 +102,7 @@ vec3 rabCountry(vec3 base,vec3 col,vec2 p,float dist,vec2 uv,vec3 nrm){
     okC*=step(row*H+.5,mC*10.)*step((mC+1.)*10.,(row+1.)*H-.5);
     /* the farm: its yard round its middle, its lane along the row edge nearest, out to the track */
     vec4 RF=texture2D(uCReg,(id-uCRegM.xy+.5)/uCRegM.zw);float hasFarm=step(.5,RF.r)*step(0.,id.x-uCRegM.x)*step(0.,id.y-uCRegM.y)*step(id.x-uCRegM.x,uCRegM.z-1.)*step(id.y-uCRegM.y,uCRegM.w-1.);
-    vec2 sq=vec2(c*site.x+s*site.y,-s*site.x+c*site.y);float lr=floor(sq.y/H+.5)*H,fd=length(p-site);
+    vec2 sq=vec2(c*site.x+s*site.y,-s*site.x+c*site.y);float lr=floor(sq.y/H+.5)*H;vec2 yardC=vec2(c*sq.x-s*lr,s*sq.x+c*lr);float fd=length(p-yardC);
     float lane=hasFarm*step(sq.x-6.,q.x)*(1.-smoothstep(uCFy.y-pw*.5,uCFy.y+pw*.5,abs(q.y-lr)));
     float pastFarm=hasFarm*step(sq.x-16.,q.x),nearYard=hasFarm*step(fd,uCFy.x+12.);
     okR*=1.-pastFarm*step(abs(rb*H-lr),.5);okC*=1.-pastFarm*step(abs(q.y-lr),8.);
@@ -142,7 +149,7 @@ vec3 rabCountry(vec3 base,vec3 col,vec2 p,float dist,vec2 uv,vec3 nrm){
   }
   ${'#endif'}
   /* snow on the open ground, less on the steep */
-  if(uCSnow>.01){float sn=uCSnow*smoothstep(.55,.85,nrm.y)*(1.-texture2D(uWt,uv).a);vec3 sc2=vec3(.56,.58,.63)*(.92+.1*cN(p/17.));
+  if(uCSnow>.01){float sn=uCSnow*smoothstep(.55,.85,nrm.y)*(1.-texture2D(uWt,uv).a);vec3 sc2=vec3(.48,.5,.55)*(.92+.1*cN(p/17.));
     outc=mix(outc,mix(outc,sc2,.85),sn*(1.-smoothstep(.45,.6,farm))*(1.-texture2D(uWt,uv).g*.6));}
   return outc;}`;
 
@@ -169,8 +176,9 @@ function create(THREE,P,o){o=o||{};const T=THREE,R=P.rules,Q=o.quality||(()=>'hi
     uCPix:{value:.0016},uCSnow:{value:0},uCSeason:{value:1},uCWoods:{value:null},uCWoodsOn:{value:0},uCFront:{value:null},uCShell:{value:null},uCFrontOn:{value:P.front?1:0},
     uCropA:{value:Array.from({length:8},()=>new T.Vector3())},uCropAS:{value:new Array(8).fill(0)},uCropAK:{value:new Array(8).fill(0)},
     uCropP:{value:Array.from({length:4},()=>new T.Vector3())},uCropPS:{value:new Array(4).fill(0)},uCGrass:{value:new T.Vector3()},uCMeanA:{value:new T.Vector3()},uCMeanP:{value:new T.Vector3()},
-    uCSunG:{value:new T.Vector3(.5,.5,0)},uSeasonLeaf:{value:new T.Vector4(0,0,0,0)},uSnowRoof:{value:0}};
+    uCSunG:{value:new T.Vector3(.5,.5,0)},uCPlough:{value:null},uSeasonLeaf:{value:new T.Vector4(0,0,0,0)},uSnowRoof:{value:0}};
   if(P.front){U.uCShell.value=load('shell','country/shell-torn.jpg');}
+  U.uCPlough.value=load('plough','country/plough.jpg');
   function setSeason(s){season=SEASON_I[s]!=null?s:'summer';const S=R.seasons[season];
     const A=S.arable.slice(0,8),tot=A.reduce((a,c)=>a+c[1],0)||1,PP=S.pasture.slice(0,4),tp=PP.reduce((a,c)=>a+c[1],0)||1;
     const mA=[0,0,0],mP=[0,0,0];
@@ -318,14 +326,17 @@ function create(THREE,P,o){o=o||{};const T=THREE,R=P.rules,Q=o.quality||(()=>'hi
     return {group:g,whole,broken,top,len,wid,a};}
   /* ---------- our own small models for the scenery: the field gate ---------- */
   const SW=(c,ir)=>[(c+.5)/8,(ir+.5)/8];   /* a swatch of the scenery's picture (column, row from the top) */
-  function gateGeo(){const parts=[],uvAt=SW(4,0);   /* timber */
-    const add=(w,h,d,x,y,z,rz)=>{const g=new T.BoxGeometry(w,h,d);if(rz)g.rotateZ(rz);g.translate(x,y,z);parts.push(g);};
-    add(.16,1.3,.16,-1.8,.65,0);add(.16,1.3,.16,1.8,.65,0);for(const y of [.35,.7,1.05])add(3.4,.1,.05,0,y,0);add(3.6,.1,.05,0,.7,0,.29);
+  function boxesGeo(uvAt,build){const parts=[];const add=(w,h,d,x,y,z,rz)=>{const g=new T.BoxGeometry(w,h,d);if(rz)g.rotateZ(rz);g.translate(x,y,z);parts.push(g);};build(add);return merge(parts,uvAt);}
+  function gateGeo(){return boxesGeo(SW(4,0),add=>{add(.16,1.3,.16,-1.8,.65,0);add(.16,1.3,.16,1.8,.65,0);for(const y of [.35,.7,1.05])add(3.4,.1,.05,0,y,0);add(3.6,.1,.05,0,.7,0,.29);});}   /* timber */
+  /* a 5 m piece of dry-stone wall, a little uneven, its coping stones on top */
+  function wallGeo(){return boxesGeo(SW(2,3),add=>{add(5.05,1.05,.55,0,.52,0);add(5.05,.16,.7,0,1.12,0);});}
+  function merge(parts,uvAt){
     let n=0;for(const g of parts)n+=g.attributes.position.count;const pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2),col=new Float32Array(n*3),idx=[];let o2=0;
     for(const g of parts){const p=g.attributes.position,q=g.attributes.normal;for(let i=0;i<p.count;i++){pos.set([p.getX(i),p.getY(i),p.getZ(i)],(o2+i)*3);nor.set([q.getX(i),q.getY(i),q.getZ(i)],(o2+i)*3);uv.set(uvAt,(o2+i)*2);col.set([.9,.88,.84],(o2+i)*3);}
       const ix=g.index;for(let i=0;i<ix.count;i++)idx.push(ix.getX(i)+o2);o2+=p.count;g.dispose();}
     const G=new T.BufferGeometry();G.setAttribute('position',new T.BufferAttribute(pos,3));G.setAttribute('normal',new T.BufferAttribute(nor,3));G.setAttribute('uv',new T.BufferAttribute(uv,2));G.setAttribute('color',new T.BufferAttribute(col,3));G.setIndex(idx);return G;}
-  function pack(p){if(!p||!p.kinds||p.kinds.gate)return;const g=gateGeo();p.kinds.gate={info:{size:[3.8,.3,1.3],group:'farm',about:'a five-bar field gate between its posts (flight/country.js)'},near:g,far:g};}
+  function pack(p){if(!p||!p.kinds||p.kinds.gate)return;const g=gateGeo();p.kinds.gate={info:{size:[3.8,.3,1.3],group:'farm',about:'a five-bar field gate between its posts (flight/country.js)'},near:g,far:g};
+    const w=wallGeo();p.kinds.wall={info:{size:[5.05,.7,1.2],group:'farm',about:'a 5 m piece of dry-stone wall: gardens and farmyards (flight/country.js)'},near:w,far:w};}
   /* the season on the trees and snow on the roofs, for the scenery's materials (flight/scatter.js) */
   function scatterShader(sh,part){sh.uniforms.uSeasonLeaf=U.uSeasonLeaf;sh.uniforms.uSnowRoof=U.uSnowRoof;
     sh.vertexShader='varying float vUpW;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\n vUpW=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*objectNormal).y;\n#else\n vUpW=normalize(mat3(modelMatrix)*objectNormal).y;\n#endif');

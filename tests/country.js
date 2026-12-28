@@ -76,5 +76,12 @@ hi.W.season('winter');ok(hi.W.season()==='winter'&&hi.W.country.uniforms.uCSnow.
 hi.W.season('autumn');ok(hi.W.country.uniforms.uCSnow.value===0&&hi.W.country.uniforms.uSeasonLeaf.value.w>.5,'autumn: the leaves turn');
 /* the level's bridges stand where its roads are drawn */
 for(const b of hi.W.targets.filter(t=>t.kind==='bridge')){const c=hi.W.plan.crossings.find(x=>x.id===b.id);ok(c&&Math.hypot(c.x-b.x,c.y-b.y)<1,b.id+' stands on its road\'s drawn course');}
+/* the countryside's crossings are mission targets like the level's bridges */
+{const T2=hi.W.targets,kinds=new Set(T2.map(t=>t.kind));ok(kinds.has('pontoon')&&kinds.has('ford')&&kinds.has('level-crossing')&&T2.filter(t=>t.kind==='bridge').length===4,'pontoon bridges, fords and level crossings are targets, beside the level\'s four bridges');
+  const pt=T2.find(t=>t.kind==='pontoon');pt.hide();ok(hi.W.damage().bridges.includes(pt.id),'a pontoon bridge knocked out is kept in the damage ('+pt.id+')');}
+/* one map object, a small group */
+{const g=C.expand({kind:'farm',id:'f1',x:1000,y:1000,heading:90},C.RULES),g2=C.expand({kind:'farm',id:'f1',x:1000,y:1000,heading:90},C.RULES);ok(g.length>=4&&g.some(m=>m.kind==='farmhouse')&&g.some(m=>m.kind==='wall')&&JSON.stringify(g)===JSON.stringify(g2),'a farm object draws its farmhouse, barns and yard wall, the same every time ('+g.length+')');
+  ok(C.expand({kind:'cottage',x:1,y:2},C.RULES).length===1,'any other object is itself');
+  ok(A.objects.some(o=>o.kind==='wall'),'walled gardens and farmyards in the countryside ('+A.objects.filter(o=>o.kind==='wall').length+' pieces of wall)');}
 for(const x of [hi,me,lo])x.W.dispose();
 console.log('country: all '+n+' checks passed ('+S.farms+' farms, '+S.hamlets+' hamlets, '+S.crossings+' crossings, '+S.trenchKm+' km of trench; Low '+Math.round(lo.tris/1000)+'k triangles, High '+Math.round(hi.tris/1000)+'k)');

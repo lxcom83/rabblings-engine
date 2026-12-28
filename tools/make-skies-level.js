@@ -6,6 +6,12 @@ const SEED=4417,SIZE=400,CELL=100;   /* 40 by 40 km, a cell every 100 m */
 const land=G.generate({seed:SEED,size:[SIZE,SIZE],cell:CELL,water:0,height:420,hills:9000,roughness:.55,forest:.45,fields:.55});
 /* the land eases down to an even height at the map's edges, so the plain country beyond meets it without a cliff */
 const EDGE=70;for(let j=0;j<=SIZE;j++)for(let i=0;i<=SIZE;i++){const d=Math.min(i,j,SIZE-i,SIZE-j)*CELL,t=Math.min(1,d/3000),k=t*t*(3-2*t),q=j*(SIZE+1)+i;land.heights[q]=EDGE+(land.heights[q]-EDGE)*k;}
+/* gentle relief: low swells and dips a few metres high across the farmland, so the ground between the hills is not a table
+   top. Laid before the river is cut and the streams find their way, so every water still runs downhill */
+{const R=G.rng(SEED+5),N=64,V=new Float32Array(N*N);for(let i=0;i<V.length;i++)V[i]=R()*2-1;
+  const sm=t=>t*t*(3-2*t),at=(i,j)=>V[((j%N+N)%N)*N+((i%N+N)%N)],vn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=sm(x-i),v=sm(y-j);return at(i,j)*(1-u)*(1-v)+at(i+1,j)*u*(1-v)+at(i,j+1)*(1-u)*v+at(i+1,j+1)*u*v;};
+  for(let j=0;j<=SIZE;j++)for(let i=0;i<=SIZE;i++){const x=i*CELL,y=j*CELL,d=Math.min(i,j,SIZE-i,SIZE-j)*CELL,t=Math.min(1,d/3000),k=t*t*(3-2*t);
+    land.heights[j*(SIZE+1)+i]+=k*(7*vn(x/1300+.3,y/1300+.7)+3.5*vn(x/520+11.1,y/520+4.2)+1.5*vn(x/260+3.3,y/260+9.9));}}
 const L={format:LV.FORMAT,id:'vale',name:'The Vale',author:'Rabblings',about:'Rolling country with a river down the middle: our airfield in the south-west, theirs in the north-east, three towns between.',
   land,lines:[],places:[],objects:[],points:[],areas:[],scatter:[]};
 const hAt=(x,y)=>LV.heightAt(L,x,y);

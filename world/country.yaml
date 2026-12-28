@@ -27,20 +27,41 @@ fields:
   lane: 2.4
   yard: 42
 
-# a farm at the middle of each region where there is farmland, this share of them; its buildings by model name; orchard trees behind
+# a farm at the middle of each region where there is farmland, this share of them (its buildings: groups.farm); orchard trees behind
 farms:
   share: 0.6
-  buildings: ["farmhouse", "barn", "barn", "cottage"]
   orchard: 8
   away_from_roads: 70
 
-# hamlets along the roads: every so many metres, with so many houses, a church now and then; none within keep_off of a town
+# one map object drawn as a small group: each member [model, along, across (metres from the object, its front to its heading), turn (degrees), chance]; a level may place a farm or a cottage_garden as one object
+groups:
+  farm:
+    - ["farmhouse", 0, 14, 180, 1]
+    - ["barn", -4, -18, 0, 1]
+    - ["barn", -24, 0, 90, 0.7]
+    - ["cottage", 20, -14, 270, 0.4]
+    - ["wall", -11, -31, 0, 0.8]
+    - ["wall", -6, -31, 0, 0.8]
+    - ["wall", 4, -31, 0, 0.8]
+    - ["wall", 9, -31, 0, 0.8]
+    - ["wall", 14, -28, 90, 0.8]
+    - ["wall", 14, -23, 90, 0.8]
+  cottage_garden:
+    - ["cottage", 0, 0, 0, 1]
+    - ["wall", -4, -13, 0, 1]
+    - ["wall", 1, -13, 0, 1]
+    - ["wall", -6.5, -10.5, 90, 1]
+    - ["wall", 3.5, -10.5, 90, 1]
+    - ["tree-orchard", -2, -9, 0, 0.8]
+
+# hamlets along the roads: every so many metres, with so many houses, a church now and then, walled gardens behind this share of the cottages; none within keep_off of a town
 hamlets:
-  every: 3200
-  houses: [5, 10]
-  church: 0.35
-  r: 220
+  every: 2600
+  houses: [9, 18]
+  church: 0.55
+  r: 260
   keep_off: 900
+  gardens: 0.8
 
 # a station where the railway passes within near_town of a town: platforms platform metres long and a passing loop
 stations:
@@ -135,14 +156,14 @@ seasons:
     leaves: [156, 102, 54]
   winter:
     arable:
-      - ["snow on plough", 0.4, [188, 190, 196], "snow"]
-      - ["snow on stubble", 0.3, [200, 202, 208], "snow"]
-      - ["ploughed", 0.15, [118, 108, 100], "furrow"]
-      - ["winter wheat", 0.15, [170, 176, 172], "snow"]
+      - ["snow on plough", 0.4, [172, 174, 182], "snow"]
+      - ["snow on stubble", 0.3, [184, 186, 194], "snow"]
+      - ["ploughed", 0.15, [112, 102, 96], "furrow"]
+      - ["winter wheat", 0.15, [156, 162, 160], "snow"]
     pasture:
-      - ["snow", 0.7, [204, 206, 212]]
-      - ["grass in snow", 0.3, [172, 178, 170]]
-    grass: [198, 200, 206]
+      - ["snow", 0.7, [188, 190, 198]]
+      - ["grass in snow", 0.3, [158, 164, 158]]
+    grass: [182, 184, 192]
     woods: "winter"
     snow: 0.85
     leaves: [106, 96, 90]
