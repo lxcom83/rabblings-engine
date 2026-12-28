@@ -25,7 +25,7 @@ const W=320,H=200;
 const LOOKS={
   box:{2020:{top:193,side:180,bottom:188,fill:176},2030:{rings:[[188,183,176,183],[186,181,178,181]],fill:180},1002:{top:162,side:157,bottom:144,fill:162},
        1003:{top:167,side:157,bottom:144,fill:157},1004:{top:162,side:158,bottom:144,fill:158},3030:{top:-1,side:-1,bottom:-1,fill:-1}},
-  button:{2020:{font:'sw_btn.fnt',engraved:true,dx:1,rings:[[198,200,201,200],[201,199,198,199],[198,200,201,200]],face:199,ink:[0,201,200,198],down:{rings:[[201,200,198,200],[198,199,201,199],[201,200,198,200]],face:198,ink:[0,198,201,201]}},
+  button:{1004:{invisible:true},2020:{font:'sw_btn.fnt',engraved:true,dx:1,rings:[[198,200,201,200],[201,199,198,199],[198,200,201,200]],face:199,ink:[0,201,200,198],down:{rings:[[201,200,198,200],[198,199,201,199],[201,200,198,200]],face:198,ink:[0,198,201,201]}},
           2000:{font:'sw_sml4.fnt',dx:1,rings:[[198,200,201,200],[201,199,198,199],[198,200,201,200]],face:199,ink:[0,201,200,198],down:{rings:[[201,200,198,200],[198,199,201,199],[201,200,198,200]],face:198,ink:[0,198,199,201]}},
           2030:{font:'sw_sym.fnt',rings:[[198,200,201,200],[201,199,198,199]],face:199,ink:[0,201,201,201],down:{rings:[[201,200,198,200],[198,199,201,199]],face:198,ink:[0,198,198,198]}},
           3000:{font:'sw_sml4.fnt',rings:[[176,184,191,184]],face:180,ink:[0,188,185,178],down:{rings:[[191,184,176,184]],face:184,ink:[0,191,187,181]}},
@@ -74,6 +74,8 @@ function draw(A,L,state,under){state=state||{};const px=new Uint8Array(W*H);let 
     else if(it.type===6){rect(px,it.x,it.y+Math.floor(it.h/2),it.w>it.h?it.w:1,it.w>it.h?1:it.h,it.colour||168);}
     else if(it.type===2){const K=Object.assign({},LOOKS.words[it.look]||LOOKS.words[1000]);const wd=tx(it,i,/^(This should not be here|War patrol briefing|Dialog Title|Ship description|SHIP NAME)$/.test(it.text||'')?'':it.text||'');if(wd)words(A,px,K,wd,it,[it.x,it.y,Math.min(W,it.x+it.w+40),it.y+it.h+2]);}
     else if(it.type===1||it.type===17||it.type===14){const B=LOOKS.button[it.look]||LOOKS.button[it.type===17?3000:2000],dn=state.down===i||(it.type===14&&false);
+      if(B.invisible)return;   /* 1004: a place to press over a picture, drawn by the picture itself (VPBUTTON.BMP's pad) */
+      const off=state.disabled&&state.disabled.includes(it.name);
       if(it.type===14&&(it.flags===2||it.flags===3)){   /* the realism screen's boxes (as seen in DOSBox): a 14 pixel box to tick, beside a button of 119 (flags 2 the box on the left, 3 on the right) */
         const on=state.checks&&state.checks[it.name]!==undefined?state.checks[it.name]:it.checked,left=it.flags===2,bx=left?it.x:it.x+121,by=it.y+2,ux=left?it.x+18:it.x;
         rect(px,bx,by,14,1,196);rect(px,bx+1,by,12,1,194);rect(px,bx,by+13,14,1,187);for(let k=1;k<13;k++){rect(px,bx,by+k,1,1,198);rect(px,bx+13,by+k,1,1,198);}
@@ -86,7 +88,7 @@ function draw(A,L,state,under){state=state||{};const px=new Uint8Array(W*H);let 
         const K={font:'sw_sml4.fnt',ink:B.ink};words(A,px,K,it.text,{x:bx+12,y:it.y,w:it.w-12,h:it.h,flags:0});return;}
       const V=dn&&B.down?Object.assign({},B,B.down):B;rect(px,it.x,it.y,it.w,it.h,V.face);V.rings.forEach((r,k)=>ring(px,it.x+k,it.y+k,it.w-2*k,it.h-2*k,r));
       let wd=it.type===17?(state.picks&&state.picks[it.name]!==undefined?((A.words(it.list)||[])[state.picks[it.name]]||it.text):it.text):tx(it,i,it.text||'');
-      if(wd)words(A,px,{font:V.font,engraved:V.engraved,dx:V.dx||0,dy:V.dy||0,ink:state.hover===i&&!dn?V.ink.map((c,k)=>k===2&&c>0?c+1:c):V.ink},wd,Object.assign({},it,{flags:1}),[it.x+1,it.y+1,it.x+it.w-1,it.y+it.h-1]);}
+      if(wd)words(A,px,{font:V.font,engraved:V.engraved,dx:V.dx||0,dy:V.dy||0,ink:off?[0,198,197,198]:state.hover===i&&!dn?V.ink.map((c,k)=>k===2&&c>0?c+1:c):V.ink},wd,Object.assign({},it,{flags:1}),[it.x+1,it.y+1,it.x+it.w-1,it.y+it.h-1]);}
     else if(it.type===9){const Ls=state.lists&&state.lists[it.name];if(!Ls)return;const F=fontOf(A,'sw_sml4.fnt'),rh=it.look===1010?9:F?F.h:10;   /* 1010 the tight list (rows of 9, as seen in DOSBox) */
       Ls.rows.slice(Ls.top||0).forEach((r,k)=>{const y=it.y+1+k*rh,sel=(Ls.top||0)+k===Ls.sel;if(y+rh>it.y+it.h+1)return;if(sel)rect(px,it.x,y,it.w,rh,176);text(A,px,'sw_sml4.fnt',r,it.x+3,y,sel?[0,187,182,193]:[0,188,184,178],{clip:[it.x,it.y,it.x+it.w,it.y+it.h+1]});});}   /* a row lit pale, its words dark (as seen in DOSBox) */
     else if(it.type===15){const wd=tx(it,i,'');rect(px,it.x,it.y,it.w,it.h,180);text(A,px,'sw_sml4.fnt',wd+(state.caret===i?'_':''),it.x+2,it.y+1,[0,188,176,178],{clip:[it.x,it.y,it.x+it.w,it.y+it.h]});}});

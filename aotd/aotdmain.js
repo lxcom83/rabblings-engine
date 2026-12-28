@@ -96,8 +96,8 @@ function ensureView(){if(!V)try{V=RabAotdView.create(THREE,view,{G,vol:VOL,pal:A
 function frame(dt){if(SND&&!window.aotd.still)SND.music(mode==='shell'?'shell__l.hmp':null);
   if(mode==='shell'&&ROOMS){const D=ROOMS.draw();if(!D)return;
     /* the vehicle preview: the game's own shape turning in the screen's upper part, seen through it (ours: the place) */
-    if(ROOMS.screen==='VEHICLE'&&ROOMS.state.vehicle&&ensureView()){pvT+=dt;view.hidden=false;const ok=V.preview(ROOMS.state.vehicle==='type9'?'type9':ROOMS.state.vehicle,pvT,vpBack(D));
-      if(ok){D.clear=new Uint8Array(64000);for(let y=26;y<118;y++)for(let x=8;x<312;x++)D.clear[y*320+x]=1;}}else if(mode==='shell')view.hidden=true;
+    if(ROOMS.screen==='VEHICLE'&&ROOMS.state.vehicle&&ensureView()){pvT+=dt;view.hidden=false;const ok=V.preview(ROOMS.state.vehicle==='type9'?'type9':ROOMS.state.vehicle,pvT,vpBack(D),ROOMS.state.view);
+      if(ok){D.clear=new Uint8Array(64000);const k=ROOMS.barInk;for(let y=26;y<118;y++)for(let x=8;x<312;x++)if(!(y>=104&&D.px[y*320+x]===k))D.clear[y*320+x]=1;}   /* the 100 m bar stays over the shape */}else if(mode==='shell')view.hidden=true;
     blit(D);}else if(mode==='sea')seaFrame(dt);}
 requestAnimationFrame(loop);
 /* ---------- input: the pointer on the 320 by 200 screen, and keys */

@@ -127,10 +127,12 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
     /* the top commanders as the original's (seen in DOSBox): their names in the tight list, the first lit; his own words wrapped to the box; his picture */
     TOPCOMM:{enter(st){const f=A.file('top_comm.lst'),a=f?(root.RabAotd||require('./aotdfiles.js')).articles(f):[];st.arts=a;st.lists.list={rows:a.map(x=>x.title),top:0,sel:0};showC(st);},
       list(st){showC(st);},button(st,it){const Ls=st.lists.list;if(it.name==='Button'&&it.text==='u'){Ls.sel=Math.max(0,Ls.sel-1);fit(Ls,7);showC(st);return true;}if(it.name==='Button'&&it.text==='d'){Ls.sel=Math.min(st.arts.length-1,Ls.sel+1);fit(Ls,7);showC(st);return true;}}},
-    VEHICLE:{enter(st){const f=A.file('vehicle.lst');st.arts=f?(root.RabAotd||require('./aotdfiles.js')).articles(f):[];st.k=st.k||0;st.stats=false;showV(st);},
-      button(st,it){if(it.name==='next'){st.k=(st.k+1)%st.arts.length;showV(st);return true;}if(it.name==='previous'){st.k=(st.k+st.arts.length-1)%st.arts.length;showV(st);return true;}
-        if(it.name==='stats'){st.stats=!st.stats;showV(st);return true;}if(it.text==='Done'||it.name==='Button'&&!it.text&&false){R.back();return true;}
-        if(it.name==='Button'&&!it.text){st.turn=(st.turn||0)+1;return true;}}},
+    VEHICLE:{enter(st){const f=A.file('vehicle.lst');st.arts=f?(root.RabAotd||require('./aotdfiles.js')).articles(f):[];st.k=st.k||0;st.stats=false;st.view={yaw:0,pitch:0,zoom:1};showV(st);},
+      /* as the original's (seen in DOSBox): the first's Previous and the last's Next greyed; the pad turns the shape (left, right, up, down), + and - bring it near and far */
+      button(st,it){const n=st.arts.length;if(it.name==='next'){if(st.k<n-1){st.k++;showV(st);}return true;}if(it.name==='previous'){if(st.k>0){st.k--;showV(st);}return true;}
+        if(it.name==='stats'){st.stats=!st.stats;showV(st);return true;}if(it.text==='Done'){R.back();return true;}
+        const v=st.view||(st.view={yaw:0,pitch:0,zoom:1});if(it.name==='Button'){const cx=it.x+it.w/2,cy=it.y+it.h/2;
+          if(cx>60)v.zoom=Math.max(.5,Math.min(4,v.zoom*(cy<150?1.25:.8)));else if(cx<30)v.yaw-=Math.PI/8;else if(cx>45)v.yaw+=Math.PI/8;else v.pitch=Math.max(-1.2,Math.min(1.2,v.pitch+(cy<145?-Math.PI/12:Math.PI/12)));return true;}}},
     OPTIONS:{}};
   function showV(st){const a=st.arts[st.k];if(!a)return;const L2=a.text.split('\n');st.texts.name=(L2[0]||a.title).trim();st.vehicle=a.title.toLowerCase();
     const body=st.stats?(L2[1]||'').split('|').join('\n'):L2.slice(2).join(' ');st.lines=wrap(A,'sw_sml4.fnt',body,212);st.texts.description='';}
@@ -167,9 +169,12 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
   /* ---- input */
   const items=()=>{if(R.dialog){const DL=L(R.dialog.tem);if(DL)return DL.items.map((q,k)=>q.name==='button_1'?Object.assign({},q,{text:R.dialog.b1}):q.name==='button_2'?Object.assign({},q,{text:R.dialog.b2}):q);}return (L(R.screen)||{items:[]}).items;};
   R.draw=()=>{const Ly=L(R.screen);if(!Ly)return null;const st=R.state;const extra=[];
-    const D=S.draw(A,Ly,{hide:R.bare?Ly.items.map((q,k)=>k):[],texts:st.texts,picks:st.picks,checks:st.checks,lists:st.lists,hover:R.hover,down:R.down,caret:st.caretItem?Ly.items.findIndex(x=>x.name===st.caretItem):-1,
-      after(px){if(st.lines){const box=Ly.items.find(x=>x.type===2&&/brief|summary|Orders|text|description/i.test(x.name))||Ly.items.find(x=>x.type===8&&x.w>100&&x.h>60);
+    const D=S.draw(A,Ly,{hide:R.bare?Ly.items.map((q,k)=>k):[],disabled:R.screen==='VEHICLE'&&st.arts?[st.k<=0?'previous':'',st.k>=st.arts.length-1?'next':'']:[],texts:st.texts,picks:st.picks,checks:st.checks,lists:st.lists,hover:R.hover,down:R.down,caret:st.caretItem?Ly.items.findIndex(x=>x.name===st.caretItem):-1,
+      after(px,pal){if(st.lines){const box=Ly.items.find(x=>x.type===2&&/brief|summary|Orders|text|description/i.test(x.name))||Ly.items.find(x=>x.type===8&&x.w>100&&x.h>60);
           if(box){const lab=box.type===2,ox=lab?0:3,oy=lab?2:3;st.lines.forEach((l,k)=>{const y=box.y+oy+k*10;if(y+9<=box.y+box.h+(R.screen==='VEHICLE'?4:0))S.text(A,px,'sw_sml4.fnt',l,box.x+ox,y,[0,188,184,178]);});}}   /* in a label at its corner, two down; in a box three in (as seen in DOSBox) */
+        if(R.screen==='VEHICLE'&&st.vehicle){/* the screen's 100 m bar under the shape, the original's (seen in DOSBox): 287 pixels at y 109, its ends' ticks, "100 meters" */
+          let k=1,b=1e9;for(let i=1;i<256;i++){const v=pal[i*4]+pal[i*4+1]+pal[i*4+2];if(v<b){b=v;k=i;}}R.barInk=k;S.rect(px,17,109,286,1,k);S.rect(px,17,106,1,7,k);S.rect(px,302,106,1,7,k);const t='100 '+T(175);const F='sw_sml4.fnt',tw=S.measure(A,F,t);S.text(A,px,F,t,160-(tw>>1),F==='sw_sml4.fnt'?110:113,[0,k,k,k]);
+          }
         if(R.screen==='TOPCOMM'&&st.pic!==undefined){const it=Ly.items.find(x=>x.type===5&&x.name==='Picture'),P=it&&A.pics(it.file),p=P&&P[st.pic];if(p)S.blit(px,p,it.x+Math.floor((it.w-p.w)/2),it.y+Math.floor((it.h-p.h)/2));}
         if(R.screen==='NEWCARE'){const P=A.pics('emblem2.bmp'),p=P&&P[st.emblem|0],it=Ly.items.find(x=>x.name==='Emblem');if(p&&it){S.rect(px,it.x,it.y,it.w,it.h,180);S.blit(px,p,it.x+Math.round((it.w-p.w)/2),it.y+Math.round((it.h-p.h)/2));}}
         if(o.decorate)o.decorate(R.screen,px,st,Ly);}});
