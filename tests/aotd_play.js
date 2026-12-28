@@ -101,6 +101,9 @@ const yl=f=>Y.parse(fs.readFileSync(path.join(__dirname,'../rulesets/aotd/'+f),'
   {const G=W3.mods.hydro,e2={x:0,z:0,heading:0,speed:3},b2={x:0,z:-500,depth:40,heading:0,surfaced:false,lost:null,speed:7.6*.5144},env={sea:0,mods:W3.mods,blasts:[],time:0};
    const fast=ES.hearGame(e2,b2,env,G);b2.speed=2*.5144;const slow=ES.hearGame(e2,b2,env,G);b2.speed=7.6*.5144;b2.depth=220;const deep=ES.hearGame(e2,b2,env,G);
    check(fast>500&&slow===0&&deep===0,'the program\'s hydrophones: a boat at 7.6 knots heard '+Math.round(fast)+' m off, at 2 knots not at all, nor below 200 m');}
+  {const T=W3.tdc,own={x:0,z:0},far={x:0,z:-5000,course:1,speed:5},near={x:0,z:-200,course:1,speed:5};T.lock('a',far,own);const e=T.estimate(own).error;T.observe(60,far,own,6);const e2=T.estimate(own).error;
+   T.lock('b',near,own);const n=T.estimate(own).error;const g=T.skill.game;
+   check(e.range>=0&&e.range<=g.range*g.scale+1e-9&&e.course>=0&&e.course<=g.course*g.scale+1e-9&&e2.range===e.range&&n.range===0&&n.course===0,'the program\'s TDC: errors thrown once on locking, up to 11% of the range and 23 degrees at 5 km, kept while watched, none within 250 m');T.unlock();}
   const P0=mk(0,2);check(P0.world.damageScale<W3.damageScale&&P0.world.tdc.skill.err<W3.tdc.skill.err&&P0.world.mods.sight<W3.mods.sight&&P0.chartDetail==='all'&&P3.chartDetail==='contacts','Easy and an elite crew: less damage, a better TDC, the boat harder to see, the whole convoy on the chart');}
  const S=ST.create(SH.assets(()=>null),{words:{}});for(const s of ST.STATIONS){const D=S.draw(s,P,{status:true,menu:-1});check(D.px.length===64000,'the '+s+' station is drawn, with no files');}}
 /* ---- music: an AdLib .BNK of one instrument, and a song of one note */
@@ -121,6 +124,7 @@ else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));const sim=R.d
      'the ASDIC\'s figures in sea.yaml are the program\'s own (0x36D2C: 22727, 227273, 250000; 0x16774: 25 degrees, the beam\'s 4; 0xB9F8: astern)');
    {const T=[];for(let i=0;i<32;i++)T.push(exe.readInt32LE(at(0x73134)+i*4));check(JSON.stringify(T)===JSON.stringify(RU.sea.hydrophones.reach_cm)&&u16(0x16f2c)===0xfd12,'the hydrophones\' table in sea.yaml is the program\'s (0x73134), and its 7.5 m');}
    {const st=(a,e)=>exe.readInt32LE(at(0x72c50)+a*64+e*4);check(st(0,7)===2&&st(0,11)===4&&st(2,2)===3&&st(4,13)===6&&st(7,12)===0,'the escorts\' states as the docs give them (0x72C50: a contact puts a quiet escort into SONAR_SEARCH, event 11 into DEPTH_CHARGE_ATTACK)');}
+   check(u16(0x41622)===RU.sea.tdc.range&&u16(0x4162b)===RU.sea.tdc.course&&u16(0x41634)===RU.sea.tdc.speed&&u32(0x3aedd)===25000&&u32(0x3aee4)===500000,'the TDC\'s errors in sea.yaml are the program\'s (0x41616: 117, 4186, 290; 0x3AD7C: 250 m, 5 km)');
    const AS=RU.sea.asdic;check(AS.least_cm===0x58c7&&AS.steep_cm===0x377c9&&AS.most_cm===0x3d090,'and sea.yaml holds them');}
   check(G.merchants.length===11&&G.escorts.length===10&&G.warships.length===11&&G.planes.length===12,'11 merchants, 10 escorts, 11 warships, 12 aircraft');
   check(G.escorts.find(e=>e.cls==='corvette').charges===72,'the corvette carries 72 depth charges, as the vehicle preview says');

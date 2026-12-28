@@ -114,6 +114,9 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
      Hard 2.0, Expert 1.8 million of the program's units; used here as shares of Expert's) */
   {const SR=SEA.sight_reach||[2400000,2200000,2000000,1800000];W.seeScale=SR[lv]/SR[3];}
   W.tdc.skill={err:at(CL.tdc_error,lv,1)*at(CT.error,crew,1),learn:at(CT.learn,crew,1)};
+  /* the TDC's errors by the program (SUBSIM.EXE 0x3AD7C, sea.yaml tdc): thrown once when a target is locked, none on Easy */
+  if(SEA.tdc&&SEA.tdc.range){const TD=SEA.tdc;W.tdc.skill.game={range:TD.range/1024,speed:TD.speed/1024,course:TD.course/65536*TAU,near:TD.near_m,far:TD.far_m,
+    scale:at(TD.by_level,lv,1)*at(TD.by_crew,crew,1)};}
   P.chartDetail=at(CL.chart,lv,'contacts');P.silentKn=(DE.silent_running||{}).kn||2;
   W.onBlast=(c,r)=>{if(B.invulnerable)return;if(!(r.r<60))return;
     const lx=c.x-B.x,lz=c.z-B.z,cs=Math.cos(B.heading),sn=Math.sin(B.heading),along=-(lx*sn-lz*cs),across=lx*cs+lz*sn;

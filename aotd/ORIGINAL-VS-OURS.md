@@ -78,13 +78,19 @@ at sea in motion (ships, escorts, aircraft), and the sound.
 - **The escorts' hydrophones** (game, 0x16F20): a boat deeper than 7.5 m, heard by the program's own table of reach by
   her speed, less its figure for her depth: a boat at 2 knots, or below about 200 m, is not heard at all. The manual's
   merchants' masking and the listener's own speed stay on top of it (documented; ours).
+- **The firing computer's errors** (game, SUBSIM.EXE 0x3AD7C; floppy and CD alike): thrown once when a target is locked:
+  her range up to 11% too long, her speed up to 28% too fast, her course up to 23 degrees off, all at 5 km and less nearer
+  in proportion, none within 250 m; an elite crew a quarter less, a green one a quarter more; Medium a quarter less,
+  Expert a quarter more, Easy none. They do not shrink as she is watched (the manual's "improves with time" is the crew's
+  experience over a career): our earlier shrinking is used only by Sea. The program's cap on the speed (9/8 of her top
+  speed) is not applied yet.
 - **The lookouts** (game, 0xD1E0): the boat sees farther on the easier Combat Levels, Easy a third farther than Expert.
 
 ## What is ours, and why
 
 | Ours | Why | Where |
 |---|---|---|
-| Read from the simulator since: the torpedo loads (LOADOUT.DAT), which escorts and warships sail in each part of the war, each merchant's tonnage, air cover over a convoy, a torpedo's first part of the war, the dud chance, ships' strength and sinking, the deck gun's aim, the lookouts' reach by Combat Level (game). The manual's detection rules (documented, figures ours where it gives none: the table below). Still ours: the escorts' search and depth-charge attacks, aircraft, the TDC's errors, ships' flooding and sinking, the deck gun's hits, battery and fuel use | SIM/SUBSIM.EXE not yet followed for them; the shared sea parts (sea/) play them by published period figures | sea/*.js, rulesets/aotd/sea.yaml (ours) |
+| Read from the simulator since (checked against the floppy's program 4.27 and found again in the CD's 4.30): the firing computer's errors, the torpedo loads (LOADOUT.DAT), which escorts and warships sail in each part of the war, each merchant's tonnage, air cover over a convoy, a torpedo's first part of the war, the dud chance, ships' strength and sinking, the deck gun's aim, the lookouts' reach by Combat Level (game). The manual's detection rules (documented, figures ours where it gives none: the table below). Still ours: the escorts' search and depth-charge patterns (their states and how an attack is chosen are read, not yet played), aircraft, ships' flooding and sinking, the deck gun's hits, battery and fuel use | SIM/SUBSIM.EXE not yet followed for them; the shared sea parts (sea/) play them by published period figures | sea/*.js, rulesets/aotd/sea.yaml (ours) |
 | Convoy and escort sizes for each choice, the mission's difficulty, the date and quadrant of a single mission | the program's numbers not read | aotd/aotdgame.js, aotdrooms.js |
 | The draught of each boat, its test depth (85% of the table's deepest) | not in the tables as read | aotd/aotdgame.js |
 | Damage: the 36 parts and their names are the game's; where each lies, how strong, how fast mended | the program's damage model not read | rulesets/aotd/damage.yaml, sea/damage.js |

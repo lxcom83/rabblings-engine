@@ -358,7 +358,15 @@ The throw is the menus' own (0x43BE8).
   (the partner made SLAVE, 0x15B80); else, so allowed, with the point 2 to 6 minutes old, PLASTER_ATTACK; else
   SERIOUS_DEPTH_CHARGE. Not applied in ours yet: the partner's working and the patterns' charges are not read.
 - RADAR.DAT is loaded into the tables at +0xA55 and its flag +0xAD9 set (0x2A8CC); no other use of either was found.
-  Aircraft attacks and the firing computer's errors: no routine of theirs found yet (no strings name them).
+  Aircraft attacks: no routine of theirs found yet.
+- **The firing computer** (the TDC object at 0x9907C; its figures set at 0x41616: +0x2E 117, +0x30 4186, +0x32 290). On
+  locking a target (0x3AD7C, from 0x259EA): on Easy (0x100) none, and its quality (+0x40) full; else three throws, under
+  117, 290 and 4186; the crew ([0xA5D23]: 2 elite takes a quarter off each, 0 green adds a quarter), then the Combat Level
+  (Medium a quarter off, Expert a quarter on); then by the target's range (+0x44): within 25000 (250 m) none at all and the
+  quality full, else each times range / 500000 (5 km). The range is taken as range x (1 + e1/1024), her speed as speed x
+  (1 + e2/1024) but no more than 9/8 of her top speed (+0x11C), her course plus e3 (of 65536 a turn). The quality
+  (0x3AFA0: 1024 - (1024 - q) x range / 500000) only colours the plot (0x25A16). The errors are thrown again only on a new
+  lock: watching her longer does not shrink them.
 
 Not read yet: the escorts' radar, the events that move their states, the behaviours' depth-charge patterns, aircraft attacks, depth charges' damage and depth setting
 (the manual's 150 m early is used meanwhile), the firing computer's errors, which kinds of ship are which in the shell's
