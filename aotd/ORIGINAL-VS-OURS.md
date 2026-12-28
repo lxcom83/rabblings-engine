@@ -312,8 +312,7 @@ going to the game's own orders. The shared part is input/voice.js, for any game.
   the release: 0x8648 sets the height wanted and the plane pitches to it at up to 30 degrees, 0x86FC, so it is down to
   50 m well before). Tried in DOSBox (round 9: a convoy encounter, Crescendo, air cover on): the first watch officer
   reported "Plane spotted!  Bearing 89!" at about 5 km from the convoy, but the boat was then at 133 m (the cause not
-  found: the crew's own dive on the plane, or the test's keys), so no attack on the surface was seen; screenshots
-  /home/claude/gen/aotd/orig/ap_00 to ap_11, a9_*.
+  found: the crew's own dive on the plane, or the test's keys), so no attack on the surface was seen (screenshots kept locally, not shipped).
 - An unhurt boat takes water below 200 m (the leak's base 150 of 1024, the pumps nothing there): by the program, so a
   long stay deep floods her; how heavy the water makes her is ours.
 
@@ -360,6 +359,5 @@ going to the game's own orders. The shared part is input/voice.js, for any game.
   colours, MAPICONS.BMP's panel, SET COURSE); the chart's rings 7/8 as tall as wide; SEA.BMP and SKY.BMP on the Classic
   side; VPBACK.BMP behind the vehicle preview. A crew member's report has his title (LANGUAGE.TXT CREW:) over his words
   in a sunk strip, as seen ("First Watch Officer" over "Plane spotted!  Bearing 89!"); the mission's end a raised box with
-  no title. Screenshots: /home/claude/gen/aotd-shots/r9 (ours) beside
-  /home/claude/gen/aotd/orig (the original's).
+  no title. Screenshots of ours beside the original's are kept locally, not shipped.
 
