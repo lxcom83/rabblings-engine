@@ -122,7 +122,9 @@ level written by hand: `"heights": [0, 0, 1, 2]`).
 
 Roads, lanes, railways, rivers, canals, walls, hedges, power lines: `kind`, `points` (`[[x, y], ...]`, two or more), `width` in
 metres, and an `id` and `name` if wanted. A `lane` is a village's side street (the generator's `village` lays them out). A river line is where the water runs; the land under it is cut below the water
-level by the level's maker (the generator's `river` does both).
+level by the level's maker (the generator's `river` does both). A `stream` or a `canal` is narrower and is not cut into the
+land: a game lets its bed into the ground where it is drawn near (`world/country.js`, `flight/country.js`). Any water line may
+say its kind for the land games, `water: deep | bank | ford` (else by its width, `world/country.yaml`).
 
 ### `places`
 

@@ -135,7 +135,7 @@ roster that names each model, and let the shared mod loader (`mod/mods.js`) take
 Defence's loader does now (opening nothing but the file itself). Until then, the names and conventions on this page are
 already the ones every new model of ours is made to.
 
-## Water, crossings and trenches (planned, 27 Dec 2026)
+## Water, crossings and trenches (27 Dec 2026; built 29 Dec 2026 in `world/country.js`)
 
 Rivers and trench lines are to be rebuilt as real 3D terrain, and set up now so that land vehicles and troops can use them later without rework. Every stretch of water in a map carries a kind, and every kind says who can cross it:
 
@@ -147,6 +147,8 @@ Rivers and trench lines are to be rebuilt as real 3D terrain, and set up now so 
 | `bridge` | stone arch, timber trestle, iron girder, rail, pontoon, footbridge | crosses for what it was built for (a footbridge takes troops, a rail bridge trains); a blown bridge crosses nothing |
 
 Trenches carry their line (front, support, reserve, communication), and wire and craters mark ground that troops cross slowly. Flight games only draw these; the crossing rules are there for the land games. A mod sets a stretch's kind in YAML (`water: ford`), and a bridge or ford is a named target a mission can point at.
+
+How it is kept: `RabCountry.plan(level, {era, date, seed})` gives `water` (each line's stretches end to end: `{id, line, kind, from, to}`, metres along it), `crossings` (`{id, kind: bridge | ford | level-crossing, type, x, y, heading, length, width, way, over, takes, name, target}`), `trenches` (`{id, side, line, points}`) and `wire`; `C.save()` writes them as plain JSON (`rabblings-country/1`). A line's own `water:` sets its kind (a stream that is `deep`, say); the rest by `world/country.yaml`'s `rivers` (water wider than `deep_over` is deep, narrower banked) and `crossings` (the bridge or ford each kind of way gets over each kind of water). The level's own bridges keep their ids (`bridge:<id>`) and stay mission targets. The bridges and fords are drawn by type in `flight/country.js`, from our own textures (`flight/art/country/`: stone, timber, gravel, mud bank, water, sandbags, revetment, duckboards, shell-torn ground) until each type has a model of its own made to this page's conventions.
 
 ## When we make a model
 

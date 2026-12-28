@@ -183,7 +183,7 @@ function plan(level,o){o=o||{};const R=rules(o.rules),L=level,D=L.land,[w,h]=D.s
       for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=ox+(i+.5)*cell,y=oy+(j+.5)*cell,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l)),q=Math.hypot(x-ax-dx*t,y-ay-dy*t);if(q<fdist[j*w+i])fdist[j*w+i]=q;}}}
   const craterD=d=>{const C=T.craters,nm=T.no_mans_land[1]/2;if(d<nm)return C.no_mans_land;return Math.max(0,C.front*(1-(d-nm)/C.rear));};
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=ox+(i+.5)*cell,y=oy+(j+.5)*cell,t=names[D.types[j*w+i]],q=(j*w+i)*4;
-    const town=towns.some(p=>Math.abs(p.x-x)<(p.r||400)&&Math.hypot(p.x-x,p.y-y)<(p.r||400)*.9)||airfields.some(a=>Math.hypot(a.x-x,a.y-y)<(a.r||1000)*.85);
+    const town=towns.some(p=>Math.abs(p.x-x)<(p.r||400)&&Math.hypot(p.x-x,p.y-y)<(p.r||400)*.42)||airfields.some(a=>Math.hypot(a.x-x,a.y-y)<(a.r||1000)*.85);   /* a town's middle; its fields come up to its houses */
     grid[q]=farmland(t)&&!town?255:0;grid[q+1]=t==='fields'||t==='mud'?255:0;grid[q+2]=front?Math.round(Math.min(1,craterD(fdist[j*w+i]))*255):0;grid[q+3]=town?255:0;}
   /* ----- hamlets: every few kilometres along the roads, away from the towns, with lanes of their own ----- */
   {const H=R.hamlets;let n=0;for(const {l,P} of roads){if(l.kind!=='road')continue;const d=lengths(P),Ln=d[d.length-1];

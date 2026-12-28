@@ -262,19 +262,17 @@ function create(THREE,P,o){o=o||{};const T=THREE,R=P.rules,Q=o.quality||(()=>'hi
     for(const wl of P.wire){const P1=soft(wl.points,2),mid=P1[Math.floor(P1.length/2)],key=Math.floor(mid[0]/CH)+','+Math.floor(mid[1]/CH);add(key,P1,[[-wl.width/2,wl.width/2,lin([92,84,74])]]);}
     for(const [k,r] of by){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(r.P,3));g.setAttribute('color',new T.Float32BufferAttribute(r.C,3));g.computeVertexNormals();
       const m=new T.Mesh(g,ribbonMat);m.name='rab-trench-lines-'+k;m.renderOrder=1;m.userData.spoil=r.C;group.add(m);ribbons.push(m);}}
-  /* ---------- the wire: posts in two rows and the strands between them, near the camera ---------- */
+  /* ---------- the wire: pickets in four rows, leaning every way, near the camera ---------- */
   const wireG=new T.Group();wireG.name='rab-wire';group.add(wireG);let wireAt=null;
-  const postGeo=new T.BoxGeometry(.09,1.25,.09);postGeo.translate(0,.62,0);const postMat=new T.MeshLambertMaterial({color:0x4a3a2a});const strandMat=new T.LineBasicMaterial({color:0x2a2622,transparent:true,opacity:.75});mats.push(postMat,strandMat);
+  const postGeo=new T.BoxGeometry(.09,1.25,.09);postGeo.translate(0,.62,0);const postMat=new T.MeshLambertMaterial({color:0x4a3a2a});mats.push(postMat);
   function buildWire(cx,cz,R2){for(const c of wireG.children.slice()){wireG.remove(c);c.geometry.dispose&&c.geometry!==postGeo&&c.geometry.dispose();}
     const posts=[],lines=[];for(const wl of P.wire){for(let k=0;k+1<wl.points.length;k++){const a=wl.points[k];if(Math.hypot(a[0]-cx,-a[1]-cz)>R2)continue;const b=wl.points[k+1],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l;
-        for(const row of [-wl.width*.35,0,wl.width*.35]){const n=Math.max(1,Math.round(l/3));for(let s=0;s<n;s++){const t=(s+.5*(row===0?1:0))/n,x=a[0]+dx*t+nx*row,y=a[1]+dy*t+ny*row,j=((x*13.1+y*7.7)%1+1)%1;posts.push([x+(j-.5)*.6,y+(j*7%1-.5)*.6,j]);}}}}
+        for(const row of [-wl.width*.35,-wl.width*.12,wl.width*.12,wl.width*.35]){const n=Math.max(1,Math.round(l/2.2));for(let s=0;s<n;s++){const t=(s+.5*(row===0?1:0))/n,x=a[0]+dx*t+nx*row,y=a[1]+dy*t+ny*row,j=((x*13.1+y*7.7)%1+1)%1;posts.push([x+(j-.5)*.6,y+(j*7%1-.5)*.6,j]);}}}}
     if(!posts.length)return;const im=new T.InstancedMesh(postGeo,postMat,posts.length),m4=new T.Matrix4(),qq=new T.Quaternion(),e=new T.Euler();
-    posts.forEach(([x,y,j],i)=>{e.set((j-.5)*.3,j*6.28,(j*3%1-.5)*.3);qq.setFromEuler(e);m4.compose(new T.Vector3(x,heightAt(x,-y),-y),qq,new T.Vector3(1,.8+.4*j,1));im.setMatrixAt(i,m4);});
+    posts.forEach(([x,y,j],i)=>{e.set((j-.5)*.9,j*6.28,(j*3%1-.5)*.9);qq.setFromEuler(e);m4.compose(new T.Vector3(x,heightAt(x,-y),-y),qq,new T.Vector3(1,.8+.4*j,1));im.setMatrixAt(i,m4);});
     im.name='rab-wire-posts';wireG.add(im);
-    /* strands: each post to the next of its row, at two heights, sagging a little, and crossed between the rows */
-    for(let i=0;i+1<posts.length;i++){const [x,y]=posts[i],[x2,y2]=posts[i+1];if(Math.hypot(x2-x,y2-y)>6)continue;const g1=heightAt(x,-y),g2=heightAt(x2,-y2);
-      for(const hh of [.35,.95]){lines.push(x,g1+hh,-y,(x+x2)/2,(g1+g2)/2+hh-.18,-(y+y2)/2,(x+x2)/2,(g1+g2)/2+hh-.18,-(y+y2)/2,x2,g2+hh,-y2);}}
-    const lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(lines,3));const ls=new T.LineSegments(lg,strandMat);ls.name='rab-wire-strands';wireG.add(ls);}
+    /* the tangle between them: no single strand reads from the air, so a low dark smear of wire along each row (the belt's
+       ribbon below, far off), and the pickets leaning every way */}
   /* ---------- the stations' platforms ---------- */
   const stoneMat=mat('country/stone.jpg',0xc8c2b4);MLIST[8]=stoneMat;
   for(const st of P.stations){const a=st.heading*Math.PI/180,ux=Math.sin(a),uy=Math.cos(a),nx=uy,ny=-ux;
