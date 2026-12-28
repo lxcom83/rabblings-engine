@@ -21,7 +21,7 @@
    Kinds of mover (RULES.traffic): lorry, staff-car, cart (vehicles), column (troops), train (trains), barge (boats). */
 (function(root){
 'use strict';
-const GEN=()=>root.RabLandGen||require('../levels/landgen.js'),NAV=()=>root.RabNav||require('./nav.js'),CK=()=>root.RabCountry||require('./country.js');
+let G_,N_,C_;const GEN=()=>root.RabLandGen||G_||(G_=require('../levels/landgen.js')),NAV=()=>root.RabNav||N_||(N_=require('./nav.js')),CK=()=>root.RabCountry||C_||(C_=require('./country.js'));
 const TAKES={lorry:'vehicles','staff-car':'vehicles',cart:'vehicles',column:'troops',train:'trains',barge:'boats'};
 const MODE={lorry:'road','staff-car':'road',cart:'road',column:'road',train:'rail',barge:'water'};
 const RULES={near:4000,far_step:.5,

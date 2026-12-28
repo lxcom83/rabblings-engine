@@ -36,14 +36,14 @@
    Map places are metres, x east, y north (levels/level.js). Headings are degrees clockwise from north. */
 (function(root){
 'use strict';
-const LV=()=>root.RabLevel||require('../levels/level.js'),GEN=()=>root.RabLandGen||require('../levels/landgen.js'),FR=()=>root.RabFront||require('../levels/front.js');
+let LV_,GEN_,FR_;const LV=()=>root.RabLevel||LV_||(LV_=require('../levels/level.js')),GEN=()=>root.RabLandGen||GEN_||(GEN_=require('../levels/landgen.js')),FR=()=>root.RabFront||FR_||(FR_=require('../levels/front.js'));
 
 /* ---------- the rules as shipped ---------- */
 const RULES={
   seed:0,                                   /* 0: the level's own */
   fields:{region:2100,rows:[150,280],columns:[170,430],strips:4,size:[.75,1.3],
     hedged:{arable:.5,pasture:.78},stretch:120,gap:.1,gate:.035,tree:.11,trees:[['tree-oak',5],['tree-beech',2],['tree-poplar',1]],
-    track:3,lane:2.4,yard:42},
+    track:3,lane:2.4,yard:42,way_grid:25,min_piece:5000,min_width:22,roadside:.72},
   farms:{share:.6,orchard:8,away_from_roads:70},
   /* one map object, a small group drawn: [model, along (m), across (m), turn (degrees), chance] about the object's place,
      its front to its heading. A level may place a "farm" or a "cottage_garden" as one object */
@@ -109,6 +109,10 @@ function lineIndex(P,B){B=B||250;const d=lengths(P),grid=new Map(),key=(i,j)=>i*
       if(best&&best.d<(ring)*B)break;}
     return best;}
   return {near,length:d[d.length-1]};}
+/* the area of a w x h rectangle where a value, linear between its corners' values f (counter-clockwise from 0, 0), is >= 0 */
+function clipArea(w,h,f){const P=[[0,0,f[0]],[w,0,f[1]],[w,h,f[2]],[0,h,f[3]]],out=[];
+  for(let i=0;i<4;i++){const a=P[i],b=P[(i+1)%4];if(a[2]>=0)out.push(a);if((a[2]>=0)!==(b[2]>=0)){const t=a[2]/(a[2]-b[2]);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,0]);}}
+  let A=0;for(let i=0;i<out.length;i++){const a=out[i],b=out[(i+1)%out.length];A+=a[0]*b[1]-b[0]*a[1];}return Math.abs(A)/2;}
 const headingOf=(ux,uy)=>((Math.atan2(ux,uy)*180/Math.PI)%360+360)%360;
 /* a line offset sideways by off(s) metres (s along it), sampled every step metres */
 function offsetLine(P,off,step){const d=lengths(P),L=d[d.length-1],out=[];for(let s=0;s<=L;s+=step){const [x,y,ux,uy]=pointAt(P,d,s),o=off(s);out.push([x-uy*o,y+ux*o]);}return out;}
@@ -119,23 +123,43 @@ function plan(level,o){o=o||{};const R=rules(o.rules),L=level,D=L.land,[w,h]=D.s
   const tab=(ix,iy,ch)=>table[(((iy%256)+256)%256*256+(((ix%256)+256)%256))*4+ch]/255;
   const hAt=(x,y)=>LV().heightAt(L,x,y),typeAt=(x,y)=>{const i=fl((x-ox)/cell),j=fl((y-oy)/cell);if(i<0||j<0||i>=w||j>=h)return 'grass';return names[D.types[j*w+i]];};
   const F=R.fields,RG=F.region;
+  /* ----- the ways that bound fields: roads, the railway, lanes (not farm lanes, which run on field edges), rivers, streams,
+     the canal. A region that a main way crosses near its middle lies square to it or along it ----- */
+  const BOUND=(L.lines||[]).filter(l=>/^(road|rail|lane|river|stream|canal)$/.test(l.kind)),MAINW=BOUND.filter(l=>/^(road|rail|canal)$/.test(l.kind)).map(l=>GEN().smooth(l.points,120));
+  const AQ=new Map();
+  function angleOf(i,j){const k=i*7919+j;let v=AQ.get(k);if(v!=null)return v;const sx=(i+.15+.7*tab(i,j,0))*RG,sy=(j+.15+.7*tab(i,j,1))*RG;let best=null;
+    for(const P of MAINW){const q=nearestOn(P,sx,sy);if(q.d<RG*.45&&(!best||q.d<best.d))best=q;}
+    if(best){let a=Math.atan2(best.uy,best.ux);if(tab(i,j,3)>.5)a+=Math.PI/2;a=((a%Math.PI)+Math.PI)%Math.PI;v=Math.round(a/Math.PI*255)/255*Math.PI;AQ.set(k,v);return v;}
+    v=tab(i,j,2)*Math.PI;AQ.set(k,v);return v;}
+  const aligned=(i,j)=>{angleOf(i,j);return AQ.get(i*7919+j)!==tab(i,j,2)*Math.PI;};
   /* ----- the regions: a jittered grid of farms, each the middle of its own stretch of country ----- */
   function region(x,y){const gx=x/RG,gy=y/RG,gi=fl(gx),gj=fl(gy);let b=1e9,s=1e9,bi=0,bj=0,bx=0,by=0,sx=0,sy=0;
     for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const cx=gi+di,cy=gj+dj,px=cx+.15+.7*tab(cx,cy,0),py=cy+.15+.7*tab(cx,cy,1),d=(gx-px)*(gx-px)+(gy-py)*(gy-py);
       if(d<b){s=b;sx=bx;sy=by;b=d;bi=cx;bj=cy;bx=px;by=py;}else if(d<s){s=d;sx=px;sy=py;}}
     const sep=Math.hypot(sx-bx,sy-by)||1e-6,edge=(s-b)/(2*sep)*RG;
-    return {i:bi,j:bj,sx:bx*RG,sy:by*RG,edge,a:tab(bi,bj,2)*Math.PI,style:tab(bi,bj,3)};}
+    return {i:bi,j:bj,sx:bx*RG,sy:by*RG,edge,a:angleOf(bi,bj),style:tab(bi,bj,3)};}
   /* ----- the fields: rows across the region's lie, each row cut into fields, each field into strips ----- */
   const regionInfo=new Map();
   function field(x,y,rg){const r=rg||region(x,y),c=Math.cos(r.a),s=Math.sin(r.a),qx=c*x+s*y,qy=-s*x+c*y,sc=mix(F.size[0],F.size[1],r.style);
     const H=mix(F.rows[0],F.rows[1],tab(r.i+3,r.j+7,0))*sc,row=fl(qy/H),W=mix(F.columns[0],F.columns[1],tab(row,r.i*7+r.j*13+5,0))*sc,off=tab(row,r.i*7+r.j*13+5,1)*W;
     const qx2=qx+off,ci=fl(qx2/W),lx=qx2-ci*W,ly=qy-row*H,ns=1+fl(tab(ci+r.i*57,row+r.j*57+31,1)*(F.strips-.01)),sw=W/ns,si=fl(lx/sw),sxl=lx-si*sw;
-    const crop=tab(ci*4+si+r.i*57+11,row+r.j*57+17,0);
+    /* a way across the field (a road, the railway, a lane, water) splits it: each side its own field, its own crop; a piece
+       too small or too narrow to farm is left rough grass */
+    const P=piece(x,y,c,s,ci,row,W,H,off),crop=tab(ci*4+si+r.i*57+11+P.side*101,row+r.j*57+17+P.side*53,0);
     /* the field's own middle says whether it is ploughed land or grass (the level's fields or its grass there) */
     const mx=(ci+.5)*W-off,my=(row+.5)*H,cx=c*mx-s*my,cy=s*mx+c*my,arable=typeAt(cx,cy)==='fields'||typeAt(cx,cy)==='mud';
     const RI=regionAt(r.i,r.j),fd=RI.farm?Math.hypot(x-RI.yx,y-RI.yy):1e9;
     let lane=1e9;if(RI.farm){const sq=-s*r.sx+c*r.sy,lr=Math.round(sq/H)*H,sqx=c*r.sx+s*r.sy;if(qx>sqx-6)lane=Math.abs(qy-lr);}
-    return {r,ci,row,strip:si,strips:ns,crop,W,H,lx,ly,edge:Math.min(lx,W-lx,ly,H-ly),stripEdge:Math.min(sxl,sw-sxl),arable,farm:fd,lane,qx,qy,off};}
+    return {r,ci,row,strip:si,strips:ns,crop,W,H,lx,ly,edge:Math.min(lx,W-lx,ly,H-ly),stripEdge:Math.min(sxl,sw-sxl),arable,farm:fd,lane,qx,qy,off,split:P.split,side:P.side,area:P.area,rough:P.rough,way:P.key};}
+  /* the piece of field (ci, row) a place is in: split by the way nearest it when that way runs through the field. The way's
+     signed distance, as the grid holds it, is near enough linear across a field for its corners to say where it runs */
+  function piece(x,y,c,s,ci,row,W,H,off){const k0=wayKey(x,y);if(!k0)return {split:false,side:0,area:W*H,rough:false,key:0};const d0=waySD(x,y),sg=d0>=0?1:-1;
+    /* the way here as a straight line (its distance's slope): where the field's corners lie from it */
+    const gx=(waySD(x+8,y)-d0)/8,gy=(waySD(x,y+8)-d0)/8;
+    const U0=ci*W-off,V0=row*H,cs=[[U0,V0],[U0+W,V0],[U0+W,V0+H],[U0,V0+H]].map(([u,v])=>{const X=c*u-s*v,Y=s*u+c*v;return d0+(X-x)*gx+(Y-y)*gy;});
+    if(cs.every(f=>f*sg>=0))return {split:false,side:0,area:W*H,rough:false,key:k0};
+    const area=clipArea(W,H,cs.map(f=>f*sg)),wide=Math.max(...cs.map(f=>f*sg));
+    return {split:true,side:sg>0?1:0,area,rough:area<F.min_piece||wide<F.min_width,key:k0};}
   /* ----- the plan's grid, one entry a cell of the level: farmland, ploughed land, the front's ground, town ----- */
   const grid=new Uint8Array(w*h*4);
   /* ----- what the plan adds: farms, hamlets, stations; and lines ----- */
@@ -149,7 +173,7 @@ function plan(level,o){o=o||{};const R=rules(o.rules),L=level,D=L.land,[w,h]=D.s
   const RM=new Map();
   function regionAt(i,j){const k=i*7919+j;let v=RM.get(k);if(v)return v;const sx0=(i+.15+.7*tab(i,j,0))*RG,sy0=(j+.15+.7*tab(i,j,1))*RG;
     /* the farmyard: the region's middle moved onto the nearest row edge, where its lane runs out to the track (no dog-leg) */
-    const a0=tab(i,j,2)*Math.PI,c0=Math.cos(a0),s0=Math.sin(a0),H0=mix(F.rows[0],F.rows[1],tab(i+3,j+7,0))*mix(F.size[0],F.size[1],tab(i,j,3)),u0=c0*sx0+s0*sy0,lr0=Math.round((-s0*sx0+c0*sy0)/H0)*H0;
+    const a0=angleOf(i,j),c0=Math.cos(a0),s0=Math.sin(a0),H0=mix(F.rows[0],F.rows[1],tab(i+3,j+7,0))*mix(F.size[0],F.size[1],tab(i,j,3)),u0=c0*sx0+s0*sy0,lr0=Math.round((-s0*sx0+c0*sy0)/H0)*H0;
     const sx=c0*u0-s0*lr0,sy=s0*u0+c0*lr0;
     const ok=sx>ox+200&&sy>oy+200&&sx<ox+w*cell-200&&sy<oy+h*cell-200&&farmland(typeAt(sx,sy))&&farmland(typeAt(sx+40,sy))&&farmland(typeAt(sx-40,sy))&&farmland(typeAt(sx,sy+40))&&farmland(typeAt(sx,sy-40))
       &&hAt(sx,sy)>D.water+3&&!nearWay(sx,sy,R.farms.away_from_roads)&&!nearAir(sx,sy,150)&&H32(seed,i,j)<R.farms.share;
@@ -210,7 +234,7 @@ function plan(level,o){o=o||{};const R=rules(o.rules),L=level,D=L.land,[w,h]=D.s
   {const i0=fl(ox/RG)-1,i1=fl((ox+w*cell)/RG)+1,j0=fl(oy/RG)-1,j1=fl((oy+h*cell)/RG)+1;
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const RI=regionAt(i,j);if(!RI.farm)continue;if(nearTown(RI.yx,RI.yy,250)){RI.farm=false;continue;}
       if(front&&Math.abs(frontDepth(RI.yx,RI.yy))<T.no_mans_land[1]+T.reserve[1]){RI.farm=false;continue;}   /* no farm left standing among the trenches */
-      const a=tab(i,j,2)*Math.PI,c=Math.cos(a),s=Math.sin(a),hd=(90-a*180/Math.PI+360)%360,id='farm:'+i+':'+j,r=rng(H32(seed,i,j)*4294967296>>>0);
+      const a=angleOf(i,j),c=Math.cos(a),s=Math.sin(a),hd=(90-a*180/Math.PI+360)%360,id='farm:'+i+':'+j,r=rng(H32(seed,i,j)*4294967296>>>0);
       /* along the region's lie (u) and across it (v): the house to the lane, the barns round the yard */
       const at=(u,v)=>[RI.yx+c*u-s*v,RI.yy+s*u+c*v];farms.push({id,x:Math.round(RI.yx),y:Math.round(RI.yy),heading:Math.round(hd),region:[i,j]});
       const put=(k,u,v,dh)=>{const [x,y]=at(u,v);objects.push({id:id+':'+objects.length,kind:k,x:Math.round(x*10)/10,y:Math.round(y*10)/10,heading:Math.round((hd+dh+360)%360),place:id});};
@@ -230,6 +254,25 @@ function plan(level,o){o=o||{};const R=rules(o.rules),L=level,D=L.land,[w,h]=D.s
       /* the loop: a second track beside the first through the station */
       const L2=R.stations.loop,pts=[];for(let u=-L2/2;u<=L2/2;u+=30){const [x,y,ux,uy]=pointAt(P,d,q.s+u),k=Math.min(1,(L2/2-Math.abs(u))/60)*5.5*-sd;pts.push([Math.round(x-uy*k),Math.round(y+ux*k)]);}
       lines.push({kind:'rail',id:id+'-loop',name:st.name+' loop',width:3.2,points:pts});}}
+  /* ----- the ways' grid: for each 25 m square, the nearest boundary way's number and its distance on one side or the
+     other (+ left of its way), so the ground's drawing and the hedges here split the fields alike; and the hedges along
+     each way, beside its verge ----- */
+  const WG=F.way_grid,WR=600,wn=Math.ceil(w*cell/WG),wh=Math.ceil(h*cell/WG),wgrid=new Uint8Array(wn*wh*2),wbest=new Float32Array(wn*wh).fill(1e9),WAYW=new Float32Array(256);
+  for(let i=0;i<wn*wh;i++)wgrid[i*2]=255;
+  const bways=BOUND.concat(lines.filter(l=>l.kind==='rail'||(l.kind==='lane'&&!l.farm))),roadside=new Map(),RB=250;
+  bways.forEach((l,k)=>{const key=(k%255)+1,P=GEN().smooth(l.points,l.kind==='lane'?40:l.kind==='stream'||l.kind==='canal'?30:l.kind==='river'?60:120);
+    WAYW[key]=l.kind==='river'?0:(l.width||6)/2+(l.kind==='canal'?7:5)+.5;
+    for(let q=0;q+1<P.length;q++){const [ax,ay]=P[q],[bx,by]=P[q+1],dx=bx-ax,dy=by-ay,ll=dx*dx+dy*dy||1;
+      const i0=Math.max(0,fl((Math.min(ax,bx)-WR-ox)/WG)),i1=Math.min(wn-1,fl((Math.max(ax,bx)+WR-ox)/WG)),j0=Math.max(0,fl((Math.min(ay,by)-WR-oy)/WG)),j1=Math.min(wh-1,fl((Math.max(ay,by)+WR-oy)/WG));
+      for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const X=ox+(i+.5)*WG,Y=oy+(j+.5)*WG,t=Math.max(0,Math.min(1,((X-ax)*dx+(Y-ay)*dy)/ll)),d=Math.hypot(X-ax-dx*t,Y-ay-dy*t);
+        if(d<wbest[j*wn+i]){wbest[j*wn+i]=d;const sd=(dx*(Y-ay)-dy*(X-ax))>=0?d:-d;wgrid[(j*wn+i)*2]=Math.round(128+Math.max(-WR,Math.min(WR,sd))*127/WR);wgrid[(j*wn+i)*2+1]=key;}}}
+    /* its hedges: a 10 m piece each side, beside the verge, all along */
+    if(!WAYW[key])return;const d=lengths(P),Ln=d[d.length-1];
+    for(let m=0;(m+1)*10<Ln;m++){const [x,y,ux,uy]=pointAt(P,d,(m+.5)*10);for(const sd of [1,-1]){const px=x-uy*WAYW[key]*sd,py=y+ux*WAYW[key]*sd,bk=fl(px/RB)*100003+fl(py/RB);
+        let a=roadside.get(bk);if(!a)roadside.set(bk,a=[]);a.push({id:'w'+key+'_'+m+'_'+(sd>0?1:0),x:px,y:py,heading:(headingOf(ux,uy)+270)%360,key,side:sd});}}});
+  const waySD=(x,y)=>{const fx=(x-ox)/WG-.5,fy=(y-oy)/WG-.5,i=fl(fx),j=fl(fy),u=fx-i,v=fy-j,g=(a,b)=>{a=a<0?0:a>=wn?wn-1:a;b=b<0?0:b>=wh?wh-1:b;return wgrid[(b*wn+a)*2];};
+    const c=(g(i,j)*(1-u)+g(i+1,j)*u)*(1-v)+(g(i,j+1)*(1-u)+g(i+1,j+1)*u)*v;return (c-128)*WR/127;};
+  const wayKey=(x,y)=>{const i=fl((x-ox)/WG),j=fl((y-oy)/WG);if(i<0||j<0||i>=wn||j>=wh)return 0;return wgrid[(j*wn+i)*2+1];};
   /* ----- the water: every stretch by its kind; and every crossing of water or a railway ----- */
   const water=[],cross=[],moved=[],waters=(L.lines||[]).concat(lines).filter(l=>l.kind==='river'||l.kind==='stream'||l.kind==='canal');
   for(const wl of waters){const P=GEN().smooth(wl.points,wl.kind==='river'?60:12),d=lengths(P),wide=(wl.width||8)>=R.rivers.deep_over,base=wl.water||(wl.kind==='canal'||wide?'deep':R.rivers.stream);
@@ -278,10 +321,17 @@ function plan(level,o){o=o||{};const R=rules(o.rules),L=level,D=L.land,[w,h]=D.s
   function hedgeCol(rg,ci,row,m){if(tab(ci+rg.i*57,row+rg.j*57+31,2)>hShare(rg)-.0001)return null;
     const g0=tab(m+ci*7+rg.i*19,row*5+rg.j*19+9,0),g1=tab(m+ci*7+rg.i*19,row*5+rg.j*19+9,1),g2=tab(m+ci*7+rg.i*19,row*5+rg.j*19+9,2);return {gate:g2<F.gate,gap:g0<F.gap,tree:g1<F.tree,u:g0};}
   const TK=Array.isArray(F.trees)?F.trees:Object.entries(F.trees),treeTot=TK.reduce((a,k)=>a+k[1],0),treeOf=u=>{let s=u*treeTot;for(const [k,n] of TK){s-=n;if(s<=0)return k;}return TK[0][0];};
-  function hedges(rect,q,o2){o2=o2||{};q=q==null?1:q;const out=[],seen=new Set();const i0=fl((rect.x0-RG)/RG),i1=fl((rect.x1+RG)/RG),j0=fl((rect.y0-RG)/RG),j1=fl((rect.y1+RG)/RG);
+  function hedges(rect,q,o2){o2=o2||{};q=q==null?1:q;const out=[],seen=new Set();
+    /* the hedges along the ways, stretch by stretch (a gap, a gate, a tree as in the fields) */
+    for(let bj=fl(rect.y0/RB);bj<=fl((rect.y1-1e-9)/RB);bj++)for(let bi=fl(rect.x0/RB);bi<=fl((rect.x1-1e-9)/RB);bi++)for(const p of roadside.get(bi*100003+bj)||[]){
+      if(p.x<rect.x0||p.x>=rect.x1||p.y<rect.y0||p.y>=rect.y1)continue;if(tab(fl(p.x/120)+p.key*3,fl(p.y/120)+p.side*7+40,0)>=F.roadside)continue;
+      if(!hedgeOK(p.x,p.y,o2)||(o2.avoid&&o2.avoid(p.x,p.y)))continue;const g=tab(fl(p.x/10)+p.key*5,fl(p.y/10)+p.side*3,0),g1=tab(fl(p.x/10)+p.key*5,fl(p.y/10)+p.side*3,1),g2=tab(fl(p.x/10)+p.key*5,fl(p.y/10)+p.side*3,2);
+      if(g2<F.gate){out.push({id:'g'+p.id,kind:'gate',x:p.x,y:p.y,heading:p.heading,scale:1});continue;}if(g<F.gap)continue;
+      out.push({id:'h'+p.id,kind:'hedge',x:p.x,y:p.y,heading:p.heading,scale:1,shade:.85+.25*g});
+      if(g1<F.tree&&g*7%1<q){out.push({id:'t'+p.id,kind:treeOf(g*13%1),x:p.x,y:p.y,heading:(g*997)%360,scale:.8+.45*((g*17)%1),shade:.85+.3*((g*5)%1)});}}const i0=fl((rect.x0-RG)/RG),i1=fl((rect.x1+RG)/RG),j0=fl((rect.y0-RG)/RG),j1=fl((rect.y1+RG)/RG);
     /* each region near the rect: walk its boundaries in its own frame over the rect's corners there */
     const regs=[];for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)regs.push([i,j]);
-    for(const [ri,rj] of regs){const a=tab(ri,rj,2)*Math.PI,c=Math.cos(a),s=Math.sin(a),st=tab(ri,rj,3),sc=mix(F.size[0],F.size[1],st),H=mix(F.rows[0],F.rows[1],tab(ri+3,rj+7,0))*sc;
+    for(const [ri,rj] of regs){const a=angleOf(ri,rj),c=Math.cos(a),s=Math.sin(a),st=tab(ri,rj,3),sc=mix(F.size[0],F.size[1],st),H=mix(F.rows[0],F.rows[1],tab(ri+3,rj+7,0))*sc;
       const RI=regionAt(ri,rj),rg={i:ri,j:rj,a,sx:RI.sx,sy:RI.sy};
       /* the rect's corners in the region's frame */
       const cs=[[rect.x0,rect.y0],[rect.x1,rect.y0],[rect.x1,rect.y1],[rect.x0,rect.y1]].map(([x,y])=>[c*x+s*y,-s*x+c*y]);
@@ -313,7 +363,7 @@ function plan(level,o){o=o||{};const R=rules(o.rules),L=level,D=L.land,[w,h]=D.s
     let tlen=0;for(const t of trenches){const d=lengths(t.points);tlen+=d[d.length-1];}
     return {seed,farms:farms.length,hamlets:hamlets.length,stations:stations.length,objects:objects.length,objectKinds:by,lines:lines.length,crossings:cross.length,crossingKinds:ck,water:water.length,trenches:trenches.length,trenchLines:tl,trenchKm:Math.round(tlen/100)/10,wire:wire.length};}
   const save=()=>({format:'rabblings-country/1',level:L.id||'',seed,era,date,crossings:cross,water,trenches:trenches.map(t=>({id:t.id,side:t.side,line:t.line,points:t.points.map(p=>[Math.round(p[0]*10)/10,Math.round(p[1]*10)/10])})),wire:wire.map(x=>({id:x.id,side:x.side,width:x.width,points:x.points.map(p=>[Math.round(p[0]),Math.round(p[1])])})),stations,farms,hamlets});
-  return {seed,era,date,rules:R,moved,channels,table,tab,region,field,regionAt,kind:kindAt,farmShare,gridShare,grid,gridSize:[w,h],hedges,farms,hamlets,stations,objects,lines,water,crossings:cross,trenches,wire,front,frontDepth,crater,stats,save};}
+  return {seed,era,date,rules:R,moved,channels,wayGrid:{data:wgrid,n:[wn,wh],cell:WG,range:WR,widths:WAYW},waySD,wayKey,aligned,angleOf,table,tab,region,field,regionAt,kind:kindAt,farmShare,gridShare,grid,gridSize:[w,h],hedges,farms,hamlets,stations,objects,lines,water,crossings:cross,trenches,wire,front,frontDepth,crater,stats,save};}
 
 /* a group object (rules.groups) as its members, the same every time for its id */
 function expand(ob,R){const G=(R||RULES).groups[ob.kind];if(!G)return [ob];const a=(ob.heading||0)*Math.PI/180,fx=Math.sin(a),fy=Math.cos(a),rx=fy,ry=-fx,out=[];

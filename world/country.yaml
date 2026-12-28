@@ -26,6 +26,10 @@ fields:
   track: 3
   lane: 2.4
   yard: 42
+  way_grid: 25
+  min_piece: 5000
+  min_width: 22
+  roadside: 0.72
 
 # a farm at the middle of each region where there is farmland, this share of them (its buildings: groups.farm); orchard trees behind
 farms:

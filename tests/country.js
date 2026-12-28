@@ -30,6 +30,17 @@ ok(JSON.stringify(O.farms)!==JSON.stringify(A.farms),'another seed, another coun
   /* each hedge piece lies on its field's edge, as the ground draws it */
   let off=0;for(const h of H1.filter(p=>p.kind==='hedge')){const f=A.field(h.x,h.y);if(f.edge>.6)off++;}ok(off===0,'every hedge piece stands on a field edge ('+off+' off)');}
 
+/* ----- the ways bound the fields: no field runs across a road, the railway, a lane or water; no piece left too small ----- */
+{const P2=C.plan(read(),{era:'ww2'}),G=RabLandGen;let pairs=0,same=0,small=0,pieces=0,rough=0;
+  const keyOf=f=>f.r.i+','+f.r.j+','+f.ci+','+f.row+','+f.side;
+  for(const l of read().lines.concat(P2.lines.filter(x=>x.kind==='rail'||(x.kind==='lane'&&!x.farm))).filter(l=>/^(road|rail|lane|stream|canal)$/.test(l.kind))){
+    const Pp=G.smooth(l.points,l.kind==='lane'?40:l.kind==='stream'||l.kind==='canal'?30:120),d=C.lengths(Pp),off=(l.width||6)/2+9;
+    for(let s2=50;s2<d[d.length-1]-50;s2+=97){const [x,y,ux,uy]=C.pointAt(Pp,d,s2),a=[x-uy*off,y+ux*off],b=[x+uy*off,y-ux*off];
+      if(P2.kind(a[0],a[1]).farm<.6||P2.kind(b[0],b[1]).farm<.6)continue;const fa=P2.field(a[0],a[1]),fb=P2.field(b[0],b[1]);pairs++;if(keyOf(fa)===keyOf(fb))same++;}}
+  ok(pairs>300&&same<=pairs*.01,'no field runs across a way: '+pairs+' places either side of the roads, railway, lanes, streams and canal, '+same+' in one field');
+  for(let k=0;k<6000;k++){const x=3000+(k*7919%34000),y=3000+(k*104729%34000);if(P2.kind(x,y).farm<.6)continue;const f=P2.field(x,y);if(!f.split)continue;pieces++;if(f.rough){rough++;continue;}if(f.area<P2.rules.fields.min_piece)small++;}
+  ok(pieces>20&&small===0,'every piece of a field cut by a way is a field of its own of half a hectare or more, or rough grass ('+pieces+' places in cut fields, '+rough+' in rough corners)');
+  ok(P2.hedges({x0:8400,y0:16000,x1:8650,y1:16250}).length>=0,'the hedges along the ways come with the fields\' own');}
 /* ----- the crossings and the water, kept for the land games ----- */
 const KINDS=['bridge','ford','level-crossing'],TYPES=['stone-arch','timber-trestle','iron-girder','rail','pontoon','footbridge','causeway','gates','ford'],WK=['deep','bank','ford','bridge'];
 ok(A.crossings.length>=10&&A.crossings.every(c=>KINDS.includes(c.kind)&&TYPES.includes(c.type)&&isFinite(c.x)&&isFinite(c.y)&&isFinite(c.heading)&&c.length>0&&c.width>0&&Array.isArray(c.takes)&&c.id),

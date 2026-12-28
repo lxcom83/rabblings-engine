@@ -28,7 +28,7 @@ const SEASON_I={spring:0,summer:1,autumn:2,winter:3};
 
 /* ---------- the land's shader: the fields ---------- */
 const GLSL=`
-uniform sampler2D uCTab,uCReg,uCGrid,uCWoods,uCFront,uCShell,uCPlough;uniform vec4 uCRegM,uCFr,uCFs,uCFh,uCFy;uniform float uCRG,uCPix,uCSnow,uCSeason,uCWoodsOn,uCFrontOn;
+uniform sampler2D uCTab,uCReg,uCGrid,uCWoods,uCFront,uCShell,uCPlough,uCWay,uCWayW;uniform vec4 uCWayM;uniform vec3 uCWayN;uniform float uCMinP,uCMinW,uCRoadside;uniform vec4 uCRegM,uCFr,uCFs,uCFh,uCFy;uniform float uCRG,uCPix,uCSnow,uCSeason,uCWoodsOn,uCFrontOn;
 uniform vec3 uCropA[8],uCropP[4],uCGrass,uCMeanA,uCMeanP,uCSunG;uniform float uCropAS[8],uCropAK[8],uCropPS[4];
 vec4 cT(vec2 i){return texture2D(uCTab,(mod(i,256.)+.5)/256.);}
 float cN(vec2 p){return texture2D(uDet,p).r;}
@@ -36,7 +36,19 @@ float cN(vec2 p){return texture2D(uDet,p).r;}
 vec4 cRegion(vec2 p,out vec2 site,out float style){vec2 g=p/uCRG,gi=floor(g);float b=1e9,s=1e9;vec2 bo=vec2(0.),so=vec2(0.),id=vec2(0.);
   for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=gi+vec2(float(i),float(j));vec4 t=cT(c);vec2 o=c+.15+.7*t.rg,dv=g-o;float d=dot(dv,dv);
     if(d<b){s=b;so=bo;b=d;bo=o;id=c;}else if(d<s){s=d;so=o;}}
-  vec4 t=cT(id);site=bo*uCRG;style=t.a;return vec4(id,(s-b)/(2.*max(length(so-bo),1e-6))*uCRG,t.b*3.14159265);}
+  vec4 t=cT(id);site=bo*uCRG;style=t.a;float a=t.b;
+  vec2 ri=id-uCRegM.xy;if(ri.x>=0.&&ri.y>=0.&&ri.x<uCRegM.z&&ri.y<uCRegM.w){vec4 RF=texture2D(uCReg,(ri+.5)/uCRegM.zw);if(RF.b>.5)a=RF.g;}   /* a region a main way crosses lies square to it or along it */
+  return vec4(id,(s-b)/(2.*max(length(so-bo),1e-6))*uCRG,a*3.14159265);}
+/* the ways' grid: the nearest boundary way's number, and its signed distance (+ on its left) */
+float cWayK(vec2 p){return floor(texture2D(uCWay,(floor((p-uCWayM.xy)/(uCWayM.zw/uCWayN.xy))+.5)/uCWayN.xy).a*255.+.5);}
+float cWayD(vec2 p){return (texture2D(uCWay,(p-uCWayM.xy)/uCWayM.zw).r*255.-128.)*uCWayN.z/127.;}
+float cCornerF(vec2 m,float k,float sg){return abs(cWayK(m)-k)<.5?cWayD(m):sg*uCWayN.z;}
+/* the area of the w x h field where f (linear between its corners' values) >= 0 */
+float cClip(float w,float h,vec4 f){vec2 P0=vec2(0.),P1=vec2(w,0.),P2=vec2(w,h),P3=vec2(0.,h);float A=0.;vec2 first=vec2(0.),prev=vec2(0.);bool any=false;
+  for(int i=0;i<4;i++){vec2 a=i==0?P0:i==1?P1:i==2?P2:P3,b=i==0?P1:i==1?P2:i==2?P3:P0;float fa=i==0?f.x:i==1?f.y:i==2?f.z:f.w,fb=i==0?f.y:i==1?f.z:i==2?f.w:f.x;
+    if(fa>=0.){if(any)A+=prev.x*a.y-a.x*prev.y;else first=a;prev=a;any=true;}
+    if((fa>=0.)!=(fb>=0.)){vec2 q=a+(b-a)*(fa/(fa-fb));if(any)A+=prev.x*q.y-q.x*prev.y;else first=q;prev=q;any=true;}}
+  if(any)A+=prev.x*first.y-first.x*prev.y;return abs(A)*.5;}
 vec3 cCrop(float u,bool arable,out float kind){float acc=0.;kind=0.;vec3 c=uCropP[0];
   if(arable){c=uCropA[0];kind=uCropAK[0];for(int i=0;i<8;i++){if(u>acc){c=uCropA[i];kind=uCropAK[i];}acc+=uCropAS[i];}}
   else{for(int i=0;i<4;i++){if(u>acc)c=uCropP[i];acc+=uCropPS[i];}}
@@ -55,7 +67,13 @@ vec3 rabCountry(vec3 base,vec3 col,vec2 p,float dist,vec2 uv,vec3 nrm){
     vec2 site;float style;vec4 R=cRegion(p,site,style);vec2 id=R.xy;float a=R.w,c=cos(a),s=sin(a);vec2 q=vec2(c*p.x+s*p.y,-s*p.x+c*p.y);float sc=mix(uCFs.x,uCFs.y,style);
     float H=mix(uCFr.x,uCFr.y,cT(id+vec2(3.,7.)).r)*sc,row=floor(q.y/H);vec4 tr=cT(vec2(row,id.x*7.+id.y*13.+5.));float W=mix(uCFr.z,uCFr.w,tr.r)*sc,off=tr.g*W;
     float qx2=q.x+off,ci=floor(qx2/W),lx=qx2-ci*W,ly=q.y-row*H;vec4 tp=cT(vec2(ci+id.x*57.,row+id.y*57.+31.));float ns=1.+floor(tp.g*(uCFs.z-.01)),sw=W/ns,si=floor(lx/sw),sx=lx-si*sw;
-    float cu=cT(vec2(ci*4.+si+id.x*57.+11.,row+id.y*57.+17.)).r;
+    /* a way across the field splits it: each side its own crop; a piece too small or narrow to farm left rough */
+    float wk=cWayK(p),side=0.,rough=0.,wd=cWayD(p);
+    if(wk>.5){float sg=wd>=0.?1.:-1.;vec2 m0=vec2(ci*W-off,row*H),gd2=vec2(cWayD(p+vec2(8.,0.))-wd,cWayD(p+vec2(0.,8.))-wd)/8.;   /* the way here as a straight line */
+      vec2 k0=vec2(c*m0.x-s*m0.y,s*m0.x+c*m0.y),k1=vec2(c*(m0.x+W)-s*m0.y,s*(m0.x+W)+c*m0.y),k2=vec2(c*(m0.x+W)-s*(m0.y+H),s*(m0.x+W)+c*(m0.y+H)),k3=vec2(c*m0.x-s*(m0.y+H),s*m0.x+c*(m0.y+H));
+      vec4 F4=vec4(wd+dot(k0-p,gd2),wd+dot(k1-p,gd2),wd+dot(k2-p,gd2),wd+dot(k3-p,gd2))*sg;
+      if(min(min(F4.x,F4.y),min(F4.z,F4.w))<0.){side=sg>0.?1.:0.;float ar=cClip(W,H,F4),wide=max(max(F4.x,F4.y),max(F4.z,F4.w));rough=step(ar,uCMinP-.001)+step(wide,uCMinW-.001);}}
+    float cu=cT(vec2(ci*4.+si+id.x*57.+11.+side*101.,row+id.y*57.+17.+side*53.)).r;
     vec2 m=vec2((ci+.5)*W-off,(row+.5)*H),cm=vec2(c*m.x-s*m.y,s*m.x+c*m.y);bool arable=texture2D(uCGrid,(floor((cm-uMap.xy)/uCell)+.5)/(uMap.zw/uCell)).g>.5;
     float kind;vec3 cc=cCrop(cu,arable,kind);
     /* each crop's own surface, fading to its plain colour as the pixels grow */
@@ -84,6 +102,7 @@ vec3 rabCountry(vec3 base,vec3 col,vec2 p,float dist,vec2 uv,vec3 nrm){
     else if(kind<4.5){vec3 fu=texture2D(uCPlough,(q+sd)/vec2(20.,23.)).rgb/vec3(.32,.26,.2);float ft=dot(fu,vec3(.33));f=mix(f,f*.62,smoothstep(1.0,1.35,ft)*max(.3,soilK));
       f*=.9+.14*cN(p/31.)+.06*(cN(q/vec2(5.,40.))-.5);   /* drifts along the furrows */}
     else{f*=mix(1.,gd,soilK*.6);f*=.9+.2*cN(p/9.);}
+    if(rough>.5){f=uCGrass*vec3(1.06,1.,.82)*(.82+.3*cN(p/6.))*(.9+.2*cN(p/41.));f=mix(f,vec3(.03,.05,.02),smoothstep(.62,.7,cN(p/11.+3.))*.7*(1.-smoothstep(.3,1.5,pw)));}   /* a corner too small to farm: rough grass, brambles */
     /* each field uneven: damper hollows and drier rises, the soil's own lie */
     f*=.9+.2*smoothstep(.2,.8,cN(p/170.+ci*.11))*(.6+.4*cN(p/23.));
     /* the strips' headlands, the grass margin round the field */
@@ -111,6 +130,9 @@ vec3 rabCountry(vec3 base,vec3 col,vec2 p,float dist,vec2 uv,vec3 nrm){
     okR*=1.-pastFarm*step(abs(rb*H-lr),.5);okC*=1.-pastFarm*step(abs(q.y-lr),8.);
     float onFront=step(.5,frontz);
     float hedge=max(cHedge(dR,pw)*okR,cHedge(dC,pw)*okC)*(1.-nearYard)*step(uCFs.w+2.5,R.z)*(1.-onFront)*step(.55,farm);
+    /* and along the ways, beside their verges */
+    if(wk>.5){float Wk=texture2D(uCWayW,vec2((wk+.5)/256.,.5)).r*255./4.;if(Wk>.5){float sd2=wd>=0.?1.:-1.;
+      float okW=step(cT(vec2(floor(p.x/120.)+wk*3.,floor(p.y/120.)+sd2*7.+40.)).r,uCRoadside-.0001);hedge=max(hedge,cHedge(abs(abs(wd)-Wk),pw)*okW*(1.-onFront)*step(.55,farm));}}
     /* their shadow, thrown along the sun */
     vec3 hc=vec3(.032,.05,.02)*(.7+.6*cN(p/7.))*(.85+.3*cN(p/53.));if(uCSnow>.5)hc=mix(hc,vec3(.22,.21,.2),.35);
     float sh=0.;
@@ -173,7 +195,11 @@ function create(THREE,P,o){o=o||{};const T=THREE,R=P.rules,Q=o.quality||(()=>'hi
   const RG=R.fields.region,[gw,gh]=P.gridSize,ox=o.origin?o.origin[0]:0,oy=o.origin?o.origin[1]:0,cell=o.cell||100;
   const i0=Math.floor(ox/RG)-1,j0=Math.floor(oy/RG)-1,ni=Math.ceil(gw*cell/RG)+3,nj=Math.ceil(gh*cell/RG)+3,reg=new Uint8Array(ni*nj*4);
   for(let j=0;j<nj;j++)for(let i=0;i<ni;i++){const r=P.regionAt(i0+i,j0+j);reg[(j*ni+i)*4]=r.farm?255:0;reg[(j*ni+i)*4+3]=255;}
+  /* the regions a main way crosses: their lie (G, eighths of a turn's half in 255ths) and that they have one (B) */
+  for(let j=0;j<nj;j++)for(let i=0;i<ni;i++){if(P.aligned&&P.aligned(i0+i,j0+j)){const a=P.angleOf(i0+i,j0+j);reg[(j*ni+i)*4+1]=Math.round(a/Math.PI*255);reg[(j*ni+i)*4+2]=255;}}
   const regT=new T.DataTexture(reg,ni,nj,T.RGBAFormat);regT.magFilter=regT.minFilter=T.NearestFilter;regT.generateMipmaps=false;regT.needsUpdate=true;
+  const WGd=P.wayGrid,wayT=new T.DataTexture(WGd.data,WGd.n[0],WGd.n[1],T.LuminanceAlphaFormat);wayT.magFilter=wayT.minFilter=T.LinearFilter;wayT.generateMipmaps=false;wayT.needsUpdate=true;
+  const ww=new Uint8Array(256);for(let k=0;k<256;k++)ww[k]=Math.min(255,Math.round(WGd.widths[k]*4));const wayW=new T.DataTexture(ww,256,1,T.LuminanceFormat);wayW.magFilter=wayW.minFilter=T.NearestFilter;wayW.generateMipmaps=false;wayW.needsUpdate=true;
   const gridT=new T.DataTexture(P.grid,gw,gh,T.RGBAFormat);gridT.magFilter=T.LinearFilter;gridT.minFilter=T.LinearFilter;gridT.generateMipmaps=false;gridT.needsUpdate=true;
   /* our pictures, by season */
   const L=doc&&T.TextureLoader?new T.TextureLoader():null,tex={};
@@ -184,7 +210,9 @@ function create(THREE,P,o){o=o||{};const T=THREE,R=P.rules,Q=o.quality||(()=>'hi
     uCPix:{value:.0016},uCSnow:{value:0},uCSeason:{value:1},uCWoods:{value:null},uCWoodsOn:{value:0},uCFront:{value:null},uCShell:{value:null},uCFrontOn:{value:P.front?1:0},
     uCropA:{value:Array.from({length:8},()=>new T.Vector3())},uCropAS:{value:new Array(8).fill(0)},uCropAK:{value:new Array(8).fill(0)},
     uCropP:{value:Array.from({length:4},()=>new T.Vector3())},uCropPS:{value:new Array(4).fill(0)},uCGrass:{value:new T.Vector3()},uCMeanA:{value:new T.Vector3()},uCMeanP:{value:new T.Vector3()},
-    uCSunG:{value:new T.Vector3(.5,.5,0)},uCPlough:{value:null},uSeasonLeaf:{value:new T.Vector4(0,0,0,0)},uSnowRoof:{value:0}};
+    uCSunG:{value:new T.Vector3(.5,.5,0)},uCPlough:{value:null},
+    uCWay:{value:wayT},uCWayW:{value:wayW},uCWayM:{value:new T.Vector4(ox,oy,WGd.n[0]*WGd.cell,WGd.n[1]*WGd.cell)},uCWayN:{value:new T.Vector3(WGd.n[0],WGd.n[1],WGd.range)},
+    uCMinP:{value:R.fields.min_piece},uCMinW:{value:R.fields.min_width},uCRoadside:{value:R.fields.roadside},uSeasonLeaf:{value:new T.Vector4(0,0,0,0)},uSnowRoof:{value:0}};
   if(P.front){U.uCShell.value=load('shell','country/shell-torn.jpg');}
   U.uCPlough.value=load('plough','country/plough.jpg');
   function setSeason(s){season=SEASON_I[s]!=null?s:'summer';const S=R.seasons[season];
@@ -374,7 +402,7 @@ function create(THREE,P,o){o=o||{};const T=THREE,R=P.rules,Q=o.quality||(()=>'hi
     const sun=root.RabFlyLook&&root.RabFlyLook.lights?null:null;void sun;}
   function setSun(dir){U.uCSunG.value.set(-dir.x,dir.z,0).normalize();}
   function stats(){let tris=0;for(const m of built.values())tris+=m.geometry.index.count/3;return {cuts:cuts.length,cutTiles:built.size,cutTris:tris,ribbons:ribbons.length,wire:wireG.children.length?wireG.children[0].count:0,window:win?win.size:0,season};}
-  function dispose(){for(const m of built.values())m.geometry.dispose();for(const r of ribbons)r.geometry.dispose();for(const m of mats)m.dispose();for(const k in tex)tex[k].dispose();tab.dispose();regT.dispose();gridT.dispose();if(cutT)cutT.dispose();postGeo.dispose();}
+  function dispose(){for(const m of built.values())m.geometry.dispose();for(const r of ribbons)r.geometry.dispose();for(const m of mats)m.dispose();for(const k in tex)tex[k].dispose();tab.dispose();regT.dispose();gridT.dispose();wayT.dispose();wayW.dispose();if(cutT)cutT.dispose();postGeo.dispose();}
   setSeason(season);
   return {group,uniforms:U,glsl:GLSL,defines,cut:{uniforms:CU,glsl:CUT_GLSL},bridge,pack,scatterShader,season:s=>{if(s===undefined)return season;setSeason(s);},update,setSun,stats,dispose,plan:P};}
 

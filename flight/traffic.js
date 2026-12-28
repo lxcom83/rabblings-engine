@@ -17,7 +17,7 @@ const KINDS=['lorry','staff-car','cart','locomotive','wagon','barge','marcher'];
 const RANGE={high:{far:6000,near:700,men:900},medium:{far:4500,near:550,men:650},low:{far:2500,near:350,men:400}};
 function create(THREE,o){const T=THREE,S=o.traffic,Q=o.quality||(()=>'high'),G=o.groundAt||o.heightAt,H=o.heightAt||o.groundAt,fx=o.fx||null;
   const group=new T.Group();group.name='rab-traffic';const U={uT:{value:0}};
-  const mats=[],meshes={},geos={};let ready=false;
+  const mats=[],meshes={},geos={};let ready=false,texRef=null;
   function material(walk){const m=new T.MeshLambertMaterial({vertexColors:true});
     if(walk)m.onBeforeCompile=sh=>{sh.uniforms.uT=U.uT;sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 #ifdef USE_INSTANCING
@@ -27,7 +27,7 @@ function create(THREE,o){const T=THREE,S=o.traffic,Q=o.quality||(()=>'high'),G=o
 #endif`);};
     m.customProgramCacheKey=()=>'rab-traffic'+(walk?'-walk':'');mats.push(m);return m;}
   const loaded=(root.document&&T.GLTFLoader?fetch((o.models||BASE)+'index.json').then(r=>r.ok?r.json():Promise.reject(new Error('no traffic models'))).then(idx=>{
-      const tex=new T.TextureLoader().load((o.models||BASE)+idx.picture);tex.flipY=false;if(T.sRGBEncoding)tex.encoding=T.sRGBEncoding;
+      const tex=new T.TextureLoader().load((o.models||BASE)+idx.picture);texRef=tex;tex.flipY=false;if(T.sRGBEncoding)tex.encoding=T.sRGBEncoding;
       const L=new T.GLTFLoader();return Promise.all(Object.keys(idx.models).map(k=>new Promise(ok=>L.load((o.models||BASE)+idx.models[k].file,g=>{g.scene.updateMatrixWorld(true);
         g.scene.traverse(n=>{if(!n.isMesh)return;const nm=n.name.replace(/_\d+$/,''),part=nm===k?0:nm===k+'_lod1'?1:-1;if(part<0)return;const gg=n.geometry.clone();gg.applyMatrix4(n.matrixWorld);(geos[k]||(geos[k]=[]))[part]=gg;});ok();},undefined,()=>ok()))))
         .then(()=>{for(const m of mats)m.map=tex;tex.needsUpdate=true;mats.forEach(m=>{m.needsUpdate=true;});ready=true;});}):Promise.resolve()).catch(e=>{console.warn('Traffic:',e.message);});
@@ -53,7 +53,7 @@ function create(THREE,o){const T=THREE,S=o.traffic,Q=o.quality||(()=>'high'),G=o
         for(let i=0;i<3;i++)fx.puff(p.clone().add(new T.Vector3((i-1)*2,i*3,0)),{life:7+i*2,size:4,to:16,col:[.32,.29,.26],alpha:.6,rise:2.5,drag:.3});
         if(o.crater&&d<4000)o.crater(s.at.x,s.at.y,2.5+2.5*Math.abs(Math.sin(s.at.x*.37+s.at.y*.11)),false);   /* not kept: the guns fire every flight */}}
     stats={drawn,draws,men,shells:sh};}
-  function dispose(){for(const k in meshes){group.remove(meshes[k]);meshes[k].dispose&&meshes[k].dispose();}for(const k in geos)for(const g of geos[k])g&&g.dispose();for(const m of mats)m.dispose();}
+  function dispose(){for(const k in meshes){group.remove(meshes[k]);meshes[k].dispose&&meshes[k].dispose();}for(const k in geos)for(const g of geos[k])g&&g.dispose();for(const m of mats)m.dispose();if(texRef)texRef.dispose();}
   return {group,update,dispose,get loaded(){return loaded;},stats:()=>stats};}
 const api={create,KINDS,RANGE};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlyTraffic=api;
