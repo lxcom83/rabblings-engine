@@ -64,13 +64,16 @@ function create(THREE,canvas,o){o=o||{};const G=o.G,A=root.RabAotd,M=root.RabAot
     for(const e of W.events){if(e._v)continue;e._v=1;if(/^(hit|depthcharge|gun|shell hit|dud)$/.test(e.type)){const m=new THREE.Mesh(splashGeo,splashMat);m.position.set(e.x,0,e.z);m.userData={t0:t,big:e.type==='hit'?3:e.type==='depthcharge'?2:e.type==='gun'?.6:1};scene.add(m);splashes.push(m);}}
     for(let i=splashes.length-1;i>=0;i--){const m=splashes[i],a=t-m.userData.t0;if(a>8||a<0){scene.remove(m);splashes.splice(i,1);continue;}const h=Math.sin(Math.min(1,a/4)*Math.PI)*12*m.userData.big;m.scale.set(m.userData.big,Math.max(.01,h),m.userData.big);m.position.y=h/2;}
     /* the eye */
-    const head=B.heading+(cam.look||0);let eyeY=(cam.mode==='bridge'?8.5:5.5)-(B.depth-B.spec.draft),fov=55;   /* the bridge: above the tower's rim (ours) */
+    const head=B.heading+(cam.look||0);let eyeY=(cam.mode==='bridge'?(rab?8.5:5):5.5)-(B.depth-B.spec.draft),fov=55;   /* the bridge: Classic two metres over the deck, the foredeck filling the screen's foot as the original's (seen in DOSBox); Rabblings above the tower's rim */
     if(cam.mode==='scope'){eyeY=B.surfaced?7:B.scope.up?Math.max(.4,B.scope.height):-2;fov=cam.zoom>3?7:28;}else if(cam.mode==='uzo'){fov=7.5;}
     if(cam.mode==='camera'){/* the torpedo camera: behind the last torpedo running, else behind the boat */const tp=[...W.torps].reverse().find(t=>!t.done),fx=tp?tp.x:B.x,fz=tp?tp.z:B.z,hd=tp?tp.heading:B.heading;
       camera.position.set(fx-Math.sin(hd)*30,4,fz+Math.cos(hd)*30);camera.lookAt(fx+Math.sin(hd)*200,0,fz-Math.cos(hd)*200);}
     else if(cam.mode==='outside'){const d=B.spec.length*1.4;camera.position.set(B.x-Math.sin(head)*d,18,B.z+Math.cos(head)*d);camera.lookAt(B.x,0,B.z);}
-    else{camera.position.set(B.x+Math.sin(B.heading)*(cam.mode==='bridge'?4:-2),eyeY+(B.heave||0)*.5,B.z-Math.cos(B.heading)*(cam.mode==='bridge'?4:-2));camera.rotation.order='YXZ';camera.rotation.set((cam.pitch||0)+(cam.mode==='bridge'?-.04:0),-head,cam.mode==='scope'?0:(B.roll||0)*.5);}
-    camera.fov=fov;camera.updateProjectionMatrix();
+    else{camera.position.set(B.x+Math.sin(B.heading)*(cam.mode==='bridge'?4:-2),eyeY+(B.heave||0)*.5,B.z-Math.cos(B.heading)*(cam.mode==='bridge'?4:-2));camera.rotation.order='YXZ';camera.rotation.set((cam.pitch||0)+(cam.mode==='bridge'&&rab?-.04:0),-head,cam.mode==='scope'?0:(B.roll||0)*.5);}
+    camera.fov=fov;
+    /* Classic: the horizon where the original's lies on each station's screen (as seen in DOSBox: the periscope's at 63 of 200, the UZO's at 93, the bridge's at 99) */
+    {const C=!rab&&{scope:63,uzo:93,bridge:99}[cam.mode];if(C){const h=320/camera.aspect;camera.setViewOffset(320,h,0,(h/2-C*h/200),320,h);}else camera.clearViewOffset();}
+    camera.updateProjectionMatrix();
     if(sea){sea.update(camera,t,1/30,{sun:[.4,.8,.3],light:P.light?P.light:1});}
     if(flat){flat.position.set(camera.position.x,0,camera.position.z);}
     const L=W.light?W.light():1,dim=Math.max(.08,L);amb.intensity=.55*dim;sun.intensity=.8*dim;

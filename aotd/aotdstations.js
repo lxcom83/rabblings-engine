@@ -125,10 +125,22 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
     const white=ink(pal,[235,235,235]),dark=ink(pal,[20,20,24]),red=ink(pal,[210,30,30]),yel=ink(pal,[240,230,60]),grn=ink(pal,[40,200,60]),ink2=ink(pal,[40,40,70]);
     if(name==='scope'||name==='uzo'){/* the glass: the screen's own black inside its rims (reading: colour 0) */
       const box=name==='scope'?[150,10,315,145]:[110,30,312,150];for(let y=box[1];y<box[3];y++)for(let x=box[0];x<box[2];x++)if(px[y*W+x]===0)clear[y*W+x]=1;
-      const cx=name==='scope'?229:212,cy=name==='scope'?78:85;
-      for(let x=box[0];x<box[2];x++)if(clear[cy*W+x])px[cy*W+x]=dark,clear[cy*W+x]=0;for(let y=box[1];y<box[3];y++)if(clear[y*W+cx])px[y*W+cx]=dark,clear[y*W+cx]=0;
-      for(let k=-6;k<=6;k++){const x=cx+k*12;for(let j=-2;j<=2;j++){const i=(cy+j)*W+x;if(clear[i]){px[i]=dark;clear[i]=0;}}}
-      const brg=deg(B.heading+(ui.look||0));words(px,String(brg).padStart(3,'0'),cx-8,name==='scope'?132:141,name==='scope'?white:white);
+      /* the reticle and the bearing tape as the original's (read pixel by pixel on its screens in DOSBox; the same at both powers): a stadia
+         line along the top with a tick each 3 pixels and a long one each 15, a scale down its left end (a tick each 2 rows, a long one each 10),
+         the cross (the periscope's whole, the UZO's upright only), and the bearing off the bow on a dark tape, 2 pixels a degree */
+      const S=name==='scope'?{cx:227,top:34,x0:171,x1:285,v1:120,hy:77,tape:[190,266,132],long:[171,182,197,212,227,241,256,271],odd:1}
+                            :{cx:212,top:68,x0:116,x1:307,v1:126,hy:-1,tape:[196,230,140],long:[137,152,167,182,197,212,226,241,256,271,286,301],odd:0,vx:121};
+      const put=(x,y,c)=>{const i=y*W+x;if(x>=0&&x<W&&y>=0&&y<H&&clear[i]){px[i]=c;clear[i]=0;}};const vx=S.vx||S.x0;
+      for(let x=S.x0;x<S.x1;x++)put(x,S.top,dark);for(let x=S.x0+2;x<S.x1-2;x+=3){put(x,S.top-1,dark);put(x,S.top+1,dark);}
+      for(const x of S.long)for(let y=S.top-2;y<=S.top+4;y++)put(x,y,dark);
+      for(let y=S.top;y<=S.v1;y++)put(vx,y,dark);for(let y=S.top+5;y<S.v1-4;y++){const k=y-S.top-3;if(k%10===0)for(let x=vx-4;x<=vx+7;x++)put(x,y,dark);else if((y-S.top)%2===(S.odd?1:0))for(let x=vx-2;x<=vx+2;x++)put(x,y,dark);}
+      for(let y=0;y<(name==='scope'?132:S.v1-4);y++)put(S.cx,y,dark);if(S.hy>=0)for(let x=0;x<W;x++)put(x,S.hy,dark);
+      {const tick=ink(pal,[121,121,150]),mark=ink(pal,[162,162,186]),[t0,t1,ty]=S.tape,rel=((ui.look||0)*180/Math.PI%360+540)%360-180,F46=A.font('4x6.fnt')?'4x6.fnt':undefined;
+        if(name==='uzo'){SH.rect(px,t0-2,ty,1,10,white);SH.rect(px,t1+1,ty,1,10,white);SH.rect(px,t0-2,ty+9,t1-t0+4,1,white);}
+        for(let y=ty;y<ty+(name==='uzo'?9:8);y++)for(let x=t0;x<t1;x++){const i=y*W+x;if(name==='uzo'||clear[i]||(x===S.cx&&clear[i-1])){px[i]=dark;clear[i]=0;}}
+        for(let x=t0;x<t1;x++){const d=(x-S.cx)/2+rel;if(Math.abs(d-Math.round(d/2)*2)<.26)px[ty*W+x]=tick;if(Math.abs(d-Math.round(d/10)*10)<.26){px[(ty+1)*W+x]=mark;px[(ty+2)*W+x]=mark;}}
+        for(let k=-3;k<=3;k++){const d=Math.round(rel/10)*10+k*10;if(Math.abs(d-rel)>(name==='uzo'?14:16))continue;const x=Math.round(S.cx+(d-rel)*2),t=String(((d%360)+360)%360),tw=SH.measure(A,F46||'sw_sml4.fnt',t);
+          SH.text(A,px,F46||'sw_sml4.fnt',t,x-(tw>>1),ty+3,[0,white,white,white],{clip:[t0,ty,t1,ty+9]});}}
       if(name==='scope'){words(px,ui.zoom>3?'6x':'1.5x',8,ui.zoom>3?104:120,yel);if(!B.scope.up&&!B.surfaced){for(let i=0;i<W*H;i++)if(clear[i]){clear[i]=0;px[i]=dark;}words(px,'Scope down',190,70,white);}}
       if(WW.tdc.id){const e=WW.tdc.estimate(B);if(e)words(px,'R '+Math.round(e.range)+' m',box[0]+8,box[1]+4,yel);}}
     if(name==='camera'){/* the torpedo camera (the original's F10): the world alone */px.fill(0);clear.fill(1);}
