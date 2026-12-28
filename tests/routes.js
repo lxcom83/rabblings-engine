@@ -41,6 +41,11 @@ ok(A.movers.filter(m=>m.kind==='train').every(m=>near(m,'rail')<2)&&A.movers.fil
   ok(landed.every(s=>Math.abs(P1.frontDepth(s.at.x,s.at.y))<P1.rules.trenches.no_mans_land[1]/2+60),'every shell lands in no man\'s land');
   ok(S.guns.every(g=>Math.abs(P1.frontDepth(g.x,g.y))>1000),'the guns stand well behind the lines');
   ok(S.movers.every(m=>Math.abs(P1.frontDepth(m.x,m.y))>300),'no traffic in no man\'s land');}
+/* and for every date the front stood: no mover, barges on the canal too, ever comes into it */
+{const dates=['1915-06','1916-11','1917-03','1917-06','1917-11','1918-04','1918-06','1918-08','1918-09','1918-11'],bad=[];
+  for(const date of dates){const L1=read(),P1=C.plan(L1,{era:'ww1',date}),S=R.traffic(R.network(L1,P1),{seed:2,front:P1.front,frontDepth:P1.frontDepth});
+    for(let t=0;t<=120;t++){if(t)S.step(.25,null);for(const m of S.movers)if(Math.abs(P1.frontDepth(m.x,m.y))<=300){bad.push(date+' '+m.id);break;}}}
+  ok(!bad.length,'every front date, two minutes of traffic, nothing in no man\'s land'+(bad.length?': '+bad.slice(0,4).join(', '):''));}
 /* the models, to MODEL-FORMAT.md */
 const idx=JSON.parse(fs.readFileSync(path.join(__dirname,'..','flight','models','traffic','index.json'),'utf8'));
 for(const k of ['lorry','cart','staff-car','locomotive','wagon','barge','marcher']){const m=idx.models[k];ok(m&&fs.existsSync(path.join(__dirname,'..','flight','models','traffic',m.file))&&m.far<m.tris&&m.tris<=800,k+': its model and far copy ('+(m&&m.tris)+' / '+(m&&m.far)+' triangles)');}

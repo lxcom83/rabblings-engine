@@ -24,7 +24,7 @@
 let G_,N_,C_;const GEN=()=>root.RabLandGen||G_||(G_=require('../levels/landgen.js')),NAV=()=>root.RabNav||N_||(N_=require('./nav.js')),CK=()=>root.RabCountry||C_||(C_=require('./country.js'));
 const TAKES={lorry:'vehicles','staff-car':'vehicles',cart:'vehicles',column:'troops',train:'trains',barge:'boats'};
 const MODE={lorry:'road','staff-car':'road',cart:'road',column:'road',train:'rail',barge:'water'};
-const RULES={near:4000,far_step:.5,
+const RULES={near:4000,far_step:.5,front_clear:500,
   movers:{lorry:{n:36,speed:9,ways:['road','lane']},'staff-car':{n:12,speed:13,ways:['road']},cart:{n:36,speed:2.4,ways:['lane','road']},
     column:{n:8,speed:1.4,men:[32,64],ways:['road','lane']},train:{n:3,speed:13,wagons:[5,12],ways:['rail']},barge:{n:4,speed:1.3,ways:['canal']}},
   artillery:{every:280,behind:[1400,2600],rate:.35,flight:[6,14]}};
@@ -67,7 +67,10 @@ function network(level,plan){const nodes=[],edges=[],adj=[],broken=new Set();
 /* ---------- the traffic ---------- */
 function traffic(N,o){o=o||{};const R=CK().merge(JSON.parse(JSON.stringify(RULES)),o.rules||null),rnd=CK().rng((o.seed||1)*7919+13),movers=[],shells=[],landed=[];
   /* the front: no way through no man's land and its trenches is used (the ways there are blocked) */
-  if(o.frontDepth)for(const e of N.edges){const a=N.nodes[e.a],b=N.nodes[e.b],d=Math.min(Math.abs(o.frontDepth((a.x+b.x)/2,(a.y+b.y)/2,600)),Math.abs(o.frontDepth(a.x,a.y,600)));if(d<500&&e.mode!=='water')e.blocked=true;}
+  /* every way within the belt (both ends and along it, every mode: the canal crosses the lines too) */
+  const BELT=(R.front_clear||500);
+  if(o.frontDepth)for(const e of N.edges){const a=N.nodes[e.a],b=N.nodes[e.b],n=Math.max(1,Math.ceil(e.len/40));
+    for(let k=0;k<=n;k++){const t=k/n;if(Math.abs(o.frontDepth(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,BELT+100))<BELT){e.blocked=true;break;}}}
   /* the network in pieces that join (each mode on its own, the blocked ways left out): a mover keeps to the big ones */
   const comp=new Int32Array(N.nodes.length).fill(-1),size=[];
   for(let n0=0;n0<N.nodes.length;n0++){if(comp[n0]>=0||!N.adj[n0].length)continue;const c=size.length;let k=0;const st=[n0];comp[n0]=c;
