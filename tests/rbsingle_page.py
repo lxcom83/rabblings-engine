@@ -51,10 +51,11 @@ with sync_playwright() as P:
         plate('select').click();pg.wait_for_selector('#rbshell .rpanel .pick',timeout=20000)
         pg.locator('#rbshell .rpanel .pick:has-text("%s")'%name).first.click();pg.locator('#rbshell [data-id=list-select]').click()
         pg.wait_for_function("(JSON.parse(localStorage.getItem('rb3d.single.chosen')||'null')||{}).file==='%s'"%name,timeout=20000)
-        plate('brief').click();pg.wait_for_selector('#rbshell .rpanel h3:text-is("Briefing")');txt=pg.inner_text('#rbshell .rpanel')
-        check('Enemy:' in txt and 'Date:' in txt,name+': the brief is the file\'s: its date and hour, and the enemy in the air')
+        plate('brief').click();pg.wait_for_function("rb.shell.room==='brief'&&(document.querySelector('#rbshell .rlayer')||{dataset:{}}).dataset.page==='brief-sum'",timeout=30000)
+        m=pg.evaluate("rb.shell.rooms.board.then(b=>({day:b.model.day,wps:b.model.wps.length,crew:b.model.crew.length,takeoff:b.model.takeoff}))")
+        check(m['day'] is not None and m['wps']>=2 and m['crew']>=1 and m['takeoff'],name+': the briefing board is the file\'s: its date, take-off, flight and waypoints '+str(m))
         if SHOTS: pg.wait_for_timeout(300);pg.screenshot(path='%s/%s-brief.png'%(SHOTS,name))
-        pg.keyboard.press('Escape');pg.wait_for_timeout(150)
+        pg.keyboard.press('Escape');pg.wait_for_function("rb.shell.room==='single'",timeout=20000)
         plate('fly').click();pg.wait_for_function("window.rb&&rb.mission&&rb.mission.file&&!document.getElementById('flybar').hidden",timeout=240000)
         r=pg.evaluate(PROBE)
         check(r['player']['planeId']==r['player']['plane'],name+': the player flies the file\'s plane for his seat (%d)'%r['player']['plane'])
@@ -84,10 +85,13 @@ with sync_playwright() as P:
             pg.wait_for_timeout(1200);pg.screenshot(path='%s/%s-look.png'%(SHOTS,name))
         print(name+': '+' | '.join(r['brief'][:4]))
         pg.evaluate("rb.mission.finish()");pg.wait_for_function("rb.mission.over",timeout=20000)
-        pg.locator('#rbdebrief button:has-text("Hangar")').click();pg.wait_for_function("rb.shell.shown&&rb.shell.room==='single'",timeout=30000)
+        pg.locator('#rbdebrief button:has-text("Hangar")').click();pg.wait_for_function("rb.shell.shown&&rb.shell.room==='debrief'",timeout=30000)   # the game's debrief: its map and board, then back
+        pg.wait_for_function("((document.querySelector('#rbshell .rlayer')||{dataset:{}}).dataset.page||'').startsWith('debrief')",timeout=30000);pg.keyboard.press('Escape');pg.wait_for_timeout(200);pg.keyboard.press('Escape')
+        pg.wait_for_function("rb.shell.room==='single'",timeout=30000)
     # one of ours, made in the builder and flown, kept in the game's own form for its Game files button
     plate=lambda i:pg.locator('#rbshell button.plate[data-id=%s]:visible'%i).first
-    plate('new').click();pg.wait_for_selector('#rbshell .rpanel h3:text-is("New mission")')
+    plate('new').click();pg.wait_for_function("rb.shell.room==='planner'",timeout=20000);pg.locator('#rbshell .rhot[data-id=b-quick]').click(timeout=20000) if pg.locator('#rbshell .rhot[data-id=b-quick]').count() else pg.evaluate("rb.shell.rooms.open('single');rb.shell.rooms.act('edit')")
+    pg.wait_for_selector('#rbshell .rpanel h3:text-is("New mission")')   # our own builder: Quick on the Rabblings side, Edit on Classic
     pg.locator('#rbshell .rpanel .row:has(span:text-is("Mission")) button:text-is("Patrol")').click()
     pg.locator('#rbshell .rpanel input').fill('Ours one');pg.locator('#rbshell .rpanel [data-id=b-fly]').click()
     pg.wait_for_function("window.rb&&rb.mission&&!rb.mission.file&&!document.getElementById('flybar').hidden",timeout=240000)

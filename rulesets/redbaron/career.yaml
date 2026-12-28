@@ -41,9 +41,9 @@ promotion:
   letters: [33, 66]           # (game) which of the three promotion letters: a throw of 0 to 100 under each
 
 enlist:
-  first: [1916, 1, 1]         # (game: the help) the first of any month from here
+  first: [1916, 3, 1]         # (game: the original's own list of dates, run under Wine) the first of any month from here
   last: [1918, 11, 1]         # to here
-  start: [1917, 4, 1]         # (ours) the date the new pilot's screen opens on
+  start: [1916, 4, 1]         # (game: the New Pilot Dossier, run under Wine) the date a new pilot's dossier shows once his service is chosen
   lafayette: 101              # (game) the squadron Americans fly with before their own service arrives
   lafayette_until: [1918, 2, 16]   # (game) from this day they are moved to a squadron of their own
 
