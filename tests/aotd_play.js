@@ -8,7 +8,7 @@ global.window=global;
 const fs=require('fs'),path=require('path'),R=require('../aotd/aotdfiles.js'),SH=require('../aotd/aotdshell.js'),MK=require('../aotd/aotdmask.js'),C=require('../aotd/aotdcareer.js'),
   GM=require('../aotd/aotdgame.js'),Rooms=require('../aotd/aotdrooms.js'),Y=require('../mod/yaml.js'),DM=require('../sea/damage.js'),AIR=require('../sea/air.js'),RZ=require('../sea/realism.js');
 global.RabOcean=require('../sea/ocean.js');const SEA=require('../aotd/aotdsea.js'),ST=require('../aotd/aotdstations.js');
-let n=0,bad=0;const check=(ok,what)=>{n++;if(!ok){bad++;console.log('FAIL  '+what);}};
+let n=0,bad=0,AIRSTICK=null;const check=(ok,what)=>{n++;if(!ok){bad++;console.log('FAIL  '+what);}};
 const u16=v=>[v&255,(v>>8)&255],u32=v=>[v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255],str=(s,len)=>{const o=new Array(len).fill(0);[...s].forEach((c,i)=>o[i]=c.charCodeAt(0));return o;};
 const yl=f=>Y.parse(fs.readFileSync(path.join(__dirname,'../rulesets/aotd/'+f),'utf8'));const RU={career:yl('career.yaml'),realism:yl('realism.yaml'),sea:yl('sea.yaml'),damage:yl('damage.yaml')};
 /* ---- a font: one-bit, two letters 'A' (3 wide) and 'B' (9 wide), 2 rows; packed as it is (kind 0) */
@@ -139,9 +139,26 @@ const yl=f=>Y.parse(fs.readFileSync(path.join(__dirname,'../rulesets/aotd/'+f),'
  /* the aircraft's attack: lined up, down to 50 m, the stick of four at 25 m */
  const Wa={charges:[],events:[],alert:false},bs={x:0,z:0,depth:4,surfaced:true,lost:null,heading:0,spec:{draft:4,length:67,beam:6},wake:()=>0,damage(){}};
  const p=H.plane({name:'T',kmh:300,charges:4},{x:6000,z:0},AIR.plane({name:'T',kmh:300,charges:4,stick:4},{x:6000,z:0,heading:-Math.PI/2,alt:400,time:3000}));let low=1e9;
- for(let t=0;t<600&&!Wa.charges.length;t++){p.step(1,bs,{light:1,vis:1,sea:0},Wa);if(p.mode==='attack')low=Math.min(low,p.alt);}
- check(Wa.charges.length===4&&Wa.charges.every(c=>c.set===25)&&low<=55,'an aircraft\'s run by 0x3FFBC: down to 50 m, a stick of four set at 25 m ('+Wa.charges.length+')');
- check(Math.abs(Math.hypot(Wa.charges[3].x-Wa.charges[0].x,Wa.charges[3].z-Wa.charges[0].z)-150)<5,'the stick\'s charges 50 m apart along the track');}
+ let rel=null,t3=null;for(let t=0;t<1200&&Wa.charges.length<4;t+=.25){p.step(.25,bs,{light:1,vis:1,sea:0},Wa);if(p.mode==='attack')low=Math.min(low,p.alt);if(p.phase===3&&t3===null){t3=p.t;rel=p.relAt-p.t;}}
+ check(Wa.charges.length===4&&Wa.charges.every(c=>c.set===25&&c.sink===3)&&low<=55,'an aircraft\'s run by 0x3FFBC: down to 50 m, a stick of four set at 25 m sinking at 3 m/s ('+Wa.charges.length+')');
+ check(Wa.charges.length===4&&Math.abs(Math.hypot(Wa.charges[3].x-Wa.charges[0].x,Wa.charges[3].z-Wa.charges[0].z)-150)<5,'the stick\'s charges 50 m apart along the track');
+ /* 0x40460: the release set within 1 km for the intercept less 10 s plus 0..5 s (at 222 km/h, 1 km is 16.2 s: 6.2 to 11.2 s) */
+ check(rel!==null&&rel>=6&&rel<=11.4,'the release set by 0x40460: the intercept\'s time less 10 s plus up to 5 s ('+(rel&&rel.toFixed(1))+' s)');
+ const near=Wa.charges.length?Math.min(...Wa.charges.map(c=>Math.hypot(c.x-bs.x,c.z-bs.z))):1e9;AIRSTICK=near;
+ check(near<450&&Wa.charges.every(c=>c.x>-100),'by the program as read, the stick falls on her or short of her, up to about 420 m ('+Math.round(near)+' m)');}
+ /* the aircraft's guns (0x40684): rounds that strike but do no harm */
+{let sq=7;const H=require('../aotd/aotdhunt.js').create(RU.sea.tactics,RU.sea.aircraft_attack,{R:()=>{sq=(sq*16807)%2147483647;return sq/2147483647;},period:4,level:3,guns:RU.sea.guns});
+ {const Wg={charges:[],events:[],alert:false};let hurt=0;const bg={x:0,z:0,depth:4,surfaced:true,lost:null,heading:0,spec:{draft:4,length:67,beam:6},wake:()=>0,damage(){hurt++;}};const pg=H.plane({name:'G',kmh:300,charges:0},{x:3000,z:0},AIR.plane({name:'G',kmh:300,charges:0},{x:3000,z:0,heading:-Math.PI/2,alt:50,time:3000}));
+  pg.mode='attack';pg.phase=2;pg.left=0;for(let t=0;t<60;t+=.25)pg.step(.25,bg,{light:1,vis:1,sea:0},Wg);const shots=Wg.events.filter(e=>(e.type==='gun'||e.type==='spark')&&e.air);
+  check(shots.length>=3&&hurt===0&&!Wg.events.some(e=>e.type==='shell hit'),'an aircraft\'s guns: a round every 4.17 s and no harm ('+shots.length+' rounds)');}
+ /* the escorts' guns (0x1BCD4): laid shots grow as the aim closes, fewer far off; misses 40 m and more off, mostly short */
+ {const G=H.GN,o1={},b1={id:'B',x:0,z:-1000},s1={x:0,z:0,heading:0};const first=H.gunShot({},s1,b1);let laid=0,far=0;for(let k=0;k<200;k++){const o={};for(let i=0;i<40;i++)H.gunShot(o,s1,b1);if(H.gunShot(o,s1,b1).laid)laid++;}
+  for(let k=0;k<200;k++){const o={};for(let i=0;i<40;i++)H.gunShot(o,s1,{id:'B',x:0,z:-4000});if(H.gunShot(o,s1,{id:'B',x:0,z:-4000}).laid)far++;}
+  const miss=[];for(let k=0;k<300;k++){const sh=H.gunShot({},s1,b1);if(!sh.laid)miss.push(Math.hypot(sh.x,sh.z+1000)*(Math.hypot(sh.x,sh.z)<1000?-1:1));}
+  check(first&&laid>80&&laid<140&&far>10&&far<45,'escorts\' guns by 0x1BCD4: after 40 shots half laid at 1 km ('+laid+'/200), an eighth at 4 km ('+far+'/200)');
+  check(miss.every(m=>Math.abs(m)>=40&&Math.abs(m)<=123)&&miss.filter(m=>m<0).length>miss.length*.65&&!H.gunShot({},s1,{id:'B',x:0,z:-9000})&&!H.gunShot({},{x:0,z:0,heading:Math.PI},b1),'misses 40 to 122 m off, three in four short; none beyond 8 km or astern');
+  const Wq={time:0,events:[],shells:[]},e1={id:'e1',x:0,z:0,heading:0,ai:{}};let fired=[];for(let t=0;t<80;t+=.5){Wq.time=t;if(H.gunAt(e1,b1,Wq,'escort'))fired.push(t);}
+  check(fired.length>=4&&Math.abs(fired[0]-48)<1&&Math.abs(fired[1]-fired[0]-6)<.6,'the gun\'s first shot 8 reloads after it has her, then one each 6 s ('+fired.slice(0,3).join(', ')+')');}}
 {global.RabAotd=R;const SN=require('../aotd/aotdsound.js'),rec=new Array(30).fill(0);rec[2+1]=7;rec[2+3]=10;rec[2+8]=5;rec[15+1]=1;rec[15+3]=15;rec[4]=3;rec[29]=2;
  const bnk=new Uint8Array([0,0,...str('ADLIB-',6),...u16(1),...u16(1),...u32(20),...u32(32),...new Array(12).fill(0),...rec]);const B=SN.bankBNK(bnk,null),p=B.get(0);
  check(B.size===1&&p.mod[0]===7&&p.mod[1]===5&&p.mod[2]===0xa0&&p.car[2]===0xf0&&p.car[4]===2&&p.fb===7,'an AdLib .BNK instrument read into the shared player\'s registers');
@@ -172,7 +189,9 @@ else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));const sim=R.d
    check(same(i32(0x793f0,8),T.radar_cm)&&same(i16(0x76fbc,30),T.radar_size)&&same(i32(0x76ffc,10),T.horizon_cm)&&exe.readUInt32LE(at(0x17808))===0x383,'the radar\'s reach by the part of the war (0x793F0), its size shares (0x76FBC), its horizon (0x76FFC) and the aerial\'s 899 + 300');
    check(code(0x150ae,'68e2040000')&&code(0x14b0a,'68f4010000')&&code(0x16a88,'6681f94006')&&code(0x14f22,'66817ddcaa2a')&&code(0x14f9b,'817de000800200')&&code(0x14fb4,'817de000800000'),'the speeds (12.5, 5 kn), the deaf 16 kn, the 60 degrees, the 5 minutes and the minute are the program\'s');
    check(code(0x1c1ad,'b83cf6ffff')&&code(0x1c1ba,'81fb9ce6ffff')&&code(0x1c1e5,'b9401f0000')&&code(0x14ab8,'81feb8880000')&&code(0x14ac0,'81fec8af0000')&&code(0x1658a,'810600001e00')&&code(0x15436,'8186c601000080380100'),'the settings\' 25, 65 and 40 m, the ahead-thrown weapon\'s 350 to 450 m and its hour, the box\'s 800 m legs');
-   check(code(0x401c5,'6888130000')&&code(0x40197,'3de0930400')&&code(0x401f4,'3d400d0300')&&code(0x40249,'3da0860100')&&code(0x40868,'683cf6ffff')&&code(0x40234,'6844a70500')&&code(0x4001e,'817b44c0971a01')&&A.height_m===50&&A.set_m===25,'the aircraft\'s 50 m, 3 km, 2 km, 1 km, 25 m setting, 222 km/h and 185 km are the program\'s');}
+   check(code(0x401c5,'6888130000')&&code(0x40197,'3de0930400')&&code(0x401f4,'3d400d0300')&&code(0x40249,'3da0860100')&&code(0x40868,'683cf6ffff')&&code(0x40234,'6844a70500')&&code(0x4001e,'817b44c0971a01')&&A.height_m===50&&A.set_m===25,'the aircraft\'s 50 m, 3 km, 2 km, 1 km, 25 m setting, 222 km/h and 185 km are the program\'s');
+   check(code(0x4047a,'81c6abeaffff')&&code(0x40485,'b9aa0a0000')&&code(0x1e19a,'c78691000000b0b9ffff')&&code(0x1db6c,'68501affff')&&A.release_early_s===10&&A.release_throw_s===5&&A.sink_ms===3,'the release 10 s less a throw of 5 s before the intercept, the bomb\'s 3 m/s sinking and 9.8 m/s/s fall are the program\'s');
+   {const Gs=RU.sea.guns,SH=RU.sea.shell_harm;check(code(0x1783c,'68cc0c0000')&&code(0x3685f,'6844040000')&&code(0x1bd96,'b800350c00')&&code(0x1be33,'81c1a00f0000')&&code(0x1bcbd,'c1e203')&&code(0x1bf70,'c1f804')&&code(0x406d2,'6850c30000')&&code(0x406d7,'6858f8ffff')&&code(0x23ad5,'b914000000')&&code(0x23ae5,'6683c2f6')&&code(0x4066a,'3d8c080000')&&Gs.reload_s.escort===6&&Gs.reload_s.warship===2&&Gs.reach_m===8000&&Gs.miss_m===40&&SH.base===10&&SH.throw===20,'the guns\' reloads (6 s, 2 s), 8 km, 40 m misses, the aim closing by a sixteenth, the first shot 8 reloads on, the shell\'s harm 10 and a throw of 20, the aircraft\'s round and 4.17 s are the program\'s');}}
   check(G.merchants.length===11&&G.escorts.length===10&&G.warships.length===11&&G.planes.length===12,'11 merchants, 10 escorts, 11 warships, 12 aircraft');
   check(G.escorts.find(e=>e.cls==='corvette').charges===72,'the corvette carries 72 depth charges, as the vehicle preview says');
   check(G.patrols.length===16&&G.routes.size===43&&G.convoyRules.length===84,'16 patrol areas, 43 routes, 84 convoy rules');
@@ -192,6 +211,8 @@ else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));const sim=R.d
       'a charge\'s harm to the boat (0x2410): within 60 m (0x1770), destroyed within 20 m (0x7d0), 600000 over the distance in points');
     check(has(0x1e30e,hx('c78691000000f862ffff'))&&has(0x1e2e3,hx('680c81ffff'))&&has(0x1e19a,hx('c78691000000b0b9ffff'))&&RU.sea.tactics.hedgehog_sink_ms===6.7&&RU.sea.tactics.hedgehog_set_m===325&&RU.sea.tactics.sink_ms===3,
       'the ahead-thrown bombs sink 6.7 m/s and are set to 325 m, a charge 3 m/s (0x1E2BC, 0x1E128)');
+    check(i32(0x73fbc+0x20)===0x1e228&&has(0x1e228,hx('558bec31c05dc204'))&&i32(0x73fbc+0x3c)===0x1e094&&has(0x164a6,hx('ba85190000'))&&has(0x164a0,hx('b9b80b0000'))&&!/contact:true/.test(fs.readFileSync(path.join(__dirname,'../aotd/aotdhunt.js'),'utf8')),
+      'the ahead-thrown bombs have no contact fuse: their kind gives nothing to strike with (0x1E228) and goes off at its setting (0x1E094); thrown 65.3 m/s up, 30 m/s out');
     check(has(0x15886,hx('660500c0'))&&has(0x1588b,hx('6800710200'))&&RU.sea.tactics.abreast_off_m===1600,'a partner keeps 1.6 km off her leader\'s port beam (0x15878)');
     check(has(0x153fb,hx('bb00400000'))&&has(0x15402,hx('bb00c00000'))&&has(0x153f2,[0xe8]),'a box search turns a quarter to starboard or to port by 0x16030 (0x15384)');
     check(has(0x12dc0,hx('b8320000002b8372030000'))&&has(0x22b2,hx('050cfeffff'))&&has(0x13fa4,hx('c7867203000050c30000')),

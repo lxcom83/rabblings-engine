@@ -70,7 +70,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   /* the escorts' and aircraft's hunt by the simulator's own rules (aotd/aotdhunt.js, sea.yaml tactics and aircraft_attack):
      the program's states and events, attack choices, patterns, box search, give-up times, radar and the aircraft's runs */
   {const bt=G.boats[type];if(bt){if(bt.hullCm)B.spec.hullCm=bt.hullCm;if(bt.mastCm)B.spec.mastCm=bt.mastCm;}}
-  const HT=SEA.tactics?HU.create(SEA.tactics,SEA.aircraft_attack,{R,period,level:real.combat===undefined?3:real.combat|0}):null;if(HT)HT.T.weather=ch.weather|0;
+  const HT=SEA.tactics?HU.create(SEA.tactics,SEA.aircraft_attack,{R,period,level:real.combat===undefined?3:real.combat|0,guns:SEA.guns}):null;if(HT)HT.T.weather=ch.weather|0;
   if(HT){W.hunt=HT.escort;for(const C of W.convoys)C.support=(C.escorts.length>6&&period>2);   /* (game: 0x19E3C) a support group with a convoy of more than six escorts from the fourth part of the war */
     const add2=W.addConvoy;W.addConvoy=co=>{const C=add2(co);C.support=C.escorts.length>6&&period>2;return C;};}
   const mkPlane=(spec,pos)=>{const p=AIR.plane({name:spec.name,kmh:spec.kmh,charges:spec.charges||4,stick:2},pos);return HT?HT.plane(spec,pos,p):p;};
@@ -196,6 +196,13 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   W.ramRule=(s,b)=>{if(b.surfaced)s.hit(0,30);if(B.invulnerable)return;const lv=real.combat===undefined?3:clamp(real.combat|0,0,3),base=[20,20,40,60][lv],thr=[40,50,60,40][lv],pts=base+Math.floor(R()*thr);
     const [c,k]=HULL4[Math.floor(R()*4)],part=zones[c]&&zones[c][k];if(part)for(const e of D.hit(part.id,pts))say((e.name||e.part)+' damaged!','damage');say("We've been rammed!  We're taking on water!",'damage');
     b.depth+=20+pts*.2;if(b.depth>=(b.spec.crushDepth||275))b.damage(1,'You were killed by ramming');};
+  /* a shell striking (game: 0x23AC0): the boat (kind 1) takes 10 and a throw under 20 (Easy 10 less, Medium 5 less,
+     Expert 5 more) in one of four parts thrown (0x2A2C, as a ram), with Vulnerable Boat on; a ship loses strength as from
+     the deck gun (W.hitRule 'shell') */
+  const SHH=SEA.shell_harm||{base:10,throw:20,by_level:[-10,-5,0,5]};
+  W.shellRule=(sh,t)=>{if(t!==B){const r=t.hit((R()-.5)*1.6,28,W.hitRule(t,'shell'));return r;}say("We've been hit!",'damage');if(B.invulnerable)return;
+    const lv=real.combat===undefined?3:clamp(real.combat|0,0,3),pts=Math.max(0,SHH.base+Math.floor(R()*SHH.throw)+(SHH.by_level[lv]||0));
+    const [c,k]=HULL4[Math.floor(R()*4)],part=zones[c]&&zones[c][k];if(part&&pts>0)for(const e of D.hit(part.id,pts))say((e.name||e.part)+' damaged!','damage');};
   W.onBlast=(c,r)=>{if(B.invulnerable||W.chargeRule)return;if(!(r.r<60))return;
     const lx=c.x-B.x,lz=c.z-B.z,cs=Math.cos(B.heading),sn=Math.sin(B.heading),along=-(lx*sn-lz*cs),across=lx*cs+lz*sn;
     for(const e of D.burst([across,B.depth-c.y,along],Math.min(100,900/Math.max(5,r.r))*W.damageScale,7))if(e.level>0)say((e.name||e.part)+' '+['','','',''][e.level]+'damaged!','damage');};

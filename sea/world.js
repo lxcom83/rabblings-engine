@@ -31,7 +31,7 @@ function rng(seed){let s=(Math.imul((seed>>>0)^0x9e3779b9,0x85ebca6b)^((seed>>>0
 function daylight(h){const e=Math.sin(((h-6)/12)*Math.PI);return clamp((e+.1)/.35,0,1)*.97+.03;}   /* the sun's height as render/sky.js has it: up at 6, down at 18 */
 function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':'patrol';
   const W={mode,R,time:0,hour:o.hour===undefined?10:o.hour,sea:o.sea===undefined?.3:o.sea,vis:o.vis===undefined?1-(o.sea||.3)*.35:o.vis,
-    ships:[],torps:[],charges:[],convoys:[],planes:[],events:[],contacts:new Map(),alert:false,over:null,alarm:null,
+    ships:[],torps:[],charges:[],shells:[],convoys:[],planes:[],events:[],contacts:new Map(),alert:false,over:null,alarm:null,
     score:{sunk:[],tons:0,fired:0,hits:0,duds:0},
     set:{type:'G7e',speed:0,depth:3},log:[]};
   W.W=OC.spectrum(W.sea,{seed:(o.seed||1)*7+3,wind:o.wind===undefined?.5+R()*1.5:o.wind});
@@ -107,6 +107,15 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
     for(const e of W.events)if(e.type==='detected'&&!e.seen){e.seen=1;W.alert=true;}
     /* rams */
     for(const s of W.ships){if(s.gone||b.lost)continue;const d=Math.hypot(s.x-b.x,s.z-b.z);if(d<s.length*.45&&b.depth<s.draft+b.spec.draft+4&&!s.rammed){s.rammed=true;if(W.ramRule)W.ramRule(s,b);else{b.damage(b.surfaced?.75:.5,'rammed');s.hit(0,60);}ev('ram',{by:s.id,x:b.x,z:b.z});W.alert=true;}   /* W.ramRule: a game's own */else if(d>s.length)s.rammed=false;}
+    /* shells in flight (a game's guns put them in W.shells: {x, z, tx, tz, at, by}): at their fall each strikes what it
+       meets, the boat or a ship within W.shellMeet m (5) of her hull's line; W.shellRule(shell, target) does the harm */
+    if(W.shells.length){for(const sh of W.shells){if(W.time<sh.at)continue;sh.done=true;let hit=null;const meet=W.shellMeet||5;
+        const near=(o,L)=>{const fx=Math.sin(o.heading||0),fz=-Math.cos(o.heading||0),rx=sh.tx-o.x,rz=sh.tz-o.z,al=clamp(rx*fx+rz*fz,-L/2,L/2);return Math.hypot(rx-fx*al,rz-fz*al);};
+        if(!b.lost&&b.depth<(W.shellDepth||4.5)&&near(b,b.spec.length||67)<=meet)hit=b;
+        else for(const s of W.ships){if(s.gone||s.id===sh.by)continue;if(near(s,s.length||100)<=meet+(s.spec&&s.spec.beam||10)/2){hit=s;break;}}
+        if(hit){ev('shell hit',{x:sh.tx,z:sh.tz,id:hit===b?null:hit.id,by:sh.by,boat:hit===b});if(W.shellRule)W.shellRule(sh,hit);else if(hit===b)b.damage(.1*(W.damageScale===undefined?1:W.damageScale),'sunk by gunfire');else hit.hit(0,28);W.alert=true;}
+        else ev('splash',{x:sh.tx,z:sh.tz,by:sh.by});}
+      W.shells=W.shells.filter(sh=>!sh.done);}
     /* aircraft */
     for(const P of W.planes)P.step(dt,b,env,{charges:W.charges,events:W.events,R,get alert(){return W.alert;},set alert(v){W.alert=v;}});W.planes=W.planes.filter(P=>!P.gone);
     /* torpedoes */
