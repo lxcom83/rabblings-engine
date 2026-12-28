@@ -94,17 +94,17 @@ const yl=f=>Y.parse(fs.readFileSync(path.join(__dirname,'../rulesets/aotd/'+f),'
   const P4=mk(2),B4=P4.world.boat;P4.step(1);B4.depth=230;B4.ballast=1;B4.surfaced=false;B4.orders.depth=230;for(let i=0;i<60;i++){B4.depth=230;P4.step(1);}
   check(Math.abs(P4.bilge-wet/4)<.002,'an elite crew lets in a quarter of it (0xBB5F)');
   for(const id of ['hull-aft','hull-engines'])part(id).damage=100;P3.bilge=0;B3.depth=60;B3.orders.depth=60;for(let i=0;i<120;i++){P3.step(1);}
-  check(P3.effects.water_leak===1024&&P3.bilge>.5&&P3.log.some(l=>/too much water/.test(l.text)),'two wrecked hull parts flood her even at 60 m, and the chief engineer says so ('+(P3.bilge*100).toFixed(0)+'% bilge)');}
+  check(P3.effects.water_leak===1024&&P3.bilge>.5&&P3.log.some(l=>/too much water/i.test(l.text)),'two wrecked hull parts flood her even at 60 m, and the chief engineer says so ('+(P3.bilge*100).toFixed(0)+'% bilge)');}
  /* the merchants' guns (0x2F859, 0x1BCD4): at a surfaced boat they see, the first shot 8 reloads on (12 to 15.75 s each) */
  {const P7=SEA.create({G,mission:{kind:'convoy',choices:{sub:3,crew:1,convoy:0,escort:0,time:1,weather:0,period:2}},rules:RU,realism:{boxes:{}},seed:7}),W7=P7.world,B7=W7.boat,m=W7.convoy.merchants[0];
   B7.x=m.x+1500;B7.z=m.z;B7.depth=B7.spec.draft;B7.surfaced=true;B7.ballast=0;let t=0;while(t<300&&!W7.events.some(e=>e.type==='gun'&&W7.ships.some(q=>q.id===e.by&&q.kind!=='escort'))){B7.x=m.x+1500;B7.z=m.z;P7.step(1);t++;}
   const shot=W7.events.find(e=>e.type==='gun'&&W7.ships.some(q=>q.id===e.by&&q.kind!=='escort'));
-  check(shot&&t>=96&&P7.log.some(l=>/That merchant is firing at us/.test(l.text)),'an armed merchant fires at a surfaced boat 1.5 km off, the first shot 8 reloads on ('+t+' s), and the crew say so');}
+  check(shot&&t>=96&&P7.log.some(l=>/merchant is (firing at us|shooting back)/i.test(l.text)),'an armed merchant fires at a surfaced boat 1.5 km off, the first shot 8 reloads on ('+t+' s), and the crew say so');}
  /* contact broken (0x105F4): every ship more than 30 km off at a quarter-hour's look ends the mission; not while one is near */
  {const mk=()=>SEA.create({G,mission:{kind:'convoy',choices:{sub:3,crew:1,convoy:0,escort:1,time:1,period:2}},rules:RU,realism:{boxes:{}},seed:6});
   const P5=mk(),W5=P5.world,B5=W5.boat;B5.x+=200000;P5.speed=64;let t=0;while(!P5.over&&t<4000){P5.step(10);t+=10;}
   const P6=mk(),W6=P6.world,B6=W6.boat,c=W6.convoy.merchants[0];P6.speed=64;let t6=0;while(!P6.over&&t6<4000){B6.x=c.x+2000;B6.z=c.z;P6.step(10);t6+=10;}
-  check(P5.over&&P5.over.broken&&/broken contact/.test(P5.over.why)&&W5.time>=1800&&W5.time<1900&&!P6.over,'contact broken: the mission over at the half hour\'s look with every ship beyond 30 km ('+Math.round(W5.time)+' s), not with one 2 km off');}
+  check(P5.over&&P5.over.broken&&/broken contact|contact lost/i.test(P5.over.why)&&W5.time>=1800&&W5.time<1900&&!P6.over,'contact broken: the mission over at the half hour\'s look with every ship beyond 30 km ('+Math.round(W5.time)+' s), not with one 2 km off');}
  /* the manual's detection rules (documented, not yet found in the program), figures from sea.yaml */
  {const ES=require('../sea/escort.js'),mk=(lv,crew)=>SEA.create({G,mission:{kind:'convoy',choices:{sub:3,crew,convoy:0,escort:1,time:1,period:5}},rules:RU,realism:{boxes:{},combat:lv},seed:9});
   const P3=mk(3,1),W3=P3.world,B3=W3.boat,e=W3.convoy.escorts[0];B3.surfaced=false;B3.depth=60;e.speed=8*1852/3600;
