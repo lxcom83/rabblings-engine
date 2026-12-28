@@ -206,29 +206,30 @@ will see.
 
 ## Offensive symbols: a clean version is always required
 
-Some machines carried symbols that are offensive today, and in some countries illegal to show. Our rule, in line with the
-engine owner's decisions of 26 and 28 December 2026:
+Some machines carried symbols that are offensive today, and in some countries illegal to show. Our rule, decided by the
+engine owner on 26 and 28 December 2026:
 
 1. **Symbols are never part of a model or its paint.** Every national marking, unit badge, tail marking, flag and ensign is a
    decal laid on by the game (`flight/markings.js` for aircraft; ships and vehicles to follow the same way), never painted
    into the base colour. The model's own paint is always clean.
 2. **Every marking set comes in two forms:**
-   - **Plain** (the default, and the only one we ship today): complete and convincing without the offensive symbol, with a
-     neutral stand-in such as a plain tail band, a unit number or a plain flag of the right colours.
-   - **Historical** (optional, off by default): as it really was. It may be modelled and painted, but only as a separate
-     marking file that can be left out of a download entirely. We do not ship historical forms of offensive symbols until
-     the engine owner decides to, and then only as an opt-in setting.
+   - **Plain** (the default): complete and convincing without the offensive symbol, with a neutral stand-in such as a
+     plain tail band, a unit number or a plain flag of the right colours.
+   - **Historical** (the player turns it on): as it really was, every symbol included. Decided by the engine owner,
+     28 December 2026: "the player can still choose to turn on historic mode and see them all".
 3. **A model must look finished in Plain.** No blank square where a symbol was, no obvious gap.
 4. **Screenshots, videos, store pages, menus and website images always use Plain.**
-5. **What counts as offensive here:** the swastika in any form, SS runes and other SS, party or police insignia, Nazi
-   party and Kriegsmarine flags, unit badges built round those symbols, and the Italian fascist emblem (the fasces) on
-   aircraft and flags. National markings that remain in normal use today, such as the German straight-armed cross and the
-   Japanese red disc, are not in this list. Any other case is decided by the engine owner and added here.
-6. **Mods follow the same rule:** a mod that brings historical marking files must also bring the Plain form, and the game
+5. **What Plain leaves off:** Nazi symbols only. That is the swastika in any form, SS runes and other SS, party or police
+   insignia, the Nazi party and Kriegsmarine flags, and unit badges built round those symbols. Everything else is shown
+   as it was in both forms, including the German straight-armed cross and all Japanese markings and flags (decided
+   28 December 2026). Any other case is decided by the engine owner and added here.
+6. **Historical markings are kept in their own marking files**, separate from the Plain ones, so they can be left out of a
+   download where a country's law requires it.
+7. **Mods follow the same rule:** a mod that brings historical marking files must also bring the Plain form, and the game
    shows Plain unless the player has switched Historical on.
 
-Laws on these symbols differ by country (Germany's are the best known) and change over time. Before any historical form
-is ever shipped, it is checked for the countries the games are offered in.
+Laws on these symbols differ by country (Germany's are the best known) and change over time, so the Historical files
+are checked for the countries the games are offered in before they go out.
 
 ## When a model is finished
 
