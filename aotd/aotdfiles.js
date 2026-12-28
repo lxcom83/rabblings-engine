@@ -240,12 +240,38 @@ function music(bytes){const b=asBytes(bytes);if(text(b,0,8)!=='HMIMIDIP')throw n
 
 /* which release the player's copy is: LANGUAGE.TXT's own line ("Version 4.27 sim, 4.7 shell" on the floppy disks of 12 Oct 1994,
    "Version 4.30 sim, 4.8 shell" on the CD of 27 Oct 1994), and whether the CD's On-Line Manual (OLM) came with it */
+/* the CD's saved historic set-ups (SIM/SAVE/HISTnn.SAV, the simulator's own save of a whole mission: ours, read from the
+   files beside SUBSIM.EXE's save and load code, savegame.cpp): a header (0: its description, 50: the commander, 76: the
+   grid square; 42: u16 the day (1 is 1 January 1900), 46: u16 the part of the war, 48: u16 the minute of the day: reading),
+   then each object as the simulator holds it in memory behind a u32 0xF3 and a u32 kind (1 the boat, 6 a merchant, 10 an
+   escort, 11 a warship): +0 x and +4 z (i32 cm, z to the north), +8 its depth (cm, under the surface negative), +0x184 its
+   row in the tables (a pointer: ESCORT.DAT at the tables' +0x215, 48 a row; MERCHANT.DAT +0x426, 34; WARSHIP.DAT +0x59D,
+   39; the tables' own address is found from the pointers), the boat's type at +0x195; the convoy (0xF5, 0x334 bytes):
+   +0x25 its escorts' count, +0x30 its speed (1/100 kn) */
+function histSave(bytes){const b=asBytes(bytes),u16=o=>b[o]|b[o+1]<<8,i32=o=>b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24,str=(o,n)=>{let t='';for(let i=o;i<o+n&&b[i];i++)t+=String.fromCharCode(b[i]);return t;};
+  if(b.length<200)throw new Error('This saved set-up is too short.');
+  const day=u16(42),dt=new Date(Date.UTC(1900,0,1)+(day-1)*86400000);
+  const H={description:str(0,40),commander:str(50,20),grid:str(76,4),date:[dt.getUTCFullYear(),dt.getUTCMonth()+1,dt.getUTCDate()],period:u16(46),minute:u16(48),boat:null,merchants:[],escorts:[],warships:[],convoy:null};
+  const objs=[];for(let i=100;i+0x1a0<b.length;i++){if(b[i]!==0xf3||b[i+1]||b[i+2]||b[i+3])continue;const kind=i32(i+4);if(kind!==1&&kind!==6&&kind!==10&&kind!==11)continue;const o=i+8,x=i32(o),z=i32(o+4),y=i32(o+8);
+    if(Math.abs(x)>4e8||Math.abs(z)>4e8||y>100||y<-30000)continue;objs.push({kind,o,x,z,y,ptr:i32(o+(kind===11?0x1a8:0x184))>>>0});}   /* a warship's row at +0x1A8 */
+  /* the tables' address: the one that puts every merchant on a row of MERCHANT.DAT and the most escorts on ESCORT.DAT's */
+  const M=objs.filter(q=>q.kind===6),E=objs.filter(q=>q.kind===10),WS=objs.filter(q=>q.kind===11),row=(p,T,off,sz,n)=>{const r=(p-T-off)/sz;return r===Math.floor(r)&&r>=0&&r<n?r:-1;};
+  let best=null;const cands=new Set();for(const q of M.slice(0,3))for(let r=0;r<11;r++)cands.add(q.ptr-0x426-34*r);for(const q of E.slice(0,3))for(let r=0;r<10;r++)cands.add(q.ptr-0x215-48*r);for(const q of WS.slice(0,2))for(let r=0;r<11;r++)cands.add(q.ptr-0x59d-39*r);
+  for(const T of cands){const sc=M.filter(q=>row(q.ptr,T,0x426,34,11)>=0).length*2+E.filter(q=>row(q.ptr,T,0x215,48,10)>=0).length+WS.filter(q=>row(q.ptr,T,0x59d,39,11)>=0).length*2+(T%4===0?.5:0);if(!best||sc>best.sc)best={T,sc};}
+  const T=best?best.T:0,cm=v=>v/100;
+  for(const q of objs){const p={x:cm(q.x),z:cm(q.z),depth:-cm(q.y)};
+    if(q.kind===1){if(!H.boat)H.boat=Object.assign(p,{type:b[q.o+0x195]});}
+    else if(q.kind===6)H.merchants.push(Object.assign(p,{row:row(q.ptr,T,0x426,34,11)}));
+    else if(q.kind===11)H.warships.push(Object.assign(p,{row:row(q.ptr,T,0x59d,39,11)}));
+    else{const r=row(q.ptr,T,0x215,48,10);if(r>=0)H.escorts.push(Object.assign(p,{row:r}));}}
+  for(let i=100;i+0x340<b.length;i++){if(b[i]!==0xf5||b[i+1]||b[i+2]||b[i+3])continue;const g=i+4,n=b[g+0x25],kn=u16(g+0x30);if(n<=20&&kn>=100&&kn<=3000){H.convoy={escorts:n,kn:kn/100};break;}}
+  return H;}
 function version(lines,names){const L=(lines||[]).find(l=>/^Version [\d.]+ sim, [\d.]+ shell/.test(l))||'',m=/^Version ([\d.]+) sim, ([\d.]+) shell/.exec(L);
   const has=n=>!!(names&&(names.has?names.has(n):names.includes(n)));
   const olm=has('resource.map')&&(has('1.sct')||has('sierra.exe')),cd=olm||(m&&parseFloat(m[1])>=4.3);   /* both releases carry MAIN_CD.TEM */
   return {sim:m?m[1]:null,shell:m?m[2]:null,cd:!!cd,olm:!!olm,name:cd?'CD':'floppy'};}
 /* the CD's file names: its file system has no # (SUBTYPE.ST_, CST_EDIT.TEM, 2_BUTT.DEF for the floppy's SUBTYPE.ST#, ...) */
 const alias=n=>{n=String(n).toLowerCase();if(/\.st_$/.test(n))return n.slice(0,-1)+'#';if(n==='cst_edit.tem'||n==='cst_edit.crn')return n.replace('_','#');if(n==='2_butt.def')return '2-butt.def';return n;};
-const api={version,alias,dyn:A.dyn,layers:A.layers,palette:A.palette,screen:A.screen,pictures:A.pictures,vol,shape,drawOrder,ramps,table,ports,airbases,gridSquares,CHART,CHART_SEA,CHART_LAND,CHART_ICE,CHART_RIVER,project,unproject,chart,depthMap,stars,strings,articles,template,edges,font,look,screenFile,sound,music,UNIT};
+const api={version,alias,histSave,dyn:A.dyn,layers:A.layers,palette:A.palette,screen:A.screen,pictures:A.pictures,vol,shape,drawOrder,ramps,table,ports,airbases,gridSquares,CHART,CHART_SEA,CHART_LAND,CHART_ICE,CHART_RIVER,project,unproject,chart,depthMap,stars,strings,articles,template,edges,font,look,screenFile,sound,music,UNIT};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotd=api;
 })(typeof window!=='undefined'?window:globalThis);

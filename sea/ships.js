@@ -68,12 +68,14 @@ function convoy(o={}){const R=rng(o.seed||11),cols=o.cols||3,rows=o.rows||3,kn=o
   const fx=Math.sin(base),fz=-Math.cos(base),rx=Math.cos(base),rz=Math.sin(base);
   const slot=(across,along)=>[C.x+rx*across+fx*along,C.z+rz*across+fz*along];
   const names=o.names||NAMES;let ni=Math.floor(R()*names.length);
-  for(let c=0;c<cols;c++)for(let r=0;r<rows;r++){const type=mix[(c*rows+r+Math.floor(R()*2))%mix.length],across=(c-(cols-1)/2)*900,along=-r*550,[x,z]=slot(across,along);
+  /* o.layout: a game's own merchants, each {type, across, along} (metres off the convoy's centre, across to starboard, along ahead) */
+  if(o.layout)for(const L of o.layout){const [x,z]=slot(L.across,L.along);const s=ship(L.type,{x,z,heading:base,kn,name:L.name||names[ni++%names.length],seed:R()*1e9});s.slot={across:L.across,along:L.along};C.ships.push(s);C.merchants.push(s);}
+  else for(let c=0;c<cols;c++)for(let r=0;r<rows;r++){const type=mix[(c*rows+r+Math.floor(R()*2))%mix.length],across=(c-(cols-1)/2)*900,along=-r*550,[x,z]=slot(across,along);
     const s=ship(type,{x,z,heading:base,kn,name:names[ni++%names.length],seed:R()*1e9});s.slot={across,along};C.ships.push(s);C.merchants.push(s);}
   if(o.spacing){}   /* (the columns and rows are 900 m and 550 m apart whatever the game) */
   const width=(cols-1)*450,len=(rows-1)*550,ST={ahead:[0,2600],port:[-width-2200,-len*.3],starboard:[width+2200,-len*.3],portbow:[-width-1600,1500],starboardbow:[width+1600,1500],astern:[0,-len-2200]};
   let ei=0,di=0;for(const e of (o.escorts||[{type:'destroyer',station:'ahead'},{type:'corvette',station:'port'},{type:'corvette',station:'starboard'},{type:'trawler',station:'astern'}])){
-    const st=ST[e.station]||ST.ahead,[x,z]=slot(st[0],st[1]);const s=ship(e.type,{x,z,heading:base,kn,name:e.name?e.name:e.type==='destroyer'?DD_NAMES[di++%DD_NAMES.length]:e.type==='trawler'?['Kittiwake Bay','Dunlin Ness','Greyskerry'][ei++%3]:ESC_NAMES[ei++%ESC_NAMES.length],seed:R()*1e9});
+    const st=e.across!==undefined?[e.across,e.along]:ST[e.station]||ST.ahead,[x,z]=slot(st[0],st[1]);   /* e.across, e.along: a game's own place for her */const s=ship(e.type,{x,z,heading:base,kn,name:e.name?e.name:e.type==='destroyer'?DD_NAMES[di++%DD_NAMES.length]:e.type==='trawler'?['Kittiwake Bay','Dunlin Ness','Greyskerry'][ei++%3]:ESC_NAMES[ei++%ESC_NAMES.length],seed:R()*1e9});
     s.slot={across:st[0],along:st[1]};s.station=e.station;s.ai={mode:'station',t:0};C.ships.push(s);C.escorts.push(s);}
   /* where a ship's place in the convoy is now: the formation keeps its shape as all turn together */
   C.place=s=>slot(s.slot.across,s.slot.along);

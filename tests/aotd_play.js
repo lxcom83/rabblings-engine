@@ -103,10 +103,38 @@ const yl=f=>Y.parse(fs.readFileSync(path.join(__dirname,'../rulesets/aotd/'+f),'
    check(fast>500&&slow===0&&deep===0,'the program\'s hydrophones: a boat at 7.6 knots heard '+Math.round(fast)+' m off, at 2 knots not at all, nor below 200 m');}
   {const T=W3.tdc,own={x:0,z:0},far={x:0,z:-5000,course:1,speed:5},near={x:0,z:-200,course:1,speed:5};T.lock('a',far,own);const e=T.estimate(own).error;T.observe(60,far,own,6);const e2=T.estimate(own).error;
    T.lock('b',near,own);const n=T.estimate(own).error;const g=T.skill.game;
-   check(e.range>=0&&e.range<=g.range*g.scale+1e-9&&e.course>=0&&e.course<=g.course*g.scale+1e-9&&e2.range===e.range&&n.range===0&&n.course===0,'the program\'s TDC: errors thrown once on locking, up to 11% of the range and 23 degrees at 5 km, kept while watched, none within 250 m');T.unlock();}
+   check(e.range>=0&&e.range<=g.range*g.scale+1e-9&&e.course>=0&&e.course<=g.course*g.scale+1e-9&&e2.range===e.range&&n.range===0&&n.course===0,'the program\'s TDC: errors thrown once on locking, up to 11% of the range and 23 degrees at 5 km, kept while watched, none within 250 m');T.unlock();
+  {const T=W3.tdc,own={x:0,z:0};let worst=0;for(let i=0;i<60;i++){T.lock('c'+i,{x:0,z:-5000,course:1,speed:9,top:9.5},own);worst=Math.max(worst,T.estimate(own).speed);}T.unlock();
+   check(worst<=9.5*1.125+1e-9&&worst>9.5,'the guessed speed never more than 9/8 of her top speed ('+worst.toFixed(2)+' m/s for a top of 9.5)');}}
   const P0=mk(0,2);check(P0.world.damageScale<W3.damageScale&&P0.world.tdc.skill.err<W3.tdc.skill.err&&P0.world.mods.sight<W3.mods.sight&&P0.chartDetail==='all'&&P3.chartDetail==='contacts','Easy and an elite crew: less damage, a better TDC, the boat harder to see, the whole convoy on the chart');}
  const S=ST.create(SH.assets(()=>null),{words:{}});for(const s of ST.STATIONS){const D=S.draw(s,P,{status:true,menu:-1});check(D.px.length===64000,'the '+s+' station is drawn, with no files');}}
 /* ---- music: an AdLib .BNK of one instrument, and a song of one note */
+/* ---- the escorts' hunt by the simulator's rules (aotd/aotdhunt.js, sea.yaml tactics), over hand-made ships */
+{const HU=require('../aotd/aotdhunt.js'),T=RU.sea.tactics;let seq=0;const rnd=()=>{seq=(seq*1103515245+12345)&0x7fffffff;return seq/0x80000000;};
+ const H=HU.create(T,RU.sea.aircraft_attack,{R:rnd,period:4,level:3});
+ const set=[];for(let i=0;i<200;i++)set.push(H.setting(45));check(H.setting(10)===25&&Math.min(...set)>=25&&Math.max(...set)<=65&&Math.max(...set)>60,'a charge\'s setting by 0x1C1A4: 25 m for a shallow boat, 25 to 65 m for one at 45 m');
+ const deep=[];for(let i=0;i<200;i++)deep.push(H.setting(120));check(Math.min(...deep)>=80&&Math.max(...deep)<=160,'and within 40 m either way of a boat at 120 m');
+ check(T.states.length===11&&T.states.every(r=>r.length===16)&&T.states[0][7]===2&&T.states[2][11]===4&&T.states[4][13]===6&&T.states[0][15]===10&&T.states[7][12]===0,'the states\' table: a contact into SONAR_SEARCH, the run into DEPTH_CHARGE_ATTACK, a box search, a radar contact, a partner home');
+ /* the radar: a surfaced Type VIIC (5 m) beam-on and end-on; a raised periscope (2 m); beyond the horizon nothing */
+ const beam=H.radarReach(3704000,500,5000,Math.PI/2),end=H.radarReach(3704000,500,5000,0),mast=H.radarReach(3704000,200,5000,Math.PI/2),far=H.radarReach(3704000,500,30000,Math.PI/2);
+ check(Math.abs(beam-37040*385/1024)<1&&Math.abs(end-beam)<1&&Math.abs(mast-37040*172/1024)<1&&far===0,'the escorts\' radar by 0x37270: 13.9 km on a surfaced boat (5 m: 385/1024 of the 37 km set) whatever her aspect, 6.2 km on a raised mast (2 m), nothing past the horizon ('+Math.round(beam)+', '+Math.round(end)+', '+Math.round(mast)+' m)');
+ /* one escort, a boat at 80 m ahead of her: contact, the run in at top speed with a charge rolled, the pattern on arriving */
+ const mk=(x,z,h)=>({id:'e'+x,kind:'escort',x,z,heading:h,speed:12*0.5144,length:90,spec:{top:30,turn:230,draft:3},ai:{mode:'station',t:0},flood:0,gone:false,steer(c,k){this.course=c;this.want=k;}});
+ const e=mk(0,0,0),b={x:0,z:-700,depth:80,heading:Math.PI/2,speed:1,surfaced:false,lost:null,spec:{draft:4.7,length:67,beam:6.2},scope:{up:false},noise:()=>.3,orders:{telegraph:'1/3'},wake:()=>0};
+ const W={time:0,charges:[],events:[],alarm:null,alert:false};const env={light:1,sea:0,vis:1,mods:{asdic:Object.assign({},RU.sea.asdic,{least_m:227.27,most_m:2500,steep_m:2272.73,deaf_kn:16,held:1,cone_deg:80}),hydro:RU.sea.hydrophones}};
+ H.init(e,W);const g=e.ai.g;g.L.ready=0;let ran=false,dropped=0,pattern=false;
+ for(let t=0;t<200;t++){W.time=t;H.escort(e,b,env,1,W);if(g.st===4)ran=true;const v=(e.want||0)*0.5144;e.speed+=(v-e.speed)*.2;e.heading=e.course===undefined?e.heading:e.course;e.x+=Math.sin(e.heading)*e.speed;e.z-=Math.cos(e.heading)*e.speed;
+   if(W.charges.length>dropped){if(W.charges.length-dropped>=5)pattern=true;dropped=W.charges.length;}if(pattern)break;}
+ const P5=W.charges.slice(-5);
+ check(ran&&pattern&&g.L.n===100-1-6&&g.L.ready>W.time+590,'one escort: the contact, the run in, a charge rolled on starting it, then the pattern of five (six counted), the throwers 10 minutes reloading');
+ check(P5.slice(0,4).every(c=>Math.abs(Math.hypot(c.x-e.x,c.z-e.z)-50)<25)&&P5.every(c=>c.set>=25),'the four throwers\' charges about 50 m out, every setting 25 m or deeper');
+ check(g.st===2||g.st===6,'after her pattern: a box search ('+H.STATES[g.st]+')');
+ /* the aircraft's attack: lined up, down to 50 m, the stick of four at 25 m */
+ const Wa={charges:[],events:[],alert:false},bs={x:0,z:0,depth:4,surfaced:true,lost:null,heading:0,spec:{draft:4,length:67,beam:6},wake:()=>0,damage(){}};
+ const p=H.plane({name:'T',kmh:300,charges:4},{x:6000,z:0},AIR.plane({name:'T',kmh:300,charges:4,stick:4},{x:6000,z:0,heading:-Math.PI/2,alt:400,time:3000}));let low=1e9;
+ for(let t=0;t<600&&!Wa.charges.length;t++){p.step(1,bs,{light:1,vis:1,sea:0},Wa);if(p.mode==='attack')low=Math.min(low,p.alt);}
+ check(Wa.charges.length===4&&Wa.charges.every(c=>c.set===25)&&low<=55,'an aircraft\'s run by 0x3FFBC: down to 50 m, a stick of four set at 25 m ('+Wa.charges.length+')');
+ check(Math.abs(Math.hypot(Wa.charges[3].x-Wa.charges[0].x,Wa.charges[3].z-Wa.charges[0].z)-150)<5,'the stick\'s charges 50 m apart along the track');}
 {global.RabAotd=R;const SN=require('../aotd/aotdsound.js'),rec=new Array(30).fill(0);rec[2+1]=7;rec[2+3]=10;rec[2+8]=5;rec[15+1]=1;rec[15+3]=15;rec[4]=3;rec[29]=2;
  const bnk=new Uint8Array([0,0,...str('ADLIB-',6),...u16(1),...u16(1),...u32(20),...u32(32),...new Array(12).fill(0),...rec]);const B=SN.bankBNK(bnk,null),p=B.get(0);
  check(B.size===1&&p.mod[0]===7&&p.mod[1]===5&&p.mod[2]===0xa0&&p.car[2]===0xf0&&p.car[4]===2&&p.fb===7,'an AdLib .BNK instrument read into the shared player\'s registers');
@@ -124,8 +152,20 @@ else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));const sim=R.d
      'the ASDIC\'s figures in sea.yaml are the program\'s own (0x36D2C: 22727, 227273, 250000; 0x16774: 25 degrees, the beam\'s 4; 0xB9F8: astern)');
    {const T=[];for(let i=0;i<32;i++)T.push(exe.readInt32LE(at(0x73134)+i*4));check(JSON.stringify(T)===JSON.stringify(RU.sea.hydrophones.reach_cm)&&u16(0x16f2c)===0xfd12,'the hydrophones\' table in sea.yaml is the program\'s (0x73134), and its 7.5 m');}
    {const st=(a,e)=>exe.readInt32LE(at(0x72c50)+a*64+e*4);check(st(0,7)===2&&st(0,11)===4&&st(2,2)===3&&st(4,13)===6&&st(7,12)===0,'the escorts\' states as the docs give them (0x72C50: a contact puts a quiet escort into SONAR_SEARCH, event 11 into DEPTH_CHARGE_ATTACK)');}
+   check(exe.slice(at(0x3af65),at(0x3af65)+32).toString('hex')==='8b831c010000b9080000008945fc99f7f98b4dfc03c18b4df83bc17d03894712'&&RU.sea.tdc.speed_cap===1.125,'the guessed speed capped at her top speed and an eighth (0x3AF65)');
    check(u16(0x41622)===RU.sea.tdc.range&&u16(0x4162b)===RU.sea.tdc.course&&u16(0x41634)===RU.sea.tdc.speed&&u32(0x3aedd)===25000&&u32(0x3aee4)===500000,'the TDC\'s errors in sea.yaml are the program\'s (0x41616: 117, 4186, 290; 0x3AD7C: 250 m, 5 km)');
    const AS=RU.sea.asdic;check(AS.least_cm===0x58c7&&AS.steep_cm===0x377c9&&AS.most_cm===0x3d090,'and sea.yaml holds them');}
+  {/* the escorts' tactics in sea.yaml against the program (SUBSIM.EXE): its tables and its figures in the code */
+   const exe=fs.readFileSync(path.join(dir,'SIM/SUBSIM.EXE')),at=a=>a+0x486a,T=RU.sea.tactics,A=RU.sea.aircraft_attack,i16=(a,n)=>Array.from({length:n},(x,k)=>exe.readInt16LE(at(a)+k*2)),i32=(a,n)=>Array.from({length:n},(x,k)=>exe.readInt32LE(at(a)+k*4));
+   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),code=(a,hex)=>exe.slice(at(a),at(a)+hex.length/2).toString('hex')===hex;
+   check(same(i32(0x72c50,176),T.states.flat()),'the escorts\' whole states\' table is the program\'s (0x72C50)');
+   check(same(i16(0x7366c,8),T.throwers_deg)&&code(0x1c185,'c60604')&&code(0x1c188,'c6460102')&&code(0x1c18c,'66c746026400')&&code(0x1c2e3,'810600000500'),'the throwers\' bearings (0x7366C), four throwers, two rails, 100 charges and the 10-minute reload are the program\'s');
+   check(same([i16(0x79280,8),i16(0x79290,8),i16(0x792a0,8)],T.give_up_min)&&same(i16(0x794b0,4),T.by_level),'the give-up times by crew and part of the war (0x79280) and the Combat Level\'s shares (0x794B0)');
+   check(same(i16(0x79480,8),T.hedgehog_by_period)&&same(i16(0x79470,8),T.hfdf_by_period)&&same(i16(0x79460,8),T.foxer_by_period),'the ahead-thrown weapon\'s, HF/DF\'s and the noise-maker\'s chances by the part of the war');
+   check(same(i32(0x793f0,8),T.radar_cm)&&same(i16(0x76fbc,30),T.radar_size)&&same(i32(0x76ffc,10),T.horizon_cm)&&exe.readUInt32LE(at(0x17808))===0x383,'the radar\'s reach by the part of the war (0x793F0), its size shares (0x76FBC), its horizon (0x76FFC) and the aerial\'s 899 + 300');
+   check(code(0x150ae,'68e2040000')&&code(0x14b0a,'68f4010000')&&code(0x16a88,'6681f94006')&&code(0x14f22,'66817ddcaa2a')&&code(0x14f9b,'817de000800200')&&code(0x14fb4,'817de000800000'),'the speeds (12.5, 5 kn), the deaf 16 kn, the 60 degrees, the 5 minutes and the minute are the program\'s');
+   check(code(0x1c1ad,'b83cf6ffff')&&code(0x1c1ba,'81fb9ce6ffff')&&code(0x1c1e5,'b9401f0000')&&code(0x14ab8,'81feb8880000')&&code(0x14ac0,'81fec8af0000')&&code(0x1658a,'810600001e00')&&code(0x15436,'8186c601000080380100'),'the settings\' 25, 65 and 40 m, the ahead-thrown weapon\'s 350 to 450 m and its hour, the box\'s 800 m legs');
+   check(code(0x401c5,'6888130000')&&code(0x40197,'3de0930400')&&code(0x401f4,'3d400d0300')&&code(0x40249,'3da0860100')&&code(0x40868,'683cf6ffff')&&code(0x40234,'6844a70500')&&code(0x4001e,'817b44c0971a01')&&A.height_m===50&&A.set_m===25,'the aircraft\'s 50 m, 3 km, 2 km, 1 km, 25 m setting, 222 km/h and 185 km are the program\'s');}
   check(G.merchants.length===11&&G.escorts.length===10&&G.warships.length===11&&G.planes.length===12,'11 merchants, 10 escorts, 11 warships, 12 aircraft');
   check(G.escorts.find(e=>e.cls==='corvette').charges===72,'the corvette carries 72 depth charges, as the vehicle preview says');
   check(G.patrols.length===16&&G.routes.size===43&&G.convoyRules.length===84,'16 patrol areas, 43 routes, 84 convoy rules');

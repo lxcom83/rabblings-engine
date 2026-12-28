@@ -44,7 +44,7 @@ function asdicGame(e,b,env,G){if(b.lost||b.surfaced||b.depth<(G.below_m||4.5))re
   if(dep>(G.steepest_deg||25)*Math.PI/180)return 0;const brg=Math.atan2(dx,-dz),aspect=Math.abs(Math.sin(angDiff(brg,b.heading)));
   const lo=G.least_m||227.27,hi=G.most_m||2500,A=lo+(G.steep_m||2272.73)*Math.sin(dep),E=A+(hi-A)*aspect,wx=1-(env.sea||0)*(G.weather_cut===undefined?.5:G.weather_cut);
   return (lo+(E-lo)*wx)*(1-stirred(e,env))*(1-stirred(b,env));}
-function asdic(e,b,env){const M0=env.mods||NOM;if(M0.asdic){const kn=e.speed/KN,slow=kn<=12?1:clamp(1-(kn-12)/8,0,1);   /* deaf at speed: ours */
+function asdic(e,b,env){const M0=env.mods||NOM;if(M0.asdic){const kn=e.speed/KN,slow=M0.asdic.deaf_kn?(kn<=M0.asdic.deaf_kn?1:0):kn<=12?1:clamp(1-(kn-12)/8,0,1);   /* deaf at speed: a game's own speed (deaf_kn), else ours */
     const brg=Math.atan2(b.x-e.x,-(b.z-e.z)),off=Math.abs(angDiff(brg,e.heading));if(off>(M0.asdic.cone_deg||80)*Math.PI/180&&!(e.ai&&e.ai.contact))return 0;return asdicGame(e,b,env,M0.asdic)*slow;}
   if(b.lost||b.surfaced||b.depth<b.spec.draft+3)return 0;const kn=e.speed/KN,sea=env.sea||0;
   const brg=Math.atan2(b.x-e.x,-(b.z-e.z)),off=Math.abs(angDiff(brg,e.heading));if(off>80*Math.PI/180)return 0;

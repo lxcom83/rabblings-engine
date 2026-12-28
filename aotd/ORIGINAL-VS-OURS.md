@@ -85,12 +85,44 @@ at sea in motion (ships, escorts, aircraft), and the sound.
   experience over a career): our earlier shrinking is used only by Sea. The program's cap on the speed (9/8 of her top
   speed) is not applied yet.
 - **The lookouts** (game, 0xD1E0): the boat sees farther on the easier Combat Levels, Easy a third farther than Expert.
+- **The escorts' hunt** (game, SUBSIM.EXE, aotd/aotdhunt.js, sea.yaml tactics; floppy and CD alike): each escort's state moves
+  only by the program's own table (0x72C50) on the program's events: a sighting (SURFACE_ATTACK), an ASDIC or hydrophone
+  contact (SONAR_SEARCH), a radar contact (CHASE_RADAR_CONTACT), a torpedo's hit sending the near escorts to the point
+  (DIRECTED_SEARCH), the run (DEPTH_CHARGE_ATTACK), the box search, back to station. In the sonar search she closes at
+  12.5 kn (10 with a partner); the run starts when the point is within 60 degrees of her bow, within 30 s at her top speed,
+  her throwers are ready and the fix is under 5 minutes old, led by the boat's own speed and course when it is under a
+  minute old; she rolls one charge as she starts it and runs flat out. On arriving she drops the full pattern: four
+  throwers' charges thrown out about 50 m at 60 and 90 degrees each side and one rolled, set at 25 m for a shallow boat, from
+  25 m to as far past her as she is below 25 m down to 65 m, else within 40 m either way; the throwers then take 10
+  minutes to reload (100 charges, six counted a pattern). Her ahead-thrown weapon (from the fifth part of the war, by the
+  program's chances) fires sixteen bombs about 400 m ahead when she is 350 to 450 m from the point, or instead of the
+  pattern when the boat is 50 m or more above its setting; it reloads in an hour. After her pattern she hands the attack to
+  her partner, or begins a box search 10 s later, legs growing by 800 m with a right angle each. Partners: the nearest quiet
+  escorts join a hunting one (at most three, and no more than the part of the war), come up at full speed, abreast within
+  200 m, then circle the point at 500 m while she attacks, or (a convoy with a support group) creep at 5 kn; a partner
+  nearer the contact with her throwers ready takes the attack. She gives up after the program's time by her crew and the
+  part of the war (5 minutes for a green crew early in the war to 5 hours for an expert one at the end; the Combat Level
+  takes up to 30% off). ASDIC and hydrophones are deaf above 16 kn. Radar by the part of the war (none, then 2.8 km, 5.6
+  km, 37 km and 55.6 km sets, half the escorts the better one), its reach cut by the target's height (a surfaced Type VIIC
+  13.9 km on the 37 km set, a raised periscope 6.2 km) and the radar horizon. "Depth charges in the water!" (or "Whistle
+  bombs") when an escort drops within 250 m of a boat deeper than 30 m with her hydrophones working.
+- **Aircraft's attacks** (game, 0x3FFBC, 0x409F0): opened out to 3 km when not lined up, down to 50 m, lined up within 15
+  degrees, the run from 2 km at 222 km/h (or slower if she is), the stick from 1 km: up to four charges set at 25 m spaced
+  50 m along her track, one bomb a pass, her guns while lined up on a surfaced boat; pass after pass until her load is gone;
+  she leaves beyond 185 km.
+- **The firing computer's guessed speed** is never more than her top speed and an eighth (0x3AF65).
+- **The CD's historic missions** are set from the CD's own saved set-ups (SIM/SAVE/HISTnn.SAV): the boat's type, the date
+  (the article's, or the night before), the part of the war, the time of day, every merchant by her own row of MERCHANT.DAT
+  in her saved place in the convoy, every escort by her ESCORT.DAT row and place, the escort carriers (HMS Audacity with
+  HG.76; the Block Island's group of a Bogue class carrier and four escorts, with no convoy), the convoy's speed, and where
+  the convoy lies from the boat (within 30 degrees of each article's own bearing but for Kretschmer's, whose article's
+  "north" is the other boats', not the convoy).
 
 ## What is ours, and why
 
 | Ours | Why | Where |
 |---|---|---|
-| Read from the simulator since (checked against the floppy's program 4.27 and found again in the CD's 4.30): the firing computer's errors, the torpedo loads (LOADOUT.DAT), which escorts and warships sail in each part of the war, each merchant's tonnage, air cover over a convoy, a torpedo's first part of the war, the dud chance, ships' strength and sinking, the deck gun's aim, the lookouts' reach by Combat Level (game). The manual's detection rules (documented, figures ours where it gives none: the table below). Still ours: the escorts' search and depth-charge patterns (their states and how an attack is chosen are read, not yet played), aircraft, ships' flooding and sinking, the deck gun's hits, battery and fuel use | SIM/SUBSIM.EXE not yet followed for them; the shared sea parts (sea/) play them by published period figures | sea/*.js, rulesets/aotd/sea.yaml (ours) |
+| Read from the simulator since (checked against the floppy's program 4.27 and found again in the CD's 4.30): the escorts' states, events, attacks, patterns, box search, give-up times and radar, the aircraft's runs, the firing computer's errors and its speed cap, the torpedo loads (LOADOUT.DAT), which escorts and warships sail in each part of the war, each merchant's tonnage, a torpedo's first part of the war, the dud chance, ships' strength and sinking, the deck gun's aim, the lookouts' reach by Combat Level (game). Still ours: how often a sighting by eye comes (0x36F90 not read), which way a box search turns, where a partner keeps abreast (1 km), when the convoy sends partners, the hedgehog's fuse, the aircraft's release timing and its guns' hits, the escorts' guns' rate, depth charges' damage, ships' flooding, battery and fuel use | the routines for them not read yet | aotd/aotdhunt.js, sea/*.js, rulesets/aotd/sea.yaml |
 | Convoy and escort sizes for each choice, the mission's difficulty, the date and quadrant of a single mission | the program's numbers not read | aotd/aotdgame.js, aotdrooms.js |
 | The draught of each boat, its test depth (85% of the table's deepest) | not in the tables as read | aotd/aotdgame.js |
 | Damage: the 36 parts and their names are the game's; where each lies, how strong, how fast mended | the program's damage model not read | rulesets/aotd/damage.yaml, sea/damage.js |
@@ -140,7 +172,7 @@ are marked so in rulesets/aotd/sea.yaml.
 | Vulnerable Boat off makes the boat invulnerable [M1] | documented; the realism bit (0x40) is the program's | aotd/aotdsea.js |
 | ASDIC hears an end-on boat less well; a third speed is quieter; merchants' noise masks the boat; hydrophones poor below 200 m; silent running about 2 knots [M1] | the ASDIC and the hydrophones now the program's (above), which bear the manual out; still documented only: the masking and silent running's 2 knots; applied before: 200 m and 2 kn as the manual says, the shares (0.4 end-on, 0.6 at a third, 0.35 masked within 1500 m, 0.5 deep, 0.5 silent) ours | sea.yaml detection, sea/escort.js |
 | Combat Level changes visibility, accuracy of the TDC, damage, radar detection and the chart's detail; the TDC gets better with the crew's experience [M1, M2] | documented; found in the program since: the dud cut, the deck gun's aim, the torpedo's and shell's harm and the lookouts' reach (game); the rest applied with our figures (how far the boat is seen, radar's reach, the damage to the boat, the TDC's errors, the chart: Easy and Medium the whole convoy, Hard its merchants, Expert what is seen or heard; green, veteran, elite crews' TDC) | sea.yaml combat_level, crew_tdc |
-| Escorts' and aircraft's radar from the fourth part of the war | ours (the manual names radar; RADAR.DAT is loaded but its use was not found) | sea.yaml detection.radar_* |
+| Escorts' radar | now the program's (above, 0x37270 and its own tables at 0x793F0, 0x76FBC, 0x76FFC); RADAR.DAT is loaded but no use of it was found; the aircraft's radar is still ours | sea.yaml tactics.radar_*, detection.radar_air_m |
 | The deck gun is poorer under time compression (README, the release notes) | documented, not yet found in the program | aotd/aotdsea.js |
 | Most merchants sink with two hits [M1] | documented; our flooding gives about that | sea/ships.js |
 
@@ -169,14 +201,23 @@ opt-in for historical markings exists only as a switch in the code (RabAotdMask.
 
 ## The Library (the CD's On-Line Manual)
 
-From the player's own CD: the CD's main menu (MAIN_CD) with its ON-LINE MANUAL button opens our Library: its chapters and
-articles in the program's own order (each page's next), each page's screens of words, with each screen's photograph, and
-its links to other articles. In the player's language where the CD has it (English, French, German). Ours: the layout
-(a book page, short labels, every button tappable, phones upright). Left out: Sierra's catalogue of its other games, test
-pages, drafts and another game's design document (not the manual's); the films (.RBT, Sierra's Robot: not read yet; each
-link to one is listed as not shown); the manual's own screens and maps are read (its 30 whole screens) but not yet placed.
+From the player's own CD: the CD's main menu (MAIN_CD) with its ON-LINE MANUAL button opens our Library, laid out as the
+manual's own menus (its rooms, read from its scripts' heaps): the contents on the manual's contents screen (the U-boat),
+History (the periscope's view; the U-boat war, theatre comparison, the U-boat force, equipment), Game reference (the
+officers at chess; the tutorial, ashore, at sea, tactics), Appendix (the control room; support, credits on the manual's own
+eight credits screens, bibliography, glossary), Maps (the globe; the main map and the period map), Interviews (the film
+strip; the eight commanders' portraits and the newsreel's ship) and the U-boat's two sides, each on the whole screen the
+manual's own room uses. Each article is all its screens' words flowed as one (where the manual cut a sentence at a screen's
+end it runs on), each screen's photograph beside the words where that screen begins, laid out in columns the size of the
+screen and turned a page at a time (two columns on a wide screen, one on a phone). Between The Wars' second part is named by
+its own heading, German Naval Grid Chart (the manual titles both parts the same). In the player's language where the CD has
+it (English, French, German). Ours: the layout, the menus' labels, the order of the chapters under each menu (by the
+menus' buttons' names; Theatre Comparison put under History), short labels with popups, every button tappable. Left out:
+Sierra's catalogue of its other games and one of its screens (1111), test pages, drafts and another game's design document;
+the films (.RBT, Sierra's Robot: not read yet; each link to one is listed as not shown); the book's own frame (screen 1)
+and paper (111) are not drawn behind our pages.
 
-Nazi symbols: every photograph the manual shows (187) was looked over. Filled from the colours round them: caps' eagles,
+Nazi symbols: every photograph the manual shows (187) and its thirty whole screens were looked over (none of the screens shows one). Filled from the colours round them: caps' eagles,
 Knight's and Iron Crosses at the neck and on the chest, breast eagles, flags that may be the war ensign, the war badge's
 eagle on the game's own screens (aotd/aotdmask.js, OLM). Left out as mostly such a symbol: the four Knight's Cross
 citations under their eagle, the war badge, a pile of books under a swastika title, a photograph of Hitler with officers,
@@ -184,10 +225,11 @@ the Hall of Fame painting. A photograph not looked over is not shown.
 
 ## Historic missions
 
-Each is set from its own article in HISTORIC.LST (both releases: the floppy's ten, the CD's sixteen): the boat's type,
-the date where the article gives one (its part of the war), where the convoy lies from the boat and its heading (reading:
-the article's words). What an article does not say is ours: the part of the war by its place in the list, the convoy's
-and escort's sizes, the time of day. The CD's own saved set-ups (SIM/SAVE/HISTnn.SAV) are not read yet.
+On the CD, each is set from its own saved set-up (above). On the floppy (no saves in that release) each is set from its own
+article in HISTORIC.LST: the boat's type, the date where the article gives one, where the convoy lies from the boat and its
+heading (reading: the article's words); what an article does not say is ours: the part of the war by its place in the list,
+the convoy's and escort's sizes, the time of day. Still ours on both: the convoy's course when its article gives none (the
+saves hold no course that was found).
 
 ## Spoken orders
 
@@ -202,8 +244,10 @@ going to the game's own orders. The shared part is input/voice.js, for any game.
 - The films (intro, port scenes, the award and rank ceremonies, the menus' animation boxes): DDA is read only as far as
   its frame count and sizes; its pictures' packing is not one we know yet, so they are left out rather than guessed. The
   CD's opening film (INTRO.DFL, a FLIC with Dynamix's own picture chunks) and its manual's 35 films (.RBT) likewise.
-- The historic and training missions: the menus show the game's own articles; the simulator's own set-up for each was
-  not found (ACONVOYS.DAT is named by neither program), so they are ours (a convoy for each article, by its part of the war).
+- The training missions and the floppy's historic missions: the simulator's own set-up for each was not found (the CD's
+  historic saves are read; ACONVOYS.DAT is named by neither program), so they are ours.
+- The air cover over a single mission still uses 0x19944, which is the program's thrower of a crew's quality (escorts' and
+  aircraft's crews), not air cover as read before: to be put right.
 - The music plays in the menus on the shared AdLib player (not yet compared with the original by spectrogram: DOSBox ran
   without sound); the crew's voices answer orders with each station's first phrase (which phrase means what: ours).
 - The vehicle preview turns the game's own shape over a plain dark ground (the original's own ground, VPBACK.BMP, is
