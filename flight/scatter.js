@@ -11,7 +11,12 @@
            quality()        'high' or 'low' (flight/look.js quality): Low thins the woods and hedges and draws less far
            wind (true)      the trees sway a little (in the vertex shader)
            hp(kind)         hit points by kind (a round does 100): default trees 500, hedges 250, buildings by size
-           max (60000)      at most this many drawn at once, the nearest pieces first}
+           max (60000)      at most this many drawn at once, the nearest pieces first
+           range(kind)      metres out to which that kind is drawn (else far): a gate is not seen from far off
+           thin(distance)   the share of the trees drawn in a piece that far off (1 near): the woods thin with distance,
+                            the same trees kept (each piece's in a fixed random order), hedges never thinned
+           shader(sh, part) a game's own touch to the scenery's materials (the season on the leaves, snow on the roofs);
+                            part: 's' swaying trees, 'w' wrecks, '' the rest}
      S.add(list)            placements [{id, kind, x, z, y, heading, scale, shade, target}] in world metres; heading in
                             degrees clockwise from north (the level's), y the height (else the ground's); shade multiplies
                             its colour; target: a ground target the game damages itself (S.hit passes it by)
@@ -82,7 +87,8 @@ function create(THREE,o){o=o||{};const T=THREE,C=o.cell||250,heightAt=o.heightAt
  transformed*=1.-smoothstep(uFar*.8,uFar,distance(ip,uCam));   /* shrink away before the edge */
  ${sway?'float sw=sin(uT*1.3+ip.x*.07+ip.z*.05)+.45*sin(uT*2.3+ip.z*.11+ip.x*.03);transformed.xz+=vec2(.8,.55)*sw*.0009*max(0.,transformed.y-1.5)*max(0.,transformed.y-1.5);':''}
 #endif`);};
-    m.customProgramCacheKey=()=>'rab-scatter-'+id;mats[id]=m;return m;}
+    if(o.shader){const ob=m.onBeforeCompile;m.onBeforeCompile=sh=>{ob(sh);o.shader(sh,id);};}
+    m.customProgramCacheKey=()=>'rab-scatter-'+id+(o.shader?'-x':'');mats[id]=m;return m;}
   function kindOf(k){let K=kinds.get(k);if(K)return K;K={k,mesh:[null,null,null],cap:[0,0,0]};kinds.set(k,K);return K;}
   const PARTS=['near','far','wreck'];
   function meshFor(K,lod,need){const P=pack&&pack.kinds[K.k],g=P&&(P[PARTS[lod]]||(lod===2&&K.k==='tree-stump'?P.near:null));if(!g)return null;   /* a tree's wreck: the stump's own model */
@@ -101,6 +107,7 @@ function create(THREE,o){o=o||{};const T=THREE,C=o.cell||250,heightAt=o.heightAt
     if(rules.length){list=list.slice();for(const r of rules){const got=r.fill(x0,z0,x0+C,z0+C,q);for(const p of got)list.push(p);}}
     const by=new Map(),recs=[];let y0=1e9,y1=-1e9;
     for(const p of list){if(gone.has(p.id))continue;let b=by.get(p.kind);if(!b){b=[];by.set(p.kind,b);}b.push(p);}
+    if(o.thin){const rk=p=>{let h=0;const id=String(p.id);for(let i=0;i<id.length;i++)h=Math.imul(h^id.charCodeAt(i),16777619)>>>0;return h;};for(const [k,b] of by)if(TREES.test(k)&&k!=='hedge')b.sort((a,c)=>rk(a)-rk(c));}
     c.kinds=new Map();
     for(const [k,ps] of by){const mt=new Float32Array(ps.length*16),cl=new Float32Array(ps.length*3),S=sizeOf(k);
       ps.forEach((p,n)=>{const y=p.y!=null?p.y:heightAt(p.x,p.z)-(S.tree?.15:0),s=p.scale||1;compose(p.x,y,p.z,p.heading||0,s,mt,n);
@@ -127,17 +134,20 @@ function create(THREE,o){o=o||{};const T=THREE,C=o.cell||250,heightAt=o.heightAt
     camera.updateMatrixWorld();pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);fr.setFromProjectionMatrix(pm);
     const now=[];let total=0;
     for(const [d,c] of want){if(!c.built||!c.recs.length)continue;bmin.set(c.i*C-30,c.y0-2,c.j*C-30);bmax.set((c.i+1)*C+30,c.y1+2,(c.j+1)*C+30);box.set(bmin,bmax);if(!fr.intersectsBox(box))continue;
-      const dy=Math.max(c.y0-p.y,0,p.y-c.y1),lod=Math.hypot(d,dy)<near?0:1;let n=0;for(const v of c.kinds.values())n+=v.n;if(total+n>MAX&&total)break;total+=n;now.push(c,lod);}
+      const dy=Math.max(c.y0-p.y,0,p.y-c.y1),dd=Math.hypot(d,dy),lod=dd<near?0:1;c.dist=dd;let n=0;for(const v of c.kinds.values())n+=v.n;if(total+n>MAX&&total)break;total+=n;now.push(c,lod);}
     let same=!dirty&&now.length===vis.length;if(same)for(let i=0;i<now.length;i++)if(now[i]!==vis[i]){same=false;break;}
+    if(same&&(o.thin||o.range)){for(let i=0;i<now.length;i+=2){const c=now[i],b=Math.floor((c.dist||0)/150);if(c.band!==b){c.band=b;same=false;}}}else for(let i=0;i<now.length;i+=2)now[i].band=Math.floor((now[i].dist||0)/150);
     if(!same){vis=now;fill();}
     if(wDirty)fillWrecks(p);}
+  /* how many of a kind's instances in a piece are drawn: none past its range, a share of the trees far off */
+  const drawn=(c,k,v)=>{const d=c.dist||0;if(o.range){const r=o.range(k);if(r!=null&&d>r)return 0;}if(o.thin&&TREES.test(k)&&k!=='hedge'&&k!=='tree-stump'){const t=o.thin(d);if(t<1)return Math.ceil(v.n*Math.max(0,t));}return v.n;};
   function fill(){dirty=false;const counts=new Map();
-    for(let i=0;i<vis.length;i+=2){const c=vis[i],lod=vis[i+1];for(const [k,v] of c.kinds){let a=counts.get(k);if(!a){a=[0,0];counts.set(k,a);}a[lod]+=v.n;}}
+    for(let i=0;i<vis.length;i+=2){const c=vis[i],lod=vis[i+1];c.drawn=new Map();for(const [k,v] of c.kinds){const n=drawn(c,k,v);c.drawn.set(k,n);if(!n)continue;let a=counts.get(k);if(!a){a=[0,0];counts.set(k,a);}a[lod]+=n;}}
     for(const K of kinds.values())for(const lod of [0,1])if(K.mesh[lod]&&!(counts.get(K.k)||[0,0])[lod]){K.mesh[lod].count=0;K.mesh[lod].visible=false;}
     const at=new Map();
     for(const [k,a] of counts){const K=kindOf(k);for(const lod of [0,1]){if(!a[lod])continue;const m=meshFor(K,lod,a[lod]);if(!m)continue;m.count=a[lod];m.visible=true;at.set(k+lod,0);}}
     for(let i=0;i<vis.length;i+=2){const c=vis[i],lod=vis[i+1];c.off.clear();c.lod=lod;
-      for(const [k,v] of c.kinds){const K=kinds.get(k),m=K&&K.mesh[lod];if(!m)continue;const off=at.get(k+lod);m.instanceMatrix.array.set(v.mt,off*16);m.instanceColor.array.set(v.cl,off*3);c.off.set(k,off);at.set(k+lod,off+v.n);}}
+      for(const [k,v] of c.kinds){const K=kinds.get(k),m=K&&K.mesh[lod],n=c.drawn.get(k);if(!m||!n)continue;const off=at.get(k+lod);m.instanceMatrix.array.set(n<v.n?v.mt.subarray(0,n*16):v.mt,off*16);m.instanceColor.array.set(n<v.n?v.cl.subarray(0,n*3):v.cl,off*3);c.off.set(k,off);at.set(k+lod,off+n);}}
     for(const K of kinds.values())for(const lod of [0,1]){const m=K.mesh[lod];if(m&&m.visible){m.instanceMatrix.updateRange.count=-1;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;}}}
   /* the wrecks: few, drawn wherever they are within far */
   function fillWrecks(p){wDirty=false;const by=new Map();
@@ -153,7 +163,7 @@ function create(THREE,o){o=o||{};const T=THREE,C=o.cell||250,heightAt=o.heightAt
     const g={id:p.id,kind:k,how,x:r.x,y:r.y,z:r.z,h:p.heading||0,s:r.s};gone.set(p.id,g);live.delete(p.id);r.dead=true;
     /* hide its one instance: in its piece's own arrays, and in the draw if it is in it now */
     const v=r.c.kinds&&r.c.kinds.get(k);if(v){v.mt.fill(0,r.n*16,r.n*16+16);const off=r.c.off.get(k);
-      if(off!=null){const K=kinds.get(k),m=K&&K.mesh[r.c.lod];if(m){m.instanceMatrix.array.fill(0,(off+r.n)*16,(off+r.n)*16+16);m.instanceMatrix.updateRange.count=-1;m.instanceMatrix.needsUpdate=true;}}}
+      if(off!=null&&(!r.c.drawn||r.n<(r.c.drawn.get(k)||0))){const K=kinds.get(k),m=K&&K.mesh[r.c.lod];if(m){m.instanceMatrix.array.fill(0,(off+r.n)*16,(off+r.n)*16+16);m.instanceMatrix.updateRange.count=-1;m.instanceMatrix.needsUpdate=true;}}}
     wDirty=true;return {id:p.id,kind:k,x:r.x,y:r.y,z:r.z,how,target:!!p.target,place:p.place};}
   function destroy(q,how){const out=[];
     if(typeof q==='string'||typeof q==='number'){const r=live.get(q);if(r){const h=kill(r,how);if(h)out.push(h);}

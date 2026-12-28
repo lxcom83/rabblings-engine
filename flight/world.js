@@ -6,7 +6,12 @@
        level   a level with land (levels/level.js); x east, y north on the map, the world is x east, y up, z = -y
        o       {models: the scenery models' folder (flight/models/scenery/, fetched: none in node), quality() 'high' | 'low',
                 near, far: metres for the scenery's near copy and its edge (700, 3500), trees: false for none,
-                era: 'ww1' | 'ww2' (optional, the years the level is flown in: see ERA below)}
+                era: 'ww1' | 'ww2' (optional, the years the level is flown in: see ERA below),
+                country: {date, season, rules, seed} (optional): the countryside of world/country.js laid over the level and
+                drawn by flight/country.js: real fields with their hedges, gates, tracks and farms, hamlets along the roads,
+                stations, every crossing of water by its kind, and in WW1 the trenches, wire and shell holes of the front that
+                month. W.country is the drawing (W.country.season(s) changes the season at once), W.plan the layout. A level's
+                bridge standing off the way it carries (made from the way's corners, not its drawn course) is moved onto it}
      surfaceAt(x, z)  how the ground rolls under a wheel there, for flight/plane.js: 1 on a hard runway, 1.6 on grass
      heightAt  the land's own height, as drawn (flight/land.js's triangles); groundAt the same with the buildings' roofs and
                the bridges' decks on it, so a plane can hit a hangar (and land on nothing taller than the grass)
@@ -29,6 +34,7 @@
    looked up where the ground's wandering edges draw them. */
 (function(root){
 'use strict';
+const CTRY=()=>root.RabCountry||(typeof require!=='undefined'?require('../world/country.js'):null),FCO=()=>root.RabFlyCountry||(typeof require!=='undefined'?require('./country.js'):null);
 const LV=()=>root.RabLevel||require('../levels/level.js'),GEN=()=>root.RabLandGen||require('../levels/landgen.js'),ART=()=>root.RabFlyArt||null,FL=()=>root.RabFlyLook||null;
 /* the land types' colours, sRGB: near the means of our ground pictures, so the pictures lend detail without changing them */
 const COLOUR={grass:[86,100,50],fields:[122,110,72],forest:[44,56,32],mud:[96,82,64],water:[70,86,84],snow:[228,232,236],sand:[176,162,120],concrete:[150,148,142],town:[104,100,72],rock:[112,108,100]};
@@ -78,7 +84,11 @@ vec3 landArt(vec4 wt,vec2 p,float dist){
   vec3 r=rf*wt.r+ro*wt.g+rg*wt.b+vec3(1.)*wt.a+rm*wm;
   r=pow(r,vec3(1.6));float k=texture2D(uArtGrain,p/9.).g/.37;r*=mix(1.,k,n1*.3*(1.-smoothstep(60.,600.,dist)));
   return clamp(r,vec3(.3),vec3(2.));}`;
-function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);const T=THREE,L=level,D=L.land,[w,h]=D.size,cell=D.cell,W1=w+1,ox=D.origin[0],oy=D.origin[1],names=D.typeNames||LV().TYPES;
+function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);
+  /* the countryside: laid out first, its lanes and buildings joining the level's own */
+  let CP=null,K=null;if(o.country&&CTRY()){CP=o.country.plan||CTRY().plan(level,{era:o.era,date:o.country.date,rules:o.country.rules,seed:o.country.seed});
+    for(const m of CP.moved){const p=(level.places||[]).find(q=>q.id===m.id);if(p){p.x=m.to[0];p.y=m.to[1];p.heading=m.heading;}}
+    level=Object.assign({},level,{lines:(level.lines||[]).concat(CP.lines),objects:(level.objects||[]).concat(CP.objects)});}const T=THREE,L=level,D=L.land,[w,h]=D.size,cell=D.cell,W1=w+1,ox=D.origin[0],oy=D.origin[1],names=D.typeNames||LV().TYPES;
   const group=new T.Group();group.name='rab-world';
   /* ----- the land ----- */
   const colour=new Uint8Array(w*h*4),hash=(a,b)=>{let x=(a*73856093^b*19349663)>>>0;x=(x^x>>>13)*1274126177>>>0;return ((x^x>>>16)>>>0)/4294967296;};
@@ -96,23 +106,29 @@ function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);const T
   mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
     for(const k of ['Grass','Fields','Forest','Mud','Water','Grain'])sh.uniforms['uArt'+k]={value:art?art[k.toLowerCase()]:null};
     for(const k of ['Grass','Fields','Forest','Mud','Water'])sh.uniforms['uM'+k]={value:new T.Vector3(...(ART()?ART().MEAN[k.toLowerCase()]:[.5,.5,.5]))};
-    sh.vertexShader='varying vec3 vWp;\n'+sh.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\n vWp=(modelMatrix*vec4(transformed,1.)).xyz;');
-    sh.fragmentShader='varying vec3 vWp;uniform sampler2D uCol,uDet,uWt;uniform vec4 uMap;uniform float uCell,uT,uArtOn,uWater;uniform vec3 uCam;\nuniform sampler2D uArtGrass,uArtFields,uArtForest,uArtMud,uArtWater,uArtGrain;uniform vec3 uMGrass,uMFields,uMForest,uMMud,uMWater;\n'+
-      ART_GLSL+'\n'+sh.fragmentShader.replace('#include <map_fragment>',`
+    if(K)Object.assign(sh.uniforms,K.uniforms,K.cut.uniforms);
+    sh.vertexShader='varying vec3 vWp,vWn;\n'+sh.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\n vWp=(modelMatrix*vec4(transformed,1.)).xyz;vWn=normalize(mat3(modelMatrix)*objectNormal);');
+    sh.fragmentShader='varying vec3 vWp,vWn;uniform sampler2D uCol,uDet,uWt;uniform vec4 uMap;uniform float uCell,uT,uArtOn,uWater;uniform vec3 uCam;\nuniform sampler2D uArtGrass,uArtFields,uArtForest,uArtMud,uArtWater,uArtGrain;uniform vec3 uMGrass,uMFields,uMForest,uMMud,uMWater;\n'+
+      ART_GLSL+'\n'+(K?K.glsl+'\n'+K.cut.glsl+'\n':'')+sh.fragmentShader.replace('void main() {',K?'void main() {\n if(rabCut(vWp)>.5)discard;':'void main() {').replace('#include <map_fragment>',`
  {vec2 mp=vec2(vWp.x,-vWp.z);float dist=length(vWp-uCam);
   /* the cell's colour, its edges wandering so the land does not show its grid */
   vec3 n1=texture2D(uDet,mp*.00041).rgb,n2=texture2D(uDet,mp*.0023).rgb;
   vec2 uv=(mp-uMap.xy+(n1.rg-.5)*uCell*2.2+(n2.gb-.5)*uCell*.7)/uMap.zw;
   vec4 c4=texture2D(uCol,uv);vec3 col=pow(c4.rgb,vec3(2.2));
   float shore=smoothstep(uWater+2.5,uWater+.3,vWp.y);col=mix(col,pow(vec3(.47,.42,.33),vec3(2.2)),shore*.8);   /* mud and shingle at the water's edge */
-  if(uArtOn>.5)col*=landArt(texture2D(uWt,uv),mp,dist);
+  vec3 base=col;if(uArtOn>.5)base*=landArt(texture2D(uWt,uv),mp,dist);
+#ifdef RAB_COUNTRY
+  base=rabCountry(base,col,mp,dist,uv,vWn);
+#endif
+  col=base;
   float g=(n2.r-.5)*.22*(1.-smoothstep(2000.,9000.,dist))+(n1.b-.5)*.18;col*=1.+g;
   float cs=smoothstep(.52,.7,texture2D(uDet,(mp+vec2(uT*9.,uT*5.))*.00005).r);col*=1.-cs*.22;   /* cloud shadows drifting over */
   diffuseColor.rgb*=col;}`);};
-  mat.customProgramCacheKey=()=>'rab-world-land';
+  mat.customProgramCacheKey=()=>'rab-world-land'+(K?'-c'+Object.keys(K.defines()).join(''):'');
   const land=root.RabFlyLand.build(T,{n:w,nd:h,cell,height:(x,y)=>D.heights[y*W1+x],square:()=>({key:'_',uv:[[0,0],[1,0],[1,1],[0,1]]}),keys:['_'],picture:()=>null,material:()=>mat,chunk:32,near:9000,mid:24000});   /* big pieces: fewer draws (169 for a 40 km map) */
   land.group.position.set(ox,0,-oy);group.add(land.group);
   const heightAt=(x,z)=>land.heightAt(x-ox,z+oy);
+  if(CP&&FCO()){K=FCO().create(T,CP,{heightAt,water:D.water,origin:[ox,oy],cell,quality:o.quality||(()=>'high'),season:o.country.season});group.add(K.group);mat.defines=Object.assign({RAB_COUNTRY:''},K.defines());}
   /* ----- the water: one sheet at the water's height, a little beyond the map ----- */
   let water=null;{const g=new T.PlaneGeometry(w*cell+4000,h*cell+4000,1,1);g.rotateX(-Math.PI/2);const m=new T.MeshPhongMaterial({color:0x4d6670,specular:0x3a4a55,shininess:60});
     if(art){m.map=art.water;m.map.repeat&&m.map.repeat.set((w*cell+4000)/240,(h*cell+4000)/240);m.color.setHex(0xa8b8bc);}
@@ -129,10 +145,15 @@ function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);const T
           if(heightAt(x0,-y0)<D.water||heightAt(x1,-y1)<D.water)continue;   /* the bridge carries it over the water */
           push(x0+nx,-(y0+ny),c);push(x1-nx,-(y1-ny),c);push(x1+nx,-(y1+ny),c);push(x0+nx,-(y0+ny),c);push(x0-nx,-(y0-ny),c);push(x1-nx,-(y1-ny),c);   /* wound to face up */}}}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.computeVertexNormals();
-    const m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));m.name='rab-roads';m.renderOrder=1;group.add(m);}
+    const rm=new T.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
+    if(K){rm.onBeforeCompile=sh=>{Object.assign(sh.uniforms,K.cut.uniforms);sh.vertexShader='varying vec3 vRW;\n'+sh.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\n vRW=(modelMatrix*vec4(transformed,1.)).xyz;');
+      sh.fragmentShader='varying vec3 vRW;\n'+K.cut.glsl+'\n'+sh.fragmentShader.replace('void main() {','void main() {\n if(rabCut(vRW)>.5)discard;');};rm.customProgramCacheKey=()=>'rab-roads-cut';}
+    const m=new T.Mesh(g,rm);m.name='rab-roads';m.renderOrder=1;group.add(m);}
   /* ----- bridges: a deck and piers; broken, the middle span is down in the water ----- */
   const stone=new T.MeshLambertMaterial({color:0x8d877a}),bridges=[];
-  for(const b of places.filter(p=>p.kind==='bridge')){const a=b.heading*Math.PI/180,ux=Math.sin(a),uy=Math.cos(a),len=b.length||150,wid=b.width||8,hl=len/2,e1=heightAt(b.x-ux*hl,-(b.y-uy*hl)),e2=heightAt(b.x+ux*hl,-(b.y+uy*hl)),top=Math.max(e1,e2,D.water+4)+.6;
+  if(K)for(const c of CP.crossings){const own=c.target?places.find(p=>p.kind==='bridge'&&'bridge:'+(p.id||p.name)===c.id):null;const m=K.bridge(c);group.add(m.group);
+      if(own){own.deck=m.top;bridges.push({b:own,whole:m.whole,broken:m.broken,top:m.top,len:m.len,wid:m.wid,a:m.a});}}
+  for(const b of places.filter(p=>p.kind==='bridge'&&!K)){const a=b.heading*Math.PI/180,ux=Math.sin(a),uy=Math.cos(a),len=b.length||150,wid=b.width||8,hl=len/2,e1=heightAt(b.x-ux*hl,-(b.y-uy*hl)),e2=heightAt(b.x+ux*hl,-(b.y+uy*hl)),top=Math.max(e1,e2,D.water+4)+.6;
     const whole=new T.Group(),broken=new T.Group(),pier=s=>{const p=new T.Mesh(new T.BoxGeometry(wid*.7,top-D.water+3,3),stone);p.position.set(0,(top+D.water-3)/2,s*len);return p;};
     {const d=new T.Mesh(new T.BoxGeometry(wid,1.2,len),stone);d.position.y=top;whole.add(d);}for(const s of [-.3,0,.3])whole.add(pier(s));
     /* the broken copy: the two end spans stand, the middle third lies tilted in the river, the middle pier snapped short */
@@ -144,7 +165,9 @@ function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);const T
     bridges.push({b,whole,broken,top,len,wid,a});}
   /* ----- the scenery: every building and tree of the level, the woods and hedges of its land, through RabScatter ----- */
   const SC=root.RabScatter||(typeof require!=='undefined'?require('./scatter.js'):null);
-  const S=SC.create(T,{heightAt,quality:o.quality||(()=>'high'),near:o.near,far:o.far||3500,cell:250});group.add(S.group);
+  const QR=()=>CP?(CP.rules.quality[(o.quality||(()=>'high'))()]||CP.rules.quality.high):null;
+  const S=SC.create(T,Object.assign({heightAt,quality:o.quality||(()=>'high'),near:o.near,far:o.far||3500,cell:250},K?{shader:K.scatterShader,
+    range:k=>k==='gate'?QR().gates:k==='hedge'?QR().hedges:null,thin:d=>d<1300?1:Math.max(.3,1-(d-1300)/2600)}:{}));group.add(S.group);
   /* where the ground's drawing looks a place's land type up (its edges wander by our noise picture, as in the shader below),
      so the woods stand where the ground is drawn as woods and the hedges run along its field edges */
   const DET=FL()&&FL().detail?FL().detail(T):null,dd=DET&&DET.image&&DET.image.data;
@@ -177,8 +200,14 @@ function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);const T
   for(const br of bridges){const b=br.b,id='bridge:'+(b.id||b.name);
     targets.push({id,x:b.x,y:b.y,h:br.top-1,heading:br.a,kind:'bridge',name:b.name||'bridge',place:b.id||'',strength:8000,box:[-br.wid/2,-br.len*.2,0,br.wid/2,br.len*.2,2.4],hide:()=>breakBridge(br,true)});}
   S.add(placed);
-  for(const e of (L.scatter||[])){if(e.kind==='bush')continue;const en=e.kind==='tree'?Object.assign({},e,{kinds:TREEKINDS}):e;S.rule(SC.fromLand(D,en,{warp:e.kind==='hedges'?warpBroad:warp,avoid}));}
-  if(o.trees!==false&&o.models&&root.document)W_loaded=SC.load(T,o.models).then(p=>{S.models(p);return p;}).catch(e=>{console.warn('No scenery models:',e.message);});
+  /* the trenches: no tree stands in one */
+  if(CP)for(const t of CP.trenches)for(let k=0;k<t.points.length;k+=3)mark(t.points[k][0],t.points[k][1],3);
+  /* near the front the woods are shattered stumps, and fewer */
+  const shell=r=>CP&&CP.front?{id:r.id,fill:(x0,z0,x1,z1,q)=>r.fill(x0,z0,x1,z1,q).filter(p=>{const f=CP.gridShare(2,p.x,-p.z);if(f<.4)return true;if(String(p.id).length%3===0&&f>.6)return false;p.kind='tree-stump';return true;})}:r;
+  for(const e of (L.scatter||[])){if(e.kind==='bush')continue;const en=e.kind==='tree'?Object.assign({},e,{kinds:TREEKINDS}):e;
+    if(e.kind==='hedges'&&CP){S.rule({id:'country-hedges',fill:(x0,z0,x1,z1,q)=>CP.hedges({x0,y0:-z1,x1,y1:-z0},q,{warp,avoid}).map(p=>({id:p.id,kind:p.kind,x:p.x,z:-p.y,heading:p.heading,scale:p.scale,shade:p.shade}))});continue;}
+    S.rule(shell(SC.fromLand(D,en,{warp:e.kind==='hedges'?warpBroad:warp,avoid})));}
+  if(o.trees!==false&&o.models&&root.document)W_loaded=SC.load(T,o.models).then(p=>{if(K)K.pack(p);S.models(p);return p;}).catch(e=>{console.warn('No scenery models:',e.message);});
   function breakBridge(br,fx){if(br.down)return;br.down=true;br.whole.visible=false;br.broken.visible=true;if(fx&&W.onWreck)W.onWreck({x:br.b.x,y:br.top,z:-br.b.y,kind:'bridge',id:'bridge:'+(br.b.id||br.b.name),size:br.len*.3});}
   /* a wheel on a drawn runway rolls on concrete; anywhere else on grass */
   function surfaceAt(x,z){if(hard)for(const p of fields)for(const r of p.runways){const a=r.heading*Math.PI/180,dx=x-r.x,dy=-z-r.y;if(Math.abs(dx*Math.sin(a)+dy*Math.cos(a))<=r.length/2&&Math.abs(dx*Math.cos(a)-dy*Math.sin(a))<=r.width/2)return 1;}return 1.6;}
@@ -213,16 +242,19 @@ function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);const T
     for(const c of d.craters||[])crater(c[0],c[1],c[2]);for(const id of d.bridges||[]){const br=bridges.find(b=>'bridge:'+(b.b.id||b.b.name)===id);if(br){breakBridge(br,false);const t=targets.find(t=>t.id===id);if(t)t.down=true;}}}
   function repair(){for(const ob of byId.values())ob.down=false;S.clearDamage();craters.length=0;if(cmesh)cmesh.count=0;for(const br of bridges){br.down=false;br.whole.visible=true;br.broken.visible=false;}for(const t of targets)t.down=false;}
   const lc={position:new T.Vector3()};
-  function update(camera,dt,far){const p=camera.position;lc.position.set(p.x-ox,p.y,p.z+oy);land.update(lc,far||60000);U.uCam.value.copy(p);U.uT.value+=dt||0;
+  let defKey=K?JSON.stringify(K.defines()):'';
+  function update(camera,dt,far,renderer){const p=camera.position;
+    if(K){const dk=JSON.stringify(K.defines());if(dk!==defKey){defKey=dk;mat.defines=Object.assign({RAB_COUNTRY:''},K.defines());mat.needsUpdate=true;}K.update(camera,dt||0,renderer||W.renderer||null);}lc.position.set(p.x-ox,p.y,p.z+oy);land.update(lc,far||60000);U.uCam.value.copy(p);U.uT.value+=dt||0;
     if(water&&water.material.map){water.material.map.offset.x+=(dt||0)*.004;water.material.map.offset.y+=(dt||0)*.0025;}
     S.update(camera,dt||0);}
   /* all of the land near a place at once (at the start, not a piece at a time) */
   function ready(x,z,far){lc.position.set(x-ox,500,z+oy);for(let i=0;i<200;i++)land.update(lc,far||60000,64);S.ready(x,z);}
   function tint(c){for(const g of runways)g.userData.tint(c);}
-  function dispose(){S.dispose();group.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material&&m.material!==mat)[].concat(m.material).forEach(x=>x.dispose());});mat.dispose();cmap.dispose();wmap.dispose();}
+  function dispose(){S.dispose();if(K)K.dispose();group.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material&&m.material!==mat)[].concat(m.material).forEach(x=>x.dispose());});mat.dispose();cmap.dispose();wmap.dispose();}
   const W={group,land,heightAt,groundAt,surfaceAt,era,targets,places,update,ready,tint,dispose,water,uniforms:U,size:[w*cell,h*cell],mean:[.36,.39,.22],scatter:S,warp,avoid,
-    hitScenery,blast,crater,damage,applyDamage,repair,get loaded(){return W_loaded;},onWreck:null,
-    stats:()=>Object.assign(land.stats(),{scenery:S.stats(),buildings:targets.length,craters:craters.length})};
+    hitScenery,blast,crater,damage,applyDamage,repair,get loaded(){return W_loaded;},onWreck:null,country:K,plan:CP,renderer:null,
+    season:s=>K?K.season(s):'summer',sun:d=>{if(K)K.setSun(d);},
+    stats:()=>Object.assign(land.stats(),{scenery:S.stats(),buildings:targets.length,craters:craters.length},K?{country:K.stats()}:{})};
   if(L.damage)applyDamage(L.damage);
   return W;}
 

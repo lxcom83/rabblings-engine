@@ -15,8 +15,9 @@
                                     and haze in the sky's own colour that thickens to the horizon (THREE.FogExp2)
            restore(scene)           the page's own lights and fog back
            fog}                     the haze, once made
-     RabFlyLook.quality(game)            -> {get(), set('high' | 'low'), pixels(renderer)}   kept in the game's settings: Low draws
-                                         one pixel to the screen's pixel (High up to two, 1.5 on phones). Phones start on Low.
+     RabFlyLook.quality(game)            -> {get(), set('high' | 'medium' | 'low'), pixels(renderer)}   kept in the game's settings: Low
+                                         draws one pixel to the screen's pixel (Medium up to 1.5, High up to two, 1.5 on phones).
+                                         Phones start on Low. A game that offers only two treats Medium as High
      RabFlyLook.buttons(how, o)          a Look button among the flight buttons (#flybar) and the L key; o.quality adds a
                                          Quality button; o.can() says when L may change the look; o.title, o.qtitle */
 (function(root){
@@ -57,9 +58,10 @@ function atmosphere(o){let myFog=null,pageFog=null,saved=null;
   return A;}
 
 function quality(game){const KEEP=root.RabOptions&&root.RabOptions.store?root.RabOptions.store(game):null,coarse=!!(root.matchMedia&&root.matchMedia('(pointer:coarse)').matches);
-  let Q=(()=>{try{const q=new URLSearchParams(root.location.search).get('quality');if(q==='low'||q==='high')return q;}catch(e){}return KEEP?KEEP.get('quality',coarse?'low':'high'):'high';})();
-  return {get:()=>Q,set(q){Q=q==='low'?'low':'high';if(KEEP)KEEP.set('quality',Q);},
-    pixels(renderer){const dpr=root.devicePixelRatio||1,want=Q==='low'?1:Math.min(coarse?1.5:2,dpr);if(Math.abs(renderer.getPixelRatio()-want)>.01){const s=renderer.getSize(new root.THREE.Vector2());renderer.setPixelRatio(want);renderer.setSize(s.x,s.y,false);}}};}
+  const OK=['low','medium','high'];
+  let Q=(()=>{try{const q=new URLSearchParams(root.location.search).get('quality');if(OK.includes(q))return q;}catch(e){}const k=KEEP?KEEP.get('quality',coarse?'low':'high'):'high';return OK.includes(k)?k:'high';})();
+  return {get:()=>Q,set(q){Q=OK.includes(q)?q:'high';if(KEEP)KEEP.set('quality',Q);},
+    pixels(renderer){const dpr=root.devicePixelRatio||1,want=Q==='low'?1:Q==='medium'?Math.min(1.5,dpr):Math.min(coarse?1.5:2,dpr);if(Math.abs(renderer.getPixelRatio()-want)>.01){const s=renderer.getSize(new root.THREE.Vector2());renderer.setPixelRatio(want);renderer.setSize(s.x,s.y,false);}}};}
 
 function buttons(how,o={}){const label=()=>{const b=root.document&&document.getElementById('lookb');if(b&&how)b.textContent=how.mode()==='c'?'Classic':how.mode()==='r'?'Rabblings':'Mixed';};
   const qlabel=()=>{const b=root.document&&document.getElementById('qualb');if(b&&o.quality)b.textContent=o.quality.get()==='low'?'Low':'High';};

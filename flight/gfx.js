@@ -14,14 +14,21 @@
      RabFlyGfx.before(renderer, scene, camera, land, o)   just before the frame is drawn: the grade (a filmic tone curve
                                      with a little colour) and the sun's shadows near the camera; land null (the hangar,
                                      the rooms) puts the plain picture back. o: {low (Low quality), planes, objects}
-     RabFlyGfx.after(scene)          just after: the sun is put back where the rest of the page expects it */
+     RabFlyGfx.after(scene)          just after: the sun is put back where the rest of the page expects it
+     RabFlyGfx.use({grade, shadows}) a game turns these on as its own look (Rabblings Skies does: the grade always,
+                                     the shadows on High), whatever the address says
+     RabFlyGfx.heightHaze(THREE, {base, scale})   the haze thins with height: thick in the valleys, clear high up
+                                     (an exponential haze whose density halves every scale * 0.69 metres above base). Every
+                                     material compiled after this call takes it; the haze at the ground is as before
+     before(..., o.dusk)             0..1 how far into dusk or dawn: the fill light is kept up so the ground is not lost */
 (function(root){
 'use strict';
 const ALL=['fields','grade','shadows'];
 const want=(()=>{let s=null;try{s=new URLSearchParams(root.location.search).get('gfx');}catch(e){}
   if(s==null){try{s=root.localStorage.getItem('rabblings.gfx');}catch(e){}}
   if(!s||s==='none')return new Set();return new Set(s==='all'?ALL:s.split(',').map(x=>x.trim()));})();
-const on=k=>want.has(k);
+const forced=new Set();const on=k=>want.has(k)||forced.has(k);
+function use(o){for(const k of ALL){if(o&&o[k])forced.add(k);else if(o&&o[k]===false)forced.delete(k);}}
 
 /* ---------- the fields ---------- */
 const fieldsGLSL=`
@@ -101,7 +108,7 @@ function before(renderer,scene,camera,land,o){o=o||{};const THREE=root.THREE,fly
   const tm=grade?THREE.CustomToneMapping:THREE.NoToneMapping;if(renderer.toneMapping!==tm){renderer.toneMapping=tm;}
   renderer.toneMappingExposure=grade?1.0:1;
   const {sun,hemi}=lightsOf(scene);
-  if(grade&&sun&&hemi&&!o.keepLight){saved=saved||{};saved.si=sun.intensity;saved.hi=hemi.intensity;sun.intensity*=1.3;hemi.intensity*=.72;}   /* more sun, less flat fill */
+  if(grade&&sun&&hemi&&!o.keepLight){saved=saved||{};saved.si=sun.intensity;saved.hi=hemi.intensity;const dk=Math.max(0,Math.min(1,o.dusk||0));sun.intensity*=1.3-.2*dk;hemi.intensity*=.72+.5*dk;}   /* more sun, less flat fill; at dusk the fill kept up */
   const sh=fly&&on('shadows')&&!o.low&&sun;
   if(renderer.shadowMap.enabled!==!!sh){renderer.shadowMap.enabled=!!sh;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.needsUpdate=true;
     scene.traverse(m=>{if(m.material){for(const x of Array.isArray(m.material)?m.material:[m.material])x.needsUpdate=true;}});}
@@ -119,6 +126,18 @@ function after(scene){const {sun,hemi}=lightsOf(scene);if(!saved)return;
   if(sun&&saved.sp){sun.position.set(...saved.sp);lastSet=saved.sp.slice();sun.target.position.set(0,0,0);sun.target.updateMatrixWorld();}
   if(sun&&saved.si!=null){sun.intensity=saved.si;}if(hemi&&saved.hi!=null)hemi.intensity=saved.hi;saved=null;}
 
-const api={on,ALL,fieldsGLSL,kinds,before,after,get wanted(){return [...want];}};
+/* ---------- haze that thins with height ---------- */
+let hazeDone=false;
+function heightHaze(THREE,o){if(hazeDone)return;hazeDone=true;o=o||{};const C=THREE.ShaderChunk,base=(o.base||0).toFixed(1),sc=(o.scale||1100).toFixed(1);
+  C.fog_pars_vertex=C.fog_pars_vertex.replace('varying float fogDepth;','varying float fogDepth;\n varying float fogY;');
+  C.fog_vertex=C.fog_vertex.replace('fogDepth = - mvPosition.z;','fogDepth = - mvPosition.z;\n fogY = ( mvPosition.xyz * mat3( viewMatrix ) ).y;');
+  C.fog_pars_fragment=C.fog_pars_fragment.replace('varying float fogDepth;','varying float fogDepth;\n varying float fogY;');
+  /* the haze met along the way from the eye: the density's mean over the heights the way passes through */
+  C.fog_fragment=C.fog_fragment.replace('float fogFactor = 1.0 - exp( - fogDensity * fogDensity * fogDepth * fogDepth );',
+   `float hc = ( cameraPosition.y - ${base} ) / ${sc}, hp = ( cameraPosition.y + fogY - ${base} ) / ${sc}, dh = hp - hc;
+    float ec = exp( - max( hc, -1.0 ) ), mean = abs( dh ) < 0.01 ? ec : ( ec - exp( - max( hp, -1.0 ) ) ) / dh;
+    float fd = fogDepth * clamp( mean, 0.0, 2.0 );
+    float fogFactor = 1.0 - exp( - fogDensity * fogDensity * fd * fd );`);}
+const api={on,use,ALL,fieldsGLSL,kinds,before,after,heightHaze,get wanted(){return [...want];}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlyGfx=api;
 })(typeof window!=='undefined'?window:globalThis);
