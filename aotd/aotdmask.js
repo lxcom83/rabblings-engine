@@ -45,6 +45,54 @@ function picture(name,frame,P){const L=LIST[String(name).toLowerCase()];if(!L||r
       for(let y=y0;y<y1;y++)for(const x of [x0-1,x1]){const v=P.px[y*P.w+x];if(v!==undefined&&v!==key)n.set(v,(n.get(v)||0)+1);}let best=0;for(const [v,k] of n)if(k>best){best=k;c=v;}}
     for(let y=Math.max(0,y0);y<Math.min(P.h,y1);y++)for(let x=Math.max(0,x0);x<Math.min(P.w,x1);x++){const i=y*P.w+x;if(P.px[i]!==key)P.px[i]=c;}}
   return true;}
-const api={screen,picture,fill,LIST,optIn:false};
+/* the CD's On-Line Manual's photographs (aotd/aotdolm.js; RESOURCE.000's pictures by number): every one the manual's pages
+   show was looked over (28 Dec 2026, OLM_CHECKED). Caps' eagles, Knight's and Iron Crosses, breast eagles, the war badge's
+   eagle, flags that may be the war ensign are filled from the colours round them (rectangles in shares of the picture's
+   width and height); 'omit': mostly such a symbol (the Knight's Cross citations with their eagle, the war badge, a book
+   cover under a swastika title, a photograph of Hitler, the Hall of Fame painting), not shown. A picture not looked over is
+   not shown either. */
+const OLM={30:[[0.65,0.09,0.06,0.14]],
+  32:[[0.49,0.13,0.14,0.12],[0.41,0.79,0.17,0.17]],
+  34:[[0.41,0.06,0.12,0.13],[0.3,0.06,0.1,0.11],[0.0,0.07,0.09,0.1]],
+  56:[[0.43,0.09,0.14,0.1]],
+  58:[[0.38,0.1,0.16,0.11]],
+  96:[[0.37,0.07,0.22,0.17],[0.41,0.85,0.25,0.15]],
+  100:'omit',
+  104:[[0.42,0.13,0.14,0.12],[0.44,0.5,0.15,0.13]],
+  106:[[0.42,0.86,0.17,0.12]],
+  112:[[0.36,0.39,0.16,0.14],[0.14,0.64,0.18,0.13],[0.55,0.79,0.16,0.21],[0.14,0.77,0.16,0.2]],
+  154:[[0.33,0.04,0.15,0.11],[0.09,0.51,0.15,0.12],[0.6,0.4,0.16,0.12],[0.44,0.54,0.13,0.12]],
+  160:[[0.47,0.03,0.19,0.2],[0.51,0.74,0.13,0.15],[0.25,0.82,0.11,0.11]],
+  166:[[0.42,0.0,0.18,0.13],[0.27,0.71,0.2,0.16]],
+  172:[[0.92,0.44,0.08,0.13]],
+  174:[[0.19,0.37,0.1,0.08],[0.47,0.36,0.1,0.08],[0.67,0.39,0.1,0.08]],
+  188:[[0.0,0.13,0.26,0.13],[0.59,0.24,0.21,0.11]],
+  204:[[0.83,0.0,0.1,0.15]],
+  206:[[0.24,0.23,0.13,0.11],[0.69,0.05,0.18,0.14],[0.54,0.14,0.12,0.11]],
+  270:[[0.6,0.21,0.11,0.08]],
+  534:[[0.04,0.0,0.19,0.19],[0.76,0.0,0.2,0.19]],
+  536:'omit',
+  538:[[0.04,0.0,0.19,0.19],[0.76,0.0,0.2,0.19]],
+  541:[[0.58,0.82,0.40,0.17]],
+  543:[[0.79,0.0,0.13,0.09]],
+  544:'omit',
+  545:'omit',
+  546:'omit',
+  547:'omit',
+  548:'omit',
+  550:'omit',
+  559:[[0.09,0.07,0.13,0.15]],
+  604:[[0.26,0.0,0.09,0.08]]};
+const OLM_CHECKED=new Set([30, 32, 34, 38, 40, 42, 44, 46, 48, 50, 52, 54, 55, 56, 58, 60, 62, 64, 66, 72, 74, 76, 78, 80, 84, 86, 88, 90, 92, 94, 96, 98, 99, 100, 102, 104, 106, 108, 110, 112, 114, 116, 118, 120, 122, 124, 126, 128, 130, 132, 134, 136, 138, 140, 142, 144, 146, 148, 150, 152, 154, 156, 158, 160, 162, 164, 166, 168, 170, 172, 174, 178, 180, 182, 184, 186, 188, 190, 192, 194, 196, 198, 200, 202, 204, 206, 208, 210, 220, 230, 240, 250, 270, 280, 283, 284, 287, 288, 289, 290, 403, 405, 410, 412, 419, 421, 423, 424, 425, 427, 428, 433, 435, 436, 450, 453, 507, 508, 509, 510, 511, 512, 513, 514, 516, 517, 519, 520, 521, 522, 523, 524, 526, 527, 528, 529, 530, 531, 532, 534, 535, 536, 537, 538, 539, 540, 541, 542, 543, 544, 545, 546, 547, 548, 550, 551, 552, 553, 554, 555, 556, 557, 558, 559, 560, 561, 562, 563, 564, 565, 600, 601, 602, 603, 604, 605, 606, 607, 608, 609, 610, 611, 612, 613, 615, 616, 617]);
+function photo(n,P){if(!OLM_CHECKED.has(n))return false;const m=OLM[n];if(m==='omit')return false;if(!m)return true;
+  for(const [fx,fy,fw,fh] of m)rgbaFill(P,Math.round(fx*P.w),Math.round(fy*P.h),Math.max(1,Math.round(fw*P.w)),Math.max(1,Math.round(fh*P.h)));return true;}
+/* a rectangle of an RGBA picture filled from its edges: each pixel the blend of the four edge pixels in its row and column,
+   by nearness, then softened */
+function rgbaFill(P,x0,y0,w,h){const W=P.w,H=P.h,d=P.rgba;x0=Math.max(0,x0);y0=Math.max(0,y0);const x1=Math.min(W-1,x0+w),y1=Math.min(H-1,y0+h);
+  const at=(x,y,c)=>d[(Math.min(H-1,Math.max(0,y))*W+Math.min(W-1,Math.max(0,x)))*4+c];
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const l=x-x0+1,r=x1-x+1,t=y-y0+1,b=y1-y+1,wl=1/l,wr=1/r,wt=1/t,wb=1/b,s=wl+wr+wt+wb;
+    for(let c=0;c<3;c++)d[(y*W+x)*4+c]=(at(x0-1,y,c)*wl+at(x1+1,y,c)*wr+at(x,y0-1,c)*wt+at(x,y1+1,c)*wb)/s;d[(y*W+x)*4+3]=255;}
+  for(let pass=0;pass<2;pass++)for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)for(let c=0;c<3;c++){let s=0,n=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const X=x+i,Y=y+j;if(X<0||Y<0||X>=W||Y>=H)continue;s+=d[(Y*W+X)*4+c];n++;}d[(y*W+x)*4+c]=s/n;}}
+const api={screen,picture,fill,LIST,photo,OLM,OLM_CHECKED,optIn:false};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdMask=api;
 })(typeof window!=='undefined'?window:globalThis);

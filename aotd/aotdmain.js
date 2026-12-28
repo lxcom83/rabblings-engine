@@ -155,7 +155,8 @@ function voiceAct(id,n){if(mode!=='sea'||!P)return false;const B=P.world.boat;
 let LIB=null,libAt=null;
 async function openLib(){const box=$('lib');box.hidden=false;mode='library';
   if(!LIB){$('libbody').textContent='Reading the manual...';const pages=new Map();for(const [k,f] of OLMF)if(/\.sct$/.test(k))pages.set(k,new Uint8Array(await f.arrayBuffer()));
-    const lang=(navigator.language||'en').slice(0,2).toLowerCase();LIB=RabAotdOlm.library(pages,{lang:['fr','de'].includes(lang)?lang:'en'});window.aotd.library=LIB;}
+    const lang=(navigator.language||'en').slice(0,2).toLowerCase();LIB=RabAotdOlm.library(pages,{lang:['fr','de'].includes(lang)?lang:'en'});window.aotd.library=LIB;
+    const mp=OLMF.get('resource.map'),dt=OLMF.get('resource.000');if(mp&&dt)try{LIB.res=RabAotdOlm.resources(new Uint8Array(await mp.arrayBuffer()),new Uint8Array(await dt.arrayBuffer()));}catch(e){console.warn(e);}}
   libChapters();}
 function libChapters(){libAt=null;$('libtitle').textContent='Library';$('libfoot').hidden=true;$('libback').disabled=true;const B=$('libbody');B.innerHTML='';
   for(const C of LIB.chapters){const h=document.createElement('h3');h.textContent=C.name;B.appendChild(h);
@@ -163,7 +164,14 @@ function libChapters(){libAt=null;$('libtitle').textContent='Library';$('libfoot
 function libPage(id,n){const P=LIB.get(id);if(!P)return;libAt={id,n};$('libtitle').textContent=P.title;$('libback').disabled=false;const B=$('libbody');B.innerHTML='';B.scrollTop=0;
   const T=document.createElement('div');T.id='libtext';const S=P.screens[n];
   for(const r of S.runs){const e=document.createElement('span');e.textContent=r.text;if(r.font===4)e.className='h';else if(r.font===2)e.className='s';T.appendChild(e);}
-  B.appendChild(T);$('libfoot').hidden=false;$('libn').textContent=(n+1)+' / '+P.screens.length;
+  /* the screen's photograph, its Nazi symbols masked (aotd/aotdmask.js photo: one not looked over, or mostly a symbol, is left out) */
+  for(const pic of (S.pics||[])){if(!LIB.res)break;let I=null;try{I=RabAotdOlm.picture(LIB.res,0,pic.n);}catch(e){}if(!I||!RabAotdMask.photo(pic.n,I))continue;
+    const c=document.createElement('canvas');c.width=I.w;c.height=I.h;c.className='libpic';c.dataset.n=pic.n;c.getContext('2d').putImageData(new ImageData(I.rgba,I.w,I.h),0,0);B.insertBefore(c,B.firstChild);}
+  /* its links: another page (opened), a film (the CD's .RBT films are not shown yet) */
+  const L=document.createElement('div');L.className='liblinks';
+  for(const k of (S.pages||[])){const id=String(k.n),b=document.createElement('button');b.textContent=k.text||('Page '+id);b.title='Open this article';b.onclick=()=>{if(LIB.get(id))libPage(id,0);};if(LIB.get(id))L.appendChild(b);}
+  for(const f of (S.films||[])){const b=document.createElement('button');b.textContent='Film: '+(f.text||f.n);b.disabled=true;b.title='The CD\'s film '+f.n+' (its .RBT): not shown yet';L.appendChild(b);}
+  B.appendChild(T);if(L.children.length)B.appendChild(L);$('libfoot').hidden=false;$('libn').textContent=(n+1)+' / '+P.screens.length;
   const ids=LIB.chapters.flatMap(c=>c.pages.map(p=>p.id)),k=ids.indexOf(id);
   $('libprev').disabled=n===0&&k<=0;$('libnext').disabled=n>=P.screens.length-1&&k>=ids.length-1;
   $('libprev').onclick=()=>{if(n>0)libPage(id,n-1);else if(k>0){const q=LIB.get(ids[k-1]);libPage(ids[k-1],q.screens.length-1);}};

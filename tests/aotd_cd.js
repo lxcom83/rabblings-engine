@@ -47,7 +47,16 @@ else{
    const L=O.library(m);check(L.count>=55&&L.chapters.length>=10&&L.chapters[0].name==='The U-boat War'&&L.chapters[0].pages[0].title==='Introduction','the manual in English: '+L.count+' articles in '+L.chapters.length+' chapters, beginning with the U-boat war\'s introduction');
    check(!L.chapters.some(c=>/appendix/i.test(c.name))&&!L.get('art35'),'Sierra\'s catalogue and another game\'s design document left out');
    const P=L.get('1');check(O.plain(P.screens[0].text).startsWith('Mistaken Identity')&&!/V$/.test(O.plain(P.screens[0].text).trim()),'the introduction\'s first screen, its words whole');
-   check(O.library(m,{lang:'fr'}).count>=50&&O.library(m,{lang:'de'}).count>=50,'and in French and German');}
+   check(O.library(m,{lang:'fr'}).count>=50&&O.library(m,{lang:'de'}).count>=50,'and in French and German');
+   /* its pictures, by our own reading of RESOURCE.MAP / .000, its LZS packing and its cels */
+   const M=require('../aotd/aotdmask.js'),R=O.resources(new Uint8Array(fs.readFileSync(path.join(D,'RESOURCE.MAP'))),new Uint8Array(fs.readFileSync(path.join(D,'RESOURCE.000'))));
+   check(R.list(0).length===332&&R.list(1).length===30,'the manual\'s resources: 332 photographs with their cels, 30 whole screens');
+   const S=O.picture(R,1,10);let blue=0;for(let i=0;i<S.rgba.length;i+=4)if(S.rgba[i+2]>S.rgba[i]+40)blue++;check(S.w===640&&S.h===480&&blue>640*480*.3,'a whole screen read: the main map, 640 by 480, mostly sea');
+   const ph=O.picture(R,0,32);check(ph.w===266&&ph.h===290,'a photograph read (266 by 290)');
+   const used=new Set();for(const C of L.chapters)for(const p of C.pages)for(const sc of L.get(p.id).screens)for(const x of sc.pics)used.add(x.n);
+   check([...used].every(n=>M.OLM_CHECKED.has(n)),'every photograph the manual shows was looked over for Nazi symbols ('+used.size+')');
+   check(M.photo(100,O.picture(R,0,100))===false&&M.photo(544,O.picture(R,0,544))===false&&M.photo(32,ph)===true&&M.photo(9999,ph)===false,'one mostly such a symbol, or not looked over, is left out; the rest masked');
+   {const a=O.picture(R,0,32),before=a.rgba.slice();M.photo(32,a);let ch=0;for(let i=0;i<before.length;i++)if(before[i]!==a.rgba[i])ch++;check(ch>0&&ch<before.length*.1,'a portrait\'s cap badge and Knight\'s Cross filled from the colours round them');}}
   /* a mission at sea on the CD's own tables */
   const P=SEA.create({G,mission:{kind:'convoy',choices:{sub:3,crew:1,convoy:0,escort:1,time:1,weather:0,period:2}},rules:RU,realism:{boxes:{}},seed:3});
   for(let i=0;i<120;i++)P.step(1);check(P.world.convoy&&P.world.convoy.merchants.length>0&&!P.over,'a convoy encounter plays on the CD\'s tables');
