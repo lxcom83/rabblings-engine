@@ -22,14 +22,15 @@ const scene=new THREE.Scene(),SKYC=new THREE.Color(0x9fb6cc);scene.background=SK
 const camera=new THREE.PerspectiveCamera(60,1,.4,300000);
 scene.add(new THREE.HemisphereLight(0xdde8ff,0x4a5038,.75));const sun=new THREE.DirectionalLight(0xfff2dc,1);sun.position.set(300,600,400);scene.add(sun);
 function fit(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}addEventListener('resize',fit);fit();
+const GFX0=!!window.RabFlyGfx;   /* with the haze that thins with height, the haze at the ground is a little thicker */
 const FL=RabFlyLook,QQ=FL.quality('skies');QQ.pixels(renderer);
-const ATM=FL.atmosphere({hour:11,clouds:.3,haze:.000017,seed:7,wind:[.003,.0018],sun:1.05,ground:0x4a5038,ambient:.72,name:'skies-beyond'});
+const ATM=FL.atmosphere({hour:11,clouds:.3,haze:GFX0?.000028:.000017,seed:7,wind:[.003,.0018],sun:1.05,ground:0x4a5038,ambient:.72,name:'skies-beyond'});
 const SKY=RabFlyArt.skyLook('skies',{on:()=>true,lights:FL.lights});
 /* Quality: a button of its own (there is no Classic look to choose between: this game is only ever ours) */
 {const q=document.createElement('button');q.id='qualb';q.title='Quality. High: the sharpest picture, the most trees and hedges, sun shadows. Medium: between. Low: quicker on phones and older computers.';const NM={low:'Low',medium:'Medium',high:'High'},NX={low:'medium',medium:'high',high:'low'};const lab=()=>{q.textContent=NM[QQ.get()]||'High';};lab();
   q.onclick=()=>{QQ.set(NX[QQ.get()]||'low');lab();QQ.pixels(renderer);};$('flybar').insertBefore(q,$('again'));}
 /* the modern look, always ours here: the film grade, sun shadows on High, haze that thins with height */
-const GFX=window.RabFlyGfx||null;if(GFX){GFX.use({grade:true,shadows:true});GFX.heightHaze(THREE,{base:120,scale:1000});}
+const GFX=window.RabFlyGfx||null;if(GFX){GFX.use({grade:true,shadows:true});GFX.heightHaze(THREE,{base:450,scale:1400});}
 /* the countryside's rules (rulesets/world/country.yaml): read at the start, the shipped ones until then or if it cannot be */
 let countryRules=null;fetch(new URL('../rulesets/world/country.yaml',PAGE).href).then(r=>r.ok?r.text():null).then(t=>{if(t&&window.RabYaml)countryRules=RabYaml.parse(t);}).catch(()=>{});
 /* the season: as chosen on the menu (kept), or by the campaign's date, or from the address (?season=winter) */
@@ -189,7 +190,7 @@ addEventListener('keydown',e=>{if(mode==='menu'){if(e.code==='Enter'&&!/SELECT|I
 const base=new WeakMap();
 function trim(p,dt){const M=p.model;let b=base.get(p);if(!b){b={k0:M.k0,vs:M.vs};base.set(p,b);}const G=p.info&&p.info.fixedGear?0:p.gearShown==null?1:p.gearShown;   /* wheels that stay down are in the plane's own figures already */
   M.k0=b.k0*(1+.12*G+.45*(p.flapsShown||0));M.vs=b.vs*(1-.1*(p.flapsShown||0));p.vstall=M.vs;}
-let lastY=0,climb=0;const tmp=new THREE.Vector3(),tq=new THREE.Quaternion(),eye=new THREE.Vector3(0,.95,.25);
+let lastY=0,climb=0,camHold=false;const tmp=new THREE.Vector3(),tq=new THREE.Quaternion(),eye=new THREE.Vector3(0,.95,.25);
 function flyStep(dt){if(!me)return;
   me.gearShown=(me.gearShown==null?1:me.gearShown)+(gear-(me.gearShown==null?1:me.gearShown))*Math.min(1,dt/3);me.flapsShown=(me.flapsShown||0)+(flaps-(me.flapsShown||0))*Math.min(1,dt/2);trim(me,dt);
   if(!paused&&!UI.briefing&&!me.crashed&&!mine.dead){const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++){const inp=C.input(dt/n);lastInput=inp;const was=me.onGround;
@@ -208,7 +209,8 @@ function flyStep(dt){if(!me)return;
   CAMP.step(paused?0:dt);
   /* from the seat a turning propeller is only its blur, as the eye sees it */
   const pp=mine.model&&mine.model.userData.parts.prop;if(pp)pp.node.visible=!(view==='cockpit'&&me.power>.25&&!me.crashed);
-  if(view==='cockpit'){camera.position.copy(eye).applyQuaternion(me.quat).add(me.pos);camera.quaternion.copy(me.quat);}
+  if(camHold){}   /* a test (or a film) holds the camera where it put it */
+  else if(view==='cockpit'){camera.position.copy(eye).applyQuaternion(me.quat).add(me.pos);camera.quaternion.copy(me.quat);}
   else{tmp.set(0,3.4,16).applyQuaternion(me.quat).add(me.pos);if(camera.position.distanceTo(tmp)>400)camera.position.copy(tmp);else camera.position.lerp(tmp,1-Math.pow(.015,dt));   /* a jump (a start, Again) is not chased across the map */const gh=world.groundAt(camera.position.x,camera.position.z)+1.5;if(camera.position.y<gh)camera.position.y=gh;camera.lookAt(me.pos);}
   $('sight').hidden=view!=='cockpit';
   if(dt>0&&!paused){climb+=((me.pos.y-lastY)/dt*196.85-climb)*Math.min(1,dt*3);lastY=me.pos.y;}
@@ -242,7 +244,7 @@ requestAnimationFrame(frame);
 /* for the page's tests: step the game by hand with the clock stopped */
 window.RabSkies={fly,menu,controls:C,renderer,scene,camera,get world(){return world;},get me(){return me;},get mine(){return mine;},get fight(){return fight;},get mission(){return mission;},get foo(){return mission&&mission.foo;},get fooPick(){return fooPick;},get markings(){return marks;},set markings(v){if(MARKS_OFF||!MK)return;marks=MK.mode(KEEP,v);markLabel();markAll();},planes,get missions(){return missions;},get era(){return era;},set era(v){era=v;about(true);},
   set paused(v){paused=!!v;},get paused(){return paused;},set view(v){view=v;},get view(){return view;},get ui(){return UI;},set gear(v){gear=v;},set flaps(v){flaps=v;},
-  stop(){running=false;},step(dt,n,drawIt){for(let i=0;i<(n||1);i++){flyStep(dt);look(dt);FX.update(dt,camera,{fight,heightAt:world.heightAt,rich:true,paused});FX.endShadows();}if(drawIt!==false){draw();if(RVIEW)RVIEW.update(mode==='fly'?{fight,camera,sun:sunDir.copy(sun.position).normalize()}:{});}},get realismView(){return RVIEW;},
+  set camHold(v){camHold=!!v;},draw(){look(0);draw();},stop(){running=false;},step(dt,n,drawIt){for(let i=0;i<(n||1);i++){flyStep(dt);look(dt);FX.update(dt,camera,{fight,heightAt:world.heightAt,rich:true,paused});FX.endShadows();}if(drawIt!==false){draw();if(RVIEW)RVIEW.update(mode==='fly'?{fight,camera,sun:sunDir.copy(sun.position).normalize()}:{});}},get realismView(){return RVIEW;},
   state:()=>({mode,pos:me?me.pos.toArray():null,speed:me?me.speed:0,onGround:me?me.onGround:null,crashed:me?me.crashed:null,planes:planes.length,over:mission?mission.over:null,result:mission&&mission.result?mission.result.short:null})};
 CAMP.init(window.RabSkies,{listMissions,about,PAGE,$,say:msg});
 boot();

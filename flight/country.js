@@ -42,7 +42,7 @@ vec3 cCrop(float u,bool arable,out float kind){float acc=0.;kind=0.;vec3 c=uCrop
   else{for(int i=0;i<4;i++){if(u>acc)c=uCropP[i];acc+=uCropPS[i];}}
   return c;}
 /* a hedge's darkness at distance d from its line (0..1), pw the ground a pixel covers */
-float cHedge(float d,float pw){float w=1.35;return (1.-smoothstep(w-pw*.5,w+pw*.5,d))*min(1.,(w*2.)/max(pw,.001));}
+float cHedge(float d,float pw){float w=1.6;return (1.-smoothstep(w-pw*.5,w+pw*.5,d))*min(1.,(w*2.)/max(pw,.001));}
 vec3 rabCountry(vec3 base,vec3 col,vec2 p,float dist,vec2 uv,vec3 nrm){
   vec4 G=texture2D(uCGrid,uv);float farm=G.r,frontz=G.b*uCFrontOn;
   float pw=max(.05,dist*uCPix);
@@ -61,13 +61,21 @@ vec3 rabCountry(vec3 base,vec3 col,vec2 p,float dist,vec2 uv,vec3 nrm){
     /* each crop's own surface, fading to its plain colour as the pixels grow */
     float soilK=1.-smoothstep(.3,1.2,pw);vec3 soil=vec3(.11,.075,.045);
     vec2 sd=vec2(c,s)*(si*7.1+ci*3.3);   /* each strip's rows its own way */
-    vec3 f=cc*(.9+.2*cN(p/60.+ci*.37+row*.21));
+    vec3 f=cc*(.88+.24*cN(p/60.+ci*.37+row*.21))*(.9+.2*texture2D(uDet,p*.0011+ci*.13).g);   /* wetter and drier patches, the soil's lie */
     float gd=dot(texture2D(uArtGrass,p/23.+.4).rgb,vec3(.33))/dot(uMGrass,vec3(.33));
     if(kind<.5)f*=mix(1.,gd,soilK*.8);
-    else if(kind<1.5){float r=sin(q.x*6.2832/.75+ci);f=mix(f,mix(f,soil*1.3,.45),(r*.5+.5)*soilK*.8);f*=mix(1.,gd,soilK*.3);}
+    else if(kind<1.5){bool roots=cu>.5;   /* the grain plain, rippled by the wind; roots (beet, potatoes) in their rows */
+      if(roots){float r=sin(q.x*6.2832/.7+ci);f=mix(f,mix(f,soil*1.3,.5),(r*.5+.5)*(1.-smoothstep(.15,.5,pw))*.8);}
+      else{f*=1.+.1*(cN(q/vec2(9.,26.)+ci)-.5)*soilK+.06*(cN(p/3.)-.5)*soilK;}
+      f*=mix(1.,gd,soilK*.25);}
     else if(kind<2.5){vec3 fu=texture2D(uArtMud,(q+sd)/11.).rgb/uMMud;f*=mix(vec3(1.),fu,max(.35,soilK));}
-    else if(kind<3.5){float r=sin(q.x*6.2832/3.+ci*2.);f*=1.+.07*r*soilK;f*=mix(1.,gd,soilK*.4);}
-    else if(kind<4.5){vec3 fu=texture2D(uArtMud,(q+sd)/11.).rgb/uMMud;float ft=dot(fu,vec3(.33));f=mix(f,f*.72,smoothstep(1.05,1.4,ft)*max(.25,soilK));}
+    else if(kind<3.5){float r=sin(q.x*6.2832/3.+ci*2.);f*=1.+.05*r*soilK;f*=mix(1.,gd,soilK*.4);
+      /* stooks: the sheaves stood up in rows to dry, each with its shadow */
+      vec2 sk=vec2(q.x/7.,q.y/5.5),ski=floor(sk),skf=fract(sk)-.5;vec4 sh2=cT(ski+vec2(ci*3.,row*7.));
+      if(sh2.r<.8&&uCSnow<.5){vec2 o2=(sh2.gb-.5)*.4;float sd2=length((skf-o2)*vec2(7.,5.5));float st2=(1.-smoothstep(.55,.55+pw,sd2))*min(1.,1.1/pw);
+        float ss=(1.-smoothstep(.6,.6+pw,length((skf-o2)*vec2(7.,5.5)-vec2(.6,.4))))*min(1.,1.1/pw);f*=1.-.35*ss;f=mix(f,cc*1.25,st2);}}
+    else if(kind<4.5){vec3 fu=texture2D(uArtMud,(q+sd)/11.).rgb/uMMud;float ft=dot(fu,vec3(.33));f=mix(f,f*.62,smoothstep(1.0,1.35,ft)*max(.3,soilK));
+      f*=.9+.14*cN(p/31.)+.06*(cN(q/vec2(5.,40.))-.5);   /* drifts along the furrows */}
     else{f*=mix(1.,gd,soilK*.6);f*=.9+.2*cN(p/9.);}
     /* the strips' headlands, the grass margin round the field */
     float ed=min(min(lx,W-lx),min(ly,H-ly)),es=min(sx,sw-sx);
@@ -75,7 +83,7 @@ vec3 rabCountry(vec3 base,vec3 col,vec2 p,float dist,vec2 uv,vec3 nrm){
     f=mix(f,mix(f,soil*1.5,.4),(1.-smoothstep(.4,.4+pw,es))*min(1.,.8/pw)*step(1.5,ns));
     f=mix(f,margin,(1.-smoothstep(2.6,2.6+pw,ed))*min(1.,2.6/pw)*.85);
     /* far off, each field is its plain colour, then the mean of them all */
-    vec3 mean=mix(uCMeanP,uCMeanA,G.g);f=mix(f,mean,smoothstep(W*.12,W*.6,pw));
+    vec3 mean=mix(uCMeanP,uCMeanA,G.g);f=mix(f,mean,max(smoothstep(W*.12,W*.6,pw),.45*smoothstep(3000.,30000.,dist)));
     /* the hedges: along the rows' edges (stretch by stretch) and the fields' sides; a gap or a gate now and then */
     float hs=mix(uCFh.y,uCFh.x,style),dR=min(ly,H-ly),rb=ly<H*.5?row:row+1.,dC=min(lx,W-lx),cb=lx<W*.5?ci:ci+1.;
     float mR=floor(q.x/10.),mC=floor(q.y/10.);
@@ -91,7 +99,7 @@ vec3 rabCountry(vec3 base,vec3 col,vec2 p,float dist,vec2 uv,vec3 nrm){
     float onFront=step(.5,frontz);
     float hedge=max(cHedge(dR,pw)*okR,cHedge(dC,pw)*okC)*(1.-nearYard)*step(uCFs.w+2.5,R.z)*(1.-onFront)*step(.55,farm);
     /* their shadow, thrown along the sun */
-    vec3 hc=vec3(.025,.042,.016)*(.7+.6*cN(p/7.));if(uCSnow>.5)hc=mix(hc,vec3(.22,.21,.2),.35);
+    vec3 hc=vec3(.032,.05,.02)*(.7+.6*cN(p/7.))*(.85+.3*cN(p/53.));if(uCSnow>.5)hc=mix(hc,vec3(.22,.21,.2),.35);
     float sh=0.;{vec2 ps=q+vec2(c*uCSunG.x+s*uCSunG.y,-s*uCSunG.x+c*uCSunG.y)*3.2;float dR2=min(mod(ps.y,H),H-mod(ps.y,H));sh=(1.-smoothstep(1.2,1.2+pw,dR2))*okR*min(1.,2./pw);}
     f*=1.-.35*sh*(1.-hedge)*(1.-onFront)*step(.55,farm);
     f=mix(f,hc,hedge);
@@ -99,13 +107,18 @@ vec3 rabCountry(vec3 base,vec3 col,vec2 p,float dist,vec2 uv,vec3 nrm){
     vec3 dirt=mix(vec3(.17,.14,.1),vec3(.34,.34,.35),uCSnow*.6)*(.9+.2*cN(p/13.));
     float trk=(1.-smoothstep(uCFs.w-pw*.5,uCFs.w+pw*.5,R.z))*min(1.,uCFs.w*2./pw);
     f=mix(f,dirt,max(trk,lane*min(1.,uCFy.y*2./pw)));
-    float yard=hasFarm*(1.-smoothstep(uCFy.x-4.,uCFy.x,fd));f=mix(f,dirt*1.15,yard*.9);
+    float yr=uCFy.x*(.62+.3*cN(p/41.)),yard=hasFarm*(1.-smoothstep(yr-5.,yr,fd));f=mix(f,mix(dirt*1.1,margin*.8,.35*cN(p/6.)),yard*.85);
     outc=mix(outc,f,smoothstep(.45,.6,farm));}
   ${'#ifdef RAB_FRONT'}
   /* the front: the fields given up, the ground torn, shell holes everywhere in no man's land and thinning behind */
-  if(frontz>.01){vec3 torn=pow(texture2D(uCShell,p/34.).rgb,vec3(2.2))*.95;vec3 far2=pow(texture2D(uCFront,p/260.).rgb,vec3(2.2))*.9;
-    torn=mix(torn,far2,smoothstep(150.,1500.,dist)*.6);
-    float tz=smoothstep(.25,.85,frontz+.12*(cN(p/80.)-.5));outc=mix(outc,mix(outc*.85+torn*.15,torn,tz),smoothstep(.02,.3,frontz));
+  if(frontz>.01){vec2 pr=mat2(.83,-.56,.56,.83)*p;float bl=smoothstep(.35,.65,cN(p/57.));
+    vec3 torn=pow(mix(texture2D(uCShell,p/31.).rgb,texture2D(uCShell,pr/47.+.31).rgb,bl),vec3(2.2))*.95;vec3 far2=pow(texture2D(uCFront,p/210.).rgb,vec3(2.2))*.9;
+    torn=mix(torn,far2,smoothstep(120.,1200.,dist)*.65);
+    float nz=cN(p/140.)+.5*cN(p/45.)-.75;
+    float tz=smoothstep(.62,.9,frontz+.35*nz);                    /* the churned belt of no man's land, its edges ragged */
+    float tpatch=smoothstep(.3,.6,frontz)*smoothstep(.25,.45,nz+frontz*.3);   /* behind the lines: patches of torn earth in the grass */
+    vec3 rough=mix(outc,uCGrass*vec3(1.08,1.,.85),.55*smoothstep(.1,.4,frontz));   /* the fields given up: rough grass */
+    outc=mix(rough,torn,max(tz,tpatch*.8));
     ${'#ifdef RAB_CRATERS'}
     for(int k=0;k<3;k++){float cs=k==0?4.:k==1?9.:19.;vec2 cg=floor(p/cs);vec4 h=cT(cg+vec2(float(k)*101.,37.));if(h.r>frontz*(k==0?.9:k==1?.6:.35))continue;
       float r=cs*(.22+.2*h.g);vec2 cc2=(cg+.5+(h.ba-.5)*(1.-2.*r/cs))*cs;float d=length(p-cc2)/r;if(d>1.15)continue;
@@ -118,7 +131,7 @@ vec3 rabCountry(vec3 base,vec3 col,vec2 p,float dist,vec2 uv,vec3 nrm){
   }
   ${'#endif'}
   /* snow on the open ground, less on the steep */
-  if(uCSnow>.01){float sn=uCSnow*smoothstep(.55,.85,nrm.y)*(1.-texture2D(uWt,uv).a);vec3 sc2=vec3(.82,.84,.88)*(.94+.08*cN(p/17.));
+  if(uCSnow>.01){float sn=uCSnow*smoothstep(.55,.85,nrm.y)*(1.-texture2D(uWt,uv).a);vec3 sc2=vec3(.56,.58,.63)*(.92+.1*cN(p/17.));
     outc=mix(outc,mix(outc,sc2,.85),sn*(1.-smoothstep(.45,.6,farm))*(1.-texture2D(uWt,uv).g*.6));}
   return outc;}`;
 
@@ -175,27 +188,42 @@ function create(THREE,P,o){o=o||{};const T=THREE,R=P.rules,Q=o.quality||(()=>'hi
   const hole={front:1.35,support:1.25,reserve:1.15,communication:.85};
   /* the lines of every cut, bucketed by 128 m tiles */
   const cuts=[];for(const t of P.trenches)cuts.push({id:t.id,kind:t.line,points:t.points,hw:hole[t.line]||1});
+  /* the streams and the canal: their beds let into the ground, the water in them, shallow over a ford's gravel */
+  for(const ch of P.channels||[]){const w=ch.width/2,canal=ch.kind==='canal';
+    const prof=canal?[[-w-3.4,.06,0,'tow'],[-w-.4,.08,.2,'stone'],[-w,.1,.3,'stone'],[-w,-1.7,.6,'bed'],[w,-1.7,.9,'stone'],[w,.1,1.2,'stone'],[w+.4,.08,1.3,'earth'],[w+1.4,0,1.4,null]]
+      :[[-w-2.4,0,0,'bank'],[-w-.6,-.45,.3,'bank'],[-w+.3,-1,.45,'bed'],[w-.3,-1,.55,'bed'],[w+.6,-.45,.7,'bank'],[w+2.4,0,1,null]];
+    const d=CK().lengths(ch.points);cuts.push({id:ch.id,kind:ch.kind,points:ch.points,hw:canal?w+.9:w+1.7,prof,water:canal?-.45:-.6,ww:canal?w:w+.2,along:d,fords:ch.at.filter(a=>a.kind==='ford')});}
   const TILE=128,tiles=new Map(),tkey=(i,j)=>i*100003+j;
   cuts.forEach((c,ci)=>{for(let k=0;k+1<c.points.length;k++){const [ax,ay]=c.points[k],[bx,by]=c.points[k+1];const i=Math.floor((ax+bx)/2/TILE),j=Math.floor((ay+by)/2/TILE),kk=tkey(i,j);let a=tiles.get(kk);if(!a)tiles.set(kk,a=[]);a.push([ci,k]);}});
   /* materials of the cuts: our pictures, tinted by the season */
   const mats=[];
   const mat=(file,colour,o2)=>{const m=new T.MeshLambertMaterial(Object.assign({color:colour||0xffffff},o2||{}));const t=file?load(file,file):null;if(t){m.map=t;if(T.sRGBEncoding)t.encoding=T.sRGBEncoding;}
     m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,CU);sh.fragmentShader=CUT_GLSL+'\n'+sh.fragmentShader;};mats.push(m);return m;};
-  const M={earth:mat('country/shell-torn.jpg',0xb8a890),bags:mat('country/sandbags.jpg',0xd8ccb0),rev:mat('country/revetment.jpg',0xc8b8a0),board:mat('country/duckboards.jpg',0xb0a090)};
+  const M={bank:mat('country/mud-bank.jpg',0xa09482),bed:mat('country/gravel.jpg',0x8a8478),tow:mat('country/gravel.jpg',0xb0a898),water:null,
+    earth:mat('country/shell-torn.jpg',0xb8a890),bags:mat('country/sandbags.jpg',0xd8ccb0),rev:mat('country/revetment.jpg',0x857563),board:mat('country/duckboards.jpg',0x6e6252)};
   for(const k of ['earth','bags']){M[k].userData.season=s=>{M[k].color.setHex(s==='winter'?0xf0f0f2:k==='earth'?0xb8a890:0xd8ccb0);};}
-  const MI={earth:0,bags:1,rev:2,board:3},MLIST=[M.earth,M.bags,M.rev,M.board];
+  M.stone=null;   /* the canal's walls: the platforms' stone (below) */
+  /* the water: dark, taking the sky's light, the sun glinting on it */
+  {const m=new T.MeshPhongMaterial({color:0x6f8a96,specular:0x9aa8b4,shininess:90,transparent:true,opacity:.9});const t=load('country/river-water.jpg','country/river-water.jpg');if(t){m.map=t;if(T.sRGBEncoding)t.encoding=T.sRGBEncoding;}
+    m.userData.season=s=>{m.color.setHex(s==='winter'?0xa8b4bc:0x6f8a96);};mats.push(m);M.water=m;}
+  const MI={earth:0,bags:1,rev:2,board:3,bank:4,bed:5,tow:6,water:7,stone:8},MLIST=[M.earth,M.bags,M.rev,M.board,M.bank,M.bed,M.tow,M.water,null];
   /* one cut's 3D shape over a run of its points */
-  function sweep(c,k0,k1,out){const prof=PROF[c.kind]||PROF.support,P0=c.points;
-    const n=prof.length;let base=out.pos.length/3;
+  function sweep(c,k0,k1,out){const prof=c.prof||PROF[c.kind]||PROF.support,P0=c.points,wet=c.water!=null;
+    const n=prof.length,ext=wet?2:0;let base=out.pos.length/3;
     for(let k=k0;k<=k1;k++){const a=P0[Math.max(0,k-1)],b=P0[Math.min(P0.length-1,k+1)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l,[x,y]=P0[k];
-      const s=(out.along+=k>k0?Math.hypot(P0[k][0]-P0[k-1][0],P0[k][1]-P0[k-1][1]):0);
-      for(let i=0;i<n;i++){const [off,hy,v]=prof[i],px=x+nx*off,py=y+ny*off,g=heightAt(px,-py);out.pos.push(px,g+hy,-py);out.uv.push(s/2.4,v*1.2);}}
-    const rows=k1-k0+1;for(let r=0;r+1<rows;r++)for(let i=0;i+1<n;i++){const m=prof[i][3];if(!m)continue;const a=base+r*n+i,b=a+1,cc=a+n,d=cc+1;(out.idx[MI[m]]||(out.idx[MI[m]]=[])).push(a,cc,b,b,cc,d);}}
+      const s=c.along?c.along[k]:(out.along+=k>k0?Math.hypot(P0[k][0]-P0[k-1][0],P0[k][1]-P0[k-1][1]):0);
+      /* at a ford the bed comes up, the water over it a hand deep */
+      let fz=1;if(c.fords&&c.fords.length)for(const f of c.fords){const t=Math.abs(s-f.s);if(t<14)fz=Math.min(fz,.3+.7*Math.max(0,(t-6)/8));}
+      const gm=heightAt(x,-y);
+      for(let i=0;i<n;i++){const [off,hy,v]=prof[i],px=x+nx*off,py=y+ny*off,g=wet?Math.min(heightAt(px,-py),gm+.4):heightAt(px,-py);out.pos.push(px,g+(hy<0?hy*fz:hy),-py);out.uv.push(s/(wet?6:2.4),v*1.2);}
+      if(wet){const wl=gm+c.water*(fz<1?Math.max(.35,fz):1)+(fz<1?(1-fz)*.25:0);for(const o of [-c.ww,c.ww]){out.pos.push(x+nx*o,wl,-(y+ny*o));out.uv.push(s/9,(o>0?1:0)*c.ww/4.5);}}}
+    const st=n+ext,rows=k1-k0+1;for(let r=0;r+1<rows;r++){for(let i=0;i+1<n;i++){let m=prof[i][3];if(!m)continue;if(m==='bed'&&c.fords&&c.fords.length){}const a=base+r*st+i,b=a+1,cc=a+st,d=cc+1;(out.idx[MI[m]]||(out.idx[MI[m]]=[])).push(a,cc,b,b,cc,d);}
+      if(wet){const a=base+r*st+n,b=a+1,cc=a+st,d=cc+1;(out.idx[MI.water]||(out.idx[MI.water]=[])).push(a,cc,b,b,cc,d);}}}
   const built=new Map();
   function buildTile(i,j){const list=tiles.get(tkey(i,j));if(!list)return null;const out={pos:[],uv:[],idx:[],along:0};
     /* the runs of consecutive pieces of each cut in this tile */
     const by=new Map();for(const [ci,k] of list){let a=by.get(ci);if(!a)by.set(ci,a=[]);a.push(k);}
-    for(const [ci,ks] of by){ks.sort((a,b)=>a-b);let s=ks[0],e=ks[0];for(let q=1;q<=ks.length;q++){if(q<ks.length&&ks[q]===e+1){e=ks[q];continue;}out.along=s*1.5;sweep(cuts[ci],s,e+1,out);if(q<ks.length){s=e=ks[q];}}}
+    for(const [ci,ks] of by){ks.sort((a,b)=>a-b);let s=ks[0],e=ks[0];for(let q=1;q<=ks.length;q++){if(q<ks.length&&ks[q]===e+1){e=ks[q];continue;}out.along=s*1.5;sweep(cuts[ci],s,Math.min(e+1,cuts[ci].points.length-1),out);if(q<ks.length){s=e=ks[q];}}}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(out.pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(out.uv,2));
     const idx=[];out.idx.forEach((a,m)=>{if(!a)return;g.addGroup(idx.length,a.length,m);for(const v of a)idx.push(v);});g.setIndex(idx);g.computeVertexNormals();
     const mesh=new T.Mesh(g,MLIST);mesh.name='rab-cut-'+i+'_'+j;mesh.receiveShadow=true;group.add(mesh);return mesh;}
@@ -223,9 +251,14 @@ function create(THREE,P,o){o=o||{};const T=THREE,R=P.rules,Q=o.quality||(()=>'hi
         for(const i of [0,2,1,0,3,2]){r.P.push(...q[i]);r.C.push(...c);}}};
     /* the lines smoothed (a moving mean) and every few metres: the bays are too small to see from far off */
     const soft=(P,step)=>{const out=[];for(let k=0;k<P.length;k+=step){let sx=0,sy=0,n=0;for(let j=Math.max(0,k-step);j<=Math.min(P.length-1,k+step);j++){sx+=P[j][0];sy+=P[j][1];n++;}out.push([sx/n,sy/n]);}if(out.length<2)return P;return out;};
-    const dark=lin([58,48,38]),spoil=lin([150,132,104]),spoilW=lin([224,222,222]);
+    const dark=lin([36,30,25]),spoil=lin([168,150,122]),spoilW=lin([224,222,222]);
     for(const t of P.trenches){const P1=soft(t.points,t.line==='front'?6:t.line==='support'?5:3),wid=t.line==='communication'?.7:1.1;const mid=P1[Math.floor(P1.length/2)],key=Math.floor(mid[0]/CH)+','+Math.floor(mid[1]/CH);
       add(key,P1,[[-wid,wid,dark],[-wid-2.6,-wid,spoil],[wid,wid+2.2,spoil]]);}
+    const wcol=lin([70,84,84]),bcol=lin([84,76,62]),scol=lin([150,146,136]);
+    for(const ch of P.channels||[]){const P1=ch.points.filter((p,i)=>i%2===0||i===ch.points.length-1),w=ch.width/2,mid=P1[Math.floor(P1.length/2)];
+      /* in pieces of 2 km, so each is culled on its own */
+      for(let k=0;k+1<P1.length;k+=160){const part=P1.slice(k,Math.min(P1.length,k+161)),m2=part[Math.floor(part.length/2)],key='w'+Math.floor(m2[0]/CH)+','+Math.floor(m2[1]/CH);
+        add(key,part,ch.kind==='canal'?[[-w,w,wcol],[-w-.6,-w,scol],[w,w+.6,scol],[-w-3.4,-w-.6,lin([126,118,98])]]:[[-w,w,wcol],[-w-2,-w,bcol],[w,w+2,bcol]]);}void mid;}
     for(const wl of P.wire){const P1=soft(wl.points,2),mid=P1[Math.floor(P1.length/2)],key=Math.floor(mid[0]/CH)+','+Math.floor(mid[1]/CH);add(key,P1,[[-wl.width/2,wl.width/2,lin([92,84,74])]]);}
     for(const [k,r] of by){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(r.P,3));g.setAttribute('color',new T.Float32BufferAttribute(r.C,3));g.computeVertexNormals();
       const m=new T.Mesh(g,ribbonMat);m.name='rab-trench-lines-'+k;m.renderOrder=1;m.userData.spoil=r.C;group.add(m);ribbons.push(m);}}
@@ -243,7 +276,7 @@ function create(THREE,P,o){o=o||{};const T=THREE,R=P.rules,Q=o.quality||(()=>'hi
       for(const hh of [.35,.95]){lines.push(x,g1+hh,-y,(x+x2)/2,(g1+g2)/2+hh-.18,-(y+y2)/2,(x+x2)/2,(g1+g2)/2+hh-.18,-(y+y2)/2,x2,g2+hh,-y2);}}
     const lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(lines,3));const ls=new T.LineSegments(lg,strandMat);ls.name='rab-wire-strands';wireG.add(ls);}
   /* ---------- the stations' platforms ---------- */
-  const stoneMat=mat('country/stone.jpg',0xc8c2b4);
+  const stoneMat=mat('country/stone.jpg',0xc8c2b4);MLIST[8]=stoneMat;
   for(const st of P.stations){const a=st.heading*Math.PI/180,ux=Math.sin(a),uy=Math.cos(a),nx=uy,ny=-ux;
     for(const side of [1,-1]){const off=side*(st.side>0?4.6:4.6)+(side===(st.side>0?1:-1)?0:-5.5*(st.side>0?1:-1)*0),x=st.x+nx*off*st.side*side,y=st.y+ny*off*st.side*side;
       const g=new T.BoxGeometry(3.6,1.2,st.platform);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*1.5,uv.getY(i)*st.platform/4);

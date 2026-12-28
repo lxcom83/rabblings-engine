@@ -42,7 +42,7 @@ const LV=()=>root.RabLevel||require('../levels/level.js'),GEN=()=>root.RabLandGe
 const RULES={
   seed:0,                                   /* 0: the level's own */
   fields:{region:2100,rows:[150,280],columns:[170,430],strips:4,size:[.75,1.3],
-    hedged:{arable:.5,pasture:.78},stretch:120,gap:.1,gate:.035,tree:.07,trees:[['tree-oak',5],['tree-beech',2],['tree-poplar',1]],
+    hedged:{arable:.5,pasture:.78},stretch:120,gap:.1,gate:.035,tree:.11,trees:[['tree-oak',5],['tree-beech',2],['tree-poplar',1]],
     track:3,lane:2.4,yard:42},
   farms:{share:.6,buildings:['farmhouse','barn','barn','cottage'],orchard:8,away_from_roads:70},
   hamlets:{every:3200,houses:[5,10],church:.35,r:220,keep_off:900},
@@ -56,15 +56,15 @@ const RULES={
   seasons:{
     spring:{arable:[['young wheat',.26,[104,122,68],'rows'],['barley',.14,[114,126,74],'rows'],['ploughed',.14,[92,76,60],'furrow'],['harrowed',.12,[114,100,80],'furrow'],
         ['beans',.1,[86,102,64],'rows'],['fallow',.1,[110,110,80],'grass'],['clover',.08,[94,112,66],'grass'],['mustard',.06,[160,152,84],'flower']],
-      pasture:[['pasture',.6,[92,110,64]],['meadow',.4,[102,114,68]]],grass:[90,106,62],woods:'spring',snow:0,leaves:[118,140,76]},
+      pasture:[['pasture',.6,[88,104,64]],['meadow',.4,[100,110,70]]],grass:[88,100,62],woods:'spring',snow:0,leaves:[118,140,76]},
     summer:{arable:[['wheat',.24,[146,128,86],'rows'],['barley',.14,[156,142,102],'rows'],['oats',.1,[134,126,88],'rows'],['stubble',.1,[158,144,110],'stubble'],
         ['beet',.12,[70,88,52],'rows'],['potatoes',.08,[80,94,58],'rows'],['hay',.12,[120,120,82],'grass'],['ploughed',.1,[98,82,64],'furrow']],
-      pasture:[['pasture',.6,[84,100,58]],['meadow',.4,[104,108,68]]],grass:[82,96,56],woods:'summer',snow:0,leaves:null},
+      pasture:[['pasture',.6,[82,94,60]],['meadow',.4,[100,104,70]]],grass:[80,92,58],woods:'summer',snow:0,leaves:null},
     autumn:{arable:[['stubble',.24,[142,126,96],'stubble'],['ploughed',.3,[86,70,56],'furrow'],['winter wheat',.16,[102,102,74],'rows'],['beet',.1,[82,92,58],'rows'],
         ['fallow',.1,[122,110,82],'grass'],['harrowed',.1,[108,92,74],'furrow']],
       pasture:[['pasture',.6,[98,104,66]],['rough grass',.4,[124,114,82]]],grass:[104,104,68],woods:'autumn',snow:0,leaves:[156,102,54]},
-    winter:{arable:[['snow on plough',.4,[206,206,210],'snow'],['snow on stubble',.3,[220,220,224],'snow'],['ploughed',.15,[90,76,64],'furrow'],['winter wheat',.15,[182,188,184],'snow']],
-      pasture:[['snow',.7,[226,226,230]],['grass in snow',.3,[190,194,188]]],grass:[218,220,224],woods:'winter',snow:.85,leaves:[106,96,90]}},
+    winter:{arable:[['snow on plough',.4,[188,190,196],'snow'],['snow on stubble',.3,[200,202,208],'snow'],['ploughed',.15,[118,108,100],'furrow'],['winter wheat',.15,[170,176,172],'snow']],
+      pasture:[['snow',.7,[204,206,212]],['grass in snow',.3,[172,178,170]]],grass:[198,200,206],woods:'winter',snow:.85,leaves:[106,96,90]}},
   /* how much is drawn at each quality (phones start on Low) */
   quality:{low:{trees:.35,hedges:900,gates:0,trenches3d:0,wire:0,craters:false,far:.6},medium:{trees:.65,hedges:1500,gates:250,trenches3d:500,wire:300,craters:true,far:.8},
     high:{trees:1,hedges:2400,gates:450,trenches3d:900,wire:600,craters:true,far:1}}};
@@ -123,7 +123,7 @@ function plan(level,o){o=o||{};const R=rules(o.rules),L=level,D=L.land,[w,h]=D.s
     const qx2=qx+off,ci=fl(qx2/W),lx=qx2-ci*W,ly=qy-row*H,ns=1+fl(tab(ci+r.i*57,row+r.j*57+31,1)*(F.strips-.01)),sw=W/ns,si=fl(lx/sw),sxl=lx-si*sw;
     const crop=tab(ci*4+si+r.i*57+11,row+r.j*57+17,0);
     /* the field's own middle says whether it is ploughed land or grass (the level's fields or its grass there) */
-    const mx=(ci+.5)*W-off,my=(row+.5)*H,cx=c*mx-s*my,cy=s*mx+c*my,arable=typeAt(cx,cy)==='fields';
+    const mx=(ci+.5)*W-off,my=(row+.5)*H,cx=c*mx-s*my,cy=s*mx+c*my,arable=typeAt(cx,cy)==='fields'||typeAt(cx,cy)==='mud';
     const RI=regionAt(r.i,r.j),fd=RI.farm?Math.hypot(x-r.sx,y-r.sy):1e9;
     let lane=1e9;if(RI.farm){const sq=-s*r.sx+c*r.sy,lr=Math.round(sq/H)*H,sqx=c*r.sx+s*r.sy;if(qx>sqx-6)lane=Math.abs(qy-lr);}
     return {r,ci,row,strip:si,strips:ns,crop,W,H,lx,ly,edge:Math.min(lx,W-lx,ly,H-ly),stripEdge:Math.min(sxl,sw-sxl),arable,farm:fd,lane,qx,qy,off};}
@@ -135,7 +135,7 @@ function plan(level,o){o=o||{};const R=rules(o.rules),L=level,D=L.land,[w,h]=D.s
   const nearWay=(x,y,m,kinds)=>roads.some(r=>(!kinds||kinds.includes(r.l.kind))&&GEN().distToLine(r.P,x,y)<m);
   const towns=(L.places||[]).filter(p=>p.kind==='town'),airfields=(L.places||[]).filter(p=>p.kind==='airfield');
   const nearTown=(x,y,m)=>towns.concat(hamlets).some(t=>Math.hypot(t.x-x,t.y-y)<(t.r||400)+m),nearAir=(x,y,m)=>airfields.some(a=>Math.hypot(a.x-x,a.y-y)<(a.r||1000)+m);
-  const farmland=t=>t==='fields'||t==='grass';
+  const farmland=t=>t==='fields'||t==='grass'||t==='mud';   /* the level's odd bare cell is ploughed land too */
   /* region flags, made once each: has it a farm */
   const RM=new Map();
   function regionAt(i,j){const k=i*7919+j;let v=RM.get(k);if(v)return v;const sx=(i+.15+.7*tab(i,j,0))*RG,sy=(j+.15+.7*tab(i,j,1))*RG;
@@ -179,7 +179,7 @@ function plan(level,o){o=o||{};const R=rules(o.rules),L=level,D=L.land,[w,h]=D.s
   const craterD=d=>{const C=T.craters,nm=T.no_mans_land[1]/2;if(d<nm)return C.no_mans_land;return Math.max(0,C.front*(1-(d-nm)/C.rear));};
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=ox+(i+.5)*cell,y=oy+(j+.5)*cell,t=names[D.types[j*w+i]],q=(j*w+i)*4;
     const town=towns.some(p=>Math.abs(p.x-x)<(p.r||400)&&Math.hypot(p.x-x,p.y-y)<(p.r||400)*.9)||airfields.some(a=>Math.hypot(a.x-x,a.y-y)<(a.r||1000)*.85);
-    grid[q]=farmland(t)&&!town?255:0;grid[q+1]=t==='fields'?255:0;grid[q+2]=front?Math.round(Math.min(1,craterD(fdist[j*w+i]))*255):0;grid[q+3]=town?255:0;}
+    grid[q]=farmland(t)&&!town?255:0;grid[q+1]=t==='fields'||t==='mud'?255:0;grid[q+2]=front?Math.round(Math.min(1,craterD(fdist[j*w+i]))*255):0;grid[q+3]=town?255:0;}
   /* ----- hamlets: every few kilometres along the roads, away from the towns, with lanes of their own ----- */
   {const H=R.hamlets;let n=0;for(const {l,P} of roads){if(l.kind!=='road')continue;const d=lengths(P),Ln=d[d.length-1];
       for(let s=H.every*.6;s<Ln-300;s+=H.every*(.8+.4*H32(seed,n,5))){const [x,y,ux,uy]=pointAt(P,d,s),r=H.r;n++;
@@ -200,7 +200,11 @@ function plan(level,o){o=o||{};const R=rules(o.rules),L=level,D=L.land,[w,h]=D.s
       const at=(u,v)=>[RI.sx+c*u-s*v,RI.sy+s*u+c*v];farms.push({id,x:Math.round(RI.sx),y:Math.round(RI.sy),heading:Math.round(hd),region:[i,j]});
       const B=R.farms.buildings,put=(k,u,v,dh)=>{const [x,y]=at(u,v);objects.push({id:id+':'+objects.length,kind:k,x:Math.round(x*10)/10,y:Math.round(y*10)/10,heading:Math.round((hd+dh+360)%360),place:id});};
       put(B[0],0,14,180);put(B[1],-4,-18,0);if(r()<.7)put(B[2],-24,0,90);if(r()<.4)put(B[3],20,-14,270);
-      for(let k=0;k<R.farms.orchard;k++)put('tree-orchard',-34-(k%4)*7+r()*2,14+fl(k/4)*7+r()*2,r()*360);}}
+      for(let k=0;k<R.farms.orchard;k++)put('tree-orchard',-34-(k%4)*7+r()*2,14+fl(k/4)*7+r()*2,r()*360);
+      /* the farm's lane: along the row edge nearest its yard, out to the track at the region's edge */
+      {const st=tab(i,j,3),sc=mix(F.size[0],F.size[1],st),H=mix(F.rows[0],F.rows[1],tab(i+3,j+7,0))*sc,sq=-s*RI.sx+c*RI.sy,sqx=c*RI.sx+s*RI.sy,lr=Math.round(sq/H)*H,pts=[];
+        for(let u=sqx;u<sqx+1600;u+=20){const x=c*u-s*lr,y=s*u+c*lr,g=region(x,y);if(hAt(x,y)<D.water+1.5)break;pts.push([Math.round(x),Math.round(y)]);if(g.i!==i||g.j!==j||g.edge<1)break;}
+        if(pts.length>2)lines.push({kind:'lane',id:id+':lane',name:'Farm lane',width:3.6,farm:true,points:[[Math.round(RI.sx),Math.round(RI.sy)]].concat(pts)});}}}
   /* ----- stations: where the railway passes a town, platforms, a station house and a goods shed, and a passing loop ----- */
   for(const {l,P} of roads){if(l.kind!=='rail')continue;const d=lengths(P);
     for(const t of towns.concat(hamlets.filter(x=>x.r>200))){const q=nearestOn(P,t.x,t.y);if(q.d>R.stations.near_town||stations.some(s=>Math.hypot(s.x-q.x,s.y-q.y)<3000))continue;
@@ -237,6 +241,9 @@ function plan(level,o){o=o||{};const R=rules(o.rules),L=level,D=L.land,[w,h]=D.s
     cuts.sort((a,b)=>a[0]-b[0]);let at=0,k=0;const Ln=d[d.length-1];
     for(const [s,kind,len] of cuts){const a=Math.max(0,s-len/2),b=Math.min(Ln,s+len/2);if(a>at)water.push({id:wl.id+':'+(k++),line:wl.id,kind:base,from:Math.round(at),to:Math.round(a)});water.push({id:wl.id+':'+(k++),line:wl.id,kind,from:Math.round(a),to:Math.round(b)});at=b;}
     if(at<Ln)water.push({id:wl.id+':'+(k++),line:wl.id,kind:base,from:Math.round(at),to:Math.round(Ln)});}
+  /* the narrow waters as the drawing needs them: their courses every 12 m and where they are forded or bridged */
+  const channels=waters.filter(wl=>wl.kind==='stream'||wl.kind==='canal').map(wl=>{const P=GEN().smooth(wl.points,12),d=lengths(P);
+    const at=cross.filter(c=>c.over===wl.id).map(c=>({kind:c.kind,s:nearestOn(P,c.x,c.y).s,len:c.length}));return {id:wl.id,kind:wl.kind,width:wl.width||(wl.kind==='canal'?12:5),points:P,length:d[d.length-1],at};});
   /* where a road or lane crosses the railway: a level crossing with its gates */
   for(const {l:A,P:PA} of roads.filter(r=>r.l.kind==='rail'))for(const {l:B,P:PB} of roads.filter(r=>r.l.kind!=='rail')){for(const X of crossings(PA,PB)){
     if(cross.some(c=>Math.hypot(c.x-X.x,c.y-X.y)<40))continue;cross.push({id:'crossing:'+A.id+':'+B.id+':'+Math.round(X.sa),kind:'level-crossing',type:'gates',x:Math.round(X.x),y:Math.round(X.y),heading:Math.round(headingOf(...X.ub)),length:12,width:(B.width||6)+2,way:B.id,over:A.id,takes:['troops','vehicles','trains'],name:'Level crossing'});}}
@@ -277,7 +284,7 @@ function plan(level,o){o=o||{};const R=rules(o.rules),L=level,D=L.land,[w,h]=D.s
         for(let m=fl(qx0/10)-1;m<=fl(qx1/10)+1;m++){const u=(m+.5)*10,[x,y]=toMap(u,v);if(!inR(x,y))continue;
           if(farmQ&&row===laneRow&&u>farmQ[0]-16)continue;   /* the farm's lane runs here instead */
           const [ax,ay]=toMap(u-5,v),[bx,by]=toMap(u+5,v);if(!mine(ax,ay)||!mine(bx,by)||!mine(x,y))continue;if(!hedgeOK(ax,ay,o2)||!hedgeOK(bx,by,o2))continue;
-          const b=hedgeRow(rg,row,m);if(!b)continue;emit(x,y,(90-a*180/Math.PI+360)%360,b,'r'+ri+'_'+rj+'_'+row+'_'+m);}}
+          const b=hedgeRow(rg,row,m);if(!b)continue;emit(x,y,(360-a*180/Math.PI)%360,b,'r'+ri+'_'+rj+'_'+row+'_'+m);}}
       /* the field sides, along v, row by row */
       for(let row=fl(qy0/H)-1;row<=fl(qy1/H)+1;row++){const v0=row*H,v1=v0+H;if(v1<qy0||v0>qy1)continue;
         const W=mix(F.columns[0],F.columns[1],tab(row,ri*7+rj*13+5,0))*sc,off=tab(row,ri*7+rj*13+5,1)*W;
@@ -285,13 +292,13 @@ function plan(level,o){o=o||{};const R=rules(o.rules),L=level,D=L.land,[w,h]=D.s
           for(let m=fl(v0/10);m*10<v1;m++){const vm=(m+.5)*10;if(vm-5<v0+.5||vm+5>v1-.5)continue;const [x,y]=toMap(u,vm);if(!inR(x,y))continue;
             if(farmQ&&Math.abs(vm-laneRow*H)<8&&u>farmQ[0]-16)continue;
             const [ax,ay]=toMap(u,vm-5),[bx,by]=toMap(u,vm+5);if(!mine(ax,ay)||!mine(bx,by)||!mine(x,y))continue;if(!hedgeOK(ax,ay,o2)||!hedgeOK(bx,by,o2))continue;
-            const b=hedgeCol(rg,ci,row,m);if(!b)continue;emit(x,y,(180-a*180/Math.PI+360)%360,b,'c'+ri+'_'+rj+'_'+row+'_'+ci+'_'+m);}}}}
+            const b=hedgeCol(rg,ci,row,m);if(!b)continue;emit(x,y,(270-a*180/Math.PI+360)%360,b,'c'+ri+'_'+rj+'_'+row+'_'+ci+'_'+m);}}}}
     return out;}
   function stats(){const by={};for(const ob of objects)by[ob.kind]=(by[ob.kind]||0)+1;const ck={};for(const c of cross)ck[c.kind+':'+c.type]=(ck[c.kind+':'+c.type]||0)+1;const tl={};for(const t of trenches)tl[t.line]=(tl[t.line]||0)+1;
     let tlen=0;for(const t of trenches){const d=lengths(t.points);tlen+=d[d.length-1];}
     return {seed,farms:farms.length,hamlets:hamlets.length,stations:stations.length,objects:objects.length,objectKinds:by,lines:lines.length,crossings:cross.length,crossingKinds:ck,water:water.length,trenches:trenches.length,trenchLines:tl,trenchKm:Math.round(tlen/100)/10,wire:wire.length};}
   const save=()=>({format:'rabblings-country/1',level:L.id||'',seed,era,date,crossings:cross,water,trenches:trenches.map(t=>({id:t.id,side:t.side,line:t.line,points:t.points.map(p=>[Math.round(p[0]*10)/10,Math.round(p[1]*10)/10])})),wire:wire.map(x=>({id:x.id,side:x.side,width:x.width,points:x.points.map(p=>[Math.round(p[0]),Math.round(p[1])])})),stations,farms,hamlets});
-  return {seed,era,date,rules:R,moved,table,tab,region,field,regionAt,kind:kindAt,farmShare,gridShare,grid,gridSize:[w,h],hedges,farms,hamlets,stations,objects,lines,water,crossings:cross,trenches,wire,front,frontDepth,crater,stats,save};}
+  return {seed,era,date,rules:R,moved,channels,table,tab,region,field,regionAt,kind:kindAt,farmShare,gridShare,grid,gridSize:[w,h],hedges,farms,hamlets,stations,objects,lines,water,crossings:cross,trenches,wire,front,frontDepth,crater,stats,save};}
 
 /* which season a date is in, by the month (the northern year): Mar-May spring, Jun-Aug summer, Sep-Nov autumn, else winter */
 function seasonOf(date){const m=/^\d{4}-(\d{1,2})/.exec(String(date||''));if(!m)return 'summer';const n=+m[1];return n>=3&&n<=5?'spring':n>=6&&n<=8?'summer':n>=9&&n<=11?'autumn':'winter';}

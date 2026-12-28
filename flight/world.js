@@ -179,7 +179,7 @@ function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);
   /* where no tree or hedge may stand: roads, railways, lanes, runways and their fields, every building (a 10 m grid) */
   const MG=10,mw=Math.ceil(w*cell/MG),mh=Math.ceil(h*cell/MG),mask=new Uint8Array(mw*mh);
   const mark=(x,y,r)=>{const i0=Math.max(0,Math.floor((x-ox-r)/MG)),i1=Math.min(mw-1,Math.floor((x-ox+r)/MG)),j0=Math.max(0,Math.floor((y-oy-r)/MG)),j1=Math.min(mh-1,Math.floor((y-oy+r)/MG));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)mask[j*mw+i]=1;};
-  for(const l of (L.lines||[]))if(l.kind==='road'||l.kind==='rail'||l.kind==='lane'){const pts=GEN().smooth(l.points,120),r=(l.width||6)/2+5;for(let k=0;k+1<pts.length;k++){const [ax,ay]=pts[k],[bx,by]=pts[k+1],n=Math.ceil(Math.hypot(bx-ax,by-ay)/5);for(let s=0;s<=n;s++)mark(ax+(bx-ax)*s/n,ay+(by-ay)*s/n,r);}}
+  for(const l of (L.lines||[]))if(l.kind==='road'||l.kind==='rail'||l.kind==='lane'||l.kind==='stream'||l.kind==='canal'){const pts=GEN().smooth(l.points,l.kind==='stream'||l.kind==='canal'?40:120),r=(l.width||6)/2+(l.kind==='canal'?7:5);for(let k=0;k+1<pts.length;k++){const [ax,ay]=pts[k],[bx,by]=pts[k+1],n=Math.ceil(Math.hypot(bx-ax,by-ay)/5);for(let s=0;s<=n;s++)mark(ax+(bx-ax)*s/n,ay+(by-ay)*s/n,r);}}
   for(const p of fields)for(const r of p.runways){const a=r.heading*Math.PI/180,ux=Math.sin(a),uy=Math.cos(a);for(let d=-r.length/2-150;d<=r.length/2+150;d+=8)for(let s=-r.width/2-60;s<=r.width/2+60;s+=8)mark(r.x+ux*d+uy*s,r.y+uy*d-ux*s,5);}
   const avoid=(x,y)=>{const i=Math.floor((x-ox)/MG),j=Math.floor((y-oy)/MG);return i>=0&&j>=0&&i<mw&&j<mh&&mask[j*mw+i]===1;};
   /* the level's own objects: each building a ground target and solid to fly into, each tree a tree */
@@ -204,7 +204,8 @@ function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);
   if(CP)for(const t of CP.trenches)for(let k=0;k<t.points.length;k+=3)mark(t.points[k][0],t.points[k][1],3);
   /* near the front the woods are shattered stumps, and fewer */
   const shell=r=>CP&&CP.front?{id:r.id,fill:(x0,z0,x1,z1,q)=>r.fill(x0,z0,x1,z1,q).filter(p=>{const f=CP.gridShare(2,p.x,-p.z);if(f<.4)return true;if(String(p.id).length%3===0&&f>.6)return false;p.kind='tree-stump';return true;})}:r;
-  for(const e of (L.scatter||[])){if(e.kind==='bush')continue;const en=e.kind==='tree'?Object.assign({},e,{kinds:TREEKINDS}):e;
+  for(const e of (L.scatter||[])){if(e.kind==='bush'||(CP&&e.kind==='tree'&&e.on==='grass'))continue;   /* with the countryside, the lone trees stand in its hedgerows */
+    const en=e.kind==='tree'?Object.assign({},e,{kinds:TREEKINDS}):e;
     if(e.kind==='hedges'&&CP){S.rule({id:'country-hedges',fill:(x0,z0,x1,z1,q)=>CP.hedges({x0,y0:-z1,x1,y1:-z0},q,{warp,avoid}).map(p=>({id:p.id,kind:p.kind,x:p.x,z:-p.y,heading:p.heading,scale:p.scale,shade:p.shade}))});continue;}
     S.rule(shell(SC.fromLand(D,en,{warp:e.kind==='hedges'?warpBroad:warp,avoid})));}
   if(o.trees!==false&&o.models&&root.document)W_loaded=SC.load(T,o.models).then(p=>{if(K)K.pack(p);S.models(p);return p;}).catch(e=>{console.warn('No scenery models:',e.message);});

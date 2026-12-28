@@ -136,7 +136,7 @@ function heightHaze(THREE,o){if(hazeDone)return;hazeDone=true;o=o||{};const C=TH
   C.fog_fragment=C.fog_fragment.replace('float fogFactor = 1.0 - exp( - fogDensity * fogDensity * fogDepth * fogDepth );',
    `float hc = ( cameraPosition.y - ${base} ) / ${sc}, hp = ( cameraPosition.y + fogY - ${base} ) / ${sc}, dh = hp - hc;
     float ec = exp( - max( hc, -1.0 ) ), mean = abs( dh ) < 0.01 ? ec : ( ec - exp( - max( hp, -1.0 ) ) ) / dh;
-    float fd = fogDepth * clamp( mean, 0.0, 2.0 );
+    float fd = fogDepth * clamp( mean, 0.42, 1.6 );
     float fogFactor = 1.0 - exp( - fogDensity * fogDensity * fd * fd );`);}
 const api={on,use,ALL,fieldsGLSL,kinds,before,after,heightHaze,get wanted(){return [...want];}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlyGfx=api;

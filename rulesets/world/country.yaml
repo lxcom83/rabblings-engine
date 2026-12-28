@@ -18,7 +18,7 @@ fields:
   stretch: 120
   gap: 0.1
   gate: 0.035
-  tree: 0.07
+  tree: 0.11
   trees:
     - ["tree-oak", 5]
     - ["tree-beech", 2]
@@ -95,9 +95,9 @@ seasons:
       - ["clover", 0.08, [94, 112, 66], "grass"]
       - ["mustard", 0.06, [160, 152, 84], "flower"]
     pasture:
-      - ["pasture", 0.6, [92, 110, 64]]
-      - ["meadow", 0.4, [102, 114, 68]]
-    grass: [90, 106, 62]
+      - ["pasture", 0.6, [88, 104, 64]]
+      - ["meadow", 0.4, [100, 110, 70]]
+    grass: [88, 100, 62]
     woods: "spring"
     snow: 0
     leaves: [118, 140, 76]
@@ -112,9 +112,9 @@ seasons:
       - ["hay", 0.12, [120, 120, 82], "grass"]
       - ["ploughed", 0.1, [98, 82, 64], "furrow"]
     pasture:
-      - ["pasture", 0.6, [84, 100, 58]]
-      - ["meadow", 0.4, [104, 108, 68]]
-    grass: [82, 96, 56]
+      - ["pasture", 0.6, [82, 94, 60]]
+      - ["meadow", 0.4, [100, 104, 70]]
+    grass: [80, 92, 58]
     woods: "summer"
     snow: 0
     leaves: null
@@ -135,14 +135,14 @@ seasons:
     leaves: [156, 102, 54]
   winter:
     arable:
-      - ["snow on plough", 0.4, [206, 206, 210], "snow"]
-      - ["snow on stubble", 0.3, [220, 220, 224], "snow"]
-      - ["ploughed", 0.15, [90, 76, 64], "furrow"]
-      - ["winter wheat", 0.15, [182, 188, 184], "snow"]
+      - ["snow on plough", 0.4, [188, 190, 196], "snow"]
+      - ["snow on stubble", 0.3, [200, 202, 208], "snow"]
+      - ["ploughed", 0.15, [118, 108, 100], "furrow"]
+      - ["winter wheat", 0.15, [170, 176, 172], "snow"]
     pasture:
-      - ["snow", 0.7, [226, 226, 230]]
-      - ["grass in snow", 0.3, [190, 194, 188]]
-    grass: [218, 220, 224]
+      - ["snow", 0.7, [204, 206, 212]]
+      - ["grass in snow", 0.3, [172, 178, 170]]
+    grass: [198, 200, 206]
     woods: "winter"
     snow: 0.85
     leaves: [106, 96, 90]
