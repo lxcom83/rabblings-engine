@@ -46,12 +46,6 @@ float cWayT(vec2 t){t=clamp(t,vec2(0.),uCWayN.xy-1.);return texture2D(uCWay,(t+.
 float cWayD(vec2 p){vec2 f=(p-uCWayM.xy)/(uCWayM.zw/uCWayN.xy)-.5,i=floor(f),u=f-i;
   float c=mix(mix(cWayT(i),cWayT(i+vec2(1.,0.)),u.x),mix(cWayT(i+vec2(0.,1.)),cWayT(i+1.),u.x),u.y);return (c-128.)*uCWayN.z/127.;}
 float cCornerF(vec2 m,float k,float sg){return abs(cWayK(m)-k)<.5?cWayD(m):sg*uCWayN.z;}
-/* the area of the w x h field where f (linear between its corners' values) >= 0 */
-float cClip(float w,float h,vec4 f){vec2 P0=vec2(0.),P1=vec2(w,0.),P2=vec2(w,h),P3=vec2(0.,h);float A=0.;vec2 first=vec2(0.),prev=vec2(0.);bool any=false;
-  for(int i=0;i<4;i++){vec2 a=i==0?P0:i==1?P1:i==2?P2:P3,b=i==0?P1:i==1?P2:i==2?P3:P0;float fa=i==0?f.x:i==1?f.y:i==2?f.z:f.w,fb=i==0?f.y:i==1?f.z:i==2?f.w:f.x;
-    if(fa>=0.){if(any)A+=prev.x*a.y-a.x*prev.y;else first=a;prev=a;any=true;}
-    if((fa>=0.)!=(fb>=0.)){vec2 q=a+(b-a)*(fa/(fa-fb));if(any)A+=prev.x*q.y-q.x*prev.y;else first=q;prev=q;any=true;}}
-  if(any)A+=prev.x*first.y-first.x*prev.y;return abs(A)*.5;}
 vec3 cCrop(float u,bool arable,out float kind){float acc=0.;kind=0.;vec3 c=uCropP[0];
   if(arable){c=uCropA[0];kind=uCropAK[0];for(int i=0;i<8;i++){if(u>acc){c=uCropA[i];kind=uCropAK[i];}acc+=uCropAS[i];}}
   else{for(int i=0;i<4;i++){if(u>acc)c=uCropP[i];acc+=uCropPS[i];}}
@@ -75,7 +69,8 @@ vec3 rabCountry(vec3 base,vec3 col,vec2 p,float dist,vec2 uv,vec3 nrm){
     if(wk>.5){float sg=wd>=0.?1.:-1.;vec2 m0=vec2(ci*W-off,row*H),gd2=vec2(cWayD(p+vec2(8.,0.))-wd,cWayD(p+vec2(0.,8.))-wd)/8.;   /* the way here as a straight line */
       vec2 k0=vec2(c*m0.x-s*m0.y,s*m0.x+c*m0.y),k1=vec2(c*(m0.x+W)-s*m0.y,s*(m0.x+W)+c*m0.y),k2=vec2(c*(m0.x+W)-s*(m0.y+H),s*(m0.x+W)+c*(m0.y+H)),k3=vec2(c*m0.x-s*(m0.y+H),s*m0.x+c*(m0.y+H));
       vec4 F4=vec4(wd+dot(k0-p,gd2),wd+dot(k1-p,gd2),wd+dot(k2-p,gd2),wd+dot(k3-p,gd2))*sg;
-      if(min(min(F4.x,F4.y),min(F4.z,F4.w))<0.){side=sg>0.?1.:0.;float ar=cClip(W,H,F4),wide=max(max(F4.x,F4.y),max(F4.z,F4.w));rough=step(ar,uCMinP-.001)+step(wide,uCMinW-.001);}}
+      if(min(min(F4.x,F4.y),min(F4.z,F4.w))<0.){side=sg>0.?1.:0.;float ar=0.;for(int iy=0;iy<4;iy++)for(int ix=0;ix<4;ix++){vec2 t=(vec2(float(ix),float(iy))+.5)/4.;ar+=step(0.,mix(mix(F4.x,F4.y,t.x),mix(F4.w,F4.z,t.x),t.y));}ar*=W*H/16.;   /* the piece's share of the field, by 16 points */
+      float wide=max(max(F4.x,F4.y),max(F4.z,F4.w));rough=clamp(step(ar,uCMinP-.001)+step(wide,uCMinW-.001),0.,1.);if(!(ar>=0.))rough=0.;}}
     float cu=cT(vec2(ci*4.+si+id.x*57.+11.+side*101.,row+id.y*57.+17.+side*53.)).r;
     vec2 m=vec2((ci+.5)*W-off,(row+.5)*H),cm=vec2(c*m.x-s*m.y,s*m.x+c*m.y);bool arable=texture2D(uCGrid,(floor((cm-uMap.xy)/uCell)+.5)/(uMap.zw/uCell)).g>.5;
     float kind;vec3 cc=cCrop(cu,arable,kind);
@@ -105,7 +100,7 @@ vec3 rabCountry(vec3 base,vec3 col,vec2 p,float dist,vec2 uv,vec3 nrm){
     else if(kind<4.5){vec3 fu=texture2D(uCPlough,(q+sd)/vec2(20.,23.)).rgb/vec3(.32,.26,.2);float ft=dot(fu,vec3(.33));f=mix(f,f*.62,smoothstep(1.0,1.35,ft)*max(.3,soilK));
       f*=.9+.14*cN(p/31.)+.06*(cN(q/vec2(5.,40.))-.5);   /* drifts along the furrows */}
     else{f*=mix(1.,gd,soilK*.6);f*=.9+.2*cN(p/9.);}
-    if(rough>.5){f=uCGrass*vec3(1.06,1.,.82)*(.82+.3*cN(p/6.))*(.9+.2*cN(p/41.));f=mix(f,vec3(.03,.05,.02),smoothstep(.62,.7,cN(p/11.+3.))*.7*(1.-smoothstep(.3,1.5,pw)));}   /* a corner too small to farm: rough grass, brambles */
+    {vec3 rg=uCGrass*vec3(1.06,1.,.82)*(.82+.3*cN(p/6.))*(.9+.2*cN(p/41.));rg=mix(rg,uCGrass*vec3(.55,.62,.5),smoothstep(.6,.75,cN(p/11.+3.))*.5*(1.-smoothstep(.12,.45,pw)));f=mix(f,rg,rough);}   /* brambles: darker green clumps, seen only close to */   /* a corner too small to farm: rough grass, brambles */
     /* each field uneven: damper hollows and drier rises, the soil's own lie */
     f*=.9+.2*smoothstep(.2,.8,cN(p/170.+ci*.11))*(.6+.4*cN(p/23.));
     /* the strips' headlands, the grass margin round the field */

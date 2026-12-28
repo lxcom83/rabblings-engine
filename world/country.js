@@ -109,10 +109,6 @@ function lineIndex(P,B){B=B||250;const d=lengths(P),grid=new Map(),key=(i,j)=>i*
       if(best&&best.d<(ring)*B)break;}
     return best;}
   return {near,length:d[d.length-1]};}
-/* the area of a w x h rectangle where a value, linear between its corners' values f (counter-clockwise from 0, 0), is >= 0 */
-function clipArea(w,h,f){const P=[[0,0,f[0]],[w,0,f[1]],[w,h,f[2]],[0,h,f[3]]],out=[];
-  for(let i=0;i<4;i++){const a=P[i],b=P[(i+1)%4];if(a[2]>=0)out.push(a);if((a[2]>=0)!==(b[2]>=0)){const t=a[2]/(a[2]-b[2]);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,0]);}}
-  let A=0;for(let i=0;i<out.length;i++){const a=out[i],b=out[(i+1)%out.length];A+=a[0]*b[1]-b[0]*a[1];}return Math.abs(A)/2;}
 const headingOf=(ux,uy)=>((Math.atan2(ux,uy)*180/Math.PI)%360+360)%360;
 /* a line offset sideways by off(s) metres (s along it), sampled every step metres */
 function offsetLine(P,off,step){const d=lengths(P),L=d[d.length-1],out=[];for(let s=0;s<=L;s+=step){const [x,y,ux,uy]=pointAt(P,d,s),o=off(s);out.push([x-uy*o,y+ux*o]);}return out;}
@@ -158,7 +154,8 @@ function plan(level,o){o=o||{};const R=rules(o.rules),L=level,D=L.land,[w,h]=D.s
     const gx=(waySD(x+8,y)-d0)/8,gy=(waySD(x,y+8)-d0)/8;
     const U0=ci*W-off,V0=row*H,cs=[[U0,V0],[U0+W,V0],[U0+W,V0+H],[U0,V0+H]].map(([u,v])=>{const X=c*u-s*v,Y=s*u+c*v;return d0+(X-x)*gx+(Y-y)*gy;});
     if(cs.every(f=>f*sg>=0))return {split:false,side:0,area:W*H,rough:false,key:k0};
-    const area=clipArea(W,H,cs.map(f=>f*sg)),wide=Math.max(...cs.map(f=>f*sg));
+    const F4=cs.map(f=>f*sg);let n=0;for(let iy=0;iy<4;iy++)for(let ix=0;ix<4;ix++){const tx=(ix+.5)/4,ty=(iy+.5)/4;if(mix(mix(F4[0],F4[1],tx),mix(F4[3],F4[2],tx),ty)>=0)n++;}
+    const area=n*W*H/16,wide=Math.max(...F4);   /* by 16 points, as the ground's drawing does */
     return {split:true,side:sg>0?1:0,area,rough:area<F.min_piece||wide<F.min_width,key:k0};}
   /* ----- the plan's grid, one entry a cell of the level: farmland, ploughed land, the front's ground, town ----- */
   const grid=new Uint8Array(w*h*4);
