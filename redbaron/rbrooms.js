@@ -28,9 +28,10 @@ const ROOMS={
     buttons:[['next',0,0,'Fly your next mission'],['squad',1,1,'Your squadron: its pilots, their scores, transfers'],['intel',2,2,'What is happening at the front'],
       ['log',3,3,'Your victories, medals and log'],['stats',4,4,'Your personal record'],['medals',5,5,'Your medals'],['newpilot',6,6,'Enlist a new pilot, or choose another'],['menu',7,7,'Back to the main menu (Escape)']]},
   prefs:{pic:'rmpref.bmp',pal:'rmmain.pal',pba:'rmpref.pba',head:[155,0],film:['RMPREF.FLC',184,49],
-    buttons:[['realism',0,0,'How the planes fly and how good the enemy is'],['graphic',1,1,'Detail, and Classic or Rabblings'],['sound',2,2,'Music, sound, volume and films'],
+    buttons:[['realism',0,0,'How the planes fly and how good the enemy is'],['graphic',1,1,'How much is drawn: the slider, then each option'],['sound',2,2,'Music, the buttons\' sounds and the sounds in the air'],
       ['flynow',4,3,'What Fly Now gives you: your plane, the enemy, his skill'],['back',5,4,'Back (Escape)']]},   /* slot 4: Single Mission, Campaign or Main Menu, by where you came from (game) */
   flynow:{pic:'rmflynow.bmp',pal:'pref.pal',pba:'prefflyn.pba',noHead:true,buttons:[],keep:[[6,4,198,236],[222,4,198,236],[438,6,200,126],[438,136,200,98],[6,244,198,98],[222,244,198,98],[438,244,200,98]]},
+  graphopts:{pic:'rmgraph.bmp',pal:'pref.pal',pba:'rmgraph.pba',noHead:true,buttons:[]},   /* the Graphic Options page (game) */
   realism:{pic:'rmreal.bmp',pal:'pref.pal',pba:'rmreal.pba',noHead:true,buttons:[],keep:[[42,6,566,314],[200,272,110,32,48,272],[200,304,110,14,48,304]]},   /* keep: (ours) the boards' places, measured on the pictures; [x, y, w, h, to x, to y] a patch of the board laid over the operator's head where he sits in front of it */
   squadron:{pic:'rmsquad.bmp',pal:'rmsquad.pal',pba:'rmsquad.pba',head:[160,0],
     buttons:[['kills',0,0,'The kill board: the squadron\'s pilots and their victories'],['dossiers',1,1,'Each pilot\'s dossier'],['info',2,2,'The squadron: its aerodrome, quality and planes'],
@@ -366,11 +367,56 @@ function create(env){
   /* ---------- preferences ---------- */
   const $=i=>doc.getElementById(i),setSel=(i,v)=>{const e=$(i);if(e){e.value=v;e.dispatchEvent(new Event('change'));}};
   ROOM.prefs={act:{realism:()=>realismPanel(),graphic,sound,flynow:()=>open('flynow',{from:came})}};
-  function graphic(){closePanel();const p=panel(176,90,430,250);if(!p)return;add(p,'h3','Graphics');
-    choice(p,'Detail','How fine the planes are drawn in the hangar and the list',[['0','Fine'],['1','Less'],['2','Rough']],()=>($('detail')||{}).value,v=>setSel('detail',v));
-    const L=root.RabRBLook;if(L&&L.how)choice(p,'Look','Classic: the game as it was. Rabblings: our improvements (each one can also be set alone with the Rabblings badge)',[['c','Classic'],['r','Rabblings']],()=>L.how.mode(),v=>{L.how.all(v);});
-    const r=add(p,'div',null,'row');btn(r,'Done','Back (Escape)',closePanel);}
-  function sound(){closePanel();env.options(R);}
+  /* the graphics' settings: one store with the in-flight preferences (redbaron/rbkeys.js), the game's own options by name */
+  const GKEY='graphics',G0={odetail:100,adetail:100,density:100,shadows:'on',props:'low',combat:'detailed',maxdetail:'on',pixel:'small',screen:'full',range:100,tdetail:100,ttex:'normal',atex:'default',clouds:'full',res:'1024'};   /* (game) the options as a new install shows them */
+  const gGet=()=>{const K=root.RabRBKeys;return Object.assign({},G0,K&&K.prefs?K.prefs():{});},gSet=v=>{try{localStorage.setItem('rb3d.simprefs',JSON.stringify(v));}catch(e){}};
+  /* (ours) the Graphic Settings slider's five places: each option at once, from the least drawn to the most */
+  const GPLACE=i=>{const v=[20,40,60,80,100][i];return {odetail:v,adetail:v,density:v,range:v,tdetail:v,shadows:i>=3?'on':'off',props:i>=4?'hi':'low',combat:i>=2?'detailed':'faster',maxdetail:i>=2?'on':'off',pixel:i>=2?'small':'large',ttex:i>=1?'normal':'none',clouds:i>=1?'full':'haze'};};
+  const placeOfG=g=>{for(let i=4;i>=0;i--){const P=GPLACE(i);if(Object.keys(P).every(k=>g[k]===P[k]))return i;}return -1;};
+  /* a panel of the game's laid centred over the preferences (prefgrap.pba, prefsond.pba), with a blocker behind it */
+  function overPanel(set,PL,id){const w0=set[0].w,h0=set[0].h,x0=(640-w0)>>1,y0=(480-h0)>>1;const block=el('div','position:absolute;inset:0;z-index:3;background:#0000');R.append(block);panels.push(block);
+    const p=el('div','position:absolute;z-index:4;pointer-events:auto',{className:'rpanel bg'});p.dataset.id=id;at(p,x0,y0,w0,h0);p.style.backgroundImage='url('+url(set[0],PL)+')';R.append(p);panels.push(p);
+    const put=(e,x,y,w,h)=>{e.style.position='absolute';e.style.zIndex='5';at(e,x0+x,y0+y,w,h);R.append(e);panels.push(e);return e;};
+    const plate=(bid,u,d,x,y,tip,fn)=>{if(!u)return null;const b=el('button',null,{className:'plate free',type:'button',title:tip});b.dataset.id=bid;b.append(el('img',null,{className:'up',src:url(u,PL),alt:bid}),el('img',null,{className:'down',src:url(d||u,PL),alt:''}));put(b,x,y,u.w,u.h);b.onclick=()=>{click();fn();};return b;};
+    return {put,plate};}
+  /* Graphic Settings (game): prefgrap.pba, the same slider as Realism's, OK, Cancel and Graphic Options where the game puts them */
+  function graphic(){closePanel();if(!R)return;const set=pba('prefgrap.pba'),PL=pal('rmmain.pal');if(!set[0]){open('graphopts',{from:came});return;}
+    const {put,plate}=overPanel(set,PL,'graphic-panel'),g=gGet();let place=placeOfG(g),frac=place>=0?place/4:.5,moved=false;
+    const track=put(el('button',null,{className:'rbox track',type:'button',title:'Low to High: every graphic option at once (Left and Right, or tap a mark)'}),RSL.track[0],RSL.track[1],RSL.track[2],RSL.track[3]);track.dataset.id='gtrack';
+    const knob=put(el('button',null,{className:'rbox knob',type:'button'}),0,0,15,35);knob.dataset.id='gknob';if(set[1])knob.append(el('img',null,{src:url(set[1],PL),alt:''}));
+    const NAMES=['Low','Fair','Medium','Good','High'];
+    const drawK=()=>{const cx=RSL.x[0]+frac*(RSL.x[1]-RSL.x[0]);at(knob,(640-set[0].w>>1)+cx-7,(480-set[0].h>>1)+RSL.y-17,15,35);const k=Math.round(frac*4);knob.title='Graphics: '+(moved||place>=0?NAMES[k]:'your own options')+' (Left and Right)';knob.dataset.place=moved||place>=0?String(k):'own';};
+    const go=f=>{frac=Math.max(0,Math.min(1,f));moved=true;drawK();};
+    const fromX=cx=>{const r=track.getBoundingClientRect(),scale=r.width/RSL.track[2],xin=(cx-r.left)/scale+RSL.track[0];return (xin-RSL.x[0])/(RSL.x[1]-RSL.x[0]);};
+    let drag=false;for(const t of [track,knob]){t.addEventListener('pointerdown',e=>{drag=true;try{t.setPointerCapture(e.pointerId);}catch(x){}go(fromX(e.clientX));e.preventDefault();});
+      t.addEventListener('pointermove',e=>{if(drag)go(fromX(e.clientX));});for(const ev of ['pointerup','pointercancel'])t.addEventListener(ev,()=>{if(drag){drag=false;go(Math.round(frac*4)/4);click();}});
+      t.onkeydown=e=>{const d=e.code==='ArrowRight'?1:e.code==='ArrowLeft'?-1:0;if(d){e.preventDefault();e.stopPropagation();go(Math.max(0,Math.min(4,Math.round(frac*4)+d))/4);click();}};}
+    drawK();const keepIt=()=>{if(moved)gSet(Object.assign(gGet(),GPLACE(Math.round(frac*4))));};
+    plate('gok',set[2],set[3],RSL.ok[0],RSL.ok[1],'Keep this and go back',()=>{keepIt();closePanel();});
+    plate('gcancel',set[4],set[5],RSL.cancel[0],RSL.cancel[1],'Go back without it (Escape)',closePanel);
+    plate('goptions',set[6],set[7],RSL.options[0],RSL.options[1],'Every graphic option on its own',()=>{keepIt();closePanel();open('graphopts',{from:came});});
+    escBack=null;setTimeout(()=>{try{knob.focus({preventScroll:true});}catch(e){}},0);}
+  /* Sound Setting (game): prefsond.pba, Shell Music, Shell Sounds and Sim Sounds, each a slider from 100% at the top to 0% and a
+     Mute box, OK and Cancel where the game puts them. Shell Music is the menu's music, Shell Sounds the buttons' clicks, Sim
+     Sounds everything in the air (rbsound.js). The films' choice is ours, under the panel on the Rabblings side */
+  const SND_COL=[67,180,290],SND_Y=[39,131],MUTE=[[28,165],[138,165],[249,165]];
+  function sound(){closePanel();if(!R)return;const set=pba('prefsond.pba'),PL=pal('rmmain.pal');if(!set[0]){env.options(R);return;}
+    const {put,plate}=overPanel(set,PL,'sound-panel'),RS=root.RabRBSound,num=(k,d)=>{const v=parseFloat(keep.get(k,''));return isFinite(v)?Math.max(0,Math.min(1,v)):d;};
+    const cur=[{v:num('musicvol',1),m:keep.get('music','on')==='off'},{v:num('shellvol',1),m:keep.get('shellsnd','on')==='off'},{v:RS&&RS.volume!=null?RS.volume:num('volume',.7),m:RS?!RS.on:keep.get('sound','on')==='off'}];
+    const names=['Shell music: the menu\'s music','Shell sounds: the buttons\' clicks','Sim sounds: everything in the air'];
+    cur.forEach((c,i)=>{const x=SND_COL[i],tr=put(el('button',null,{className:'rbox track',type:'button',title:names[i]+' (Up and Down, or drag)'}),x,SND_Y[0],35,SND_Y[1]-SND_Y[0]+15);tr.dataset.id='snd-track-'+i;
+      const kn=put(el('button',null,{className:'rbox knob',type:'button',title:names[i]}),x,0,35,15);kn.dataset.id='snd-knob-'+i;if(set[1])kn.append(el('img',null,{src:url(set[1],PL),alt:''}));
+      const place=()=>{at(kn,(640-set[0].w>>1)+x,(480-set[0].h>>1)+SND_Y[0]+(1-c.v)*(SND_Y[1]-SND_Y[0]),35,15);kn.dataset.value=String(Math.round(c.v*100));};
+      const fromY=cy=>{const r=tr.getBoundingClientRect(),k=r.height/(SND_Y[1]-SND_Y[0]+15);return 1-Math.max(0,Math.min(1,((cy-r.top)/k-7)/(SND_Y[1]-SND_Y[0])));};
+      let drag=false;for(const t of [tr,kn]){t.addEventListener('pointerdown',e=>{drag=true;try{t.setPointerCapture(e.pointerId);}catch(x){}c.v=fromY(e.clientY);place();e.preventDefault();});t.addEventListener('pointermove',e=>{if(drag){c.v=fromY(e.clientY);place();}});
+        for(const ev of ['pointerup','pointercancel'])t.addEventListener(ev,()=>{drag=false;});t.onkeydown=e=>{const d=e.code==='ArrowUp'?1:e.code==='ArrowDown'?-1:0;if(d){e.preventDefault();e.stopPropagation();c.v=Math.max(0,Math.min(1,Math.round(c.v*4+d)/4));place();}};}
+      place();const mb=put(el('button',null,{className:'rbox',type:'button',title:'Mute: '+names[i]}),MUTE[i][0],MUTE[i][1],11,11);mb.dataset.id='snd-mute-'+i;const im=el('img',null,{alt:''});mb.append(im);
+      const tick=()=>{im.src=url(set[c.m?2:3],PL);mb.dataset.on=c.m?'1':'';};tick();mb.onclick=()=>{click();c.m=!c.m;tick();};});
+    plate('sok',set[4],set[5],12,195,'Keep these and go back',()=>{keep.set('musicvol',String(cur[0].v));keep.set('music',cur[0].m?'off':'on');keep.set('shellvol',String(cur[1].v));keep.set('shellsnd',cur[1].m?'off':'on');
+      if(RS){RS.setVolume(cur[2].v);RS.setOn(!cur[2].m);}else{keep.set('volume',String(cur[2].v));keep.set('sound',cur[2].m?'off':'on');}if(env.music)env.music();closePanel();});
+    plate('scancel',set[6],set[7],222,195,'Go back without them (Escape)',closePanel);
+    if(ours.on('rooms')){const f=put(el('button',null,{className:'rbox ourfilms',type:'button'}),110,250,130,22);f.dataset.id='snd-films';const lab=()=>{f.textContent='Films: '+(keep.get('films','on')==='off'?'Off':'On');};lab();f.title='The game\'s films at the start and after missions (ours)';f.onclick=()=>{click();keep.set('films',keep.get('films','on')==='off'?'on':'off');lab();};}
+    escBack=null;}
   /* ---------- realism (the shared standard, flight/realism.js; the game's places and figures, rulesets/redbaron) ---------- */
   const RZ=()=>root.RabFlyRealism||null,RB=()=>{const r=env.rb();return r&&r.realism?r.realism:null;};
   const realRules=async()=>{const r=RB();return r?await r.rules():null;};
@@ -437,9 +483,32 @@ function create(env){
       for(const [k,b,s,v] of boxes){b.firstChild.src=cur[s]===v?onp:off;b.disabled=(s==='torque'&&!tq)||(s==='collisions'&&!cl);b.dataset.on=cur[s]===v?'1':'';}
       place();lbl.textContent=Math.round(cur.skill*100)+'%';const n=++ask,m=await modOf(cur);if(n!==ask||R!==rid)return;sm.textContent=m==null?'':String(Math.round(m*100)).padStart(3,' ')+'%';sm.dataset.value=m==null?'':String(m);}
     redraw();
-    for(const [bid,i,x,tip] of [['cancel',3,160,'Go back without these (Escape)'],['ok',5,334,'Keep these and go back']]){const b=el('button',null,{className:'plate free',type:'button',title:tip});b.dataset.id=bid;const u=set[i],d=set[i+1];
-      if(u){b.append(el('img',null,{className:'up',src:url(u,PL),alt:bid}),el('img',null,{className:'down',src:url(d||u,PL),alt:''}));b.style.width=pct(u.w,640);b.style.height=pct(u.h,480);}at(b,x,262);R.append(b);
+    for(const [bid,i,x,tip] of [['ok',5,159,'Keep these and go back'],['cancel',3,348,'Go back without these (Escape)']]){const b=el('button',null,{className:'plate free',type:'button',title:tip});b.dataset.id=bid;const u=set[i],d=set[i+1];   /* (game) OK on the left, Cancel on the right, as Baron.exe puts them */
+      if(u){b.append(el('img',null,{className:'up',src:url(u,PL),alt:bid}),el('img',null,{className:'down',src:url(d||u,PL),alt:''}));b.style.width=pct(u.w,640);b.style.height=pct(u.h,480);}at(b,x,264);R.append(b);
       b.onclick=()=>{click();if(bid==='ok')RR.set(cur);open('prefs',{from:came});};}}};
+  /* the Graphic Options page (rmgraph.bmp): every option of the game's, its boxes and sliders where the game draws them (game:
+     found on the original's own screen). What each changes here is in ORIGINAL-VS-OURS.md: the terrain range and the
+     clouds are drawn so, Direct Draw and Glide are full screen, Windowed not; the others are kept as the game keeps them */
+  const GBOX=[['shadows','on',68,104],['shadows','off',68,122],['props','hi',152,104],['props','low',152,122],['combat','faster',230,104],['combat','detailed',230,122],
+    ['maxdetail','on',380,104],['maxdetail','off',380,122],['pixel','large',479,104],['pixel','small',479,122],['screen','window',479,158],['screen','full',479,176],['screen','glide',479,194],
+    ['ttex','smooth',89,233],['ttex','normal',89,251],['ttex','none',89,269],['atex','default',230,233],['atex','custom',230,251],['clouds','full',381,233],['clouds','haze',381,251],
+    ['res','512',479,233],['res','640',479,251],['res','800',479,269],['res','1024',479,287]];
+  const GSL=[['odetail',66,47,'Object detail: how far off ground objects are drawn in full'],['adetail',248,47,'Aircraft detail: how far off planes are drawn in full'],['density',433,47,'Object density: how many ground objects'],
+    ['range',66,175,'Terrain range: how far off the land is drawn, the haze beyond'],['tdetail',248,175,'Terrain detail: how far off the land keeps its pictures']];
+  const GTIP={shadows:'Shadows',props:'Props: your own propeller drawn',combat:'Combat detail: Faster leaves out what is not needed in a fight',maxdetail:'Max detail',pixel:'Pixel size: the ground\'s pictures',screen:'Graphics: Windowed, or the full screen',ttex:'Terrain textures',atex:'Aircraft textures: one paint a plane, or every squadron\'s',clouds:'Clouds',res:'Resolution'};
+  ROOM.graphopts={open(){if(!R)return;const set=pba('rmgraph.pba'),PL=pal('pref.pal'),off=url(set[1],PL),onp=url(set[2],PL),cur=gGet();const boxes=[];
+    for(const [k,v,x,y] of GBOX){const b=el('button',null,{className:'rbox',type:'button',title:(GTIP[k]||k)+': '+v});b.dataset.id='g-'+k+'-'+v;at(b,x,y,14,13);b.append(el('img',null,{src:off,alt:''}));b.onclick=()=>{click();cur[k]=v;redraw();};R.append(b);boxes.push([k,v,b]);}
+    const knobs=GSL.map(([k,x,y,tip])=>{const tr=el('button',null,{className:'rbox track',type:'button',title:tip+' (tap where you want it)'});tr.dataset.id='gs-'+k;at(tr,x,y,157,35);R.append(tr);
+      const kn=el('button',null,{className:'rbox knob',type:'button',title:tip+' (Left and Right, or drag)'});kn.dataset.id='gk-'+k;if(set[0])kn.append(el('img',null,{src:url(set[0],PL),alt:''}));R.append(kn);
+      const fromX=cx=>{const r=tr.getBoundingClientRect();return Math.max(0,Math.min(100,Math.round(((cx-r.left)/(r.width/157)-7)/142*100)));};let drag=false;
+      for(const t of [tr,kn]){t.addEventListener('pointerdown',e=>{drag=true;try{t.setPointerCapture(e.pointerId);}catch(_){}cur[k]=fromX(e.clientX);redraw();e.preventDefault();});t.addEventListener('pointermove',e=>{if(drag){cur[k]=fromX(e.clientX);redraw();}});
+        for(const ev of ['pointerup','pointercancel'])t.addEventListener(ev,()=>{if(drag){drag=false;click();}});t.onkeydown=e=>{const d=e.code==='ArrowRight'?10:e.code==='ArrowLeft'?-10:0;if(d){e.preventDefault();e.stopPropagation();cur[k]=Math.max(0,Math.min(100,cur[k]+d));redraw();}};}
+      return [k,x,y,kn];});
+    function redraw(){for(const [k,v,b] of boxes){b.firstChild.src=cur[k]===v?onp:off;b.dataset.on=cur[k]===v?'1':'';}for(const [k,x,y,kn] of knobs){at(kn,x+(cur[k]/100)*142,y,15,35);kn.dataset.value=String(cur[k]);}}
+    redraw();
+    for(const [bid,i,x,tip] of [['ok',5,159,'Keep these and go back'],['cancel',3,318,'Go back without these (Escape)']]){const b=el('button',null,{className:'plate free',type:'button',title:tip});b.dataset.id=bid;const u=set[i],d=set[i+1];
+      if(u){b.append(el('img',null,{className:'up',src:url(u,PL),alt:bid}),el('img',null,{className:'down',src:url(d||u,PL),alt:''}));b.style.width=pct(u.w,640);b.style.height=pct(u.h,480);}at(b,x,270);R.append(b);
+      b.onclick=()=>{click();if(bid==='ok')gSet(cur);open('prefs',{from:came});};}}};
   /* Fly Now's settings: the plane, the enemy's, his skill, minutes before a new enemy and the time, weather and season */
   ROOM.flynow={open(){if(!R)return;const set=pba('prefflyn.pba'),PL=pal('pref.pal');const ids=[];for(let k=0;k<43;k++)if(flyable(k))ids.push(k);
     const s=Object.assign({plane:ids.includes(+keep.get('plane',''))?+keep.get('plane',''):ids[0],foePlane:null,skill:keep.get('foe','veteran'),minutes:2,hour:11,weather:0,season:0},J('flynow',{}));

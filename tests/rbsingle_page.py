@@ -84,7 +84,7 @@ with sync_playwright() as P:
             pg.wait_for_timeout(1200);pg.screenshot(path='%s/%s-look.png'%(SHOTS,name))
         print(name+': '+' | '.join(r['brief'][:4]))
         pg.evaluate("rb.mission.finish()");pg.wait_for_function("rb.mission.over",timeout=20000)
-        pg.locator('#back').click();pg.wait_for_function("rb.shell.shown&&rb.shell.room==='single'",timeout=30000)
+        pg.locator('#rbdebrief button:has-text("Hangar")').click();pg.wait_for_function("rb.shell.shown&&rb.shell.room==='single'",timeout=30000)
     # one of ours, made in the builder and flown, kept in the game's own form for its Game files button
     plate=lambda i:pg.locator('#rbshell button.plate[data-id=%s]:visible'%i).first
     plate('new').click();pg.wait_for_selector('#rbshell .rpanel h3:text-is("New mission")')

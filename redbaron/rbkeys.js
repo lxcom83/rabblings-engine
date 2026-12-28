@@ -109,7 +109,7 @@ function prefsMenu(){const b=box('prefs');
   button(b,'fp-object','Object...','Object Preferences',objectPanel);button(b,'fp-screen','Screen...','Screen Resolutions',screenPanel);
   button(b,'fp-cancel','Cancel','Back to the flight (Escape)',closeBox,true);focusIn(b);}
 const GKEY='rb3d.simprefs';
-function prefs(){let p={};try{p=JSON.parse(localStorage.getItem(GKEY)||'{}')||{};}catch(e){}return Object.assign({range:100,tdetail:100,shading:'textured',clouds:'full',odetail:100,adetail:100,density:100,maxdetail:'on',props:'hi',shadows:'on',combat:'on',screen:'full',res:'1024'},p);}
+function prefs(){let p={};try{p=JSON.parse(localStorage.getItem(GKEY)||'{}')||{};}catch(e){}return Object.assign({range:100,tdetail:100,ttex:'normal',clouds:'full',odetail:100,adetail:100,density:100,maxdetail:'on',props:'low',shadows:'on',combat:'detailed',pixel:'small',atex:'default',screen:'full',res:'1024'},p);}   /* (game) as a new install has them: rmgraph's boxes as first shown */
 function savePrefs(p){try{localStorage.setItem(GKEY,JSON.stringify(p));}catch(e){}apply(p);}
 /* what the in-flight preferences change here: the terrain range (how far the land and the haze reach), the clouds (the
    Classic cloud layers, Haze Only leaving them out), the resolution (how many pixels are drawn), Full Screen; the rest are
@@ -127,16 +127,16 @@ function soundPanel(){const {cols}=panelOf('Sound Preferences','sound');const SN
   okCancel(cols,()=>{if(SND){SND.setVolume(vol/100);SND.setOn(!mute);}});focusIn(ui.box);}
 function terrainPanel(){const {cols}=panelOf('Terrain Preferences','terrain'),p=prefs(),c=el('div');cols.append(c);
   slider(c,pw(100),()=>p.range,v=>{p.range=v;},'How far off the land is drawn, the haze beyond');slider(c,pw(101),()=>p.tdetail,v=>{p.tdetail=v;},'How far off the land keeps its pictures (kept)');
-  const d=el('div');cols.append(d);radios(d,'Ground Shading',[['textured',pw(108)],['smooth',pw(109)],['flat',pw(110)]],()=>p.shading,v=>{p.shading=v;});
+  const d=el('div');cols.append(d);radios(d,'Ground Shading',[['normal',pw(108)],['smooth',pw(109)],['none',pw(110)]],()=>p.ttex,v=>{p.ttex=v;});   /* the same three as Graphic Options' Terrain Textures */
   radios(d,'Cloud Detail',[['haze',pw(106)],['full',pw(107)]],()=>p.clouds,v=>{p.clouds=v;});okCancel(cols,()=>savePrefs(p));focusIn(ui.box);}
 function objectPanel(){const {cols}=panelOf('Object Preferences','object'),p=prefs(),a=el('div',null,'display:flex;gap:8px;flex-wrap:wrap');cols.append(a);
   slider(a,'Object Detail',()=>p.odetail,v=>{p.odetail=v;},'How near ground objects are drawn in full (kept)');slider(a,'Aircraft Detail',()=>p.adetail,v=>{p.adetail=v;},'How near planes are drawn in full (kept)');
   slider(a,pw(202),()=>p.density,v=>{p.density=v;},'How many ground objects (kept)');
   const c=el('div',null,'display:flex;gap:8px;flex-wrap:wrap');cols.append(c);const oo=[['on',pw(12)],['off',pw(13)]];
   radios(c,pw(206),oo,()=>p.maxdetail,v=>{p.maxdetail=v;});radios(c,'Prop Animation',[['hi',pw(211)],['low',pw(212)]],()=>p.props,v=>{p.props=v;});
-  radios(c,pw(203),oo,()=>p.shadows,v=>{p.shadows=v;});radios(c,pw(207),oo,()=>p.combat,v=>{p.combat=v;});okCancel(cols,()=>savePrefs(p));focusIn(ui.box);}
+  radios(c,pw(203),oo,()=>p.shadows,v=>{p.shadows=v;});radios(c,pw(207),[['faster',pw(12)],['detailed',pw(13)]],()=>p.combat,v=>{p.combat=v;});   /* On is Graphic Options' Faster */okCancel(cols,()=>savePrefs(p));focusIn(ui.box);}
 function screenPanel(){const {cols}=panelOf('Screen Resolutions','screen'),p=prefs(),d=el('div');cols.append(d);
-  radios(d,pw(104),[['window',pw(111)],['full',pw(112)]],()=>p.screen,v=>{p.screen=v;});
+  radios(d,pw(104),[['window',pw(111)],['full',pw(112)]],()=>p.screen==='glide'?'full':p.screen,v=>{p.screen=v;});
   radios(d,pw(105),[['512','512x384'],['640','640x480'],['800','800x600'],['1024','1024x768']],()=>p.res,v=>{p.res=v;});
   okCancel(cols,()=>{savePrefs(p);const fs=!!doc.fullscreenElement;try{if(p.screen==='full'&&!fs&&doc.documentElement.requestFullscreen)doc.documentElement.requestFullscreen().catch(()=>{});else if(p.screen==='window'&&fs)doc.exitFullscreen().catch(()=>{});}catch(e){}});focusIn(ui.box);}
 function focusIn(b){setTimeout(()=>{const d=b.querySelector('button.def')||b.querySelector('button');if(d)try{d.focus({preventScroll:true});}catch(e){}},0);}

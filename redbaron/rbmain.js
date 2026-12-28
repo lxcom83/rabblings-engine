@@ -321,7 +321,8 @@ if(window.RabRBKeys)RabRBKeys.attach({THREE,camera,me:()=>me,fight:()=>fight,mis
  add('flykeysb','Keys','Every key of the game as a button, for touch screens',()=>RabRBKeys.keypad());
  add('flyprefsb','Options','The in-flight preferences: sound, terrain, objects, screen (a right-click)',()=>RabRBKeys.prefsMenu());
  add('flyendb','End flight','End, abort or restart the mission (Escape)',()=>RabRBKeys.endMenu());
- addEventListener('pointerdown',e=>{if(fb.classList.contains('open')&&!fb.contains(e.target))fb.classList.remove('open');},true);}
+ addEventListener('pointerdown',e=>{if(fb.classList.contains('open')&&!fb.contains(e.target))fb.classList.remove('open');},true);
+ fb.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&b!==mb)setTimeout(()=>fb.classList.remove('open'),0);});}   /* a choice made, the menu folds away */
 let thr=.8,propT=0,touchFire=false,lastShots=0,myShots=0;const touch={x:0,y:0,on:false};
 /* the touch stick: drag anywhere on the left half; the throttle slider on the right */
 {const st=$('stick');st.addEventListener('pointerdown',e=>{touch.on=true;touch.id=e.pointerId;st.setPointerCapture(e.pointerId);touch.cx=e.clientX;touch.cy=e.clientY;});

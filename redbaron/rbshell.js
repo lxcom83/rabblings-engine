@@ -73,7 +73,7 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.ge
     S.style.setProperty('--ph',Math.max(30,Math.min(ph,Math.floor((innerHeight-16)/n)-6))+'px');
     const k=Math.min((innerWidth-(side?190:0))/640,(innerHeight-(tall?n*(ph+6)+20:0))/480);box.style.width=Math.floor(640*k)+'px';box.style.height=Math.floor(480*k)+'px';S.style.setProperty('--k',k.toFixed(3));};addEventListener('resize',()=>fit());
   const skipB=el('button',null,{className:'skip',textContent:'Skip',title:'Skip the film (any key)'});skipB.hidden=true;S.append(skipB);
-  const films=()=>keep.get('films','on')!=='off',musicOn=()=>keep.get('music','on')!=='off';
+  const films=()=>keep.get('films','on')!=='off',musicOn=()=>keep.get('music','on')!=='off',musicVol=()=>{const v=parseFloat(keep.get('musicvol','1'));return isFinite(v)?Math.max(0,Math.min(1,v)):1;};   /* Shell Music's slider and Mute (rbrooms.js) */
 
   /* ---- a film: frames drawn into the 640 by 480 screen, doubled when small enough, centred; any key, a click or Skip ends it ---- */
   let playing=null;
@@ -117,7 +117,7 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.ge
   /* ---- music: the menu's three pieces in turn, from Shellsnd ---- */
   let tune=0,stopped=true;const bufs={};
   async function wav(n){if(!(n in bufs))bufs[n]=await decodeWav(await read(n));return bufs[n];}
-  async function playMusic(){if(!musicOn()||!stopped)return;stopped=false;for(let i=0;i<3&&!stopped;i++){const n=FILMS.music[tune%3];const b=await wav(n);if(stopped)return;if(b){music=playBuf(b,{gain:.6,onend:()=>{music=null;tune++;if(!stopped){stopped=true;playMusic();}}});return;}tune++;}}
+  async function playMusic(){if(!musicOn()||!stopped)return;stopped=false;for(let i=0;i<3&&!stopped;i++){const n=FILMS.music[tune%3];const b=await wav(n);if(stopped)return;if(b){music=playBuf(b,{gain:.6*musicVol(),onend:()=>{music=null;tune++;if(!stopped){stopped=true;playMusic();}}});return;}tune++;}}
   function stopMusic(){stopped=true;if(music){music.stop(.6);music=null;}}
 
   /* ---- the main menu: the room, its film in its place, the heading and the seven plates ---- */
@@ -169,7 +169,7 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.ge
   function hideMain(){active=rcol;if(heading)heading.hidden=true;closeOpts();fit();}
   function showMain(){active=col;if(heading)heading.hidden=false;fit();if(roomPic&&roomPal)draw(sc,roomPic,roomPal);}
   /* the rooms after the main menu: redbaron/rbrooms.js */
-  const rooms=root.RabRBRooms?root.RabRBRooms.create({S,layer,sc,g,vol,draw,keep,read,hideMain,showMain,menu,
+  const rooms=root.RabRBRooms?root.RabRBRooms.create({S,layer,sc,g,vol,draw,keep,read,hideMain,showMain,menu,music:()=>{stopMusic();if(musicOn())playMusic();},
     column:()=>rcol,fitColumn:()=>fit(),playing:()=>!!playing,names:()=>o.names?o.names():[],has:n=>!!by.get(n),
     rb:()=>o.rb||root.rb,career:()=>{const r=o.rb||root.rb;return r&&r.career;},options:into=>openOpts(into),
     fly(spec,from){const r=o.rb||root.rb;leaveFor(from);if(r&&r.single)r.single(spec);},leaveFor}):null;
