@@ -352,6 +352,43 @@ Not read yet: the escorts' radar, the events that move their states, the behavio
 (the manual's 150 m early is used meanwhile), the firing computer's errors, which kinds of ship are which in the shell's
 rule, and the clock's unit.
 
+## The CD's On-Line Manual (`OLM/`, `aotd/aotdolm.js`)
+
+Sierra's own book engine (SIERRA.EXE with RESOURCE.MAP / RESOURCE.000: the engine's scripts, fonts and pictures) and its
+pages as loose files. Read here from the files alone:
+
+- **Pages** (`N.SCT`: 1 to 99 English, 1001 on French, 2001 on German; drafts as 27H, 27ME ...; ART35 is another game's
+  design document, 80 to 96 Sierra's catalogue): 70 the next page's name (10 bytes, END for none), 80 the page before's,
+  90 the title (40 bytes, the PC's letters), 130 the chapter (40); from 170 its screens, each u16 where the next begins,
+  u16 where the one before began (0xFFFF), u16 its letters' count, u16 its kind, the letters (codes |fN| a font, 4
+  headings and capitals, 2 small; |cN| a colour, 126 a link), then 12-byte records: `V` 0 its photograph (u16 number,
+  0xFFFF none, two words, x, y), `M` 0 a film linked from its words (x, y, the film's number = N.RBT, the words' begin and
+  end in the file), `B` 0 another page linked the same way (x, y, the page's number, begin, end).
+- **RESOURCE.MAP**: kinds as u8 kind + u16 where its entries begin, ending in kind 0xFF; entries u16 number + u32 place in
+  RESOURCE.000. There: u8 kind, u16 number, u32 packed size, u32 size, u16 packing (32: LZS, ANSI X3.241), the bytes.
+  Kinds 0 photographs (332), 1 whole screens (30), 2 scripts (96), 6 (4), 7 fonts (13), 9 (3), 11 a palette (1), 15 (68),
+  17 (96).
+- **A screen** (kind 1): u16 header size (14), u8 cels (1), ..., u32 at 6 the palette; its cel's 42 bytes: u16 width,
+  height (640 by 480), ..., u32 at 24 its pixels (unpacked).
+- **A photograph** (kind 0): u16 header size, u8 loops, ..., u32 at 8 the palette, u8 at 12 a loop's size (16), u8 at 13
+  a cel's (36); loops from header + 2 (u8 at 2 its cels, u32 at 12 where they lie). A cel: u16 width, height, s16 x, y, u8
+  the clear colour, u8 packed (bit 7), u32 sizes, then u32 at 24 its control bytes, 28 its colours, 32 its rows' table (a
+  u32 each row into each). Control under 128: that many colours; 128 to 191: the next colour (low 6 bits) times; 192 up:
+  that many clear. The first loop's first cel is the photograph; the rest turn the page.
+- **A palette**: 25 its first colour, 29 u16 how many, 32 its kind (0: 4 bytes each, a used flag first; 1: 3), colours at 37.
+- **Films** (`N.RBT`, 35, 358 MB): "SOL", version 3; not read yet (Sierra's Robot).
+
+## The CD's opening film (`INTRO/INTRO.DFL`)
+
+A FLIC (0xAF12, 1,166 frames of 320 by 160 by 8 bits, 71 ms each), with three kinds of chunk not in the FLIC standard:
+21 names its sound (INTRO.RAW, raw 8-bit samples), 22 three words (reading: its sound's marks), and 20, the pictures,
+packed a way of Dynamix's own (PLAYFLIC.EXE): not read yet, so the film is not shown.
+
+## The CD's historic missions (`SIM/SAVE/HIST00` to `HIST15.SAV`)
+
+Whole saved states of the simulator for each of HISTORIC.LST's sixteen missions (17 to 29 KB: "Just a test", the
+commander's name, the patrol square, then the world's objects): not read yet. Ours sets each mission from its own article.
+
 ## Music
 
 `.HMP` events (above) run at about 120 a second: every song's last event over its own length in seconds (the u32 at 0x3C)

@@ -161,11 +161,32 @@ are filled flat (crude blocks: better art is wanted). The 3D shapes were checked
 and black faces; only the flare is red). The films (DDA) are not played, so nothing of them is shown. An
 opt-in for historical markings exists only as a switch in the code (RabAotdMask.optIn), off and not offered.
 
+## The Library (the CD's On-Line Manual)
+
+From the player's own CD: the CD's main menu (MAIN_CD) with its ON-LINE MANUAL button opens our Library: its chapters and
+articles in the program's own order (each page's next), each page's screens of words, with each screen's photograph, and
+its links to other articles. In the player's language where the CD has it (English, French, German). Ours: the layout
+(a book page, short labels, every button tappable, phones upright). Left out: Sierra's catalogue of its other games, test
+pages, drafts and another game's design document (not the manual's); the films (.RBT, Sierra's Robot: not read yet; each
+link to one is listed as not shown); the manual's own screens and maps are read (its 30 whole screens) but not yet placed.
+
+Nazi symbols: every photograph the manual shows (187) was looked over. Filled from the colours round them: caps' eagles,
+Knight's and Iron Crosses at the neck and on the chest, breast eagles, flags that may be the war ensign, the war badge's
+eagle on the game's own screens (aotd/aotdmask.js, OLM). Left out as mostly such a symbol: the four Knight's Cross
+citations under their eagle, the war badge, a pile of books under a swastika title, a photograph of Hitler with officers,
+the Hall of Fame painting. A photograph not looked over is not shown.
+
+## Historic missions
+
+Each is set from its own article in HISTORIC.LST (both releases: the floppy's ten, the CD's sixteen): the boat's type,
+the date where the article gives one (its part of the war), where the convoy lies from the boat and its heading (reading:
+the article's words). What an article does not say is ours: the part of the war by its place in the list, the convoy's
+and escort's sizes, the time of day. The CD's own saved set-ups (SIM/SAVE/HISTnn.SAV) are not read yet.
+
 ## Spoken orders
 
-Command: Aces of the Deep (1995) added voice control; the player's copy is the DOS release 1.0 (its README says so), which
-has neither the voice orders nor the on-line manual, so there is no Library room to show (nothing of it to read from the
-player's files). Ours: an optional Voice setting (off at first; its popup says some browsers, Chrome among them, send the
+Command: Aces of the Deep (1995) added voice control; neither of the player's copies (the floppy 1.0 and the CD 1.0) has
+it. The CD's On-Line Manual is shown in the Library (above). Ours: an optional Voice setting (off at first; its popup says some browsers, Chrome among them, send the
 speech to the browser maker's servers; we store and send no sound), a Mic button to start and stop listening, and the
 words in rulesets/aotd/voice.yaml (English and German; ours, the original's word list not being in this copy), each
 going to the game's own orders. The shared part is input/voice.js, for any game.
@@ -173,7 +194,8 @@ going to the game's own orders. The shared part is input/voice.js, for any game.
 ## Open
 
 - The films (intro, port scenes, the award and rank ceremonies, the menus' animation boxes): DDA is read only as far as
-  its frame count and sizes; its pictures' packing is not one we know yet, so they are left out rather than guessed.
+  its frame count and sizes; its pictures' packing is not one we know yet, so they are left out rather than guessed. The
+  CD's opening film (INTRO.DFL, a FLIC with Dynamix's own picture chunks) and its manual's 35 films (.RBT) likewise.
 - The historic and training missions: the menus show the game's own articles; the simulator's own set-up for each was
   not found (ACONVOYS.DAT is named by neither program), so they are ours (a convoy for each article, by its part of the war).
 - The music plays in the menus on the shared AdLib player (not yet compared with the original by spectrogram: DOSBox ran
