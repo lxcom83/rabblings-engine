@@ -138,7 +138,12 @@ function create(o){if(typeof document==='undefined')return null;
   /* the rooms (rbrooms.js) show these screens inside their own pictures: mount(el) puts the box there, mount(null) back */
   function mount(at){if(at){at.append(box);box.classList.add('inroom');}else{if(box.parentNode!==document.body)document.body.append(box);box.classList.remove('inroom');box.hidden=true;}}
   function flyNext(){const p=P;if(p&&p.status==='active'&&p.next){box.hidden=true;o.fly(p.next,p);return true;}return false;}
-  return {open,debrief,mount,flyNext,medalPic:n=>{const u=medalPic(n);return u&&!/^(https?:|data:|\/)/.test(u)&&typeof location!=='undefined'?new URL(u,location.href).href:u;},squadron:()=>P?squadron():open(),record:()=>P?record():open(),transfer:()=>P?transfer():open(),newPilot:async()=>{await world();if(W)newPilot();else open();},world,get pilot(){return P;},get box(){return box;},get room(){return room.hidden?null:roomPic;}};}
+  return {open,debrief,mount,flyNext,medalPic:n=>{const u=medalPic(n);return u&&!/^(https?:|data:|\/)/.test(u)&&typeof location!=='undefined'?new URL(u,location.href).href:u;},squadron:()=>P?squadron():open(),record:()=>P?record():open(),transfer:()=>P?transfer():open(),newPilot:async()=>{await world();if(W)newPilot();else open();},world,get pilot(){return P;},get box(){return box;},get room(){return room.hidden?null:roomPic;},
+    /* for the game's own books (rbbooks.js): the kept pilots, one chosen, a new one enlisted, one deleted */
+    pilots(){const s=S();if(!s)return [];return s.list().filter(r=>/^pilot-/.test(r.slot)).map(r=>{const L=s.load(r.slot);return {slot:r.slot,pilot:L.ok?L.data:null};}).filter(r=>r.pilot).sort((a,b)=>a.slot.localeCompare(b.slot,undefined,{numeric:true}));},
+    choose(sl){const s=S(),L=s&&s.load(sl);if(!L||!L.ok)return false;slot=sl;P=K.migrate(W,L.data);if(P.status==='active'&&!P.next)P.next=K.next(W,P);save();return true;},
+    enlist(spec){if(!W)return null;const p=K.create(W,Object.assign({seed:Date.now()%100000},spec));p.next=K.next(W,p);slot=freeSlot();P=p;const e=save();return e?{error:e}:{slot,pilot:p};},
+    remove(sl){const s=S();if(!s)return;s.remove(sl);if(sl===slot){slot=null;P=null;}},get slot(){return slot;}};}
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBCareerUI=api;
 })(typeof window!=='undefined'?window:globalThis);
