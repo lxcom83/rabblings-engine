@@ -347,6 +347,18 @@ The throw is the menus' own (0x43BE8).
   DEPTH_CHARGE_ATTACK; event 2 into SURFACE_ATTACK; event 13 into BOX_SEARCH; event 12 back to QUIET; event 8 into
   DIRECTED_SEARCH; event 15 into CHASE_RADAR_CONTACT; event 14 into SLAVE (another escort's lead). What raises each other
   event, and how each behaviour drops its charges, not read yet.
+- **Events sent** (pushes before 0x14BD0): 7 on an ASDIC contact (0x14470, 0x16C1B); 11 (into DEPTH_CHARGE_ATTACK) at
+  0x15063 after the escort works out where the boat will be (her last place led by her speed over the time since, into
+  +0x18C) and at 0x150A7; 12 (back to QUIET) from eleven places; 13 (into BOX_SEARCH, its box +0x1FE set to 0x4000) at
+  0x15342; 8 (DIRECTED_SEARCH) at 0x154DC; 10 and 5 from the station-keeping code (0x147D0 to 0x14952); 14 (SLAVE) at
+  0x15818 with the behaviour RENDEZVOUS.
+- **The behaviour for an attack** (+0x28C, 0x155F4): with no other ship to help (0x1C368 on the escort's group) and the
+  attack's point worked out less than 0x10000 of the clock ago (2 minutes: reading), CIRCLE_CONTACT; else, when the
+  escort's kind allows it (its type's +0x323) and the contact is shallower than 15,000 (+0x1A2: reading, cm), CREEPING_ATTACK
+  (the partner made SLAVE, 0x15B80); else, so allowed, with the point 2 to 6 minutes old, PLASTER_ATTACK; else
+  SERIOUS_DEPTH_CHARGE. Not applied in ours yet: the partner's working and the patterns' charges are not read.
+- RADAR.DAT is loaded into the tables at +0xA55 and its flag +0xAD9 set (0x2A8CC); no other use of either was found.
+  Aircraft attacks and the firing computer's errors: no routine of theirs found yet (no strings name them).
 
 Not read yet: the escorts' radar, the events that move their states, the behaviours' depth-charge patterns, aircraft attacks, depth charges' damage and depth setting
 (the manual's 150 m early is used meanwhile), the firing computer's errors, which kinds of ship are which in the shell's
