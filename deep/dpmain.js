@@ -59,11 +59,13 @@ const GLB={freighter:'ship-freighter',tanker:'ship-tanker',corvette:'ship-corvet
 const GL={};
 /* a model's collision boxes and the decks people walk on (docs/MODEL-QUALITY.md) are never drawn; the files' own version,
    so a rebuilt model is fetched afresh. The pictures (base colour, normal, ORM) are the files' own, kept as GLTFLoader makes them */
-const HIDDEN=/^(collision|walk)$/,MODELS_V='20261229hd';
+/* the eyes: a model's eye_bridge, eye_uzo and eye_periscope empties (docs/MODEL-QUALITY.md) place the views on the bridge, at the
+   UZO and the periscope's head (its place along the boat; its height is the periscope's own); without them, the old figures */
+const HIDDEN=/^(collision|walk)$/,MODELS_V='20261229e';
 function loadGlb(type,lods){if(GL[type]||!GLB[type]||!THREE.GLTFLoader||Q.get('glb')==='0')return;const G=GL[type]={};const L=new THREE.GLTFLoader();
   let left=3;const done=()=>{if(--left===0&&G.full&&G.lod1)for(const m of [boatG,...models.values()])if(m)dress(m,!!m.userData.hurt);};
   if(!lods.has(GLB[type],'lod2')){RabDetail.note('Rabblings Deep: ships without a _lod2 (one or more): the _lod1 stands in');left--;}
-  for(const k of ['full','lod1','lod2'])if(k!=='lod2'||lods.has(GLB[type],'lod2'))L.load('models/'+GLB[type]+(k==='full'?'':'_'+k)+'.glb?v='+MODELS_V,g=>{G[k]=g.scene;g.scene.traverse(o=>{if(o.isMesh){o.material.side=THREE.FrontSide;}if(HIDDEN.test(o.name))o.visible=false;});done();},undefined,()=>{
+  for(const k of ['full','lod1','lod2'])if(k!=='lod2'||lods.has(GLB[type],'lod2'))L.load('models/'+GLB[type]+(k==='full'?'':'_'+k)+'.glb?v='+MODELS_V,g=>{G[k]=g.scene;g.scene.traverse(o=>{if(o.isMesh){o.material.side=THREE.FrontSide;}if(HIDDEN.test(o.name))o.visible=false;if(k==='full'&&/^eye_/.test(o.name)){o.updateWorldMatrix(true,false);(G.eyes||(G.eyes={}))[o.name]=new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);}});done();},undefined,()=>{
     if(k==='lod2'){RabDetail.note('Rabblings Deep: '+GLB[type]+'_lod2.glb could not be loaded; the _lod1 stands in');done();return;}
     G.failed=true;console.warn('Rabblings Deep: '+GLB[type]+' could not be loaded; the model made in code stays');});}
 /* the damaged copy is fetched the first time a ship of the kind is hit; it shares the full model's own normal, ORM and deck
@@ -268,10 +270,10 @@ function frame(dtReal,forced){const b=W&&W.boat;if(!W)return;
   else if(!(view==='scope'&&!b.scope.up&&playing)&&!(view==='uzo'&&!b.surfaced&&playing)){renderer.render(scene,camera);DT.end(renderer);}
   else{renderer.setClearColor(0x000000);renderer.clear();}}
 function place(dtReal){const b=W.boat;shakeAmp*=Math.exp(-dtReal*2.2);const sh=shakeAmp>.01?shakeAmp:0,j=()=>(Math.random()-.5)*sh;
-  if(view==='bridge'||view==='uzo'||view==='chart'){if(boatG.userData.glb)v3.set(.55,7.2,-2.4);else v3.set(0,5.95,-3.2);boatG.updateMatrixWorld();boatG.localToWorld(v3);camera.position.copy(v3);
+  if(view==='bridge'||view==='uzo'||view==='chart'){const E=boatG.userData.glb&&GL.uboat&&GL.uboat.eyes||{},e=view==='uzo'&&E.eye_uzo||E.eye_bridge;if(e)v3.copy(e);else if(boatG.userData.glb)v3.set(.55,7.2,-2.4);else v3.set(0,5.95,-3.2);boatG.updateMatrixWorld();boatG.localToWorld(v3);camera.position.copy(v3);
     q1.copy(boatG.quaternion);e1.set(view==='uzo'?0:look.pitch+j()*.05,view==='uzo'?scope.brg:look.yaw,j()*.04);camera.quaternion.copy(q1).multiply(new THREE.Quaternion().setFromEuler(e1));
     if(view==='uzo'){/* the UZO is steadied: only the heave, not the roll */e1.set(j()*.01,-(b.heading+scope.brg),0);camera.quaternion.setFromEuler(e1);}}
-  else if(view==='scope'){const f=-.5,x=b.x+Math.sin(b.heading)*-f,z=b.z-Math.cos(b.heading)*-f;let hy=b.surfaced?b.heave+b.scope.height:b.scope.height;const wv=sea.height(x,z);if(b.scope.up&&hy<wv+.4&&hy>wv-.9)hy=wv+.4;   /* the head rides over the smaller waves; a big one still washes over it */camera.position.set(x,hy,z);
+  else if(view==='scope'){const Es=boatG.userData.glb&&GL.uboat&&GL.uboat.eyes||{},f=Es.eye_periscope?Es.eye_periscope.z:-.5,x=b.x+Math.sin(b.heading)*-f,z=b.z-Math.cos(b.heading)*-f;let hy=b.surfaced?b.heave+b.scope.height:b.scope.height;const wv=sea.height(x,z);if(b.scope.up&&hy<wv+.4&&hy>wv-.9)hy=wv+.4;   /* the head rides over the smaller waves; a big one still washes over it */camera.position.set(x,hy,z);
     const shk=b.scope.shake*.004+sh*.02;e1.set((Math.random()-.5)*shk,-(b.heading+scope.brg)+(Math.random()-.5)*shk,0);camera.quaternion.setFromEuler(e1);}
   else{const on=ext.on==='torp'?W.torps.filter(q=>!q.done).slice(-1).map(q=>({x:q.x,z:q.z,heave:0,extraDraft:6}))[0]:ext.on&&W.ships.find(q=>q.id===ext.on);const t=on?v3.set(on.x,on.heave-on.extraDraft+6,on.z):v3.set(b.x,-(b.depth-b.spec.draft)+b.heave+3,b.z),cp=Math.cos(ext.pitch);camera.position.set(t.x+Math.sin(ext.yaw)*cp*ext.dist,t.y+Math.sin(ext.pitch)*ext.dist,t.z+Math.cos(ext.yaw)*cp*ext.dist);
     camera.position.x+=j()*2;camera.position.y+=j()*2;camera.lookAt(t);}

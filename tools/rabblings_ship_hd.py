@@ -281,8 +281,8 @@ def viic(M):
     M.add(lathe('scope', (0, .9, 7.0), (0, 0, 1), [(0, .14), (.7, .14), (.75, .17), (1.05, .17), (1.08, .12)], 10), 'dark', 1.2, 1)
     M.add(lathe('scope', (0, -.75, 7.4), (0, 0, 1), [(0, .11), (.5, .11), (.6, .09), (.95, .09)], 10), 'dark', 1.2, 1)
     M.add(lathe('scope_glass', (0, .9 + .16, 7.92), (0, 1, 0), [(0, .07), (.03, .07)], 8), 'glass', 1.0, 0)
-    M.add(lathe('uzo_post', (0, 3.05, 5.55), (0, 0, 1), [(0, .16), (1.0, .12), (1.05, .18), (1.15, .18)], 12), 'paint2', 1.2, 1)
-    uzo = [rs.box('uzo', (0, 3.08, 6.72), (.34, .26, .2)), lathe('uzo', (-.09, 3.2, 6.84), (0, 1, 0), [(0, .055), (.12, .06)], 8), lathe('uzo', (.09, 3.2, 6.84), (0, 1, 0), [(0, .055), (.12, .06)], 8)]
+    M.add(lathe('uzo_post', (0, 3.05, 5.55), (0, 0, 1), [(0, .16), (1.25, .12), (1.3, .18), (1.37, .18)], 12), 'paint2', 1.2, 1)   # the UZO's head stands above the coaming
+    uzo = [rs.box('uzo', (0, 3.08, 6.92), (.34, .26, .2)), lathe('uzo', (-.09, 3.2, 7.04), (0, 1, 0), [(0, .055), (.12, .06)], 8), lathe('uzo', (.09, 3.2, 7.04), (0, 1, 0), [(0, .055), (.12, .06)], 8)]
     M.add(rs.join('uzo', uzo), 'dark', 1.0, 0)
     M.add(lathe('bhatch', (0, -1.75, 5.55), (0, 0, 1), [(0, .44), (.1, .44), (.1, .4), (.16, .36)], 16), 'paint2', 1.0, 1)
     M.add(rs.box('bhatch_hinge', (0, -2.18, 5.55), (.3, .12, .16)), 'dark', 1.0, 0)
@@ -385,7 +385,9 @@ def viic(M):
     # ---- the collision boxes
     M.colls += [((0, 18.0, -1.75), (3.6, 30.0, 3.7)), ((0, -12.0, -1.75), (5.8, 32.0, 3.7)), ((0, -29.0, -1.6), (2.6, 9.0, 3.2)), ((0, -.9, 1.2), (2.8, 11.5, 5.7)),
                 ((0, 31.0, -1.0), (1.6, 5.0, 3.4))]
-    M.bridge_eye = (.55, 2.4, 7.2)
+    # the eyes (docs/MODEL-QUALITY.md, Eye places in the file): the officer of the watch standing beside the UZO, 1.6 m over
+    # the bridge's floor and looking over the coaming; the UZO's object glasses (the view is through it); the attack periscope's head
+    M.eyes = {'eye_bridge': (1.0, 2.2, 7.15), 'eye_uzo': (0, 3.36, 7.04), 'eye_periscope': (0, -.75, 8.35)}
 
 def lid_from(ring, z, name):
     """a flat floor filling a closed plan ring at height z"""
@@ -1324,6 +1326,8 @@ def extras(M, objs, slug, L):
             except ValueError: pass
         bmesh.ops.triangulate(bm, faces=bm.faces[:]); ob, me = new('walk'); bm.to_mesh(me); bm.free(); ob.name = 'walk'; me.materials.append(hid); out.append(ob)
     if L == 0:
+        for nm, at in getattr(M, 'eyes', {}).items():
+            e = bpy.data.objects.new(nm, None); rs.COL.objects.link(e); e.location = at; out.append(e)
         for i, (foot, top) in enumerate(M.ladders):
             e = bpy.data.objects.new('ladder_%d' % (i+1), None); rs.COL.objects.link(e); e.location = foot; e['top'] = [top[0], top[2], -top[1]]; out.append(e)   # in glTF's axes
     root = bpy.data.objects.new(slug, None); rs.COL.objects.link(root)
