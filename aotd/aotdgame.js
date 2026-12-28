@@ -110,7 +110,7 @@ function loadout(G,type,period,rules){const B=G.boats[type],R=(rules&&rules.load
   const half=x=>[Math.ceil(x/2),Math.floor(x/2)];const [bs,be]=half(B.tubes.bowReload+B.tubes.outFore),[ss,se]=half(B.tubes.sternReload+B.tubes.outAft);
   stock.bow={[steam]:bs,[el]:be};stock.stern={[steam]:ss,[el]:se};if(steam===el){stock.bow={[steam]:bs+be};stock.stern={[steam]:ss+se};}
   return {tubes,stock};}
-function torpTypes(G){const o={};for(const t of G.torpedoes)o[t.name]={name:t.name,settings:t.settings.length?t.settings:[{kn:30,range:5000}],wake:t.wake,warhead:t.warhead||280,arm:t.arm||300};return o;}
+function torpTypes(G){const o={};for(const t of G.torpedoes)o[t.name]={id:t.id,name:t.name,settings:t.settings.length?t.settings:[{kn:30,range:5000}],wake:t.wake,warhead:t.warhead||280,arm:t.arm||300};return o;}
 /* which escorts sail in each part of the war: ESCORT.DAT's byte 8, the first part of the war it is sent out in (game:
    SUBSIM.EXE 0x197A2 throws a row until one is in service and fast enough); warships by WARSHIP.DAT's bytes 8 and 10
    (game: 0x19A1C) */

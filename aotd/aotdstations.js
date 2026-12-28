@@ -198,7 +198,11 @@ L.slice(0,14).forEach((p,k)=>{words(px,(p.name||p.id).slice(0,28),12,22+k*10,ink
     LB(lab(43,'U-BOAT'),270,36);LB(lab(44,'SPEED'),258,45);LB(lab(45,'COURSE'),258,63);LB(lab(46,'DEPTH'),258,81);
     LB(lab(47,'TARGET'),270,108);LB(lab(44,'SPEED'),258,118);LB(lab(45,'COURSE'),258,136);LB(lab(48,'RANGE'),258,154);
     counter(285,51,3,B.kn);counter(285,69,3,s.course);counter(285,87,3,s.depth);
-    const e=WW.tdc.id?WW.tdc.estimate(B):null;counter(285,124,3,e?e.speed/0.5144:null);counter(285,142,3,e?deg(e.course):null);counter(271,160,5,e?e.range:null);}
+    let e=WW.tdc.id?WW.tdc.estimate(B):null;
+    /* no target locked: the contact as reported (seen in DOSBox: at a convoy encounter's start the panel holds the convoy's speed, course and its range in whole kilometres) */
+    if(!e&&WW.convoy&&P.mission&&(P.mission.kind==='convoy'||P.mission.kind==='warship')){const C=WW.convoy,L=C.merchants&&C.merchants.length?C.merchants:C.ships;if(L&&L.length){let x=0,z=0;for(const q of L){x+=q.x;z+=q.z;}x/=L.length;z/=L.length;
+      e={speed:(C.kn||0)*0.5144,course:C.course||0,range:Math.round(Math.hypot(x-B.x,z-B.z)/1000)*1000};}}
+    counter(285,124,3,e?e.speed/0.5144:null);counter(285,142,3,e?deg(e.course):null);counter(271,160,5,e?e.range:null);}
   const white=pal=>ink(pal,[240,240,240]);
   /* ---- the navigation map (the bar's globe), as the original's (seen in it running): the game's chart (SIM's MAP00 to
      MAP66 are it in 49 tiles of 320 by 200; drawn from the chart's own codes) in the original's colours (sampled from its
@@ -231,12 +235,23 @@ L.slice(0,14).forEach((p,k)=>{words(px,(p.name||p.id).slice(0,28),12,22+k*10,ink
     const [x0,y0,x1,y1]=CHART;if(ui.navPlot&&Ra&&x>x0&&x<x1&&y>y0&&y<y1){const cx=(x0+x1)>>1,cy=(y0+y1)>>1,q=Ra.unproject(ncx+(x-cx)/k,ncy+(y-cy)/k);return {nav:'plot',value:{lat:q.lat,lon:q.lon},ui:{navPlot:false}};}
     return {};}
   /* ---- the torpedo room: the tubes and what is in them, the reloads, and the two kinds the boat carries */
-  function tubes(px,pal,P,ui,c){const WW=P.world,TT=WW.TYPES;const bow=WW.tubes.filter(t=>t.bow),st=WW.tubes.filter(t=>!t.bow);
-    const box=(x,y,t)=>{SH.rect(px,x,y,34,6,c.dark);SH.ring(px,x,y,34,6,[c.grn,c.grn,c.grn,c.grn]);if(t.load)SH.rect(px,x+2,y+2,30*(1),2,TT[t.load]&&TT[t.load].wake?c.white:c.yel);else if(t.reload>0)SH.rect(px,x+2,y+2,Math.round(30*t.reload/WW.reloadTime),2,c.red);};
-    bow.forEach((t,k)=>box(198,44+k*8,t));st.forEach((t,k)=>box(16,44+k*8,t));
-    const kinds=Object.keys(Object.assign({},WW.stock.bow,WW.stock.stern));kinds.slice(0,2).forEach((k,i)=>{const T=TT[k]||{},x=i?158:80,y=112;
-      words(px,'Type: '+k,x+4,y,c.ink2);(T.settings||[]).slice(-1).forEach(s=>{words(px,'Range: '+s.range+' m',x+4,y+10,c.ink2);words(px,'Speed: '+s.kn+' kt',x+4,y+20,c.ink2);});
-      words(px,'Bow '+((WW.stock.bow[k])|0)+', stern '+((WW.stock.stern[k])|0),x+4,y+30,c.ink2);if(WW.set.type===k)SH.ring(px,x,y-2,74,68,[c.yel,c.yel,c.yel,c.yel]);});}
+  /* the torpedo room (F6) as the original's (seen in DOSBox): each tube and each torpedo carried a green-ringed slot with the type's own small
+     picture (TORPEDO.BMP 0 to 3: the tip's colour), the bow's tubes in a column over the bow, its reloads in two more and one on deck, the
+     stern's tube, reload and deck place; under the boat the types carried, each its big picture (12 to 15) over a raised card of its own words
+     (LANGUAGE.TXT T1: to T4:) */
+  function tubes(px,pal,P,ui,c){const WW=P.world,TT=WW.TYPES,TP=A.pics('torpedo.bmp')||[],ids=Object.keys(TT),num=k=>{const t=TT[k]||{};const m=/(\d)$/.exec(t.id||'');return m?(+m[1])-1:Math.max(0,ids.indexOf(k));};
+    const bow=WW.tubes.filter(t=>t.bow),st=WW.tubes.filter(t=>!t.bow),g=ink(pal,[0,180,0]),bk=ink(pal,[8,8,8]);
+    const slot=(x,y,k,frac)=>{SH.rect(px,x,y,30,7,bk);SH.ring(px,x,y,30,7,[g,g,g,g]);const p=k?TP[num(k)]:null;if(p)SH.blit(px,p,x+1,y+1);else if(frac>0)SH.rect(px,x+2,y+3,Math.round(26*frac),1,c.red);};
+    bow.forEach((t,k)=>slot(197,42+k*7,t.load,t.reload>0?t.reload/WW.reloadTime:0));st.forEach((t,k)=>slot(17,42+k*7,t.load,t.reload>0?t.reload/WW.reloadTime:0));
+    const list=s=>{const o=[];for(const k of Object.keys(s))for(let i=0;i<(s[k]|0);i++)o.push(k);return o;};
+    const bowAt=[[268,42],[268,49],[268,56],[268,63],[229,42],[229,49],[229,26],[306,42],[306,49],[306,56]],sternAt=[[55,42],[23,26],[55,49],[55,56],[93,42],[93,49]];
+    list(WW.stock.bow).forEach((k,i)=>{const q=bowAt[i];if(q)slot(q[0],q[1],k,0);});list(WW.stock.stern).forEach((k,i)=>{const q=sternAt[i];if(q)slot(q[0],q[1],k,0);});
+    const carried=[...new Set([...bow.map(t=>t.load).filter(Boolean),...list(WW.stock.bow),...st.map(t=>t.load).filter(Boolean),...list(WW.stock.stern)])].sort((a,b)=>num(a)-num(b));
+    const tw=(o.words&&o.words.torp)||[];carried.slice(0,2).forEach((k,i)=>{const x=i?158:80,y=109,T=TT[k]||{},n=num(k),big=TP[12+n];
+      if(big)SH.blit(px,big,x+12,94);SH.rect(px,x,y,75,74,ink(pal,[134,134,158]));SH.ring(px,x,y,75,74,[ink(pal,[174,174,199]),ink(pal,[174,174,199]),ink(pal,[81,81,101]),ink(pal,[81,81,101])]);
+      const L=tw[n]&&tw[n].length?tw[n]:['Type:  '+k].concat((T.settings||[]).slice(0,1).map(s=>'Range: '+s.range+' m'),(T.settings||[]).slice(0,1).map(s=>'Speed: '+s.kn+' kt'));
+      L.forEach((l,j)=>SH.text(A,px,'sw_sml4.fnt',l,x+2,y+3+j*9,[0,ink(pal,[81,81,101]),ink(pal,[81,81,101]),ink(pal,[81,81,101])],{clip:[x+1,y+1,x+74,y+73]}));
+      if(WW.set.type===k&&carried.length>1)SH.ring(px,x-1,y-1,77,76,[c.yel,c.yel,c.yel,c.yel]);});}   /* ours: the type to fire marked, as a press on its card chooses it */
   function hit(name,x,y,P,ui){ui=ui||{};
     if(ui.report&&y>=121&&y<178)return {ui:{report:null}};   /* a press on the crew's report puts it away */
     const TB=tabsOf(name);
