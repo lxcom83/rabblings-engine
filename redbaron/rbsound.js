@@ -318,9 +318,9 @@ if(typeof document!=='undefined'){
   Object.defineProperties(api,{on:{get:isOn,enumerable:true},volume:{get:volume,enumerable:true}});
   /* the browser lets sound begin only after a click, a tap or a key */
   const first=()=>{api.start();removeEventListener('pointerdown',first,true);removeEventListener('keydown',first,true);};addEventListener('pointerdown',first,true);addEventListener('keydown',first,true);
-  /* Sound on or off while flying: a button beside the others, and M */
-  const bar=document.getElementById('flybar');if(bar&&!document.getElementById('soundb')){const b=document.createElement('button');b.id='soundb';b.textContent='Sound';b.title='Sound on or off (M)';b.classList.toggle('on',isOn());b.onclick=()=>api.setOn(!isOn());bar.append(b);}
-  addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&bar&&!bar.hidden&&!/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||''))api.setOn(!isOn());});
+  /* Sound on or off while flying: a button beside the others (M is the game's own key for the formation's target, rbkeys.js;
+     the game's in-flight Sound Preferences have Mute) */
+  const bar=document.getElementById('flybar');if(bar&&!document.getElementById('soundb')){const b=document.createElement('button');b.id='soundb';b.textContent='Sound';b.title='Sound on or off';b.classList.toggle('on',isOn());b.onclick=()=>api.setOn(!isOn());bar.append(b);}
 }
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBSound=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -144,9 +144,9 @@ function planes(THREE,scene,land,dt,X){const shaded=on('planes'),rich=on('effect
 
 /* a button among the flight buttons, and the L key, to change the look in the air; and the Quality button */
 const toggle=()=>{if(BTN)BTN.toggle();};
-if(root.document&&HOW)BTN=FL.buttons(HOW,{title:'The look: Classic is the game as it was. Rabblings adds ground detail, a sun, clouds, haze, shaded planes, fire and smoke. Press to change (L, outside the cockpit).',
+if(root.document&&HOW)BTN=FL.buttons(HOW,{title:'The look: Classic is the game as it was. Rabblings adds ground detail, a sun, clouds, haze, shaded planes, fire and smoke. Press to change.',
   quality:{get:()=>QUALITY,set:q=>{QQ.set(q);QUALITY=QQ.get();}},qtitle:'Quality. High: sharpest picture, buildings far off, shadows. Low: quicker on phones and older computers.',
-  can:()=>!(root.RabRBPit&&root.RabRBPit.active)&&lands.some(L=>L.land.group.visible&&L.land.group.parent)});
+  can:()=>!(root.RabRBKeys&&root.RabRBKeys.flying)&&!(root.RabRBPit&&root.RabRBPit.active)&&lands.some(L=>L.land.group.visible&&L.land.group.parent)});   /* in the air L is the game's own key (a landmark's target, rbkeys.js) */
 const api={get how(){return HOW;},on,sky:SKY,OPTS,ART:ART_DIR,get plough(){return PL_T;},frame,detail,toggle,lands,get quality(){return QUALITY;},set quality(q){setQuality(q);},get fx(){return FX;},planes:PL};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBLook=api;
 })(typeof window!=='undefined'?window:globalThis);
