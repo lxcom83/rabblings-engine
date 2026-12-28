@@ -296,6 +296,11 @@ going to the game's own orders. The shared part is input/voice.js, for any game.
 - Saves: the copy has no career saves to convert from (no SAVE files in it), so a converter could not be checked and was
   not built; careers are kept in the browser.
 - SIMIN.DAT / SIMOUT.DAT and the career saves are not converted; careers are kept in the browser (local store).
+- A pressure-hull part wrecked past 90 per cent cannot be mended at sea (the manual), and ours lets it leak for as long as
+  the boat is under water: on a long patrol that can flood her ("flooded"). What the program does with a leaking part
+  was not found (its parts' effects are not read), so this is ours.
+- The aircraft's release (0x40460, 0x409F0) is found but not followed: read as it stands, the stick would start 5 to 10 s
+  before the plane reaches the boat and fall short; the aim point the plane flies to (0x40950) is to be read first.
 - The original's convoy battle was run side by side with ours (round 8, the same convoy encounter: approach, attack, the
   escorts' counter-attack; screenshots at the same moments). Put right from it: the menus' last choices, the escorts'
   sighting (they now see a surfaced boat at about 22 km as the original's did), the charges' harm, the tab bar and status

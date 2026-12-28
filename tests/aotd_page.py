@@ -167,7 +167,7 @@ with sync_playwright() as p:
     done=0;lost=[];careers=1;counted=0
     for k in range(7):
         if done>=3: break
-        if pg.evaluate('aotd.rooms.screen')!='CAREER':
+        if pg.evaluate("!!(aotd.rooms.career&&aotd.rooms.career.over)") or pg.evaluate('aotd.rooms.screen')!='CAREER':
             # the boat lost (the program's depth charges are as deadly as the original's): the career is over; a new commander
             if not pg.evaluate("!!(aotd.rooms.career&&aotd.rooms.career.over)"): break
             counted+=pg.evaluate("aotd.rooms.career.patrols");careers+=1
