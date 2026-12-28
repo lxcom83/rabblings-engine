@@ -45,7 +45,19 @@ with sync_playwright() as p:
     pg,errs=page(1100,760)
     ver=pg.evaluate('aotd.version');lang=open(os.path.join(GAME,'SIM','LANGUAGE.TXT'),encoding='latin1').read()
     check(ver and ver['sim'] in lang and ver['name']==('CD' if '4.30 sim' in lang else 'floppy'),'the release is told: %s'%ver)
-    check(pg.evaluate('aotd.rooms.screen')=='MAIN','the game opens on its own main menu');shot(pg,'01-main')
+    home='MAIN_CD' if ver and ver.get('olm') else 'MAIN'
+    check(pg.evaluate('aotd.rooms.screen')==home,'the game opens on its own main menu (%s)'%home);shot(pg,'01-main')
+    if home=='MAIN_CD':
+        # the CD's On-Line Manual: its own button opens our Library, from the player's own pages
+        button(pg,'ON-LINE MANUAL');pg.wait_for_function('window.aotd.library',timeout=60000);pg.wait_for_timeout(300)
+        lib=pg.evaluate("({ch:aotd.library.chapters.length,pages:aotd.library.count,shown:!document.getElementById('lib').hidden})")
+        check(lib['shown'] and lib['ch']>=8 and lib['pages']>=50,'ON-LINE MANUAL opens the Library: %d chapters, %d articles'%(lib['ch'],lib['pages']));shot(pg,'01b-library')
+        pg.locator('#libbody .pg',has_text='Introduction').first.click();pg.wait_for_timeout(200)
+        t=pg.inner_text('#libtext');check('September 3, 1939' in t and 'Lemp' in t,'an article: Introduction, its first page in the manual\'s own words');shot(pg,'01c-article')
+        pg.click('#libnext');check(pg.inner_text('#libn').startswith('2 /'),'Page ▶ turns to its next page')
+        box=pg.locator('#libnext').bounding_box();check(box['height']>=40,'the Library\'s buttons are big enough to tap')
+        pg.click('#libclose');check(pg.evaluate("document.getElementById('lib').hidden") and pg.evaluate('aotd.mode')=='shell','Close goes back to the main menu')
+        pg.evaluate('aotd.rooms.home()')
     button(pg,'SINGLE MISSION');check(pg.evaluate('aotd.rooms.screen')=='SINGLE','Single Mission, pressed on the game\'s own screen');shot(pg,'02-single')
     button(pg,'CONVOY ENCOUNTER');check(pg.evaluate('aotd.rooms.screen')=='CONVOY','Convoy Encounter');
     click_item(pg,"x.type===17&&x.name==='escort'");check(pg.evaluate("aotd.rooms.state.picks.escort")==2,'a choice steps on when pressed (escort size: medium)');shot(pg,'03-convoy')

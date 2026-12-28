@@ -13,6 +13,11 @@ const CD=process.env.AOTD_CD_DIR,FL=process.env.AOTD_DIR;
   check(JSON.stringify(R.version(['x','Version 4.30 sim, 4.8 shell'],['main_cd.tem']))===JSON.stringify({sim:'4.30',shell:'4.8',cd:true,olm:false,name:'CD'})&&R.version(['Version 4.30 sim, 4.8 shell'],['resource.map','1.sct']).olm,'the CD release told from its own line');
   check(R.version(['Version 4.27 sim, 4.7 shell'],[]).name==='floppy','the floppy release told from its own');
   check(R.alias('SUBTYPE.ST_')==='subtype.st#'&&R.alias('cst_edit.tem')==='cst#edit.tem'&&R.alias('main.tem')==='main.tem','the CD\'s file names read as the floppy\'s');}
+{/* the On-Line Manual's page, made up: two screens of words with the program's codes */
+  const O=require('../aotd/aotdolm.js'),b=new Uint8Array(400),put=(o,t)=>{for(let i=0;i<t.length;i++)b[o+i]=t.charCodeAt(i);},w16=(o,v)=>{b[o]=v&255;b[o+1]=v>>8;};
+  put(70,'2');put(80,'END');put(90,'Introduction');put(130,'The U-boat War');const t1='|f4|Head|f| one ',t2='two';
+  w16(170,260);w16(172,0xffff);w16(174,t1.length);w16(176,2);put(178,t1);b[178+t1.length]=0x56;w16(260,0);w16(262,170);w16(264,t2.length);w16(266,2);put(268,t2);
+  const P=O.page(b);check(P.next==='2'&&P.prev==='END'&&P.title==='Introduction'&&P.chapter==='The U-boat War'&&P.screens.length===2&&P.screens[0].runs[0].font===4&&O.plain(P.screens[0].text)==='Head one '&&O.plain(P.screens[1].text)==='two','a manual\'s page: its links, title, chapter, and two screens of words, the codes taken out and each cut at its own count');}
 if(!CD)console.log('AOTD_CD_DIR is not set: the parts that need the CD\'s files are skipped.');
 else{
   /* a copy as the page gets it: every file by its name, the CD's names read as the floppy's */
@@ -37,6 +42,12 @@ else{
   check(has([0xb8,0x40,0x77,0x1b,0x00])||has([0xb9,0x40,0x77,0x1b,0x00]),'and the lookouts\' reach on Expert (1,800,000)');
   check(has([0x81,0xc6,0x20,0x03])||has([0x66,0x81,0xc6,0x20,0x03]),'and a torpedo\'s 800');
   {const ps=Buffer.from(rd(C,'ps.exe'));check(ps.indexOf(i16s(RU.career.score.period_percent))>=0&&ps.indexOf(i16s(RU.realism.boxes.map(b=>b.off_percent)))>=0,'the career\'s and the realism\'s shares are in the CD\'s menus\' program');}
+  /* the On-Line Manual */
+  {const O=require('../aotd/aotdolm.js'),D=path.join(CD,'OLM'),m=new Map();for(const f of fs.readdirSync(D))if(/\.sct$/i.test(f))m.set(f,fs.readFileSync(path.join(D,f)));
+   const L=O.library(m);check(L.count>=55&&L.chapters.length>=10&&L.chapters[0].name==='The U-boat War'&&L.chapters[0].pages[0].title==='Introduction','the manual in English: '+L.count+' articles in '+L.chapters.length+' chapters, beginning with the U-boat war\'s introduction');
+   check(!L.chapters.some(c=>/appendix/i.test(c.name))&&!L.get('art35'),'Sierra\'s catalogue and another game\'s design document left out');
+   const P=L.get('1');check(O.plain(P.screens[0].text).startsWith('Mistaken Identity')&&!/V$/.test(O.plain(P.screens[0].text).trim()),'the introduction\'s first screen, its words whole');
+   check(O.library(m,{lang:'fr'}).count>=50&&O.library(m,{lang:'de'}).count>=50,'and in French and German');}
   /* a mission at sea on the CD's own tables */
   const P=SEA.create({G,mission:{kind:'convoy',choices:{sub:3,crew:1,convoy:0,escort:1,time:1,weather:0,period:2}},rules:RU,realism:{boxes:{}},seed:3});
   for(let i=0;i<120;i++)P.step(1);check(P.world.convoy&&P.world.convoy.merchants.length>0&&!P.over,'a convoy encounter plays on the CD\'s tables');

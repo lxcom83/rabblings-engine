@@ -20,7 +20,7 @@ addEventListener('resize',fit);fit();
 /* ---------- the player's files */
 const lc=n=>String(n).toLowerCase();
 async function take(got){$('loadmsg').textContent='Reading your Aces of the Deep files...';
-  try{FILES=new Map();for(const [n,f] of got.files){const k=lc(String(n).split('/').pop());if(/^olm\//i.test(String(n))||/\.(sct|rbt|map|wav)$/i.test(k)){OLMF.set(k,f);continue;}FILES.set(RabAotd.alias(k),new Uint8Array(await f.arrayBuffer()));}MODS=got.mods||[];   /* the CD's On-Line Manual's files are kept as they are, read when the Library opens */
+  try{FILES=new Map();for(const [n,f] of got.files){const k=lc(String(n).split('/').pop());if(/\.(sct|rbt|map|wav|000)$/i.test(k)){OLMF.set(k,f);continue;}FILES.set(RabAotd.alias(k),new Uint8Array(await f.arrayBuffer()));}MODS=got.mods||[];   /* the CD's On-Line Manual's files are kept as they are, read when the Library opens */
     const need=['aod.dyn','shellvol.dyn','shapes.vol','main.tem','language.txt','shell.txt'];const miss=need.filter(n=>!FILES.has(n));
     if(miss.length)throw new Error('These files were not found: '+miss.map(s=>s.toUpperCase()).join(', ')+'. Choose the game\'s folder (the one holding AOD.EXE).');
     const sim=RabAotd.dyn(FILES.get('aod.dyn')),sh=RabAotd.dyn(FILES.get('shellvol.dyn'));VOL=RabAotd.vol(FILES.get('shapes.vol'));
@@ -32,7 +32,7 @@ async function take(got){$('loadmsg').textContent='Reading your Aces of the Deep
     LW={menu:sect('MENU:'),damage:sect('DAMAGE:'),parts:sect('PARTS:'),misc:sect('MISC:')};
     VER=RabAotd.version(L,new Set([...FILES.keys(),...OLMF.keys()]));window.aotd.version=VER;   /* the release: floppy 4.27/4.7 or CD 4.30/4.8 */
     RU=await rules();G=RabAotdGame.read(simGet,RU.sea);if(G.warnings.length)console.warn(G.warnings);
-    ROOMS=RabAotdRooms.create({A,words:WORDS,game:G,rules:RU,keep,start:goSea,leave:()=>{location.href='../index.html';}});
+    ROOMS=RabAotdRooms.create({A,words:WORDS,game:G,rules:RU,keep,start:goSea,leave:()=>{location.href='../index.html';},main:VER&&VER.olm?'MAIN_CD':'MAIN',library:VER&&VER.olm?openLib:null});
     voiceSetup();
     $('load').hidden=true;$('load').style.display='none';mode='shell';window.aotd.ready=true;
   }catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
@@ -150,6 +150,27 @@ function voiceAct(id,n){if(mode!=='sea'||!P)return false;const B=P.world.boat;
     case 'report':act({pick:'report',value:n});return true;case 'time':if(n===1)P.speed=1;else P.order('speed',n);return true;
     case 'station':ui.station=n;ui.menu=-1;return true;}
   return false;}
+/* ---------- the Library: the CD's On-Line Manual from the player's own copy (aotd/aotdolm.js); its words only for now (its
+   photographs, maps and films are in its RESOURCE.000 and .RBT files, not read yet) */
+let LIB=null,libAt=null;
+async function openLib(){const box=$('lib');box.hidden=false;mode='library';
+  if(!LIB){$('libbody').textContent='Reading the manual...';const pages=new Map();for(const [k,f] of OLMF)if(/\.sct$/.test(k))pages.set(k,new Uint8Array(await f.arrayBuffer()));
+    const lang=(navigator.language||'en').slice(0,2).toLowerCase();LIB=RabAotdOlm.library(pages,{lang:['fr','de'].includes(lang)?lang:'en'});window.aotd.library=LIB;}
+  libChapters();}
+function libChapters(){libAt=null;$('libtitle').textContent='Library';$('libfoot').hidden=true;$('libback').disabled=true;const B=$('libbody');B.innerHTML='';
+  for(const C of LIB.chapters){const h=document.createElement('h3');h.textContent=C.name;B.appendChild(h);
+    for(const p of C.pages){const b=document.createElement('button');b.className='pg';b.textContent=p.title;b.title=p.screens+' pages';b.onclick=()=>libPage(p.id,0);B.appendChild(b);}}}
+function libPage(id,n){const P=LIB.get(id);if(!P)return;libAt={id,n};$('libtitle').textContent=P.title;$('libback').disabled=false;const B=$('libbody');B.innerHTML='';B.scrollTop=0;
+  const T=document.createElement('div');T.id='libtext';const S=P.screens[n];
+  for(const r of S.runs){const e=document.createElement('span');e.textContent=r.text;if(r.font===4)e.className='h';else if(r.font===2)e.className='s';T.appendChild(e);}
+  B.appendChild(T);$('libfoot').hidden=false;$('libn').textContent=(n+1)+' / '+P.screens.length;
+  const ids=LIB.chapters.flatMap(c=>c.pages.map(p=>p.id)),k=ids.indexOf(id);
+  $('libprev').disabled=n===0&&k<=0;$('libnext').disabled=n>=P.screens.length-1&&k>=ids.length-1;
+  $('libprev').onclick=()=>{if(n>0)libPage(id,n-1);else if(k>0){const q=LIB.get(ids[k-1]);libPage(ids[k-1],q.screens.length-1);}};
+  $('libnext').onclick=()=>{if(n<P.screens.length-1)libPage(id,n+1);else if(k<ids.length-1)libPage(ids[k+1],0);};}
+function closeLib(){$('lib').hidden=true;mode='shell';}
+$('libback').onclick=()=>libChapters();$('libclose').onclick=closeLib;
+addEventListener('keydown',e=>{if(mode!=='library')return;if(e.code==='Escape'){libAt?libChapters():closeLib();}else if(e.code==='ArrowRight'&&libAt)$('libnext').click();else if(e.code==='ArrowLeft'&&libAt)$('libprev').click();},true);
 /* buttons on a touch screen for what the keys do (Master Rules: every key prompt also tappable) */
 function keysPad(){const K=$('keys');K.innerHTML='';K.hidden=mode!=='sea';if(VOICE)VOICE.enable(mode==='sea'&&KEEP.get('voice','off')==='on');if(mode!=='sea')return;
   for(const [w,f] of [['◀',()=>ui.look-=.08],['▶',()=>ui.look+=.08],['Zoom',()=>ui.zoom=ui.zoom>3?1.5:6],['Lock',()=>P.order('lock',{bearing:P.world.boat.heading+ui.look})],['Fire',()=>P.order('fire','next')],['Dive',()=>P.order('depth','crash')]]){
@@ -161,5 +182,5 @@ if(window.RabMenu)try{RabMenu.create({game:'aotd',title:'Aces of the Deep',how:H
      note:'Give spoken orders at sea ("crash dive", "fire tube one", "all stop"): tap the Mic button to listen. It uses your browser\'s own speech recognition; in some browsers (Chrome among them) what you say is sent to the browser maker\'s servers to be understood. We store and send no sound. '+(window.RabVoice&&(window.SpeechRecognition||window.webkitSpeechRecognition)?'':'This browser cannot hear speech.')}],
   cancel(){if(mode==='shell'&&ROOMS)ROOMS.key('Escape','');else ui.menu=-1;},fade:true});}catch(e){console.warn(e);}
 /* for the tests: the page's state, and stepping it by hand */
-window.aotd={get voice(){return VOICE;},get rooms(){return ROOMS;},get sea(){return P;},get ui(){return ui;},get mode(){return mode;},get game(){return G;},frame(n,dt){for(let i=0;i<(n||1);i++)frame(dt||1/30);},act,still:Q.get('still')==='1',ready:false};
+window.aotd={openLib,get voice(){return VOICE;},get rooms(){return ROOMS;},get sea(){return P;},get ui(){return ui;},get mode(){return mode;},get game(){return G;},frame(n,dt){for(let i=0;i<(n||1);i++)frame(dt||1/30);},act,still:Q.get('still')==='1',ready:false};
 })();

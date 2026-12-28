@@ -12,9 +12,24 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 #keys{position:fixed;left:6px;bottom:4px;z-index:3;display:none;gap:6px;flex-wrap:wrap}
 #keys button{min-width:44px;min-height:40px;background:#151a20cc;color:#ddd;border:1px solid #5b6470;border-radius:6px;font:13px system-ui}
 @media (pointer:coarse){#keys{display:flex}}
+#lib{position:fixed;inset:0;z-index:6;background:#16120c;color:#eadfc4;display:flex;flex-direction:column;font:16px/1.5 Georgia,'Times New Roman',serif;touch-action:auto}
+#lib[hidden]{display:none}
+#lib header{display:flex;align-items:center;gap:8px;padding:8px 70px 8px 10px;border-bottom:1px solid #6b5530;background:#221a10}
+#lib header b{flex:1;color:#e8c878;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lib button{min-height:44px;min-width:44px;background:#33261a;color:#efe2c4;border:1px solid #8a6a3a;border-radius:6px;font:15px Georgia,serif;padding:6px 12px;cursor:pointer}
+#lib button:disabled{opacity:.4}
+#libbody{flex:1;overflow:auto;padding:12px 16px;-webkit-overflow-scrolling:touch}
+#libbody h3{color:#e8c878;margin:14px 0 6px;font-size:16px}
+#libbody .pg{display:block;width:100%;text-align:left;margin:4px 0}
+#libtext{max-width:46em;margin:0 auto;white-space:pre-wrap}
+#libtext .h{color:#e8c878;font-weight:bold}
+#libtext .s{font-size:.88em}
+#lib footer{display:flex;gap:8px;justify-content:center;padding:8px;border-top:1px solid #6b5530;background:#221a10}
+#lib footer span{align-self:center;min-width:5em;text-align:center}
 </style></head><body>
 <div id="stage"><canvas id="view" hidden></canvas><canvas id="scr" width="320" height="200" title=""></canvas></div>
 <div id="keys" hidden></div>
+<div id="lib" hidden><header><button id="libback" title="Back to the chapters">◀</button><b id="libtitle">Library</b><button id="libclose" title="Back to the game's menu">Close</button></header><div id="libbody"></div><footer id="libfoot" hidden><button id="libprev" title="The page before">◀ Page</button><span id="libn"></span><button id="libnext" title="The next page">Page ▶</button></footer></div>
 <div id="load"><h2>Aces of the Deep</h2><div id="loadbox"></div><p id="loadmsg"></p></div>
 <script src="../lib/three/three.min.js"></script>
 <script src="../lib/three/GLTFLoader.js"></script>
@@ -46,6 +61,7 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 <script src="../sea/world.js?v=20261228r6"></script>
 <script src="aotdsea.js?v=20261228r6"></script>
 <script src="aotdstations.js?v=20261227aotd"></script>
+<script src="aotdolm.js?v=20261228olm"></script>
 <script src="aotdview.js?v=20261227aotd"></script>
 <script src="../audio/adlib.js?v=20261227aotd"></script>
 <script src="aotdsound.js?v=20261227aotd"></script>
