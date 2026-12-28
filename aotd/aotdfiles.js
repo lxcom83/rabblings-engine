@@ -238,6 +238,14 @@ function music(bytes){const b=asBytes(bytes);if(text(b,0,8)!=='HMIMIDIP')throw n
     out.tracks.push({number:U32(b,p),group:U32(b,p+8),events:ev,whole:ended&&q===end});if(len<12)break;p+=len;}
   return out;}
 
-const api={dyn:A.dyn,layers:A.layers,palette:A.palette,screen:A.screen,pictures:A.pictures,vol,shape,drawOrder,ramps,table,ports,airbases,gridSquares,CHART,CHART_SEA,CHART_LAND,CHART_ICE,CHART_RIVER,project,unproject,chart,depthMap,stars,strings,articles,template,edges,font,look,screenFile,sound,music,UNIT};
+/* which release the player's copy is: LANGUAGE.TXT's own line ("Version 4.27 sim, 4.7 shell" on the floppy disks of 12 Oct 1994,
+   "Version 4.30 sim, 4.8 shell" on the CD of 27 Oct 1994), and whether the CD's On-Line Manual (OLM) came with it */
+function version(lines,names){const L=(lines||[]).find(l=>/^Version [\d.]+ sim, [\d.]+ shell/.test(l))||'',m=/^Version ([\d.]+) sim, ([\d.]+) shell/.exec(L);
+  const has=n=>!!(names&&(names.has?names.has(n):names.includes(n)));
+  const olm=has('resource.map')&&(has('1.sct')||has('sierra.exe')),cd=olm||(m&&parseFloat(m[1])>=4.3);   /* both releases carry MAIN_CD.TEM */
+  return {sim:m?m[1]:null,shell:m?m[2]:null,cd:!!cd,olm:!!olm,name:cd?'CD':'floppy'};}
+/* the CD's file names: its file system has no # (SUBTYPE.ST_, CST_EDIT.TEM, 2_BUTT.DEF for the floppy's SUBTYPE.ST#, ...) */
+const alias=n=>{n=String(n).toLowerCase();if(/\.st_$/.test(n))return n.slice(0,-1)+'#';if(n==='cst_edit.tem'||n==='cst_edit.crn')return n.replace('_','#');if(n==='2_butt.def')return '2-butt.def';return n;};
+const api={version,alias,dyn:A.dyn,layers:A.layers,palette:A.palette,screen:A.screen,pictures:A.pictures,vol,shape,drawOrder,ramps,table,ports,airbases,gridSquares,CHART,CHART_SEA,CHART_LAND,CHART_ICE,CHART_RIVER,project,unproject,chart,depthMap,stars,strings,articles,template,edges,font,look,screenFile,sound,music,UNIT};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotd=api;
 })(typeof window!=='undefined'?window:globalThis);

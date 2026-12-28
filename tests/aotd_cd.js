@@ -1,0 +1,49 @@
+/* Rabblings Engine tests: Aces of the Deep from the CD release (Version 4.30 sim, 4.8 shell, 27 Oct 1994) beside the floppy
+   release (4.27 sim, 4.7 shell, 12 Oct 1994).
+     AOTD_CD_DIR=<the CD's folder> node tests/aotd_cd.js       (AOTD_DIR=<the floppy's folder> as well compares the two)
+   The CD's programs were rebuilt: their routines moved, but every figure our rules take from the floppy's program is found
+   again in the CD's (searched for by value here, since the addresses differ). */
+'use strict';
+const fs=require('fs'),path=require('path'),R=require('../aotd/aotdfiles.js'),GM=require('../aotd/aotdgame.js'),Y=require('../mod/yaml.js');
+global.RabAotd=R;const SEA=require('../aotd/aotdsea.js');
+let n=0,bad=0;const check=(ok,what)=>{n++;if(!ok)bad++;console.log((ok?'ok    ':'FAIL  ')+what);};
+const yl=f=>Y.parse(fs.readFileSync(path.join(__dirname,'../rulesets/aotd/'+f),'utf8'));const RU={career:yl('career.yaml'),realism:yl('realism.yaml'),sea:yl('sea.yaml'),damage:yl('damage.yaml')};
+const CD=process.env.AOTD_CD_DIR,FL=process.env.AOTD_DIR;
+{/* without files: the release from LANGUAGE.TXT's line, and the CD's names */
+  check(JSON.stringify(R.version(['x','Version 4.30 sim, 4.8 shell'],['main_cd.tem']))===JSON.stringify({sim:'4.30',shell:'4.8',cd:true,olm:false,name:'CD'})&&R.version(['Version 4.30 sim, 4.8 shell'],['resource.map','1.sct']).olm,'the CD release told from its own line');
+  check(R.version(['Version 4.27 sim, 4.7 shell'],[]).name==='floppy','the floppy release told from its own');
+  check(R.alias('SUBTYPE.ST_')==='subtype.st#'&&R.alias('cst_edit.tem')==='cst#edit.tem'&&R.alias('main.tem')==='main.tem','the CD\'s file names read as the floppy\'s');}
+if(!CD)console.log('AOTD_CD_DIR is not set: the parts that need the CD\'s files are skipped.');
+else{
+  /* a copy as the page gets it: every file by its name, the CD's names read as the floppy's */
+  const load=dir=>{const m=new Map();(function walk(d){for(const f of fs.readdirSync(d)){const p=path.join(d,f);if(fs.statSync(p).isDirectory()){if(!/^(OLM|INN|INSTALL)$/i.test(f))walk(p);}else if(!m.has(R.alias(f)))m.set(R.alias(f),p);}})(dir);return m;};
+  const C=load(CD),rd=(m,nm)=>m.has(nm)?new Uint8Array(fs.readFileSync(m.get(nm))):null;
+  const lines=b=>Buffer.from(b).toString('latin1').replace(/\r/g,'').split('\n');
+  const V=R.version(lines(rd(C,'language.txt')),new Set([...C.keys(),...(fs.existsSync(path.join(CD,'OLM'))?fs.readdirSync(path.join(CD,'OLM')).map(f=>f.toLowerCase()):[])]));
+  check(V.sim==='4.30'&&V.shell==='4.8'&&V.cd&&V.olm,'the CD copy: Version 4.30 sim, 4.8 shell, with its On-Line Manual');
+  const sim=R.dyn(rd(C,'aod.dyn')),sh=R.dyn(rd(C,'shellvol.dyn'));
+  const get=nm=>{nm=R.alias(nm);return sim.has(nm)?sim.get(nm):sh.has(nm)?sh.get(nm):rd(C,nm);};
+  const G=GM.read(get,RU.sea);check(!G.warnings.length,'every table read from the CD ('+G.warnings.join(' ')+')');
+  check(G.merchants.length===11&&G.escorts.length===10&&G.warships.length===11&&G.planes.length===12&&G.patrols.length===16,'the CD\'s tables: 11 merchants, 10 escorts, 11 warships, 12 aircraft, 16 patrol areas');
+  const vol=R.vol(rd(C,'shapes.vol'));check(vol.names().length===52&&vol.info('type7.dts').comp!==9,'the CD\'s shapes: the same 52, stored unpacked');
+  {let ok=0;for(const nm of vol.names()){try{const S=R.shape(vol.get(nm));if(S&&S.meshes&&S.meshes.length)ok++;}catch(e){}}check(ok===52,'every one of the CD\'s shapes reads ('+ok+')');}
+  check(R.articles(rd(C,'historic.lst')).length===16,'the CD has sixteen historic missions (the floppy ten)');
+  /* the figures our rules take from the program, found again in the CD's (by value: its routines moved) */
+  const ex=Buffer.from(rd(C,'subsim.exe')),has=b=>ex.indexOf(Buffer.from(b))>=0,i32s=a=>Buffer.from(new Int32Array(a).buffer),i16s=a=>Buffer.from(new Int16Array(a).buffer);
+  check(has(i32s(RU.sea.hydrophones.reach_cm)),'the hydrophones\' table is in the CD\'s program');
+  check(has(i16s(RU.sea.duds.per_period)),'so is the dud torpedoes\' table');
+  check(has([0x68,0xc9,0x77,0x03,0x00])&&has([0x81,0xc3,0xc7,0x58,0,0])&&has([0xbe,0x90,0xd0,0x03,0x00])&&has([0x66,0x81,0x7d,0xec,0xc7,0x11])&&has([0x66,0x3d,0x55,0x75]),'and the ASDIC\'s figures (22727, 227273, 250000, 25 degrees, astern)');
+  {const T=[];for(let s=0;s<11;s++)for(let e=0;e<16;e++)T.push([0,0,3,0,9,0,5,2,1,0,9,4,0,6,7,10][e]);const i=ex.indexOf(Buffer.from([0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,9,0,0,0,0,0,0,0,5,0,0,0,2,0,0,0,1,0,0,0,0,0,0,0,9,0,0,0,4,0,0,0,0,0,0,0,6,0,0,0,7,0,0,0,10,0,0,0]));check(i>0,'and the escorts\' states\' table (its first row)');}
+  check(has([0xb8,0x40,0x77,0x1b,0x00])||has([0xb9,0x40,0x77,0x1b,0x00]),'and the lookouts\' reach on Expert (1,800,000)');
+  check(has([0x81,0xc6,0x20,0x03])||has([0x66,0x81,0xc6,0x20,0x03]),'and a torpedo\'s 800');
+  {const ps=Buffer.from(rd(C,'ps.exe'));check(ps.indexOf(i16s(RU.career.score.period_percent))>=0&&ps.indexOf(i16s(RU.realism.boxes.map(b=>b.off_percent)))>=0,'the career\'s and the realism\'s shares are in the CD\'s menus\' program');}
+  /* a mission at sea on the CD's own tables */
+  const P=SEA.create({G,mission:{kind:'convoy',choices:{sub:3,crew:1,convoy:0,escort:1,time:1,weather:0,period:2}},rules:RU,realism:{boxes:{}},seed:3});
+  for(let i=0;i<120;i++)P.step(1);check(P.world.convoy&&P.world.convoy.merchants.length>0&&!P.over,'a convoy encounter plays on the CD\'s tables');
+  if(FL){const F=load(FL);
+    const same=nm=>{const a=rd(F,nm),b=rd(C,nm);return a&&b&&Buffer.compare(Buffer.from(a),Buffer.from(b))===0;};
+    check(['aod.dyn','shellvol.dyn','escort.dat','merchant.dat','torpedo.dat','sub.dat'].filter(x=>F.has(x)).every(same),'the floppy and the CD hold the same archives and tables');
+    const fv=R.vol(rd(F,'shapes.vol'));check(vol.names().every(nm=>Buffer.compare(Buffer.from(fv.get(nm)),Buffer.from(vol.get(nm)))===0),'and the same 52 shapes, once unpacked');
+    check(R.version(lines(rd(F,'language.txt')),new Set(F.keys())).name==='floppy','the floppy copy told apart');}
+}
+console.log('aotd cd: '+(bad?bad+' of '+n+' FAILED':'all '+n+' checks passed'));process.exit(bad?1:0);

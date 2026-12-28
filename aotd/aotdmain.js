@@ -9,7 +9,7 @@
 'use strict';
 const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search),TAU=Math.PI*2;
 const KEEP=RabOptions.store('aotd');const keep={get:k=>KEEP.get(k,null),set:(k,v)=>KEEP.set(k,v)};
-let SND=null,FILES=null,A=null,AS=null,G=null,RU=null,ROOMS=null,P=null,ST=null,V=null,VOL=null,WORDS=null,LW=null,MODS=[],CHARTPX=null,mode='load',paused=false;
+let VER=null,OLMF=new Map(),SND=null,FILES=null,A=null,AS=null,G=null,RU=null,ROOMS=null,P=null,ST=null,V=null,VOL=null,WORDS=null,LW=null,MODS=[],CHARTPX=null,mode='load',paused=false;
 const HOW=RabOptions.game('aotd',[{k:'look',name:'Sea',c:'Original',r:'Rabblings',why:'The sea, sky and ships: the game\'s own flat sea and shapes, or our waves, sky and Sea models where we have them.',start:'r'}],()=>{if(V)V.setLook(HOW.get('look'),seaPal());});
 const ui={station:'control',look:0,zoom:1.5,pan:2,chartZoom:2,menu:-1,status:false,toast:'',toastT:0};
 const scr=$('scr'),ctx=scr.getContext('2d'),img=ctx.createImageData(320,200),view=$('view');
@@ -20,7 +20,7 @@ addEventListener('resize',fit);fit();
 /* ---------- the player's files */
 const lc=n=>String(n).toLowerCase();
 async function take(got){$('loadmsg').textContent='Reading your Aces of the Deep files...';
-  try{FILES=new Map();for(const [n,f] of got.files)FILES.set(lc(n),new Uint8Array(await f.arrayBuffer()));MODS=got.mods||[];
+  try{FILES=new Map();for(const [n,f] of got.files){const k=lc(String(n).split('/').pop());if(/^olm\//i.test(String(n))||/\.(sct|rbt|map|wav)$/i.test(k)){OLMF.set(k,f);continue;}FILES.set(RabAotd.alias(k),new Uint8Array(await f.arrayBuffer()));}MODS=got.mods||[];   /* the CD's On-Line Manual's files are kept as they are, read when the Library opens */
     const need=['aod.dyn','shellvol.dyn','shapes.vol','main.tem','language.txt','shell.txt'];const miss=need.filter(n=>!FILES.has(n));
     if(miss.length)throw new Error('These files were not found: '+miss.map(s=>s.toUpperCase()).join(', ')+'. Choose the game\'s folder (the one holding AOD.EXE).');
     const sim=RabAotd.dyn(FILES.get('aod.dyn')),sh=RabAotd.dyn(FILES.get('shellvol.dyn'));VOL=RabAotd.vol(FILES.get('shapes.vol'));
@@ -30,6 +30,7 @@ async function take(got){$('loadmsg').textContent='Reading your Aces of the Deep
     const txt=n=>{const b=FILES.get(n);let s='';for(const c of b)s+=String.fromCharCode(c);return s.replace(/\r/g,'').split('\n');};
     WORDS=txt('shell.txt');const L=txt('language.txt'),sect=k=>{const i=L.indexOf(k);if(i<0)return [];const o=[];for(let j=i+2;j<L.length&&L[j]!=='';j++)o.push(L[j]);return o;};
     LW={menu:sect('MENU:'),damage:sect('DAMAGE:'),parts:sect('PARTS:'),misc:sect('MISC:')};
+    VER=RabAotd.version(L,new Set([...FILES.keys(),...OLMF.keys()]));window.aotd.version=VER;   /* the release: floppy 4.27/4.7 or CD 4.30/4.8 */
     RU=await rules();G=RabAotdGame.read(simGet,RU.sea);if(G.warnings.length)console.warn(G.warnings);
     ROOMS=RabAotdRooms.create({A,words:WORDS,game:G,rules:RU,keep,start:goSea,leave:()=>{location.href='../index.html';}});
     voiceSetup();
@@ -42,7 +43,7 @@ async function rules(){const files=['career.yaml','realism.yaml','sea.yaml','dam
 RabLoad.create({box:$('loadbox'),game:'aotd',rules:['aotd'],how:{mode:()=>HOW.mode(),set:v=>HOW.all(v)},
   about:{status:'Early test: the menus, the career, single missions and war patrols play from your own copy; the stations, the torpedo attack, escorts and aircraft are working, with some of the simulator\'s own rules still ours (listed in the game\'s notes).',
     bring:'Your Aces of the Deep folder (the DOS game: AOD.EXE, SHELL, SIM and SOUND).',buy:{label:'Aces of the Deep on GOG',href:'https://www.gog.com/en/game/aces_of_the_deep'}},
-  start:'Start Aces of the Deep',accept:'.dyn,.vol,.tem,.crn,.txt,.dat,.st#,.lst,.fnt,.raw,.hmp,.bnk,.zip',
+  start:'Start Aces of the Deep',accept:'.dyn,.vol,.tem,.crn,.txt,.dat,.st#,.st_,.lst,.fnt,.raw,.hmp,.bnk,.sav,.sct,.rbt,.map,.zip',
   titles:[{id:'aotd',name:'Aces of the Deep',needs:['AOD.DYN','SHAPES.VOL','SHELLVOL.DYN','MAIN.TEM','LANGUAGE.TXT','SHELL.TXT'],note:'The DOS release: choose the folder holding AOD.EXE.'}],
   ruleset:{version:1,files:['career.yaml','realism.yaml','sea.yaml','damage.yaml','voice.yaml']},onStart:take});
 /* ---------- the sea */
