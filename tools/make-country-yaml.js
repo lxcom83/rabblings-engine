@@ -1,4 +1,4 @@
-/* Rabblings Engine: writes rulesets/world/country.yaml from the rules as shipped in world/country.js (RabCountry.RULES), so
+/* Rabblings Engine: writes world/country.yaml from the rules as shipped in world/country.js (RabCountry.RULES), so
    the two never disagree. Our own code.   node tools/make-country-yaml.js */
 const fs=require('fs'),path=require('path'),C=require('../world/country.js'),Y=require('../mod/yaml.js');
 const flow=v=>Array.isArray(v)?'['+v.map(flow).join(', ')+']':typeof v==='string'?JSON.stringify(v):String(v);
@@ -15,7 +15,7 @@ const NOTE={seed:'0: the level\'s own seed. Any other number lays the same level
 function write(o,ind){let s='';for(const [k,v] of Object.entries(o)){if(v&&typeof v==='object'&&!Array.isArray(v)){s+=ind+k+':\n'+write(v,ind+'  ');}
   else if(Array.isArray(v)&&v.length&&Array.isArray(v[0])){s+=ind+k+':\n'+v.map(x=>ind+'  - '+flow(x)+'\n').join('');}
   else s+=ind+k+': '+(v===null?'null':flow(v))+'\n';}return s;}
-let out='# The countryside laid over a Rabblings level (world/country.js): read by every game that draws it (Rabblings Skies).\n# A mod may lay its own over these, key by key: rulesets/world/country.yaml in the mod.\n# Written by tools/make-country-yaml.js from the rules as shipped; the two must agree (tests/country.js checks).\n';
+let out='# The countryside laid over a Rabblings level (world/country.js): read by every game that draws it (Rabblings Skies).\n# A mod may lay its own over these, key by key: world/country.yaml in the mod.\n# Written by tools/make-country-yaml.js from the rules as shipped; the two must agree (tests/country.js checks).\n';
 for(const [k,v] of Object.entries(C.RULES)){out+='\n# '+NOTE[k]+'\n'+write({[k]:v},'');}
 const back=Y.parse(out);if(JSON.stringify(back)!==JSON.stringify(C.RULES)){console.error('the YAML does not read back the same');process.exit(1);}
-fs.writeFileSync(path.join(__dirname,'..','rulesets','world','country.yaml'),out);console.log('wrote rulesets/world/country.yaml, '+out.length+' bytes');
+fs.writeFileSync(path.join(__dirname,'..','world','country.yaml'),out);console.log('wrote world/country.yaml, '+out.length+' bytes');

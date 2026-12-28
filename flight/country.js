@@ -17,7 +17,7 @@
      K.scatterShader(sh, part)       the season on the trees (spring green, autumn colour, bare in winter) and snow on roofs
      K.season(s) / K.season()        the season, changed at once; K.update(camera, dt, renderer); K.stats(); K.dispose()
    Quality: Low draws no 3D trenches or wire and no shell holes (only the lines far off), fewer gates; Medium and High more
-   and further (RabCountry.RULES.quality, kept in rulesets/world/country.yaml). */
+   and further (RabCountry.RULES.quality, kept in world/country.yaml). */
 (function(root){
 'use strict';
 const BASE=(()=>{try{const s=root.document&&document.currentScript&&document.currentScript.src;if(s)return s.replace(/[^/]*$/,'')+'art/';}catch(e){}return 'flight/art/';})();

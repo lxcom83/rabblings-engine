@@ -2,7 +2,7 @@
    games draw it; the land games will drive and march over it). Our own code. No Three.js, no pictures: plain numbers, the
    same in node and in any browser, and the same every time for a given level, seed, era and date.
 
-     RabCountry.RULES                     the rules as shipped (rulesets/world/country.yaml says the same, for mods)
+     RabCountry.RULES                     the rules as shipped (world/country.yaml says the same, for mods)
      RabCountry.rules(over)               the shipped rules with a mod's laid over them (objects merged key by key)
      const C = RabCountry.plan(level, {seed, era: 'ww1' | 'ww2', date: 'yyyy-mm', rules})
      C.table                              256 x 256 x 4 random bytes from the seed: the one source of chance that the ground's
@@ -84,11 +84,16 @@ function pointAt(P,d,s){s=Math.max(0,Math.min(d[d.length-1],s));let k=1;while(k<
 function nearestOn(P,x,y){let best={d:1e18,s:0,k:0};const d=lengths(P);for(let k=0;k+1<P.length;k++){const [ax,ay]=P[k],[bx,by]=P[k+1],dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l)),q=Math.hypot(x-ax-dx*t,y-ay-dy*t);
   if(q<best.d)best={d:q,s:d[k]+t*Math.sqrt(l),k,x:ax+dx*t,y:ay+dy*t,ux:dx/Math.sqrt(l),uy:dy/Math.sqrt(l)};}return best;}
 /* where two lines cross: [{x, y, sa, sb, ua: [ux, uy], ub}] (sa, sb metres along each) */
-function crossings(A,B){const out=[],da=lengths(A),db=lengths(B);
-  for(let i=0;i+1<A.length;i++){const [ax,ay]=A[i],[bx,by]=A[i+1];for(let j=0;j+1<B.length;j++){const [cx,cy]=B[j],[ex,ey]=B[j+1];
+const BOXES=new WeakMap();
+function boxOf(P){let b=BOXES.get(P);if(b)return b;let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;for(const [x,y] of P){if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y;}
+  /* and its segments in 250 m buckets */const g=new Map();for(let k=0;k+1<P.length;k++){const i0=Math.floor(Math.min(P[k][0],P[k+1][0])/250),i1=Math.floor(Math.max(P[k][0],P[k+1][0])/250),j0=Math.floor(Math.min(P[k][1],P[k+1][1])/250),j1=Math.floor(Math.max(P[k][1],P[k+1][1])/250);
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const kk=i*100003+j;let a=g.get(kk);if(!a)g.set(kk,a=[]);a.push(k);}}
+  b={x0,y0,x1,y1,g};BOXES.set(P,b);return b;}
+function crossings(A,B){const out=[],ba=boxOf(A),bb=boxOf(B);if(ba.x1<bb.x0||bb.x1<ba.x0||ba.y1<bb.y0||bb.y1<ba.y0)return out;const da=lengths(A),db=lengths(B),seen=new Set();
+  for(const [kk,list] of bb.g){const la=ba.g.get(kk);if(!la)continue;for(const i of la)for(const j of list){const pk=i*1000003+j;if(seen.has(pk))continue;seen.add(pk);const [ax,ay]=A[i],[bx,by]=A[i+1],[cx,cy]=B[j],[ex,ey]=B[j+1];
     const r1=bx-ax,r2=by-ay,s1=ex-cx,s2=ey-cy,den=r1*s2-r2*s1;if(Math.abs(den)<1e-9)continue;const t=((cx-ax)*s2-(cy-ay)*s1)/den,u=((cx-ax)*r2-(cy-ay)*r1)/den;
     if(t<0||t>1||u<0||u>1)continue;const la=Math.hypot(r1,r2),lb=Math.hypot(s1,s2);out.push({x:ax+r1*t,y:ay+r2*t,sa:da[i]+la*t,sb:db[j]+lb*u,ua:[r1/la,r2/la],ub:[s1/lb,s2/lb]});}}
-  return out;}
+  out.sort((a,b)=>a.sa-b.sa);return out;}
 /* a line's segments in buckets, so the nearest point of a long line is found quickly: I.near(x, y, max) -> as nearestOn, or null past max */
 function lineIndex(P,B){B=B||250;const d=lengths(P),grid=new Map(),key=(i,j)=>i*100003+j;
   for(let k=0;k+1<P.length;k++){const [ax,ay]=P[k],[bx,by]=P[k+1],i0=fl(Math.min(ax,bx)/B),i1=fl(Math.max(ax,bx)/B),j0=fl(Math.min(ay,by)/B),j1=fl(Math.max(ay,by)/B);
@@ -131,7 +136,7 @@ function plan(level,o){o=o||{};const R=rules(o.rules),L=level,D=L.land,[w,h]=D.s
   const grid=new Uint8Array(w*h*4);
   /* ----- what the plan adds: farms, hamlets, stations; and lines ----- */
   const objects=[],lines=[],farms=[],hamlets=[],stations=[];
-  const roads=(L.lines||[]).filter(l=>l.kind==='road'||l.kind==='lane'||l.kind==='rail').map(l=>({l,P:GEN().smooth(l.points,60)}));
+  const roads=(L.lines||[]).filter(l=>l.kind==='road'||l.kind==='lane'||l.kind==='rail').map(l=>({l,P:GEN().smooth(l.points,l.kind==='lane'?40:120)}));   /* as flight/world.js draws them */
   const nearWay=(x,y,m,kinds)=>roads.some(r=>(!kinds||kinds.includes(r.l.kind))&&GEN().distToLine(r.P,x,y)<m);
   const towns=(L.places||[]).filter(p=>p.kind==='town'),airfields=(L.places||[]).filter(p=>p.kind==='airfield');
   const nearTown=(x,y,m)=>towns.concat(hamlets).some(t=>Math.hypot(t.x-x,t.y-y)<(t.r||400)+m),nearAir=(x,y,m)=>airfields.some(a=>Math.hypot(a.x-x,a.y-y)<(a.r||1000)+m);
@@ -217,13 +222,13 @@ function plan(level,o){o=o||{};const R=rules(o.rules),L=level,D=L.land,[w,h]=D.s
       lines.push({kind:'rail',id:id+'-loop',name:st.name+' loop',width:3.2,points:pts});}}
   /* ----- the water: every stretch by its kind; and every crossing of water or a railway ----- */
   const water=[],cross=[],moved=[],waters=(L.lines||[]).concat(lines).filter(l=>l.kind==='river'||l.kind==='stream'||l.kind==='canal');
-  for(const wl of waters){const P=GEN().smooth(wl.points,60),d=lengths(P),wide=(wl.width||8)>=R.rivers.deep_over,base=wl.water||(wl.kind==='canal'||wide?'deep':R.rivers.stream);
+  for(const wl of waters){const P=GEN().smooth(wl.points,wl.kind==='river'?60:12),d=lengths(P),wide=(wl.width||8)>=R.rivers.deep_over,base=wl.water||(wl.kind==='canal'||wide?'deep':R.rivers.stream);
     const cuts=[];
-    for(const {l,P:Q} of roads.concat(lines.filter(x=>x.kind==='lane'||x.kind==='rail').map(x=>({l:x,P:GEN().smooth(x.points,60)})))){for(const X of crossings(P,Q)){
+    for(const {l,P:Q} of roads.concat(lines.filter(x=>x.kind==='lane'||x.kind==='rail').map(x=>({l:x,P:GEN().smooth(x.points,x.kind==='lane'?40:120)})))){for(const X of crossings(P,Q)){
         /* the level's own bridge for this way over this water: by its line, the nearest (a level made from the ways' corners, not
            the smooth course they are drawn along, may have put it some way off: C.moved says which, and where it now stands) */
         let own=null,od=1e9;for(const p of (L.places||[]))if(p.kind==='bridge'){const d=Math.hypot(p.x-X.x,p.y-X.y);if((p.line?p.line===l.id&&d<900:d<(p.length||150))&&d<od){own=p;od=d;}}
-        if(own&&od>2)moved.push({id:own.id,from:[own.x,own.y],to:[Math.round(X.x),Math.round(X.y)],heading:Math.round(headingOf(...X.ub))});const span=Math.max(12,(wl.width||8)*1.6+8);
+        if(own&&od>.5)moved.push({id:own.id,from:[own.x,own.y],to:[Math.round(X.x),Math.round(X.y)],heading:Math.round(headingOf(...X.ub))});const span=Math.max(12,(wl.width||8)*1.6+8);
         let kind,type;if(own){kind='bridge';type=own.type||(l.kind==='rail'?R.crossings.rail:R.crossings.road);}
         else if(wl.kind==='canal'){kind='bridge';type=R.crossings.canal[l.kind]||'iron-girder';}
         else if(l.kind==='lane'){const t=wide?R.crossings.lane.river:R.crossings.lane.stream;kind=t==='ford'||t==='causeway'?'ford':'bridge';type=t;}
@@ -239,7 +244,7 @@ function plan(level,o){o=o||{};const R=rules(o.rules),L=level,D=L.land,[w,h]=D.s
         if(best){const [x,y,ux,uy]=pointAt(P,d,best.s);cross.push({id:'crossing:'+wl.id+':pontoon:'+side,kind:'bridge',type:R.crossings.front,x:Math.round(x),y:Math.round(y),heading:Math.round(headingOf(-uy,ux)),length:Math.round((wl.width||60)+16),width:4,way:null,over:wl.id,takes:['troops','vehicles'],name:'Pontoon bridge ('+side+')',side});cuts.push([best.s,'bridge',(wl.width||60)+16]);}}}
     /* the stretches between: the river's own kind, and each crossing its own */
     cuts.sort((a,b)=>a[0]-b[0]);let at=0,k=0;const Ln=d[d.length-1];
-    for(const [s,kind,len] of cuts){const a=Math.max(0,s-len/2),b=Math.min(Ln,s+len/2);if(a>at)water.push({id:wl.id+':'+(k++),line:wl.id,kind:base,from:Math.round(at),to:Math.round(a)});water.push({id:wl.id+':'+(k++),line:wl.id,kind,from:Math.round(a),to:Math.round(b)});at=b;}
+    for(const [s,kind,len] of cuts){const a=Math.max(at,s-len/2),b=Math.max(a,Math.min(Ln,s+len/2));if(a>at)water.push({id:wl.id+':'+(k++),line:wl.id,kind:base,from:Math.round(at),to:Math.round(a)});water.push({id:wl.id+':'+(k++),line:wl.id,kind,from:Math.round(a),to:Math.round(b)});at=b;}
     if(at<Ln)water.push({id:wl.id+':'+(k++),line:wl.id,kind:base,from:Math.round(at),to:Math.round(Ln)});}
   /* the narrow waters as the drawing needs them: their courses every 12 m and where they are forded or bridged */
   const channels=waters.filter(wl=>wl.kind==='stream'||wl.kind==='canal').map(wl=>{const P=GEN().smooth(wl.points,12),d=lengths(P);

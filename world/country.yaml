@@ -1,5 +1,5 @@
 # The countryside laid over a Rabblings level (world/country.js): read by every game that draws it (Rabblings Skies).
-# A mod may lay its own over these, key by key: rulesets/world/country.yaml in the mod.
+# A mod may lay its own over these, key by key: world/country.yaml in the mod.
 # Written by tools/make-country-yaml.js from the rules as shipped; the two must agree (tests/country.js checks).
 
 # 0: the level's own seed. Any other number lays the same level out another way

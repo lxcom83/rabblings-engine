@@ -31,8 +31,8 @@ const SKY=RabFlyArt.skyLook('skies',{on:()=>true,lights:FL.lights});
   q.onclick=()=>{QQ.set(NX[QQ.get()]||'low');lab();QQ.pixels(renderer);};$('flybar').insertBefore(q,$('again'));}
 /* the modern look, always ours here: the film grade, sun shadows on High, haze that thins with height */
 const GFX=window.RabFlyGfx||null;if(GFX){GFX.use({grade:true,shadows:true});GFX.heightHaze(THREE,{base:450,scale:1400});}
-/* the countryside's rules (rulesets/world/country.yaml): read at the start, the shipped ones until then or if it cannot be */
-let countryRules=null;fetch(new URL('../rulesets/world/country.yaml',PAGE).href).then(r=>r.ok?r.text():null).then(t=>{if(t&&window.RabYaml)countryRules=RabYaml.parse(t);}).catch(()=>{});
+/* the countryside's rules (world/country.yaml): read at the start, the shipped ones until then or if it cannot be */
+let countryRules=null;fetch(new URL('../world/country.yaml',PAGE).href).then(r=>r.ok?r.text():null).then(t=>{if(t&&window.RabYaml)countryRules=RabYaml.parse(t);}).catch(()=>{});
 /* the season: as chosen on the menu (kept), or by the campaign's date, or from the address (?season=winter) */
 const SEASONS=['spring','summer','autumn','winter'];
 const seasonPick=(()=>{const KEEP2=window.RabOptions&&RabOptions.store?RabOptions.store('skies'):null;const sel=$('season');let q=null;try{q=URLQ.get('season');}catch(e){}
