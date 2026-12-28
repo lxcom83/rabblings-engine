@@ -4,7 +4,7 @@
      RabRBPage.font(bytes)            a PFNT font of rbshell.vol (cour9.pft, chalk14.pft ...): {height, base, width(s), glyph(c)}
      RabRBPage.page(w, h)             an 8-bit page, the game's own way of drawing: a palette index a dot
        .blit(pic, x, y, o)            a picture (index 0 shows through unless o.solid); o.scale 2 draws every other dot (the
-                                      planner's half-size map), o.src [x, y, w, h] a part of it
+                                      planner's half-size map), o.zoom 2 each dot twice over (the debrief's map), o.src a part
        .text(font, s, x, y, ink, o)   words at x, y (the line's top); a font of one colour takes ink, a chalk font keeps its own;
                                       o.align 'center' or 'right' within o.w
        .wrap(font, s, w)              the lines s takes in w dots, broken at spaces and returns
@@ -36,14 +36,14 @@ function font(bytes){const b=bytes instanceof Uint8Array?bytes:new Uint8Array(by
 function near(P,r,g,b){let best=0,bd=1e9;for(let i=1;i<256;i++){const d=(P[i*4]-r)**2+(P[i*4+1]-g)**2+(P[i*4+2]-b)**2;if(d<bd){bd=d;best=i;}}return best;}
 function page(w=640,h=480){const px=new Uint8Array(w*h);
   const P={w,h,px,
-    blit(pic,x,y,o={}){if(!pic)return P;const sc=o.scale||1,[sx,sy,sw,sh]=o.src||[0,0,pic.w,pic.h],dw=Math.floor(sw/sc),dh=Math.floor(sh/sc);
+    blit(pic,x,y,o={}){if(!pic)return P;const sc=o.zoom?1/o.zoom:(o.scale||1),[sx,sy,sw,sh]=o.src||[0,0,pic.w,pic.h],dw=Math.floor(sw/sc),dh=Math.floor(sh/sc);
       for(let j=0;j<dh;j++){const Y=y+j;if(Y<0||Y>=h)continue;const row=(sy+j*sc|0)*pic.w;for(let i=0;i<dw;i++){const X=x+i;if(X<0||X>=w)continue;const v=pic.px[row+(sx+i*sc|0)];if(v||o.solid)px[Y*w+X]=o.ink!=null&&v?o.ink:v;}}return P;},
     fill(x,y,ww,hh,c){for(let j=Math.max(0,y);j<Math.min(h,y+hh);j++)px.fill(c,j*w+Math.max(0,x),j*w+Math.min(w,x+ww));return P;},
     rect(x,y,ww,hh,c){P.fill(x,y,ww,1,c);P.fill(x,y+hh-1,ww,1,c);P.fill(x,y,1,hh,c);P.fill(x+ww-1,y,1,hh,c);return P;},
     line(x0,y0,x1,y1,c,wd=1){x0=Math.round(x0);y0=Math.round(y0);x1=Math.round(x1);y1=Math.round(y1);const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;
       for(let n=0;n<4000;n++){for(let a=0;a<wd;a++)for(let bb=0;bb<wd;bb++){const X=x0+a,Y=y0+bb;if(X>=0&&Y>=0&&X<w&&Y<h)px[Y*w+X]=c;}if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx;}if(e2<=dx){e+=dx;y0+=sy;}}return P;},
-    text(f,s,x,y,ink,o={}){if(!f)return 0;s=String(s==null?'':s);let X=x;const tw=f.width(s);if(o.w!=null){if(o.align==='center')X=x+Math.floor((o.w-tw)/2);else if(o.align==='right')X=x+o.w-tw;}
-      for(const ch of s){const c=ch.charCodeAt(0)&255,g=f.glyph(c);if(!g)continue;P.blit(g,X,y+f.top(c,g),{ink:f.plain?ink:null});X+=g.w;}return tw;},
+    text(f,s,x,y,ink,o={}){if(!f)return 0;s=String(s==null?'':s);let X=x;const z=o.zoom||1,tw=f.width(s)*z;if(o.w!=null){if(o.align==='center')X=x+Math.floor((o.w-tw)/2);else if(o.align==='right')X=x+o.w-tw;}
+      for(const ch of s){const c=ch.charCodeAt(0)&255,g=f.glyph(c);if(!g)continue;if(o.halo!=null)for(const [a,b] of [[-1,0],[1,0],[0,-1],[0,1]])P.blit(g,X+a,y+f.top(c,g)*z+b,{ink:o.halo,zoom:z});P.blit(g,X,y+f.top(c,g)*z,{ink:f.plain?ink:null,zoom:z});X+=g.w*z;}return tw;},
     wrap(f,s,ww){const out=[];for(const para of String(s||'').replace(/\r/g,'').split('\n')){const ind=/^ */.exec(para)[0];let line=ind,first=true;for(const word of para.slice(ind.length).replace(/ +$/,'').split(' ')){const t=first?line+word:line+' '+word;if(!first&&f.width(t)>ww){out.push(line);line=word;}else line=t;first=false;}out.push(line);}return out;},   /* a paragraph's own indent kept, as the game's books show it */
     paint(cv,pal){const g=cv.getContext('2d'),im=g.createImageData(w,h),d=im.data;for(let i=0;i<w*h;i++){const k=px[i]*4;d[i*4]=pal[k];d[i*4+1]=pal[k+1];d[i*4+2]=pal[k+2];d[i*4+3]=255;}g.putImageData(im,0,0);return cv;}};
   return P;}

@@ -20,7 +20,7 @@ const NATION=['german','french','british','american'],ROLE=['bomber','fighter','
 function records(bytes){const b=asB(bytes),v=dv(b),n=v.getUint16(20,true),size=v.getUint16(22,true),out=[];for(let r=0;r<n&&100+(r+1)*size<=b.length;r++)out.push(b.subarray(100+r*size,100+(r+1)*size));return out;}
 const text=(b,o,end,stop)=>{let s='';for(let i=o;i<end&&b[i]&&b[i]!==stop;i++)s+=String.fromCharCode(b[i]);return s;};
 function strings(bytes){const m=new Map();for(const r of records(bytes)){const v=dv(r);m.set(v.getUint32(0,true),text(r,4,r.length).trim());}return m;}
-const day=(y,m,d)=>Math.round(Date.UTC(y,m-1,d)/864e5),fromJulian=jd=>jd-2440588,   /* day 0 is 1 January 1970 */
+const day=(y,m,d)=>Math.round(Date.UTC(y,m-1,d)/864e5),fromJulian=jd=>jd-2440587,   /* (game) the game's day numbers are the Julian day at the day's start, one less than the astronomers' noon number: a mission the original's builder saves for 1 June 1918 holds 2421745 (run under Wine) */   /* day 0 is 1 January 1970 */
   dateOf=n=>{const t=new Date(n*864e5);return {y:t.getUTCFullYear(),m:t.getUTCMonth()+1,d:t.getUTCDate()};},
   MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'],
   dateText=n=>{const t=dateOf(n);return t.d+' '+MONTHS[t.m-1]+' '+t.y;};

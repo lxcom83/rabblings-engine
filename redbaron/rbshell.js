@@ -139,7 +139,8 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.ge
   function leave(){if(rooms&&rooms.current)rooms.close(true);showMain();roomOn=false;stopMusic();S.hidden=true;closeOpts();}
   let returnTo=null;function leaveFor(r){returnTo=r||null;leave();}
   /* back from a flight that a room began: that room again */
-  async function afterFlight(){if(!returnTo)return false;const r=returnTo;returnTo=null;if(r==='menu'||!rooms){await menu();return true;}await room();rooms.open(r,{from:r==='single'?'single':r==='campaign'?'campaign':'menu'});return true;}
+  async function afterFlight(){if(!returnTo)return false;const r=returnTo;returnTo=null;const LG=root.RabRBBoard&&root.RabRBBoard.LOG;if(rooms&&LG&&LG.last&&!LG.last.shown){await room();rooms.open('debrief',{then:r});return true;}   /* (game) the debrief's map and board first */
+    if(r==='menu'||!rooms){await menu();return true;}await room();rooms.open(r,{from:r==='single'?'single':r==='campaign'?'campaign':'menu'});return true;}
   const $=id=>document.getElementById(id),change=e=>{if(e)e.dispatchEvent(new Event('change'));};
   function choose(id){audio();if(root.RabRBSound&&root.RabRBSound.ui)root.RabRBSound.ui('click');
     if(rooms&&{single:1,campaign:1,preview:1,aces:1}[id]){rooms.open(id,{from:'menu'});return;}

@@ -48,6 +48,10 @@ const ROOMS={
     buttons:[['prev',0,'free',[14,436],'The page before'],['nextp',1,'free',[140,436],'The next page'],['menu',3,'free',[266,436],'Back to the main menu (Escape)']]}};   /* the paging plates: ours */
 /* the game's books (rbbooks.js), each a room of its own on the blotter (game: blotter.bmp, blotter.pal) */
 for(const k of ['acesbook','dossier','statbook','sqpilots','sqinfo'])ROOMS[k]={pic:'blotter.bmp',pal:'blotter.pal',noHead:true,buttons:[],book:true};
+/* the game's chalk boards (rbboard.js): the briefing, the debrief and the mission builder (game: planchlk.bmp, planner.pal) */
+for(const k of ['brief','debrief','planner'])ROOMS[k]={pic:'planchlk.bmp',pal:'planner.pal',noHead:true,buttons:[],board:true};
+/* the campaign's Next Mission room (game: rmnext.bmp, its plates in the column; the heading's place ours to the dot) */
+ROOMS.nextmis={pic:'rmnext.bmp',pal:'rmnext.pal',pba:'rmnext.pba',head:[166,0],buttons:[['fly',0,0,'Fly the mission'],['plan',1,1,'The flight plan: the navigation chart'],['rebrief',2,2,'The briefing again'],['campaign',3,3,'Back to the campaign (Escape)']]};
 const FROM={single:'Single Mission',campaign:'Campaign',menu:'Main Menu'};
 
 /* ---------- reading ---------- */
@@ -222,6 +226,17 @@ function create(env){
   const BK=root.RabRBBooks?root.RabRBBooks.create({vol,sc:env.sc,click,W,pilot:()=>P(),career:()=>CUI(),pname,specs:k=>{const r=env.rb();return r&&r.specs?r.specs[k]:null;},
     mates:async()=>{const x=await mates();return x?x.aces:[];},
     done(kind,o={}){if(kind==='aces')menu();else if(kind==='dossier'){if(o.none)menu();else open('campaign',{view:false});}else if(kind==='squad')open('squadron',{from:'campaign'});else open('campaign',{view:false});}}):null;
+  const BD=root.RabRBBoard?root.RabRBBoard.create({vol,sc:env.sc,click,read:env.read,rb:env.rb,W,pilot:()=>P(),pname,flyable,
+    saveMission(m){const L=own().filter(x=>x.id!==m.id);L.unshift(m);setJ('single.own',L.slice(0,30));setJ('single.chosen',m);},
+    done(kind,o={}){if(kind==='brief'){if(o.then==='next')open('nextmis',{from:'campaign'});else if(o.then==='fly'&&o.m)fly(o.m);else open('single');}
+      else if(kind==='debrief'){const LG=root.RabRBBoard.LOG;if(LG.last)LG.last.shown=true;if(o.then==='campaign')open('campaign',{view:'last'});else if(o.then==='single')open('single');else menu();}
+      else if(kind==='planner'){if(o.quick){open('single');builder(null);}else open('single');}}}):null;
+  if(BD&&root.RabRBBoard.LOG)root.RabRBBoard.LOG.words=strings('debrfstr.dat');
+  ROOM.brief={open(o){if(BD&&R)BD.brief(R,o.m||chosen(),o);}};
+  ROOM.debrief={open(o){const LG=root.RabRBBoard&&root.RabRBBoard.LOG;if(BD&&R)BD.debrief(R,LG&&LG.last,o);}};
+  ROOM.planner={open(o){if(BD&&R)BD.planner(R,Object.assign({quick:ours.on('rooms')},o));}};
+  const nextOf=()=>{const C=CUI();return C&&C.pilot&&C.pilot.next?Object.assign({career:true},C.pilot.next):null;};
+  ROOM.nextmis={act:{fly(){const C=CUI();if(!(C&&C.flyNext()))open('campaign',{view:false});},plan:()=>open('brief',{m:nextOf(),then:'next',page:'nav'}),rebrief:()=>open('brief',{m:nextOf(),then:'next'}),campaign:()=>open('campaign',{view:false})}};
   const bookRoom=(k,f)=>{ROOM[k]={open(o){if(BK&&R)BK[f](R,o||{});}};};
   bookRoom('acesbook','aces');bookRoom('dossier','dossier');bookRoom('statbook','stats');bookRoom('sqpilots','squadPilots');bookRoom('sqinfo','squadInfo');
   /* the Selected Mission panel (game: singdesc.bmp at 159, 330, always shown): the comments, then the file, the type and the squadron */
@@ -231,7 +246,7 @@ function create(env){
     const r=d.querySelector('.srow');r.innerHTML='';if(m)for(const t of [m.file||m.name||'Mine',m.file?(types.get(300+m.type)||''):((KINDS.find(x=>x[0]===m.kind)||[0,''])[1]),m.file?(m.listSq||m.squadronName||''):'(yours)'])r.append(el('span',null,{textContent:t}));}
   ROOM.single={async open(){const c=chosen();const rid=R;if(c){descPanel(c);return;}descPanel(null);const L=await gameSingles(),a=L.find(d=>/^ace1$/i.test(d.file))||L[0];if(!a||R!==rid)return;const f=await fromGame(a);if(f&&!f.error&&R===rid&&!chosen()){setJ('single.chosen',f);descPanel(f);}},act:{
     fly(){const m=chosen();if(!m){select();return;}fly(m);},
-    brief(){showBrief(chosen());},select,new:()=>builder(null),edit(){const m=chosen();builder(m&&m.own?m:null);}}};
+    brief(){if(BD)open('brief',{m:chosen(),then:'single'});else showBrief(chosen());},select,new:()=>BD?open('planner'):builder(null),edit(){const m=chosen();builder(m&&m.own?m:null);}}};   /* (game) the briefing's chalk board and the mission builder; our builder edits a mission of ours */
   function showBrief(m,small){closePanel();const p=small?panel(352,372,284,104):panel(200,70,420,330);if(!p)return;if(!small)add(p,'h3','Briefing');
     const lines=briefOf(m);if(small){p.dataset.info='1';add(p,'div',lines[0]);add(p,'div',lines.slice(1).join('. ').slice(0,140),'dim');p.title=lines.join('\n');p.onclick=()=>showBrief(m);p.style.cursor='pointer';return;}
     for(const l of lines)add(p,'div',l);const r=add(p,'div',null,'row');btn(r,'Fly','Fly this mission',()=>{if(m)fly(m);});btn(r,'Close','Close the brief (Escape)',closePanel);}
@@ -282,7 +297,7 @@ function create(env){
 
   /* ---------- the campaign ---------- */
   const CUI=()=>env.career&&env.career();
-  async function careerPanel(view){closePanel();const C=CUI();if(!C)return;const p=panel(170,46,466,430,'');if(!p)return;p.style.overflow='visible';C.mount(p);await (view?C[view]():C.pilot?C.squadron():C.open());}
+  async function careerPanel(view){closePanel();const C=CUI();if(!C)return;const p=panel(170,46,466,430,'');if(!p)return;p.style.overflow='visible';C.mount(p);if(view==='last'){if(C.box)C.box.hidden=false;return;}await (view?C[view]():C.pilot?C.squadron():C.open());}
   /* (game) with no pilot chosen, the campaign opens the pilots' dossiers (the New Pilot Dossier when there are none);
      Classic shows the room's plates and the date (rmcampdate.bmp) as the game does; the Rabblings side keeps our
      career's screens in the room */
@@ -290,8 +305,8 @@ function create(env){
   ROOM.campaign={async open(o){const rid=R;if(!hasPilot()&&BK&&o.view!=='open'){const C=CUI();if(C&&C.world)await C.world();if(R!==rid)return;
       if(C&&C.pilots&&C.pilots().length&&!C.pilot){const L=C.pilots(),act=L.filter(r=>r.pilot.status==='active');if(act.length===1){C.choose(act[0].slot);}}
       if(!hasPilot()){open('dossier',{from:'campaign'});return;}}
-    campDate();if(o.view!==false&&ours.on('rooms'))careerPanel(o.view);},act:{
-    next(){const C=CUI();if(!(C&&C.flyNext()))open('dossier',{from:'campaign'});},   /* the page leaves the menus for the flight, and comes back to this room after it (rbmain.js) */
+    campDate();if(o.view!==false&&(ours.on('rooms')||o.view==='last'))careerPanel(o.view);},act:{
+    next(){const C=CUI();if(!(C&&C.pilot&&C.pilot.status==='active'&&C.pilot.next)){open('dossier',{from:'campaign'});return;}if(BD)open('brief',{m:nextOf(),then:'next'});else if(!C.flyNext())open('dossier',{from:'campaign'});},   /* (game) the briefing's board, then the Next Mission room */   /* the page leaves the menus for the flight, and comes back to this room after it (rbmain.js) */
     squad:()=>open('squadron',{from:'campaign'}),stats:()=>open(BK?'statbook':'person',{from:'campaign'}),log:()=>open(BK?'dossier':'campaign',{from:'campaign',view:'record'}),
     medals:()=>medalsRoom('campaign'),newpilot:()=>BK?open('dossier',{from:'campaign',fresh:true}):careerPanel('newPilot'),intel}};
   /* (game) the campaign's date in its box at the top right (rmcampdate.bmp; the place and the words ours to the dot) */
