@@ -351,11 +351,12 @@ function create(env){
   let PV=null,items=null,pvAt=0,pvPage=0;
   ROOM.preview={open(){const b=vol.get('previtem.dat');items=b?previewItems(b):[];const r=env.rb();if(!PV)PV=viewer();PV.start();
     if(!items.length){const ids=[];for(let k=0;k<43;k++)if(flyable(k))ids.push({page:sideOf(k)==='german'?0:1,kind:1,cls:3,no:k});items=ids;}
+    {const K=t=>String(itemName(t)).replace(/[^a-z0-9]/gi,'').toLowerCase();items=items.map((t,i)=>[t,i]).sort((a,b)=>a[0].page-b[0].page||(K(a[0])<K(b[0])?-1:K(a[0])>K(b[0])?1:a[1]-b[1])).map(x=>x[0]);}   /* (game) each page by name: the Albatros C.III first */
     pvAt=Math.max(0,items.findIndex(x=>x.cls===3&&x.no===+keep.get('plane','-1')));show();},act:{
     up:()=>PV&&PV.turn(0,.35),down:()=>PV&&PV.turn(0,-.35),left:()=>PV&&PV.turn(-.5,0),right:()=>PV&&PV.turn(.5,0),zoom:()=>PV&&PV.zoom(),list:pvList,specs}};
   const ents=()=>{if(!ents.m)ents.m=strings('entystrs.dat');return ents.m;};
   const itemName=it=>it.cls===3?pname(it.no):(ents().get(it.cls*100+it.no)||('Object '+it.cls+'.'+it.no));
-  function show(){const it=items[pvAt];if(!it||!PV)return;PV.show(it);const f=R&&R.querySelector('.rfield.pvname');const t=f||el('div',null,{className:'rfield pvname'});if(!f){at(t,200,40,240,22);R&&R.append(t);}t.textContent=itemName(it);}
+  function show(){const it=items[pvAt];if(!it||!PV)return;PV.show(it);const f=R&&R.querySelector('.rfield.pvname');const t=f||el('div',null,{className:'rfield pvname'});if(!f){at(t,200,9,240,18);R&&R.append(t);}t.textContent=itemName(it);}
   function pvList(){closePanel();const words=strings('rmprev.dat'),lb=pba('listbox.pba'),PL=pal('rmprev.pal')||pal('rmmain.pal');const p=panel(222,40,195,399,'dark',lb[0]&&url(lb[0],PL));if(!p)return;
     p.style.padding='6% 6% 4%';const tabs=el('div',null,{className:'row'});p.append(tabs);const box=el('div','overflow:auto;max-height:78%');p.append(box);
     const fill=()=>{box.innerHTML='';items.forEach((it,i)=>{if(it.page!==pvPage)return;const b=el('button',null,{className:'pick'+(i===pvAt?' on':''),type:'button',textContent:itemName(it)});b.onclick=()=>{click();pvAt=i;closePanel();show();};box.append(b);});};
@@ -367,19 +368,23 @@ function create(env){
     else{const o=r&&r.objects?r.objects(it.cls,it.no):null;if(o)table(p,[['Strength',o.strength]]);const t=txt('vp'+String(it.cls).padStart(2,'0')+String(it.no).padStart(2,'0')+'.txt');if(t)add(p,'p',t,'dim');}
     const rr=add(p,'div',null,'row');btn(rr,'Back','Back to the picture (Escape)',closePanel);}
   /* a small 3D view of its own in the room's frame (the hangar's renderer is behind the menus) */
-  function viewer(){const T=root.THREE;if(!T)return null;const cv=el('canvas','position:absolute;pointer-events:auto;touch-action:none');let rd=null,scene,cam,shown=null,yaw=.7,pitch=.25,far=1,on=false,spin=true,drag=null,host=null;
-    const init=()=>{if(rd)return true;try{rd=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:false});}catch(e){return false;}rd.setPixelRatio(Math.min(2,devicePixelRatio||1));scene=new T.Scene();scene.background=new T.Color(0x0c0c0c);
+  function viewer(){const T=root.THREE;if(!T)return null;const cv=el('canvas','position:absolute;pointer-events:auto;touch-action:none;filter:none');let rd=null,scene,cam,shown=null,yaw=.7,pitch=.25,far=1,on=false,spin=true,drag=null,host=null;
+    const init=()=>{if(rd)return true;try{rd=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});}catch(e){return false;}rd.setPixelRatio(Math.min(2,devicePixelRatio||1));rd.setClearColor(0x000000,0);scene=new T.Scene();   /* (game) the shape over the room's own blueprint, not a black box */
       cam=new T.PerspectiveCamera(35,556/345,1,100000);scene.add(new T.HemisphereLight(0xeef2ff,0x6a6250,1.15));const s=new T.DirectionalLight(0xfff2dc,.8);s.position.set(300,600,400);scene.add(s);return true;};
     cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];spin=false;cv.setPointerCapture(e.pointerId);});cv.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.01;pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY];});
     for(const ev of ['pointerup','pointercancel'])cv.addEventListener(ev,()=>{drag=null;});
-    let radius=100;const loop=()=>{if(!on)return;if(spin)yaw+=.006;const d=radius*(far?4.4:3.1);   /* the whole shape in the frame, or nearer */cam.position.set(Math.sin(yaw)*Math.cos(pitch)*d,Math.sin(pitch)*d,Math.cos(yaw)*Math.cos(pitch)*d);cam.lookAt(0,0,0);
+    let radius=100;const loop=()=>{if(!on)return;if(spin)yaw+=.006;const d=radius*(far?2.7:1.9);   /* the whole shape across the frame, as the game shows it, or nearer */cam.position.set(Math.sin(yaw)*Math.cos(pitch)*d,Math.sin(pitch)*d,Math.cos(yaw)*Math.cos(pitch)*d);cam.lookAt(0,0,0);
       const w=cv.clientWidth|0,h=cv.clientHeight|0;if(w&&h&&(cv.width!==Math.round(w*rd.getPixelRatio())||cv.height!==Math.round(h*rd.getPixelRatio()))){rd.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}rd.render(scene,cam);requestAnimationFrame(loop);};
-    return {start(){if(!init()||!R)return;host=R;const v=ROOMS.preview.view;at(cv,v[0],v[1],v[2]-v[0],v[3]-v[1]);const bd=R.querySelector('img.bd');if(bd)bd.after(cv);else R.prepend(cv);on=true;requestAnimationFrame(loop);},
+    /* (game) behind the shape, the page's blueprint: preplane.bmp for the planes, pretank.bmp for the ground forces, prebldg.bmp
+       for the structures (the room's palette; ours: drawn brighter, as the original shows its lines white) */
+    const BP={},blue=page=>{const n=page===2?'pretank.bmp':page===3?'prebldg.bmp':'preplane.bmp';if(!(n in BP)){const b=vol.get(n);BP[n]=b?url(root.RabRB.bitmap(b),pal('rmprev.pal')):null;}return BP[n];};
+    const setBlue=page=>{const u=blue(page);cv.style.background=u?'url('+u+') center/100% 100% no-repeat':'';cv.style.backgroundBlendMode='normal';};
+    return {start(){if(!init()||!R)return;host=R;const v=ROOMS.preview.view;at(cv,v[0],v[1],v[2]-v[0],v[3]-v[1]);const bd=R.querySelector('img.bd');if(bd)bd.after(cv);else R.prepend(cv);on=true;setBlue(0);requestAnimationFrame(loop);},
       stop(){on=false;if(cv.parentNode)cv.remove();},
       show(it){if(!rd)return;const r=env.rb(),M=r&&r.model;if(!M)return;if(shown){scene.remove(shown);shown.traverse(n=>{if(n.geometry)n.geometry.dispose();});shown=null;}
         const hx=v=>v.toString(16).padStart(2,'0');let got=null;try{got=it.cls===3?M.plane(it.no,{detail:0}):M.shape(hx(it.cls)+hx(it.no)+'8000.dts',hx(it.cls)+hx(it.no)+'9000.dml',0,'00');}catch(e){got=null;}
         if(!got)return;shown=new T.Group();const gr=got.group;gr.rotation.x=0;shown.add(gr);const box=new T.Box3().setFromObject(gr),c=box.getCenter(new T.Vector3());gr.position.sub(c);radius=Math.max(1,box.getSize(new T.Vector3()).length()/2);scene.add(shown);cam.far=radius*40;cam.near=radius/50;cam.updateProjectionMatrix();spin=true;
-        PV.showing=itemName(it);},
+        PV.showing=itemName(it);setBlue(it.page);},
       turn(dy,dp){spin=false;yaw+=dy;pitch=Math.max(-1.2,Math.min(1.2,pitch+dp));},zoom(){far=far?0:1;},get on(){return on;},showing:null};}
 
   /* ---------- preferences ---------- */
