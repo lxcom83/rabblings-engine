@@ -24,12 +24,12 @@ body.rbrooms #rbbrief{background:#e6dcc0 url(art/map-paper.jpg) center/cover;col
 /* in the air (redbaron/rbkeys.js): one Menu button, our buttons under it when it is opened; Classic shows no text of ours;
    the Rabblings side one readout, readable, at the bottom left */
 body.rbfly #flybar{flex-direction:column;align-items:stretch;gap:4px;right:56px}body.rbfly #flybar>button{display:none}body.rbfly #flybar>#flymenub{display:block}
-body.rbfly #flybar.open{background:#0b0d10e6;border:1px solid #5b6470;border-radius:8px;padding:6px;max-height:calc(100vh - 20px);overflow:auto}body.rbfly #flybar.open>button:not([hidden]){display:block;text-align:left;min-height:34px}
+body.rbfly #flybar.open{z-index:7;background:#0b0d10e6;border:1px solid #5b6470;border-radius:8px;padding:6px;max-height:calc(100vh - 20px);overflow:auto}body.rbfly #flybar.open>button:not([hidden]){display:block;text-align:left;min-height:34px}
 body.rbclassic #flymenub{opacity:.55}body.rbclassic #flybar.open #flymenub{opacity:1}
 body.rbfly #hud{font:14px/1.35 system-ui,sans-serif;color:#f4efe0;background:rgba(20,18,12,.55);padding:3px 8px;border-radius:4px;bottom:8px;text-shadow:none}
 body.rbfly.hudpit #hud{top:auto;bottom:8px;font-size:14px}body.rbfly .rab-readout{font-size:14px!important;left:8px!important}
 body.rbfly.rbreadout .rab-readout{border-radius:4px 4px 0 0!important}body.rbfly.rbreadout #hud{border-radius:0 0 4px 4px}
-body.rbclassic #hud{display:none}
+body.rbclassic #hud{display:none}body.rbfly #hud{white-space:pre-wrap;max-width:calc(100% - 16px);box-sizing:border-box}
 @media (pointer:coarse){body.rbfly #flybar{right:56px;top:8px}}
 </style></head><body>
 <a href="../skies/index.html" id="toskies" title="Back to Theatres of War: this game is an optional import inside it" style="position:fixed;left:10px;top:8px;z-index:60;color:#e8d9b0;font:14px system-ui,sans-serif;text-decoration:none;background:#1d1a16cc;border:1px solid #6a5a40;border-radius:6px;padding:4px 10px">Theatres</a><script>setInterval(()=>{const f=document.getElementById('flybar'),a=document.getElementById('toskies');if(a)a.hidden=!!(f&&!f.hidden)||!!(window.rb&&rb.shell&&rb.shell.shown&&rb.shell.room);},300);</script>
