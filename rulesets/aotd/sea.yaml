@@ -186,6 +186,8 @@ aircraft_attack:                   # (game: SUBSIM.EXE 0x3FFBC, 0x409F0) an airc
   release_m: 1000                  # (game: 0x40249, 0x186A0) the release is timed from here
   release_early_s: 10              # (game: 0x40460, 0x1555 clock ticks) the release set for the intercept's time less this
   release_throw_s: 5                # (game: 0x40485, 0xAAA) plus a throw of up to this
+  aim: seen                         # (seen in DOSBox) the stick falls across the boat, its middle on the intercept point; 'read' flies the release as read above (100 to 400 m short)
+  aim_spread_s: 1                   # (ours) give or take this at the release
   sink_ms: 3                        # (game: 0x1E19A, -18000 cm a minute) a depth bomb's sinking; it falls from the plane under 9.8 m/s/s (0x1DB6C) carrying her speed, and stops on the water (0x1E0B2)
   stick: 4                         # (game: 0x40A27) depth charges at most in a stick
   spacing_m: 50                    # (game: 0x40A62, 0x1388) along the track between them

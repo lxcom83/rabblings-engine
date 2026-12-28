@@ -167,10 +167,14 @@ const yl=f=>Y.parse(fs.readFileSync(path.join(__dirname,'../rulesets/aotd/'+f),'
  let rel=null,t3=null;for(let t=0;t<1200&&Wa.charges.length<4;t+=.25){p.step(.25,bs,{light:1,vis:1,sea:0},Wa);if(p.mode==='attack')low=Math.min(low,p.alt);if(p.phase===3&&t3===null){t3=p.t;rel=p.relAt-p.t;}}
  check(Wa.charges.length===4&&Wa.charges.every(c=>c.set===25&&c.sink===3)&&low<=55,'an aircraft\'s run by 0x3FFBC: down to 50 m, a stick of four set at 25 m sinking at 3 m/s ('+Wa.charges.length+')');
  check(Wa.charges.length===4&&Math.abs(Math.hypot(Wa.charges[3].x-Wa.charges[0].x,Wa.charges[3].z-Wa.charges[0].z)-150)<5,'the stick\'s charges 50 m apart along the track');
- /* 0x40460: the release set within 1 km for the intercept less 10 s plus 0..5 s (at 222 km/h, 1 km is 16.2 s: 6.2 to 11.2 s) */
- check(rel!==null&&rel>=6&&rel<=11.4,'the release set by 0x40460: the intercept\'s time less 10 s plus up to 5 s ('+(rel&&rel.toFixed(1))+' s)');
  const near=Wa.charges.length?Math.min(...Wa.charges.map(c=>Math.hypot(c.x-bs.x,c.z-bs.z))):1e9;AIRSTICK=near;
- check(near<450&&Wa.charges.every(c=>c.x>-100),'by the program as read, the stick falls on her or short of her, up to about 420 m ('+Math.round(near)+' m)');}
+ check(near<80,'as seen in DOSBox (both runs seen damaged the surfaced boat), the stick falls across her ('+Math.round(near)+' m from her)');
+ /* 0x40460 as read (aim: read): the release set within 1 km for the intercept less 10 s plus 0..5 s (at 222 km/h, 1 km is 16.2 s: 6.2 to 11.2 s) */
+ {const Hr=HU.create(T,Object.assign({},RU.sea.aircraft_attack,{aim:'read'}),{R:rnd,period:4,level:3}),Wr={charges:[],events:[],alert:false},br=Object.assign({},bs);
+  const pr=Hr.plane({name:'T',kmh:300,charges:4},{x:6000,z:0},AIR.plane({name:'T',kmh:300,charges:4,stick:4},{x:6000,z:0,heading:-Math.PI/2,alt:400,time:3000}));let rr=null;
+  for(let t=0;t<1200&&Wr.charges.length<4;t+=.25){pr.step(.25,br,{light:1,vis:1,sea:0},Wr);if(pr.phase===3&&rr===null)rr=pr.relAt-pr.t;}
+  const nr=Wr.charges.length?Math.min(...Wr.charges.map(c=>Math.hypot(c.x-br.x,c.z-br.z))):1e9;
+  check(rr!==null&&rr>=6&&rr<=11.4&&nr<450,'the release by 0x40460 as read (kept as aim: read): the intercept\'s time less 10 s plus up to 5 s ('+(rr&&rr.toFixed(1))+' s), short of her by up to about 420 m ('+Math.round(nr)+' m)');}}
  /* the aircraft's guns (0x40684): rounds that strike but do no harm */
 {let sq=7;const H=require('../aotd/aotdhunt.js').create(RU.sea.tactics,RU.sea.aircraft_attack,{R:()=>{sq=(sq*16807)%2147483647;return sq/2147483647;},period:4,level:3,guns:RU.sea.guns});
  {const Wg={charges:[],events:[],alert:false};let hurt=0;const bg={x:0,z:0,depth:4,surfaced:true,lost:null,heading:0,spec:{draft:4,length:67,beam:6},wake:()=>0,damage(){hurt++;}};const pg=H.plane({name:'G',kmh:300,charges:0},{x:3000,z:0},AIR.plane({name:'G',kmh:300,charges:0},{x:3000,z:0,heading:-Math.PI/2,alt:50,time:3000}));
