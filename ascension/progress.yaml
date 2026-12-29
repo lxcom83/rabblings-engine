@@ -1,0 +1,21 @@
+# Rabblings Ascension: our own first-person game. Not listed here until the engine owner says so (it has its own card).
+# Checked against the code (ascension/), docs/ASCENSION-MAPS.md and docs/ENGINE-STATUS.md, 29 December 2026. Our own game: no original.
+name: "Rabblings Ascension"
+group: "Our own worlds"
+listed: false
+status: "Our own first-person game. The demo plays through."
+tested: "Our own game: no original"
+play: "ascension/demo/index.html"
+checks:
+  files: n/a
+  plays: 60        # the Kilnworks demo plays through (tests/ascension_kilnworks_win.py); Cinderfall not yet played through by a person
+  compared: n/a
+  extras: n/a      # our own game: everything in it is ours
+  yaml: 30         # maps from the map editor; the rules and numbers are still in ascension/feel.js, not YAML
+  mods: none       # the player's own Doom-style maps play, but there is no mod loading
+  saves: none      # no saved games yet
+  origsaves: n/a
+  menu: done       # the Rabblings badge and menu (ui/menu.js)
+  touch: 50        # on-screen buttons on a touch screen
+  screens: 40      # the view fills any window; no layout of its own for tall screens
+  controller: 70   # input/pad.js in play
