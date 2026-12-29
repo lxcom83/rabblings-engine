@@ -312,6 +312,11 @@ function create(env){
       if(C&&C.pilots&&C.pilots().length&&!C.pilot){const L=C.pilots(),act=L.filter(r=>r.pilot.status==='active');if(act.length===1){C.choose(act[0].slot);}}
       if(!hasPilot()&&!ours.on('rooms')){open('dossier',{from:'campaign'});return;}}   /* (game) Classic: the dossiers' book; the Rabblings side keeps our career's screens in the room (New Pilot opens the book) */
     campDate();
+    /* (game) back from a mission: the newspapers first (rbnews.js): the squadron's aces lost, then the war's news by date */
+    {const C=CUI(),pl=C&&C.pilot,N=root.RabRBNews;if(pl&&N&&(o.view==='last'||pl.paperDay==null)){const w=pl.news&&pl.news.some(x=>x.ace&&!x.printed)?await W():null;if(R!==rid)return;
+      const text=n=>{const b=vol.get(n);return b?new TextDecoder('latin1').decode(b):null;},sq=w&&w.sq.get(pl.squadron);
+      const L=N.collect(pl,{events:N.events(vol.get('camphist.dat'),CP.day),text,dateOf:CP.dateOf,squadron:sq?K.sqName(sq).replace(/^No\. /,''):''});if(C.save)C.save();
+      if(L.length){newspapers(pl,L,0);return;}}}
     /* (game) back from a mission: a notice that there is news of the squadron in the Squadron Ops room (rmcampgn.dat 100), View or Done */
     {const C=CUI(),pl=C&&C.pilot;if(pl&&pl.unread&&pl.unread.squadron&&o.view==='last'){const w=strings('rmcampgn.dat'),q=panel(392,330,236,92,'paper notice');if(q){add(q,'p',w.get(100)||'There is news of your squadron in the Squadron Ops room.');const bar=add(q,'div',null,'bar');
         const b1=el('button');b1.textContent='View';b1.onclick=()=>open('squadron',{from:'campaign'});const b2=el('button');b2.textContent='Done';b2.onclick=()=>{pl.unread.squadron=false;closePanel();};bar.append(b1,b2);if(!ours.on('rooms'))return;}}}
@@ -322,6 +327,18 @@ function create(env){
     next(){const C=CUI();if(!(C&&C.pilot&&C.pilot.status==='active'&&C.pilot.next)){open('dossier',{from:'campaign'});return;}if(BD)open('brief',{m:nextOf(),then:'next'});else if(!C.flyNext())open('dossier',{from:'campaign'});},   /* (game) the briefing's board, then the Next Mission room */   /* the page leaves the menus for the flight, and comes back to this room after it (rbmain.js) */
     squad:()=>open('squadron',{from:'campaign'}),stats:()=>open(BK?'statbook':'person',{from:'campaign'}),log:()=>open(BK?'dossier':'campaign',{from:'campaign',view:'record'}),
     medals:()=>medalsRoom('campaign'),newpilot:()=>BK?open('dossier',{from:'campaign',fresh:true}):careerPanel('newPilot'),intel:()=>open('intel',{from:'campaign'})}};
+  /* (game) one newspaper at a time over the campaign room, Done to the next; after the last, the room and its notices */
+  function newspapers(pl,list,i){closePanel();const x=list[i],p=panel(0,0,640,480,'news');if(!p)return;p.style.cssText+=';padding:0;border:0;background:none;box-shadow:none;overflow:hidden;z-index:60';
+    for(const e of R.querySelectorAll('.campdate'))e.style.visibility='hidden';   /* (game) no date over the paper */
+    const cv=el('canvas','position:absolute;left:0;top:0;width:100%;height:100%');cv.width=640;cv.height=480;p.append(cv);
+    const put=(e,l,t,w,h)=>{e.style.cssText+=';position:absolute;margin:0;left:'+l/6.4+'%;top:'+t/4.8+'%;width:'+w/6.4+'%'+(h?';height:'+h/4.8+'%':'');p.append(e);return e;};
+    const serif=';font-family:Times New Roman,Tinos,serif;color:#111;line-height:1.15';
+    const head=el('div','text-align:center;font-weight:bold;font-size:15px'+serif,{textContent:x.head});put(head,62,162,271);
+    const col=el('div','font-size:12px;font-weight:normal;white-space:pre-wrap'+serif);col.dataset.id='column';col.append(el('div','font-weight:bold;font-size:15px;margin-bottom:6px',{textContent:x.title}),el('div',null,{textContent:x.body}));put(col,299,88,164);col.style.cssText+=';max-height:'+322/4.8+'%;overflow:auto';
+    const done=()=>{if(i+1<list.length)newspapers(pl,list,i+1);else{closePanel();open('campaign',{view:'last'});}};escBack=done;
+    const b=el('button',null,{type:'button',textContent:'Done',className:'news-done'});b.onclick=()=>{click();done();};put(b,260,443,119,34);
+    {const f=(pba('book.pba')||[])[6];if(f){b.textContent='';b.title='Done';b.setAttribute('aria-label','Done');b.style.cssText+=';border:0;padding:0;background:url('+url(f,pal('blotter.pal'))+') 0 0/100% 100%';}}
+    const N=root.RabRBNews;N.page(cv,pl.nation,{read:env.read,fli:root.RabFLI,bitmap:pic}).then(d=>{if(d&&d.drawn){p.dataset.drawn='1';d.card(Math.min(340,Math.max(212,col.offsetHeight*(640/(p.offsetWidth||640))+26)));}else{p.style.background='#d8cfc0';}});}
   /* (game) the campaign's date in its box at the top right (rmcampdate.bmp; the place and the words ours to the dot) */
   function campDate(){const pl=P();if(!R||!pl)return;const b=vol.get('rmcampdate.bmp'),PL=pal('rmmain.pal');if(!b||!PL)return;const pc=root.RabRB.bitmap(b);const t=CP.dateOf(pl.day);
     const d=el('div','position:absolute;pointer-events:none;background-size:100% 100%;z-index:1;display:flex;align-items:flex-start;justify-content:center;color:#d9ab6f;font:bold calc(11px*var(--k,1) + 2px) "Arial Narrow",Arial,Helvetica,sans-serif;padding-top:calc(16px*var(--k,1));box-sizing:border-box',{className:'campdate'});
@@ -339,8 +356,8 @@ function create(env){
   ROOM.intel={async open(){const pl=P();if(pl&&pl.unread&&pl.unread.intel)pl.unread.intel=false;},act:{
     topaces:()=>open('topaces',{from:'campaign'}),dossiers:()=>{if(BK)open('intelaces',{from:'campaign'});},squads:()=>{if(BK)open('intelsquads',{from:'campaign'});},reports:()=>open('report',{from:'campaign'}),campaign:()=>open('campaign',{view:false})}};
   /* (game) Top Aces: the ten with the most victories to the day, on a pale sheet: rank, name, victories */
-  ROOM.topaces={async open(){const x=await needPilot();if(!x||!R)return;const {w,pl}=x;const p=panel(14,30,312,350,'');if(!p)return;p.dataset.info='1';
-      p.style.cssText+=';background:#fffc;color:#111;font:bold calc(12px*var(--k,1) + 1px)/1.9 "Courier New",Courier,monospace;padding:4px 8px';
+  ROOM.topaces={async open(){const x=await needPilot();if(!x||!R)return;const {w,pl}=x;const p=panel(29,59,310,348,'');if(!p)return;p.dataset.info='1';
+      p.style.cssText+=';background:#fffc;color:#111;font:bold calc(13px*var(--k,1) + 2px)/1.5 "Courier New",Courier,monospace;white-space:nowrap;padding:8px 6px';
       const rows=(w.pilots||[]).map(a=>{const rk=a.ranks.filter(r=>r.day<=pl.day).sort((x,y)=>x.day-y.day).pop();return rk&&{n:a.kills.filter(k=>k.day<=pl.day).length,name:K.abbr(w,a.nation,rk.rank)+' '+a.first+' '+a.surname};}).filter(r=>r&&r.n>0).sort((a,b)=>b.n-a.n).slice(0,10);
       const t=table(p,rows.map(r=>[r.name,r.n]));t.dataset.id='topaces';if(!rows.length)add(p,'div','No victories yet.');}};
   ROOM.topaces.act={back(){open('intel',{from:'campaign'});}};

@@ -44,7 +44,8 @@ Each of these is marked (ours) or (reading) in `rulesets/redbaron/career.yaml` a
 | The next mission and the plane | Every squadron's missions made for the day; a roster | One mission from his squadron's aerodrome, the kind by our own weights and the offensives; oldest machine for the lowest rank, newest for the highest | Not followed in the program |
 | Rating: defence and support | Two more tables | The same tables, now followed (FORMATS.md, "Grading a single mission"): the game's own single missions of those kinds are rated by them; the career's own missions are none of those kinds | |
 | Other pilots of the squadron | Score, are promoted, decorated, wounded and killed day by day | Not there | Not followed |
-| The ace's challenge to a duel, a pilot's fame, the newspapers | In the program | Not there | Not followed |
+| The ace's challenge to a duel, a pilot's fame | A Challenge room; fame gathers and is lost | Not there | The answer's rule is read, what raises fame is not (FORMATS.md) |
+| Newspapers and dispatches | Five kinds of page by date (`camphist.dat`) | The newspapers (kind 2) and the story of a squadron's ace lost | The other four kinds' pages have not been seen |
 | The war's end | Shows "a celebrated Ace" to every pilot under the higher figure: it fetches "an honored veteran" and throws it away | Three outcomes, as the phrases and the two figures plainly mean | A slip in the original. Say if you want the slip copied |
 | Squadron gone from the front | HQ sends him to an equal squadron nearer the fighting | The same rule as the Lafayette's move: the best not better than his own | The routine for it was not followed; the words are `sqdisp.dat`'s |
 | An older save's offer | No offers: HQ orders | A pilot kept by the release before who was holding an offer can still take or leave it | So nothing kept is lost |
@@ -121,16 +122,16 @@ autopilot (`rb.flyFor`), the original's points as above. Shots outside the repos
 | C2 Kinds and times | By the program's weights and templates; set out up to half an hour after the career's hour, five minutes apart from one field | The places' priorities and the offensives' part in what is chosen |
 | C3 Waypoints | Take-off, climb to 1,500 ft over the field, the places on the way kept by the program's rule, the target with its action and hold, home the same way, landing; times by the program's leg rule; kilometres and metres for a French or German machine, as its dials | The heights on the way and at the target are ours (the program's are by the enemy's guns, not followed) |
 | C4 Flying | On the field, engine off; the flight rolls in its order, those ahead of him first; the autopilot takes off; End Flight says why in the program's own words (landed, killed, too damaged) when the game's folder was chosen; our brief panel is not shown for a career flown from the rooms | "Your mission is complete/incomplete" was not found in the program's resources |
-| C5 Nieuport 17 top wing | Not done | The 2D wing, its wires and the side pictures of `cockpit.dat` |
+| C5 Nieuport 17 top wing | Classic, looking ahead: the flat cockpit of `cockpit.dat` and `strt*.bmp` (both wings, struts and wires, windscreen, guns) in its own palette, every plane that has the pictures | A thin wire above the top wing; the D.H.2 has no such pictures and keeps the 3D cockpit |
 | C6 Debrief map | The route given in blue, the track in yellow, only the places within 4 miles of the route (ours), every plane brought down | The program's own rule for which places, and its events for every flight |
 | C7 Board | Target line ("infantry at 42 kilometers"), every member by rank and surname ("Cap. Witworth", "2Lt. Marsh") with kills, status and aircraft, the verdict's sentences run on | Friendly casualties' words are ours by count (low, moderate, high) |
 | C8 After the board | The game's picture with its film and its words: crashed (captured, in hospital), landed and made contact, in hospital, prison, escaped, disabled, killed; Replay, Continue, Done | Court martial, medal and promotion films are not shown here |
 | C10 Notices | Back from a mission with news: "There is information about your squadron in the Squadron Ops room." (View, Done); Squadron Ops then shows "Pilot deaths:" and the new pilots | The Intel room's notice |
-| C11 Intelligence | Not done | Top Aces, Ace Dossiers, Local Squads, Intel Reports |
+| C11 Intelligence | The room with Top Aces, Ace Dossiers, Local Squads and Intel Reports (film, words, voices) | The order in which reports are shown is ours |
 | C12 Kill board | Twelve: he and his squadron's pilots with their victories | The board's own picture (killpage.bmp) |
-| C13, C14 | Not done | The medal case's picture; the Transfer Request form |
+| C13, C14 | The medal case by how many medals; the Transfer Request form on the blotter | How many medals call for the larger cases is ours |
 | C15 Score | The Mission Score as the program shows it: the sum times the realism page's whole percentage (a failure with heavy losses: -20400) | |
-| Squadron pilots | Kept with the pilot (the roster): the aces posted there and pilots named from the game's lists, they fly with him, fall, are replaced, go up in rank | Their days when he does not fly with them are ours (`career.yaml` roster); duels and newspapers not done |
+| Squadron pilots | Kept with the pilot (the roster): the aces posted there and pilots named from the game's lists, they fly with him, fall, are replaced, go up in rank | Their days when he does not fly with them are ours (`career.yaml` roster); duels not done |
 | The original's pilot files | Brought in and written back (FORMATS.md); the original loads ours (Wine) | |
 
 **The brown band (closed, 30 Dec).** It was two things. (1) A fault of ours: entry 200 of each map says which material
@@ -331,3 +332,21 @@ the original run under Wine (28 December 2026). What is still not the same:
 | Multiplayer keys | Chat, Alt+M | None | No multiplayer here |
 | The joystick's hat | The eight fixed views | The same through the Gamepad API: a pad's cross (buttons 12 to 15) looks forward, the four quarters and the four sides; with Ctrl 45 degrees up | A joystick's own hat reaches the page only as a gamepad's cross |
 | The films | The intro and the rooms' films | The rooms' films (FLC); the intro (INTRO.AVI, 320 by 240, 67 seconds) is not drawn: the Rabblings side shows our four paintings in its place | Its pictures are Indeo Video Interactive 4 (IV41): a decoder of our own would be about three thousand lines (wavelet bands, Huffman tables, motion), not practical in this pass; its sound (MS ADPCM) is already read by our own lib/avi.js |
+
+### The playthrough after that (30 Dec, later)
+
+New pilots in No. 60 Squadron, 1 April 1917, in both; full autopilot. The original ran under Wine; after its first pilot
+died, vulnerability was set off. Ours was driven by `rb.flyFor`; its flights end over the field, not landed.
+
+| What | The original | Ours | Note |
+|---|---|---|---|
+| Losses | Mission 1: the player killed, wingmen back with damaged machines. Mission 2: two killed and two maimed of five | Missions 1 to 3: every wingman killed in two, two of three in one | Our fight looks deadlier to the flight; not measured further |
+| Mission Score | -10956 (killed, 119%), -1038 (failed, 11%) | -12000 for each failure | Ground and flight events we do not have |
+| Briefing | "Flight 3 : Takeoff 06:25", "offensive patrol", "railyard at 38 kilometers" | "Flight 1 : Takeoff 06:03", "balloon defense", "infantry at 42 kilometers" | The same shape; the day's other flights are not made |
+| Debrief map scale | "kilometers" for the Nieuport | Was "miles"; now as the original | Fixed |
+| Newspaper | "London Evening Gazette": Albert Ball lost, over the campaign room, Done | The same page | New |
+| Notice of squadron news | An orange box with View and Done that holds the room | Our paper notice | Look only |
+| Local Squads index | Next Page, and side tabs G, F, B | Neither on the index | Open |
+| Top Aces | The list in a heavier typewriter face | The same names and counts, a plainer face | Look only |
+| French dashboard (Nieuport 17) | Left dial temperature, lower dials rev counter and climb | Climb, g meter and a small rev counter in those places | Our reading of instruments 10, 12 and 32 in `PANELFB.DAT` is wrong; open |
+| Sky at 06:00 | Grey | Orange | Ours takes the hour; the original's weather is not followed here |

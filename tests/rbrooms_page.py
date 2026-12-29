@@ -20,7 +20,7 @@ def ci(folder,name):
     return None
 files=[D+'/rb.vol',D+'/3dpatch/3dpatch.vol',D+'/Acspecs.dat',D+'/FMPARAMS.DAT',D+'/FMPARAM3.DAT',D+'/ACSPECS3.DAT',D+'/rbshell.vol',D+'/OBJDAT.DAT',
        D+'/squadron.dat',D+'/Pilots.dat']+[D+'/BARON%d.TED'%i for i in range(5)]
-files+=[f for f in [ci(D+'/Video',n) for n in ['RMMAIN.FLC','RMSINGLE.FLC','RMCAMPGN.FLC','RMPREF.FLC','RMKILL.FLC']] if f]
+files+=[f for f in [ci(D+'/Video',n) for n in ['RMMAIN.FLC','RMSINGLE.FLC','RMCAMPGN.FLC','RMPREF.FLC','RMKILL.FLC','NEWSBACK.FLC','PAPERBR.FLC','PAPERGM.FLC','PAPERFR.FLC','PAPERUS.FLC']] if f]
 files+=sorted(f for f in glob.glob(A+'/Single/*') if f.lower().endswith(('.dsc','.dat','.mis')))   # a game mission is flown from all three of its files
 n=0;bad=0
 def check(ok,what):
@@ -182,6 +182,21 @@ def run(b,name,phone):
     else: pg.evaluate('rb.back()')   # over by itself: leaving the flight opens the debrief
     wait_room('debrief',30000);pg.wait_for_function("((document.querySelector('#rbshell .rlayer')||{dataset:{}}).dataset.page||'').startsWith('debrief')",timeout=30000);pg.keyboard.press('Escape');pg.wait_for_timeout(200);shot('career-board');tap(hot('cancel'));pg.wait_for_function("rb.shell.shown&&rb.shell.room==='campaign'",timeout=30000)
     check(pg.evaluate("rb.career.pilot.missions")==1,name+': after the debrief, back in the campaign room, one mission flown')
+    pg.wait_for_timeout(600)
+    for k in range(12):   # any newspaper that came with the mission
+        if not pg.locator('#rbshell button.news-done:visible').count(): break
+        tap(pg.locator('#rbshell button.news-done:visible').first);pg.wait_for_timeout(600)
+    # ---- the newspapers: an ace of the squadron lost, then the war's news by date ----
+    pg.evaluate("(()=>{const p=rb.career.pilot,d=RabRBCampaign.day;p.paperDay=d(1917,4,1);p.day=d(1917,4,8);p.news=(p.news||[]).concat({kind:'death',name:'Some Ace',ace:'a1',day:d(1917,4,3),rank:0});rb.shell.rooms.open('campaign',{view:'last'})})()")
+    pg.wait_for_selector('#rbshell .rpanel.news[data-drawn="1"]',timeout=30000);col=pg.locator('#rbshell .rpanel.news [data-id=column]')
+    check('Some Ace' in col.inner_text(),name+': the newspaper: the story of an ace of the squadron lost');shot('newspaper')
+    tap(pg.locator('#rbshell button.news-done'));pg.wait_for_function("(document.querySelector('#rbshell .rpanel.news [data-id=column]')||{textContent:''}).textContent.indexOf('Some Ace')<0",timeout=20000)
+    check(col.count()==1 and 'United States' in col.inner_text(),name+': then the war\'s news of those days, from the game\'s own file')
+    for k in range(12):
+        if not pg.locator('#rbshell button.news-done:visible').count(): break
+        tap(pg.locator('#rbshell button.news-done:visible').first);pg.wait_for_timeout(600)
+    check(pg.locator('#rbshell .rpanel.news').count()==0,name+': Done, and back in the room')
+    pg.wait_for_function("rb.shell.room==='campaign'")
     tap(plate('menu'));pg.wait_for_function("!rb.shell.room")
     # ---- object preview ----
     tap(plate('preview'));pg.wait_for_function("rb.shell.room==='preview'&&rb.shell.rooms.viewer&&rb.shell.rooms.viewer.showing",timeout=30000);shot('preview')

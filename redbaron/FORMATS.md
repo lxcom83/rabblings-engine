@@ -683,9 +683,39 @@ pilots sent on (21 to 23).
 Ace or a national hero (67 to 69) by two figures of victories. The program as shipped fetches the first phrase and
 then throws it away, so every pilot under the second figure is called an Ace: a slip, which ours does not copy.
 
-**Not followed:** the duel an ace may call a pilot to (0x50cc20, `challeng.txt`; a pilot's fame at +0xdc and what it brings,
-0x50ce50, 0x50d0b0), a second way through the routine after a mission in which his hurt is thrown rather than read
-(a flag whose setting was not found), a delay before September 1918 tied to a date kept at 0x598cb4, which machine a rank is given, the other squadrons' own missions, and where in the flight a pilot's hurt is decided.
+**Not followed:** a second way through the routine after a mission in which his hurt is thrown rather than read
+(a flag whose setting was not found), a delay before September 1918 tied to a date kept at 0x598cb4, which machine a rank is
+given, the other squadrons' own missions, where in the flight a pilot's hurt is decided, and the duels and newspapers below.
+
+**Duels** (read in the program, not yet played by ours). The room is `rmchalng.bmp/.pal/.pba` (film `RMCHALNG.FLC`):
+View, View Flight Plan, Fly Challenge, Realism, Campaign, Main Menu, Quit; `challist.pba` is its Select Ace list,
+`rmchview.pba` goes with the letter (`challeng.txt`, sent from 0x4c15e0). Its words are records of `planrstr.dat`: no ace
+to challenge, none issued, no reply so far, the message is dropped by the next reconnaissance flight, a few days for a reply.
+The button's check is 0x4ffb50 (none issued: 0x598bbc is -1; no reply: 0x598bd4 is 0). After a mission (0x50dce2):
+- **His challenge answered** (0x50cc20), if one is out and unanswered: not before 4 days after it (day sent 0x598bc4), then
+  only if a throw of 1 to 9 (8 r + 1) is no more than the days gone. With q = the other's kills x (fame + 1) over his own:
+  under 5 kills of his own, or q over 4, answer 2. q over 1: throw 4 r + 5, answer -1 if it is no more than 2q, else 2.
+  q under 0.2: answer 1. Else throw 4 r + 5, answer 1 if no more than 2/q, else -1. Answer 1 takes 0.3 from the other's
+  fame (not below -1). 3: the man is gone. (Reading: -1 he accepts, 1 he declines and is shamed, 2 he does not reply.)
+- **Being challenged** (0x50ce50), with fame over 0.5 and no challenge either way: among live aces of the other side based
+  on the same map, with r = their kills x (fame + 1) over his: 1 < r < 2 is taken on a throw under 60 - 30 r out of
+  100 r' + 1; 0.5 < r <= 1 under 60 - 30 / r. The challenger is kept at 0x598bc0.
+**Left for a deeper pass:** what raises a pilot's fame (+0xdc; only the duel's loss was found, the rest is written
+indirectly), which of an ace's figures 0x4e5aa0 and 0x4e5ab0 test (rank kind, status), how the reply and the challenger's
+letter are shown (rmchview, 0x4c0470, 0x4c09b0), the duel's own mission (place, height, planes) and what follows it
+(0x50d0b0 sorts the pilot's events after it).
+**Newspapers and dispatches** (read in the files and the program; kind 2 and the aces' stories are played, `rbnews.js`).
+`camphist.dat`: 16-byte records from byte 68: u32 number, u8 year less 1900, month, day, 0, u8 nations (1 German, 2 French,
+4 British, 8 American), u8 1 shifted by the kind less one, u8 how many texts. The text is `ch%04d%d%d.txt` (number, kind,
+one of its texts): kind 1 a page of the war's history, 2 a newspaper, 3 a typed report, 4 a message in capitals, 5 an
+intelligence report on a new machine. A story: the headline, a second heading, then the column. An ace lost:
+`acedt??.txt` (his side, then the reader's, `a` or `g`), its `%s` the first name, surname, squadron and date
+(mm/dd/yyyy). The page: `newsback.flc` over the campaign room, `page{gm,fr,br,us}.bmp` at (0, 70) in the palette of
+`paper{..}.flc`, the column on `paprclip.bmp` at (290, 80), Done (`book.pba` 6) at (260, 443). Seen under Wine: the ace's
+story, on coming back to the room. (Reading: a dated page comes when its day has passed; a squadron's aces only.)
+**Left:** the pages for kinds 1, 3, 4 and 5 (`TypeDisplay` 0x4f1080, `TickerDisplay`, `CardDisplay`, `OfficialDisplay`,
+with `typepapr.bmp`, `ticktape.bmp`, `textcard.bmp`), when the program shows each (0x47b060, 0x47b2a0), and whether an
+ace of another squadron gets a story.
 
 ## The career's missions (the program's mission generator)
 Followed in `Baron.exe` (2.1.0.24) for the player's own mission; `redbaron/rbplan.js` plays by it, every figure in

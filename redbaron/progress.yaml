@@ -8,8 +8,8 @@ tested: "GOG release 2.1.0.24"
 play: "redbaron/index.html"
 checks:
   files: 90        # every archive, shape, map, room, film (FLC) and table read (FORMATS.md); the intro film (INTRO.AVI, Indeo IV41) is not decoded
-  plays: 78        # career missions as the program's generator makes them, with the squadron's own pilots; the game's 28 single missions, Fly Now, take-off and landing; the flight model is ours; duels, newspapers and the intelligence room are not there
-  compared: 45     # rooms, keys, books, in-flight menus (28 Dec), a career beside the original (29 and 30 Dec: briefing, board, after-board pictures); the flight model, the fight, the single missions, promotion and medals not yet
+  plays: 82        # career missions as the program's generator makes them, with the squadron's own pilots; the game's 28 single missions, Fly Now, take-off and landing; the flight model is ours; the intelligence room and the newspapers (of five kinds of dated page only that one, and an ace lost) are in; duels are not
+  compared: 50     # rooms, keys, books, in-flight menus (28 Dec), a career beside the original (29 and 30 Dec: briefing, board, after-board pictures); the flight model, the fight, the single missions, promotion and medals not yet
   extras: 70       # Rabblings side: our backdrops, medals, seasons' ground, sky, weather and night, realism standard; the intro paintings stand in for the film. A guess at what is left
   yaml: done       # rulesets/redbaron/ (career, damage, realism, skill, sky, sounds) with its README
   mods: done       # Step 2 mods laid over the ruleset by rbrules.js, and replacement files of the game's own kind
@@ -20,8 +20,8 @@ checks:
   screens: 60      # the rooms lay out upright and on their side (rbshell.js); the cockpit adjusts upright; the books and boards keep the game's shape
   controller: 70   # ui/sticks.js layouts (gamepads, T.Flight family and Neo, T.16000M, X52, ...; own layouts), the hat for the views, buttons for view, target, zoom, bombs, pause, menus; End Flight and Rabblings menus by controller (input/pad.js); tried with made-up devices only, not a real stick; the career rooms not by controller
 notes:
-  - "30 Dec: the career's missions are made by the game's own mission generator (flight, pilots, take-off time, waypoints, counterpart); the debrief's map, board and pictures as the game's; the squadron's pilots fly with you; the original's own pilot files come in and go back. Still to do: the intelligence room, medal case, transfer form, duels, newspapers, the Nieuport 17's top wing."
+  - "30 Dec: the career's missions are made by the game's own mission generator (flight, pilots, take-off time, waypoints, counterpart); the debrief's map, board and pictures as the game's; the squadron's pilots fly with you; the original's own pilot files come in and go back. Then: the intelligence room, medal case, transfer form, the newspapers and the flat cockpit ahead. Still to do: duels, the other dispatch pages, the French dashboard's three wrong dials."
   - "30 Dec: the railways are narrow tracks again (they drew as broad straight brown strips); on the Rabblings side the front is a wandering no man's land with trenches, wire and craters along the game's own line."
-  - "29 Dec: a career was played beside the original; its mission orders, take-off, the squadron's other pilots and the intelligence room are still not as the game's."
+  - "29 Dec: a career was played beside the original; its mission orders, take-off, the squadron's other pilots and the intelligence room were not yet as the game's."
   - "The intro film is not drawn: Classic goes from the Sierra film to the game's own title; Rabblings shows our four paintings and our title in their place, never both."
   - "29 Dec: the planes are whole (struts, booms and wires were not drawn: the D.H.2 and F.E.2b looked broken apart); the Rabblings menu holds the whole game still, rooms and sound too."
