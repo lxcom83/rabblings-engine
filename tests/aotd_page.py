@@ -104,7 +104,7 @@ with sync_playwright() as p:
         button(pg,'RABBLINGS');pg.wait_for_timeout(300)
         check(pg.locator('.rab-menu').is_visible() and pg.locator('.rab-mbody .rab-ends').count()==1,'it opens the Rabblings menu, the Classic / Rabblings slider on its first tab')
         shot(pg,'01b-rabmenu-'+look)
-        sl=pg.locator('.rab-mbody > input[type=range]');mx=sl.get_attribute('max');pg.evaluate("(v)=>{const s=document.querySelector('.rab-mbody > input[type=range]');s.value=v;s.dispatchEvent(new Event('input'));s.dispatchEvent(new Event('change'));}",'0' if look=='c' else mx)
+        sl=pg.locator('.rab-mbody [data-look=slider]');mx=sl.get_attribute('max');pg.evaluate("(v)=>{const s=document.querySelector('.rab-mbody [data-look=slider]');s.value=v;s.dispatchEvent(new Event('input'));s.dispatchEvent(new Event('change'));}",'0' if look=='c' else mx)
         if pg.locator('.rab-apply').is_enabled(): pg.locator('.rab-apply').click()
         pg.locator('.rab-resume').click();pg.wait_for_timeout(300);pg.evaluate("aotd.frame(1)");shot(pg,'01c-main-rabblings-'+look)
     button(pg,'SINGLE MISSION');check(pg.evaluate('aotd.rooms.screen')=='SINGLE','Single Mission, pressed on the game\'s own screen');shot(pg,'02-single')

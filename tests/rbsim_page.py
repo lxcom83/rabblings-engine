@@ -37,7 +37,7 @@ with sync_playwright() as P:
     pg.locator('#loadbox button:has-text("Open the hangar")').click()
     pg.locator('#rbshell button.plate[data-id=single]:visible').first.wait_for(state='visible',timeout=180000)
     def fly(name,look='c',weather=0,secs=0):
-        pg.evaluate("([w,l])=>{localStorage.setItem('rb3d.flynow',JSON.stringify({weather:w}));RabRBLook.how.all(l);RabRBLook.how.choose('start','c');}",[weather,look])
+        pg.evaluate("([w,l])=>{localStorage.setItem('rb3d.flynow',JSON.stringify({weather:w}));RabRBLook.how.all(l);rb.realism.start.set('field');}",[weather,look])
         pg.evaluate("n=>{rb.shell&&rb.shell.leaveFor&&rb.shell.leaveFor('menu');return rb.single({file:n});}",name)
         pg.wait_for_function("window.rb&&rb.mission&&rb.mission.file&&document.body.classList.contains('rbfly')",timeout=240000)
         pg.evaluate("()=>{rb.paused=true;document.body.classList.add('bare');}")
@@ -65,7 +65,7 @@ with sync_playwright() as P:
     pg.evaluate("()=>{const f=rb.fight,m=rb.mission,me=f.planes[0],AF=RabFlyAirfield;AF.takeoff(me,{heading:AF.axes(me.p).yaw});for(let t=0;t<40;t+=1/30){const x=AF.think(me,1/30,rb.world.t.heightAt);if(x)me.p.step(1/30,x.inp,rb.world.t.heightAt);else me.p.step(1/30,{pitch:0,roll:0,yaw:0,throttle:.8},rb.world.t.heightAt);f.step(1/30,false,{});m.step(1/30);}}")
     pg.wait_for_timeout(1200);up=pg.evaluate("rb.fight.planes.filter(e=>e.flightNo!=null&&(e.phase&&e.phase.stage==='roll'||e.phase&&e.phase.stage==='climb'||e.tookOff)).length")
     check(up>=3,'MISSION5: his wingmen roll and lift off after him (%d)'%up);shot('takeoff-roll-r')
-    fly('MISSION5','r');pg.evaluate("RabRBLook.how.choose('start','r')");pg.evaluate("n=>rb.single({file:n})",'MISSION5');pg.wait_for_function("window.rb&&rb.mission&&rb.mission.file",timeout=240000);pg.evaluate("rb.paused=true")
+    fly('MISSION5','r');pg.evaluate("rb.realism.start.set('air')");pg.evaluate("n=>rb.single({file:n})",'MISSION5');pg.wait_for_function("window.rb&&rb.mission&&rb.mission.file",timeout=240000);pg.evaluate("rb.paused=true")
     a=pg.evaluate("()=>{const me=rb.fight.planes[0];return {g:me.p.onGround,h:me.p.pos.y-rb.world.t.heightAt(me.p.pos.x,me.p.pos.z),f:!!rb.mission.onField}}")
     check(not a['g'] and a['h']>50 and not a['f'],'Start In the air: MISSION5 begins above the field, flying (%.0f m)'%a['h'])
     # winter

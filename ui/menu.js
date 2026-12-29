@@ -15,6 +15,14 @@
                                       act(), close} act() is called the moment its button is pressed, with the menu put away first (close:false keeps it open)
                                       turns(v), optional with under: 'r' or 'c' when choosing v also puts that option on or off, so that the player sees it at once.
                                       under: 'art' puts it behind a Customise button beside that option of `how`, on a page of its own, to keep the first page short
+       realism: {settings, places, get(), set(s), start, names, placeOf(s), preset(i, s), score(s), off(id, s), tip}
+                                      optional, the flight games (flight/realism.js menu() makes it): the player's own difficulty, on a
+                                      Realism tab of its own, never on the Look slider. settings [{id, name, tip, values:[[value, word, tip]]}]
+                                      each changeable alone; places [{id: value}] the Low-to-High slider's places, each setting every
+                                      setting it names at once (a setting a place leaves out is kept as it is); get() the settings now;
+                                      set(s) on Apply, the whole set at once, put into effect at once (mid-flight too). start: the place
+                                      Back to defaults goes to. score(s), optional: a few words on what it is worth; off(id, s), optional:
+                                      a sentence while that setting has no effect in this mix
        saves(box),                    optional: draws the game's saves, export and import into box
        mods: {list() -> [names], report() -> [sentences]},   optional: what is loaded
        ownMenu(),                     optional: opens the original game's own menu
@@ -39,7 +47,7 @@
 (function(root){
 'use strict';
 const padSetup=()=>!!(root.RabPad&&root.RabPad.openSetup&&root.RabPad.hasSetup!==false);
-const TABS=[['how','How it plays'],['controls','Controls'],['sound','Sound and screen'],['saves','Saves'],['mods','Mods']];
+const TABS=[['how','How it plays'],['realism','Realism'],['controls','Controls'],['sound','Sound and screen'],['saves','Saves'],['mods','Mods']];
 const KEY='F10';
 /* ---- the part with no page in it, so it can be tested: what is waiting to be applied ---- */
 function pending(){const m=new Map();return {
@@ -47,6 +55,12 @@ function pending(){const m=new Map();return {
   clear(){m.clear();},each(f){for(const [k,v] of m)f(k,v);}};}
 /* the slider: the first n options on Rabblings, the rest on Classic; null when the choices are the player's own mix */
 function levelOf(keys,val){let n=0;for(const k of keys){if(val(k)==='r')n++;else break;}return keys.every((k,i)=>(i<n)===(val(k)==='r'))?n:null;}
+/* realism (cfg.realism): the slider's place for a set of settings, or -1 when the mix is the player's own; a place put on a set */
+const same=(a,b)=>typeof a==='number'&&typeof b==='number'?Math.abs(a-b)<.01:a===b;
+function realPlace(R,s){if(R.placeOf)return R.placeOf(s);const L=R.places||[];for(let i=0;i<L.length;i++){const p=L[i];if(R.settings.every(S=>!(S.id in p)||same(p[S.id],s[S.id])))return i;}return -1;}
+function realPreset(R,i,s){if(R.preset)return R.preset(i,s);const L=R.places||[];return Object.assign({},s,L[Math.max(0,Math.min(L.length-1,i|0))]||{});}
+/* a number shown on the nearest of its choices (an enemy skill of .6 on Veteran) */
+function nearest(values,v){if(typeof v!=='number')return v;let b=v,bd=1e9;for(const [x] of values)if(typeof x==='number'&&Math.abs(x-v)<bd){bd=Math.abs(x-v);b=x;}return b;}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let styled=false;
 function style(){if(styled)return;styled=true;const s=document.createElement('style');s.textContent=
@@ -64,6 +78,8 @@ function style(){if(styled)return;styled=true;const s=document.createElement('st
  '.rab-ends{display:flex;justify-content:space-between;font-size:.9em;color:#f0d890}.rab-menu input[type=range]{width:100%;accent-color:#c9a04a;height:28px}.rab-mrow input[type=range]{flex:1 1 180px;width:auto}'+
  '.rab-tip{position:relative;display:inline-block;width:22px;height:22px;min-height:0!important;line-height:18px;margin-left:8px;padding:0!important;border:1px solid #8a6a3a!important;border-image:none!important;border-radius:50%!important;background:#2a1f14!important;color:#f0d890!important;font-size:13px;font-weight:700;text-shadow:none!important;vertical-align:middle;cursor:help}'+
  '.rab-pop{position:fixed;z-index:5;max-width:min(320px,calc(100vw - 16px));padding:8px 10px;background:#17110b;border:1px solid #c9a04a;border-radius:6px;color:#efe2c4;font:400 14px/1.4 Georgia,serif;box-shadow:0 6px 18px #000;pointer-events:none}.rab-pop[hidden]{display:none}'+
+ '.rab-slider{margin:2px 0 10px}.rab-shead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.rab-shead>b{flex:0 0 9.5em;font-weight:700;color:#f0d890;font-size:1.05em}.rab-sl{flex:1 1 220px;min-width:0}'+
+ '.rab-menu .rab-ends button{min-height:34px;padding:0 8px;font-size:.92em}.rab-ends{align-items:center;gap:4px}.rab-mrow.rab-realrow>b{flex:0 0 9.5em}.rab-mrow.rab-idle>b{opacity:.7}'+
  '.rab-mnote{opacity:.8;font-size:.9em;margin:6px 0}.rab-mbar{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-top:1px solid #5a4528}.rab-mbar .sp{flex:1}'+
  '.rab-mbar .rab-apply.need{background:#c9a04a;color:#1c140a;font-weight:700}.rab-mbar .rab-leave{background:#6a2218;border-color:#a8483a}.rab-mbar .rab-resume{background:#4a3a22;font-weight:700}'+
  '.rab-mask{padding:10px 14px;background:#3a2414;border-top:1px solid #a8483a}.rab-mask[hidden]{display:none}.rab-mask button{margin:6px 6px 0 0}'+
@@ -74,7 +90,7 @@ function style(){if(styled)return;styled=true;const s=document.createElement('st
  const u=(g,n)=>'url("'+piece(g,n)+'")',bi=(g,n,sl,w)=>'border-style:solid;border-color:transparent;border-width:'+w+';border-image:'+u(g,n)+' '+sl+' fill / '+w+' stretch;background:none;';
  s.textContent+='.rab-menu button{'+bi('buttons','segment-off','26','11px')+'border-radius:0;color:#efe2c4;padding:4px 10px;min-height:44px;text-shadow:0 1px 1px #000}'+
  '.rab-menu button:hover{filter:brightness(1.15)}.rab-menu button:disabled{filter:grayscale(.6) brightness(.7);cursor:default}'+
- '.rab-seg button.on,.rab-mbar .rab-apply.need{'+bi('buttons','segment-on','26','11px')+'color:#1c140a;text-shadow:none;font-weight:700}.rab-seg button:first-child,.rab-seg button:last-child{border-radius:0}.rab-seg button:last-child{border-left:11px solid transparent}.rab-seg{gap:2px}'+
+ '.rab-seg button.on,.rab-ends button.on,.rab-mbar .rab-apply.need{'+bi('buttons','segment-on','26','11px')+'color:#1c140a;text-shadow:none;font-weight:700}.rab-seg button:first-child,.rab-seg button:last-child{border-radius:0}.rab-seg button:last-child{border-left:11px solid transparent}.rab-seg{gap:2px}'+
  '.rab-mtabs{gap:2px;padding:8px 14px 0}.rab-mtabs button{'+bi('buttons','tab-off','14 34 8 34','8px 18px 4px 18px')+'border-radius:0;min-height:42px;padding:2px 6px}.rab-mtabs button.on{'+bi('buttons','tab-on','14 34 8 34','8px 18px 4px 18px')+'color:#1c140a;text-shadow:none;font-weight:700}'+
  '.rab-mbar .rab-leave{'+bi('buttons','wide-red','30 34','13px 16px')+'color:#fff0e0}.rab-mbar .rab-resume{'+bi('buttons','wide-gold','30 34','13px 16px')+'color:#1c140a;text-shadow:none;font-weight:700}'+
  '.rab-mrow{'+bi('pieces','row','18 24','8px 12px')+'margin:6px 0;padding:4px 6px;border-bottom-style:solid}.rab-mrow.changed{'+bi('pieces','row-on','18 24','8px 12px')+'}.rab-mrow.changed>b,.rab-mrow.changed .rab-mwhy{color:#fff0c8;text-shadow:0 1px 1px #000}.rab-mrow.changed>b::after{color:#fff0c8}.rab-mrow.changed .rab-mwhy{opacity:.9}'+
@@ -88,7 +104,10 @@ function style(){if(styled)return;styled=true;const s=document.createElement('st
 function piece(group,name){return root.RabSkin&&root.RabSkin.url?root.RabSkin.url(group,name):'../ui/skins/bronze/'+group+'/'+name+'.webp';}
 const badgeSrc=name=>piece('buttons',name);
 
-function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||null,S=cfg.settings||[],P=pending();
+function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||null,S=cfg.settings||[],P=pending(),R=cfg.realism&&cfg.realism.settings?cfg.realism:null;
+  /* realism: what it would be with the changes not yet applied (kept apart from the look's, 'real:' against 'how:') */
+  const rnow=()=>Object.assign({},R.get()),rmix=()=>{const o=rnow();for(const X of R.settings)o[X.id]=P.get('real:'+X.id,o[X.id]);return o;},
+    rput=s=>{const now=rnow();for(const X of R.settings)if(X.id in s)P.put('real:'+X.id,now[X.id],same(s[X.id],now[X.id])?now[X.id]:s[X.id]);};
   const hk=H&&H.opts?H.opts.filter(o=>o.slider!==false).map(o=>o.k):[],hval=k=>P.get('how:'+k,H.set[k]);
   let shown=false,tab=null,said='',sub=null;   /* sub: the option whose Customise page is open */
   const under=k=>S.filter(s=>s.under===k),apart=s=>!!(s.under&&hk.includes(s.under));
@@ -112,7 +131,7 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
   function tip(w){tipFor=w;pop.hidden=!w;if(!w)return;pop.textContent=w.dataset.tip;pop.style.left=pop.style.top='0';const r=w.getBoundingClientRect(),p=pop.getBoundingClientRect();
     pop.style.left=Math.max(8,Math.min(r.left,innerWidth-p.width-8))+'px';pop.style.top=(r.bottom+6+p.height>innerHeight-8?Math.max(8,r.top-6-p.height):r.bottom+6)+'px';}
   body.addEventListener('scroll',()=>tip(null));el.addEventListener('pointerdown',e=>{if(!e.target.closest('.rab-tip'))tip(null);});
-  const has={how:!!(H&&hk.length)||S.some(s=>s.tab==='how'),controls:padSetup()||!!root.RabSticks||S.some(s=>s.tab==='controls'),sound:S.some(s=>s.tab==='sound'&&!apart(s)),saves:typeof cfg.saves==='function',mods:!!cfg.mods};
+  const has={how:!!(H&&hk.length)||S.some(s=>s.tab==='how'),realism:!!R||S.some(s=>s.tab==='realism'),controls:padSetup()||!!root.RabSticks||S.some(s=>s.tab==='controls'),sound:S.some(s=>s.tab==='sound'&&!apart(s)),saves:typeof cfg.saves==='function',mods:!!cfg.mods};
   const tabs=TABS.filter(([k])=>has[k]);   /* a tab a game has nothing for is left out, not shown greyed */
   q('.rab-own').hidden=typeof cfg.ownMenu!=='function';
   for(const [k,name] of tabs){const b=document.createElement('button');b.textContent=name;b.dataset.t=k;b.setAttribute('role','tab');b.onclick=()=>show(k);q('.rab-mtabs').appendChild(b);}
@@ -121,7 +140,28 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
   function tipFrom(text,sign){const w=document.createElement('button');w.type='button';w.className='rab-tip';w.textContent=sign;w.setAttribute('aria-label',text);w.dataset.tip=text;let was=false;w.onpointerdown=()=>{was=tipFor===w;};w.onclick=e=>{if(was&&e.pointerType!=='mouse')tip(null);else tip(w);was=false;};w.onpointerenter=e=>{if(e.pointerType==='mouse')tip(w);};w.onpointerleave=e=>{if(e.pointerType==='mouse')tip(null);};w.onfocus=()=>{if(w.matches(':focus-visible'))tip(w);};w.onblur=()=>tip(null);return w;}
   function row(label,changed,why){const r=document.createElement('div');r.className='rab-mrow'+(changed?' changed':'');const b=document.createElement('b');b.textContent=label;r.appendChild(b);
     if(why)b.appendChild(tipFrom(why,'?'));return r;}
-  function seg(pairs,cur,pick){const d=document.createElement('div');d.className='rab-seg';for(const [v,l] of pairs){const b=document.createElement('button');b.textContent=l;if(v===cur)b.className='on';b.onclick=()=>pick(v);d.appendChild(b);}return d;}
+  function seg(pairs,cur,pick){const d=document.createElement('div');d.className='rab-seg';for(const [v,l,t] of pairs){const b=document.createElement('button');b.textContent=l;if(v===cur)b.className='on';if(t)b.title=t;b.dataset.value=String(v);b.onclick=()=>pick(v);d.appendChild(b);}return d;}
+  /* a slider of its own, with its name and hover tip above it: the Look slider and the Realism slider are never one */
+  /* its name and tip on the left and the slider beside them, so a controller's d-pad goes from the one to the other */
+  /* marks: [[value, word, tip]] along the slider, each a button that puts the slider there (a tap, or a controller's d-pad and A) */
+  function head(name,tipText,marks,sl,at){const h=document.createElement('div');h.className='rab-shead';const b=document.createElement('b');b.textContent=name;b.appendChild(tipFrom(tipText,'?'));
+    const w=document.createElement('div');w.className='rab-sl';const ends=document.createElement('div');ends.className='rab-ends';
+    for(const [v,word,t] of marks){const m=document.createElement('button');m.type='button';m.textContent=word;m.title=t||word;m.dataset.mark=v;if(v===at)m.className='on';   /* lit only where the settings are exactly that place, not for the player's own mix */
+      m.onclick=()=>{const pf=m.classList.contains('rabpad-focus');sl.value=v;sl.oninput();sl.onchange();const x=body.querySelector('[data-'+(sl.dataset.real?'real':'look')+'=slider]'),y=x&&x.closest('.rab-sl').querySelector('[data-mark="'+v+'"]');if(y){y.focus();if(pf)y.classList.add('rabpad-focus');}};ends.appendChild(m);}
+    w.append(ends,sl);h.append(b,w);return h;}
+  function realTab(){const mix=rmix(),L=R.places||[],at=realPlace(R,mix);
+    if(L.length>1){const sl=document.createElement('input');sl.type='range';sl.min=0;sl.max=L.length-1;sl.step=1;sl.dataset.real='slider';sl.setAttribute('aria-label','Realism, Low to High');
+      let near=at;if(near<0){let bd=-1;L.forEach((p,i)=>{const k=R.settings.filter(X=>X.id in p&&same(p[X.id],mix[X.id])).length;if(k>bd){bd=k;near=i;}});}sl.value=near;
+      sl.oninput=()=>{rput(realPreset(R,+sl.value,rmix()));said='';mark();};sl.onchange=()=>{const pf=sl.classList.contains('rabpad-focus');draw();const x=body.querySelector('[data-real=slider]');if(x){x.focus();if(pf)x.classList.add('rabpad-focus');}};   /* a controller keeps its place */
+      const note=document.createElement('p');note.className='rab-mnote';note.dataset.real='note';
+      note.textContent=(at<0?'Your own mix.':(R.names&&R.names[at])?R.names[at]+'.':at===0?'Low.':at===L.length-1?'High.':'Place '+(at+1)+' of '+L.length+'.')+(R.score?' '+R.score(mix):'');
+      const word=i=>(R.names&&R.names[i])||(i===0?'Low':i===L.length-1?'High':String(i+1));
+      const h=head('Realism',R.tip||'Your own difficulty: how the planes fly and fight. Low to High sets every setting at once; then change any one below. It never changes the look.',
+        L.map((p,i)=>[i,word(i),'Realism: '+word(i)+(R.score?'. '+R.score(realPreset(R,i,mix)):'')]),sl,at);
+      const box=document.createElement('div');box.className='rab-slider rab-real-slider';box.append(h,note);body.appendChild(box);}
+    for(const X of R.settings){if(X.hide&&X.hide())continue;const v=nearest(X.values,mix[X.id]),r=row(X.name,P.has('real:'+X.id),X.tip);r.dataset.real=X.id;r.classList.add('rab-realrow');
+      const off=R.off&&R.off(X.id,mix);if(off){const w=tipFrom(off,'!');w.classList.add('rab-wait');r.firstChild.appendChild(w);r.classList.add('rab-idle');}
+      r.appendChild(seg(X.values,v,x=>{P.put('real:'+X.id,rnow()[X.id],same(x,rnow()[X.id])?rnow()[X.id]:x);said='';draw();const b=body.querySelector('[data-real="'+X.id+'"] .rab-seg .on');if(b)b.focus();}));body.appendChild(r);}}
   /* an option put on its classic way takes back the finer choices, not yet applied, that would have turned it on again */
   function quiet(k,v){if(v==='c')for(const s of S)if(s.under===k&&s.turns&&P.has('set:'+s.id)){const now=s.get();P.put('set:'+s.id,now,now);}}
   function setting(s){if(s.type==='action'){const r=row(s.label,false,s.note),b=document.createElement('button');b.type='button';b.textContent=s.button||s.label;b.className='rab-act';b.dataset.act=s.id;b.onclick=()=>{if(s.close!==false)shut();s.act();};r.appendChild(b);return r;}   /* something to do, not to keep: done at once, the menu put away first */
@@ -132,17 +172,18 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
     else r.appendChild(seg([[false,'Off'],[true,'On']],!!v,put));
     return r;}
   function draw(){tip(null);body.innerHTML='';for(const b of q('.rab-mtabs').children)b.className=b.dataset.t===tab?'on':'';
-    q('.rab-defs').hidden=!(tab==='how'||S.some(s=>s.tab===tab&&'def' in s));
+    q('.rab-defs').hidden=!(tab==='how'||(tab==='realism'&&R)||S.some(s=>s.tab===tab&&'def' in s));
     if(sub){const o=H.opts.find(x=>x.k===sub),r=document.createElement('div'),b=document.createElement('button'),t=document.createElement('b');r.style.cssText='display:flex;align-items:center;gap:12px;margin-bottom:6px';b.textContent='Back';b.className='rab-back';b.onclick=()=>back();t.textContent=o.name;r.append(b,t);body.appendChild(r);for(const s of under(sub))if(!(s.hide&&s.hide()))body.appendChild(setting(s));mark();return;}
     if(tab==='how'&&H&&hk.length){   /* the slider is always kept, and always first */
-      const ends=document.createElement('div');ends.className='rab-ends';ends.innerHTML='<span>Classic</span><span>Rabblings</span>';
-      const sl=document.createElement('input');sl.type='range';sl.min=0;sl.max=hk.length;sl.step=1;sl.setAttribute('aria-label','Classic to Rabblings');const n=levelOf(hk,hval);
-      sl.value=n===null?hk.filter(k=>hval(k)==='r').length:n;sl.oninput=()=>{hk.forEach((k,i)=>P.put('how:'+k,H.set[k],i<+sl.value?'r':'c'));hk.forEach((k,i)=>quiet(k,i<+sl.value?'r':'c'));said='';mark();};sl.onchange=()=>{draw();const x=body.querySelector('input[type=range]');if(x)x.focus();};   /* redrawn when the drag ends, so the slider is not replaced under the player's hand */
+      const sl=document.createElement('input');sl.type='range';sl.min=0;sl.max=hk.length;sl.step=1;sl.dataset.look='slider';sl.setAttribute('aria-label','Look, Classic to Rabblings');const n=levelOf(hk,hval);
+      sl.value=n===null?hk.filter(k=>hval(k)==='r').length:n;sl.oninput=()=>{hk.forEach((k,i)=>P.put('how:'+k,H.set[k],i<+sl.value?'r':'c'));hk.forEach((k,i)=>quiet(k,i<+sl.value?'r':'c'));said='';mark();};sl.onchange=()=>{const pf=sl.classList.contains('rabpad-focus');draw();const x=body.querySelector('[data-look=slider]');if(x){x.focus();if(pf)x.classList.add('rabpad-focus');}};   /* redrawn when the drag ends, so the slider is not replaced under the player's hand */
       const note=document.createElement('p');note.className='rab-mnote';note.textContent=n===null?'Your own mix.':n===0?'Classic.':n===hk.length?'Full Rabblings.':n+' of '+hk.length+' on.';
-      body.append(ends,sl,note);
+      const lh=head('Look','How the game looks and what modern help it adds: Classic is the game as it was, Rabblings our improvements. It never changes your realism'+(R?' (the Realism tab).':'.'),[[0,'Classic','Every option as the original'],[hk.length,'Rabblings','Every option of ours on']],sl,n);
+      const lbox=document.createElement('div');lbox.className='rab-slider rab-look-slider';lbox.append(lh,note);body.appendChild(lbox);
       for(const o of H.opts){const hold=(H.waits&&H.waits(o.k))||'',r=row(o.name,P.has('how:'+o.k),o.why);if(hold){const w=tipFrom(hold,'!');w.classList.add('rab-wait');r.firstChild.appendChild(w);r.addEventListener('pointerover',e=>{if(e.pointerType==='mouse'&&!e.target.closest('.rab-tip'))tip(w);});r.addEventListener('pointerleave',()=>{if(tipFor===w)tip(null);});}   /* what has to wait says so before it is chosen */
         const more=under(o.k);if(more.length){const b=document.createElement('button');b.textContent='Customise';b.className='rab-more';if(more.some(s=>P.has('set:'+s.id)))r.classList.add('changed');b.onclick=()=>{sub=o.k;draw();body.scrollTop=0;body.querySelector('.rab-back').focus();};r.appendChild(b);}
         r.appendChild(seg([['c',o.c],['r',o.r]],hval(o.k),v=>{P.put('how:'+o.k,H.set[o.k],v);quiet(o.k,v);said='';draw();if(hold){const w=body.querySelector('[data-opt="'+o.k+'"] .rab-wait');if(w)tip(w);}}));r.dataset.opt=o.k;body.appendChild(r);}}
+    if(tab==='realism'&&R)realTab();
     for(const s of S)if(s.tab===tab&&!apart(s)&&!(s.hide&&s.hide()))body.appendChild(setting(s));
     if(tab==='controls'&&root.RabSticks&&root.RabSticks.describe){const d=root.RabSticks.describe();   /* the stick or pad's type (ui/sticks.js): chosen by itself, changeable */
       const r=row('Stick layout',false,d?'The layout of '+d.name+': a ready-made one (Auto picks it by the device\'s name) or one of your own. Change any lever or button in the Stick panel.':'No stick or pad found: press a button on it.');
@@ -159,11 +200,13 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
       if(rep.length){const ul=document.createElement('ul');ul.className='rab-mnote';for(const m of rep){const li=document.createElement('li');li.textContent=m;ul.appendChild(li);}body.appendChild(ul);}}
     mark();}
   function back(){const k=sub;sub=null;draw();const b=body.querySelector('[data-opt="'+k+'"] .rab-more');if(b){b.focus();b.scrollIntoView({block:'nearest'});}}
-  function show(k){sub=null;tab=tabs.some(t=>t[0]===k)?k:(tabs[0]&&tabs[0][0])||null;draw();}
+  function show(k){const was=tab;sub=null;tab=tabs.some(t=>t[0]===k)?k:(tabs[0]&&tabs[0][0])||null;draw();if(tab!==was)body.scrollTop=0;}   /* a tab opens at its top, its slider first */
   /* Apply means now: every waiting change is put into effect, and kept, the moment it is pressed */
-  function apply(){const errs=[],later=new Set();P.each((id,v)=>{try{if(id.startsWith('how:')){const r=H.choose(id.slice(4),v);if(typeof r==='string')later.add(r);}else{const s=S.find(x=>'set:'+x.id===id);if(s)s.set(v);}}catch(e){errs.push(e.message||String(e));}});
+  function apply(){const errs=[],later=new Set(),real=R&&R.settings.some(X=>P.has('real:'+X.id))?rmix():null;P.each((id,v)=>{try{if(id.startsWith('real:'))return;if(id.startsWith('how:')){const r=H.choose(id.slice(4),v);if(typeof r==='string')later.add(r);}else{const s=S.find(x=>'set:'+x.id===id);if(s)s.set(v);}}catch(e){errs.push(e.message||String(e));}});
+    if(real)try{const r=R.set(real);if(typeof r==='string')later.add(r);}catch(e){errs.push(e.message||String(e));}   /* the realism as one whole set, at once */
     P.clear();said=errs.length?'Something could not be changed: '+errs.join(' '):later.size?[...later].join(' '):'Applied.';draw();}
-  function defaults(){if(tab==='how'&&!sub)for(const k of (H.opts||[]).map(o=>o.k))P.put('how:'+k,H.set[k],'c');for(const s of S)if((sub?s.under===sub:apart(s)?tab==='how':s.tab===tab)&&'def' in s)P.put('set:'+s.id,s.get(),s.def);said='';draw();}
+  function defaults(){if(tab==='realism'&&R&&!sub&&(R.places||[]).length){const st=R.start==null?0:R.start;const d=realPreset(R,typeof st==='function'?st():st,rnow());for(const X of R.settings)if('def' in X)d[X.id]=X.def;rput(d);}
+    if(tab==='how'&&!sub)for(const k of (H.opts||[]).map(o=>o.k))P.put('how:'+k,H.set[k],'c');for(const s of S)if((sub?s.under===sub:apart(s)?tab==='how':s.tab===tab)&&'def' in s)P.put('set:'+s.id,s.get(),s.def);said='';draw();}
   function ask(then,what){const a=q('.rab-mask');a.hidden=false;a.innerHTML='';const p=document.createElement('div');p.textContent=P.size+' change'+(P.size===1?'':'s')+' not applied.';a.appendChild(p);
     for(const [l,f] of [['Apply',()=>{apply();a.hidden=true;then();}],['Discard',()=>{P.clear();a.hidden=true;then();}],['Back',()=>{a.hidden=true;}]]){const b=document.createElement('button');b.textContent=l;b.onclick=f;a.appendChild(b);}
     a.querySelector('button').focus();}
@@ -224,6 +267,6 @@ function mark(button,size){if(!button||typeof document==='undefined')return butt
 function hideBadge(on){if(typeof document==='undefined')return false;let st=document.getElementById('rab-hidebadge');
   if(on&&!st){st=document.createElement('style');st.id='rab-hidebadge';st.textContent='.rab-badge{visibility:hidden!important}';document.head.appendChild(st);}
   else if(!on&&st)st.remove();return !!on;}
-const api={create,savesFor,pending,levelOf,mark,hideBadge,badgeSrc:n=>badgeSrc(n||'menu-badge-letter'),KEY,TABS};
+const api={create,savesFor,pending,levelOf,realPlace,realPreset,nearest,same,mark,hideBadge,badgeSrc:n=>badgeSrc(n||'menu-badge-letter'),KEY,TABS};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabMenu=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -170,6 +170,7 @@ requestAnimationFrame(frame);
    in is the badge; every setting of ours is here: the look's slider and options, the sky's weather and low clouds, Quality,
    Sound, Music, Volume and the stick. The look, Quality, Sky and Clouds buttons of the shared flight parts are kept out of the bar */
 const L=()=>window.RabAcesLook,RMENU=window.RabMenu?RabMenu.create({game:'acesovereurope',title:'Aces Over Europe',fade:true,how:L()?L().how:null,
+  realism:REAL&&REAL.menu?REAL.menu({game:'acesovereurope',apply:s=>{if(fight)fight.realism=s;}}):null,   /* the player's difficulty, its own tab: never on the look's slider */
   pause(){RMENU.was=paused;paused=true;},resume(){paused=!!RMENU.was;$('pauseb').classList.toggle('on',paused);},
   settings:[{id:'weather',tab:'how',under:'sky',label:'Weather',type:'choice',options:[['clear','Clear'],['overcast','Overcast'],['evening','Evening']],get:()=>L().sky.get(),set:v=>L().sky.set(v),def:'clear',turns:()=>'r',note:'The weather in the Rabblings sky.'},
     {id:'cumulus',tab:'how',under:'sky',label:'Low clouds',type:'toggle',get:()=>L().sky.cumulus?L().sky.cumulus():true,set:v=>{if(L().sky.cumulus)L().sky.cumulus(!!v);},def:true,turns:v=>v?'r':null,note:'Heaped clouds below the cloud deck, which you can fly through. Off is quicker on slow phones.'},

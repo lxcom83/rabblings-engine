@@ -17,6 +17,7 @@
      RabRBLook.watch(fn)           fn(set) on every change to the look; gives back a function that stops it
      Ground  also lays our ploughed field (art/field-ploughed.jpg) over the bare brown land near the plane, and our own
              seasons' ground (rbground.js) over the game's own for autumn, winter and spring
+     Start (on the field or in the air) is not the look's: it is a realism choice, on the menu's Realism tab (rbmain.js)
      New art is ours (redbaron/art/README.md); each set joins one of these options, and Classic shows the game's own.
 
      RabRBLook.how                 the setting: how.mode() 'c' | 'r' | 'mix', how.all('c' | 'r'), how.choose('ground' | 'sky', 'c' | 'r')
@@ -45,7 +46,6 @@ const OPTS=[{k:'ground',start:'r',name:'Ground',c:'Original',r:'Detailed',why:'F
             {k:'screens',start:'r',name:'Title',c:'Original',r:'Painted',why:'Four painted opening pictures in place of the game\'s opening film, and a painted title picture in place of the game\'s own.'},
             {k:'rooms',start:'r',name:'Rooms',c:'Plain',r:'Painted',why:'Painted rooms and papers: the menu rooms and the medal case, the hangar behind the aircraft, the squadron office, map paper under the brief, letter paper, and a picture of how a pilot came down.'},
             {k:'medals',start:'r',name:'Medals',c:'Names',r:'Pictures',why:'Our own drawn medals and rank badges beside their names on the career\'s screens.'},
-            {k:'start',start:'c',name:'Start',c:'On the field',r:'In the air',why:'Where a mission that begins with a take-off starts you. The original puts you on your aerodrome to take off; In the air starts you just above it, already flying.'},
             {k:'fade',start:'r',name:'Sound fade',c:'Original',r:'Smooth',why:'Sounds fade away steadily with distance. The original\'s rule lets a quiet sound die out part-way and grow loud again near the edge of its range, so a far engine can sound as near as a close one.'}];
 const FL=root.RabFlyLook||require('../flight/look.js');
 let HOW=null,dirty=true,BTN=null;const WATCH=[];   /* told of every change to the look (rbshell.js: the title shown changes with it) */const label=()=>{if(BTN)BTN.label();};

@@ -91,7 +91,7 @@ def run(b,name,phone,look):
     check(pg.locator('.rbours').count()==0 and not pg.locator('#flybar').is_visible(),name+': no bar of ours under the game\'s menu')
     tap(rab);pg.wait_for_timeout(300)
     check(pg.locator('.rab-menu').is_visible() and St()['menu'] is None and pg.evaluate("rb.paused"),name+': the Rabblings button opens the Rabblings menu, the game held still')
-    check(pg.locator('.rab-mbody .rab-ends').count()==1 and pg.locator('.rab-mbody > input[type=range]').count()==1,name+': its first tab has the Classic / Rabblings slider')
+    check(pg.locator('.rab-mbody .rab-ends').count()==1 and pg.locator('.rab-mbody [data-look=slider]').count()==1,name+': its first tab has the Classic / Rabblings slider')
     shot('rabmenu')
     tap(pg.locator('.rab-mtabs button[data-t=controls]'));v0=St()['view'];tap(pg.locator('.rab-mbody [data-act=view]'));pg.wait_for_timeout(200)
     check(not pg.locator('.rab-menu').is_visible() and St()['view']!=v0 and not pg.evaluate("rb.paused"),name+': its View puts the menu away and changes the view')
