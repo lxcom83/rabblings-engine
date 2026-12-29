@@ -32,9 +32,9 @@ function create(THREE,canvas,o){o=o||{};const G=o.G,A=root.RabAotd,M=root.RabAot
          160, round the sky) in the weather's palette when the page gives them (o.seaPic, o.skyPic); else the palette's own colours */
       const tex=(pic,rep)=>{if(!pic||!pal)return null;const d=new Uint8Array(pic.w*pic.h*4);for(let i=0;i<pic.w*pic.h;i++){const c=pic.px[i]*4;d[i*4]=pal[c];d[i*4+1]=pal[c+1];d[i*4+2]=pal[c+2];d[i*4+3]=255;}
         const T=new THREE.DataTexture(d,pic.w,pic.h,THREE.RGBAFormat);T.needsUpdate=true;T.magFilter=THREE.NearestFilter;T.minFilter=THREE.LinearFilter;if(THREE.sRGBEncoding)T.encoding=THREE.sRGBEncoding;
-        if(rep){T.wrapS=T.wrapT=THREE.RepeatWrapping;T.repeat.set(rep,rep);}T.flipY=false;return T;};
+        if(rep){T.wrapS=T.wrapT=THREE.RepeatWrapping;T.repeat.set(rep,rep);T.generateMipmaps=true;T.minFilter=THREE.LinearMipmapLinearFilter;}T.flipY=false;return T;};
       const seaT=tex(o.seaPic,80000/(o.seaTileM||64)),skyT=tex(o.skyPic);
-      const g=new THREE.PlaneGeometry(80000,80000);g.rotateX(-Math.PI/2);flat=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:seaT?0xffffff:pc(SEA_NEAR),map:seaT||null,fog:true}));flat.userData.tex=!!seaT;scene.add(flat);
+      const g=new THREE.PlaneGeometry(80000,80000,64,64);g.rotateX(-Math.PI/2);flat=   /* in 64 by 64 pieces: one quad drew a light seam along its diagonal (UVs in the thousands) */ new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:seaT?0xffffff:pc(SEA_NEAR),map:seaT||null,fog:true}));flat.userData.tex=!!seaT;scene.add(flat);
       if(skyT){const sg=new THREE.SphereGeometry(30000,24,12,0,TAU,0,Math.PI/2);sky={mesh:new THREE.Mesh(sg,new THREE.MeshBasicMaterial({map:skyT,side:THREE.BackSide,fog:false,depthWrite:false})),dispose(){scene.remove(this.mesh);}};sky.mesh.renderOrder=-1;scene.add(sky.mesh);}}}
   look();
   function shapeModel(n){const name=(G.shapes[n]||'')+'.dts';if(cache.has(name))return cache.get(name).clone();let g=null;
@@ -78,9 +78,10 @@ function create(THREE,canvas,o){o=o||{};const G=o.G,A=root.RabAotd,M=root.RabAot
       const sx=Math.cos(B.heading),sz=Math.sin(B.heading);
       camera.position.set(B.x+Math.sin(B.heading)*fwd+sx*side,eyeY+(B.heave||0)*.5,B.z-Math.cos(B.heading)*fwd+sz*side);camera.rotation.order='YXZ';camera.rotation.set((cam.pitch||0)+(cam.mode==='bridge'&&rab?-.04:0),-head,cam.mode==='scope'?0:(B.roll||0)*.5);}
     camera.fov=fov;
-    /* Classic: the horizon where the original's lies on each station's screen (as seen in DOSBox: the periscope's at 63 of 200, the UZO's at 93, the bridge's at 99) */
-    {const C=!rab&&{scope:63,uzo:93,bridge:99}[cam.mode];if(C){const h=320/camera.aspect;camera.setViewOffset(320,h,0,(h/2-C*h/200),320,h);}else camera.clearViewOffset();}
-    camera.updateProjectionMatrix();
+    /* Classic: the horizon where the original's lies on each station's screen (as seen in DOSBox: the periscope's at about 83 of 200, a little under the cross, the UZO's at 93, the bridge's at 99) */
+    camera.clearViewOffset();camera.updateProjectionMatrix();
+    {const C=!rab&&{scope:83,uzo:93,bridge:99}[cam.mode];if(C)camera.projectionMatrix.elements[9]=2*C/200-1;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();}   /* the frustum shifted (setViewOffset drew a seam band) */
+
     if(sea){sea.update(camera,t,1/30,{sun:[.4,.8,.3],light:P.light?P.light:1});}
     if(flat){flat.position.set(camera.position.x,0,camera.position.z);}
     const L=W.light?W.light():1,dim=Math.max(.08,L);amb.intensity=.55*dim;sun.intensity=.8*dim;

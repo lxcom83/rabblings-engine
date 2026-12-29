@@ -259,5 +259,5 @@ if(window.RabMenu)try{RMENU=RabMenu.create({game:'aotd',title:'Aces of the Deep'
      note:'Give spoken orders at sea ("crash dive", "fire tube one", "all stop"): tap the Mic button to listen. It uses your browser\'s own speech recognition; in some browsers (Chrome among them) what you say is sent to the browser maker\'s servers to be understood. We store and send no sound. '+(window.RabVoice&&(window.SpeechRecognition||window.webkitSpeechRecognition)?'':'This browser cannot hear speech.')}],
   cancel(){if(mode==='shell'&&ROOMS)ROOMS.key('Escape','');else ui.menu=-1;},fade:true});}catch(e){console.warn(e);}
 /* for the tests: the page's state, and stepping it by hand */
-window.aotd={openLib,get voice(){return VOICE;},get rooms(){return ROOMS;},get sea(){return P;},get ui(){return ui;},get mode(){return mode;},get game(){return G;},frame(n,dt){for(let i=0;i<(n||1);i++)frame(dt||1/30);},act,still:Q.get('still')==='1',ready:false};
+window.aotd={get view(){return V;},openLib,get voice(){return VOICE;},get rooms(){return ROOMS;},get sea(){return P;},get ui(){return ui;},get mode(){return mode;},get game(){return G;},frame(n,dt){for(let i=0;i<(n||1);i++)frame(dt||1/30);},act,still:Q.get('still')==='1',ready:false};
 })();
