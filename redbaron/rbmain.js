@@ -313,6 +313,8 @@ function gameFiles(){if(!window.RabRBSingle||!fight||!world)return null;const C=
 function rocketsFor(k){const s=SPECS[k];if(!s||!(s.rockets>0))return 0;if(!CAR&&SINGLE&&SINGLE.rockets===false)return 0;return s.rockets;}
 function endLog(M){if(!window.RabRBBoard||!RabRBBoard.LOG.cur)return;const r=M&&M.result||{},fp=fight&&fight.planes||[];
  const crew=[{who:(CAR&&CAR.pilot?CAR.pilot.name:'Player'),kills:fight?fight.kills:0,status:me&&me.crashed||fp[0]&&fp[0].dead?4:0,plane:fp[0]&&fp[0].dead?2:fp[0]&&fp[0].hp<fp[0].hp0?1:0}];
+ /* a career's debrief lists his wingmen too, as the game's board does: their kills and how they and their planes came back */
+ if(CAR&&M&&M.ours)for(const w of M.ours.filter(w=>!w.passive).slice(0,3)){const d=w.dead||w.down;crew.push({who:w.pilot||w.name||'',kills:fp.filter(e=>e.by===w&&(e.dead||e.down)).length,status:w.dead?4:0,plane:d?2:w.hp<w.hp0?1:0});}
  RabRBBoard.LOG.end({me,score:r.score!=null?r.score:M&&M.outcome&&M.outcome.score||0,result:(r.lines&&r.lines[0])||'',crew,lines:(r.lines||[]).slice(1)});}
 function back(abort){if(window.RabRBBoard&&RabRBBoard.LOG.cur){if(abort===true)RabRBBoard.LOG.cur=null;else if(!mission)RabRBBoard.LOG.end({me,score:0,lines:fight&&fight.kills?[fight.kills+' '+(fight.kills>1?'kills':'kill')]:[]});}
  if(CAR&&mission&&!mission.over&&abort!==true)mission.finish();   /* leaving a career's mission ends it: it counts as flown; Abort Mission (rbkeys.js) does not */

@@ -46,17 +46,25 @@ function cockpits(bytes){const b=bytes,n=U16(b,20),size=U16(b,22),out=new Map();
       sights:[[I32(b,o+116),I32(b,o+120)],[I32(b,o+124),I32(b,o+128)]].filter(p=>p[0]||p[1]),dol:pic(o+132),dor:pic(o+152),
       wingDown:I32(b,o+176),winm:pic(o+180)});}
   return out;}
-/* the pictures of an instrument, large panel, in feet and mph (the game also has metric dials: glm-altm and so on).
+/* the pictures of an instrument, large panel: the French and German dashboards' height, speed and climb dials are the
+   metric ones (flm-, glm-: kilometres, tens of km/h, metres a second), the British and American in feet and mph
+   (a British pilot's Nieuport 17 shows them so in the original, run under Wine).
    The German tachometers swap names with the others' (gl-rpm2 is the big one), as the game's own list of names does. */
-function pictures(n,k){if(k>=100)return [EXTRA_PIC[k]];const l=n+'l';
-  switch(k){case 0:return [l+'-clck'];case 1:return [l+'f-altm'];case 2:return n==='f'?['flf-altm']:[l+'-salt'];case 3:return [l+'f-arsp'];
-    case 4:return [n==='g'?'gl-rpm2':l+'-rpm'];case 5:return [n==='g'?'gl-rpm':l+'-rpm2'];case 6:return [l+'f-vrsp'];case 7:return [l+'-temp'];case 8:return [l+'-fuel'];
+function pictures(n,k){if(k>=100)return [EXTRA_PIC[k]];const l=n+'l',u=metric(n)?'m':'f';
+  switch(k){case 0:return [l+'-clck'];case 1:return [l+u+'-altm'];case 2:return n==='f'?['flf-altm']:[l+'-salt'];case 3:return [l+u+'-arsp'];
+    case 4:return [n==='g'?'gl-rpm2':l+'-rpm'];case 5:return [n==='g'?'gl-rpm':l+'-rpm2'];case 6:return [l+u+'-vrsp'];case 7:return [l+'-temp'];case 8:return [l+'-fuel'];
     case 9:return [l+'-slip','ball'];case 10:return [l+'-slp2','ball2'];case 11:case 12:return [l+'-cmpfc','compas2'];case 13:return [l+'-gyro',l+'-gyfac'];
     case 14:return n==='f'?['al-hztrm','al-hzinr']:[l+'-hztrm',l+'-hzinr'];case 15:return [l+'-oil'];case 16:return [l+'-gmtr'];}return [];}
-/* where a needle points, in degrees clockwise from twelve, read from the dials' own numbers */
+const metric=n=>n==='f'||n==='g';
+/* where a needle points, in degrees clockwise from twelve, read from the dials' own numbers; values in feet, mph and
+   feet a minute whichever the dial */
 const lerpT=(t,v)=>{if(v<=t[0][0])return t[0][1];for(let i=1;i<t.length;i++)if(v<=t[i][0]){const a=t[i-1],b=t[i];return a[1]+(b[1]-a[1])*(v-a[0])/(b[0]-a[0]);}return t[t.length-1][1];};
 const TEMP=[[0,180],[30,215],[40,240],[50,270],[60,300],[70,325],[80,350],[90,390],[100,450],[110,490],[115,510]];
 function angle(k,v,n){const c=(x,a,b)=>Math.max(a,Math.min(b,x));
+  if(metric(n))switch(k){
+    case 1:return 30+c(v*.0003048,0,5.5)*60;                            /* Height: 0 at one o'clock, a kilometre a sixth of a turn */
+    case 3:{const s=v*1.609344;return s<80?c(s,0,80)*45/80:Math.min(375,45+(s-80)*2.25);}   /* 80 km/h ("8") at half past one, 20 an eighth of a turn */
+    case 6:return 270+c(v*.00508*18,-145,145);}                         /* climb: level at nine o'clock, 5 m/s at twelve */
   switch(k){
     case 1:return c(v,0,15500)/1000*30;                                  /* Height: a thousand feet a twelfth of a turn, on to 15 */
     case 2:return (c(v,0,99999)%1000)/1000*360;                          /* sensitive: one turn a thousand feet (the short hand below) */
@@ -79,7 +87,7 @@ function pitFor(id,side,files){const hx=n=>'03'+n.toString(16).padStart(2,'0'),o
 /* ---------------- the page's part: drawing and looking ---------------- */
 const S=2;   /* the canvas is drawn at twice the game's 640 by 480 */
 let T=null,st=null;const look={yaw:0,pitch:0,ty:0,tp:0,quick:null,drag:null,pad:false};const held={};
-const api={get active(){return !!(st&&st.active);},get faces(){return st&&st.faces?st.faces.slice():null;},get board(){return st&&st.board?{material:st.board.material,holes:st.board.holes.slice(),canvas:st.board.canvas}:null;},get canvas(){return st?st.canvas:null;},get dd(){return st?st.dd:null;},get wing(){return WING;},get ours(){return OURS;},fit:1.05,pitFor,panel,cockpits,pictures,angle,KINDS,which,rudder:0,twoFinger:false,look,level:'E',fly,frame,hide};
+const api={get active(){return !!(st&&st.active);},get faces(){return st&&st.faces?st.faces.slice():null;},get board(){return st&&st.board?{material:st.board.material,holes:st.board.holes.slice(),canvas:st.board.canvas}:null;},get canvas(){return st?st.canvas:null;},get dd(){return st?st.dd:null;},get wing(){return WING;},get ours(){return OURS;},fit:1.05,pitFor,panel,cockpits,pictures,angle,KINDS,which,rudder:0,twoFinger:false,look,level:'B',fly,frame,hide};   /* (game) the middle set, as the original opens (its own screen) */
 function img(files,by,pal,name){const R=root.RabRB,b=files.get(name+'.bmp');if(!b)return null;let p;try{p=R.bitmap(b);}catch(e){return null;}
   const P=p.pal||pal,c=document.createElement('canvas');c.width=p.w;c.height=p.h;const g=c.getContext('2d'),d=g.createImageData(p.w,p.h);
   let sum=0,cnt=0;const cx=p.w/2,cy=p.h/2,r=Math.min(p.w,p.h)*.3;
