@@ -335,13 +335,15 @@ the original run under Wine (28 December 2026). What is still not the same:
 
 ### The playthrough after that (30 Dec, later)
 
-New pilots in No. 60 Squadron, 1 April 1917, in both; full autopilot. The original ran under Wine; after its first pilot
-died, vulnerability was set off. Ours was driven by `rb.flyFor`; its flights end over the field, not landed.
+Five missions flown in each, by No. 60 Squadron pilots from 1 April 1917, on the full autopilot. The original ran under
+Wine (vulnerability on for the first, off for the next three, on for the last; it crashed once under Wine and that mission
+was flown again). Ours was driven by `rb.flyFor`. No mission in either was flown to a touchdown at home: the original's
+were ended from End Flight, ours end over the field.
 
 | What | The original | Ours | Note |
 |---|---|---|---|
-| Losses | Mission 1: the player killed, wingmen back with damaged machines. Mission 2: two killed and two maimed of five | Missions 1 to 3: every wingman killed in two, two of three in one | Our fight looks deadlier to the flight; not measured further |
-| Mission Score | -10956 (killed, 119%), -1038 (failed, 11%) | -12000 for each failure | Ground and flight events we do not have |
+| Outcomes | Killed; landed among friends; captured; a success (aerodrome attack by nine, no losses, two kills); captured | Failures, wingmen all or mostly lost, the last mission the player brought down and captured | Ours looks harsher on the flight; not measured further |
+| Mission Score | -10956 (killed), -1038 and about -1100 (failed, vulnerability off), 12346 (success), -10782 | -12000 for a failure, -20400 with more lost | Ground and flight events we do not have |
 | Briefing | "Flight 3 : Takeoff 06:25", "offensive patrol", "railyard at 38 kilometers" | "Flight 1 : Takeoff 06:03", "balloon defense", "infantry at 42 kilometers" | The same shape; the day's other flights are not made |
 | Debrief map scale | "kilometers" for the Nieuport | Was "miles"; now as the original | Fixed |
 | Newspaper | "London Evening Gazette": Albert Ball lost, over the campaign room, Done | The same page | New |
