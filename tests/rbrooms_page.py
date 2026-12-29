@@ -102,7 +102,9 @@ def run(b,name,phone):
     tap(plate('fly'));pg.wait_for_function("window.rb&&rb.mission&&document.body.classList.contains('rbfly')",timeout=180000)
     check(pg.evaluate("rb.mission.squadron")=='Esc 3',name+': a game mission flies from its own squadron ('+str(pg.evaluate("rb.mission.squadron"))+')')
     pg.evaluate("rb.mission.finish()");pg.wait_for_function("rb.mission.over",timeout=20000);check(pg.evaluate("!!rb.mission.result"),name+': it ends with a debrief')
-    tap(pg.locator('#rbdebrief button:has-text("Hangar")'));wait_room('debrief',20000);pg.wait_for_function("((document.querySelector('#rbshell .rlayer')||{dataset:{}}).dataset.page||'').startsWith('debrief')",timeout=30000);pg.keyboard.press('Escape');pg.wait_for_timeout(200);check(page()=='debrief-board',name+': Escape skips the map to the blackboard')
+    if pg.locator('#rbdebrief button:has-text("Hangar")').count(): tap(pg.locator('#rbdebrief button:has-text("Hangar")'))
+    else: pg.evaluate('rb.back()')   # over by itself: leaving the flight opens the debrief
+    wait_room('debrief',20000);pg.wait_for_function("((document.querySelector('#rbshell .rlayer')||{dataset:{}}).dataset.page||'').startsWith('debrief')",timeout=30000);pg.keyboard.press('Escape');pg.wait_for_timeout(200);check(page()=='debrief-board',name+': Escape skips the map to the blackboard')
     pg.keyboard.press('Escape');wait_room('single')
     pg.keyboard.press('Escape');pg.wait_for_function("rb.shell.room===null||rb.shell.room===''",timeout=10000);check(plate('campaign').is_visible(),name+': Escape goes back to the main menu')
     # ---- preferences, realism, Fly Now, sound, graphics ----
@@ -168,7 +170,9 @@ def run(b,name,phone):
     tap(plate('plan'));wait_room('brief');pg.wait_for_function("(document.querySelector('#rbshell .rlayer')||{dataset:{}}).dataset.page==='brief-nav'",timeout=30000);check(True,name+': View Flight Plan: the navigation chart');tap(hot('cancel'));wait_room('nextmis')
     tap(plate('fly'));pg.wait_for_function("window.rb&&rb.mission&&rb.car&&document.body.classList.contains('rbfly')",timeout=180000)
     check(not pg.evaluate("rb.shell.shown"),name+': campaign: Next Mission flies his mission, the menus away')
-    pg.evaluate("rb.mission.finish()");co=pg.locator('#rbcareer:not([hidden]) button:has-text("Continue")');co.wait_for(state='visible',timeout=60000);shot('career-debrief');tap(co)
+    pg.evaluate("rb.mission.finish()");pg.wait_for_timeout(500);co=pg.locator('#rbcareer:not([hidden]) button:has-text("Continue")')
+    if co.count(): shot('career-debrief');tap(co)
+    else: pg.evaluate('rb.back()')   # over by itself: leaving the flight opens the debrief
     wait_room('debrief',30000);pg.wait_for_function("((document.querySelector('#rbshell .rlayer')||{dataset:{}}).dataset.page||'').startsWith('debrief')",timeout=30000);pg.keyboard.press('Escape');pg.wait_for_timeout(200);shot('career-board');tap(hot('cancel'));pg.wait_for_function("rb.shell.shown&&rb.shell.room==='campaign'",timeout=30000)
     check(pg.evaluate("rb.career.pilot.missions")==1,name+': after the debrief, back in the campaign room, one mission flown')
     tap(plate('menu'));pg.wait_for_function("!rb.shell.room")

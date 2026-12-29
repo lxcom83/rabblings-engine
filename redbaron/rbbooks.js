@@ -118,7 +118,7 @@ function create(env){
     function draw(){const pg=B.pg;B.clear();const rec=at<list.length?list[at].pilot:null;if(rec||pop){for(const i of inputs)i.remove();inputs=[];}
       pg.blit(set[1],...DOSS.left);pg.blit(set[2],...DOSS.right);
       const nation=rec?rec.nation:fresh.nation;if(rec)pg.blit(set[3+['british','french','german','american'].indexOf(nation)],94,268);
-      if(rec){const nm=rec.surname||rec.name.split(' ').pop();B.text(F1,nm,186-Math.floor(F1.width(nm)/2),105);}
+      if(rec){/* (game) the first name over the surname */const nm=rec.surname||rec.name.split(' ').pop(),two=rec.first?[rec.first,nm]:[nm];two.forEach((t,i)=>B.text(F1,t,186-Math.floor(F1.width(t)/2),(two.length>1?89:105)+17*i));}
       /* the right page: the dossier's fields (game: their places on the page) */
       const sq=rec?w.sq.get(rec.squadron):fresh.squadron!=null?w.sq.get(fresh.squadron):null,day=rec?rec.day:fresh.day,base=sq&&day!=null?K.baseOf(w,sq,day):null;
       if(!rec&&!fresh.nation){field(0,words.get(135)||'NEW PILOT',384,113);field(0,words.get(136)||'DOSSIER',384,131);}
@@ -156,7 +156,8 @@ function create(env){
         const shown=D.slice(popPage*per,popPage*per+per);shown.forEach((d,i)=>{B.text(F,dText(d),100,100+15*i);B.hot('doe-'+(popPage*per+i),95,99+15*i,180,15,dText(d),()=>{const ds=K.dossier(w,fresh.nation,d);if(ds.lafayette&&!fresh.warned){fresh.warned=1;}fresh.day=d;fresh.squadron=null;pop=null;msg=ds.lafayette?(words.get(179)||''):'';draw();});});
         if(D.length>per){const t='- More -';pg.rect(188,389,70,12,B.ink);B.text(F,t,223-Math.floor(F.width(t)/2),388);B.hot('doe-more',188,388,70,14,'More dates',()=>{popPage=(popPage+1)*per>=D.length?0:popPage+1;draw();});}
         pg.rect(184,405,76,13,B.ink);B.text(F,'Cancel',222-Math.floor(F.width('Cancel')/2),404);cancel(184,404,76);}
-      if(pop==='squadrons'){pg.blit(s[12],85,75);const L=K.dossier(w,fresh.nation,fresh.day).squadrons;L.slice(0,19).forEach((q,i)=>{const nm=w.sq.get(q.id)?w.sq.get(q.id).name.replace(/\s+/g,' ').trim():q.name;
+      if(pop==='squadrons'){pg.blit(s[12],85,75);const full=q=>w.sq.get(q.id)?w.sq.get(q.id).name.replace(/\s+/g,' ').trim():q.name,L=K.dossier(w,fresh.nation,fresh.day).squadrons.slice().sort((a,b)=>{const x=shortSq(full(a)),y=shortSq(full(b));return x<y?-1:x>y?1:0;});   /* (game) listed as names sort letter by letter: 1, 1 RNAS, 23 ... 60, 8 RNAS */
+        L.slice(0,19).forEach((q,i)=>{const nm=full(q);
           B.text(F,shortSq(nm),97,100+15*i);B.hot('sq-'+q.id,92,99+15*i,180,15,q.name+', '+q.aerodrome,()=>{fresh.squadron=q.id;pop=null;draw();});});
         pg.rect(144,400,76,13,B.ink);B.text(F,'Cancel',182-Math.floor(F.width('Cancel')/2),399);cancel(144,399,76);}
       if(pop==='rank'){const i=['british','french','german','american'].indexOf(fresh.nation);pg.blit(s[7+i],95,110);const rk=K.ranks(w,fresh.nation),n=Math.min(rk.length,(K.thresholds?K.thresholds(w)[fresh.nation].length+1:4));

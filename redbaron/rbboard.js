@@ -77,12 +77,14 @@ function create(env){
     const w2=w,pl=env.pilot&&env.pilot();out.day=m.day!=null?m.day:pl?pl.day:null;const q=m.squadron!=null&&w2?w2.sq.get(m.squadron):pl&&w2?w2.sq.get(pl.squadron):null;
     out.squadron=q?q.name.replace(/\s+/g,' ').trim()+' '+BS(200+(q.roleNo|0)):'';{const KD=root.RabRBMission&&root.RabRBMission.KINDS.find(k=>k.id===m.kind);out.kind=m.type!=null?BS(300+m.type):KD&&KD.game?BS(KD.game):m.kind==='dog'?BS(313):m.kind||'';}   /* the game's own word for the kind of mission (briefstr.dat 300 + type) */
     out.takeoff=m.hour||'';const nm=pl?(K.ranks(w2,pl.nation)[pl.rank]||'')+' '+(pl.surname||pl.name.split(' ').pop()):(BS(152)||'Pilot');
-    out.crew.push({who:nm,plane:env.pname(m.plane),me:true});for(let i=0;i<(m.wingmen|0);i++)out.crew.push({who:'',plane:env.pname(m.plane)});return out;}
+    out.crew.push({who:nm,plane:env.pname(m.plane),me:true});const RM=root.RabRBMission,nw=m.wingmen!=null?m.wingmen|0:RM&&RM.wingmenFor?RM.wingmenFor(m.kind):0;for(let i=0;i<nw;i++)out.crew.push({who:'',plane:env.pname(m.plane)});
+    /* the career's mission keeps no route before it is flown: the chart is laid over its aerodrome */
+    if(m.aerodrome!=null){const a=marks(out.map).find(l=>l.id===m.aerodrome),q=a&&P_.mapXY(out.map,a.lat,a.lon);if(q)out.home=q;}return out;}
 
   /* the briefing (game: summary, then the kneeboard's pages; Continue, Replay on the last, Done) */
   async function brief(R,m,o={}){const M=await model(m);if(!R.isConnected)return;const B=page(R,'rmbrief.pal'),F=font('chalk10.pft');let at=0;
     const crewLine=(c,i)=>(i===0?BS(106):BS(107)+' '+(i+1))+' : '+(c.who?c.who+', ':'')+c.plane+(c.me?'  '+BS(161):'');
-    const head=()=>{B.centre(F,M.squadron,320,43);B.centre(F,BS(100)+' - '+(M.day!=null?dateWords(M.day):''),320,60);};
+    const head=()=>{B.centre(F,M.squadron,328,43);B.centre(F,BS(100)+' - '+(M.day!=null?dateWords(M.day):''),328,60);};   /* (game) centred on the slate, not the screen */
     const pages=['sum','nav','en','tg'].concat(M.targetKind!=null?['photo']:[]);
     function draw(){B.clear();board(B,null);const p=pages[at];   /* (game) no region ringed on the briefing */
       if(p==='sum'){head();B.text(F,BS(104)+' : '+M.kind+(M.target?'   '+BS(109)+' : '+M.target+(M.miles!=null?' '+BS(114)+' '+M.miles+' '+BS(115):''):''),LINE[0],LINE[1]);
@@ -99,7 +101,7 @@ function create(env){
   /* the kneeboard (game: kneebrd.dib at the right, its pages: the navigation chart, the formations, the photograph; the
      tabs' words on the pages) */
   function knee(B,M,p){const pg=B.pg;pg.blit(pic('kneebrd.dib'),...KNEE.board,{solid:true});const T=font('times12.pft')||font('planinfo.pft');
-    if(p==='nav'){const [x0,y0,w0,h0]=KNEE.map;pg.blit(pic('kneemap.dib'),x0,y0,{solid:true});const pts=M.wps.map(w=>w.xy).filter(Boolean);
+    if(p==='nav'){const [x0,y0,w0,h0]=KNEE.map;pg.blit(pic('kneemap.dib'),x0,y0,{solid:true});const pts=M.wps.map(w=>w.xy).filter(Boolean);if(!pts.length&&M.home)pts.push(M.home);
       const reg=P_.REGIONS[P_.regionOf(M.map)],mp=reg&&pic(reg.pic);if(mp&&pts.length){/* the route's middle, the region's map twice over (game: 5 miles a grid square) */const cx=pts.reduce((s,q)=>s+q.x,0)/pts.length,cy=pts.reduce((s,q)=>s+q.y,0)/pts.length,
         sx=Math.max(0,Math.min(mp.w-w0/2,Math.round(cx-w0/4))),sy=Math.max(0,Math.min(mp.h-h0/2,Math.round(cy-h0/4)));pg.blit(mp,x0,y0,{zoom:2,src:[sx,sy,Math.ceil(w0/2),Math.ceil(h0/2)],solid:true});
         const S=(q)=>[x0+(q.x-sx)*2,y0+(q.y-sy)*2],inK=([a,b])=>a>=x0&&b>=y0&&a<x0+w0&&b<y0+h0;

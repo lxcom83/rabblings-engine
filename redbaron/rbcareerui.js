@@ -124,6 +124,10 @@ function create(o){if(typeof document==='undefined')return null;
   /* ---------- after a mission ---------- */
   function debrief(M){if(!P||!M||!M.result||M.careerDone)return;M.careerDone=true;const p=P,o2=M.outcome||M.result.outcome||{grade:M.result.grade,kills:[]};
     if(o.settings&&!o2.realism)o2.realism=o.settings();const ev=K.debrief(W,p,o2);const err=save();
+    /* the board's line for him says what the career made of it: Wounded, Maimed, Captured (escaped or not), Killed (debrfstr.dat 700 to 704) */
+    {const B=root.RabRBBoard,me=B&&B.LOG.last&&B.LOG.last.crew&&B.LOG.last.crew[0],has=(...k)=>ev.some(e=>k.includes(e.kind));if(me)me.status=has('killed')?4:has('pow','escaped')?3:has('maimed')?2:has('wounded')?1:0;
+      /* (game) and its score and result are the career's: the points he was given, the verdict by the game's rating tables */
+      const pt=ev.find(e=>e.kind==='points');if(B&&B.LOG.last&&pt){B.LOG.last.score=Math.round(pt.points);const w=pt.result!=null&&W.words.get(401+pt.result);if(w)B.LOG.last.result=w[0].toUpperCase()+w.slice(1)+'.';}}
     /* the picture behind it: how he came down, if he came down and lived (the hospital first, then helped home, then a rough landing) */
     let pic='office';for(const k of ['wounded','maimed','escaped','down']){const e=ev.find(x=>x.kind===k);if(e){pic=AFTER[k]||(/away/.test(e.text)?'after-helped-home':'after-rough-landing');break;}}
     head('Debrief: '+(KIND[M.kind]||[M.label])[0]+(M.date?', '+M.date:''),pic);

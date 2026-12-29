@@ -37,6 +37,8 @@ const KINDS=[
   {id:'ground',label:'Ground attack',game:302,title:'Attack: bomb and strafe a target behind the enemy\'s lines (B or the Bomb button drops a bomb)'}];
 const TARGETS=[{kind:3,label:'Rail yard'},{kind:4,label:'Bridge'},{kind:5,label:'Factory'},{kind:0,label:'Aerodrome'},{kind:2,label:'Supply dump'}];
 const wants=v=>KINDS.some(k=>k.id===v);
+/* (ours) how many fly with him on a mission of ours or the career's: the flight and the briefing board both go by it */
+const wingmenFor=kind=>kind==='balloon'||kind==='intercept'?1:2;
 /* our own words where the game's strings are not to hand */
 const OWN={1:'The mission was',2:'a failure.',3:'not much use.',4:'inconclusive.',5:'a success.',6:'a good success.',7:'an outstanding success.',
   16:'Losses in your flight were',19:'light.',21:'moderate.',23:'heavy.',25:'Your flight came through without loss.',18:'Losses among the two-seaters were',27:'Every two-seater came home.',
@@ -287,7 +289,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
   {const f=toFront(startAt[0],startAt[1]).p,h=sideAt(startAt[0],startAt[1])===mySide&&toFront(startAt[0],startAt[1]).d>2000?startAt:into(f,mySide,3000);M.home=air(h,1100);}
   me.p.pos.copy(air(startAt,1100));me.p.quat.copy(facing(startAt,startTo));me.p.speed=Math.max(me.p.speed,me.p.vstall*1.6);
   if(kind==='escort'){const a=M.escorts[0];if(a){me.p.pos.copy(a.p.pos).add(V(T,-60,250,180).applyQuaternion(a.p.quat));me.p.quat.copy(a.p.quat);}}
-  const nw=ctx.wingmen!=null?Math.max(0,Math.min(3,ctx.wingmen|0)):kind==='balloon'||kind==='intercept'?1:2;wing(nw,me,[{x:-45,y:-10,z:35},{x:45,y:-15,z:40},{x:0,y:-20,z:75}]);
+  const nw=ctx.wingmen!=null?Math.max(0,Math.min(3,ctx.wingmen|0)):wingmenFor(kind);wing(nw,me,[{x:-45,y:-10,z:35},{x:45,y:-15,z:40},{x:0,y:-20,z:75}]);
   }
   if(kind==='ground'){ground.setBombs(me,isFighter(ctx.myId)?4:8);for(const a of M.aa)ground.flak(me,a,()=>!a.dead);}
   else if(kind==='balloon'||kind==='patrol'){/* their guns along the front near the balloons */}
@@ -412,6 +414,6 @@ function install(ui){if(typeof document==='undefined'||!ui||!ui.mission)return n
   const P=root.RabFlyMissionUI.create({flybar:ui.flybar,again:ui.again,back:ui.back,prefix:'rb'});
   return {show:P.show,debrief:P.debrief,hide:P.hide,get target(){return +tg.value;},get briefing(){return P.briefing;}};}
 
-const api={crew:(ctx,o,rnd)=>crew(ctx,o,rnd),KINDS,TARGETS,wants,load,start,install,layoutObjects,get cached(){return cache?cache.data:null;}};
+const api={crew:(ctx,o,rnd)=>crew(ctx,o,rnd),KINDS,wingmenFor,TARGETS,wants,load,start,install,layoutObjects,get cached(){return cache?cache.data:null;}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBMission=api;
 })(typeof window!=='undefined'?window:globalThis);
