@@ -174,7 +174,7 @@ function create(env){
       ul('Season',328,209);B.centre(F,SEASON[s.season],328,237);arrows('season',313,254,'Season',d=>{s.season=(s.season+d+4)%4;});
       ul('Time of day',520,209);B.centre(F,pad(s.hour)+' : '+pad(s.minute),520,237);arrows('hour',487,254,'The hour',d=>{s.hour=(s.hour+d+24)%24;});arrows('minute',525,254,'The minutes',d=>{s.minute=(s.minute+d*15+60)%60;});
       tick('historical',63,262,s.historical,'Set Historical mode: the squadrons where they were that day',()=>{s.historical=!s.historical;});B.text(F,'Set Historical mode',91,263);
-      B.pg.rect(49,286,537,84,B.grey);tick('generate',63,293,s.generate,'Generate flights for all active squadrons (not here yet: ours)',()=>{s.generate=!s.generate;});B.text(F,'Generate flights',91,293);B.text(F,'for all active squadrons',91,307);
+      B.pg.rect(49,286,537,84,B.grey);tick('generate',63,293,s.generate,'Every active squadron sends out its own flights too (not here yet: ours)',()=>{s.generate=!s.generate;});B.text(F,'Generate flights',91,293);B.text(F,'for all active squadrons',91,307);
       ul('Mission date',418,293);const t=C.dateOf(s.day);B.text(F,PS(1000+t.m-1),361,321);B.text(F,String(t.d),412,321);B.text(F,String(t.y),449,321);
       arrows('month',362,339,'The month',d=>{s.day=C.day(t.y,Math.max(1,Math.min(12,t.m+d)),1);});arrows('dday',405,339,'The day',d=>{s.day+=d;});arrows('year',449,339,'The year',d=>{s.day=C.day(Math.max(1916,Math.min(1918,t.y+d)),t.m,1);});
       chalkBox(B,'b-continue',27,404,96,PS(139)||'Continue','On to the map',()=>{stage='card';msg='';draw();});chalkBox(B,'cancel',27,427,96,'Cancel','Leave the builder (Escape)',()=>env.done('planner',{none:true}));

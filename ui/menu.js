@@ -207,7 +207,8 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
   /* Apply means now: every waiting change is put into effect, and kept, the moment it is pressed */
   function apply(){const errs=[],later=new Set(),real=R&&R.settings.some(X=>P.has('real:'+X.id))?rmix():null;P.each((id,v)=>{try{if(id.startsWith('real:'))return;if(id.startsWith('how:')){const r=H.choose(id.slice(4),v);if(typeof r==='string')later.add(r);}else{const s=S.find(x=>'set:'+x.id===id);if(s)s.set(v);}}catch(e){errs.push(e.message||String(e));}});
     if(real)try{const r=R.set(real);if(typeof r==='string')later.add(r);}catch(e){errs.push(e.message||String(e));}   /* the realism as one whole set, at once */
-    P.clear();said=errs.length?'Something could not be changed: '+errs.join(' '):later.size?[...later].join(' '):'Applied.';draw();}
+    P.clear();said=errs.length?'Something could not be changed: '+errs.join(' '):later.size?[...later].join(' '):'Applied.';draw();
+    if(RT&&RW.RabClock&&RW.RabClock.paused&&RW.RabClock.once)RT.raf(()=>RT.raf(()=>RW.RabClock.once()));}   /* held still: one frame drawn so the change shows behind the menu now */
   function defaults(){if(tab==='realism'&&R&&!sub&&(R.places||[]).length){const st=R.start==null?0:R.start;const d=realPreset(R,typeof st==='function'?st():st,rnow());for(const X of R.settings)if('def' in X)d[X.id]=X.def;rput(d);}
     if(tab==='how'&&!sub)for(const k of (H.opts||[]).map(o=>o.k))P.put('how:'+k,H.set[k],'c');for(const s of S)if((sub?s.under===sub:apart(s)?tab==='how':s.tab===tab)&&'def' in s)P.put('set:'+s.id,s.get(),s.def);said='';draw();}
   function ask(then,what){const a=q('.rab-mask');a.hidden=false;a.innerHTML='';const p=document.createElement('div');p.textContent=P.size+' change'+(P.size===1?'':'s')+' not applied.';a.appendChild(p);

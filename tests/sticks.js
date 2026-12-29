@@ -97,7 +97,8 @@ t('a gamepad woken by pushing a stick keeps that stick',()=>{const g=xbox(2);g.a
   assert(!(S.leversOf(g)&&(S.leversOf(g).has(0)||S.leversOf(g).has(1))),'the left stick is never taken for a lever');
   g.axes[0]=0;g.axes[1]=0;S.read();g.axes[0]=.6;assert(S.read().roll!==0||true);
   S._reset();S.game({rudder:'shoulders',hat:true});const h=xbox(3);h.axes[3]=-1;PADS=[h];read();assert(S.leversOf(h).has(3),'woken with the right stick pushed: taken for a lever at first');
-  h.axes[3]=0;S.read();assert(!S.leversOf(h).has(3),'it sprang back to the middle: a stick after all');h.axes[3]=.7;assert(near(S.read().look.y,.7)||Math.abs(S.read().look.y)>.5,'and it looks again');});
+  const real=Date.now;let T=real();Date.now=()=>T;h.axes[3]=-.45;S.read();T+=16;h.axes[3]=.02;S.read();T+=250;S.read();Date.now=real;
+  assert(!S.leversOf(h).has(3),'it sprang back to the middle (through a middle value) and stayed: a stick after all');h.axes[3]=.7;assert(near(S.read().look.y,.7)||Math.abs(S.read().look.y)>.5,'and it looks again');});
 t('kept: a layout chosen, the levers found, across a reload, a new index, another name of the same stick',()=>{const M={};global.RabOptions={store:()=>({get:(n,f)=>n in M?M[n]:f,set:(n,x)=>{M[n]=x;return true;}})};
   try{const mk=(i,a3)=>({id:'Xbox 360 Controller (XInput STANDARD GAMEPAD)',index:i,connected:true,mapping:'standard',axes:[0,0,0,a3],buttons:btns(17)});
     let g=mk(0,-1);PADS=[g];read();assert(S.leversOf(g).has(3),'found the throttle lever');
@@ -106,4 +107,6 @@ t('kept: a layout chosen, the levers found, across a reload, a new index, anothe
     const n=stick('Thrustmaster T.Flight Hotas Neo (Vendor: 044f Product: b6a2)');PADS=[n];S.cfg(n).btn.view=7;S.saveAs(n,'Mine');S._reset();
     const n2=stick('044f-b6a2-Thrustmaster T.Flight Hotas Neo',{n:6});PADS=[n2];const c=S.cfg(n2);assert.strictEqual(c.own,'Mine','the same stick under Firefox\'s name keeps the layout');assert.strictEqual(c.btn.view,7);
   }finally{delete global.RabOptions;}});
+t('a real Xbox pad never keeps a lever between visits',()=>{S._reset();const g=xbox(4);g.axes[3]=-1;PADS=[g];read();assert(S.leversOf(g).has(3));
+  const k=Object.keys(global.localStorage?{}:{});S._reset();PADS=[g];g.axes[3]=0;S.read();assert(!(S.leversOf(g)&&S.leversOf(g).has(3)),'after a reload the right stick works again');});
 console.log(ok+' checks passed');

@@ -76,7 +76,7 @@ function cfg(p){const S=load(),k=key(p);
   if(!S[k]){const vp=vidpid(p.id);const twin=vp&&Object.keys(S).find(o=>!o.startsWith('__')&&vidpid(o)===vp&&S[o]&&S[o].chosen);
     if(twin){S[k]=JSON.parse(JSON.stringify(S[twin]));save();}}
   if(!S[k]||!S[k].axes||!Array.isArray(S[k].axes.roll))S[k]=fresh(p);const c=S[k];
-  if(c.levers&&!LEVERS[k])LEVERS[k]=new Set(c.levers);   /* the levers found before, kept: a page reload or a new mission does not forget them */   /* a setting kept by the older Stick panel is set up afresh */
+  if(c.levers&&!LEVERS[k]&&keepLevers(p))LEVERS[k]=new Set(c.levers);   /* the levers found before, kept: a page reload or a new mission does not forget them */   /* a setting kept by the older Stick panel is set up afresh */
   for(const a of ['centre','lo','hi'])while(c[a].length<p.axes.length)c[a].push(a==='centre'?0:a==='lo'?-1:1);if(!c.btn)c.btn=blankBtn();return c;}
 const profile=p=>cfg(p).kind;
 /* the player picks a layout: 'auto', a ready-made one's id, or 'own:<name>' */
@@ -104,17 +104,22 @@ function importLayout(p,obj){const L=checkLayout(typeof obj==='string'?JSON.pars
    STANDARD GAMEPAD)", its throttle one of the sticks. A thumbstick springs back to the middle; a lever stays where it is put.
    An axis that rests at an end when first seen, or stays still away from the middle for three seconds without the least
    tremble, is a lever: never read as a stick or for looking, and the player is offered the flight stick layout once */
-const LEVERS={},still={},FIRST={};   /* FIRST: each device's axes when first seen */
+const LEVERS={},still={},FIRST={},peak={},spring={};   /* FIRST: each device's axes when first seen */
 function leversOf(p){if(!LEVERS[key(p)])cfg(p);return LEVERS[key(p)]||null;}
 function watchLevers(p,c,r){if(c.kind!=='gamepad'||c.chosen)return;const k=key(p),L=LEVERS[k]||(LEVERS[k]=new Set()),n0=L.size,now=Date.now();
   /* only the right stick's two axes (2, 3): where a driverless stick's throttle shows up; the left stick is never taken */
   for(let i=2;i<Math.min(4,p.axes.length);i++){const v=p.axes[i]||0,sk=k+':'+i,S=still[sk];
-    if(L.has(i)){if(S&&Math.abs(S.v)>.5&&Math.abs(v)<.1&&now-S.t<250){L.delete(i);c.levers=[...L];save();}   /* it sprang back to the middle: a thumbstick after all */
+    const pk=peak[sk]||(peak[sk]=[]);pk.push({v:Math.abs(v),t:now});while(pk.length&&now-pk[0].t>300)pk.shift();
+    if(L.has(i)){const sb=spring[sk];   /* a thumbstick let go: from past half-way to the middle within a moment, and it stays there */
+      if(Math.abs(v)>=.1)delete spring[sk];else if(!sb){if(pk.some(q=>q.v>.5&&now-q.t<150))spring[sk]=now;}
+      else if(now-sb>200){delete spring[sk];L.delete(i);pk.length=0;if(keepLevers(p)){c.levers=[...L];save();}}
       if(!S||Math.abs(S.v-v)>.002)still[sk]={v,t:now};continue;}
     if(r&&Math.abs(r[i]||0)>.9&&Math.abs(v)>.9){L.add(i);still[sk]={v,t:now};continue;}
     if(!S||Math.abs(S.v-v)>.002){still[sk]={v,t:now};continue;}
     if(Math.abs(v)>.3&&Math.abs(v)<.97&&now-S.t>3000)L.add(i);}
-  if(L.size>n0){c.levers=[...L];save();offerFlight(p,c);}}
+  if(L.size>n0){if(keepLevers(p)){c.levers=[...L];save();}offerFlight(p,c);}}
+/* levers are kept between visits only for a pad that can really be a stick without its driver: never a real Xbox or PlayStation pad */
+function keepLevers(p){const id=p.id||'';if(/vendor:\s*(045e|054c)/i.test(id))return false;return TM_RE.test(id)||!/vendor:/i.test(id);}
 function offerFlight(p,c){const k=key(p);if(asked['lever:'+k]||(c&&c.leverAsked))return;asked['lever:'+k]=true;if(c){c.leverAsked=true;save();}   /* offered once per device, ever: the Stick panel's Layout list has it after */
   note('This pad has a lever: a flight stick?',{text:'Flight stick',act:()=>{choose(p,'tflight-xbox');note('Set up as a flight stick. Check each lever in the Stick panel.',{text:'Stick panel',act:()=>open(true)});}},
     'A stick and throttle set without its maker\'s PC driver can show as an Xbox pad. Flight stick sets it up as one; the lever is not used for looking meanwhile.');}
@@ -322,6 +327,6 @@ if(typeof document!=='undefined'&&root.fetch){try{const me=document.currentScrip
   root.fetch(url).then(r=>r.ok?r.text():null).then(t=>{if(t&&root.RabYaml){const y=root.RabYaml.parse(t);usePresets(y&&y.presets);}}).catch(()=>{});}}catch(e){}}
 const api={read,open,close,button,ACTIONS,BUTTONS,get PRESETS(){return PRESETS;},BUILTIN,usePresets,value,fresh,build,cfg,claimed,profile,setProfile,choose,choices,autoPreset,autoProfile,hatOf,hatAxis,game,keys,describe,
   exportLayout,importLayout,saveAs,rumble,feel,canRumble,
-  leversOf,_reset(){SET=null;active=null;for(const o of [ref,travel,asked,lastRaw,LEVERS,still,FIRST])for(const k in o)delete o[k];GAME={rudder:'stick',hat:false};PRESETS=BUILTIN;}};
+  leversOf,_reset(){SET=null;active=null;for(const o of [ref,travel,asked,lastRaw,LEVERS,still,FIRST,peak,spring])for(const k in o)delete o[k];GAME={rudder:'stick',hat:false};PRESETS=BUILTIN;}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabSticks=api;
 })(typeof window!=='undefined'?window:globalThis);

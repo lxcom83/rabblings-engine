@@ -15,7 +15,7 @@ checks:
   mods: none       # the loading screen says it does not read mods yet
   saves: none      # nothing is saved yet
   origsaves: none  # the original's career saves are not read
-  menu: done       # the Rabblings badge and menu (ui/menu.js)
+  menu: 80         # the badge, shared menu and the Rabblings button in its own menu; still to check against rule 1.13 in every screen
   touch: 40        # a touch stick and Fire in the air; the hangar's buttons are plain buttons; not tried screen by screen
   screens: 30      # the 3D view fills any window; no layout of its own for tall screens
   controller: 60   # ui/sticks.js layouts in the air, buttons for view, pause, menu; the Rabblings menu by controller; tried with made-up devices only; the start screens not by controller
