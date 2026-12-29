@@ -95,7 +95,11 @@ function composeMixed(kind,w,h,o){const out=new Uint8Array(w*h*4),B=o.base,K=o.m
       if(kind==='lake'&&o.water){const a=K.W[i],e=Math.max(0,ring[i]-a),l=(c[0]+c[1]+c[2])/3/128,f=o.water.map(t=>t*(.88+.24*Math.min(1.4,l)));c=mixc(c,f,a).map(t=>t*(1-e*.28));}}
     out[i*4]=Math.max(0,Math.min(255,c[0]));out[i*4+1]=Math.max(0,Math.min(255,c[1]));out[i*4+2]=Math.max(0,Math.min(255,c[2]));out[i*4+3]=255;}
   return out;}
-function compose(kind,w,h,o){if(MIXED.has(kind))return composeMixed(kind,w,h,o);const out=new Uint8Array(w*h*4),B=o.base,M=o.mask,ring=M?box(M,w,h,2*(o.scale||1)):null,P=o.part||[0,0,1,1];
+/* the railway's bed: the game's summer pictures give the line a band a fifth of a cell across (60 m and more), which in
+   our pictures read as a broad brown road; ours keeps the middle of it, a bed of some 20 m with soft edges, and the rest
+   of the band goes back to the field (a yard, wide in the game's picture, stays wide) */
+function bed(M,w,h){const r=Math.max(2,Math.round(w/11)),b=box(M,w,h,r),o=new Float32Array(w*h);for(let i=0;i<w*h;i++){const t=Math.max(0,Math.min(1,(b[i]-.66)/.26));o[i]=t*t*(3-2*t);}return o;}
+function compose(kind,w,h,o){if(MIXED.has(kind))return composeMixed(kind,w,h,o);const out=new Uint8Array(w*h*4),B=o.base,M=o.mask&&kind==='rail'?bed(o.mask,w,h):o.mask,ring=M?box(M,w,h,2*(o.scale||1)):null,P=o.part||[0,0,1,1];
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;let c=samp(B,P[0]+P[2]*(x+.5)/w,P[1]+P[3]*(y+.5)/h);
     if(M){const a=M[i],e=Math.max(0,ring[i]-a);   /* a: on the feature; e: just beside it (banks, verges, a trench's lip) */
       if(kind==='trench'){const k=1-.55*a;c=c.map(v=>v*k*(1+.12*e));}

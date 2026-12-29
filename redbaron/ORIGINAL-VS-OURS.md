@@ -64,6 +64,16 @@ sheets kept privately, as they show the game's art).
 | Control surfaces kept at eight angles (elevators) | One shown, as the stick sets it | Flapped round with the propeller | The centred one, still (moving them with the stick: not yet) |
 | The blurred propeller (Rabblings) | The game's own blur | Laid on whichever part came first (on the D.H.2 its elevator) | On each propeller (both of a twin) |
 
+## In the air, 29 Dec 2026
+
+| What | Before | Now |
+|---|---|---|
+| Shot down (or the pilot killed) | His plane was held still in the air, readout and all, while the debrief said he was down; the fight stopped round it | His plane goes down and the fight goes on; the debrief says what brought him down (a wing, the tail, fire, the pilot killed) |
+| The end of a mission begun from the game's rooms | Our dark box over the flight (career and single) | The game's way: End Flight, then the debrief's map and board, then the career's page in the campaign's room; a mission over by itself says so in the game's message line |
+| The Rabblings menu | Held the flight only; the rooms' films, music, timers and the clock went on | Everything held (lib/clock.js, the sound and the rooms' music) until Resume; Apply leaves it still; the stick setup's live readout keeps moving |
+| The cockpit on a wide screen | A dashboard whose rim falls steeply at one end (the British) showed the ground under it on that side | Both wings follow the gentler fall, no lower than a third of the panel: solid to both edges |
+| The railway in our seasons' ground | The game's band (a fifth of a cell, 60 m and more) laid with our rail surface: a broad straight brown road | The middle of it only, a bed of some 20 to 30 m with soft edges; the rest goes back to the field (yards stay wide) |
+
 ## What needs the missions' help
 
 The career already takes these when a flight gives them (`rbcareer.js`, "outcome"): how badly the pilot is hurt (`injury`); each plane's share of damage by attacker; rounds landed on friends and findings judged in flight (`offences`); ground targets hit, with their class and number (`ground`, given now for layout objects); whether he led (`leader`).

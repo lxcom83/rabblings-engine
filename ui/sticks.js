@@ -219,9 +219,10 @@ function open(step){if(typeof document==='undefined')return;close();if(!document
   box=el('div',{id:'rabsticks'});const inn=el('div',{className:'in'});box.append(inn);document.body.append(box);
   box.addEventListener('pointerdown',e=>{if(e.target===box)close();});addEventListener('keydown',esc,true);
   const L=pads();if(step===true&&L.length){const p=L.find(q=>key(q)===active)||L[0];startSteps(p);}
-  draw(inn);timer=setInterval(()=>live(inn),60);}
+  /* the live readout keeps going while the game is held still for the menu (lib/clock.js): on the page's own timers */
+  draw(inn);const RT=typeof window!=='undefined'&&window.RabClock?window.RabClock.real:null;if(RT){let on=true;const tick=()=>{if(!on)return;live(inn);if(on)timer.h=RT.st(tick,60);};timer={h:0,stop(){on=false;RT.ct(timer.h);}};timer.h=RT.st(tick,60);}else timer=setInterval(()=>live(inn),60);}
 function esc(e){if(e.key==='Escape'&&box){e.stopImmediatePropagation();close();}}
-function close(){if(box){box.remove();box=null;}clearInterval(timer);waiting=ranging=steps=null;removeEventListener('keydown',esc,true);}
+function close(){if(box){box.remove();box=null;}if(timer&&timer.stop)timer.stop();else clearInterval(timer);timer=0;waiting=ranging=steps=null;removeEventListener('keydown',esc,true);}
 let hatSeq=[],btnWas=null;
 function startSteps(p){hatSeq=[];const c=cfg(p);steps=(c.kind==='gamepad'?['roll','pitch','yaw','fire']:['roll','pitch','yaw','throttle','fire','hat']).slice();waiting=steps.shift();adding=false;base=p.axes.slice();}
 function nextStep(p){if(!steps){waiting=null;return;}waiting=steps.length?steps.shift():null;if(!waiting)steps=null;base=p.axes.slice();}

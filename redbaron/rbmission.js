@@ -375,7 +375,9 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
     if(kind==='escort')n.push(['Two-seaters home',M.escorts.filter(e=>e.home).length+' of '+M.escorts.length]);
     if(kind==='intercept')n.push(['Two-seaters down',M.recon.filter(e=>e.dead).length+' of '+M.recon.length]);
     if(kind==='balloon')n.push(['Balloons',M.balloons.filter(e=>e.dead).length+' of '+M.balloons.length+' burned']);
-    if(dead)lines.push(me.p.crashed?'You crashed.':'You were shot down.');
+    /* (ours) what brought him down, from the damage by part, so a plane that seemed whole is explained */
+    if(dead){const why=me.dmg&&me.dmg.lost,W={pilot:'You were killed in the air.',wing:'A wing gave way.',tail:'The tail gave way.',fire:'Your plane caught fire.',fuselage:'The fuselage broke.'};
+      lines.push(me.p.crashed?'You crashed.':'You were shot down.'+(why&&W[why]?' '+W[why]:''));}
     const P=me.p.pos;M.outcome={grade,kills:M.myKills.slice(),aceKills:M.aceKills,quality:M.quality,down:dead?(me.falling?'shot':'crashed'):null,overEnemy:sideAt(P.x,P.z)===foeSide,hurt:me.hp0?Math.max(0,Math.min(1,1-me.hp/me.hp0)):0};
     /* what the game's own career rules ask of a flight (rbcareer.js "outcome"; FORMATS.md "The career"): miles to the nearest
        place each side holds, the share of each plane of his flight lost, what there is to rate, ground targets hit, friends brought down */

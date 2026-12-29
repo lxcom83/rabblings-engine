@@ -98,6 +98,7 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
   let seatAt='';
   function seat(r,size){const key=r?[r.x,r.y,r.w,r.h,size].join():'';if(key===seatAt)return;seatAt=key;const s=badge.style,i=badge.firstChild.style;badge.classList.toggle('seated',!!r);
     if(!r){s.left=s.top=s.width=s.height='';i.width=i.height='';return;}const n=Math.min(size||48,r.w,r.h);Object.assign(s,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});i.width=i.height=n+'px';}
+  const RW=typeof window!=='undefined'?window:globalThis,RT=RW.RabClock&&RW.RabClock.real,setTimeout=RT?RT.st:RW.setTimeout.bind(RW),clearTimeout=RT?RT.ct:RW.clearTimeout.bind(RW);   /* the menu's own timers go on while the game is held still (lib/clock.js) */
   let idle=0,woke=0;const wake=()=>{if(badge.classList.contains('away')){badge.classList.add('waking');clearTimeout(woke);woke=setTimeout(()=>badge.classList.remove('waking'),400);}badge.classList.remove('away');   /* the press that brings it back belongs to what lies under it */
     if(cfg.fade){clearTimeout(idle);idle=setTimeout(()=>{if(!shown)badge.classList.add('away');},4000);}};
   if(cfg.fade){for(const ev of ['mousemove','touchstart','keydown'])addEventListener(ev,wake,{passive:true,capture:true});wake();}

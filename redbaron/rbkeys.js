@@ -272,8 +272,11 @@ function frame(dt){if(!ui||!E)return;const flying=E.flying()&&!E.free();if(flyin
   /* a crash, or shot down: the end flight menu without Return To Sim, as the game shows it */
   const down=me&&(me.crashed||(F&&F.planes[0]&&F.planes[0].dead));const M=E.mission();
   if(down&&!S.crashSeen){S.crashSeen=true;S.crashAt=now;S.ap=null;S.tc=1;}
-  if(S.crashSeen&&!S.menu&&now-S.crashAt>2200&&!(M&&M.over)&&!(E.rabOpen&&E.rabOpen())){endMenu(F&&F.planes[0]&&F.planes[0].bailed?'You bailed out.':me&&me.crashed&&!(F&&F.planes[0]&&F.planes[0].lastBy)?'You have crashed.':'You have died in combat.');}
-  if(M&&M.over&&S.menu&&S.menu.kind==='endflight'&&S.crashSeen)closeBox();
+  /* from the game's rooms the mission's end goes the game's way, by this menu to the debrief's map and board; elsewhere our debrief box has it */
+  const ours=M&&M.over&&!(E.rooms&&E.rooms());
+  if(M&&M.over&&!ours&&!S.crashSeen&&S.overSaid!==M){S.overSaid=M;message('Mission over: End Mission in the menu (Escape) for the debrief.',8);}
+  if(S.crashSeen&&!S.menu&&now-S.crashAt>2200&&!ours&&!(E.rabOpen&&E.rabOpen())){endMenu(F&&F.planes[0]&&F.planes[0].bailed?'You bailed out.':me&&me.crashed&&!(F&&F.planes[0]&&F.planes[0].lastBy)?'You have crashed.':'You have died in combat.');}
+  if(ours&&S.menu&&S.menu.kind==='endflight'&&S.crashSeen)closeBox();
   if(me&&F&&F.planes[0]){const e0=F.planes[0];const j=!!e0.jammed;if(j&&!S.wasJam)message(say('jammed'));S.wasJam=j;}
   ui.wing.hidden=!S.wing;if(S.wing&&me)drawWing(me);
   ui.map.hidden=!S.map;if(S.map)drawMap();

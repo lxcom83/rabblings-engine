@@ -109,6 +109,26 @@ def run(b,name,phone):
           return {id:e.id||e.className,l:r.left,r:r.right,b:r.bottom,over:e.scrollWidth-e.clientWidth};}))()""")
         check(all(b['l']>=4 and b['r']<=pg.viewport_size['width']-4 and b['b']<=pg.viewport_size['height'] and b['over']<=1 for b in box),name+': '+lk+': the bottom-left readouts are on the screen, their text inside them '+str(box))
     pg.evaluate("RabRBLook.how.all('c')")
+    # the cockpit's panel reaches both edges of the screen, on wide and narrow screens, in either look (rbpit.js wings)
+    if not phone:
+        vs=pg.viewport_size;pg.evaluate("rb.view='cockpit'")
+        for (w,h) in [(1911,1009),(2400,900),(1100,800),(800,800)]:
+            for lk in ['r','c']:
+                pg.set_viewport_size({'width':w,'height':h});pg.evaluate("RabRBLook.how.all('%s')"%lk);pg.wait_for_timeout(700)
+                edge=pg.evaluate("""(()=>{const P=RabRBPit,c=P.canvas;if(!c)return null;const S=c.width/(640+2*P.wing),g=c.getContext('2d'),half=Math.min(P.wing+320,innerWidth/innerHeight*480/P.fit/2),y=Math.round(c.height-22*S);
+                  const a=x=>g.getImageData(Math.round(x*S),y,1,1).data[3];return [a(P.wing+320-half+3),a(P.wing+320+half-3)];})()""")
+                check(edge and min(edge)>200,name+': %s %dx%d: the cockpit panel is solid at both screen edges %s'%(lk,w,h,edge))
+        pg.set_viewport_size(vs);pg.evaluate("rb.view='chase'");pg.evaluate("RabRBLook.how.all('c')")
+    # the Rabblings menu holds the whole game still (Master Rules): the flight, the page's clock, the sounds; Apply leaves it still
+    pg.evaluate("rb.paused=false");pg.wait_for_timeout(300)
+    if phone: pg.evaluate("document.querySelector('.rab-badge').click()")
+    else: pg.keyboard.press('F10')
+    pg.wait_for_timeout(300)
+    snap="(()=>({p:rb.me.pos.toArray().map(v=>+v.toFixed(3)),t:rb.mission?rb.mission.time:0,now:performance.now(),clock:!!(window.RabClock&&RabClock.paused),open:!!document.querySelector('.rab-menu:not([hidden])')}))()"
+    a=pg.evaluate(snap);pg.evaluate("document.querySelector('.rab-apply').click()");pg.wait_for_timeout(3000);z=pg.evaluate(snap)
+    check(a['open'] and z['open'] and a['clock'] and z['clock'] and a['p']==z['p'] and a['t']==z['t'] and abs(a['now']-z['now'])<1,name+': the Rabblings menu holds the flight, its clock and time still for 3 s, Apply too '+str((a,z)))
+    pg.evaluate("document.querySelector('.rab-resume').click()");pg.wait_for_timeout(1500);w=pg.evaluate(snap)
+    check(not w['clock'] and w['now']>z['now'],name+': Resume lets the clock go on')
     end_mission();debrief('single');wait_room('single');tap(plate('menu'));pg.wait_for_function("!rb.shell.room")
     # ---------------- Fly Now ----------------
     tap(plate('fly'));pg.wait_for_function("window.rb&&rb.fight&&rb.me&&document.body.classList.contains('rbfly')",timeout=180000);pg.wait_for_timeout(3000)
