@@ -338,6 +338,45 @@ speech to the browser maker's servers; we store and send no sound), a Mic button
 words in rulesets/aotd/voice.yaml (English and German; ours, the original's word list not being in this copy), each
 going to the game's own orders. The shared part is input/voice.js, for any game.
 
+## Round 18 (30 December): the last five read from SUBSIM.EXE and PS.EXE
+
+1. **The depth under the keel, and land** (0x112D0, 0x113B4, 0x34064, MERIPAR.DAT): the simulator copies 35 by 23 squares of
+   DEPTHMAP.DAT round the boat's square and weighs the 23 by 23 nearest, 23 - |dx| - |dy| each. On deep water: 600 m less 16 cm
+   a weight of the squares not deep, 200 m at least; on the shelf, from the weight s of the land squares: 226 m - 9 s cm
+   (over 200 m: 200 m - s), from 2289 on 45 m - s cm, from 4500 on 0; on land -1. Her bottom is that less 5 m; the status
+   line's DUK is it less her depth, 999 past 400 m (0x3B024). The square comes by the program's own projection: longitude in
+   minutes times 2048 from 100 W, times 2239 over 0x1085FFF; latitude by MERIPAR.DAT's meridional parts (8 minutes a step,
+   72 N the 540th), 1400 down to 1 (0x4F70C's sharing, its quotient truncated). Ours now reads both: **off Lorient DUK 181**,
+   the original's figure on all three starts (Kiel 75, Brest 194). Our fitted projection lay 6 pixels west of the program's
+   (why the close chart's land cells "did not line up" in round 16); with MERIPAR.DAT the program's own is used everywhere.
+   Deeper than her bottom she lies on it, stopped (0x2482, 0x12D9C; DLG 60 "We have hit bottom", DLG 47 "We ran aground"
+   above 4.5 m), and she cannot sail on into water shallower than she draws (the program stops her every tick). Checked
+   headless (tests/aotd.js, aotd_play.js); the 181 is the DOSBox figure of round 16.
+2. **The patrol's starting course** (0x427A4, the boat's base constructor): her heading word +0x10 is rand() + 0x8000, and the
+   status line prints minus it over 182 (0x39970), so the course is a throw from 000 to 180; the original's 017, 176 and 052
+   all lie there. Ours throws the same (ours sailed for the patrol area; the course is now the captain's to set).
+3. **The 32x cap** (0x200 at 0x1CC2C): it is held by an **air-dropped homing torpedo** running. PLANE.DAT +0x2A is how many a
+   plane carries (planes 67 and 69 one or two and no charges, 68 two and eight charges; 0x8EE0 to +0x198); after its stick
+   0x40B03 drops one (0x40880, 0x1CD40 falling, in the water 0x1CDA0 makes a torpedo of kind 4, 0x1CC2C, which looks for a
+   target to lock, 0x1CB..). Ours now drops it and holds the clock to 32x while it runs; its speed, run and seeker are ours
+   (12 kn, 15 minutes, homing on a submerged boat within 1500 m; a hit bursts as a charge). Planes with homing torpedoes only
+   no longer get four charges of ours.
+4. **The summary's last line** (PS.EXE 0x8142, the patrol's outcome 0x64E4C): home (3) "Crew quality: ..."; the war over (4,
+   set at 0x6EFD when the part of the war passes 7) WAR OVER!; captured (2) CAPTURED!; lost (0), by aircraft (1) or a fatal
+   error (5) KILLED IN ACTION! (SHELL.TXT 135 to 137). Ours printed the paper's "has failed to report in" and, at the war's
+   end, the crew's line and the surrender's words; now as read. After the war's end (0xCA31) the shell plays the port and
+   the WAR OVER! paper only, no ceremony: ours too. Not seen in DOSBox (no career was played to its end or lost this round).
+   A support group was read in round 16 and still has not been met in DOSBox.
+5. **A historic mission's convoy course**: it is in the save after all. The convoy record holds its route (+0x2B5, up to eleven
+   places of latitude and longitude degrees and minutes, +0x30D how many, +0x2A7 the next) and its place (+0x30F); the
+   simulator steers it at the next place (0x5E50, 0x31258), turns on within 10 minutes of arc of it (0x30A5C) and past the
+   last takes +0x34, which is not the course (HIST00's 222 is the reverse of its route). HIST00 heads 038 for 61 38 N 29 49 W.
+   Ours sails every historic convoy so (tests/aotd_cd.js); not yet filmed in DOSBox.
+6. **The floppy's install disks**: the archive the owner sent (Aces-of-the-Deep_DOS_EN_Floppy.zip) is the installed copy
+   again; it has no RESOURCE.002 and no SIM/SAVE, so ours cannot yet read the HIST saves from the install disks (CHUNK.INF
+   says they lie in disk 3's RESOURCE.002, packed LZSSH). A reader waits for the disk itself; the CD's SIM/SAVE folder, or
+   a full install's, works now.
+
 ## Round 17 (30 December): phones, fingers, saves, mods
 
 - **The screen (ours, the Screen option, Rabblings by default):** at sea the 3D view fills a tall or wide display, with the
@@ -354,10 +393,7 @@ going to the game's own orders. The shared part is input/voice.js, for any game.
   tables' reading is left off.
 - **Small points:** the career menu's words lie exactly (words on a button start at x + floor((w-1)/2) - floor(width/2):
   compared with tools/compare, aotd/compare.yaml).
-- **Left for a deeper reading of SUBSIM.EXE:** the depth under the keel and land near ports (181 m there, ours 999; 0x113B4);
-  the patrol's starting course (original 017, 176, 052); the owner of one 32x compression cap (object made at 0x1CC2C,
-  0x2ECD0 with 0x200); the career summary's support group, boat lost and war end lines; the convoy's course in a historic
-  mission.
+- **Left for a deeper reading of SUBSIM.EXE:** all five read in round 18 (above).
 
 ## Status (29 December, round 10)
 

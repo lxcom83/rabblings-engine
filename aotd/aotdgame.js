@@ -71,12 +71,15 @@ function read(get,rules){rules=rules||{};const G={warnings:[]};
   G.warships=need('warship.dat').map((r,i)=>({id:'w'+i,row:i,cls:WK[U16(r,0)]||'cruiser',clsN:U16(r,0),from:U16(r,8),until:U16(r,10),name:title(U16(r,6)),kind:'warship',shape:U16(r,6),
     length:U16(r,12)/100,beam:U16(r,14)/100,tons:U16(r,16),top:U16(r,20)/100,cruise:U16(r,20)/100*.6,draft:Math.max(2,U16(r,14)/100*.33),turn:U16(r,12)/100*3,tough:2+U16(r,16)/12000,burns:.5,freeboard:8}));
   /* ---- the aircraft: PLANE.DAT, 48 bytes */
-  G.planes=need('plane.dat').map((r,i)=>({id:U16(r,0),name:title(U16(r,12)),shape:U16(r,12),kmh:U16(r,14),ceiling:U16(r,18),range:U16(r,22),charges:U16(r,40),rockets:U16(r,38),cannon:U16(r,36)}));
+  G.planes=need('plane.dat').map((r,i)=>({id:U16(r,0),name:title(U16(r,12)),shape:U16(r,12),kmh:U16(r,14),ceiling:U16(r,18),range:U16(r,22),charges:U16(r,40),rockets:U16(r,38),cannon:U16(r,36),homing:U16(r,42)}));   /* +0x2A the air-dropped homing torpedoes (0x8EE0 to +0x198, dropped at 0x40B03) */
   /* ---- the strategic map */
   const tb=n=>{const b=get(n);return b?b:null;};
   try{G.ports=A.ports(tb('sub_port.dat'));}catch(e){G.ports=[];G.warnings.push('SUB_PORT.DAT could not be read.');}
   try{G.airbases=A.airbases(tb('airbase.dat'));}catch(e){G.airbases=[];}
   try{G.grid=A.gridSquares(tb('grid.dat'));}catch(e){G.grid=[];}
+  /* MERIPAR.DAT (the simulator's own projection, aotdfiles project) and DEPTHMAP.DAT (the sea's depth round the boat, seaDepth) */
+  try{const m=tb('meripar.dat');G.meripar=m?A.meripar(m):null;if(G.meripar)A.useMeripar(G.meripar);}catch(e){G.meripar=null;}
+  try{const d=tb('depthmap.dat');G.depthMap=d?A.depthMap(d):null;}catch(e){G.depthMap=null;G.warnings.push('DEPTHMAP.DAT could not be read.');}
   /* PATROLS.DAT: sixteen areas of four corners (degrees and minutes); VIIPATRL / IXPATROL: for each area eight weights,
      one for each part of the war (reading: shares of 1024) */
   G.patrols=need('patrols.dat').map((r,i)=>({id:i,corners:[0,1,2,3].map(k=>[deg(r,k*8),deg(r,k*8+4)])}));
@@ -182,6 +185,8 @@ function historic(text){const t=String(text||'').replace(/\s+/g,' '),lo=t.toLowe
   const c=/(?:heading|course of|headed)(?: of)?(?: about)? (\d{1,3}) degrees/i.exec(t);if(c)out.course=(+c[1])*Math.PI/180;
   else{const w=/heading (north|south|east|west)\b/i.exec(t);if(w)out.course=DIRS[w[1].toLowerCase()]*Math.PI/180;}
   return out;}
-const api={historic,read,boat,mission,merchantTons,crewQuality,carrierGroup,escortsFor,warshipsFor,loadout,torpTypes,patrolArea,convoyOnRoute,metres,rng};
+/* the bearing from one place to another, radians clockwise from north (great circle, as aotdbdu.js's) */
+function bearing(la1,lo1,la2,lo2){const r=Math.PI/180,p1=la1*r,p2=la2*r,dl=(lo2-lo1)*r;return (Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl))+2*Math.PI)%(2*Math.PI);}
+const api={historic,bearing,read,boat,mission,merchantTons,crewQuality,carrierGroup,escortsFor,warshipsFor,loadout,torpTypes,patrolArea,convoyOnRoute,metres,rng};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdGame=api;
 })(typeof window!=='undefined'?window:globalThis);

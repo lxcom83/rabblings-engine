@@ -212,16 +212,19 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
     /* the format's last line (seen in DOSBox, rounds 12 and 16: after a whole patrol, after a medal, after a promotion): the crew's
        quality, nothing else; the date is the day the patrol ended (seen: 23 JUL 42 for a patrol begun and ended that day), the
        days in port are told by the next orders */
-    if(r.over==='lost with the boat')s+='\n'+c.name+T(108);else{s+=T(104)+': '+T(105+Math.max(0,Math.min(2,c.crew|0)));if(r.over)s+='\n'+T(113);}   /* a boat lost, the war over: not yet seen at a career's summary (ours as before) */
+    /* the last line by the patrol's outcome (PS.EXE 0x8142, read in round 18): home (3) the crew's quality; the war over (4, set at
+       0x6EFD when the part of the war passes 7) WAR OVER!; captured (2) CAPTURED!; lost (0), by aircraft (1) or a fatal error (5)
+       KILLED IN ACTION! (SHELL.TXT 135 to 137) */
+    if(r.over==='lost with the boat')s+=T(rep.captured?136:137);else if(r.over)s+=T(135);else s+=T(104)+': '+T(105+Math.max(0,Math.min(2,c.crew|0)));
     R.summary=s;store();
     /* the newspaper and the ceremonies, as the shell plays them after a patrol (PS.EXE 0xCA1A): lost (by aircraft, captured) the paper;
        a medal the paper (Victorious) and the medal's ceremony; else a promotion the paper (Promoted) and the rank's */
     if(o.films){const FL=o.films,nm=rankName(c.rank)+' '+c.name;
       if(r.over!=='lost with the boat'&&!rep.early)FL.port(true,portCls(c),portRegion(c),c.emblem|0,(rep.sinkings||[]).reduce((n,q)=>{n[q.kind==='warship'?'warships':q.kind==='escort'?'escorts':'merchants']++;return n;},{warships:0,escorts:0,merchants:0}));   /* home: the port first (0xCA68: unless the patrol was cut short) */
       if(r.over==='lost with the boat'){const ev=rep.captured?1:rep.byAir?2:0;FL.paper(ev,T([115,116,115][ev]),nm+T(108+ev));}
+      else if(r.over&&/war/i.test(r.over)){FL.paper(5,T(119),T(113));}   /* the war over (outcome 4, 0xCA31): the port and this paper only, no ceremony */
       else if(r.medal>0){FL.paper(3,T(117),nm+T(111));FL.medal(r.medal,medalName(r.medal));}
-      else if(r.rank>0){FL.paper(4,T(118),nm+T(112)+' '+rankName(r.rank)+'.');FL.rank(rankName(r.rank),r.rank);}
-      else if(r.over&&/war/i.test(r.over)){FL.paper(5,T(119),T(113));}}
+      else if(r.rank>0){FL.paper(4,T(118),nm+T(112)+' '+rankName(r.rank)+'.');FL.rank(rankName(r.rank),r.rank);}}
     R.newOrders=r.boat>=0?fmt(T(4),c.number,typeName(c.type)):'';if(r.lines.find(l=>l[0]==='flotilla'&&l[1]!==l[2]))R.newOrders+=(R.newOrders?'  ':'')+fmt(T(121),flotName(c.flotilla),baseName(c.base));
     R.after=c.over?'MAIN':R.newOrders?'CAREERC':'CAREER';R.home('DEBRIEF');};
   /* ---- input */

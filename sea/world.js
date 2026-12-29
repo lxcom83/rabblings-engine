@@ -31,7 +31,7 @@ function rng(seed){let s=(Math.imul((seed>>>0)^0x9e3779b9,0x85ebca6b)^((seed>>>0
 function daylight(h){const e=Math.sin(((h-6)/12)*Math.PI);return clamp((e+.1)/.35,0,1)*.97+.03;}   /* the sun's height as render/sky.js has it: up at 6, down at 18 */
 function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':'patrol';
   const W={mode,R,time:0,hour:o.hour===undefined?10:o.hour,sea:o.sea===undefined?.3:o.sea,vis:o.vis===undefined?1-(o.sea||.3)*.35:o.vis,
-    ships:[],torps:[],charges:[],shells:[],convoys:[],planes:[],events:[],contacts:new Map(),alert:false,over:null,alarm:null,
+    ships:[],torps:[],charges:[],homers:[],shells:[],convoys:[],planes:[],events:[],contacts:new Map(),alert:false,over:null,alarm:null,
     score:{sunk:[],tons:0,fired:0,hits:0,duds:0},
     set:{type:'G7e',speed:0,depth:3},log:[]};
   W.W=OC.spectrum(W.sea,{seed:(o.seed||1)*7+3,wind:o.wind===undefined?.5+R()*1.5:o.wind});
@@ -118,7 +118,7 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
         else ev('splash',{x:sh.tx,z:sh.tz,by:sh.by});}
       W.shells=W.shells.filter(sh=>!sh.done);}
     /* aircraft */
-    for(const P of W.planes)P.step(dt,b,env,{charges:W.charges,events:W.events,R,get alert(){return W.alert;},set alert(v){W.alert=v;},get quietContacts(){return !!W.quietContacts;}});W.planes=W.planes.filter(P=>!P.gone);
+    for(const P of W.planes)P.step(dt,b,env,{charges:W.charges,homers:W.homers,events:W.events,R,get alert(){return W.alert;},set alert(v){W.alert=v;},get quietContacts(){return !!W.quietContacts;}});W.planes=W.planes.filter(P=>!P.gone);
     /* torpedoes */
     for(const t of W.torps){if(t.done)continue;t.step(dt,W.sea);
       for(const s of W.ships){if(s.gone||t.done)continue;const h=TP.strike(t,s,W.sea);if(!h)continue;

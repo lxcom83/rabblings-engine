@@ -324,14 +324,29 @@ else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));const sim=R.d
      near it, reports Kiel as the port she came to */
   {const c=C.create(RU.career,{name:'P',period:4,seed:12});c.base=6;c.port=2;const P=SEA.create({G,mission:{kind:'patrol',career:c,orders:{grid:'AL',centre:[58,-20]}},rules:RU,realism:{boxes:{}},seed:5}),w=P.where(),k=G.ports[2];
    check(P.fromPort===2&&Math.abs(w.lat-k.outLat)<.01&&Math.abs(w.lon-k.outLon)<.01&&P.report().port===2,'a boat sails from the port she lies at, not her flotilla\'s base ('+(k&&k.name)+'), and reports it');}
+  /* round 18: a patrol starts on a course thrown between 000 and 180 (0x427A4: rand() + 0x8000), the depth under the keel off
+     her port from the depth map (0x113B4: off Lorient 181 m, as the original read it), and an air-dropped homing torpedo
+     holds the clock to 32x (0x1CC2C) */
+  {const cs=[];let duk=null;for(let k=1;k<=12;k++){const c=C.create(RU.career,{name:'P',period:4,seed:k});c.base=5;c.port=5;const P=SEA.create({G,mission:{kind:'patrol',career:c,orders:{grid:'BF',centre:[47,-12]}},rules:RU,realism:{boxes:{}},seed:40+k});cs.push(P.status().course);P.step(.05);if(k===1)duk=P.status().duk;
+     if(k===2){P.world.homers.push({x:0,z:0,heading:0,depth:0,wait:0,life:600,done:false});check(P.cap()===512,'an air-dropped homing torpedo in the water holds the clock to 32x ('+P.cap()+')');}}
+   check(cs.every(v=>v>=0&&v<=180)&&new Set(cs).size>6,'a patrol starts on a thrown course from 000 to 180 ('+cs.join(' ')+')');
+   check(duk===181,'off Lorient at the start the depth under the keel is 181 m ('+duk+')');
+   const hp=G.planes.filter(p=>p.homing>0).map(p=>p.id+':'+p.homing+'/'+p.charges).join(' ');check(hp==='67:1/0 68:2/8 69:2/0','PLANE.DAT +0x2A: the planes with homing torpedoes ('+hp+')');}
   /* a short career of war patrols, played out headless */
   {const c=C.create(RU.career,{name:'Kretz',period:4,seed:77});let patrols=0,ok=true;
    for(let k=0;k<3&&!c.over;k++){const orders=(()=>{const a=GM.patrolArea(G,c.type,Math.min(7,c.period),Math.random);return {grid:a.grid,centre:a.centre};})();
-     const P=SEA.create({G,mission:{kind:'patrol',career:c,orders},rules:RU,realism:{boxes:{}},seed:100+k});let steps=0;P.order('telegraph','2/3');   /* she starts stopped, as the original's */
+     const P=SEA.create({G,mission:{kind:'patrol',career:c,orders},rules:RU,realism:{boxes:{}},seed:100+k});let steps=0;P.order('telegraph','2/3');   /* she starts stopped, as the original's, on a thrown course (round 18) */
+     /* the captain steers for the patrol area (and home), round the land: of the courses nearest the one he wants, the first with
+        open water 5, 10 and 20 km ahead by the depth map (round 18: the original runs a boat aground on its land and shallows) */
+     const toT=()=>{const B=P.world.boat;return (Math.atan2(P.target.x-B.x,-(P.target.z-B.z))+2*Math.PI)%(2*Math.PI);};
+     const open=h=>[5000,10000,20000].every(m=>{const la=P.lat+Math.cos(h)*m/111320,lo=P.lon+Math.sin(h)*m/(111320*Math.cos(P.lat*Math.PI/180)),d=R.seaDepth(G.depthMap,la,lo);return d===null||d>1500;});
+     const steer=()=>{const t=toT();for(const o of [0,.5,-.5,1,-1,1.5,-1.5,2,-2,2.6,-2.6,Math.PI]){const h=(t+o+2*Math.PI)%(2*Math.PI);if(open(h))return P.order('course',h);}P.order('course',t);};
+     steer();
      /* a plain captain: full ahead to the patrol area and back; when anything comes near, down to 80 m until it has gone */
      const W=P.world,B=W.boat;let hide=0,hid=0;   /* round 16: hunted for more than three hours (Vulnerable Boat off, the escorts keep her by ASDIC), she slips away at 2/3 */
      for(;steps<16000&&!P.over;steps++){const near=W.planes.length||W.ships.some(q=>!q.gone&&Math.hypot(q.x-B.x,q.z-B.z)<15000);
        if(near&&!hide){P.order('depth',80);P.order('telegraph','1/3');hide=1;hid=W.time;}if(hide){P.speed=16;if(W.time-hid>10800)P.order('telegraph','2/3');if(!near&&B.depth>60){P.order("depth","surface");P.order("telegraph","2/3");hide=0;}}else P.speed=4096;
+       if(steps%20===0)steer();
        P.step(1);if(W.time>25*86400&&!P.homeward)P.order('home');}
      const rep=P.report();console.log('     patrol '+(k+1)+': '+rep.why+', '+rep.days+' days, '+rep.sinkings.length+' sunk');const r=C.endPatrol(RU.career,c,Object.assign({factor:100},rep));patrols++;if(!r||!(c.day>0))ok=false;}
    console.log('     career: '+patrols+' patrols, day '+c.day+', '+c.tons+' tons, rank '+c.rank+', medal '+c.medal+', '+(c.over||'serving'));check(ok&&patrols>=1,'a short career of '+patrols+' war patrols played out (day '+c.day+', '+c.tons+' tons, '+(c.over||'still serving')+')');}
@@ -345,4 +360,10 @@ else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));const sim=R.d
  check(H.length===2&&H[0].name==='Ours one'&&H[0].tons===3000&&H[0].score===50&&H[0].sunk===2&&H[0].list[1].tons===2000&&H[1].name==='Ours two','the hall of fame (TOP_MISS.DAT, TOP_CAR.DAT): records of 0x6F bytes and 10 for each ship sunk');
  const sv=new Uint8Array(0x28+0x6F);const c={name:'Prien',day:14600,rank:2,base:2,tons:12345,score:678,number:47,type:3,sunk:[{day:14590,kind:'merchant',tons:5000}]};const w=R0.careerSaveWrite(sv,c,'Prien in port 1/1/40'),back=R0.careerSave(w);
  check(w.length===0x28+0x6F+10&&back.title==='Prien in port 1/1/40'&&back.name==='Prien'&&back.day===14600&&back.rank===2&&back.number===47&&back.type===3&&back.tons===12345&&back.score===678&&back.sunk.length===1&&back.sunk[0].tons===5000,'a career saved (GAMEnn.SAV) read and written back in the shell\'s own format');}
+/* round 18: the career summary's last line by the outcome (PS.EXE 0x8142: SHELL.TXT 104/135/136/137) */
+{const W=[];W[103]='w104';W[104]='w105';W[134]='w135';W[135]='w136';W[136]='w137';   /* the words by their lines, not the game's own */
+ const mk=()=>Rooms.create({A:{file:()=>null,words:()=>[],font:()=>null,pics:()=>null,cache:new Map()},words:W,game:null,rules:RU,keep:{get:()=>null,set:()=>{}},start:()=>{}});
+ const last=(rep,war)=>{const Rr=mk();Rr.career=C.create(RU.career,{name:'K',period:war?7:2,seed:3});if(war)Rr.career.day=99999;Rr.mission={kind:'patrol'};try{Rr.result(rep);}catch(e){}const L=String(Rr.summary||'').split('\n');return L[L.length-1];};
+ const home=last({sinkings:[],days:20}),lost=last({sinkings:[],days:9,lost:true}),cap=last({sinkings:[],days:9,lost:true,captured:true});
+ check(home==='w104: w105'&&lost==='w137'&&cap==='w136','the patrol summary\'s last line: the crew\'s quality home (SHELL.TXT 104, 105), 137 lost, 136 captured (PS.EXE 0x8142) ('+[home,lost,cap].join(' / ')+')');}
 console.log('aotd play: '+(n-bad)+' of '+n+' checks passed');process.exit(bad?1:0);

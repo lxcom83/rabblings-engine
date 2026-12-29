@@ -29,7 +29,7 @@ const DEF={states:null,search_kn:12.5,search_with_partner_kn:10,surface_kn:20,cr
   spread_kn:7,hunters_max:3,radar_cm:[0,280000,560000,3704000,3704000,5556000,5556000,5556000],radar_mast_cm:1199,
   radar_size:[102,30,151,101,224,172,331,243,491,314,727,385,1077,456,1596,527,2365,598,3503,669,5190,740,7689,811,11391,882,16875,953,25000,1024],
   horizon_cm:[570900,807400,1141800,1614800,2283700,3229600,4567400,6459200,9134800,12918600]};
-const ADEF={height_m:50,line_deg:15,open_m:3000,run_m:2000,release_m:1000,stick:4,spacing_m:50,set_m:25,gun_s:4.17,leave_m:185200,surface_m:8,attack_kmh:222,release_early_s:10,release_throw_s:5,aim:'seen',aim_spread_s:1,sink_ms:3,round_ms:500,round_down_ms:19.6};
+const ADEF={height_m:50,line_deg:15,open_m:3000,run_m:2000,release_m:1000,stick:4,spacing_m:50,set_m:25,gun_s:4.17,leave_m:185200,surface_m:8,attack_kmh:222,release_early_s:10,release_throw_s:5,aim:'seen',aim_spread_s:1,sink_ms:3,round_ms:500,round_down_ms:19.6,homer_kn:12,homer_run_s:900,homer_arm_s:2,homer_hear_m:1500,homer_hit_m:10};
 const GDEF={reach_m:8000,min_m:500,arc_deg:135,quality:1024,miss_m:40,miss_per:.08,short:.75,speed_ms:500,meet_m:5,surface_m:4.5,
   reload_s:{escort:6,warship:2,merchant:12,merchant_throw:3.75,boat:6},rounds:{escort:1000,warship:10000,boat:220}};
 /* a ship's gun (0x1BC14, 0x1BCD4): its aim at a target starts at 1024 and closes by a sixteenth each shot (+0x14); the
@@ -221,8 +221,8 @@ function create(T0,A0,o){const T=Object.assign({},DEF,T0||{}),AA=Object.assign({
      when not lined up, down to 50 m, lined up within 15 degrees, the run from 2 km, the stick released from 1 km (its timing:
      ours, so that the stick falls across her), up to four charges set at 25 m spaced 50 m along the track, the guns while
      lined up on a surfaced boat, pass after pass until the load is gone; home beyond 185 km */
-  function plane(spec,pos,P){const base=P.step;P.phase=0;P.load=P.left;P.bombs=spec.bombs||0;
-    P.step=(dt,b,env,W)=>{if(P.gone)return P;if(P.mode!=='attack'){const was=P.mode,left=P.left;P.left=P.mode==='patrol'?P.left:0;base(dt,b,env,{charges:[],events:W.events,R,get alert(){return W.alert;},set alert(v){W.alert=v;}});P.left=left;
+  function plane(spec,pos,P){const base=P.step;P.phase=0;P.load=P.left;P.homing=spec.homing|0;
+    P.step=(dt,b,env,W)=>{if(P.gone)return P;if(P.mode!=='attack'){const was=P.mode,left=P.left+P.homing;P.left=P.mode==='patrol'?left:0;base(dt,b,env,{charges:[],events:W.events,R,get alert(){return W.alert;},set alert(v){W.alert=v;}});P.left=left-P.homing;
         if(was==='patrol'&&P.mode!=='patrol'&&left>0){P.mode='attack';P.phase=0;}return P;}
       P.t+=dt;P.fuel-=dt;const d=dist(P,b),toB=brg(P,b),off=Math.abs(angDiff(toB,P.heading)),near=!b.lost&&b.depth<AA.surface_m,line=AA.line_deg*D2R;
       if(d>AA.leave_m){P.gone=true;return P;}
@@ -248,9 +248,9 @@ function create(T0,A0,o){const T=Object.assign({},DEF,T0||{}),AA=Object.assign({
           const fall=Math.sqrt(2*Math.max(0,AA.height_m)/G0),n=Math.min(AA.stick,Math.max(1,P.left)),gap=AA.spacing_m/Math.max(1,P.speed);
           P.relAt=AA.aim==='read'?P.t+Math.max(0,I.t-AA.release_early_s+R()*AA.release_throw_s):P.t+Math.max(0,I.t-fall-(n-1)/2*gap+(R()*2-1)*(AA.aim_spread_s===undefined?1:AA.aim_spread_s));P.drops=null;}else if(off<line&&near)guns();}
       else if(P.phase===3){P.heading=P.runHdg;if(off<line&&b.surfaced)guns();
-        if(!P.drops&&P.t>=P.relAt){if(P.left<=0&&P.bombs<=0){P.mode='home';P.cx=P.x;P.cz=P.z;}else{const n=Math.min(AA.stick,P.left);P.left-=n;P.drops={n,next:P.t,gap:AA.spacing_m/Math.max(1,P.speed)};}}
+        if(!P.drops&&P.t>=P.relAt){if(P.left<=0&&P.homing<=0){P.mode='home';P.cx=P.x;P.cz=P.z;}else{const n=Math.min(AA.stick,Math.max(0,P.left));P.left-=n;P.drops={n,next:P.t,gap:AA.spacing_m/Math.max(1,P.speed)};}}
         if(P.drops){while(P.drops.n>0&&P.t>=P.drops.next){drop(P,b,W,AA.set_m);P.drops.n--;P.drops.next+=P.drops.gap;}
-          if(P.drops.n<=0){if(P.left<=0&&P.bombs>0){P.bombs--;drop(P,b,W,2);}P.drops=null;P.phase=0;}}}
+          if(P.drops.n<=0){if(P.homing>0){P.homing--;homer(P,b,W);}P.drops=null;P.phase=0;}}}
       P.x+=Math.sin(P.heading)*P.speed*dt;P.z-=Math.cos(P.heading)*P.speed*dt;return P;};
     /* the intercept (0x32C4C, 0x32838): the boat's place carried on by her course and speed, the time and heading to meet her */
     function intercept(P,b){const v=(b.speed||0),bx=Math.sin(b.heading||0)*v,bz=-Math.cos(b.heading||0)*v,rx=b.x-P.x,rz=b.z-P.z,s=Math.max(1,P.speed);
@@ -263,13 +263,26 @@ function create(T0,A0,o){const T=Object.assign({},DEF,T0||{}),AA=Object.assign({
       W.charges.push({x:P.x+Math.sin(P.heading)*along,z:P.z-Math.cos(P.heading)*along,y:-fall*AA.sink_ms,sink:AA.sink_ms,set,t:0,air:true,by:P.id});
       W.events.push({type:'air attack',id:P.id,x:P.x,z:P.z});W.alert=true;
       if(!b.lost&&dist(P,b)<250&&b.depth>0&&!(W.hydroBroken&&W.hydroBroken()))W.events.push({type:'warn',text:'Charges dropped!'});}
+    /* the air-dropped homing torpedo (0x40B03: after the stick, while PLANE.DAT +0x2A has one left, 0x40880 drops it; 0x1CD40 makes
+       it falling from the plane; in the water 0x1CDA0 makes it a running torpedo of kind 4, 0x1CC2C, which looks for a target to
+       lock on, 0x1CB..; while one runs the clock is held to 32x, 0x200 to 0x2ECD0). Its run, speed and seeker are ours (12 kn, 15
+       minutes, homing on a submerged boat within 1500 m; a hit or a pass within 10 m bursts as a charge at her) */
+    function homer(P,b,W){const fall=Math.sqrt(2*Math.max(0,P.alt)/G0),along=P.speed*fall;
+      (W.homers||(W.homers=[])).push({x:P.x+Math.sin(P.heading)*along,z:P.z-Math.cos(P.heading)*along,heading:P.heading,depth:0,wait:fall+AA.homer_arm_s,life:AA.homer_run_s,by:P.id,done:false});
+      W.events.push({type:'air attack',id:P.id,x:P.x,z:P.z});W.alert=true;}
     return P;}
+  /* a running air-dropped homing torpedo: steered at the boat while she is submerged and within its hearing, else straight on */
+  function homerStep(h,b,W,dt){if(h.done)return;if(h.wait>0){h.wait-=dt;return;}h.life-=dt;if(h.life<=0){h.done=true;return;}
+    const v=AA.homer_kn*0.514444,d=dist(h,b);
+    if(!b.lost&&b.depth>AA.surface_m&&d<AA.homer_hear_m){h.heading+=clamp(angDiff(brg(h,b),h.heading),-dt*.1,dt*.1);h.depth+=clamp(b.depth-h.depth,-dt*2,dt*2);}
+    h.x+=Math.sin(h.heading)*v*dt;h.z-=Math.cos(h.heading)*v*dt;
+    if(!b.lost&&d<AA.homer_hit_m&&Math.abs(h.depth-b.depth)<AA.homer_hit_m){h.done=true;W.charges.push({x:b.x,z:b.z,y:b.depth,sink:0,set:b.depth,t:0,air:true,by:h.by});}}
   /* 0x77D0, the convoy's report of a contact at a point: of the three escorts nearest it (0x6FB8), the first that is quiet
      (or chasing an HF/DF bearing) is sent to it (0x170B4, event 8) */
   function report(C,pt,W){const L=C.escorts.filter(s=>!s.gone&&s.flood<=.25).sort((a,b)=>dist(a,pt)-dist(b,pt)).slice(0,3);
     for(const e of L){if(!e.ai.g)init(e,W);const g=G(e);if(g.st===S.QUIET||g.st===S.HFDF){g.pt={x:pt.x,z:pt.z};g.fix=W.time;g.depth=60;g.tgt=null;ev(e,8,W);note(e,W,'sent by the convoy');return e;}}
     return null;}
-  return {escort,plane,init,report,sees,gunAt,gunShot:(o,s,b)=>gunShot(GN,o,s,b,R),GN,visibility,radarReach:(cm,h,d,a)=>radarReach(T,cm,T.radar_mast_cm,h,d,a),horizon:(m,h)=>horizon(T,m,h)/100,setting:(dm,W)=>setting(dm,W||{}),T,AA,STATES,BEHAVIOURS};}
+  return {escort,plane,homerStep,init,report,sees,gunAt,gunShot:(o,s,b)=>gunShot(GN,o,s,b,R),GN,visibility,radarReach:(cm,h,d,a)=>radarReach(T,cm,T.radar_mast_cm,h,d,a),horizon:(m,h)=>horizon(T,m,h)/100,setting:(dm,W)=>setting(dm,W||{}),T,AA,STATES,BEHAVIOURS};}
 const api={create,STATES,BEHAVIOURS,radarReach:(T,cm,mast,h,d,a)=>radarReach(Object.assign({},DEF,T||{}),cm,mast,h,d,a)};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdHunt=api;
 })(typeof window!=='undefined'?window:globalThis);
