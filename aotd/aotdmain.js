@@ -181,7 +181,7 @@ addEventListener('keydown',e=>{if(mode==='shell'&&ROOMS){if(/^F\d+$/.test(e.code
 let VOICE=null;
 function voiceSetup(){if(!window.RabVoice||!RU||!RU.voice)return;const Y=RU.voice,Ls=Y.languages||{},nav=(navigator.language||'en').slice(0,2).toLowerCase(),L=Ls[nav]||Ls[Y.default||'en']||Object.values(Ls)[0];if(!L)return;
   VOICE=RabVoice.create({orders:L.orders,lang:L.lang,toast,act:voiceAct});VOICE.enable(mode==='sea'&&KEEP.get('voice','off')==='on');}
-function voiceAct(id,n){if(mode!=='sea'||!P)return false;const B=P.world.boat;
+function voiceAct(id,n){if(mode!=='sea'||!P||(RMENU&&RMENU.isOpen()))return false;const B=P.world.boat;
   switch(id){case 'crash':return P.order('depth','crash');case 'dive':return P.order('depth',Math.max(40,Math.round(B.depth)+30));case 'periscope':return P.order('depth','periscope');
     case 'surface':return P.order('depth','surface');
     case 'fire':{if(n){const t=P.world.tubes[n-1];return t?P.order('fire',t.n):false;}return P.order('fire','next');}
@@ -266,7 +266,7 @@ if(window.RabMenu)badgeImg.src=RabMenu.badgeSrc();
 function rabBadge(D,it){const B=BADGE;if(!B)return;const key=D.pal.slice(0,1024).join(',');if(B.pal!==key){B.pal=key;B.px=new Int16Array(B.N*B.N).fill(-1);
     for(let i=0;i<B.N*B.N;i++){if(B.d[i*4+3]<128)continue;let b=0,bd=1e9;for(let k=1;k<256;k++){const e=(D.pal[k*4]-B.d[i*4])**2+(D.pal[k*4+1]-B.d[i*4+1])**2+(D.pal[k*4+2]-B.d[i*4+2])**2;if(e<bd){bd=e;b=k;}}B.px[i]=b;}}
   const x0=it.x+4,y0=it.y+Math.round((it.h-B.N)/2);for(let j=0;j<B.N;j++)for(let i=0;i<B.N;i++){const v=B.px[j*B.N+i];if(v>=0)D.px[(y0+j)*320+x0+i]=v;}}
-if(window.RabMenu)try{RMENU=RabMenu.create({game:'aotd',title:'Aces of the Deep',how:HOW,pause(){paused=true;if(SND)SND.engine(null);},resume(){paused=false;},
+if(window.RabMenu)try{RMENU=RabMenu.create({game:'aotd',title:'Aces of the Deep',how:HOW,pause(){RMENU.was=paused;paused=true;RabClock.pause();if(SND)SND.hold(true);},resume(){RabClock.resume();if(SND)SND.hold(false);paused=!!RMENU.was;},
   settings:[{id:'sound',tab:'sound',label:'Sound',type:'toggle',get:()=>KEEP.get('sound','on')!=='off',set:v=>{KEEP.set('sound',v?'on':'off');if(SND)SND.mute(!v);},def:true,note:'The boat\'s own sounds, from your SOUND folder.'},
     {id:'voice',tab:'controls',label:'Voice',type:'toggle',get:()=>KEEP.get('voice','off')==='on',set:v=>{KEEP.set('voice',v?'on':'off');if(VOICE)VOICE.enable(v&&mode==='sea');},def:false,
      note:'Give spoken orders at sea ("crash dive", "fire tube one", "all stop"): tap the Mic button to listen. It uses your browser\'s own speech recognition; in some browsers (Chrome among them) what you say is sent to the browser maker\'s servers to be understood. We store and send no sound. '+(window.RabVoice&&(window.SpeechRecognition||window.webkitSpeechRecognition)?'':'This browser cannot hear speech.')}],

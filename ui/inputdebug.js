@@ -40,8 +40,9 @@ function open(o){o=o||{};full=!!o.full;if(!full)try{localStorage.setItem(ONKEY,'
   let drag=null;hd.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON'||full)return;const r=box.getBoundingClientRect();drag=[e.clientX-r.left,e.clientY-r.top];hd.setPointerCapture(e.pointerId);});
   hd.addEventListener('pointermove',e=>{if(!drag)return;box.style.left=Math.max(0,e.clientX-drag[0])+'px';box.style.top=Math.max(0,e.clientY-drag[1])+'px';box.style.right='auto';});
   hd.addEventListener('pointerup',()=>{drag=null;});
-  draw(bd);timer=setInterval(()=>draw(bd),100);}
-function close(){if(box){box.remove();box=null;}clearInterval(timer);try{localStorage.removeItem(ONKEY);}catch(e){}}
+  draw(bd);
+  const RT=root.RabClock&&root.RabClock.real;if(RT){const tick=()=>{draw(bd);timer=RT.st(tick,100);};timer=RT.st(tick,100);}else timer=setInterval(()=>draw(bd),100);}
+function close(){if(box){box.remove();box=null;}if(root.RabClock)root.RabClock.real.ct(timer);else clearInterval(timer);try{localStorage.removeItem(ONKEY);}catch(e){}}
 const isOn=()=>!!box;
 function bar(v,lever){const b=el('div',{class:'bar'}),i=el('i');if(Math.abs(v)>1.05){i.style.width='0';}else if(lever){i.style.left='0';i.style.width=((v+1)/2*100)+'%';}else{i.style.left=(50+Math.min(0,v)*50)+'%';i.style.width=(Math.abs(v)*50)+'%';}b.append(i,el('s'));return b;}
 function draw(bd){const S=root.RabSticks,L=pads(),off=root.__rabDevOff||[];bd.innerHTML='';

@@ -28,8 +28,8 @@ function song(m){const ev=[];for(const T of m.tracks){const on=new Map();for(con
     else if(hi===0xb)ev.push({t:e.t,type:'cc',ch,c:e.d1,v:e.d2});else if(hi===0xc)ev.push({t:e.t,type:'prog',ch,p:e.d1});
     else if(hi===0xe)ev.push({t:e.t,type:'bend',ch,v:(e.d2<<7|e.d1)-8192});}}
   ev.sort((a,b)=>a.t-b.t);const end=ev.length?ev[ev.length-1].t+120:0;ev.push({t:end,type:'end'});return ev;}
-function create(get){let ctx=null,muted=false;const buf=new Map(),loops={};
-  const ac=()=>{if(!ctx){const C=root.AudioContext||root.webkitAudioContext;if(!C)return null;ctx=new C();}if(ctx.state==='suspended')ctx.resume();return ctx;};
+function create(get){let ctx=null,muted=false,held=false;const buf=new Map(),loops={};
+  const ac=()=>{if(!ctx){const C=root.AudioContext||root.webkitAudioContext;if(!C)return null;ctx=new C();if(held)ctx.suspend();}if(ctx.state==='suspended'&&!held)ctx.resume();return ctx;};
   function sample(n){if(buf.has(n))return buf.get(n);let b=null;const bytes=get(n);const c=ac();if(bytes&&c){const s=root.RabAotd.sound(bytes);b=c.createBuffer(1,s.samples.length,s.rate);b.copyToChannel?b.copyToChannel(s.samples,0):b.getChannelData(0).set(s.samples);}buf.set(n,b);return b;}
   function play(n,vol){if(muted)return;const c=ac(),b=c&&sample(n);if(!b)return;const s=c.createBufferSource(),g=c.createGain();g.gain.value=vol===undefined?.8:vol;s.buffer=b;s.connect(g).connect(c.destination);s.start();}
   function loop(key,n,vol){const c=ac();if(!c)return;let L=loops[key];if(!n||muted){if(L){L.s.stop();delete loops[key];}return;}if(L&&L.n===n){L.g.gain.value=vol;return;}if(L)L.s.stop();const b=sample(n);if(!b)return;
@@ -42,7 +42,9 @@ function create(get){let ctx=null,muted=false;const buf=new Map(),loops={};
       node=new AudioWorkletNode(c,'rab-adlib',{numberOfInputs:0,outputChannelCount:[2]});node.connect(c.destination);node.port.postMessage({musicVol:.5,fxVol:0});}catch(e){node=null;}})();
     ready.then(()=>{if(!node)return;if(!bankSent){node.port.postMessage({bank:bankBNK(get('melodic.bnk'),get('drum.bnk'))});bankSent=true;}
       if(!name){node.port.postMessage({stop:true});songNow=null;return;}if(songNow===name)return;const b=get(name);if(!b)return;songNow=name;try{node.port.postMessage({song:song(root.RabAotd.music(b)),loop:true});}catch(e){}});}
-  return {music,voice(st,lang){play(st+(lang==='G'?'G':'E')+'a.raw',.9);},click(){play('click1.raw',.6);},
+  /* the Rabblings menu holds every sound where it is */
+  function hold(v){held=!!v;if(ctx){const p=held?ctx.suspend():ctx.resume();if(p&&p.catch)p.catch(()=>{});}}
+  return {hold,music,voice(st,lang){play(st+(lang==='G'?'G':'E')+'a.raw',.9);},click(){play('click1.raw',.6);},
     events(P){if(!P)return;for(const e of P.world.events){if(e._snd)continue;e._snd=1;if(e.type==='depthcharge'){const B=P.world.boat,d=Math.hypot(e.x-B.x,e.z-B.z);play(d<300?'dchg_nr.raw':'dchgfar2.raw',d<300?1:.6);if(d<120)play(['hullcrk0.raw','hullcrk6.raw','hullcrk9.raw'][Math.floor(Math.random()*3)],.8);continue;}
         const m=MAP[e.type];if(m)play(m[0],m[1]);}},
     engine(P){if(!P){loop('engine',null);loop('ping',null);return;}const B=P.world.boat;loop('engine',B.engine==='diesel'?'dsleng.raw':B.engine==='electric'?'eleceng.raw':null,B.engine==='diesel'?.35:.2);

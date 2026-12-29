@@ -202,7 +202,7 @@ $('dmgb').onclick=()=>dmgShow();$('dmgpanel').onclick=()=>dmgShow(false);$('view
 const QN={low:'Low',medium:'Medium',high:'High'};
 const RMENU=window.RabMenu?RabMenu.create({game:'skies',title:'Theatres of War: Air',fade:true,
   realism:REAL&&REAL.menu?REAL.menu({game:'skies',apply:s=>{if(fight)fight.realism=s;}}):null,   /* the player's difficulty, its own tab (flight/realism.js) */
-  pause(){RMENU.was=paused;paused=true;},resume(){paused=!!RMENU.was;$('pauseb').classList.toggle('on',paused);},
+  pause(){RMENU.was=paused;paused=true;RabClock.pause();},resume(){RabClock.resume();paused=!!RMENU.was;$('pauseb').classList.toggle('on',paused);},
   settings:[{id:'weather',tab:'how',label:'Weather',type:'choice',options:[['clear','Clear'],['overcast','Overcast'],['evening','Evening']],get:()=>SKY.get(),set:v=>SKY.set(v),def:'clear',note:'The weather in the sky.'},
     {id:'cumulus',tab:'how',label:'Low clouds',type:'toggle',get:()=>SKY.cumulus(),set:v=>SKY.cumulus(!!v),def:true,note:'Heaped clouds below the cloud deck, which you can fly through. Off is quicker on slow phones.'},
     {id:'season',tab:'how',label:'Season',type:'choice',options:[['','By date'],['spring','Spring'],['summer','Summer'],['autumn','Autumn'],['winter','Winter']],get:()=>$('season').value,set:v=>{$('season').value=v;$('season').onchange();},def:'',
