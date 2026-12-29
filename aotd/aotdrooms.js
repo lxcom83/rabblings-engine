@@ -194,6 +194,7 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
     /* the newspaper and the ceremonies, as the shell plays them after a patrol (PS.EXE 0xCA1A): lost (by aircraft, captured) the paper;
        a medal the paper (Victorious) and the medal's ceremony; else a promotion the paper (Promoted) and the rank's */
     if(o.films){const FL=o.films,nm=rankName(c.rank)+' '+c.name;
+      if(r.over!=='lost with the boat'&&!rep.early)FL.port(true,[0,0,1,1,1,2,2][c.type]||0,[0,0,1,1,2,2,2,2,2][c.base]||1,c.emblem|0);   /* home: the port first (0xCA68: unless the patrol was cut short) */
       if(r.over==='lost with the boat'){const ev=rep.captured?1:rep.byAir?2:0;FL.paper(ev,T([115,116,115][ev]),nm+T(108+ev));}
       else if(r.medal>0){FL.paper(3,T(117),nm+T(111));FL.medal(r.medal,medalName(r.medal));}
       else if(r.rank>0){FL.paper(4,T(118),nm+T(112)+' '+rankName(r.rank)+'.');FL.rank(rankName(r.rank));}

@@ -48,6 +48,20 @@ function create(A,o){o=o||{};const S=root.RabAotdShell||require('./aotdshell.js'
     const lines=[];let ln='';for(const w of String(c.body||'').split(' ')){const tr=ln?ln+' '+w:w;if(S.measure(A,A.font('news2.fnt')?'news2.fnt':'sw_sml4.fnt',tr)>128&&ln){lines.push(ln);ln=w;}else ln=tr;}if(ln)lines.push(ln);
     lines.slice(0,6).forEach((l,k)=>S.text(A,px,A.font('news2.fnt')?'news2.fnt':'sw_sml4.fnt',l,ox+22,oy+97+k*9,[0,ink,ink,ink]));
     if(t>=Math.max(240,n*6*2))return done();return {px,pal,skip:true};}
+  /* the port (0xCF9A, "Port animations on"): the boat glides past the base's quay (NORWAY, PORT or FRANCE.SCR by the base, 0xD9ED), her
+     three pieces (SUBII, SUBVII or SUBIX.BMP by her class) side by side along the screen's foot, 2 pixels each 5 ticks over 640,
+     coming home from the left (0xD0C1: the bow piece at x, the middle at x - 319, the stern at x - 639), going out the other way;
+     her emblem on the tower (0x46AA8, by the class); faded in and out over 32 steps. Not drawn yet: the pennants for the ships
+     sunk on the jumping wire (0xD38D), the crowd, the band, the smoke and the flag (0xD644) */
+  F.port=(home,cls,region,emblem)=>{Q.push({kind:'port',home,cls,region,emblem});};
+  function port(c,t,px,now){const pal=A.pal('port.pal')||new Uint8Array(1024),scr=A.scr(['norway.scr','port.scr','france.scr'][c.region|0]||'port.scr');if(scr)px.set(scr.px);
+    const si=Math.min(640,Math.floor(t/5)*2);if(t/5*2>=640+2)return done();const P=A.pics(['subii.bmp','subvii.bmp','subix.bmp'][c.cls|0]||'subvii.bmp')||[];
+    const xs=[si-639,si-319,si];   /* ours: the same way out as home (the program's way out not followed) */
+    [0,1,2].forEach(k=>{const p=P[k];if(p)S.blit(px,p,xs[k],H-p.h);});
+    const E=[[387,151],[306,122],[278,117]][c.cls|0],EP=A.pics('emblem.bmp'),ep=EP&&EP[c.emblem|0];if(ep&&E){const x=si-640+E[0]-(ep.w>>1),y=E[1]-(ep.h>>1);S.blit(px,ep,x,y);}
+    const k=si<64?si/64:si>576?(640-si)/64:1;return {px,pal:fade(pal,k),skip:true};}
+  const draw0=F.draw;F.draw=now=>{if(cur&&cur.kind==='port'){if(cur.t0===null)cur.t0=now;const t=(now-cur.t0)/TICK,px=new Uint8Array(W*H);return port(cur,t,px,now);}
+    if(!cur&&Q[0]&&Q[0].kind==='port'){cur=Q.shift();cur.t0=now;cur.stage=0;const px=new Uint8Array(W*H);return port(cur,0,px,now);}return draw0(now);};
   return F;}
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdFilms=api;

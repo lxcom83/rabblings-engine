@@ -57,7 +57,10 @@ and the differing pixels).
 | 37 | A torpedo attack and the counter-attack | round 8's run (convoy encounter, Opening Moves) | compared in round 8; the chart's heard contacts fixed now |
 | 38 | Game Over | the boat lost | fixed: the whole screen red, the words in the raised box alone, "Game Over." on its own line |
 | 39 | Patrol Summary | after a mission | fixed: the shell's own format (the date, the boat, KILLED IN ACTION!) |
-| 40 | Medals, ranks, port scenes | a patrol home | films (DDA): not drawn (below) |
+| 40 | Medals, ranks, newspapers | a patrol home | now played as the shell plays them (PS.EXE read, below); not seen running in DOSBox (no patrol was brought home there) |
+| 41 | Abort (Ctrl+D) | at sea, Ctrl+D | was an instant end: now the original's ABORT MISSION? YES / NO; YES goes to the main menu, the patrol not counted (seen: the career stays as it was) |
+| 42 | Radio messages | a war patrol, F8 / 0 | were missing: SIM RADIOLOG.DAT's messages come in at their own date and hour |
+| 43 | War Patrol orders from a loaded save | Select a Career, Load, WAR PATROL | fixed: no No Save? question for a career just loaded (as the original) |
 
 **A convoy encounter in motion** (same choices: Type IXB, elite, small pack, small convoy, heavy escort, day, clear,
 the opening moves): the original's chart at the start, after one and after three minutes of fast time, beside ours at
@@ -347,17 +350,37 @@ choice, a single mission's date and the boat's number, the damage parts' places 
 battery and fuel rates, the nightclub's 45-day window (matched on what the original showed), the vehicle preview's colours,
 the masks over the Nazi symbols (crude boxes on some commanders' pictures), the Rabblings button in the main menu.
 
-**Not yet matched (could be, with more work):** the radio log's messages (SIM RADIOLOG.DAT: LZHUF like the rumours, its records'
-fields not all read); 1-pixel differences in some labels' heights and the big title font's shading; the bridge's tower front
+**Not yet matched (could be, with more work):** the port's pennants, crowd, band, smoke and flag (0xD38D, 0xD644); 1-pixel differences in some labels' heights and the big title font's shading; the bridge's tower front
 (smooth in the original); the vehicle preview's colours.
+
+### Round 10, second part
+
+- **Ceremonies and newspapers** (PS.EXE 0xCA1A): after a war patrol the shell shows, by what happened, the newspaper (0xDC36: PAPER.SCR,
+  its headline in NEWS1.FNT centred over 247 at y 71, the event's small picture INNERPIC.BMP at 76,106, then the insert INSERTS.BMP
+  with the event's film in its photograph and the words under it in NEWS2.FNT, 128 wide), and then for a medal its ceremony
+  (0xDA98: MEDAL.DDA, the medal's own film CROSS2/CLOVER2/SWORDS2/DIAMOND, its name in MEDAL.FNT at y 10, fades of 64 steps) or for
+  a promotion (no medal) the rank's (0xE5AE: RANK.DDA). Lost: "Sunk!" (DPTHCG.DDA), captured: "Captured!" (PRISONR2), by aircraft
+  "Sunk!" (STRAFED2). Ours plays them all, each with a Skip button, a tap anywhere, Escape, Enter or Space. **Ours**: which film
+  each medal step plays (the Iron Cross the case's film only), the tick taken as 1/60 s, where the insert lies on the screen
+  (centred), the rank's sleeve and shoulder pieces (RANKPART.BMP, placed at 136,135 and 46,8 by the program) and its glints not
+  drawn. The port (0xCF9A) is played as far as read: the base's quay (NORWAY, PORT or FRANCE.SCR), the boat's three pieces gliding past
+  (2 pixels each 5 ticks over 640), her emblem on the tower; not drawn yet: the pennants for the ships sunk (0xD38D), the crowd, band,
+  smoke and flag (0xD644; the flag would need its mask), and the way out (ours: the same way as home). The
+  films' crosses and the rank film's eagle are masked frame by frame (aotdmask film).
+- **Radio messages** (SIM RADIOLOG.DAT, read: 119 messages from 21 August 1939 to January 1943): each comes in when the mission's
+  date and hour pass its own, into the radio room's page; one marked important is announced ("Captain:  Important radio message
+  coming in!"). Where the original prints them (F8 or the older log) was not seen running: ours puts them on both.
+- **The aircraft's release, once more**: 0x40460's time is the intercept solver's (0x32C4C, 0x32838) in simulation frames, made
+  ticks by the clock's step per frame (0x996A8 = 0x8000 / (60 × frames a second) × compression), less 0x1555 (10 s) plus up to
+  0xAAA; the fixed-point helpers are Q15 (0x28EE4 a×b>>15, 0x28F10 (a<<15)/b), so no unit was found wrong. As read the stick
+  still falls short; `aim: seen` (across the boat, as seen twice in DOSBox) stays the default and `aim: read` is kept.
 
 ### Proposed "cannot be matched" (for the owner to agree by name)
 
-1. **The ceremony and port films and the CD's films** (MEDAL/RANK, CROSS2/CLOVER2/SWORDS2/DIAMOND, DPTHCG, STRAFED2/PRISONR2.DDA;
-   the CD's INTRO.DFL and its manual's 35 RBT films). DDA is now read (round 10: each frame drawn over the last on a 320-wide
-   screen) and the three menu films play; these are readable the same way but are not yet shown at the ceremonies (ours shows
-   the words) - proposed as *not done yet* rather than cannot-be-matched. INTRO.DFL (Dynamix's FLIC chunks 20 to 22) and Robot v3
-   (RBT) are not read: proposed cannot-be-matched unless the owner wants the decoders written.
+1. **The CD's films**: INTRO.DFL (Dynamix's FLIC picture chunks 20 to 22) and the manual's 35 RBT films (Robot v3) are not read;
+   ours shows no opening film and the Library's film boxes are empty. Matchable if the owner wants those decoders written.
+   (The floppy's DDA films are all read and played since round 10: the menus' boxes, the newspapers, the medal and rank
+   ceremonies.)
 2. **The training missions and the floppy's historic missions**: the simulator loads them from SAVE\TRNG??.SAV and
    SAVE\HIST??.SAV (0x1FA3C); neither release installs a TRNG save, and the floppy's HIST00 to HIST09 are only inside its
    install archive (RESOURCE.002, not unpacked by the installer onto the player's disk). Ours builds them from the articles' own
