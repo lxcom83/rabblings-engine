@@ -572,7 +572,7 @@ down (1x to 512x) while aircraft or ships are on the chart, ours drops to 1x on 
 the original's boat was not brought into port (aground on the coast, the patrol ended with Ctrl+D), so the original's
 patrol summary after a whole patrol was not filmed this round (it was in round 12 with the stand-in simulator).
 
-- **Still open after round 15**: the units of "within 60" for an escort home (0x105C4); the aircraft lookout's repeat; the
+- **Still open after round 15** (all closed in round 16, below): the units of "within 60" for an escort home (0x105C4); the aircraft lookout's repeat; the
   compression cap near contacts; the patrol's starting hour; the carrier group (+0x2B) and +0x2A of a war patrol's convoys
   thrown but not played; the convoy's course while met kept as made (the program turns it at its route's places).
 
@@ -582,6 +582,74 @@ fallback words that were the game's own replaced by ours (review); a Markings op
 default and never moved by the slider (review). Seen and left: the original caps the time compression (32x, 512x) while
 a contact is on the chart; ours drops to 1x on a new contact. The patrol's starting hour (the original's 11:45 against
 ours' throw) is not yet read.
+
+### Round 16 (29 December): round 15's open items closed
+
+Read from SUBSIM.EXE and PS.EXE, played, and seen in DOSBox: the KretzWeddig career of slot 3 on two war patrols from
+Lorient (23 July and 13 August 1942), each ended by asking for an escort at once, so that a real patrol came home to
+port and its summary was filmed; and the Kretz career of slot 4 (15 November 1939, Wilhelmshaven). Ours played the same
+career from the same saves. Pairs (original left, ours right, Plain markings; kept privately): r16_brief, r16_sea0,
+r16_clock, r16_chart0, r16_radiomenu, r16_esc_sent, r16_esc_reply, r16_port_pop, r16_summary, r16_career (the quay film's
+pairs of round 12 stand; this round's was taken at different moments of the film).
+
+1. **Request Escort's "within 60"** (0x105C4, 0x10528, 0x30A5C, 0x309D0, 0x4AAC4): 60 whole minutes of arc, measured
+   from the port's own place (not the place outside it) as the larger of the two differences plus half the smaller, the
+   longitude's minutes not shortened by the latitude; only ports in service in the part of the war (SUB_PORT's bytes +2
+   and +3). Off Lorient that is some 40 nm due west, so the boat three days out and "off the French coast" was out of
+   range, as the original said. Ours measured nautical miles from the place outside the port; now the program's way.
+   Seen: asked at the start of a patrol, both answer "Request received, escort on its way." and half an hour after the
+   request (whatever the answer's time: 5 and 29 minutes in the original's two patrols) the patrol ends in port.
+2. **The aircraft lookout's repeat**: settled as read. Every lookout pass that sees an aircraft calls 0x135EC for the boat
+   (not for the aircraft): the line is said when four minutes of the game's time have passed since the last pass that
+   saw one, and the four minutes start again on every pass, said or not. Round 15's three calls came minutes apart in
+   real time while the watcher pushed the clock back up to 512x after each call put it to 1x (the frames' own times), so
+   four minutes of the game passed between them. Ours was already so; no change.
+3. **The time compression's caps** (0x2ECD0, 0x2ED74, 0x2ED48, 0x2EDA8): each aircraft in the air caps the clock at
+   512x, 64x on its run at the boat; a convoy whose ships are made at 512x, 256x within the visibility (seen: "0256x,
+   0256x" for as long as a convoy was near, round 15's frames), 512x again past twice it; a depth charge in the water at
+   64x; with none, 4096x. A new contact no longer puts ours to 1x by itself: an aircraft's call does (seen), a ship's or
+   an escort's puts it to 8x (seen), smoke leaves it. The status line shows the compression made and the one asked for;
+   raising it past a cap leaves it at the cap, as the original's frame governor does. BdU's reports and answers leave the
+   clock as it is (seen: popups at 4096x and an answer at 64x); BdU's order to close a convoy and the patrol area reached
+   put it to 8x (0x1AD1C, 0x2B1C0). Round 13's "every message cuts it to 8x" was wrong and is taken out.
+4. **The patrol's starting hour** (0x2DCB8, 0x10AA8, 0x108B4): noon by the sun, 12:00 less the equation of time, the
+   program's own formula. Seen: 15 Nov 39 11:45 (round 15's "11:45"), 23 Jul 42 12:06, 13 Aug 42 12:04; ours now gives
+   11:45, 12:06 and 12:04 (pair r16_clock: the clock's hands lie on each other).
+5. **The support groups** (+0x2A, +0x2B; 0x1A24E, 0x1A2B0, 0x1A3BC): when a war patrol's convoy has its ships made and
+   either is set, a group is made 4.1 to 8.2 km off it: an escort carrier for +0x2B, one or two battleships for +0x2A,
+   one to four cruisers and as many escorts as those together (twice as many one time in two). Ours makes it with the
+   convoy, keeps it on station, launches the carrier's aircraft at a contact report (0x6AC4) and keeps the survivors for a
+   second meeting. A met convoy now sails on along its route and turns at its places, as the strategic convoy does
+   (ours kept the course it was made with). Checked headless; not filmed in DOSBox (no group was met this round).
+6. **The patrol summary after a real patrol** (filmed, pair r16_summary: 42 pixels apart, the mouse pointer): the date is the day the patrol ended (23 JUL 42 for a patrol begun and ended that day; ours showed the date
+   after the days in port) and the last line is "Crew quality: green" (round 12's three summaries say the same: green,
+   veteran, veteran); ours added the days in port, a medal's and a rank's lines, which the original's summary never shows
+   (the days in port are the next orders' first part). A patrol's days at sea are now the calendar days, so a patrol
+   ended the day it began adds none.
+7. **"Patrol 2 ended unfinished (null) after 10 days"** (aotd_play's played-out career): the test's captain, with
+   Vulnerable Boat off, lay at 80 m at 1/3 under a convoy's escorts near her home port; they held her by ASDIC within
+   100 to 500 m for days, so the test's 12,000 steps ran out before she reached port. Not a fault of the game's rules
+   as read (an escort gives up only after her give-up time with no fix, 0x17244); the test's captain now slips away at
+   2/3 after three hours hunted, and the patrols end "Home".
+
+Also found and fixed by the pairs: the F8 page's font shaded the wrong way up and a pixel high (the glyph's 1 is the dark,
+3 the light under it; r16_esc_sent now 660 pixels apart: the status line's course and depth under the keel, the clock's minute and the pointer); every tab bar one
+pixel high (rows 186 to 199); the mission's end words drawn as their own raised box over any crew popup (as seen),
+not a band with a face, and waiting for a key (the original's stayed up until Return; ours went on after 4 seconds);
+the big titles (Patrol Summary, SINGLE MISSION) a pixel or two low; the status line's font drawn bold (its light third value coloured too) and, over the chart, four pixels high (now rows 10 to 14 and 18 to 22, as the original's); the chart opens at its 20,000 m scale on a war patrol
+too (seen on three patrols); a war patrol starts stopped outside the port (seen: Speed 00 on all three; ours sailed at 2/3 at once), her heading towards the patrol area still ours; the Navigator's "patrol area reached" (DLG 55, event 0x35) added.
+
+**The playthrough** (original: the three patrols above, with the clock, the radio, the escort, the end box, the quay and
+the summary; ours: the same career on the same saves, and aotd_play's career played out headless) found, still open:
+the depth under the keel near a port (the original reads DUK 181 at all three starts; ours 999, no shallows near ports:
+0x113B4 builds it from the depth map round the boat, not yet read), and with it the land the original's close chart shows
+near a port as grey cells (pair r16_chart0: two cells some 40 km east of the boat off Lorient; the chart's own land cells
+lie farther east by our fit, so they are not the same grid: tried and taken out); the boat's starting course (the original's 017, 176,
+052; ours a throw, not read); the 0x200 cap (32x, seen once) is held by a thing made at 0x1CC2C that is not yet named, so
+ours does not hold it; a support group not yet seen in the original; the boat lost or the war over at a career's summary
+not yet seen (ours keeps its old lines there); on the career menu four buttons' words lie a pixel right of the original's
+(NIGHTCLUB, VIEW CAREER, SAVE GAME, RETURN TO MAIN; WAR PATROL and TONNAGE LEADERS exact: the centring's rounding for these
+widths not found).
 
 ### Proposed "cannot be matched" (for the owner to agree by name)
 

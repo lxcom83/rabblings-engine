@@ -32,7 +32,7 @@ const LOOKS={
           2002:{font:'sw_sml4.fnt',check:true,ink:[0,188,184,178]}},
   words:{3000:{font:'sw_bigm.fnt',dy:1,ink:[0,182,176,186]},1000:{font:'sw_sml4.fnt',dy:1,top:2,ink:[0,188,184,178]},1020:{font:'sw_sml4.fnt',ink:[0,186,180,193]},
          1040:{font:'proof.fnt',ink:[0,190,176,185]},3100:{font:'sw_med.fnt',ink:[0,180,193,185]},3110:{font:'sw_btn.fnt',ink:[0,182,176,186]},
-         3200:{font:'sw_medm.fnt',dy:3,ink:[0,190,194,181]},4000:{font:'chalk.fnt',ink:[0,232,217,232]},4010:{font:'calendar.fnt',ink:[0,211,174,211]},4020:{font:'bignum.fnt',ink:[0,211,174,211]}}};
+         3200:{font:'sw_medm.fnt',dy:3,ink:[0,190,194,181],asIf:22},4000:{font:'chalk.fnt',ink:[0,232,217,232]},4010:{font:'calendar.fnt',ink:[0,211,174,211]},4020:{font:'bignum.fnt',ink:[0,211,174,211]}}};
 function assets(get){const cache=new Map(),A={get,cache};
   const one=(k,f)=>{if(cache.has(k))return cache.get(k);let v=null;try{v=f();}catch(e){v=null;}cache.set(k,v);return v;};
   const file=n=>{n=String(n||'').toLowerCase();if(!n)return null;return get(n)||get(n.toUpperCase());};
@@ -62,7 +62,7 @@ function fontOf(A,f){const F=A.font(f);return F||A.font('sw_sml4.fnt');}
    edge a pixel up, then its face (reading, matched to the original's screens) */
 function engraved(A,px,fname,wd,x,y,ink,clip){text(A,px,fname,wd,x,y+1,[0,ink[3]],{clip});text(A,px,fname,wd,x,y-1,[0,ink[1]],{clip});return text(A,px,fname,wd,x,y,[0,ink[2]],{clip});}
 function words(A,px,look,wd,it,clip){const F=fontOf(A,look.font);if(!F)return;const fn=A.font(look.font)?look.font:'sw_sml4.fnt';const tw=measure(A,fn,wd);
-  const centred=it.flags&1,x=(centred?it.x+Math.floor((it.w-tw)/2):it.x)+(look.dx||0),y=look.top!==undefined&&it.h>=11&&it.h<=14?it.y+look.top:it.y+Math.floor((it.h-F.h)/2)+(look.dy||0);   /* the small labels sit two down in places 11 to 14 tall (as seen in DOSBox) */
+  const centred=it.flags&1,x=(centred?it.x+Math.floor((it.w-tw)/2):it.x)+(look.dx||0),y=look.top!==undefined&&it.h>=11&&it.h<=14?it.y+look.top:it.y+Math.floor(((look.asIf&&it.h>look.asIf?look.asIf:it.h)-F.h)/2)+(look.dy||0);   /* the big titles (3200) sit as in a place 22 tall when theirs is taller (seen: Patrol Summary 24 tall, SINGLE MISSION 25, WAR PATROL 22: each word's top 6 under the place's) */   /* the small labels sit two down in places 11 to 14 tall (as seen in DOSBox) */
   const c=clip||[it.x,it.y,it.x+it.w,it.y+it.h];if(look.engraved)engraved(A,px,fn,wd,x,y,look.ink,c);else text(A,px,fn,wd,x,y,look.ink,{clip:c});}
 function draw(A,L,state,under){state=state||{};const px=new Uint8Array(W*H);let pal=A.pal(L.pal)||new Uint8Array(1024);
   if(under&&under.px)px.set(under.px);

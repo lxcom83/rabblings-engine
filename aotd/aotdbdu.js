@@ -203,6 +203,11 @@ function create(o){const G=o.G||{},C=Object.assign({},DEF,(o.rules&&o.rules.bdu)
   B.smokeReach=(cv,visM,n)=>{const m=cv.mk||{merchants:9,carrier:0,battleship:0},H=C.smoke_height;n=n===undefined?m.merchants+m.carrier+m.battleship:n;
     const h=Math.min(25000,Math.trunc(((m.merchants?H[0]:H[1])-H[2])*n/H[3])+H[2]),Z=C.smoke_size;let k=0;while(k+2<Z.length&&h>Z[k])k+=2;return Math.round(Z[k+1]*visM*100/1024)/100;};
   B.boatInfo=()=>boat();
+  /* a convoy whose ships are made sails on along its way: at each of its route's places (within a mile of it) it turns for the
+     next (ours carries the strategic convoy by its ships; the program's convoy keeps its route and legs, 0x2C794) -> the new
+     course (radians from north) or null */
+  B.followLeg=cv=>{const nx=cv.pts[cv.leg];if(!nx)return null;if(nm([cv.lat,cv.lon],nx)>1)return null;cv.leg++;if(!cv.pts[cv.leg])return null;legCourse(cv);return ((65536-cv.h34)&0xffff)/65536*2*Math.PI;};
+  B.legHeading=cv=>((65536-cv.h34)&0xffff)/65536*2*Math.PI;
   /* the patrol's start (0x2C8FC) */
   for(const pair of G.portPairs||[]){let esi=-thr()*C.first_back;makeConvoy(pair,-esi);esi+=C.every[0]+thr()*C.every[1];if(esi<0){makeConvoy(pair,-esi);esi+=C.every[0]+thr()*C.every[1];}at(B.now+esi,'pair',null,{pair});}
   B.step=t=>{const now=U32(Math.floor(t*TPS));const out=B.pending||[];B.pending=null;

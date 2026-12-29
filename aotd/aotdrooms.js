@@ -200,13 +200,15 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
          end, then the quay and the summary; 0xCA1A takes every mission's report alike), unless the boat was lost or the mission cut short */
       if(o.films&&o.films.port&&!rep.lost&&!rep.early){const ty=M.choices&&M.choices.sub!==undefined?M.choices.sub|0:3;o.films.port(true,portCls({type:ty}),portRegion({port:simoutPort(2)}),0,(rep.sinkings||[]).reduce((n,q)=>{n[q.kind==='warship'?'warships':q.kind==='escort'?'escorts':'merchants']++;return n;},{warships:0,escorts:0,merchants:0}));}
       R.after='SINGLE';R.home('DEBRIEF');return;}
-    const c=R.career;if(rep.port!==undefined&&rep.port>=0)c.port=rep.port;else if(c.port===undefined)c.port=c.base;const r=C.endPatrol(RU.career||{},c,{sinkings:rep.sinkings,days:rep.days,lost:rep.lost,early:rep.early,factor:f,damage:rep.damage});R.lastReport=r;
+    const c=R.career;if(rep.port!==undefined&&rep.port>=0)c.port=rep.port;else if(c.port===undefined)c.port=c.base;const r=C.endPatrol(RU.career||{},c,{sinkings:rep.sinkings,days:rep.ended!==undefined?rep.ended:rep.days,lost:rep.lost,early:rep.early,factor:f,damage:rep.damage});R.lastReport=r;
     const sc=C.score(RU.career||{},rep.sinkings||[]);
     /* the shell's own (PS.EXE 0x46005): the date, the commander, his boat; the patrol's ships, tonnage and score; the career's tonnage and score */
-    const Dc=C.date(c.day),psc=((r.lines||[]).find(l=>l[0]==='score')||[0,0,0])[2];
+    const ended=((r.lines||[]).find(l=>l[0]==='ended')||[0,c.day])[1],Dc=C.date(ended),psc=((r.lines||[]).find(l=>l[0]==='score')||[0,0,0])[2];
     let s=Dc.d+' '+MON[Dc.m-1]+' '+String(Dc.y).slice(2)+'\n'+rankName(c.rank)+' '+c.name+'\nU-'+c.number+', '+typeName(c.type)+' U-boat\n\n'+T(140)+': '+(rep.sinkings||[]).length+'\n'+T(141)+': '+sc.tons+'\n'+T(142)+': '+psc+'\n\n'+T(143)+': '+c.tons+'\n'+T(144)+': '+c.score+'\n';
-    if(r.over==='lost with the boat')s+='\n'+c.name+T(108);else{if(r.medal>0)s+='\n'+c.name+T(111)+' '+medalName(r.medal)+'.';if(r.rank>0)s+='\n'+c.name+T(112)+' '+rankName(r.rank)+'.';
-      s+='\n'+fmt(T(r.boat>=0?8:7),r.port);if(r.over)s+='\n'+T(113);}
+    /* the format's last line (seen in DOSBox, rounds 12 and 16: after a whole patrol, after a medal, after a promotion): the crew's
+       quality, nothing else; the date is the day the patrol ended (seen: 23 JUL 42 for a patrol begun and ended that day), the
+       days in port are told by the next orders */
+    if(r.over==='lost with the boat')s+='\n'+c.name+T(108);else{s+=T(104)+': '+T(105+Math.max(0,Math.min(2,c.crew|0)));if(r.over)s+='\n'+T(113);}   /* a boat lost, the war over: not yet seen at a career's summary (ours as before) */
     R.summary=s;store();
     /* the newspaper and the ceremonies, as the shell plays them after a patrol (PS.EXE 0xCA1A): lost (by aircraft, captured) the paper;
        a medal the paper (Victorious) and the medal's ceremony; else a promotion the paper (Promoted) and the rank's */

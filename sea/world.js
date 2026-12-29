@@ -89,8 +89,8 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
       const big=s.kind==='merchant'?1:.75,burning=s.fires.length?2.5:1,see=(1500+15000*L)*vis*eye*big*Math.min(burning,1+(1-L)*2)*(W.seeScale||1);   /* W.seeScale: a game's own (Aces of the Deep: the Combat Level) */
       const heard=b.surfaced?0:(s.kind==='merchant'?12000:9000)*(.4+.6*s.speed/(10*KN))*(1-.4*W.sea)*clamp(1-b.speed/(8*KN)*.5,.5,1);
       let c=W.contacts.get(s.id);const isNew=!c||c.via==='sound'&&d<see;
-      if(d<see){if(!c){c={id:s.id};W.contacts.set(s.id,c);}Object.assign(c,{via:'sight',x:s.x,z:s.z,bearing,t:0,ship:s,course:s.heading,kn:s.speed/KN,range:d});if(isNew){ev('contact',{id:s.id,via:'sight'});W.alert=true;}}
-      else if(d<heard){if(!c){c={id:s.id};W.contacts.set(s.id,c);ev('contact',{id:s.id,via:'sound'});W.alert=true;}if(c.via!=='sight'||c.t>60)Object.assign(c,{via:'sound',bearing,t:0,ship:s,range:null});}
+      if(d<see){if(!c){c={id:s.id};W.contacts.set(s.id,c);}Object.assign(c,{via:'sight',x:s.x,z:s.z,bearing,t:0,ship:s,course:s.heading,kn:s.speed/KN,range:d});if(isNew){ev('contact',{id:s.id,via:'sight'});if(!W.quietContacts)W.alert=true;}}
+      else if(d<heard){if(!c){c={id:s.id};W.contacts.set(s.id,c);ev('contact',{id:s.id,via:'sound'});if(!W.quietContacts)W.alert=true;}if(c.via!=='sight'||c.t>60)Object.assign(c,{via:'sound',bearing,t:0,ship:s,range:null});}
       else if(c){c.t+=dt;if(c.t>900)W.contacts.delete(s.id);}}
     const cv=W.contacts.get('convoy');if(cv&&W.convoy){if([...W.contacts.values()].some(c=>c.via==='sight'&&c.ship&&c.ship.kind==='merchant'))W.contacts.delete('convoy');else{cv.t+=dt;}}
     /* the TDC watches its target while it is in sight */
@@ -118,7 +118,7 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
         else ev('splash',{x:sh.tx,z:sh.tz,by:sh.by});}
       W.shells=W.shells.filter(sh=>!sh.done);}
     /* aircraft */
-    for(const P of W.planes)P.step(dt,b,env,{charges:W.charges,events:W.events,R,get alert(){return W.alert;},set alert(v){W.alert=v;}});W.planes=W.planes.filter(P=>!P.gone);
+    for(const P of W.planes)P.step(dt,b,env,{charges:W.charges,events:W.events,R,get alert(){return W.alert;},set alert(v){W.alert=v;},get quietContacts(){return !!W.quietContacts;}});W.planes=W.planes.filter(P=>!P.gone);
     /* torpedoes */
     for(const t of W.torps){if(t.done)continue;t.step(dt,W.sea);
       for(const s of W.ships){if(s.gone||t.done)continue;const h=TP.strike(t,s,W.sea);if(!h)continue;
