@@ -237,7 +237,7 @@ These are part of the standard, and they are built before the games that depend 
 
 **Changed in version 1.8, for branches already under way:** mods gain settings, devices, dependencies, permanent ids, YAML events, strings files and full-colour upscaled sprites; saves move to the `.rabsave` format with original-save converters; multiplayer and the fixed limits are new sections; the network rule now names outside fonts, script hosts and analytics. A branch started under 1.7 needs no rework for anything it has not yet built, and is brought up to 1.8 when it is next reviewed.
 
-**Changed in version 1.14:** the two copies of 1.12 and 1.13 written in parallel are joined into one. From the second copy: the picture comparison tool becomes the next shared piece to be built, and until then each game keeps its comparison setup for reuse; comparison pictures are taken with the badge hidden, by one shared switch (`RabMenu.hideBadge`); a game is not finished while anything is flagged, with a "cannot be matched" list that only the engine owner adds to; Path A names the map editor; the list of pages still fetching from outside hosts is cut to the two that remain. New in 1.14: every game loads the original's own saves (required in Stage 3 wherever the original has saves) and writes them back where the format allows, alongside the common `.rabsave` format, which stays JSON; and every game gets full touch support and a layout for wide and tall screens in Stage 4, while the original's own interface stays available wherever possible, with its restrictions and on the devices it suits. The engine owner's decisions of 29 December 2026.
+**Changed in version 1.14:** the two copies of 1.12 and 1.13 written in parallel are joined into one. From the second copy: the picture comparison tool becomes the next shared piece to be built, and until then each game keeps its comparison setup for reuse; comparison pictures are taken with the badge hidden, by one shared switch (`RabMenu.hideBadge`); a game is not finished while anything is flagged, with a "cannot be matched" list that only the engine owner adds to; Path A names the map editor; the list of pages still fetching from outside hosts is cut to the two that remain. New in 1.14: the progress page, with each game's own `progress.yaml`, updated with every release; every game loads the original's own saves (required in Stage 3 wherever the original has saves) and writes them back where the format allows, alongside the common `.rabsave` format, which stays JSON; and every game gets full touch support and a layout for wide and tall screens in Stage 4, while the original's own interface stays available wherever possible, with its restrictions and on the devices it suits. The engine owner's decisions of 29 December 2026.
 
 **Changed in version 1.13:** every game's own menu gets one more button, Rabblings, with the letter badge, in that menu's own style and in Classic and Rabblings alike, which opens the one shared Rabblings menu; no game keeps a panel or bar of its own for our settings (see "The Rabblings badge and menu", "The way in from the game's own menu"). The engine owner's decision of 29 December 2026.
 
@@ -1058,6 +1058,15 @@ The engine makes no network calls while loading or playing, except to fetch its 
 
 Fixes are applied, the reviewer confirms, and **the engine owner decides when it goes live.** Nothing ships because it is finished. It ships because it is finished, reviewed and approved.
 
+### The progress page is updated with every release
+
+**The engine page links to one progress page that shows, for every listed game, how far it has come:** a grid of every game against the same checks (reads the files, plays like the original, checked side by side, Rabblings extras, rules in YAML, mods load, saves, original saves, Rabblings menu, touch, wide and tall screens, controller), each marked done, part done (a small pie showing roughly how much), not started, or doesn't apply. Each game's row opens to show its status in a line, the release it was tested with (GOG release and number, CD or floppy and version, or the player's own disc image), what is still to do, and links to the game and its full page. Under the grid, the four stages are explained in plain words.
+
+- **The figures come from the game's own files, never from memory.** Each game keeps a `progress.yaml` in its own folder: a value for each check (`done`, `none`, `n/a`, or a percentage for part done), the tested-with line, and its status line. The progress page reads these files; nobody types figures into the page itself.
+- **Every release updates it.** In the same change as a release, every game the release touched has its `progress.yaml` brought up to date against its original-vs-ours document and its tests, and the progress page is rebuilt. The independent review checks that these figures match the work, as part of the release.
+- **A game is listed when the engine owner says so.** A game being built may keep its `progress.yaml` with `listed: false` until then.
+- **The figures are honest.** A check is done only when the definition of done for it is met; "part done" is a fair estimate, and a guess is written as one in the game's original-vs-ours document. The engine owner's decision of 29 December 2026.
+
 ---
 
 ## Definition of done
@@ -1079,4 +1088,4 @@ Fixes are applied, the reviewer confirms, and **the engine owner decides when it
 | Saves | Local store from Stage 2; `.rabsave` export and import from Stage 3; nothing silently discarded. Original saves loaded from Stage 3, and written back where the format allows, with the round trip tested |
 | Multiplayer | Optional. Where built: costs nothing and cannot start a bill; moves only; every machine reaches the same result, with drift caught; fails in words when a service is full, asleep or unreachable |
 | Errors | Every failure reported in words, from the first line of code |
-| Review | Independently reviewed; live only on the engine owner's say |
+| Review | Independently reviewed; live only on the engine owner's say; each touched game's `progress.yaml` and the progress page brought up to date in the same release |
