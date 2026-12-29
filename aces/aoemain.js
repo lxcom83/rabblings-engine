@@ -38,6 +38,7 @@ function fit(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);came
 const model=(a,level)=>{const g=RabAcesModel.build(THREE,RabAces.table(FILES.get(a.id.toLowerCase()+'.tbl')).shape(0),{pal:PAL,shades:SHADES,level});g.userData.acesPlane=true;return g;};   /* acesPlane: aoelook.js gives it the Rabblings look */
 const spec=a=>({top:a.top||300,cruise:(a.top||300)*.75,climb:a.climb||900,roll:a.fm?a.fm.roll/85:1,pitch:a.fm?a.fm.turn/23:1});   /* 1 is an ordinary fighter: 85 degrees a second of roll, 23 of turn */
 const C=RabFlyControls.create({stick:$('stick'),throttle:$('thr'),fire:$('firebtn'),up:$('upb'),down:$('downb')});
+if(window.RabSticks)RabSticks.keys({view:'KeyC',pause:'KeyP',menu:'Escape',rabmenu:'F10'});   /* the controller's other buttons press these keys (ui/sticks.js, docs/CONTROLLERS.md) */
 
 /* ---------- the hangar ---------- */
 const stage=new THREE.Group();scene.add(stage);let shown=null,turn=0;
@@ -107,7 +108,7 @@ addEventListener('keydown',e=>{if(mode!=='fly')return;if(e.code==='Space'||/^Arr
 const tmp=new THREE.Vector3();
 function flyStep(dt){if(!me)return;
   if(free){if(!paused)C.free(dt,me,()=>0);}
-  else if(!paused&&!me.crashed&&!(fight&&fight.planes[0].dead)){const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++){const inp=C.input(dt/n);me.step(dt/n,inp,()=>0);if(fight)fight.step(dt/n,C.firing(),inp);}if(mission)mission.step(dt);}
+  else if(!paused&&!me.crashed&&!(fight&&fight.planes[0].dead)){const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++){const inp=C.input(dt/n);me.step(dt/n,inp,()=>0);if(fight)fight.step(dt/n,C.firing(),inp);}if(mission)mission.step(dt);if(window.RabSticks)RabSticks.feel({firing:C.firing(),hp:fight&&fight.planes[0].hp});   /* Rumble, if the player turned it on (ui/sticks.js) */}
   me.model.position.copy(me.pos);me.model.quaternion.copy(me.quat);const spin=dt*(8+30*me.throttle);for(const p of me.model.userData.props)p.group.rotateOnAxis(p.axis,spin);for(const f of foes)for(const p of f.model.userData.props)p.group.rotateOnAxis(p.axis,dt*30);
   if(view==='cockpit'){me.model.visible=false;camera.position.copy(me.pos).add(tmp.set(0,.9,-1.5).applyQuaternion(me.quat));camera.quaternion.copy(me.quat);}
   else{me.model.visible=true;tmp.set(0,3.2,17).applyQuaternion(me.quat).add(me.pos);camera.position.lerp(tmp,1-Math.pow(.02,dt));if(camera.position.y<2)camera.position.y=2;camera.lookAt(me.pos);}

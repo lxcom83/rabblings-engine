@@ -18,4 +18,4 @@ checks:
   menu: done       # the Rabblings badge and menu (ui/menu.js)
   touch: 60        # a touch stick, Fire and throttle in the air
   screens: 50      # the flight fills any window; the HUD folds for a phone held upright
-  controller: 50   # joysticks and pads through ui/sticks.js in the air; menus not by controller
+  controller: 60   # ui/sticks.js layouts in the air, buttons for view, pause, gear, flaps, menu; the Rabblings menu by controller; tried with made-up devices only; the start screens not by controller

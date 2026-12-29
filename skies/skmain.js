@@ -41,6 +41,7 @@ let lastFlown=null;
 const dateFor=m=>m&&m.data&&(m.data.campaign&&m.data.campaign.date||m.data.date)||null;
 const seasonFor=m=>seasonPick()||(window.RabCountry?RabCountry.seasonOf(dateFor(m)):'summer');
 const C=RabFlyControls.create({stick:$('stick'),throttle:$('thr'),fire:$('firebtn')});
+if(window.RabSticks)RabSticks.keys({view:'KeyC',pause:'KeyP',gear:'KeyG',flaps:'KeyF',menu:'Escape',rabmenu:'F10'});   /* the controller's other buttons press these keys (ui/sticks.js, docs/CONTROLLERS.md) */
 const UI=RabFlyMissionUI.create({flybar:$('flybar'),prefix:'sk',again:()=>fly(),back:()=>menu()});
 const FX=RabFlyFx.create(THREE,scene,{max:2400});
 
@@ -228,7 +229,7 @@ function flyStep(dt){if(!me)return;
       if(was){me.surface=world.surfaceAt(me.pos.x,me.pos.z);inp.brake=!me.info.fixedGear&&inp.throttle<.05?1:0;}
       me.step(dt/n,inp,me.ground);
       if(!was&&me.onGround&&me.gearShown<.6&&me.speed>4){me.crashed=true;mine.belly=true;}   /* down without wheels */
-      fight.step(dt/n,C.firing(),inp);}if(mission)mission.step(dt);}
+      fight.step(dt/n,C.firing(),inp);}if(mission)mission.step(dt);if(window.RabSticks)RabSticks.feel({firing:C.firing(),hp:fight.planes[0]&&fight.planes[0].hp});   /* Rumble, if the player turned it on (ui/sticks.js) */}
   else if(!paused&&!UI.briefing&&fight){fight.step(dt,false,lastInput);if(mission)mission.step(dt);}   /* the others fly on after you are down */
   if(fight)for(const q of fight.planes)if(q.p.crashed&&!crashedSeen.has(q)){crashedSeen.add(q);crashed(q);}
   for(const P of planes){const e=P.e,p=e.p,g=P.g;if(!g)continue;g.position.copy(p.pos);g.quaternion.copy(p.quat);const inp=e===mine?lastInput:p.lastInput||{};

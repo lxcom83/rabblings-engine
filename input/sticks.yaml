@@ -1,0 +1,178 @@
+# Rabblings Engine: the ready-made stick and pad layouts (ui/sticks.js reads this file; it keeps a copy of it built in for
+# pages opened straight from disk, and tests/sticks.js checks the two are the same).
+# Players pick one in the Stick panel (it is picked by itself from the device's name where one matches), change anything,
+# save it under a name of their own and export or import it as a small file. Modders and players can add layouts here.
+#
+#   id, name      a short id and the name shown
+#   kind          "gamepad" (the browser's standard layout) or "flight" (a joystick, a stick and throttle, a throttle, pedals)
+#   match         words of the device's name (a pattern, any case) that pick this layout by itself; "" for none
+#   standard      true: only for a device the browser gives the standard layout; false: only for one it does not
+#   xbox          for a stick in its Xbox mode (it then shows as a standard gamepad): the id of the layout to use instead
+#   axes          which lever does what, numbered from 0 as the browser gives them. Either one list, or "wide" and "tight":
+#                 wide  Chrome and Edge on Windows: each lever where its kind goes (X 0, Y 1, Z 2, Rx 3, Ry 4, Rz 5,
+#                       slider 6, dial 7, the hat 9), ten axes in all
+#                 tight Firefox and others: the levers numbered in turn
+#                 roll, pitch, yaw (rudder), throttle; rocker is a second rudder (a throttle's rocker), used only if it rests
+#                 in the middle; a list means more than one lever for it. hat: the hat's axis
+#   hat           "buttons": the hat is buttons 12 to 15 (up, down, left, right), as a gamepad's d-pad
+#   reverse       levers read the other way round (a throttle reads -1 pushed fully forward)
+#   buttons       button numbers from 0: fire, slew (held: the stick looks about), view, target, zoom, fire2 (bombs,
+#                 rockets, missiles), arms (next weapon), gear, flaps, pause, menu (the game's own), rabmenu (the
+#                 Rabblings menu), thrup and thrdown (held: throttle up and down, for a stick with no throttle lever)
+#   (order matters: the first layout whose words match is used, so pedals and throttles come before the sticks)
+#   learn         true: a lever that never moves while another goes far is taken to be that other one (unknown sticks)
+#   note          a word for the player, shown on hover
+#   Axis and button orders are from the makers' and simulators' published mappings and from what Chrome reports on Windows;
+#   where nothing is published (marked "a guess") the Step by step assigning in the Stick panel puts it right.
+presets:
+  - id: "xbox"
+    name: "Xbox gamepad"
+    kind: "gamepad"
+    match: "xbox|xinput|045e"
+    standard: true
+    axes: {roll: 0, pitch: 1, yaw: 2}
+    hat: "buttons"
+    buttons: {fire: 0, slew: 1, target: 2, view: 3, arms: 4, rabmenu: 8, menu: 9, zoom: 10, fire2: 11, gear: 12, flaps: 13, pause: 14}
+    note: "Left stick flies, right stick the rudder or looking about (each game says), the triggers the throttle, A fires."
+  - id: "playstation"
+    name: "PlayStation gamepad"
+    kind: "gamepad"
+    match: "playstation|dualshock|dualsense|wireless controller|054c"
+    standard: true
+    axes: {roll: 0, pitch: 1, yaw: 2}
+    hat: "buttons"
+    buttons: {fire: 0, slew: 1, target: 2, view: 3, arms: 4, rabmenu: 8, menu: 9, zoom: 10, fire2: 11, gear: 12, flaps: 13, pause: 14}
+    note: "Left stick flies, right stick the rudder or looking about (each game says), L2 and R2 the throttle, Cross fires."
+  - id: "gamepad"
+    name: "Gamepad (any)"
+    kind: "gamepad"
+    match: ""
+    standard: true
+    axes: {roll: 0, pitch: 1, yaw: 2}
+    hat: "buttons"
+    buttons: {fire: 0, slew: 1, target: 2, view: 3, arms: 4, rabmenu: 8, menu: 9, zoom: 10, fire2: 11, gear: 12, flaps: 13, pause: 14}
+  - id: "pedals"
+    name: "Rudder pedals"
+    kind: "flight"
+    match: "pedal|rudder|tfrp|t-rudder"
+    axes:
+      wide: {yaw: 5}
+      tight: {yaw: 2}
+    buttons: {}
+  - id: "twcs"
+    name: "Thrustmaster TWCS throttle"
+    kind: "flight"
+    match: "twcs|tca quadrant|throttle quadrant"
+    axes:
+      wide: {throttle: 2, rocker: 5}
+      tight: {throttle: 2, rocker: 3}
+    reverse: ["throttle"]
+    buttons: {fire2: 0, arms: 1, gear: 2, flaps: 3}
+    note: "A throttle on its own: pair it with a stick."
+  - id: "tflight-neo"
+    name: "Thrustmaster T.Flight Hotas Neo"
+    kind: "flight"
+    match: "hotas ?neo|t\\.? ?flight.*neo|neo.*(hotas|t\\.? ?flight)|wings of theve"
+    standard: false
+    xbox: "tflight-xbox"
+    axes:
+      wide: {roll: 0, pitch: 1, throttle: 2, yaw: 5, rocker: 6, hat: 9}
+      tight: {roll: 0, pitch: 1, throttle: 2, yaw: 3, rocker: 4}
+    reverse: ["throttle"]
+    buttons: {fire: 0, slew: 1, view: 2, target: 3, zoom: 4, pause: 5, fire2: 6, gear: 7, rabmenu: 8, menu: 9, flaps: 10, arms: 11}
+    note: "As the T.Flight Hotas One (nothing published for the Neo yet): check with Step by step."
+  - id: "tflight"
+    name: "Thrustmaster T.Flight Hotas (X, 4, One, Combat Wings)"
+    kind: "flight"
+    match: "t\\.? ?flight|hotas ?(x|4|one)\\b|combat wings|thrustmaster hotas"
+    standard: false
+    xbox: "tflight-xbox"
+    axes:
+      wide: {roll: 0, pitch: 1, throttle: 2, yaw: 5, rocker: 6, hat: 9}
+      tight: {roll: 0, pitch: 1, throttle: 2, yaw: 3, rocker: 4}
+    reverse: ["throttle"]
+    buttons: {fire: 0, slew: 1, view: 2, target: 3, zoom: 4, pause: 5, fire2: 6, gear: 7, rabmenu: 8, menu: 9, flaps: 10, arms: 11}
+  - id: "tflight-xbox"
+    name: "Thrustmaster T.Flight, Xbox mode"
+    kind: "flight"
+    match: ""
+    standard: true
+    axes: {roll: 0, pitch: 1, yaw: 2, throttle: 3}
+    hat: "buttons"
+    buttons: {fire: 0, slew: 1, target: 2, view: 3, arms: 4, fire2: 5, rabmenu: 8, menu: 9, zoom: 10, gear: 11}
+    note: "A guess: with no PC driver the stick shows as an Xbox pad. Check with Step by step."
+  - id: "t16000m"
+    name: "Thrustmaster T.16000M"
+    kind: "flight"
+    match: "t\\.? ?16000|044f.*b10a"
+    axes:
+      wide: {roll: 0, pitch: 1, yaw: 5, throttle: 6, hat: 9}
+      tight: {roll: 0, pitch: 1, yaw: 2, throttle: 3}
+    reverse: ["throttle"]
+    buttons: {fire: 0, slew: 1, view: 2, target: 3, zoom: 4, pause: 5, fire2: 6, gear: 7, rabmenu: 8, menu: 9, flaps: 10, arms: 11}
+    note: "The throttle is the wheel on the base; a TWCS throttle is its own device (its own layout) and takes over when moved."
+  - id: "tca"
+    name: "Thrustmaster TCA Sidestick"
+    kind: "flight"
+    match: "\\btca\\b|sidestick|airbus"
+    axes:
+      wide: {roll: 0, pitch: 1, yaw: 5, throttle: 6, hat: 9}
+      tight: {roll: 0, pitch: 1, yaw: 2, throttle: 3}
+    reverse: ["throttle"]
+    buttons: {fire: 0, slew: 1, view: 2, target: 3, zoom: 4, pause: 5, fire2: 6, gear: 7, rabmenu: 8, menu: 9, flaps: 10, arms: 11}
+  - id: "x52"
+    name: "Logitech / Saitek X52"
+    kind: "flight"
+    match: "x-?52"
+    axes:
+      wide: {roll: 0, pitch: 1, throttle: 2, yaw: 5, hat: 9}
+      tight: {roll: 0, pitch: 1, throttle: 2, yaw: 5}
+    reverse: ["throttle"]
+    buttons: {fire: 0, fire2: 1, view: 2, target: 3, slew: 4, zoom: 5, arms: 6, gear: 7, flaps: 8, pause: 9, menu: 10, rabmenu: 11}
+  - id: "x56-stick"
+    name: "Logitech / Saitek X56 stick"
+    kind: "flight"
+    match: "x-?56.*stick"
+    axes:
+      wide: {roll: 0, pitch: 1, yaw: 5, hat: 9}
+      tight: {roll: 0, pitch: 1, yaw: 2}
+    buttons: {fire: 0, fire2: 1, view: 2, target: 3, slew: 4, zoom: 5}
+  - id: "x56-throttle"
+    name: "Logitech / Saitek X56 throttle"
+    kind: "flight"
+    match: "x-?56.*throttle"
+    axes:
+      wide: {throttle: 0}
+      tight: {throttle: 0}
+    reverse: ["throttle"]
+    buttons: {arms: 0, gear: 1, flaps: 2, pause: 3, menu: 4, rabmenu: 5}
+    note: "The left lever is the throttle."
+  - id: "extreme3d"
+    name: "Logitech Extreme 3D Pro"
+    kind: "flight"
+    match: "extreme 3d|046d.*c215"
+    axes:
+      wide: {roll: 0, pitch: 1, yaw: 5, throttle: 6, hat: 9}
+      tight: {roll: 0, pitch: 1, yaw: 2, throttle: 3}
+    reverse: ["throttle"]
+    buttons: {fire: 0, slew: 1, view: 2, target: 3, zoom: 4, pause: 5, fire2: 6, gear: 7, rabmenu: 8, menu: 9, flaps: 10, arms: 11}
+  - id: "joystick"
+    name: "Joystick (no throttle lever)"
+    kind: "flight"
+    match: ""
+    axes:
+      wide: {roll: 0, pitch: 1, yaw: 5, hat: 9}
+      tight: {roll: 0, pitch: 1, yaw: 2}
+    buttons: {fire: 0, slew: 1, view: 2, target: 3, thrup: 4, thrdown: 5, fire2: 6, gear: 7, rabmenu: 8, menu: 9, pause: 10, arms: 11}
+    note: "Buttons 5 and 6 (held) are the throttle."
+  - id: "hotas"
+    name: "Stick and throttle (any)"
+    kind: "flight"
+    match: ""
+    axes:
+      wide: {roll: 0, pitch: 1, throttle: 2, yaw: 5, rocker: 6, hat: 9}
+      tight: {roll: 0, pitch: 1, throttle: 2, yaw: 3}
+    reverse: ["throttle"]
+    buttons: {fire: 0, slew: 1, view: 2, target: 3, zoom: 4, pause: 5, fire2: 6, gear: 7, rabmenu: 8, menu: 9, flaps: 10, arms: 11}
+    learn: true
+    note: "Not a stick we know: move each lever when asked (Step by step)."

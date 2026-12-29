@@ -379,8 +379,8 @@ if(window.RabPad)RabPad.setup({game:'doom',title:'Doom',menus:[],active:()=>scen
   {id:'fire',label:'Fire',press:()=>{if(C&&scene==='play'&&!menuUp())C.trigger(true);},release:()=>{if(C)C.trigger(false);},pad:['b7']},
   {id:'use',label:'Use (open, press switches)',key:'Space',pad:['b0']},{id:'run',label:'Run',key:'ShiftLeft',pad:['b6']},
   {id:'map',label:'Map',key:'Tab',pad:['b8']},{id:'menu',label:'Menu',key:'Escape',pad:['b9']},
-  {id:'w1',label:'Fist or chainsaw',key:'Digit1',pad:[]},{id:'w2',label:'Pistol',key:'Digit2',pad:['b2']},{id:'w3',label:'Shotgun',key:'Digit3',pad:['b3']},
-  {id:'w4',label:'Chaingun',key:'Digit4',pad:['b4']},{id:'w5',label:'Rocket launcher',key:'Digit5',pad:['b5']},{id:'w6',label:'Plasma gun',key:'Digit6',pad:[]},{id:'w7',label:'BFG 9000',key:'Digit7',pad:[]}]});
+  {id:'w1',label:'Fist or chainsaw',key:'Digit1',pad:['b10']},{id:'w2',label:'Pistol',key:'Digit2',pad:['b2']},{id:'w3',label:'Shotgun',key:'Digit3',pad:['b3']},
+  {id:'w4',label:'Chaingun',key:'Digit4',pad:['b4']},{id:'w5',label:'Rocket launcher',key:'Digit5',pad:['b5']},{id:'w6',label:'Plasma gun',key:'Digit6',pad:['b11']},{id:'w7',label:'BFG 9000',key:'Digit7',pad:['b1']}]});
 /* ---------- input ---------- */
 const down=new Set();
 addEventListener('keydown',e=>{if(scene==='load')return;const k=e.key;down.add(e.code);

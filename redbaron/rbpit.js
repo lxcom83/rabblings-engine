@@ -271,9 +271,14 @@ const QUICK={left:[Math.PI/2,0],right:[-Math.PI/2,0],back:[Math.PI,.15],up:[0,1.
 const KEYS={Numpad8:'panel',Numpad5:'up',Numpad2:'back',Numpad7:'fl',Numpad4:'left',Numpad1:'bl',Numpad9:'fr',Numpad6:'right',Numpad3:'br',PageUp:'fup',PageDown:'panel',NumpadDivide:'ahead'};
 const UP45=.785;let ctrlUp=false;
 function steer(dt,s){let ty=look.ty,tp=look.tp;const hk=Object.keys(held).filter(k=>held[k]).pop();look.pad=false;
-  const pads=navigator.getGamepads?navigator.getGamepads():[];let hat=null;for(const p of pads){if(!p)continue;if(p.axes.length>=4){const ax=p.axes[2],ay=p.axes[3];if(Math.hypot(ax,ay)>.2){ty=-ax*2.6;tp=-ay*1.1;look.pad=true;}}
-    /* (game) the joystick's hat: its eight ways are the eight fixed views round the plane (a gamepad's cross, buttons 12 to 15
-       in the standard layout); with Ctrl each 45 degrees up */
+  /* looking with a controller (ui/sticks.js): a gamepad's right stick, unless the Stick setup gave it a job; the hat (a flight
+     stick's hat switch, a gamepad's cross) is the eight fixed views round the plane (game), with Ctrl each 45 degrees up. A flight
+     stick's levers are never read here: its throttle is not a look stick (docs/CONTROLLERS.md) */
+  let hat=null;const J=root.RabSticks?root.RabSticks.read():null;
+  if(J&&J.pad){if(J.look&&Math.hypot(J.look.x,J.look.y)>.2){ty=-J.look.x*2.6;tp=-J.look.y*1.1;look.pad=true;}
+    const h=J.hat;if(h)hat=h.y<0?(h.x<0?'fl':h.x>0?'fr':'ahead'):h.y>0?(h.x<0?'bl':h.x>0?'br':'back'):h.x<0?'left':'right';}
+  else if(!J)for(const p of navigator.getGamepads?navigator.getGamepads():[]){if(!p||p.mapping!=='standard')continue;   /* without the Stick setup: a standard gamepad only */
+    if(p.axes.length>=4){const ax=p.axes[2],ay=p.axes[3];if(Math.hypot(ax,ay)>.2){ty=-ax*2.6;tp=-ay*1.1;look.pad=true;}}
     const b=i=>!!(p.buttons[i]&&p.buttons[i].pressed),u=b(12),d=b(13),l=b(14),r=b(15);if(u||d||l||r)hat=u?(l?'fl':r?'fr':'ahead'):d?(l?'bl':r?'br':'back'):l?'left':'right';}
   look.hat=hat;if(hat)held.__hat=true;else delete held.__hat;
   const hk2=look.hat||hk;const lock=!hk2&&!look.pad&&!look.drag&&api.padlock&&s.me?api.padlock():null;   /* a target chosen (E, F, M, N, D, T, L, O): the view follows it (rbkeys.js) */
