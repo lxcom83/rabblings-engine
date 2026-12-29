@@ -102,6 +102,13 @@ def run(b,name,phone):
     ch=pg.evaluate("JSON.parse(localStorage.getItem('rb3d.single.chosen'))");check(ch['name']=='PLAY' and ch['map']==2,name+': saved and chosen '+str({k:ch.get(k) for k in ['name','map','kind','plane']}))
     tap(plate('brief'));wait_room('brief');wait_page('brief-sum');shot('single-brief');tap(hot('cancel'));wait_room('single')
     tap(plate('fly'));pg.wait_for_function("window.rb&&rb.me&&rb.fight&&document.body.classList.contains('rbfly')",timeout=180000);pg.wait_for_timeout(3000);shot('single-air')
+    # the readouts at the bottom left (ours) sit wholly on the screen, their text inside their boxes, in either look
+    for lk in ['r','c']:
+        pg.evaluate("RabRBLook.how.all('%s')"%lk);pg.wait_for_timeout(400)
+        box=pg.evaluate("""(()=>[...document.querySelectorAll('#hud,.rab-readout')].filter(e=>getComputedStyle(e).display!=='none'&&e.textContent.trim()).map(e=>{const r=e.getBoundingClientRect();
+          return {id:e.id||e.className,l:r.left,r:r.right,b:r.bottom,over:e.scrollWidth-e.clientWidth};}))()""")
+        check(all(b['l']>=4 and b['r']<=pg.viewport_size['width']-4 and b['b']<=pg.viewport_size['height'] and b['over']<=1 for b in box),name+': '+lk+': the bottom-left readouts are on the screen, their text inside them '+str(box))
+    pg.evaluate("RabRBLook.how.all('c')")
     end_mission();debrief('single');wait_room('single');tap(plate('menu'));pg.wait_for_function("!rb.shell.room")
     # ---------------- Fly Now ----------------
     tap(plate('fly'));pg.wait_for_function("window.rb&&rb.fight&&rb.me&&document.body.classList.contains('rbfly')",timeout=180000);pg.wait_for_timeout(3000)

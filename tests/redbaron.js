@@ -120,6 +120,15 @@ else (async()=>{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'
   const d=[...Array(15)].map((_,i)=>R.shape(rb.get('0b0b80'+(i+1).toString(16).padStart(2,'0')+'.dts')));check(d.every(s=>s.old&&s.meshes.length&&s.radius>10&&s.radius<100),'the fifteen pieces of wreckage (0b0b8001 to 0b0b800f), in the older form, read');}
  let lists=0,ok=0;for(const name of rb.names().filter(x=>x.endsWith('.dml'))){lists++;const b=rb.get(name),m=R.materials(b);if(m.length===(b[8]|b[9]<<8))ok++;}
  check(ok===lists,'every material list gives as many materials as it says ('+lists+')');
+ /* the colours: kind 1 a palette colour (the struts, booms, wires and fittings of every plane), kind 2 a colour of its own */
+ {const dh=R.materials(rb.get('031e9000.dml')),far=R.materials(rb.get('03209300.dml')),M=require('../redbaron/rbmodel.js');
+  check(dh.some(m=>m.kind==='colour'&&m.index===218)&&far.some(m=>m.kind==='colour'&&m.index==null&&m.rgb.join()!=='0,0,0'),'material lists: palette colours (kind 1) and colours of their own (kind 2) read');
+  const L=R.layers([rb,p3]),pal=R.palette(rb.get('summer.pal')),Mo=M.create(THREE,L,{pal});
+  for(const k of [0x1e,0x1f]){const r=Mo.plane(k,{detail:0});let col=0,ext=-1e9;r.group.traverse(m=>{if(m.isMesh&&!m.material.map){col++;}});
+   const box=new THREE.Box3();r.group.traverse(m=>{if(m.isMesh&&!m.material.map){m.geometry.computeBoundingBox();box.union(m.geometry.boundingBox);}});
+   check(col>=4&&box.max.z>r.info.radius*.7&&r.animations.length===1&&r.animations[0].frames.length===20,'the '+(k===0x1e?'D.H.2':'F.E.2b')+'\'s struts and tail booms are drawn (colour meshes reaching back to the tail), and its propeller alone turns');}
+  const ab=Mo.plane(0x06,{detail:2});let bright=0;ab.group.traverse(m=>{if(m.isMesh&&!m.material.map){const c=m.material.color;if(c.g>.45&&c.r<.1&&c.b<.1)bright++;}});
+  check(bright===0,'the far shapes\' paint colours (palette 1 to 9) are taken from the paint, not the palette\'s placeholders');}
  const names=R.planeNames(rb.get('pnames.dat'));check(names[0]==='Fokker E.III'&&names[10]==='Fokker Dr.I'&&names[36]==='Sopwith Camel','plane names come in the game\'s order');
  const pic=R.bitmap(rb.get('030a0010.bmp'));check(pic.w===253&&pic.h===85&&pic.px.length===253*85,'a picture with a padded width reads row by row');
  check(R.palette(rb.get('summer.pal')).length===1024,'the summer palette reads');
