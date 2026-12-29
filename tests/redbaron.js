@@ -134,6 +134,13 @@ else (async()=>{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'
  const pic=R.bitmap(rb.get('030a0010.bmp'));check(pic.w===253&&pic.h===85&&pic.px.length===253*85,'a picture with a padded width reads row by row');
  check(R.palette(rb.get('summer.pal')).length===1024,'the summer palette reads');
  const specs=F.specs(D('Acspecs.dat'));check(specs.length===48&&specs[10].top===115&&specs[36].climb===1181,'Acspecs.dat: the Dr.I\'s top speed and the Camel\'s climb');
+ /* each block's own material list (rails in srails), and the front the map draws (rbfront.js), with its works */
+ {const RF=require('../redbaron/rbfront.js'),Gd=require('../redbaron/rbground.js'),C=require('../world/country.js'),all=R.layers([rb,p3]),pal=R.palette(rb.get('summer.pal'));
+  for(const k of [0,1,2,3]){if(!fs.existsSync(path.join(dir,'BARON'+k+'.TED')))continue;const m=T.read(D('BARON'+k+'.TED')),G=F.ground(all,m,{pal});let rail=0,trench=0,far=0;
+    for(let y=0;y<G.nd;y++)for(let x=0;x<G.n;x++){const key=G.square(x,y).key;if(/^srail/.test(key))rail++;else if(/^trench/.test(key)){trench++;if(!/^(trench|nomans|sdevas)/.test(G.square(x,Math.min(G.nd-1,y+6)).key)&&!/^(trench|nomans|sdevas)/.test(G.square(x,Math.max(0,y-6)).key)&&!/^(trench|nomans|sdevas)/.test(G.square(Math.min(G.n-1,x+6),y).key))far++;}}
+    check(m.mapList===(k===1?'scoast':'sbaron')&&rail>1900&&trench>1000&&far<trench*.03,'map '+k+': the railway blocks take srails (rails '+rail+', trench pictures '+trench+', '+far+' away from the front)');
+    const W=RF.read(G,Gd.kindOf),w=W&&C.frontLine(W.lines[0].points,{rules:RF.RULES,ok:(x,y)=>!W.wet(x,y)}),one=w&&w.stretch(3),two=w&&w.stretch(3);
+    check(!!W&&W.lines.reduce((a,l)=>a+l.points.length,0)>100&&one.trenches.some(t=>t.line==='front')&&one.trenches.some(t=>t.line==='communication')&&one.wire.length>0&&JSON.stringify(one)===JSON.stringify(two),'map '+k+': a front along the map\'s own band ('+(w?Math.round(W.lines.length):0)+' lines), its works the same every time');}}
  for(const f of ['BARON0.TED','BARON1.TED','BARON2.TED','BARON3.TED','BARON4.TED']){if(!fs.existsSync(path.join(dir,f)))continue;const m=T.read(D(f)),g=m.grid(4),g3=m.grid(3);
    let none=0;for(const v of g3.m)if(v===255)none++;let jump=0;for(let y=1;y<g.nd;y++)for(let x=1;x<g.n;x++){const W=g.n+1;if(Math.abs(g.h[y*W+x]-g.h[y*W+x-1])>60)jump++;}
    check(none===0&&jump<g.n*g.nd*(m.blocks<16?.002:.0002),f+': every coarse cell has ground, and the heights run on across the blocks ('+m.blocks+' by '+m.rows+')');

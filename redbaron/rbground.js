@@ -120,9 +120,10 @@ async function picture(name){const r=await fetch(BASE+name);if(!r.ok)throw new E
 const cache=new Map();
 function load(season,files,pal){if(!LIST[season]||!files)return Promise.resolve(null);const k=season;if(cache.has(k)&&cache.get(k).files===files)return cache.get(k).p;
   const p=(async()=>{if(typeof fetch==='undefined'||typeof createImageBitmap==='undefined')return null;const R=root.RabRB;
-    const sum=files.get('sbaron.dml'),own=files.get(LIST[season]+'.dml');if(!sum||!own)return null;
-    const S=R.materials(sum),O=R.materials(own),kinds=new Map();
-    for(let i=0;i<Math.min(S.length,O.length);i++){const s=S[i],o=O[i];if(!s||!o||!s.file||!o.file)continue;const k=kindOf(s.file);if(k&&SETS[k].includes(season)&&!kinds.has(o.file.toLowerCase()))kinds.set(o.file.toLowerCase(),{kind:k,summer:s.file});}
+    const kinds=new Map();
+    for(const map of ['baron','rails','coast']){const sum=files.get('s'+map+'.dml'),own=files.get(LIST[season].slice(0,1)+map+'.dml');if(!sum||!own)continue;   /* the map's blocks name any of the three */
+    const S=R.materials(sum),O=R.materials(own);
+    for(let i=0;i<Math.min(S.length,O.length);i++){const s=S[i],o=O[i];if(!s||!o||!s.file||!o.file)continue;const k=kindOf(s.file);if(k&&SETS[k].includes(season)&&!kinds.has(o.file.toLowerCase()))kinds.set(o.file.toLowerCase(),{kind:k,summer:s.file});}}
     if(!kinds.size)return null;
     let meta={};try{const r=await fetch(BASE+'ground.json');if(r.ok)meta=await r.json();}catch(e){}
     const pics={},pic=async f=>pics[f]||(pics[f]=await picture(f+'.jpg'));const need=new Set([...kinds.values()].map(v=>v.kind));

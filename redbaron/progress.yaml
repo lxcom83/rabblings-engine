@@ -1,5 +1,5 @@
 # Red Baron 3D: how far it has come, for the progress page (docs/PROGRESS.md).
-# Checked against redbaron/ORIGINAL-VS-OURS.md, redbaron/FORMATS.md, rulesets/redbaron/ and the code, 29 December 2026.
+# Checked against redbaron/ORIGINAL-VS-OURS.md, redbaron/FORMATS.md, rulesets/redbaron/ and the code, 30 December 2026.
 name: "Red Baron 3D"
 group: "Theatres of War"
 listed: true
@@ -20,6 +20,7 @@ checks:
   screens: 60      # the rooms lay out upright and on their side (rbshell.js); the cockpit adjusts upright; the books and boards keep the game's shape
   controller: 70   # ui/sticks.js layouts (gamepads, T.Flight family and Neo, T.16000M, X52, ...; own layouts), the hat for the views, buttons for view, target, zoom, bombs, pause, menus; End Flight and Rabblings menus by controller (input/pad.js); tried with made-up devices only, not a real stick; the career rooms not by controller
 notes:
+  - "30 Dec: the railways are narrow tracks again (they drew as broad straight brown strips); on the Rabblings side the front is a wandering no man's land with trenches, wire and craters along the game's own line."
   - "29 Dec: a career was played beside the original; its mission orders, take-off, the squadron's other pilots and the intelligence room are still not as the game's."
   - "The intro film is not drawn: Classic goes from the Sierra film to the game's own title; Rabblings shows our four paintings and our title in their place, never both."
   - "Original saved pilots are not read yet."

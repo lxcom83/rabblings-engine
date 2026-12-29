@@ -85,6 +85,12 @@ cell's own (checked on every cut cell of all five maps).
   closed where fine cells meet coarse ones. Measured over every shared edge of cut cells, 28 of 285,578 are open on the
   Marne, 17 in Flanders, 34 at Verdun, 36 in Alsace and none on the island, all on block edges where the file's two
   blocks disagree by a step.
+- **Which list a block uses** (certain): entry 200 is u32 100, u32 one more than the number of blocks, a record of 48
+  bytes a block from byte 56 (its block number + 500 at byte 4; not 0 at byte 36 where the block names a list of its own),
+  then names ending in 0: the map's own list, then in the records' order each block's name (`\l12`; none on the island)
+  and, where it has one, its list. The Marne, Verdun and Alsace name `sbaron` and give their railway blocks `srails`
+  (numbers 184 on are tracks and curves there, trenches in `sbaron`); Flanders names `scoast` for the rest. The season's
+  list is the same name with `f` or `w` for `s`.
 - **Materials**: the index into the season's list, whose pictures come four times over (picture x 4 + quarter turns); 255
   is none, and the coarser cell's picture carries on. Level 3 cells always have one (626 m: fields, forest, rivers, the
   devastated ground). Level 4 has its own for roads, rails, trenches and aerodromes (about 4 in 100 cells). Level 5 has

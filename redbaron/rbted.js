@@ -9,6 +9,7 @@
                    {h: Float32Array(25) heights in world units on a 5 by 5 of level 6 corners (row by row, as grid's),
                     split: bit q set where quarter q (0 top left, 1 top right, 2 bottom left, 3 bottom right) goes on to level 6,
                     m: [4] the quarters' own materials (255 none: the coarser cell's picture carries on)}
+       mapList, listAt(x, y)  the map's material list and that of the block holding level 4 cell x, y (no '.dml')
        count(L) -> how many entries level L holds over the whole map
 
    The file is a VOL archive whose entries are numbered, not named:
@@ -86,8 +87,18 @@ function read(bytes){const b=bytes instanceof Uint8Array?bytes:new Uint8Array(by
           else{P[a+1]=(P[a]+P[a+2])/2;P[a+5]=(P[a]+P[a+10])/2;P[a+7]=(P[a+2]+P[a+12])/2;P[a+11]=(P[a+10]+P[a+12])/2;P[a+6]=(P[a]+P[a+12])/2;}}
         r={h:P,split,m};}}
     if(fcache.size>60000)fcache.clear();fcache.set(key,r);return r;}
+  /* which material list each block's pictures come from (entry 200): u32 100, u32 one more than the blocks, then a record
+     of 48 bytes a block from byte 56 (its block number + 500 at byte 4 of it, at byte 36 not 0 where it names a list of its
+     own), then the names: the map's own list first, then in the records' order each block's name and, where it has one, its
+     list. The Marne, Verdun and Alsace name sbaron and give their railway blocks srails, whose numbers above 183 are other
+     pictures (tracks and curves, where sbaron has trenches); Flanders names scoast (the coast's pictures) */
+  const own=new Map();let mapList=lists[0]||'';
+  if(t200&&t200.length>56){const s=String.fromCharCode(...t200),named=[...s.matchAll(/([a-z0-9_]+)\.dml\0/gi)].map(m=>m[1].toLowerCase()),n=U32(t200,4)-1;
+    if(named.length){mapList=named[0];let k=1;for(let i=0;i<n&&56+(i+1)*48<=t200.length;i++){const o=56+i*48;if(U32(t200,o+36)&&k<named.length)own.set(U32(t200,o+4)-500,named[k++]);}}}
+  /* the list of the block that level 4 cell (x, y) lies in */
+  const listAt=(cx,cy)=>own.get(ids[(cy>>5)*nx+(cx>>5)]-262644)||mapList;
   const count=L=>ids.reduce((a,id)=>{const l=level(E.get(id),L,id);return a+(l?l.cnt:0);},0);
-  return {blocks:nx,rows:ny,side,depth:ny*BLOCK,block:BLOCK,lists,heights,grid,fine,count};}
+  return {blocks:nx,rows:ny,side,depth:ny*BLOCK,block:BLOCK,lists,mapList,listAt,heights,grid,fine,count};}
 const api={read};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBTed=api;
 })(typeof window!=='undefined'?window:globalThis);

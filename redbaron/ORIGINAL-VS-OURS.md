@@ -73,7 +73,7 @@ sheets kept privately, as they show the game's art).
 | The Rabblings menu | Held the flight only; the rooms' films, music, timers and the clock went on | Everything held (lib/clock.js, the sound and the rooms' music) until Resume; Apply leaves it still; the stick setup's live readout keeps moving |
 | The cockpit on a wide screen | A dashboard whose rim falls steeply at one end (the British) showed the ground under it on that side | Both wings follow the gentler fall, no lower than a third of the panel: solid to both edges |
 | The railway in our seasons' ground | The game's band (a fifth of a cell, 60 m and more) laid with our rail surface: a broad straight brown road | The middle of it only, a bed of some 20 to 30 m with soft edges; the rest goes back to the field (yards stay wide) |
-| Open question (29 Dec, to check next week) | The owner was told the brown band may be the original's no man's land, not its railway | Check beside the original in the next round: what the band is where it crosses the front, and draw it as the original does |
+| The brown band (closed, 30 Dec) | The railway is a narrow track (map 0 near cell 415, 234, flown under Wine); at the front a broad churned band with craters and two trench lines | We read every block with `sbaron.dml`, so the railway blocks (which name `srails.dml`) drew a 313 m wide straight brown strip of trench pictures through green country, in Classic too. Fixed: each block takes its own list (`rbted.js` `listAt`). Flanders takes its own `scoast.dml` |
 
 ## Career, side by side, 29 Dec
 
@@ -112,10 +112,17 @@ still open on all of them). The pages' tests now leave a finished flight the way
 | C14 Transfer | A "Transfer Request" form on the blotter, New Squadron: Select, Cancel | Our panel | |
 | C15 The score | 27943 (3 kills, captured), 9450 (failed, no kills), 28 (inconclusive) | 0 or -240 for missions ended at once | Our sum follows the program's; the original adds the whole flight's and ground events we do not have, not checked further |
 
-**The brown band (the open question above).** The first mission crossed the front. From above, the original draws no
-band there: green ground thick with shell craters, going over into a broad, ragged patch of bare brown earth (no man's
-land) that follows the front; its roads are narrow red-brown tracks. It shows no broad straight brown road. Not yet
-compared: ours at the same place, in Classic and in the seasons' ground.
+**The brown band (closed, 30 Dec).** It was two things. (1) A fault of ours: entry 200 of each map says which material
+list each block uses, and we used `sbaron.dml` for all; the railway blocks name `srails.dml`, so their tracks were drawn as
+straight brown strips of the front's trench pictures. The original at the same place (a test single mission written to
+start there) draws a narrow track. (2) The front itself, which in the original is a band of bare churned ground several
+kilometres wide with craters and two lines of trenches; ours in Classic is the same pictures.
+
+**The Rabblings Ground's front** (ours, `rbfront.js` with the shared `world/country.js` `frontLine` and `flight/country.js`
+`front`): the line is the middle of the game's own band, wandering; no man's land, ragged edges and widths that change;
+fire, support and reserve trenches with traverses, communication trenches, chalk spoil, wire, shell holes; trenches cut
+into the ground near the plane. Low quality: no 3D cuts, wire or small shell holes. Classic shows the game's own.
+Shots of both sides stay outside the repository.
 
 ## What needs the missions' help
 
