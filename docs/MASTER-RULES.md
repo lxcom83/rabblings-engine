@@ -1,8 +1,8 @@
 # Rabblings Engine — Master Rules
 
-> **This is a copy of version 1.14.** The master copy is kept by the engine owner. If this copy and the master ever disagree, the master wins. Copies are replaced whole when the version changes; never edit one.
+> **This is a copy of version 1.15.** The master copy is kept by the engine owner. If this copy and the master ever disagree, the master wins. Copies are replaced whole when the version changes; never edit one.
 
-**Status:** the master set of rules for the Rabblings Engine. Version 1.14, 29 December 2026.
+**Status:** the master set of rules for the Rabblings Engine. Version 1.15, 29 December 2026.
 **Master copy:** the file in the engine owner's Google Drive (Rabblings Master Files / Games and engine). Any other copy, including one on the website or in a project, is a copy and says which version it is. Only the engine owner approves a change, and every change raises the version.
 **Supersedes:** every earlier integration or "adding a game" document. Where another document disagrees with this one, this one wins.
 **Audience:** anyone adding to the engine or changing it, including an AI working on its own. This document is self-contained; you should not need another one to follow it.
@@ -236,6 +236,8 @@ These are part of the standard, and they are built before the games that depend 
 | Level and art export, the level editor | As set out under "Levels" and "Art and audio" |
 
 **Changed in version 1.8, for branches already under way:** mods gain settings, devices, dependencies, permanent ids, YAML events, strings files and full-colour upscaled sprites; saves move to the `.rabsave` format with original-save converters; multiplayer and the fixed limits are new sections; the network rule now names outside fonts, script hosts and analytics. A branch started under 1.7 needs no rework for anything it has not yet built, and is brought up to 1.8 when it is next reviewed.
+
+**Changed in version 1.15:** work that is not live yet is backed up off the machine at least every 4 hours of work, when a piece of work is finished or merged, before a long job and at a session's end (see "Working on the engine").
 
 **Changed in version 1.14:** the two copies of 1.12 and 1.13 written in parallel are joined into one. From the second copy: the picture comparison tool becomes the next shared piece to be built, and until then each game keeps its comparison setup for reuse; comparison pictures are taken with the badge hidden, by one shared switch (`RabMenu.hideBadge`); a game is not finished while anything is flagged, with a "cannot be matched" list that only the engine owner adds to; Path A names the map editor; the list of pages still fetching from outside hosts is cut to the two that remain. New in 1.14: the progress page, with each game's own `progress.yaml`, updated with every release; every game loads the original's own saves (required in Stage 3 wherever the original has saves) and writes them back where the format allows, alongside the common `.rabsave` format, which stays JSON; and every game gets full touch support and a layout for wide and tall screens in Stage 4, while the original's own interface stays available wherever possible, with its restrictions and on the devices it suits. The engine owner's decisions of 29 December 2026.
 
@@ -1000,6 +1002,10 @@ Put code at the **narrowest level that serves the need**, and promote it when a 
 - **Any game can be reopened,** to add something new or to bring it up to this standard. When it is, its tests are run again, it is re-checked against the original, and it goes through review before going live again.
 - **Existing games are brought up to this standard.** Work that predates this document is not exempt from it.
 - **The visual check does not wait for a game to be reopened.** Every game already live or in progress gets the contact sheet and matched pairs of "Compare the graphics" as its next piece of work, before any new feature. What is found is fixed, or listed in that game's original-vs-ours document.
+- **Back up work that is not live yet** (version 1.15, 29 December 2026, the engine owner's decision). A working session can be stopped without warning, and work that exists only in it is lost; this has happened. So anything not yet released is copied off the machine, to the engine owner's backup folder (Google Drive, `AI_TEMP`, one subfolder per game, plus Engine and Website):
+  - **When:** at least every **4 hours of work**, and also whenever a piece of work is finished or merged, before a long job (a full playthrough, a long test run), and at the end of a session. Four hours, not eight: a stop costs at most half a day's work that way, and a backup takes minutes.
+  - **What:** every commit not yet on `main`, as a git bundle (split into parts under the upload limit, with a note on how to join them), plus anything made that is not in git (art, recordings, notes). Never the player's game files.
+  - **Tidying:** the folder is for backups only, and its keeper may add and remove things in it freely. Once work is live, its older backups can go; keep at least the latest one for each repository.
 
 ---
 
