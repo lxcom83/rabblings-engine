@@ -10,7 +10,8 @@
 const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search),TAU=Math.PI*2;
 const KEEP=RabOptions.store('aotd');const keep={get:k=>KEEP.get(k,null),set:(k,v)=>KEEP.set(k,v)};
 let VER=null,OLMF=new Map(),SND=null,FILES=null,A=null,AS=null,G=null,RU=null,ROOMS=null,P=null,ST=null,V=null,VOL=null,WORDS=null,LW=null,MODS=[],CHARTPX=null,mode='load',paused=false;
-const HOW=RabOptions.game('aotd',[{k:'look',name:'Sea',c:'Original',r:'Rabblings',why:'The sea, sky and ships: the game\'s own flat sea and shapes, or our waves, sky and Sea models where we have them.',start:'r'}],()=>{if(V)V.setLook(HOW.get('look'),seaPal());});
+const HOW=RabOptions.game('aotd',[{k:'look',name:'Sea',c:'Original',r:'Rabblings',why:'The sea, sky and ships: the game\'s own flat sea and shapes, or our waves, sky and Sea models where we have them.',start:'r'},
+  {k:'radio',name:'Radio log',c:'Original',r:'Messages',why:'The English copies\' radio log tells the simulator it holds no messages, so the original shows none of its dated messages; Rabblings plays them as each falls due.'}],()=>{if(V)V.setLook(HOW.get('look'),seaPal());});
 const ui={station:'control',look:0,zoom:1.5,pan:2,chartZoom:2,menu:-1,status:false,toast:'',toastT:0};
 const scr=$('scr'),ctx=scr.getContext('2d'),img=ctx.createImageData(320,200),view=$('view');
 /* ---------- the picture fitted to the screen at 4:3, the original's tall pixels */
@@ -50,7 +51,7 @@ RabLoad.create({box:$('loadbox'),game:'aotd',rules:['aotd'],how:{mode:()=>HOW.mo
 function seaPal(){const w=P&&P.world?P.world:null,n=!w?'clear':w.light()<.25?'night':['clear','overcast','cloudy','storm'][P.mission&&P.mission.choices&&P.mission.choices.weather|0]||'clear';return AS.pal(n)||AS.pal('clear');}
 let RADIO=null;   /* the player's SIM\RADIOLOG.DAT, read once */
 function radioLog(){if(RADIO===null){RADIO=[];try{const f=AS.file('radiolog.dat');if(f)RADIO=RabAotd.radioLog(f,RabDyn.unpack);}catch(e){RADIO=[];}}return RADIO;}
-function goSea(m){try{m=Object.assign({radio:radioLog()},m);P=RabAotdSea.create({G,mission:m,rules:RU,realism:m.realism,words:{damage:LW.damage,dlg:LW.dlg,odd:LW.odd,sim:{}},seed:Q.get('seed')?+Q.get('seed'):undefined});}catch(e){console.error(e);toast('The mission could not be set up: '+e.message);return;}
+function goSea(m){try{const RL=radioLog();m=Object.assign({radio:HOW.get('radio')?RL:RL.slice(0,RL.count|0)},m);P=RabAotdSea.create({G,mission:m,rules:RU,realism:m.realism,words:{damage:LW.damage,dlg:LW.dlg,odd:LW.odd,sim:{}},seed:Q.get('seed')?+Q.get('seed'):undefined});}catch(e){console.error(e);toast('The mission could not be set up: '+e.message);return;}
   /* the station that answers each order, by the voice tube's order (aotd/aotdsound.js) */
   {const o0=P.order,ST2={depth:1,blow:1,telegraph:2,course:2,rudder:2,lock:5,fire:4,gun:5,silent:1,scope:5};P.order=(w,v)=>{const r=o0(w,v);if(r&&SND&&ST2[w])SND.voice(ST2[w],KEEP.get('voices','E'));return r;};}
   ST=ST||RabAotdStations.create(AS,{words:LW,G,notes,chartPx:()=>{if(!CHARTPX)try{CHARTPX=RabAotd.chart(n=>AS.file(n));}catch(e){CHARTPX={w:1,h:1,px:new Uint8Array(1)};}return CHARTPX;}});
@@ -133,6 +134,7 @@ function act(r){if(r.ask!==undefined){answerAbort(r.ask);return;}if(r.menu!==und
     else if(r.pick==='stations')ui.station=v;
     else if(r.pick==='engine'){if(v==='battery'||v==='fuel')act({pick:'report',value:v});else P.order('telegraph',v);}
     else if(r.pick==='torpedoes'){if(v==='torpedo')ui.station='torpedo';else act({pick:'attack',value:v});}
+    else if(r.pick==='crew'&&v==='radio')ui.station='log';   /* the voice tubes' Radio Room: the F8 page at once (round 13: the original opens no menu first) */
     else if(r.pick==='radio'){if(v==='radio')ui.station='log';   /* the Radio Room opens the F8 page (seen in DOSBox, round 12: the voice tubes' Radio Room and F8 are one page) */else act({pick:'report',value:v});}
     else if(r.pick==='watch'){if(v==='start'){ui.watch=performance.now();toast('0:00');}else if(ui.watch){const t=(performance.now()-ui.watch)/1000*(P.speed||1);toast(Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'));ui.watch=0;}}
     else if(r.pick==='map'){ui.chartZoom=Math.max(0,Math.min(6,(ui.chartZoom===undefined?4:ui.chartZoom)+(v==='out'?1:-1)));ui.station='chart';}}}

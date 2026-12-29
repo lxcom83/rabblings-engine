@@ -406,18 +406,63 @@ SUBSIM.EXE was put back. Pictures: /home/claude/gen/aotd/orig/dep2, home4, med1,
 - *The rank's ceremony* (0xE5AE read; filmed on the promotion to Kapitanleutnant): no words on it (ours wrote the rank's name:
   removed); the sleeve (RANKPART 6 to 9 to Kapitanleutnant, 10 to 13 to Korvettenkapitan, at 136,135), the shoulder piece (0 to 5,
   at 46,8), the collar's piece (14 to 17 at 150,0, masked) and the glints (18 to 22 at the sleeve, the shoulder, and a third for
-  Korvettenkapitan) drawn as the program does. **Open**: ours decodes RANK.DDA's frames as a one-colour mask (every pixel 0 or 1),
-  so the uniform is not shown: the DDA reader is wrong for this film's packing (the medal films read right).
+  Korvettenkapitan) drawn as the program does. ~~Open~~ closed in round 13: ours decoded RANK.DDA's frames as a one-colour mask
+  (the reader took the long codes for skips); the pieces' choice was also one rank off (below).
 - *Radio*: the voice tubes' Radio Room opens the F8 page (one page); the radio menu is its headphones tab (Status Report, Request
   Orders, Contact Report, Battle Results, S O S, Request Escort). The simulator (0x35E68, 0x2B362) holds a message due while the
   boat is deeper than 8 m and tries again each hour: played. In DOSBox, a boat in port at St Nazaire's date passed two messages'
-  times and the log stayed "No log entries." (why not found: the boat lay in port; the 10 m check passed): **open**.
+  times and the log stayed "No log entries." (~~open~~ closed in round 13: the English copies' radio log holds no messages for the
+  simulator, below).
 - *The periscope's faint line* (pair f2): SEA.BMP's rows do not meet at its wrap (its top rows lighter than its foot), so each
   64 m repeat drew a faint line; the sea is now laid mirrored at its edges (aotdview.js), the line gone
   (/home/claude/gen/aotd-compare/best/f2_r12.png).
 - *The port's place*: the shell picks the quay by the port the simulator reports (SIMOUT +0xE: 0, 1 Norway; 2, 3 Germany; else
-  France), which on a boat's first patrol is the yard she left (Kiel), not her flotilla's base. Ours picks it by the base: a new
-  boat's first homecoming shows France where the original showed Kiel (open, small).
+  France), not her flotilla's base. Ours picked it by the base (~~open~~ closed in round 13: not the yard as first thought, but the
+  port the boat lies at, below).
+
+### Round 13 (29 December): round 12's four open items closed
+
+Filmed in DOSBox with the real simulator (a convoy encounter of the Crescendo, then the KretzWeddig career of slot 6 on a war
+patrol from 28 August 1942, left surfaced and stopped in port at 900x to 4096x for 18 days of the game's time). Pairs (original
+left, ours right, Plain; the original's breast eagle covered on the rank pictures): /home/claude/gen/aotd-compare/pairs/r13_*.png.
+
+- **RANK.DDA** (pairs r13_rank_0, _1, _3; r13_medal_knights_cross): the films' code 0x80 u16 is three codes, not one: top bit
+  clear a skip, top bits 10 a copy of the next k & 0x3FFF colours, 11 a run of k & 0x3FFF of the next colour. RANK.DDA's first
+  frame is four such runs filling the screen with colour 1, which ours took as skips, so every later frame drew on nothing; the
+  medal films use them too (each of their frames differed in some 16,000 pixels: now none). Its seven frames are the uniform
+  built up in six (0 to 5) and a seventh that puts the screen back as frame 0 left it (a loop's way back); the program's loop
+  (0xE60F, si 1 to 6) shows frames 0 to 5 and never the seventh, and waits for nothing between them (seen: the whole uniform in
+  the first picture after black, filmed at 5 a second), so ours plays a frame each 2 ticks, not 20. The screen round a film's box
+  is its first frame's colour (the medal's case no longer sits in a black frame). The sleeve and shoulder pieces go by the new
+  rank, not the old: to Kapitanleutnant (2) RANKPART 10 to 13 (two and a half stripes, as seen) and shoulder 3 to 5; up to
+  Oberleutnant 6 to 9 and 0 to 2; above Kapitanleutnant neither (as 0xE63F). The pairs now differ only where the marks are covered.
+  **Plain**: the breast eagle (whole) and the collar cross's middle (in the film and in RANKPART 15 to 17) are filled from the
+  colours round them; the Knight's Cross itself is shown, as in the medal films.
+- **Radio messages** (pairs r13_f8_radio, r13_f8_empty): the English floppy's and CD's RADIOLOG.DAT begin with a count of 0 (the
+  French and German copies' read 455), and the simulator reads that count from the file before unpacking (0x35F74) and takes no
+  more messages than it says (0x35F97): **the English original never shows one of the file's dated messages** (none came through
+  18 days spanning five of their dates). Ours: Classic does the same; the Rabblings end of the new option "Radio log" plays them
+  as each falls due (ours). What the F8 page does show is BdU's radio traffic, every day or two: one entry a page, its date and
+  time at the top ("05 SEP 42   19:58"), then its lines ("Grid EC3877" / "Inbound." / "U-377", or a convoy's "Grid ET3477" /
+  "Course 270°, speed 7 knots"), "Last Log entry." under the newest; a press on the left page goes back one, on the right page on
+  one; a new entry brings the newest back; each comes with the Sound Man's popup (his face and title) bearing the same words,
+  and cuts the time compression to 8x. Ours now draws F8 so (SW_SML4 shaded light to dark, as measured; the text's rows match),
+  pages it, gives radio popups the Sound Man and cuts the compression to 8x. **Still open**: BdU's traffic itself; ours sends
+  none of its own. Read so far: a convoy made (0x2CC6C) may be given a report event (0x1D, scheduled at 0x2CCDF, or an hour and a
+  throw later at 0x2CD22, by what 0x6F20 returns); the event (0x2B923, 0x6E58) writes, on an odd throw, "Grid" and the convoy's
+  square, "Inbound."/"Outbound." by its heading (0x2000 to 0xA000 against the rest) and "BdU" (0x1AE3C), else its course and
+  speed (0x1B04C); the other boats of the patrol report their own contacts the same way with their numbers (0x18451, 0x18554).
+  Not read: 0x6F20's choice, the square's four figures (0x3B624, 0x3B648) and which text pointer is which.
+- **The quay** (pair r13_port_out_kiel, 92 pixels apart): not the yard, as round 12 thought, but the port the boat lies at. The
+  shell sets SIMOUT +0xE to the flotilla's base only when a career begins (PS.EXE 0x7D74, the one place that writes it), writes the
+  block back to SIMOUT.DAT before each patrol (0xC2C6), and the simulator starts the boat there and changes it only when she asks
+  by radio to put in within 60 of another port (0x35D01, 0x105C4). Seen: the St Nazaire career sailed from Kiel (the scratch
+  SIMOUT.DAT's port) past the Germany quay. Ours now keeps the port in the career (set to the base when it begins, never moved by
+  a new boat or flotilla), sails from it and comes home to it; a loaded save (which holds no port) takes the player's SIMOUT.DAT's.
+- **The voice tubes' Radio Room** goes straight to the F8 page, no menu first.
+- *Also seen and matched*: a single mission plays the port coming home too (the convoy encounter's "You have broken contact with
+  the enemy. Mission Over.", then the Germany quay, then the summary): ours now does, unless the boat was lost or the mission cut
+  short.
 
 ### Proposed "cannot be matched" (for the owner to agree by name)
 

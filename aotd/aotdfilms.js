@@ -7,7 +7,7 @@
                                (home false: mirrored, to the left) and coming home (pennants for the ships sunk)
        F.medal(m, name)        the medal ceremony (0xDA98): MEDAL.DDA, then the step's own film (0x46B9C: 1 CROSS2, 2 CLOVER2,
                                3 SWORDS2, 4 DIAMOND) over the open case, the medal's name at y 10 in MEDAL.FNT throughout
-       F.rank(name)            the promotion (0xE5AE): RANK.DDA in RANK.PAL with the new rank's name
+       F.rank(name, rank)      the promotion (0xE5AE): RANK.DDA in RANK.PAL, the new rank's sleeve, shoulder and collar pieces (no words)
        F.paper(event, words)   the newspaper (0xDC36): PAPER.SCR with the headline (NEWS1.FNT, centred over 247 at y 71) and the
                                small picture (INNERPIC.BMP at 76,106), then the insert (INSERTS.BMP) grown from it, the event's
                                film at 100,46 and the words in it (NEWS2.FNT, 128 wide at 22,97). Events (table 0x46BD0):
@@ -15,7 +15,7 @@
        F.active, F.draw(now) -> {px, pal} | null, F.skip(), F.done (a queue: each played in turn)
    Timing: the program waits in ticks of its own clock (0x140CA, 0x14102); seen in DOSBox in round 12 as 1/60 s (the paper's 240
    ticks took 4.0 s; the port's 320 steps of 5 ticks about 26 s). The port, the paper, the medal were filmed in the original
-   (a career's patrols, DOSBox) and matched; the rank's film was not reached there. */
+   (a career's patrols, DOSBox) and matched; the rank's film too (round 12, its frames read right from round 13). */
 (function(root){'use strict';
 const W=320,H=200,TICK=1000/60;
 function create(A,o){o=o||{};const S=root.RabAotdShell||require('./aotdshell.js'),RA=root.RabAotd||require('./aotdfiles.js'),MK=root.RabAotdMask||require('./aotdmask.js');
@@ -37,19 +37,23 @@ function create(A,o){o=o||{};const S=root.RabAotdShell||require('./aotdshell.js'
      2 Oak Leaves CLOVER2, 3 Swords SWORDS2, 4 Diamonds DIAMOND), its name redrawn each frame, 180 ticks, faded out over 64 steps of 2 */
   function medal(c,t,px,now){const pal=A.pal('medal.pal')||new Uint8Array(1024),M=film('medal.dda'),fl=[null,'cross2.dda','clover2.dda','swords2.dda','diamond.dda'][c.m],F2=fl?film(fl):null;
     const nM=M?M.frames.length:0,n2=F2?F2.frames.length:0,tIn=128,t1=tIn+60,t2=t1+Math.max(0,nM-2)*6,t3=t2+Math.max(0,n2-1)*6,t4=t3+180,tEnd=t4+128;if(t>=tEnd)return done();
-    blitF(px,M,t<t1?0:Math.min(nM-1,1+Math.floor((t-t1)/6)),M?M.x0:0,M?M.y0:0);if(F2&&t>=t2)blitF(px,F2,Math.min(n2-1,1+Math.floor((t-t2)/6)),F2.x0,F2.y0,true);   /* over the open case (seen: the case stays) */
+    if(M)px.fill(M.bg|0);blitF(px,M,t<t1?0:Math.min(nM-1,1+Math.floor((t-t1)/6)),M?M.x0:0,M?M.y0:0);   /* the screen round the film's box is its first frame's colour (round 13) */if(F2&&t>=t2)blitF(px,F2,Math.min(n2-1,1+Math.floor((t-t2)/6)),F2.x0,F2.y0,true);   /* over the open case (seen: the case stays) */
     centred(px,'medal.fnt',c.name||'',10,brightest(pal));
     return {px,pal:fade(pal,t<tIn?t/tIn:t>t4?1-(t-t4)/128:1),skip:true};}
   /* 0xE5AE (read in round 12; seen in DOSBox: no words on it): RANK.DDA in RANK.PAL, no fade in; on each frame from the third the
-     new rank's sleeve (RANKPART.BMP frame + 3, or + 7 to Korvettenkapitan, at 136,135), from the fourth his shoulder piece (frame - 4,
-     or - 1, at 46,8), and from the third the collar's piece (frame + 11 at 150,0: the program passes no medal, so always); a frame
-     each 20 ticks (measured); then the glints (RANKPART 18 to 22 and back, 3 ticks each, moving 4 pixels in and out) on the sleeve
-     (131,176) and the shoulder (91,8), and for the third rank at 200,25; 120 ticks; faded out over 64 steps of a tick */
-  function rank(c,t,px,now){const pal=A.pal('rank.pal')||new Uint8Array(1024),R=film('rank.dda'),n=R?R.frames.length:0,RP=A.pics('rankpart.bmp')||[],rk=(c.rank|0)-1,FT=20;   /* the program's own figure is the rank held before: 1 to Kapitanleutnant (2.5 stripes, RANKPART 6 to 9), 2 to Korvettenkapitan (3, 10 to 13) */
+     new rank's sleeve (RANKPART.BMP frame + 3 up to Oberleutnant, + 7 to Kapitanleutnant, at 136,135), from the fourth his shoulder piece
+     (frame - 4, or - 1, at 46,8), and from the third the collar's piece (frame + 11 at 150,0: the program passes no medal, so always); a frame
+     each as fast as it is unpacked and copied to the screen (the loop 0xE60F waits for nothing but the key check 0xCF03; seen in round 13:
+     the whole uniform in the first picture after black, filmed at 5 a second; ours 2 ticks a frame); then the glints (RANKPART 18 to 22 and back, 3 ticks each, moving 4 pixels in and out) on the sleeve
+     (131,176) and the shoulder (91,8), and from Kapitanleutnant at 200,25; 120 ticks; faded out over 64 steps of a tick */
+  function rank(c,t,px,now){const pal=A.pal('rank.pal')||new Uint8Array(1024),R=film('rank.dda'),n=R?R.frames.length:0,RP=A.pics('rankpart.bmp')||[],rk=c.rank|0,FT=2;   /* the program's figure is the new rank (round 13, seen: the promotion to Kapitanleutnant, 2, shows 2.5 stripes, RANKPART
+       10 to 13): up to 1 RANKPART 6 to 9 (two stripes) and shoulder 0 to 2; 2 sleeve 10 to 13 and shoulder 3 to 5; higher, neither (as the program: 0xE63F) */
     const tF=Math.max(0,n-1)*FT,G=[[131,176],[91,8]].concat(rk>=2?[[200,25]]:[]),tG=tF+G.length*27,t2=tG+120,tEnd=t2+64;if(t>=tEnd)return done();
-    const si=Math.min(n-1,1+Math.floor(t/FT));for(let q=0;q<=si;q++)blitF(px,R,q,R?R.x0:0,R?R.y0:0,q>0);   /* RANK.DDA's frames after the first change only part of the picture (0 = as it was) */
-    if(si>2){const sl=RP[si+(rk>=2?7:3)];if(sl)S.blit(px,sl,136,135);const co=RP[si+11];if(co)S.blit(px,co,150,0);}
-    if(si>3){const sh=RP[si-(rk>=2?1:4)];if(sh)S.blit(px,sh,46,8);}
+    const si=Math.min(n-1,1+Math.floor(t/FT));if(R&&R.frames.length){px.fill(R.bg|0);blitF(px,R,si-1,R.x0,R.y0);}   /* the loop 0xE60F: si 1 to frames - 1, each a step of
+       the film (0x14A46: the first call shows frame 0), so frames 0 to 5 are shown; the seventh, which puts the screen back as frame 0 found it (a loop's
+       last frame), is never reached. Frame 0 fills the whole screen with one colour (round 13) */
+    if(si>2&&rk<=2){const sl=RP[si+(rk===2?7:3)];if(sl)S.blit(px,sl,136,135);}if(si>2){const co=RP[si+11];if(co)S.blit(px,co,150,0);}
+    if(si>3&&rk<=2){const sh=RP[si-(rk===2?1:4)];if(sh)S.blit(px,sh,46,8);}
     if(t>=tF&&t<tG){const g=Math.floor((t-tF)/27),k=Math.floor(((t-tF)%27)/3),di=18+k,off=di<=22?4-k:k-4,pic=RP[di<=22?di:44-di],P0=G[g];if(pic&&P0)S.blit(px,pic,P0[0]+off,P0[1]+off);}
     return {px,pal:t>t2?fade(pal,1-(t-t2)/64):pal,skip:true};}
   /* 0xDC36 (seen in DOSBox, round 12: 240 ticks measured as 4.0 s, so a tick is 1/60 s): the page faded in over 64 steps of 2 ticks,

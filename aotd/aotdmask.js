@@ -27,7 +27,7 @@ const LIST={
      (FACES.BMP 4, 5, 14, 15); the newspaper's photograph of officers (INSERTS.BMP 3, INNERPIC.BMP 3): their caps */
   'subaces.bmp':{0:[[0.38,0.01,0.21,0.32,'flat'],[0.44,0.92,0.14,0.08,'flat']],1:[[0.31,0.01,0.22,0.27,'flat'],[0.42,0.85,0.15,0.15,'flat']],2:[[0.39,0.01,0.22,0.25,'flat'],[0.12,0.86,0.16,0.14,'flat']],3:[[0.45,0.01,0.20,0.31,'flat'],[0.48,0.90,0.14,0.10,'flat']],4:[[0.50,0.88,0.15,0.12,'flat']],5:[[0.27,0.01,0.22,0.30,'flat'],[0.24,0.86,0.16,0.14,'flat']],6:[[0.33,0.01,0.22,0.29,'flat'],[0.58,0.88,0.15,0.12,'flat']],7:[[0.55,0.01,0.22,0.31,'flat'],[0.60,0.88,0.15,0.12,'flat']],8:[[0.41,0.90,0.15,0.10,'flat']],9:[[0.39,0.01,0.22,0.31,'flat'],[0.43,0.88,0.15,0.12,'flat']],10:[[0.37,0.01,0.22,0.30,'flat'],[0.45,0.88,0.15,0.12,'flat']],11:[[0.38,0.01,0.24,0.25,'flat']],12:[[0.47,0.90,0.15,0.10,'flat']],13:[[0.27,0.01,0.22,0.28,'flat'],[0.37,0.88,0.15,0.12,'flat']],14:[[0.15,0.01,0.22,0.37,'flat'],[0.45,0.88,0.15,0.12,'flat']],15:[[0.54,0.88,0.15,0.12,'flat']],16:[[0.13,0.01,0.34,0.30,'flat'],[0.39,0.86,0.15,0.14,'flat']],17:[[0.25,0.01,0.22,0.30,'flat'],[0.35,0.86,0.15,0.14,'flat']],18:[[0.37,0.01,0.22,0.33,'flat'],[0.43,0.90,0.15,0.10,'flat']],19:[[0.38,0.01,0.24,0.25,'flat']]},   /* each commander's cap badge and collar cross, placed on each picture (round 10) */
   'doenitz.bmp':{0:[[.3,.08,.3,.16,'flat'],[.35,.82,.3,.18,'flat']],1:[[.3,.08,.3,.16,'flat'],[.35,.82,.3,.18,'flat']],2:[[.3,.08,.3,.16,'flat'],[.35,.82,.3,.18,'flat']]},
-  'rankpart.bmp':{15:[[.4,.4,.5,.5,'flat']],16:[[.4,.35,.5,.5,'flat']],17:[[.4,.4,.55,.5,'flat']]},
+  'rankpart.bmp':{15:[[.65,.48,.16,.17,'flat']],16:[[.64,.45,.16,.17,'flat']],17:[[.66,.49,.15,.16,'flat']]},   /* the collar's cross: its middle only (round 13, placed on the uniform as now read) */
   'faces.bmp':{4:[[.45,0,.4,.3,'flat']],5:[[.45,0,.4,.3,'flat']],14:[[.3,0,.4,.32,'flat']],15:[[.3,0,.4,.32,'flat']]},
   'inserts.bmp':{3:[[.14,.12,.72,.18,'flat']]},'innerpic.bmp':{3:[[.05,.05,.9,.35,'flat']]},
   'germflag.bmp':'hide','bflag.bmp':'hide'};
@@ -102,10 +102,13 @@ let api_setPal;
 /* the ceremonies' films (round 10): the crosses' centres (each frame: the box round the brightest part of the film's lower part,
    its middle quarter filled with the frame's own darkest colour), the rank film's breast eagle and collar cross (fixed boxes) */
 const FILM_CROSS={'medal.dda':.45,'cross2.dda':.57,'clover2.dda':.57,'swords2.dda':.57,'diamond.dda':.57};
-const FILM_BOX={'rank.dda':[[78,104,66,32],[168,38,28,40]]};
+const FILM_BOX={'rank.dda':[[84,107,59,26],[176,41,14,16]]};   /* round 13, on the film as now read (x from its box's left, 22 on the screen): the
+   breast eagle whole, the collar cross's middle only (as the medals' crosses) */
 function film(name,D){name=String(name).toLowerCase();if(api.optIn||!D||!D.frames)return D;const W=D.w,H=D.h;
   const dark=f=>{const c=new Map();for(const v of f)c.set(v,(c.get(v)||0)+1);let best=f[0],n=-1;for(const [v,k] of c)if(k>n){n=k;best=v;}return best;};
-  if(FILM_BOX[name])for(const f of D.frames){const d=dark(f);for(const [x,y,w,h] of FILM_BOX[name])for(let j=y;j<Math.min(H,y+h);j++)for(let i=x;i<Math.min(W,x+w);i++)f[j*W+i]=d;}
+  if(FILM_BOX[name])for(const f of D.frames){const d=dark(f);for(const [x,y,w,h] of FILM_BOX[name]){const at=(i,j)=>i>=0&&j>=0&&i<W&&j<H?f[j*W+i]:d,o=f.slice();
+      for(let j=y;j<Math.min(H,y+h);j++)for(let i=x;i<Math.min(W,x+w);i++){const l=i-x+1,r=x+w-i,t=j-y+1,b=y+h-j,m=Math.min(l,r,t,b);   /* each pixel takes the colour just outside the box's nearest edge */
+        f[j*W+i]=m===l?o[j*W+x-1]!==undefined&&x>0?o[j*W+x-1]:d:m===r?at(x+w,j):m===t?at(i,y-1):at(i,y+h);}}}
   if(FILM_CROSS[name]!==undefined){const y0=Math.floor(H*FILM_CROSS[name]);for(const f of D.frames){const d=dark(f);
       let x0=W,x1=-1,ya=H,yb=-1,n=0;for(let y=y0;y<H;y++)for(let x=0;x<W;x++){const v=f[y*W+x];if(v&&v!==d&&lum(v)>LUM_T){n++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<ya)ya=y;if(y>yb)yb=y;}}
       if(n<8)continue;const cx=(x0+x1)>>1,cy=(ya+yb)>>1,r=Math.max(3,Math.round(Math.min(x1-x0,yb-ya)*.13));
