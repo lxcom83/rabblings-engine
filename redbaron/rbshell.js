@@ -186,6 +186,7 @@ async function start(o){const by=o.by;O=o;if(!wanted(by)){uncover();return null;
   const rooms=root.RabRBRooms?root.RabRBRooms.create({S,layer,sc,g,vol,draw,keep,read,hideMain,showMain,menu,music:()=>{stopMusic();if(musicOn())playMusic();},flyNow:()=>flyNow('menu'),
     column:()=>rcol,fitColumn:()=>fit(),playing:()=>!!playing,names:()=>o.names?o.names():[],has:n=>!!by.get(n),
     rb:()=>o.rb||root.rb,career:()=>{const r=o.rb||root.rb;return r&&r.career;},options:into=>openOpts(into),
+    voice:async(n,vol=1)=>{try{if(localStorage.getItem('rb3d.sound')==='off'||!by.get(n))return null;const b=await wav(n);return b?playBuf(b,{gain:.9*vol}):null;}catch(e){return null;}},
     fly(spec,from){const r=o.rb||root.rb;leaveFor(from);if(r&&r.single)r.single(spec);},leaveFor}):null;
 
   /* ---- after a mission: the game's own film for how it went, over the paused sky ---- */

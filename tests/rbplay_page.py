@@ -88,7 +88,7 @@ def run(b,name,phone):
         tap(plate('campaign'));wait_room('campaign');tap(plate('stats'));wait_room('statbook');tap(hot('nextp'));check(page()=='stats-2',name+': the personal stats book');tap(hot('cancel'));wait_room('campaign')
         tap(plate('log'));wait_room('dossier');wait_page('pilot');shot('m%d-log'%m);tap(hot('cancel'));wait_room('campaign')
         tap(plate('medals'));wait_room('medals');shot('m%d-medals'%m);tap(plate('back'));wait_room('campaign')
-        tap(plate('intel'));pg.wait_for_selector('#rbshell .rpanel h3');pg.keyboard.press('Escape');pg.wait_for_timeout(200)
+        tap(plate('intel'));wait_room('intel');tap(plate('campaign'));wait_room('campaign')
     tap(plate('menu'));pg.wait_for_function("!rb.shell.room")
     # ---------------- the Historical Aces ----------------
     tap(plate('aces'));wait_room('acesbook');wait_page('cover');tap(hot('tab-B'));check(page()=='nation-2',name+': the Historical Aces: B, the British aces');tap(pg.locator('#rbshell .rhot[data-id^=ace-]').first)
