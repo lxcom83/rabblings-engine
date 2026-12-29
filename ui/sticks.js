@@ -76,6 +76,7 @@ const profile=p=>cfg(p).kind;
 function choose(p,id){const S=load(),k=key(p);let c;
   if(id&&id.startsWith('own:')){const L=S.__layouts[id.slice(4)];if(!L)return cfg(p);c=build(p,L,true);c.chosen=true;}
   else{c=fresh(p,id);c.chosen=!!id&&id!=='auto';}
+  if(c.chosen&&c.kind==='gamepad')delete LEVERS[k];   /* a gamepad layout picked by hand: the player says it has no lever */
   S[k]=c;delete travel[k];save();return c;}
 /* the plain three-way choice (the Rabblings menu): auto, a gamepad, a flight stick */
 function setProfile(p,prof){const a=autoPreset(p);if(prof==='gamepad')return choose(p,a.kind==='gamepad'?a.id:'gamepad');if(prof==='flight')return choose(p,a.kind==='flight'?a.id:p.mapping==='standard'?'tflight-xbox':'hotas');return choose(p,'auto');}
@@ -99,9 +100,12 @@ function importLayout(p,obj){const L=checkLayout(typeof obj==='string'?JSON.pars
 const LEVERS={},still={},FIRST={};   /* FIRST: each device's axes when first seen */
 function leversOf(p){return LEVERS[key(p)]||null;}
 function watchLevers(p,c,r){if(c.kind!=='gamepad'||c.chosen)return;const k=key(p),L=LEVERS[k]||(LEVERS[k]=new Set()),n0=L.size,now=Date.now();
-  for(let i=0;i<Math.min(4,p.axes.length);i++){const v=p.axes[i]||0;if(L.has(i))continue;
-    if(r&&Math.abs(r[i]||0)>.9){L.add(i);continue;}
-    const S=still[k+':'+i];if(!S||Math.abs(S.v-v)>.002){still[k+':'+i]={v,t:now};continue;}
+  /* only the right stick's two axes (2, 3): where a driverless stick's throttle shows up; the left stick is never taken */
+  for(let i=2;i<Math.min(4,p.axes.length);i++){const v=p.axes[i]||0,sk=k+':'+i,S=still[sk];
+    if(L.has(i)){if(S&&Math.abs(S.v)>.5&&Math.abs(v)<.1&&now-S.t<250)L.delete(i);   /* it sprang back to the middle: a thumbstick after all */
+      if(!S||Math.abs(S.v-v)>.002)still[sk]={v,t:now};continue;}
+    if(r&&Math.abs(r[i]||0)>.9&&Math.abs(v)>.9){L.add(i);still[sk]={v,t:now};continue;}
+    if(!S||Math.abs(S.v-v)>.002){still[sk]={v,t:now};continue;}
     if(Math.abs(v)>.3&&Math.abs(v)<.97&&now-S.t>3000)L.add(i);}
   if(L.size>n0)offerFlight(p);}
 function offerFlight(p){const k=key(p);if(asked['lever:'+k])return;asked['lever:'+k]=true;

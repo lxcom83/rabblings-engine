@@ -89,7 +89,7 @@ function piece(group,name){return root.RabSkin&&root.RabSkin.url?root.RabSkin.ur
 const badgeSrc=name=>piece('buttons',name);
 
 function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||null,S=cfg.settings||[],P=pending();
-  const hk=H&&H.opts?H.opts.map(o=>o.k):[],hval=k=>P.get('how:'+k,H.set[k]);
+  const hk=H&&H.opts?H.opts.filter(o=>o.slider!==false).map(o=>o.k):[],hval=k=>P.get('how:'+k,H.set[k]);
   let shown=false,tab=null,said='',sub=null;   /* sub: the option whose Customise page is open */
   const under=k=>S.filter(s=>s.under===k),apart=s=>!!(s.under&&hk.includes(s.under));
   /* ---- the badge ---- */
@@ -163,7 +163,7 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
   /* Apply means now: every waiting change is put into effect, and kept, the moment it is pressed */
   function apply(){const errs=[],later=new Set();P.each((id,v)=>{try{if(id.startsWith('how:')){const r=H.choose(id.slice(4),v);if(typeof r==='string')later.add(r);}else{const s=S.find(x=>'set:'+x.id===id);if(s)s.set(v);}}catch(e){errs.push(e.message||String(e));}});
     P.clear();said=errs.length?'Something could not be changed: '+errs.join(' '):later.size?[...later].join(' '):'Applied.';draw();}
-  function defaults(){if(tab==='how'&&!sub)for(const k of hk)P.put('how:'+k,H.set[k],'c');for(const s of S)if((sub?s.under===sub:apart(s)?tab==='how':s.tab===tab)&&'def' in s)P.put('set:'+s.id,s.get(),s.def);said='';draw();}
+  function defaults(){if(tab==='how'&&!sub)for(const k of (H.opts||[]).map(o=>o.k))P.put('how:'+k,H.set[k],'c');for(const s of S)if((sub?s.under===sub:apart(s)?tab==='how':s.tab===tab)&&'def' in s)P.put('set:'+s.id,s.get(),s.def);said='';draw();}
   function ask(then,what){const a=q('.rab-mask');a.hidden=false;a.innerHTML='';const p=document.createElement('div');p.textContent=P.size+' change'+(P.size===1?'':'s')+' not applied.';a.appendChild(p);
     for(const [l,f] of [['Apply',()=>{apply();a.hidden=true;then();}],['Discard',()=>{P.clear();a.hidden=true;then();}],['Back',()=>{a.hidden=true;}]]){const b=document.createElement('button');b.textContent=l;b.onclick=f;a.appendChild(b);}
     a.querySelector('button').focus();}

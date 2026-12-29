@@ -282,7 +282,7 @@ caps and neck crosses), the admiral's portrait (DOENITZ.BMP), the collar's cross
 caps at the stations (FACES.BMP 4, 5, 14, 15) and the newspaper's photograph of officers (INSERTS.BMP 3, INNERPIC.BMP 3)
 are filled flat (crude blocks: better art is wanted). The 3D shapes were checked: none has a flag (no plain red, white
 and black faces; only the flare is red). The films (DDA) are masked frame by frame (aotdmask film); the port's ensign (GERMFLAG.BMP) is not drawn in Plain. An
-opt-in for historical markings exists only as a switch in the code (RabAotdMask.optIn), off and not offered.
+opt-in for historical markings is offered as the Markings option (Plain or Historical) in the Rabblings menu, off by default (RabAotdMask.optIn).
 
 ## The Library (the CD's On-Line Manual)
 

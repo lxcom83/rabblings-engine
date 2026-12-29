@@ -355,21 +355,21 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
       case 'rudder':B.order('rudder',v);return true;case 'course':B.order('course',v);return ok(true);
       case 'depth':if(v==='crash'){B.order('depth','crash');P.gun.manned=false;}else B.order('depth',v);P.speed=Math.min(P.speed,v==='crash'?1:P.speed);return ok(true);
       case 'blow':B.order('depth','surface');B.ballast=Math.max(0,B.ballast-.5);return ok(true);
-      case 'scope':if(D.sys.periscope>=.5&&v){say('Cannot raise or lower the scope.');return false;}B.order('scope',v);return true;
+      case 'scope':if(D.sys.periscope>=.5&&v){say('The periscope is jammed.');return false;}B.order('scope',v);return true;
       case 'silent':P.silent=!!v;B.silent=P.silent;B.maxKn=P.silent?P.silentKn:0;say(v?'Silent running':'Silent running secured');return true;
       case 'lock':{let id=v;if(typeof v==='object'||v==='nearest'){const brg=typeof v==='object'?v.bearing:B.heading;let best=null,bd=.35;
           for(const c of W.contacts.values()){if(c.via!=='sight'||!c.ship||c.ship.gone)continue;const d=Math.abs(TP.angDiff(c.bearing,brg));if(d<bd){bd=d;best=c.ship;}}id=best?best.id:null;}
         const r=id?W.lock(id):false;if(r){const s=W.ships.find(q=>q.id===id);say('Target: '+s.name+', '+s.tons+' tons.');}return r;}
-      case 'fire':{const n=v==='next'||v===undefined?W.nextTube(true)||W.nextTube():v;if(!n){say('No torpedoes.');return false;}if(D.sys[n<=B.spec.tubes.bow?'tubes-bow':'tubes-stern']>=.5){say('Tube exterior door damaged and cannot be opened.');return false;}
+      case 'fire':{const n=v==='next'||v===undefined?W.nextTube(true)||W.nextTube():v;if(!n){say('No torpedoes.');return false;}if(D.sys[n<=B.spec.tubes.bow?'tubes-bow':'tubes-stern']>=.5){say('That tube\'s outer door is damaged: it will not open.');return false;}
         const t=W.fire(n);if(t&&t.why){say(t.why);return false;}say('Torpedo los!');return true;}
       case 'load':{const t=W.tubes.find(q=>q.n===v.tube);if(t&&!t.load){W.set.type=v.type;return true;}return false;}
-      case 'gun':if(v==='man'){if(!B.surfaced){say('Sorry sir, we can\'t do that right now.');return false;}P.gun.manned=true;return ok(true);}if(v==='unman'){P.gun.manned=false;P.gun.firing=false;return true;}
+      case 'gun':if(v==='man'){if(!B.surfaced){say('Not while we are submerged, Herr Kaleun.');return false;}P.gun.manned=true;return ok(true);}if(v==='unman'){P.gun.manned=false;P.gun.firing=false;return true;}
         if(v==='fire'){if(!P.gun.manned)P.order('gun','man');if(!W.tdc.id)P.order('lock','nearest');P.gun.firing=!!W.tdc.id;return P.gun.firing;}return false;
       case 'speed':{const step=v==='up'||v===2?1:v==='down'||v===-2?-1:0;let i=P.speeds.indexOf(P.speed);if(i<0)i=P.speeds.findIndex(q=>q>=P.speed);   /* a step up or down the clock's speeds (+2/-2 or 'up'/'down'), else the speed given */
         if(step){P.speed=P.speeds[clamp(i+step,0,P.speeds.length-1)];return true;}if(typeof v==='number'&&v>=1){P.speed=v;return true;}return false;}
       case 'home':if(M.kind!=='patrol'){P.end('Mission ended');return true;}
         {const [hx,hz]=GM.metres(origin.lat,origin.lon,base.outLat,base.outLon);P.target={x:hx,z:hz};P.homeward=true;B.order('course',(Math.atan2(hx-B.x,-(hz-B.z))+TAU)%TAU);say('Inbound.');return true;}
-      case 'bold':if(!(P.bold>0)){say('Sorry sir, we have no BOLD.');return false;}if(B.surfaced||B.depth<((SEA.bold||{}).below_m||4.5))return false;P.bold--;W.blasts.push({t:W.time,x:B.x,z:B.z});if(W.blasts.length>10)W.blasts.shift();say('BOLD released.');return true;
+      case 'bold':if(!(P.bold>0)){say('There is no BOLD left aboard.');return false;}if(B.surfaced||B.depth<((SEA.bold||{}).below_m||4.5))return false;P.bold--;W.blasts.push({t:W.time,x:B.x,z:B.z});if(W.blasts.length>10)W.blasts.shift();say('BOLD released.');return true;
       case 'end':P.end(v||'Mission ended');return true;}
     return false;};
   P.end=(why,lost)=>{if(P.over)return;P.over={why,lost:!!lost,won:P.sinkings.length>0};};

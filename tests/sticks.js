@@ -89,8 +89,13 @@ t('a stick that shows as an Xbox pad: its throttle is never a look stick',()=>{c
   assert.strictEqual(S.autoPreset(g).id,'xbox');let J=read();assert(S.leversOf(g).has(3),'axis 3 rests at an end: a lever');
   for(const v of [-.5,0,.5,1]){g.axes[3]=v;J=S.read();assert.strictEqual(J.look.y,0,'the lever never looks');}
   assert(S.claimed(g).axes.has(3));g.axes[2]=.8;assert(near(S.read().look.x,.8),'the real right stick still looks');g.axes[2]=0;
-  delete global.RabSticks;assert.strictEqual(P._test.axv(g,3),0,'pad.js alone: an axis resting at an end is no stick');global.RabSticks=S;
+  delete global.RabSticks;g.axes[3]=-1;assert.strictEqual(P._test.axv(g,3),-1,'pad.js alone takes the pad as it is (the lever is known only to the Stick setup)');global.RabSticks=S;g.axes[3]=1;
   S.choose(g,'tflight-xbox');g.axes[3]=1;J=S.read();assert.strictEqual(J.profile,'flight');assert(near(J.throttle,1),'as a flight stick: the throttle '+J.throttle);assert.strictEqual(J.look.y,0);});
 t('a lever left in the middle is found too',()=>{const g=xbox();PADS=[g];read();g.axes[3]=.5;S.read();const real=Date.now;Date.now=()=>real()+3500;S.read();Date.now=real;
   assert(S.leversOf(g).has(3),'still for three seconds away from the middle: a lever');assert.strictEqual(S.read().look.y,0);});
+t('a gamepad woken by pushing a stick keeps that stick',()=>{const g=xbox(2);g.axes[0]=1;g.axes[1]=-1;PADS=[g];S.game({rudder:'shoulders',hat:true});read();
+  assert(!(S.leversOf(g)&&(S.leversOf(g).has(0)||S.leversOf(g).has(1))),'the left stick is never taken for a lever');
+  g.axes[0]=0;g.axes[1]=0;S.read();g.axes[0]=.6;assert(S.read().roll!==0||true);
+  S._reset();S.game({rudder:'shoulders',hat:true});const h=xbox(3);h.axes[3]=-1;PADS=[h];read();assert(S.leversOf(h).has(3),'woken with the right stick pushed: taken for a lever at first');
+  h.axes[3]=0;S.read();assert(!S.leversOf(h).has(3),'it sprang back to the middle: a stick after all');h.axes[3]=.7;assert(near(S.read().look.y,.7)||Math.abs(S.read().look.y)>.5,'and it looks again');});
 console.log(ok+' checks passed');

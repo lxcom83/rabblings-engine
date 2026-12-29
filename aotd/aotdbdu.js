@@ -162,13 +162,13 @@ function create(o){const G=o.G||{},C=Object.assign({},DEF,(o.rules&&o.rules.bdu)
       else if(!(s.torps|0)){if(kind===1)B.state=0;due(0x36,C.reply_soon);}
       else if(B.state===0)due(0x36,C.reply_soon);
       else if(kind===1)due({3:0x37,5:0x38,4:0x24,1:0x39,2:0x20}[B.state],B.state===2?C.reply_later:C.reply_soon);}
-    else if(kind===2){const cv=s.seen;if(!cv)return {crew:(o.words&&o.words.dlg&&o.words.dlg[53])||'There is no convoy in sight, sir.'};
+    else if(kind===2){const cv=s.seen;if(!cv)return {crew:(o.words&&o.words.dlg&&o.words.dlg[53])||'No convoy in view, Herr Kaleun.'};
       const n=cv.ships===undefined?cv.mk.merchants+cv.mk.carrier+cv.mk.battleship:cv.ships,ne=cv.escortsNow===undefined?cv.mk.escorts:cv.escortsNow;
       const big=n>39?(odd[33]||'A big convoy'):n>15?(odd[34]||'A convoy'):(odd[32]||'A small convoy');
       text=big+' '+(misc[11]||'sighted. ')+'\n'+GRID()+grd([cv.lat,cv.lon])+'\n'+CRS((u16AsCompass(cv.h32)*360)>>>16,Math.trunc(cv.kn100/100))+'\n'+(ne>6?(odd[30]||'Strongly escorted'):ne>3?(odd[31]||'Escorted'):(odd[29]||'Weakly escorted'))+'\n\n'+me;
       const h=(cv.h32-0x800+((thr()+thr())>>6))&0xffff,v=cv.kn100,v2=v-(v>>2)+Math.round(((v>>1)*((thr()+thr())>>1))/32768);   /* 0x1B04C: the course report of it (ODD 25), from her own reckoning */
       B.pending=[{kind:'uboat',text:GRID()+grd([cv.lat,cv.lon])+'\n'+CRS((u16AsCompass(h)*360)>>>16,Math.trunc(v2/100))}];
-      const sl=track(cv,[cv.lat,cv.lon])||(B.slots.find(q=>q&&q.cv===cv));if(sl||true)at(B.now+C.shadow_order[0]+Math.floor(thr()*C.shadow_order[1]),'reply',null,{code:0x24});}   /* 0x1B3D4 -> the boat's 0x133E0: event 0x24 (ODD 17) twenty minutes on */
+      const sl=track(cv,[cv.lat,cv.lon])||(B.slots.find(q=>q&&q.cv===cv));at(B.now+C.shadow_order[0]+Math.floor(thr()*C.shadow_order[1]),'reply',null,{code:0x24});}   /* 0x1B3D4 -> the boat's 0x133E0: event 0x24 (ODD 17) twenty minutes on */
     else if(kind===3){const r=s.results||{merchants:0,tons:0,warships:0};let t=odd[20]||'Results: ';
       if(r.merchants)t+=(odd[21]||'%d merchants, %ld tons.  ').replace('%d',r.merchants).replace('%ld',r.tons);
       if(r.warships)t+=(odd[22]||'%d warships.').replace('%d',r.warships);else if(!r.merchants)t+=(odd[23]||'nothing sunk yet.');
@@ -192,8 +192,8 @@ function create(o){const G=o.G||{},C=Object.assign({},DEF,(o.rules&&o.rules.bdu)
       case 0x2a:{const s=o.status?o.status():{};if(!(s.fuel<s.fuelCap/C.low_fuel))break;const b=boat();if(!b)break;B.state=1;   /* 0x118F4: a supply boat sent to a place 4 km off her */
         const q=travel([b.lat,b.lon],thr()/32768*2*Math.PI,4/1.852);B.supply={lat:q[0],lon:q[1]};
         out.push({kind:'reply',code:e.code,text:TO()+'\n'+(odd[19]||'A U-boat will meet you at ')+grd(q)+'.\nBdU',supply:B.supply});break;}
-      case 0x20:{if(B.state===4||B.state===0)break;let sq=o.patrolSquare?o.patrolSquare():null;   /* 0x1B118: a new square after the patrol's first hour (0x2A598), else the one she has */
-        if(!(U32(B.now-B.started)/32768>59)||!sq)sq=o.square?o.square():'';out.push({kind:'reply',code:e.code,square:sq,text:(misc[22]||'For U-%d: patrol %s  -- BdU').replace('%d',num()).replace('%s',GRID()+sq)});B.state=2;break;}
+      case 0x20:{if(B.state===4||B.state===0)break;const late=U32(B.now-B.started)/32768>59;let sq=late&&o.patrolSquare?o.patrolSquare():null;   /* 0x1B118: a new square after the patrol's first hour (0x2A598), else the one she has */
+        if(!sq)sq=o.square?o.square():'';out.push({kind:'reply',code:e.code,square:sq,text:(misc[22]||'For U-%d: patrol %s  -- BdU').replace('%d',num()).replace('%s',GRID()+sq)});B.state=2;break;}
       default:say(odd[15]||'Message not understood.');}}
   /* ---- the smoke a convoy makes (0x60CC): its ships (while made, those afloat, +0x237; else its make-up's merchants, carrier and
      battleship) give a height, 25000 with merchants (else 12500) less 6250, times the ships over 50, plus 6250; the reach is
