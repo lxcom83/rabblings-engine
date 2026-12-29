@@ -61,14 +61,19 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
         wo.convoy.course=base;
         /* where the convoy lies from the boat: the save's own when both are placed in it within 150 km, else the article's bearing */
         if(SV.boat&&(SV.boat.x||SV.boat.z)){const dx=cx-SV.boat.x,dz=-(cz-SV.boat.z),d=Math.hypot(dx,dz);if(d>2000&&d<150000){P_SAVED.d=d;P_SAVED.brg=Math.atan2(dx,-dz);}}}}}
+  else if(M.kind==='training'){const TR=RU.training||{},L=(TR.lessons||[])[ch.lesson|0]||{};   /* ours (rulesets/aotd/training.yaml): the original has no set-up */
+    wo=GM.mission(G,'training',Object.assign({sub:L.sub===undefined?3:L.sub,crew:1,period:L.period|0,lesson:ch.lesson|0},ch),Object.assign({},SEA,{training:TR}),seed);
+    if(L.convoy){P_SAVED.brg=(L.convoy.bearing||0)*Math.PI/180;P_SAVED.d=L.convoy.distance||9000;}}
   else wo=GM.mission(G,M.kind==='warship'?'warship':'convoy',ch,SEA,seed);
   /* dud torpedoes (game: SUBSIM.EXE 0x23754 and 0x2AF70): the part of the war's figure out of 1024 (0x793B0); three quarters
      of it is the share that strike and do not go off, a quarter the share that go off on the way; the Combat Level takes
      off a half on Easy, a quarter on Medium, an eighth on Hard, nothing on Expert. Dud Torpedoes off: none */
   {const DT=SEA.duds||{},x=(DT.per_period||[700,200,100,48,32,32,32,32])[Math.min(7,period)],cut=[1/2,1/4,1/8,0][real.combat===undefined?3:real.combat|0];
    const lvl=v=>v-Math.trunc(v*cut);wo.dud=box('dud-torpedoes')?lvl(x-(x>>2))/1024:0;wo.premature=box('dud-torpedoes')?lvl(x>>2)/1024:0;}
+  if(M.kind==='training'&&wo.lesson&&wo.lesson.dummy){wo.dud=1;wo.premature=0;}   /* the exercise's dummy torpedoes: each one that strikes is a dud (ours) */
   if(!box('slow-reload'))wo.reload=(wo.reload||540)/2;
   wo.vis=box('limited-visibility')?wo.vis:1;
+  const LES=M.kind==='training'?(wo.lesson||{}):null;   /* a training lesson (ours, training.yaml) */
   const W=WD.create(wo);W.open=true;W.quietContacts=M.kind==="patrol";   /* a war patrol: a new contact does not put the clock back to 1x by itself; the lookouts' calls do (lookouts()) */   /* the world's own ends (the convoy got away, all sunk) are Sea's; this game ends a mission by its own rule (contactStep, 0x105F4) */
   /* each merchant's own tonnage, as the simulator throws it (aotdgame.js merchantTons) */
   /* a ship's strength (game: SUBSIM.EXE 0x2FD3F, a merchant's): tons / 8 = s, then s - s/3 + a throw under s/2; ours: the
@@ -245,6 +250,23 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
         cruisers:g.ships.filter(q=>alive(q)&&q!==g.carrier&&(q.spec.clsN===0||q.spec.clsN===1)).map(q=>q.spec),escorts:g.ships.filter(q=>alive(q)&&q.kind==='escort').map(q=>q.spec),d:CG0.d||(409600/100+Math.floor(R()*2048)*2),a:CG0.a===undefined?R()*TAU:CG0.a};
       for(const q of g.ships){if(!q.gone)W.drop(q);const i=grp.indexOf(q);if(i>=0)grp.splice(i,1);}groups.splice(groups.indexOf(g),1);cv.grp=null;}cv.keep=C.ships.filter(q=>!q.gone&&!q.down&&q.kind!=='escort').map(q=>q.spec);cv.keepEsc=C.ships.filter(q=>!q.gone&&!q.down&&q.kind==='escort').map(q=>q.spec);
     const k=111320;cv.lat=origin.lat-C.z/k;cv.lon=origin.lon+C.x/(k*Math.cos(origin.lat*Math.PI/180));for(const q of C.ships.slice())W.drop(q);cv.tac=null;cv.made=false;}
+  /* ---- a training mission's goals, in turn (ours, training.yaml): each said when done; all done ends the mission */
+  const TG=LES?(LES.goals||[]).map(g=>Object.assign({},g)):[];let tgK=0,tgT=0,crashOrdered=false,airT=600;const sunkBy=new Map();
+  if(LES){say('Exercise: '+((LES.goals||[]).length)+' parts. '+(ch.title||''),'crew');}
+  function trainStep(h){if(!LES||P.over)return;
+    if(LES.air&&!B.lost){airT-=h;if(airT<=0){airT=1200;const spec=G.planes.find(q=>q.charges>0);if(spec){const ang=R()*TAU;W.addPlane(mkPlane(spec,{x:B.x+Math.sin(ang)*9000,z:B.z-Math.cos(ang)*9000,heading:ang+Math.PI,alt:600,time:1800}));}}}
+    for(const e of W.events){if(e._t)continue;e._t=1;
+      if(e.type==='crash dive')crashOrdered=true;
+      if(e.type==='hit'||e.type==='dud'){if(!sunkBy.has(e.id)||e.type==='hit')sunkBy.set(e.id,{by:'torpedo',depth:B.surfaced?'surface':'periscope'});if(e.type==='dud'&&LES.dummy){P.dummyHits=(P.dummyHits|0)+1;say('Dummy hit! ('+P.dummyHits+')','crew');}}
+      if(e.type==='shell hit')sunkBy.set(e.id,{by:'gun'});
+      if(e.type==='sinking'){const g=TG[tgK],how=sunkBy.get(e.id)||{};if(g&&g.do==='sink'){if(how.by===g.by&&(!g.depth||how.depth===g.depth))next();else say('Not as the exercise asks: '+g.by+(g.depth?' at '+g.depth:'')+'.','crew');}}}
+    const g=TG[tgK];if(!g)return;const d=Math.max(0,B.depth-B.spec.draft);
+    if(g.do==='crash_dive'&&crashOrdered&&d>20)next();
+    else if(g.do==='periscope_depth'){if(d>=11&&d<=16){tgT+=h;if(tgT>=(g.hold_s||120))next();}else tgT=0;}
+    else if(g.do==='surface'&&B.surfaced&&tgK>0)next();
+    else if(g.do==='dummy_hits'&&(P.dummyHits|0)>=(g.count||3))next();}
+  function next(){tgK++;tgT=0;if(tgK>=TG.length){say('Exercise complete.','crew');P.end('Training complete');}else say('Done. Next: '+TG[tgK].do.replace(/_/g,' ')+'.','crew');}
+  P.training=()=>LES?{part:tgK,of:TG.length,goal:TG[tgK]?TG[tgK].do:null}:null;
   /* a historic mission's convoy on its saved route (above): where it is, from where it started and how far it has sailed */
   let routeAt=null;
   function routeStep(){const RT=P_SAVED.route,C=W.convoy;if(!routeAt)routeAt={x:C.x,z:C.z};if(RT.leg>=RT.pts.length)return;
@@ -307,6 +329,8 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   P.cover=carrier?1:0;
   /* ---- the blast of a depth charge or a bomb on the boat's parts (sea/damage.js), Vulnerable Boat off: no damage */
   B.invulnerable=!box('vulnerable-boat');
+  /* a training mission's own rules (ours): dummy torpedoes strike and do not explode; practice charges and bombs harm no one */
+  if(LES&&LES.safe)B.invulnerable=true;
   /* the decoys (game: 0x42BC0): 12 when a throw of 0 to 1023 is under the part of the war's figure, released one at a time under water (Ctrl+R) */
   {const BO=SEA.bold||{};P.bold=Math.floor(R()*1024)<((BO.by_period||[])[period]||0)?(BO.count||12):0;}
   P.hunt=HT;W.hydroBroken=()=>(D.sys.hydrophone||0)>=.5;   /* the warning of charges in the water needs the hydrophones under half damaged (game: 0x1520D)*/
@@ -469,7 +493,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
       D.step(h,{surfaced:B.surfaced,silent:P.silent});waterStep(h);
       if(!EF){if(D.leak>0&&!B.surfaced)B.damage(D.leak*h*.00002,'flooded');}
       if(W.homers&&W.homers.length&&HT&&HT.homerStep){for(const q of W.homers)HT.homerStep(q,B,W,h);W.homers=W.homers.filter(q=>!q.done);}
-      gunStep(h);strategic(h);if(P_SAVED.route&&W.convoy)routeStep();if(M.kind==='patrol'){lookouts();areaStep();}coverStep(h);contactStep();events();
+      gunStep(h);strategic(h);if(P_SAVED.route&&W.convoy)routeStep();if(LES)trainStep(h);if(M.kind==='patrol'){lookouts();areaStep();}coverStep(h);contactStep();events();
       if(B.lost){P.end('Boat lost: '+B.lost,true);break;}
       if(W.over&&!W.open){P.end(W.over.why);break;}
       if(M.kind==='patrol'&&P.homeward){const d=Math.hypot(P.target.x-B.x,P.target.z-B.z);if(d<(PA.home_km||12)*1000){P.end('Home',false);break;}}

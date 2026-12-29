@@ -148,8 +148,13 @@ function mission(G,kind,ch,rules,seed){rules=rules||{};const R=rng(seed||1),pick
     const es=escortsFor(G,period),n=[2,3,4][ch.escort|0]||3,ships=[[t,{x:-9000,z:-6000,heading:Math.PI/2,kn:Math.min(t.top,18)*.8,name:t.name}]];
     for(let k=0;k<n;k++){const e=pick(es),a=k*TAU/n;ships.push([e,{x:-9000+Math.cos(a)*1800,z:-6000+Math.sin(a)*1800,heading:Math.PI/2,kn:Math.min(t.top,18)*.8,name:e.name}]);}
     o.ships=ships;o.screen=true;return o;}
-  if(kind==='training'){const m=G.merchants.slice().sort((a,b)=>a.tons-b.tons);const n=ch.lesson===0?0:3;o.ships=[];for(let k=0;k<n;k++){const s=m[k%m.length];o.ships.push([s,{x:-1200+k*1500,z:-4000-k*600,heading:0,kn:0,name:s.name}]);}
-    o.sea=.15;o.hour=10;if(!n)o.mode='free';return o;}
+  /* a training mission (ours: rulesets/aotd/training.yaml; the original ships the screen and the words, no set-up) */
+  if(kind==='training'){const L=((rules.training||{}).lessons||[])[ch.lesson|0]||{};o.sea=L.sea===undefined?.15:L.sea;o.hour=L.hour===undefined?10:L.hour;o.heading=0;
+    const m=G.merchants.slice().sort((a,b)=>a.tons-b.tons);o.ships=(L.ships||[]).map(q=>{const t=m[(q.merchant|0)%Math.max(1,m.length)];return [t,{x:q.x|0,z:q.z|0,heading:(q.course||0)*Math.PI/180,kn:q.kn||0,name:t.name}];}).filter(q=>q[0]);
+    if(L.convoy){const es=escortsFor(G,period),mer=G.merchants.filter(q=>q.cls!=='troopship');o.convoy={cols:L.convoy.cols||2,rows:L.convoy.rows||3,mix:Array.from({length:(L.convoy.cols||2)*(L.convoy.rows||3)},()=>pick(mer)),kn:L.convoy.kn,
+      escorts:Array.from({length:L.escorts|0},(x,k)=>{const t=pick(es);return {type:t,name:t.name,station:['ahead','astern','port','starboard'][k%4]};})};if(L.convoy.course!==undefined)o.convoy.course=L.convoy.course*Math.PI/180;
+}
+    if(!o.ships.length)delete o.ships;if(!o.ships&&!o.convoy){o.mode='free';o.ships=[];}o.lesson=L;return o;}
   /* a convoy encounter: sizes (ours: the program's numbers are not read yet) */
   const cols=[2,3,4][ch.convoy|0]||3,rowsN=[3,4,5][ch.convoy|0]||3,nEsc=[0,2,4,6][ch.escort===undefined?1:ch.escort|0];
   const es=escortsFor(G,period),mer=G.merchants.filter(m=>m.cls!=='troopship'||period>=3);

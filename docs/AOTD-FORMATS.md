@@ -727,6 +727,13 @@ objects as they lie in memory between u32 marks, 0xF5 to 0xFF). Read here:
 - The floppy's HIST00 to HIST09 are on its install disk 3 (RESOURCE.002, CHUNK.INF's list); its 4.27 simulator plays the
   CD's files of the same names (seen in DOSBox).
 
+## Training (round 18)
+
+`SHELL/SW/TRAINING.TEM` (screen 2010, laid out as the Historic screen: Roster from `TRAIN.ST#`, IdxLabel from `TRAINTXT.ST#`,
+Select 2600, Realism Panel 2500, Cancel 2000, an anim_box) and `TRAINING.CRN`; no button of either release leads there.
+SUBSIM.EXE builds `SAVE\TRNGnn.SAV` for mission type 1 (0x1FA3C) and has no set-up of its own for it; no such file exists on
+the floppy, the CD or in CHUNK.INF's install list. Ours: `rulesets/aotd/training.yaml`.
+
 ## Music
 
 `.HMP` events (above) run at about 120 a second: every song's last event over its own length in seconds (the u32 at 0x3C)

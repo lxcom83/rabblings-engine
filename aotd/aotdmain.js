@@ -12,6 +12,7 @@ const KEEP=RabOptions.store('aotd');const keep={get:k=>KEEP.get(k,null),set:(k,v
 let VER=null,OLMF=new Map(),SND=null,FILES=null,A=null,AS=null,G=null,RU=null,ROOMS=null,P=null,ST=null,V=null,VOL=null,WORDS=null,LW=null,MODS=[],CHARTPX=null,mode='load',paused=false,SAVES=null,CAREERS=null,MODREP=[];
 const HOW=RabOptions.game('aotd',[{k:'screen',name:'Screen',c:'Original',r:'Rabblings',why:'At sea: the original\'s own 320 by 200 screen at its shape, or the sea filling a tall or wide screen with every station and order as a button.',start:'r'},
   {k:'look',name:'Sea',c:'Original',r:'Rabblings',why:'The sea, sky and ships: the game\'s own flat sea and shapes, or our waves, sky and Sea models where we have them.',start:'r'},
+  {k:'training',name:'Training',c:'None',r:'Ours',why:'The original ships a Training screen and three lessons\' words but no set-ups and no way in. Ours adds a Training button to Single Mission, with the three lessons built by us.'},
   {k:'radio',name:'Radio log',c:'Original',r:'Messages',why:'The English copies\' radio log tells the simulator it holds no messages, so the original shows none of its dated messages; Rabblings plays them as each falls due.'},
   {k:'marks',name:'Markings',c:'Plain',r:'Historical',slider:false,why:'Plain covers the period\'s national symbols on screens, films and pictures. Historical shows them as the game had them. Only by your own choice.'}],s=>{if(window.RabAotdMask)RabAotdMask.optIn=!!(s&&s.marks==='r');if(V)V.setLook(HOW.get('look'),seaPal());if(s)setTimeout(()=>{if(typeof fit==='function'&&mode)fit();},0);});
 const ui={station:'control',look:0,zoom:1.5,pan:2,chartZoom:2,menu:-1,status:false,toast:'',toastT:0};
@@ -39,20 +40,20 @@ async function take(got){$('loadmsg').textContent='Reading your Aces of the Deep
     VER=RabAotd.version(L,new Set([...FILES.keys(),...OLMF.keys()]));window.aotd.version=VER;   /* the release: floppy 4.27/4.7 or CD 4.30/4.8 */
     RU=await rules();try{G=RabAotdGame.read(simGet,RU.sea);}catch(e){if(!MODS.length)throw e;MODREP.push('With the mods loaded the game\'s tables could not be read ('+e.message+'). The mods were left off.');RU=await rules(true);G=RabAotdGame.read(simGet,RU.sea);}
     SAVES=RabSaves.open({game:'aotd',id:RabSaves.fingerprint(FILES.get('language.txt')),version:1,ruleset:{version:1},mods:MODS});CAREERS=RabAotdSaves.create(SAVES,keep);if(G.warnings.length)console.warn(G.warnings);
-    ROOMS=RabAotdRooms.create({A,words:WORDS,game:G,rules:RU,keep,careers:CAREERS,told:modNote,start:goSea,leave:()=>{location.href='../index.html';},main:VER&&VER.olm?'MAIN_CD':'MAIN',library:VER&&VER.olm?openLib:null,rabblings:()=>{if(RMENU)RMENU.open();},badge:rabBadge,films:window.RabAotdFilms?RabAotdFilms.create(A,{}):null,download:(name,bytes)=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);}catch(e){console.error(e);}}});
+    ROOMS=RabAotdRooms.create({A,words:WORDS,game:G,rules:RU,keep,careers:CAREERS,told:modNote,start:goSea,leave:()=>{location.href='../index.html';},main:VER&&VER.olm?'MAIN_CD':'MAIN',library:VER&&VER.olm?openLib:null,rabblings:()=>{if(RMENU)RMENU.open();},training:()=>!!HOW.get('training'),badge:rabBadge,films:window.RabAotdFilms?RabAotdFilms.create(A,{}):null,download:(name,bytes)=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);}catch(e){console.error(e);}}});
     voiceSetup();
     $('load').hidden=true;$('load').style.display='none';mode='shell';keysPad();window.aotd.ready=true;if(modTroubles().length)modNote(modTroubles());
   }catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
-async function rules(bare){const files=['career.yaml','realism.yaml','sea.yaml','damage.yaml','voice.yaml'],base={};
+async function rules(bare){const files=['career.yaml','realism.yaml','sea.yaml','damage.yaml','voice.yaml','training.yaml'],base={};
   for(const f of files){const r=await fetch('../rulesets/aotd/'+f);if(!r.ok)throw new Error('The game\'s rules ('+f+') could not be fetched.');base[f]=RabYaml.parse(await r.text());}
   let out=base;if(!bare&&MODS.length&&RabMods.apply){try{const a=RabMods.apply(base,MODS);out=a.rules;MODREP.push(...a.report);}catch(e){console.warn(e);MODREP.push('The mods could not be applied: '+e.message);}}
-  return {career:out['career.yaml'],realism:out['realism.yaml'],sea:out['sea.yaml'],damage:out['damage.yaml'],voice:out['voice.yaml']};}
+  return {career:out['career.yaml'],realism:out['realism.yaml'],sea:out['sea.yaml'],damage:out['damage.yaml'],voice:out['voice.yaml'],training:out['training.yaml']};}
 RabLoad.create({box:$('loadbox'),game:'aotd',rules:['aotd'],how:{mode:()=>HOW.mode(),set:v=>HOW.all(v)},
   about:{status:'Early test: the menus, the career, single missions and war patrols play from your own copy; the stations, the torpedo attack, escorts and aircraft are working, with some of the simulator\'s own rules still ours (listed in the game\'s notes).',
     bring:'Your Aces of the Deep folder (the DOS game: AOD.EXE, SHELL, SIM and SOUND).',buy:{label:'Aces of the Deep on GOG',href:'https://www.gog.com/en/game/aces_of_the_deep'}},
   start:'Start Aces of the Deep',accept:'.dyn,.vol,.tem,.crn,.txt,.dat,.st#,.st_,.lst,.fnt,.raw,.hmp,.bnk,.sav,.sct,.rbt,.map,.zip',
   titles:[{id:'aotd',name:'Aces of the Deep',needs:['AOD.DYN','SHAPES.VOL','SHELLVOL.DYN','MAIN.TEM','LANGUAGE.TXT','SHELL.TXT'],note:'The DOS release: choose the folder holding AOD.EXE.'}],
-  ruleset:{version:1,files:['career.yaml','realism.yaml','sea.yaml','damage.yaml','voice.yaml']},onStart:take});
+  ruleset:{version:1,files:['career.yaml','realism.yaml','sea.yaml','damage.yaml','voice.yaml','training.yaml']},onStart:take});
 /* ---------- what went wrong with a mod (or a save), told to the player, not only the console */
 function modTroubles(){return MODREP.filter(l=>!/^Mods loaded, in the order applied/.test(l));}
 function modNote(lines){let B=$('modnote');if(!B){B=document.createElement('div');B.id='modnote';B.setAttribute('role','alert');document.body.appendChild(B);}B.textContent='';for(const l of lines){const p=document.createElement('p');p.textContent=l;B.appendChild(p);}

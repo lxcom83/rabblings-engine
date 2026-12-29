@@ -324,6 +324,21 @@ else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));const sim=R.d
      near it, reports Kiel as the port she came to */
   {const c=C.create(RU.career,{name:'P',period:4,seed:12});c.base=6;c.port=2;const P=SEA.create({G,mission:{kind:'patrol',career:c,orders:{grid:'AL',centre:[58,-20]}},rules:RU,realism:{boxes:{}},seed:5}),w=P.where(),k=G.ports[2];
    check(P.fromPort===2&&Math.abs(w.lat-k.outLat)<.01&&Math.abs(w.lon-k.outLon)<.01&&P.report().port===2,'a boat sails from the port she lies at, not her flotilla\'s base ('+(k&&k.name)+'), and reports it');}
+  /* round 18: the training missions (ours: training.yaml; the original ships the screen and words, no set-ups) */
+  {const RT=Object.assign({},RU,{training:yl('training.yaml')}),mk=l=>SEA.create({G,mission:{kind:'training',choices:{lesson:l}},rules:RT,realism:{boxes:{}},seed:9});
+   const A0=mk(0),W0=A0.world,B0=W0.boat;A0.order('telegraph','2/3');A0.order('depth','crash');for(let i=0;i<4000&&A0.training().part===0;i++)A0.step(.5);
+   A0.order('depth',14.5+B0.spec.draft);for(let i=0;i<4000&&A0.training().part===1;i++)A0.step(.5);A0.order('depth','surface');for(let i=0;i<4000&&!A0.over;i++)A0.step(.5);
+   check(A0.over&&A0.over.why==='Training complete'&&W0.ships.length===0,'Shakedown Cruise (ours): a crash dive, two minutes at periscope depth, surfaced: complete ('+JSON.stringify(A0.training())+')');
+   const A1=mk(1);check(A1.world.ships.length===3&&A1.world.ships.every(q=>q.speed===0),'Torpedo Run (ours): three ships at anchor');
+   const A2=mk(2);check(A2.world.convoy&&A2.world.convoy.escorts.length===2&&A2.world.boat.invulnerable,'Escorts and Air Cover (ours): a fleet of six with two escorts, practice charges');
+   const t=A2.world.ships[0];for(let k=0;k<3;k++)A2.world.events.push({type:'dud',id:t.id});A2.step(.2);check(A2.over&&A2.over.why==='Training complete'&&A2.dummyHits===3,'three dummy hits end the exercise');}
+  /* round 18: the Single Mission menu's Training button on the Rabblings side only (the player's own SINGLE.TEM), and the Training screen */
+  {const fileOf=n=>{n=n.toLowerCase();if(sh.has(n))return sh.get(n);const f=path.join(dir,'SHELL/SW',n.toUpperCase());return fs.existsSync(f)?rd('SHELL/SW/'+n.toUpperCase()):null;};
+   const mkA=()=>({file:fileOf,words:n=>{const b=fileOf(String(n).toLowerCase()+'.st#');return b?R.strings(b):null;},font:()=>null,pics:()=>null,cache:new Map()});
+   const mk=on=>{const Rr=Rooms.create({A:mkA(),words:[],game:G,rules:RU,keep:{get:()=>null,set:()=>{}},start:()=>{},training:()=>on});Rr.go('SINGLE');return Rr;};
+   const r1=mk(true),r0=mk(false),tr=r1.items().find(q=>q.action===2010),ret1=r1.items().find(q=>q.action===1000);
+   check(tr&&!r0.items().some(q=>q.action===2010)&&ret1.y>tr.y&&!r1.items().some(q=>q.type===4),'Single Mission: a TRAINING button with the Training option (Return under it), none without');
+   r1.go('TRAINING');const st=r1.state;check(st.arts&&st.arts.length===3&&st.lists.list.rows.length===3&&st.lines.length>0,'the Training screen: the three lessons and the first one\'s words, from TRAIN.ST# and TRAINTXT.ST#');}
   /* round 18: a patrol starts on a course thrown between 000 and 180 (0x427A4: rand() + 0x8000), the depth under the keel off
      her port from the depth map (0x113B4: off Lorient 181 m, as the original read it), and an air-dropped homing torpedo
      holds the clock to 32x (0x1CC2C) */

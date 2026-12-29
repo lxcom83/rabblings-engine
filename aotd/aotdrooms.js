@@ -28,7 +28,15 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
      pin's place under the five, as the CD's own main menu puts its sixth there; on the CD's, whose six already fill the panel,
      the seven are set a little closer (the original's step of 26 pixels made 24) to fit. Its badge is laid on by the page
      (o.badge), which has the picture. The Options screen (OPTIONS), which no button of the original leads to, is left as it is */
-  const L=n=>{const Ly=S.layout(A,n);if(!Ly||!o.rabblings||!/^MAIN(_CD)?$/.test(Ly.name))return Ly;const k='l:'+Ly.name+'+rab';if(A.cache.has(k))return A.cache.get(k);
+  /* (ours, Rabblings side only: the Training option) the Single Mission menu takes a fifth button, TRAINING, to the Training
+     screen the original ships and never leads to (TRAINING.TEM, 2010): it goes where Return was, Return goes under it in the
+     picture's place. Classic leaves the menu as the original's */
+  const LS=Ly=>{if(!Ly||Ly.name!=='SINGLE'||!(o.training&&o.training()))return Ly;const k='l:SINGLE+train';if(A.cache.has(k))return A.cache.get(k);
+    const boxes=Ly.items.filter(x=>x.type===8).sort((a,b)=>a.y-b.y),btn=b=>Ly.items.find(x=>x.type===1&&x.y>=b.y&&x.y<b.y+b.h);if(boxes.length<2||!boxes.every(btn)){A.cache.set(k,Ly);return Ly;}
+    const last=boxes[boxes.length-1],step=boxes[1].y-boxes[0].y,ret=btn(last),pin=Ly.items.find(x=>x.type===4&&x.y>=last.y+last.h);
+    const items=Ly.items.filter(x=>x!==pin&&x!==ret).concat([Object.assign({},ret,{words:['TRAINING'],text:'TRAINING',action:2010,key:0,train:true}),Object.assign({},last,{y:last.y+step}),Object.assign({},ret,{y:ret.y+step})]);
+    const out=Object.assign({},Ly,{items});A.cache.set(k,out);return out;};
+  const L=n=>{const Ly=LS(S.layout(A,n));if(!Ly||!o.rabblings||!/^MAIN(_CD)?$/.test(Ly.name))return Ly;const k='l:'+Ly.name+'+rab';if(A.cache.has(k))return A.cache.get(k);
     const boxes=Ly.items.filter(x=>x.type===8).sort((a,b)=>a.y-b.y),btn=b=>Ly.items.find(x=>x.type===1&&x.y>=b.y&&x.y<b.y+b.h);if(boxes.length<2||!boxes.every(btn)){A.cache.set(k,Ly);return Ly;}
     const step=boxes[1].y-boxes[0].y,last=boxes[boxes.length-1],pin=Ly.items.find(x=>x.type===4&&x.y>=last.y+last.h),BOT=197;
     let items=Ly.items.filter(x=>x!==pin),st=step;if(last.y+step+last.h>BOT){st=Math.floor((BOT-boxes[0].y-last.h)/boxes.length);
@@ -101,12 +109,17 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
           let save=null;const sv=A.file('hist'+String(k).padStart(2,'0')+'.sav');if(sv)try{save=(root.RabAotd||require('./aotdfiles.js')).histSave(sv);}catch(e){save=null;}
           if(save){period=Math.min(7,save.period);if(save.date)h.date=save.date;}
           R.mission={kind:'historic',save,choices:{mission:k,title:art.title,sub:save&&save.boat?save.boat.type:h.sub,period,bearing:h.bearing,course:h.course,date:h.date}};R.go('ORDERS');return true;}}},
-    TRAINING:{},
+    /* (ours) the Training screen as the original lays it out: TRAIN.ST#'s titles in the roster, TRAINTXT.ST#'s words under it;
+       the missions themselves are ours (rulesets/aotd/training.yaml) */
+    TRAINING:{enter(st){const t=A.words('train')||[],x=A.words('traintxt')||[];st.arts=t.map((title,i)=>({title,text:x[i]||''}));st.lists.list={rows:t.slice(),top:0,sel:0};show(st);},
+      list(st){show(st);},button(st,it){const Ls=st.lists.list;if(it.name==='Up'){Ls.sel=Math.max(0,Ls.sel-1);fit(Ls,5);show(st);return true;}if(it.name==='Down'){Ls.sel=Math.min(st.arts.length-1,Ls.sel+1);fit(Ls,5);show(st);return true;}
+        if(it.action===2600){const k=Ls.sel,a=st.arts[k]||{};R.mission={kind:'training',choices:{lesson:k,title:a.title,brief:a.text}};R.go('ORDERS');return true;}}},
     ORDERS:{enter(st){const M=R.mission||{kind:'convoy',choices:{}},ch=M.choices||{};const day=C.dayOf(...((RU.career&&RU.career.periods||[])[ch.period|0]||{start:[1940,4,1]}).start)+Math.floor(Math.random()*60);
         M.day=day;const grid=(G&&G.grid.length?G.grid[Math.floor(Math.random()*G.grid.length)].name:'AL')+String(Math.floor(Math.random()*90+10));M.grid=grid;
         const D=C.date(day),what=M.kind==='warship'?T(89+(ch.target|0)):T(145);
         st.brief=M.kind==='historic'&&st.arts?'':fmt(T(6),MON[D.m-1],D.d,D.y%100,what,grid,M.kind==='warship'?T(147):T(146),T(56),rankName(1));
         if(M.kind==='historic'){const a=(R.stack.find(x=>x.screen==='HISTORIC')||{}).state;st.brief=a&&a.arts?(a.arts[ch.mission|0]||{}).text||'':'';}
+        if(M.kind==='training')st.brief=ch.brief||'';
         st.lines=wrap(A,'sw_sml4.fnt',st.brief,132);},
       button(st,it){if(it.text==='Accept'){o.start(Object.assign({},R.mission,{realism:realGet()}));return true;}}},
     /* ---- the career */
@@ -196,7 +209,7 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
   R.result=rep=>{rep=rep||{};const f=C.factor(REAL,realGet());
     if(R.mission&&R.mission.kind!=='patrol'||!R.career){const sc=C.score(RU.career||{},rep.sinkings||[]),M=R.mission||{};let s=Math.trunc(sc.score*f/100);   /* the realism factor, then (PS.EXE 0x6C2E) the mission's difficulty; half for a boat lost, a quarter off one ended early */
       if(M.kind==='convoy'||M.kind==='warship'){s=Math.trunc(s*difficulty(M.choices||{},M.kind==='convoy')/100);if(rep.lost)s>>=1;else if(rep.early)s-=s>>2;}
-      const top=keep.get('topMissions')||[];top.push({name:R.career?R.career.name:'Kaleun',tons:sc.tons,sunk:(rep.sinkings||[]).length,score:s});keep.set('topMissions',top.sort((a,b)=>b.score-a.score).slice(0,10));
+      if(M.kind!=='training'){const top=keep.get('topMissions')||[];top.push({name:R.career?R.career.name:'Kaleun',tons:sc.tons,sunk:(rep.sinkings||[]).length,score:s});keep.set('topMissions',top.sort((a,b)=>b.score-a.score).slice(0,10));}   /* a training mission (ours) goes in no hall of fame */
       /* the shell's own summary (PS.EXE 0x46051: "%d %s %d\nU-%d, %s U-boat\n\n%s: %d\n%s: %ld\n%s: %ld\n%s"), KILLED IN ACTION! for a boat lost (as seen in DOSBox) */
       const Dd=C.date((M.day||14805)+Math.max(0,(rep.days||1)-1)),hd=Dd.d+' '+MON[Dd.m-1]+' '+String(Dd.y).slice(2)+'\nU-'+(M.number||64)+', '+typeName(M.choices&&M.choices.sub!==undefined?M.choices.sub:3)+' U-boat\n\n';
       R.summary=hd+T(140)+': '+(rep.sinkings||[]).length+'\n'+T(141)+': '+sc.tons+'\n'+T(142)+': '+s+(rep.lost?'\n'+T(rep.captured?136:137):'')+(C.singleMedal(RU.career||{},s,rep.lost&&!(M.kind==='convoy'||M.kind==='warship'))>0?'\n'+medalName(C.singleMedal(RU.career||{},s,rep.lost&&!(M.kind==='convoy'||M.kind==='warship'))):'');

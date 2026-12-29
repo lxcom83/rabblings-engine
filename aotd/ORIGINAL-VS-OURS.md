@@ -328,7 +328,22 @@ SHELLVOL.DYN, carries action 2010; the Single Mission menu in DOSBox offers Hist
 handles 2100, 2200 and 2300 and has no 2010), a set-up (no TRNG file on either copy, none in CHUNK.INF's install list), or
 code that would load one (SUBSIM.EXE has the name "SAVE\TRNG??.SAV" in its file-name builder at 0x1FA3C, but loads a set-up
 only for mission types 0, historic, and 5, a saved game; type 1, training, places the player's boat and nothing else).
-Leftovers; ours does not offer them.
+Leftovers in the original.
+
+**Round 18: playable as ours (the owner's wish), Rabblings side only.** Checked again across the floppy, the CD and the
+owner's floppy archive: what exists is TRAINING.TEM (2010: "TRAINING MISSION", a roster of TRAIN.ST#'s three titles, Up and
+Down, the chosen one's words from TRAINTXT.ST#, an empty film box, Select 2600, Realism Panel 2500, Cancel 2000; the same
+shape as the Historic screen), TRAINING.CRN, and the two word lists (on the floppy's install disk 2, RESOURCE.001, too); the
+three lessons are Shakedown Cruise, Torpedo Run, and Escorts and Air Cover. No TRNG save anywhere (CHUNK.INF lists none;
+neither copy nor the archive has one), and SUBSIM.EXE's mission type 1 has no set-up code of its own (0x2DBBC's table sends
+types 0, 1 and 5 past every set-up: they come wholly from a save). So it is case (c): the screen and the words only.
+Ours: a Training option (Classic None, Rabblings Ours). With it, Single Mission has a TRAINING button (where Return was,
+Return under it) to the original's Training screen, drawn from the player's TEM and word lists; each lesson is ours, set up
+in rulesets/aotd/training.yaml from what its words say: the Shakedown (a crash dive, two minutes at periscope depth, surface),
+the Torpedo Run (three of MERCHANT.DAT's smallest at anchor: one by torpedo at periscope depth, one by torpedo surfaced, one
+by the deck gun), Escorts and Air Cover (a fleet of six with two escorts and aircraft, dummy torpedoes that strike without
+exploding, practice charges that harm no one; three dummy hits). A lesson's parts are said as they are done; it goes in no
+hall of fame. Classic stays as the original: no button.
 
 ## Spoken orders
 
