@@ -64,7 +64,7 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
   const simoutPort=base=>{try{const f=A.file&&A.file('simout.dat');if(f&&f.length>0x10){const v=f[0xE]|f[0xF]<<8;if(v>=0&&v<9)return v;}}catch(e){}return base;};
   const fromSave=(sv,i)=>{const c=C.create(RU.career||{},{name:sv.name,period:0,seed:(sv.day*7919+i)&0x7fffffff});const P=(RU.career&&RU.career.periods)||[];let per=0;P.forEach((q,k)=>{if(sv.day>=C.dayOf(...q.start))per=k;});
     return Object.assign(c,{name:sv.name,rank:sv.rank,type:sv.type,number:sv.number,flotilla:sv.flotilla,base:sv.base,port:simoutPort(sv.base),period:per,day:sv.day,startDay:sv.startDay,tons:sv.tons,score:sv.score,
-      sunk:sv.sunk.map(q=>({kind:q.kind===10?'escort':q.kind===11?'warship':'merchant',clsN:q.cls,tons:q.tons,day:q.day})),saveBytes:Array.from(A.file('game'+String(i).padStart(2,'0')+'.sav')),first:sv.score===0&&!sv.sunk.length,fromSave:'game'+String(i).padStart(2,'0')+'.sav'});};
+      sunk:sv.sunk.map(q=>({kind:q.kind===10?'escort':q.kind===11?'warship':'merchant',clsN:q.cls,tons:q.tons,day:q.day})),saveBytes:Array.from(A.file('game'+String(i).padStart(2,'0')+'.sav')),first:!sv.portDays,portDays:sv.portDays,boatPatrols:sv.boatPatrols,fromSave:'game'+String(i).padStart(2,'0')+'.sav'});};
   R.theirSave=theirSave;R.fromSave=fromSave;
   const slots=()=>{const l=careers(),n=Math.max(10,l.length),o=[];for(let i=0;i<n;i++){const c=l[i],sv=c?null:theirSave(i);o.push((i+1)+' - '+(c?c.name+' - '+rankName(c.rank)+' U-'+c.number:sv?sv.title:'['+T(123)+']'));}return o;};
   const saveCareers=l=>keep.set('careers',l);
@@ -123,9 +123,13 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
     CAREER:{button(st,it){const t=it.text;if(t==='WAR PATROL'){if(R.saved===JSON.stringify(R.career))R.go('PATROLB');else R.ask(T(176),T(178),()=>R.go('PATROLB'));return true;}if(t==='TONNAGE LEADERS'){R.go('TONNAGE');return true;}if(t==='NIGHTCLUB'){R.go('RUMORS');return true;}
         if(t==='SAVE GAME'){store();R.go('SAVECAR');return true;}if(t==='VIEW CAREER'){R.go('DETAIL');return true;}if(t==='RETURN TO MAIN'){store();R.home('MAIN');return true;}}},
     PATROLB:{enter(st){const c=R.career;if(!c)return;const Gm=root.RabAotdGame||require('./aotdgame.js');const area=G?Gm.patrolArea(G,c.type,Math.min(7,c.period),Math.random):{grid:'AM'};
-        c.orders={area:area.id,grid:(area.grid||'AM')+String(Math.floor(Math.random()*90+10)),centre:area.centre};
-        const greet=Math.random()<.5?T(55):T(56),rem=T(57+4*Math.min(7,c.period)+Math.floor(Math.random()*3));
-        const D=C.date(c.day);st.lines=wrap(A,'sw_sml4.fnt',c.first?fmt(T(10),T(9),'',c.orders.grid,rem):MON[D.m-1]+' '+D.d+', '+D.y+'.  '+fmt(T(10),greet+',',rem+'  ',c.orders.grid,T(57+4*Math.min(7,c.period)+3)),135);},   /* the first patrol: "This is your first command." and the remark last (as seen in DOSBox) */
+        const BQ=root.RabAotdBdu||(typeof require!=='undefined'?require('./aotdbdu.js'):null),sq=G&&BQ&&area.centre?BQ.grid(G,area.centre[0],area.centre[1]).slice(0,4):'';   /* the square as the saves keep it (+0x24): two letters, two figures (seen: AN65) */
+        c.orders={area:area.id,grid:/^[A-Z]{2}\d\d$/.test(sq)?sq:(area.grid||'AM').slice(0,2)+String(Math.floor(Math.random()*90+10)),centre:area.centre};
+        /* PS.EXE 0x6271: the first part by the career's days in port (+0x37) and the boat's patrols (+0x42): none, SHELL MISC line 9; a new
+           boat, line 8 with the days; damage at the last patrol's end, line 7; else line 11; then the orders' line with no second part, the square, and one of the part of the war's four remarks (0x47748) */
+        const days=c.portDays===undefined?(c.first?0:14):c.portDays|0,first=days===0?T(9):!(c.boatPatrols|0)?fmt(T(8),days):(c.lastDamage|0)?fmt(T(7),days):fmt(T(11),days);
+        const rem=T(57+4*Math.min(7,c.period)+Math.floor(Math.random()*4));
+        st.lines=wrap(A,'sw_sml4.fnt',fmt(T(10),first,'',c.orders.grid,rem),135);},   /* as seen in DOSBox: line 9, the orders' line 10, the remark last */
       button(st,it){if(it.text==='Accept'){R.mission={kind:'patrol'};const go=()=>o.start({kind:'patrol',career:R.career,orders:R.career.orders,realism:realGet()});   /* going out: the port film first (0xCA04, cf9a(0)), then the sea */
         if(o.films&&o.films.port){o.films.port(false,portCls(R.career),portRegion(R.career),R.career.emblem|0);R.afterFilm=go;}else go();return true;}if(it.text==='Realism'){R.go('REALISM');return true;}}},
     DEBRIEF:{enter(st){st.lines=wrap(A,'sw_sml4.fnt',R.summary||'',134);},button(st){const n=R.after||'CAREER';R.after=null;R.home(n);return true;}},
@@ -151,7 +155,7 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
         const L=c.sunk||[],dt=q=>{const D=C.date(q.day||c.day);return D.m+'/'+D.d+'/'+String(D.y).slice(2);},kw=q=>q.kind==='escort'?T(154+Math.min(3,q.clsN|0)):q.kind==='warship'?T(158+Math.min(3,q.clsN|0)):T(163+(q.cls==='tanker'||q.clsN===1?1:q.cls==='troopship'||q.clsN===2?2:0));
         st.lists.date={rows:L.map(dt),top:0,sel:0};st.lists.ship={rows:L.map(kw),top:0,sel:0};st.lists.tons={rows:L.map(q=>String(q.tons|0)),top:0,sel:0};st.medal=Math.max(0,Math.min(4,c.medal|0));},
       button(st,it){const n=(R.career&&R.career.sunk||[]).length;for(const k of ['date','ship','tons']){const Ls=st.lists[k];if(!Ls)continue;if(it.text==='u')Ls.top=Math.max(0,(Ls.top|0)-1);if(it.text==='d')Ls.top=Math.min(Math.max(0,n-7),(Ls.top|0)+1);}return it.text==='u'||it.text==='d';}},
-    BEST:{button(st,it){if(it.text==='TOP MISSIONS'){R.go('TOPSCOR',{top:'missions'});return true;}if(it.text==='TOP CAREERS'){R.go('TOPSCOR',{top:'careers'});return true;}if(it.text==='HISTORIC ACES'){R.go('TOPCOMM');return true;}}},
+    BEST:{button(st,it){if(it.text==='BEST MISSIONS'){R.go('TOPSCOR',{top:'missions'});return true;}if(it.text==='TOP CAREERS'){R.go('TOPSCOR',{top:'careers'});return true;}if(it.text==='HISTORIC ACES'){R.go('TOPCOMM');return true;}}},
     /* the hall of fame: the player's own (TOP_MISS.DAT, TOP_CAR.DAT, from his copy) with ours, ten rows, the empty ones "---", the first lit (as seen) */
     TOPSCOR:{enter(st){const RA=root.RabAotd||require('./aotdfiles.js'),fl=A.file(st.top==='careers'?'top_car.dat':'top_miss.dat');let theirs=[];try{theirs=fl?RA.hallOfFame(fl):[];}catch(e){theirs=[];}
         const l=theirs.concat(st.top==='careers'?(careers().filter(Boolean).map(c=>({name:c.name,tons:c.tons,sunk:(c.sunk||[]).length,score:c.score}))):(keep.get('topMissions')||[])).sort((a,b)=>b.score-a.score).slice(0,10);

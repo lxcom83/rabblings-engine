@@ -245,3 +245,26 @@ bdu:                               # (game: SUBSIM.EXE 0x2C8FC, 0x2C9BC, 0x6F20,
   track_zones: [3, 6]              # (game: 0x2ABC0) ... and with the convoy in PATROLS.DAT's areas 3 to 6
   shadow_every: 1966080            # (game: 0x18508) a shadowing boat's report each hour while she sees the convoy
   shadow_light: 80                 # (game: 0x1858A) in daylight over 0x50 (of 0x7F) she goes in to attack and reports no more
+  # ---- round 15: the convoy's make-up, its smoke, its ships made near the boat, BdU's orders and answers
+  size_by_period: [[500, 524], [400, 524], [350, 474], [300, 424], [250, 374], [200, 374], [150, 374], [100, 324]]   # (game: 0x7644C) small, medium, else large by a throw & 1023
+  escort_by_period: [[20, 350, 674], [0, 350, 574], [0, 250, 574], [0, 200, 600], [0, 100, 500], [0, 50, 450], [0, 0, 450], [0, 0, 300]]   # (game: 0x7648C) the escort's strength 0 to 3
+  merchants: [[5, 15], [20, 35], [40, 60]]   # (game: 0x6916) merchants by the size (from, under)
+  escorts: [[0, 0], [2, 3], [4, 6], [7, 10]] # (game: 0x694E) escorts by the strength
+  carrier_by_period: [0, 0, 100, 0, 0, 400, 250, 250]     # (game: 0x764EC) an escort carrier (+0x26) when its share (x the Combat Level's, 0x794B0) >= a throw & 1023; two escorts more
+  battleship_by_period: [100, 100, 100, 0, 0, 0, 0, 0]    # (game: 0x7652C) a battleship (+0x27, WARSHIP class 2, 0x19C74); four escorts more
+  group_by_period: [100, 100, 100, 100, 100, 100, 100, 100]   # (game: 0x7650C) a carrier group (+0x2B); thrown, not yet played with a war patrol's convoys
+  other_by_period: [300, 200, 100, 100, 100, 100, 100, 100]   # (game: 0x7654C) +0x2A, thrown, its use not read
+  level_share: [717, 819, 921, 1024]                     # (game: 0x794B0) the Combat Level's share, Easy to Expert
+  smoke_size: [102, 34, 151, 105, 224, 176, 331, 246, 491, 317, 727, 388, 1077, 458, 1596, 529, 2365, 600, 3503, 670, 5190, 741, 7689, 812, 11391, 883, 16875, 953, 25000, 1024]   # (game: 0x76F80) a height and its share of the visibility
+  smoke_height: [25000, 12500, 6250, 50]   # (game: 0x60CC) with merchants 25000 (else 12500) less 6250, times the ships over 50, plus 6250
+  made_within: 0.75                # (game: 0xBCA7) the ships are made when the distance less a quarter is under the smoke's reach
+  given_up_cm: 6000000             # (game: 0x19436) and given up when every one is 60 km off
+  intercept_nm: 400                # (game: 0x1AF07) BdU's order to intercept a reported convoy within 400 nm, the nearest to her
+  order_every: 1966080             # (game: 0x12861) at most once an hour
+  reply_soon: [32768, 30]          # (game: 0x1AA86) an answer a minute and a throw x 30 ticks on
+  reply_later: [983040, 120]       # (game: 0x1AA36) half an hour and a throw x 0x78 ticks on (new orders, a supply boat, the results' grade)
+  reply_deep: [327680, 0.5]        # (game: 0x2B096) deeper than 8 m: tried again ten minutes on
+  shadow_order: [655360, 0.25]     # (game: 0x133F5) "shadow" twenty minutes after her contact report
+  escort_arrives: 983040           # (game: 0x35D36) the escort home half an hour after BdU's yes (event 0x27)
+  escort_nm: 60                    # (game: 0x105C4) within 60 of a port
+  low_fuel: 16                     # (game: 0xDA3D) fuel under a sixteenth of her tanks is low

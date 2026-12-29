@@ -101,7 +101,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
     B.water=Math.min(1.2,Math.max(0,P.bilge+(B.surfaced?0:B.ballast)-(WA.warn||1.125))*(WA.sink_ms||2.5));   /* she holds her depth until the water passes the program's 9/8 (its warning); past it its weight sinks her (ours: how fast) */
     /* 0x12144: leaking, not rising, the tanks and the bilge past 9/8 of the tanks: the chief engineer's warning, and why */
     if(net>0&&B.vz>=0&&!B.surfaced&&P.bilge+B.ballast>(WA.warn||1.125)&&W.time-floodSaid>120){floodSaid=W.time;const L=W8.dlg||[];
-      const why=E.pumps>400?(L[16]||'our damaged pumps won\'t work.'):B.battery<=0?(L[18]||'our battery is dead, our pumps won\'t work.'):d>200?(L[15]||'we\'re too deep for the pumps to work.'):P.silent?(L[82]||'our pumps will probably keep up with the water leaks if we secure from silent running.'):(L[17]||'our pumps cannot keep up with the water leaking into the boat.');
+      const why=E.pumps>400?(L[16]||'the pumps are damaged.'):B.battery<=0?(L[18]||'with the battery flat the pumps are stopped.'):d>200?(L[15]||'the pumps cannot work this deep.'):P.silent?(L[82]||'secure from silent running and the pumps may hold it.'):(L[17]||'the pumps are losing to the leaks.');
       say((L[13]||'Too much water aboard to hold this depth. Come up so the pumps can work.')+' '+why,'damage');}
     /* 0x121A6: past that 9/8, leaking and not rising, the pumps running and deeper than 175 m, the bilge is pumped into the tanks
        up to their full (0x800000) at once; the next such transfer waits 17 minutes for a whole tank's worth moved (0x88888 ticks) */
@@ -111,14 +111,14 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   const P={type,world:W,G,mission:M,speed:1,speeds:MI.time_compression||[1,2,4,8,16,32,64,128,256,512,1024,2048,4096],log:[],over:null,damage:D,realism:real,time:0,day:0,
     gun:{manned:false,rounds:box('limited-ammo')?(MI.deck_gun_rounds||220):Infinity,reload:0},silent:false,sinkings:[],lat:0,lon:0,type,period};
   /* the radio log (SIM RADIOLOG.DAT): each message comes in when the mission's date and hour pass its own, into the radio room's log;
-     an important one ("!") is announced by the crew (DLG 41: "Captain:  Important radio message coming in!") */
+     an important one ("!") is announced by the crew (DLG 41) */
   const RL=(M.radio||[]).map(q=>Object.assign({at:(RabDay(q.y,q.m,q.d))*1440+q.h*60+q.mi},q)).sort((a,b)=>a.at-b.at);
   const start=((career?career.day:M.day)||14805)*1440+Math.round((W.hour-(W.time/3600))*60);let rk=0;while(rk<RL.length&&RL[rk].at<=start)rk++;
   P.radioState=()=>({start,rk,n:RL.length,next:RL[rk]&&RL[rk].at,now:start+W.time/60});
   /* (game, SUBSIM.EXE 0x35E68, 0x2B362) a message due while the boat is deeper than 8 m waits, and is tried again each hour (0x1E0000
      ticks) until she is shallower; the first one after it is timed from it */
   let radioHold=-1;
-  function radio(){const now=start+W.time/60;if(radioHold>now)return;while(rk<RL.length&&RL[rk].at<=now){if(B.depth>8){radioHold=now+60;return;}radioHold=-1;const q=RL[rk++];if(q.important)say((W8.dlg&&W8.dlg[41])||'Captain:  Important radio message coming in!','radio');say(q.text,'radio');}}
+  function radio(){const now=start+W.time/60;if(radioHold>now)return;while(rk<RL.length&&RL[rk].at<=now){if(B.depth>8){radioHold=now+60;return;}radioHold=-1;const q=RL[rk++];if(q.important)say((W8.dlg&&W8.dlg[41])||'Captain, an urgent signal is arriving!','radio');say(q.text,'radio');}}
   const say=(text,kind)=>{P.log.push({t:W.time,day:P.day,hour:W.hour,at:start+W.time/60,text,kind:kind||'crew'});if(kind==='radio'&&P.speed>8)P.speed=8;   /* a message cuts the time compression to 8x (seen in DOSBox, round 13) */if(P.log.length>400)P.log.shift();};
   P.say=say;
   /* ---- the war patrol: the boat sails from her base to her patrol quadrant on the game's chart; convoys come into the
@@ -126,7 +126,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   let origin=null,orders=null,base=null;
   if(M.kind==='patrol'){const pk=career.port===undefined||career.port<0?career.base:career.port;base=G.ports[pk]||G.ports[0];P.fromPort=G.ports[pk]?pk:0;   /* she sails from the port she lies at (SIMOUT +0xE; the simulator 0x2DF54) */orders=M.orders||{};origin={lat:base.outLat,lon:base.outLon};P.lat=origin.lat;P.lon=origin.lon;
     const tgt=orders.centre||[50,-20],[tx,tz]=GM.metres(origin.lat,origin.lon,tgt[0],tgt[1]);B.heading=(Math.atan2(tx,-tz)+TAU)%TAU;B.order('course',B.heading);B.order('telegraph','2/3');
-    P.target={x:tx,z:tz};P.orders=orders;}   /* the orders are the briefing's and the status page's; the F8 page starts empty ("No log entries.", seen in DOSBox, round 14) */
+    P.target={x:tx,z:tz};P.orders=orders;}   /* the orders are the briefing's and the status page's; the F8 page starts empty (MISC 143, seen in DOSBox, round 14) */
   else{/* as the original starts a single mission: the boat surfaced and stopped, the convoy some 30 km off, sailing on (reading:
      matched on its chart at the start of a convoy encounter) */
     B.order('telegraph','stop');if(W.convoy){const C=W.convoy,a=P_SAVED.brg!==undefined?P_SAVED.brg:M.kind==='historic'&&ch.bearing!==undefined&&ch.bearing!==null?ch.bearing:R()*TAU,d=P_SAVED.d||30000,dx=Math.sin(a)*d-C.x,dz=-Math.cos(a)*d-C.z;C.x+=dx;C.z+=dz;for(const s of C.ships){s.x+=dx;s.z+=dz;}}
@@ -134,10 +134,30 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   /* BdU's radio traffic on a war patrol (aotd/aotdbdu.js: the convoys sailing the game's routes and their reports, as the simulator
      makes them); a report is lost while the boat is deeper than 10 m or her radio is more than half damaged (game: 0x35DE0) */
   let bdu=null;
-  if(M.kind==='patrol'&&!o.noBdu&&G.portPairs&&G.portPairs.length){bdu=BDU.create({G,period,words:{misc:W8.misc,odd:W8.odd},rules:SEA,R,boat:()=>({lat:P.lat,lon:P.lon}),light:()=>W.light(),vis:()=>W.vis});P.bdu=bdu;}
-  function bduStep(){if(!bdu)return;for(const m of bdu.step(W.time)){if(B.depth-B.spec.draft>10||(D.parts.find(q=>q.id==='radio')||{damage:0}).damage>50)continue;say(m.text,'radio');}}
+  const torpsLeft=()=>W.tubes.filter(t=>t.load).length+W.stockOf(true)+W.stockOf(false);
+  const radioHurt=()=>(D.parts.find(q=>q.id==='radio')||{damage:0}).damage>50;
+  if(M.kind==='patrol'&&!o.noBdu&&G.portPairs&&G.portPairs.length){bdu=BDU.create({G,period,level:real.combat===undefined?3:real.combat|0,number:career.number|0,
+      words:{misc:W8.misc,odd:W8.odd,dlg:W8.dlg},rules:SEA,R,boat:()=>({lat:P.lat,lon:P.lon}),light:()=>W.light(),vis:()=>W.vis,depth:()=>Math.max(0,B.depth-B.spec.draft),
+      status:()=>({fuel:B.fuel,fuelCap:B.spec.fuel}),square:()=>(P.orders&&P.orders.grid)||'',
+      patrolSquare:()=>{const a=GM.patrolArea(G,type,period,R);if(!a||!a.grid)return null;const g=a.centre?BDU.grid(G,a.centre[0],a.centre[1]).slice(0,4):'',sq=/^[A-Z]{2}\d\d$/.test(g)?g:a.grid.slice(0,2)+String(10+Math.floor(R()*90));P.newArea=a;return sq;}});P.bdu=bdu;}
+  function bduStep(){if(!bdu)return;for(const m of bdu.step(W.time)){
+      if(m.kind==='escort-here'){const t=(W8.odd&&W8.odd[6])||'Back in port.';P.portIn=nearestPort().k;say(t,'crew');P.end(t,false);continue;}   /* event 0x27: the escort has come; she is taken in to the nearest port (0x105C4) */
+      if(m.kind==='uboat'||m.kind==='bdu'||m.kind==='shadow'){if(B.depth-B.spec.draft>10||radioHurt())continue;}   /* 0x35DE0 */
+      if(m.code===0x20&&m.square){P.orders=Object.assign({},P.orders,{grid:m.square},P.newArea?{area:P.newArea.id,centre:P.newArea.centre}:{});if(P.newArea&&P.newArea.centre){const [tx,tz]=GM.metres(origin.lat,origin.lon,P.newArea.centre[0],P.newArea.centre[1]);P.target={x:tx,z:tz};}P.newArea=null;}
+      if(m.supply)P.supply=m.supply;
+      say(m.text,'radio');}}
+  /* the nearest of SUB_PORT's ports, in nautical miles (0x105C4) */
+  function nearestPort(){let k=-1,bd=Infinity;(G.ports||[]).forEach((q,i)=>{const la=q.outLat===undefined?q.lat:q.outLat,lo=q.outLon===undefined?q.lon:q.outLon;if(la===undefined)return;const [x,z]=GM.metres(P.lat,P.lon,la,lo),d=Math.hypot(x,z)/1852;if(d<bd){bd=d;k=i;}});return {k,nm:bd};}
+  /* the boat's own radio (the Radio Room's menu): 0 Status Report, 1 Request Orders, 2 Contact Report, 3 Battle Results, 4 S O S,
+     5 Request Escort; only within 10 m of the surface (DLG 33) and with her radio under half damaged (DLG 34), as the program (0x24D3F) */
+  P.radio=kind=>{const L=W8.dlg||[];if(!bdu)return false;
+    if(B.depth-B.spec.draft>10){say(L[33]||'We must come up to periscope depth for the radio, sir.');return false;}if(radioHurt()){say(L[34]||'The radio is too badly damaged to send.');return false;}
+    const sunk=P.sinkings,r={merchants:sunk.filter(q=>q.kind==='merchant').length,tons:sunk.filter(q=>q.kind==='merchant').reduce((a,q)=>a+(q.tons|0),0),warships:sunk.filter(q=>q.kind!=='merchant').length};
+    const seen=kind===2?smokeSeen():null;
+    const out=bdu.request(kind,{fuel:B.fuel,fuelCap:B.spec.fuel,torps:torpsLeft(),results:r,portNm:nearestPort().nm,seen});
+    if(out.crew){say(out.crew);return false;}say(out.text,'sent');return true;};
   P.where=()=>{if(!origin)return null;const k=111320;return {lat:origin.lat-B.z/k,lon:origin.lon+B.x/(k*Math.cos(origin.lat*Math.PI/180))};};
-  let nextConvoy=86400*(.3+R()*.6),nextPlane=86400*(.4+R());
+  let nextPlane=86400*(.4+R());
   /* contact broken (game: SUBSIM.EXE 0x2DBC3 sets event 0x28 half an hour in for a convoy or warship mission, 0x2B155 runs
      it every quarter of an hour, 0x105F4/0x13418): no ship within 30 km (0x2DC6C0) nor within 1.25 times the horizon
      between her and the boat (+0x48): the game's own line (ODD_TEXT 7, 0x1F550) */
@@ -155,18 +175,51 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
       if(d>8000||!HT.sees(b,d,env,kind==='merchant'?1.5:1))continue;const sh=HT.gunAt(s,b,W,kind);
       if(sh&&kind==='merchant'&&!gallSaid){gallSaid=true;say((W8.dlg&&W8.dlg[58])||'The merchant is shooting back!');}}};
   function strategic(dt){if(M.kind!=='patrol')return;const w=P.where();P.lat=w.lat;P.lon=w.lon;
-    /* convoys: one crosses near the patrol area now and then (ours), along one of the game's routes for this part of the war */
-    nextConvoy-=dt;if(nextConvoy<=0){nextConvoy=86400/(PA.convoys_per_day||.6)*(.5+R());const cr=GM.convoyOnRoute(G,period,R);
-      if(cr&&W.convoys.length<2){const ang=R()*TAU,dist=(PA.contact_km||28)*1000*(.8+R()*.4);const cx=B.x+Math.sin(ang)*dist,cz=B.z-Math.cos(ang)*dist,course=(ang+Math.PI+(R()-.5)*1.2+TAU)%TAU;
-        const es=G.escorts.filter(e=>period>=4||!['frigate','sloop'].includes(e.cls)),mer=G.merchants,pick=a=>a[Math.floor(R()*a.length)],ne=1+Math.floor(R()*(1+period/2));
-        W.addConvoy({x:cx,z:cz,course,kn:6+R()*3,cols:3,rows:3,mix:Array.from({length:9},()=>pick(mer)),escorts:Array.from({length:ne},(x,k)=>({type:pick(es),station:['ahead','port','starboard','astern'][k%4],name:''}))});}}
-    for(const C of W.convoys.slice()){const d=Math.hypot(C.x-B.x,C.z-B.z);if(d>(PA.leave_km||60)*1000)for(const s of C.ships.slice())W.drop(s);}
+    /* convoys: the strategic ones BdU's traffic is about (aotdbdu.js), their ships made when the boat comes within four thirds of
+       their smoke's reach and given up when all are 60 km off (0xBC6C, 0x193A8, 0x193F8) */
+    convoyStep();
     /* aircraft: from the game's air bases whose range reaches the boat, more as the war goes on (ours) */
     nextPlane-=dt;if(nextPlane<=0){const rate=(PA.aircraft_per_day||[])[period]||0;nextPlane=rate>0?86400/rate*(.5+R()):1e9;
       const bases=G.airbases.filter(a=>{const [x,z]=GM.metres(P.lat,P.lon,a.lat,a.lon);return Math.hypot(x,z)<a.range*1000;});
       if(bases.length&&W.planes.length<1){const a=bases[Math.floor(R()*bases.length)],pid=a.planes[Math.min(3,Math.floor(period/2))],spec=G.planes.find(p=>p.id===pid)||G.planes[0];
         if(spec){const ang=R()*TAU;W.addPlane(mkPlane(spec,{x:B.x+Math.sin(ang)*9000,z:B.z-Math.cos(ang)*9000,heading:ang+Math.PI,alt:600,time:2400}));}}}
-    if(W.time/86400>(PA.limit_days||60)&&!P.calledHome){P.calledHome=true;say('BdU: return to base.','radio');}}
+    if(P.supply){const [sx,sz]=GM.metres(origin.lat,origin.lon,P.supply.lat,P.supply.lon);if(B.surfaced&&Math.hypot(sx-B.x,sz-B.z)<(PA.supply_m||1000)){B.fuel=B.spec.fuel;P.supply=null;say((W8.dlg&&W8.dlg[10])||'Fuel taken on.','crew');}}}   /* the supply boat's meeting (0x11824: her fuel; how near and how much: ours, all of it) */
+  /* ---- the strategic convoys met at sea */
+  const SLOT=SEA.convoy_slots||[[0,0],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1],[0,1],[1,1],[2,1],[2,0],[2,-1],[2,-2],[1,-2],[0,-2],[-1,-2],[-2,-1],[-2,0],[-2,1],[-1,2],[0,2],[1,2],[2,2],[3,1],[3,0],[3,-1],[3,2],[-2,2],[2,-3],[1,-3],[0,-3],[-1,-3],[3,-2],[-2,-2],[-3,-1],[-3,0],[-3,1],[-3,2],[4,1],[4,0],[4,-1],[4,2],[4,-2],[-3,-2],[3,-3],[-2,-3],[4,-3],[-3,-3],[-4,2],[-4,1],[-4,0],[-4,-1],[-4,-2],[5,2],[5,1],[5,0],[5,-1],[5,-2],[5,-3],[-4,-3],[-5,2],[-5,1],[-5,0],[-5,-1],[-5,-2],[-5,-3]];
+  const CVS=SEA.convoy_spacing||{across:900,along:550};
+  const visM=()=>HT?HT.visibility(W.env()):20000;
+  const cvXZ=cv=>GM.metres(origin.lat,origin.lon,cv.lat,cv.lon);
+  const cvDist=cv=>{const [x,z]=cvXZ(cv);return Math.hypot(x-B.x,z-B.z);};
+  const cvShips=cv=>cv.tac?cv.tac.ships.filter(q=>!q.gone&&!q.down&&q.kind!=='escort').length:undefined;
+  function smokeSeen(){if(!bdu)return null;const v=visM();let best=null,bd=Infinity;for(const cv of bdu.convoys){if(cv.gone)continue;const d=cvDist(cv);if(d<=bdu.smokeReach(cv,v,cvShips(cv))&&d<bd){bd=d;best=cv;}}
+    if(best&&best.tac){best.ships=cvShips(best);best.escortsNow=best.tac.ships.filter(q=>!q.gone&&q.kind==='escort').length;}return best;}
+  function makeShips(cv){const mk=cv.mk,pick=a=>a[Math.floor(R()*a.length)],[x,z]=cvXZ(cv),course=((65536-cv.h34)&0xffff)/65536*TAU;
+    let types=cv.keep;if(!types){types=[];const mer=G.merchants;for(let k=0;k<mk.merchants;k++){let t=Math.floor(R()*32768)%11;if((t===9||t===10)&&(Math.floor(R()*32768)&7))t=Math.floor(R()*32768)%11;types.push(mer[t%mer.length]);}   /* 0x19F8A: eleven kinds, the last two rarer */
+      const ws=GM.warshipsFor(G,period);if(mk.carrier){const c=ws.filter(w=>w.cls==='escort carrier');if(c.length)types.push(pick(c));}if(mk.battleship){const b=ws.filter(w=>w.clsN===2);if(b.length)types.push(pick(b));}}
+    const layout=types.map((t,k)=>{const sl=SLOT[k%SLOT.length];return {type:t,across:sl[0]*CVS.across,along:-sl[1]*CVS.along,name:t.name&&t.kind==='warship'?t.name:undefined};});
+    const es=GM.escortsFor(G,period),st=['ahead','port','starboard','astern','portbow','starboardbow'],nE=cv.keepEsc?cv.keepEsc.length:mk.escorts;
+    const escorts=Array.from({length:nE},(q,k)=>{const t=cv.keepEsc?cv.keepEsc[k]:pick(es);return {type:t,name:t.name,station:st[k%st.length]};});
+    const C=W.addConvoy({x,z,course,kn:cv.kn100/100,layout,escorts});C.strategic=cv;cv.tac=C;cv.made=true;}
+  function giveUp(cv){const C=cv.tac;cv.keep=C.ships.filter(q=>!q.gone&&!q.down&&q.kind!=='escort').map(q=>q.spec);cv.keepEsc=C.ships.filter(q=>!q.gone&&!q.down&&q.kind==='escort').map(q=>q.spec);
+    const k=111320;cv.lat=origin.lat-C.z/k;cv.lon=origin.lon+C.x/(k*Math.cos(origin.lat*Math.PI/180));for(const q of C.ships.slice())W.drop(q);cv.tac=null;cv.made=false;}
+  function convoyStep(){if(!bdu)return;const v=visM();
+    for(const cv of bdu.convoys){if(cv.gone&&!cv.tac)continue;
+      if(cv.tac){const C=cv.tac,k=111320;if(!W.convoys.includes(C)||!C.ships.length){cv.tac=null;cv.made=false;cv.gone=true;continue;}cv.lat=origin.lat-C.z/k;cv.lon=origin.lon+C.x/(k*Math.cos(origin.lat*Math.PI/180));
+        if(C.ships.every(q=>q.gone||Math.hypot(q.x-B.x,q.z-B.z)>(SEA.bdu&&SEA.bdu.given_up_cm||6000000)/100))giveUp(cv);continue;}
+      if(!cv.gone&&cvDist(cv)*((SEA.bdu&&SEA.bdu.made_within)||.75)<bdu.smokeReach(cv,v))makeShips(cv);}}
+  /* ---- the lookouts (0xCE3C, the boat on the surface; under water her hydrophones, 0xD390, are not these): an aircraft seen, DLG 21
+     (four minutes quiet first); else the nearest ship seen, an escort DLG 3, any other DLG 24, ten minutes quiet first; else a
+     convoy's smoke in reach, DLG 2, twenty minutes quiet first (0x135EC: each sighting puts its quiet time off again, so a lookout calls a thing once when it comes into sight). The
+     bearing is from the bow (the bearing less her heading, 0x13616) */
+  const QUIET={plane:131072,ship:327680,escort:327680,smoke:655360},quiet={plane:0,ship:0,escort:0,smoke:0};let lookAt=0;
+  const rel=a=>Math.floor((((a-B.heading)/TAU*65536)%65536+65536)%65536/182);
+  function lookouts(){if(W.time<lookAt)return;lookAt=W.time+(PA.lookout_s||20);if(!B.surfaced||B.lost)return;const now=W.time*546.133,L=W8.dlg||[];
+    const call=(k,text)=>{if(now>=quiet[k])say(text,'event');quiet[k]=now+QUIET[k];};
+    const pl=W.planes.filter(q=>!q.gone&&!q.down&&Math.hypot(q.x-B.x,q.z-B.z)<visM()*.5);   /* (ours) an aircraft is seen within half the visibility */
+    for(const q of pl)call('plane',(L[21]||'Aircraft, bearing %d!').replace('%d',rel(Math.atan2(q.x-B.x,-(q.z-B.z)))));
+    let best=null,bd=Infinity;for(const c of W.contacts.values()){if(c.via!=='sight'||!c.ship||c.ship.gone)continue;const d=Math.hypot(c.ship.x-B.x,c.ship.z-B.z);if(d<bd){bd=d;best=c.ship;}}
+    if(best){const b=rel(Math.atan2(best.x-B.x,-(best.z-B.z)));if(best.kind==='escort')call('escort',(L[3]||'Escort, bearing %d!').replace('%d',b));else call('ship',(L[24]||'A ship, bearing %d.').replace('%d',b));return;}
+    const cv=smokeSeen();if(cv){const [x,z]=cvXZ(cv);call('smoke',(L[2]||'Smoke, bearing %d.').replace('%d',rel(Math.atan2(x-B.x,-(z-B.z)))));}}
   /* ---- air cover over a single mission's convoy (game: aotdgame.js carrierGroup): a carrier group keeping its place 4 to 8 km
      off the convoy (how it keeps it: ours), launching its aircraft when the convoy reports a contact. The convoy's reports
      (game: 0x77D0, once in 5 minutes): one of the three escorts nearest the point, the first quiet one, is sent to it (in
@@ -237,7 +290,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
       const floor=(W.seaFloor||(DCD.sea_floor_m||500))-5;if(b.onBottom&&b.depth<floor-1.5)b.onBottom=false;
       if(DCD.push!==false&&!b.onBottom){const dz=reach-d;b.depth=c.y<b.depth?b.depth+dz:Math.max(0,b.depth-dz);
         if(b.depth>floor){b.depth=floor-.5;b.onBottom=true;}}   /* pushed past the bottom (0x12D9C): she lies on it, 0.5 m above the bottom less 5 m (the sea's depth, 500 m where the program has none), and no charge pushes her while she lies there; past the crush depth the hull fails as at any depth */
-      if(d<(DCD.lethal_cm||2000)/100){b.damage(1,'You were killed by a depth charge');out.damage=1;return out;}
+      if(d<(DCD.lethal_cm||2000)/100){b.damage(1,'Lost to a depth charge');out.damage=1;return out;}
       const rel=((Math.atan2(c.x-b.x,-(c.z-b.z))-b.heading)*65536/TAU)|0,v=Math.abs((((rel+0xc000)%65536+65536)%65536<<16>>16)),i0=v>>12,comp=i0<=3?i0:i0===4?7:i0-1;   /* 0x23B0 */
       const pts=Math.floor((DCD.points||600000)/(d*100)),C=(DCD.compartments||[])[comp];if(!C)return out;const excess=pts-C[0];out.damage=excess>0?excess/1000:0;
       if(excess>0){const t=Math.floor(R()*100),k=C[1].findIndex(x=>t<x),part=zones[comp][k<0?C[1].length-1:k];if(part)for(const e of D.hit(part.id,excess))say((e.name||e.part)+' damaged!','damage');}
@@ -248,8 +301,8 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
      under water) */
   const HULL4=[[1,2],[2,1],[3,2],[5,3]];
   W.ramRule=(s,b)=>{if(b.surfaced)s.hit(0,30);if(B.invulnerable)return;const lv=real.combat===undefined?3:clamp(real.combat|0,0,3),base=[20,20,40,60][lv],thr=[40,50,60,40][lv],pts=base+Math.floor(R()*thr);
-    const [c,k]=HULL4[Math.floor(R()*4)],part=zones[c]&&zones[c][k];if(part)for(const e of D.hit(part.id,pts))say((e.name||e.part)+' damaged!','damage');say("We've been rammed!  We're taking on water!",'damage');
-    b.depth+=20+pts*.2;if(b.depth>=(b.spec.crushDepth||275))b.damage(1,'You were killed by ramming');};
+    const [c,k]=HULL4[Math.floor(R()*4)],part=zones[c]&&zones[c][k];if(part)for(const e of D.hit(part.id,pts))say((e.name||e.part)+' damaged!','damage');say('Rammed! Water coming in!','damage');
+    b.depth+=20+pts*.2;if(b.depth>=(b.spec.crushDepth||275))b.damage(1,'Lost to ramming');};
   /* a shell striking (game: 0x23AC0): the boat (kind 1) takes 10 and a throw under 20 (Easy 10 less, Medium 5 less,
      Expert 5 more) in one of four parts thrown (0x2A2C, as a ram), with Vulnerable Boat on; a ship loses strength as from
      the deck gun (W.hitRule 'shell') */
@@ -287,22 +340,23 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
       const fx=B.x+Math.sin(los+bErr)*(d+rErr),fz=B.z-Math.cos(los+bErr)*(d+rErr);
       W.events.push({type:'gun',x:fx,z:fz,own:true});if(Math.abs(bErr*d)<side/2&&rErr>-hide&&rErr<deep){t.hit((R()-.5)*1.6,28,W.hitRule(t,'shell'));W.events.push({type:'shell hit',x:t.x,z:t.z,id:t.id});W.alert=true;}}}
   /* ---- the crew's reports from the world's events */
-  const SAYS={contact:e=>{const s=W.ships.find(q=>q.id===e.id);if(!s)return null;const b=deg(Math.atan2(s.x-B.x,-(s.z-B.z)));return s.kind==='escort'?'Escort spotted, bearing '+b+'!':'Smoke on the horizon, bearing '+b+'.';},
+  const SAYS={contact:e=>{if(M.kind==='patrol')return null;const s=W.ships.find(q=>q.id===e.id);if(!s||e.via!=='sight'||!B.surfaced)return null;const L=W8.dlg||[],b=rel(Math.atan2(s.x-B.x,-(s.z-B.z)));
+      return s.kind==='escort'?(L[3]||'Escort, bearing %d!').replace('%d',b):(L[24]||'A ship, bearing %d.').replace('%d',b);},   /* a single mission: the lookouts' lines (0x135EC) on a first sighting (a patrol's are called by lookouts()) */
     hit:e=>'Torpedo hit! '+(e.name||''),dud:()=>'Dud!',premature:()=>'Torpedo detonated early!',sinking:e=>'Ship sinking! '+(e.name||''),miss:()=>'Torpedo missed.',detected:()=>'They have found us!',
-    'crash dive':()=>'Alarm!',surfaced:()=>'Surfaced.',dived:()=>'Dived.',aircraft:()=>'Aircraft!','air attack':()=>'Bombs!',warn:e=>e.text,'battery low':()=>'Batteries low.',reloaded:e=>'Tube '+e.n+' loaded.'};
+    'crash dive':()=>'Alarm!',surfaced:()=>'Surfaced.',dived:()=>'Dived.',aircraft:()=>M.kind==='patrol'?null:'Aircraft!','air attack':()=>'Bombs!',warn:e=>e.text,'battery low':()=>'Batteries low.',reloaded:e=>'Tube '+e.n+' loaded.'};
   function events(){for(const e of W.events){if(e._s)continue;e._s=1;const f=SAYS[e.type];if(f){const t=f(e);if(t)say(t,'event');}
       if(e.type==='sinking'){const s=W.ships.find(q=>q.id===e.id);if(s)P.sinkings.push({name:s.name,kind:s.kind==='escort'?'escort':s.spec.kind==='warship'?'warship':'merchant',tons:s.tons,cls:s.spec.clsN,day:P.day});}
       if(e.type==='depthcharge'&&e.shake>.3&&W.events.length<400){}}
     if(W.events.length>600)W.events.splice(0,300);}
   /* ---- orders */
-  P.order=(what,v)=>{const ok=x=>{if(x)say('Jawohl, Herr Kaleun!');return x;};
+  P.order=(what,v)=>{const ok=x=>{if(x)say('Aye, Captain!');return x;};
     switch(what){
       case 'telegraph':if(v==='back'&&!B.surfaced&&D.sys.motors>.9)return false;B.order('telegraph',v);return ok(true);
       case 'rudder':B.order('rudder',v);return true;case 'course':B.order('course',v);return ok(true);
       case 'depth':if(v==='crash'){B.order('depth','crash');P.gun.manned=false;}else B.order('depth',v);P.speed=Math.min(P.speed,v==='crash'?1:P.speed);return ok(true);
       case 'blow':B.order('depth','surface');B.ballast=Math.max(0,B.ballast-.5);return ok(true);
       case 'scope':if(D.sys.periscope>=.5&&v){say('Cannot raise or lower the scope.');return false;}B.order('scope',v);return true;
-      case 'silent':P.silent=!!v;B.silent=P.silent;B.maxKn=P.silent?P.silentKn:0;say(v?'Rig for silent running':'Secure from silent running');return true;
+      case 'silent':P.silent=!!v;B.silent=P.silent;B.maxKn=P.silent?P.silentKn:0;say(v?'Silent running':'Silent running secured');return true;
       case 'lock':{let id=v;if(typeof v==='object'||v==='nearest'){const brg=typeof v==='object'?v.bearing:B.heading;let best=null,bd=.35;
           for(const c of W.contacts.values()){if(c.via!=='sight'||!c.ship||c.ship.gone)continue;const d=Math.abs(TP.angDiff(c.bearing,brg));if(d<bd){bd=d;best=c.ship;}}id=best?best.id:null;}
         const r=id?W.lock(id):false;if(r){const s=W.ships.find(q=>q.id===id);say('Target: '+s.name+', '+s.tons+' tons.');}return r;}
@@ -328,18 +382,19 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   /* ---- the clock */
   P.step=real=>{if(P.over)return P;let left=real*P.speed;
     /* with nothing within 20 km and the clock well up, the world may take long steps (the long passages of a patrol) */
-    const quiet=P.speed>64&&!W.planes.length&&!W.torps.some(t=>!t.done)&&!W.charges.length&&!W.ships.some(q=>!q.gone&&Math.hypot(q.x-B.x,q.z-B.z)<20000);W.maxStep=quiet?10:.25;
+    const calm=!W.planes.length&&!W.torps.some(t=>!t.done)&&!W.charges.length;let nearM=Infinity;for(const q of W.ships)if(!q.gone){const d=Math.hypot(q.x-B.x,q.z-B.z);if(d<nearM)nearM=d;}
+    const quiet=P.speed>64&&calm&&nearM>20000;W.maxStep=quiet?10:calm&&P.speed>8&&nearM>8000?2:.25;W.noRide=P.speed>4;   /* a convoy met 8 to 60 km off takes 2 s steps under compression (ours, for speed) */
     while(left>1e-6&&!P.over){const h=Math.min(left,P.speed>64?(quiet?120:30):P.speed>8?4:1);left-=h;W.step(h);P.time+=h;P.day=Math.floor(W.time/86400);radio();bduStep();
       D.step(h,{surfaced:B.surfaced,silent:P.silent});waterStep(h);
       if(!EF){if(D.leak>0&&!B.surfaced)B.damage(D.leak*h*.00002,'flooded');}
-      gunStep(h);strategic(h);coverStep(h);contactStep();events();
+      gunStep(h);strategic(h);if(M.kind==='patrol')lookouts();coverStep(h);contactStep();events();
       if(B.lost){P.end('Boat lost: '+B.lost,true);break;}
       if(W.over&&!W.open){P.end(W.over.why);break;}
       if(M.kind==='patrol'&&P.homeward){const d=Math.hypot(P.target.x-B.x,P.target.z-B.z);if(d<(PA.home_km||12)*1000){P.end('Home',false);break;}}
       if(W.alert){W.alert=false;if(P.speed>1){P.speed=1;}break;}}
     return P;};
   P.status=()=>({course:deg(B.heading),kn:Math.round(B.kn*10)/10,depth:Math.max(0,Math.round(B.depth-B.spec.draft)),duk:null,speed:P.speed,battery:Math.round(B.battery*100),fuel:Math.round(B.fuel),air:Math.round(B.air*100),hull:Math.round(B.hull*100)});
-  say((M.kind==='patrol'?'Outbound.':'Contact reported.'),'crew');
+  if(M.kind!=='patrol')say('Contact reported.','crew');   /* a war patrol starts with no crew line (the original's none: seen in DOSBox, round 15) */
   return P;}
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdSea=api;

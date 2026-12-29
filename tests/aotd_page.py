@@ -140,7 +140,7 @@ with sync_playwright() as p:
     scr_click(92+30,113-12);tele=pg.evaluate('aotd.sea.world.boat.orders.telegraph');scr_click(300,10);closed=pg.evaluate('aotd.ui.menu')
     check(open1==2 and tele=='flank' and closed==-1,'the telegraph opens as the original\'s popup, a press on its Flank sector orders it, a press outside puts it away (%s, %s, %s)'%(open1,tele,closed))
     pg.evaluate("aotd.sea.order('telegraph',%s)"%json.dumps(was))
-    pg.evaluate("aotd.sea.say('Smoke on the horizon, bearing 40.')");pg.evaluate('aotd.frame(2,1/10)');rep=pg.evaluate('aotd.ui.report?[aotd.ui.report.face,aotd.ui.report.title]:null');shot(pg,'07c-report')
+    pg.evaluate("aotd.sea.say('Smoke, bearing 40.')");pg.evaluate('aotd.frame(2,1/10)');rep=pg.evaluate('aotd.ui.report?[aotd.ui.report.face,aotd.ui.report.title]:null');shot(pg,'07c-report')
     scr_click(150,150);gone=pg.evaluate('aotd.ui.report')
     check(rep==[7,'First Watch Officer'] and gone is None,'a crew report shows as the original\'s popup with the speaker\'s face and title (the first watch officer for smoke: %s), and a press puts it away'%rep)
     scr_click(13+6*42+20,192);nav=pg.evaluate('[aotd.ui.station,!!aotd.ui.nav]');shot(pg,'07d-nav');scr_click(13+6*42+20,192);navoff=pg.evaluate('!!aotd.ui.nav')

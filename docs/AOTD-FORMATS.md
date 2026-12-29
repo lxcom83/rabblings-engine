@@ -552,10 +552,58 @@ warship (2 not seen).
   slots (0x991A0, 0x99213). A U-boat's report of one kept with no shadower sends one (0x18DF4, its own number by 0x10494,
   0x18AC4 places her 1.5 visibilities ahead on its way); state 2 (0x184F5) each hour while within 2 visibilities (0x188D0)
   sends the "Course" form from her own place, the course 0x32DF8 (-0x800 + (throw + throw) >> 6) and the speed 0x32D74
-  (x 3/4 + x/2 x (throw + throw) >> 16); then (0x1858A) with the daylight [0x79574] over 0x50, the convoy's +0x22 set and
-  room in its six slots she goes in to attack (state 3) and reports no more. Not read: the convoy's +0x22; the boat's
-  orders (0x1AF43, the vtable's +0x90 when a report falls within 400 nm) and the replies to her own radio (event 0x20,
-  "To: U-%d: Patrol %s -- BdU", 0x1B118; events 0x24, 0x39).
+  (x 3/4 + x/2 x (throw + throw) >> 16); then (0x1858A) with the daylight [0x79574] over 0x50, the convoy's +0x22 set (its
+  ships made, below) and more than one torpedo in her tubes (0x1BA68) she goes in to attack (state 3) and reports no
+  more, and 0x1B540 tells the boat to attack if BdU's record of her is "shadowing" (round 15).
+
+## Convoys met, BdU's orders, the boat's radio, the lookouts (round 15)
+
+- **A convoy's make-up** (0x2CA88 to 0x2CC45, 0x67F4; sea.yaml bdu): a throw & 1023 against [0x7644C + 8p] and
+  [0x76450 + 8p] (cumulative) gives the size 0 to 2, against [0x7648C + 12p] to [0x76494 + 12p] the escort's strength 0
+  to 3; merchants (+0x24) 0x2EF0C(15, 5), (35, 20), (60, 40); escorts (+0x25) none, 2, 4 to 5, 7 to 9 (0x71DFC); +0x26 an
+  escort carrier when [0x764EC + 4p] x the Combat Level's share ([0x794B0 + 2 x level]: 717, 819, 921, 1024) >> 10 >=
+  a throw & 1023 (0x19BD8 picks her), +0x27 a battleship (WARSHIP class 2 in service, 0x19C74) when a throw & 1023 <=
+  [0x7652C + 4p], +0x2B the carrier group by [0x7650C + 4p] likewise, +0x2A by [0x7654C + 4p] (its use not read); the
+  escorts grow by 4 x +0x27 + 2 x +0x26. Merchants: a throw % 11, a 9 or 10 thrown again seven times in eight
+  (0x19F8A); their places from the slot table at 0x734F4 (66 pairs of column and row).
+- **Smoke and meeting** (0x60CC, 0x36CA0, 0xBC6C, 0x193A8, 0x193F8): n ships (made: those afloat, +0x237; else +0x24 +
+  +0x26 + +0x27 + +0x28), h = ((merchants ? 25000 : 12500) - 6250) x n / 50 + 6250, capped at 25000; the share from the
+  table at 0x76F80 (pairs: up to a height, a share of 1024) times the visibility [0x79578] >> 10 is the reach. The
+  distance is from its middle less +0x16. For the player's boat, the ships are made (0x193A8, +0x22 = 1 at 0x1978E) when
+  the distance less a quarter is under the reach; it is seen when the distance is not over it; 0x193F8 gives them up
+  (+0x22 = 0) when every one is 60 km (0x5B8D80 cm) from her.
+- **BdU's record of the boat** (0x991A0 +0xF0, made at 0x1B5A4 as 2): 2 patrolling, 3 intercepting, 4 shadowing, 5
+  attacking, 1 meeting a supply boat, 0 going home. After a BdU or U-boat (in/outbound) report: the report's place
+  within 400 nm (0x1AF07) of her, the convoy the nearest to her (0x38968) and the record 2: 0x1282C sends "%s%d\n%s\n%s.\nBdU"
+  (ODD 16, her number, MISC 23, MISC 141 and the square; at most once an hour, +0x36A) and the record becomes 3.
+- **The boat's radio** (the radio tab's menu 0x78F10 -> 0x35ABC, only with her +8 at -1000 cm or above and her radio's
+  damage under 51, else DLG 33 or 34): 0 Status Report: fuel line (MISC 17 under a sixteenth, MISC 16, ODD 24 none),
+  torpedo line (MISC 13, 14, 15), an empty line, MISC 141 + square, "U-" number; 1 Request Orders: MISC 21, the same
+  four (the number falls past the format's five); 2 Contact Report (the nearest convoy, seen by its smoke, else DLG 53):
+  ODD 32 to 34 by its ships (over 39, over 15), MISC 11, the square, ODD 25 its course and speed, ODD 29 to 31 by its
+  escorts (over 6, over 3), "U-" number, then a "Course" report of it (0x1B04C) and "shadow" twenty minutes on
+  (0x133E0, event 0x24); 3 Battle Results: ODD 20, ODD 21 and/or 22 or ODD 23, "U-" number, and a grade (0xDBC0: tons
+  over 5000, tons >> 14, warships x 2, at most 3) answered by event 0x2C to 0x2F; 4 S O S: MISC 12 and the number; 5
+  Request Escort: MISC 87 and the number, then within 60 of a port (0x105C4) event 0x31 and the escort's arrival (0x27)
+  half an hour on, else 0x32. Each is logged as sent (0x35258: no popup). Answers to 0 and 1 (0x1A9EC): fuel low, 0x2A
+  (the supply boat, 0x118F4); no torpedoes, 0x36 (and the record 0 for 1); the record 0, 0x36; else for 1 by the
+  record: 3 0x37, 5 0x38, 4 0x24, 1 0x39, 2 0x20 (half an hour and a throw x 0x78 on; the others a minute and a throw x 30).
+- **BdU's answers** (0x1AD28, "%s%d\n%s\nBdU" with ODD 16 and her number; given only with her +8 at -800 or above, else
+  tried again ten minutes on, 0x2B05B): 0x38 ODD 27 (record 5; none with the record 0), 0x2C ODD 12 if shadowing else
+  ODD 11, 0x2D ODD 12, 0x2E ODD 13, 0x2F ODD 14, 0x31 MISC 89 (record 0), 0x32 MISC 88, 0x36 ODD 28 (record 0), 0x24 ODD
+  17 (record 4), 0x39 ODD 18 with a full stop more (0x1AC4C, record 1), any other (0x37) ODD 15. 0x20 (0x1B118, not with
+  the record 4 or 0): MISC 22 with her number and MISC 141 + the square, a new square (0x2A598) after the patrol's first
+  59 minutes, else the one she has; the record 2. 0x2A: ODD 19 and the square of a place 4 km off her (0x1A32C), the
+  record 1.
+- **The lookouts** (vtable +0x6C 0xD724: on the surface 0xCE3C, under water 0xD390 the hydrophones): every aircraft seen,
+  kind 0; else the nearest ship seen (0x3230C), an escort (type 10) within 500 m kind 13 else 3, any other kind 2;
+  else the nearest convoy whose smoke is seen (0xBC6C), kind 1. 0x135EC (vtable +0x74) by kind: 0 DLG 21 (quiet
+  0x20000), 1 DLG 2 (0xA0000), 2 and 14 DLG 24, 3 and 13 DLG 3 (0x50000 each, their own timers); the quiet time is put
+  off on every call, said or not. The bearing is -(bearing - heading) / 182 (the program's angles), from the bow.
+- **The briefing's first part** (PS.EXE 0x6271, the career at 0x64DDA = the save's record): +0x37 (days in port) 0:
+  SHELL line 9; +0x42 (the boat's patrols, reset by a new boat) 0: line 8 with the days; [0x6540B] (the last patrol's
+  damage) not 0: line 7; else line 11; then line 10 (with an empty second part, 0x6271), the square (+0x24) and the
+  remark [0x657FC + 4 x (54 + 4p + throw % 4)]. Days in port at a patrol's end (0x6E37): 14 + throw % 14 + damage / 2.
 
 ## The CD's On-Line Manual (`OLM/`, `aotd/aotdolm.js`)
 

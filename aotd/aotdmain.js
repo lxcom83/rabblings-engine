@@ -11,7 +11,8 @@ const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search),T
 const KEEP=RabOptions.store('aotd');const keep={get:k=>KEEP.get(k,null),set:(k,v)=>KEEP.set(k,v)};
 let VER=null,OLMF=new Map(),SND=null,FILES=null,A=null,AS=null,G=null,RU=null,ROOMS=null,P=null,ST=null,V=null,VOL=null,WORDS=null,LW=null,MODS=[],CHARTPX=null,mode='load',paused=false;
 const HOW=RabOptions.game('aotd',[{k:'look',name:'Sea',c:'Original',r:'Rabblings',why:'The sea, sky and ships: the game\'s own flat sea and shapes, or our waves, sky and Sea models where we have them.',start:'r'},
-  {k:'radio',name:'Radio log',c:'Original',r:'Messages',why:'The English copies\' radio log tells the simulator it holds no messages, so the original shows none of its dated messages; Rabblings plays them as each falls due.'}],()=>{if(V)V.setLook(HOW.get('look'),seaPal());});
+  {k:'radio',name:'Radio log',c:'Original',r:'Messages',why:'The English copies\' radio log tells the simulator it holds no messages, so the original shows none of its dated messages; Rabblings plays them as each falls due.'},
+  {k:'marks',name:'Markings',c:'Plain',r:'Historical',slider:false,why:'Plain covers the period\'s national symbols on screens, films and pictures. Historical shows them as the game had them. Only by your own choice.'}],s=>{if(window.RabAotdMask)RabAotdMask.optIn=!!(s&&s.marks==='r');if(V)V.setLook(HOW.get('look'),seaPal());});
 const ui={station:'control',look:0,zoom:1.5,pan:2,chartZoom:2,menu:-1,status:false,toast:'',toastT:0};
 const scr=$('scr'),ctx=scr.getContext('2d'),img=ctx.createImageData(320,200),view=$('view');
 /* ---------- the picture fitted to the screen at 4:3, the original's tall pixels */
@@ -69,15 +70,15 @@ function notes(P){const M=P.mission,c=M.career,B=P.world.boat,D=RabAotdCareer.da
   const lines=[['',D.d+' '+['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][D.m-1]+' '+String(D.y).slice(2)]];
   lines.push(['U-'+(c?c.number:64)+' '+(N?N.typeName(P.type):''),c&&N?(mw[112]||'Port')+': '+N.baseName(c.base):(mw[112]||'Port')+': '+(N&&N.baseName?N.baseName(2):'')]);
   lines.push([(mw[115]||'Deck gun')+': '+(P.gun.rounds===Infinity?'-':P.gun.rounds)+' '+(mw[113]||'rounds'),(mw[116]||'BOLDs')+': '+(P.bold|0)]);
-  lines.push([(mw[117]||'Patrol quadrant')+': '+((M.orders&&M.orders.grid)||M.grid||''),sun]);
+  lines.push([(mw[117]||'Patrol square')+': '+((M.orders&&M.orders.grid)||M.grid||''),sun]);
   lines.push(['','']);lines.push([mw[119]||'SHIPS SUNK',mw[120]||'TONNAGE']);if(!P.sinkings.length)lines.push(['  '+(mw[114]||'none'),'']);for(const s of P.sinkings.slice(-5))lines.push(['  '+s.name,String(s.tons)]);
-  lines.push([mw[121]||'TONNAGE THIS PATROL',String(tons)]);lines.push([mw[122]||'CAREER TONNAGE',String((c?c.tons:0)+tons)]);return lines;}
+  lines.push([mw[121]||'PATROL TONS',String(tons)]);lines.push([mw[122]||'CAREER TONS',String((c?c.tons:0)+tons)]);return lines;}
 function toast(t){ui.toast=t;ui.toastT=performance.now()+3500;}
 /* the crew's reports and the mission's end as the original's popups (aotd/aotdstations.js report): the speaker's face and the words, put away by a press or after a while */
 function crewSays(t,kind,end){const f=ST?ST.faceFor(t,kind):7;ui.report={text:t,face:f,title:end?null:(ST?ST.crewName(f):''),talk:true};ui.reportT=performance.now()+Math.max(4000,60*String(t).length);}
 let lastLog=0;
 function seaFrame(dt){if(!P)return;if(!paused)P.step(Math.min(.1,dt));if(SND){SND.events(P);SND.engine(paused?null:P);}
-  if(P.log.length!==lastLog){const l=P.log[P.log.length-1];if(l)crewSays(l.text,l.kind);lastLog=P.log.length;}
+  if(P.log.length!==lastLog){const l=P.log[P.log.length-1];if(l&&l.kind!=='sent')crewSays(l.text,l.kind);lastLog=P.log.length;}
   if(ui.toast&&performance.now()>ui.toastT)ui.toast='';
   if(ui.report){if(performance.now()>ui.reportT)ui.report=null;else ui.report.talk=Math.floor(performance.now()/180)%2===0;}
   const st=ui.station,three=st==='scope'||st==='uzo'||st==='bridge'||st==='camera';
@@ -90,7 +91,7 @@ function seaFrame(dt){if(!P)return;if(!paused)P.step(Math.min(.1,dt));if(SND){SN
 let RED=false;
 /* Ctrl+D: the original asks "ABORT MISSION?"; YES goes back to the main menu, the mission not counted (seen in DOSBox: an aborted war
    patrol leaves the career as it was) */
-function askAbort(){ui.ask={title:((LW.misc&&LW.misc[92])||'ABORT MISSION')+'?',yes:(LW.misc&&LW.misc[83])||'YES',no:(LW.misc&&LW.misc[84])||'NO'};}
+function askAbort(){ui.ask={title:((LW.misc&&LW.misc[92])||'END MISSION')+'?',yes:(LW.misc&&LW.misc[83])||'YES',no:(LW.misc&&LW.misc[84])||'NO'};}
 function answerAbort(y){ui.ask=null;if(!y||!P)return;P=null;if(SND)SND.engine(null);view.hidden=true;mode='shell';ROOMS.home('MAIN');keysPad();}
 function blit(D){const d=img.data;for(let i=0;i<64000;i++){const c=D.px[i]*4;if(RED){d[i*4]=120+.39*D.pal[c];d[i*4+1]=.4*D.pal[c+1];d[i*4+2]=.37*D.pal[c+2];}else{d[i*4]=D.pal[c];d[i*4+1]=D.pal[c+1];d[i*4+2]=D.pal[c+2];}d[i*4+3]=D.clear&&D.clear[i]?0:255;}ctx.putImageData(img,0,0);
   const f=RED?'sepia(1) saturate(3) hue-rotate(-35deg) brightness(.75)':'';if(view&&view.style.filter!==f)view.style.filter=f;}
@@ -135,6 +136,7 @@ function act(r){if(r.ask!==undefined){answerAbort(r.ask);return;}if(r.menu!==und
     else if(r.pick==='engine'){if(v==='battery'||v==='fuel')act({pick:'report',value:v});else P.order('telegraph',v);}
     else if(r.pick==='torpedoes'){if(v==='torpedo')ui.station='torpedo';else act({pick:'attack',value:v});}
     else if(r.pick==='crew'&&v==='radio')ui.station='log';   /* the voice tubes' Radio Room: the F8 page at once (round 13: the original opens no menu first) */
+    else if(r.pick==='radio'&&v&&v.radio!==undefined){P.radio(v.radio);}
     else if(r.pick==='radio'){if(v==='radio')ui.station='log';   /* the Radio Room opens the F8 page (seen in DOSBox, round 12: the voice tubes' Radio Room and F8 are one page) */else act({pick:'report',value:v});}
     else if(r.pick==='watch'){if(v==='start'){ui.watch=performance.now();toast('0:00');}else if(ui.watch){const t=(performance.now()-ui.watch)/1000*(P.speed||1);toast(Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'));ui.watch=0;}}
     else if(r.pick==='map'){ui.chartZoom=Math.max(0,Math.min(6,(ui.chartZoom===undefined?4:ui.chartZoom)+(v==='out'?1:-1)));ui.station='chart';}}}

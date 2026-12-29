@@ -1,7 +1,7 @@
 /* Rabblings Engine: Aces of the Deep, the original's Nazi symbols left off. Our own code. The engine owner's rule (26
    December 2026): in the WW2 games no swastika, eagle-and-swastika, SS runes or Nazi flag is shown anywhere, on either
-   side of the Classic / Rabblings slider, screenshots included. Historical markings may come back later only as an
-   opt-in the engine owner switches on (RabAotdMask.optIn, off and not offered).
+   side of the Classic / Rabblings slider, screenshots included. Historical markings are the player's own opt-in
+   (the Rabblings menu's Markings: Plain / Historical, off by default and never moved by the slider: RabAotdMask.optIn).
    Each place below was found by looking over every picture of the player's copy (aotd/ORIGINAL-VS-OURS.md lists them).
    A masked part is filled from the colours around its edge (each pixel takes the nearest edge pixel's colour, softened),
    so the picture still reads as itself with the symbol gone. A flag that is nothing but the symbol is not drawn at all.
