@@ -140,7 +140,39 @@ Flying through `flight/controls.js` and `ui/sticks.js`.
 Look and Target have no use in these games yet. Not by controller: the start screens (plane and mission choice), the
 Earth Defence globe and its panels.
 
-### Aces of the Deep (`aotd/`), Deep (`deep/`), Return to Arcadia 2 (`roa2/`)
+### Aces of the Deep (`aotd/`)
+
+`aotd/aotdpad.js` over `input/pad.js` (remapped in the Controls tab, "Keys and buttons") and `ui/sticks.js`. Checked with
+made-up devices (`tests/aotd_pad.js`, `tests/aotd_pad_page.py`), not yet with a real controller.
+
+| Control | At sea | In the menus |
+|---|---|---|
+| Left stick left, right | rudder, a quarter a step (held: repeats) | move the frame |
+| Left stick up, down | time faster, slower | move the frame |
+| D-pad up, down | 10 m shallower (at periscope depth: surface), deeper | move the frame |
+| D-pad left, right | select tube, deck gun (D) | move the frame |
+| Right stick left, right | turn the view (held: goes on) | |
+| Right stick up, down | raise, lower the periscope | |
+| A / Cross | lock the target; puts a crew report away; YES or NO | press |
+| B / Circle | close a popup, else the control room | back (never leaves the game) |
+| X / Square | fire (the selected tube, else the next) | |
+| Y / Triangle | periscope depth and scope up | |
+| LB, RB | station before, next (control, periscope, UZO, bridge, chart, torpedoes, damage, log, notes) | |
+| LT, RT | telegraph down, up | |
+| Left stick press, right stick press | crash dive, zoom | |
+| View / Share | Orders: every order and station, the radio's messages, pause, end mission | |
+| Menu / Options | the Rabblings menu (F10) | the Rabblings menu |
+
+Orders (also a button on touch screens) holds the sea while it is open. A commander's name is typed from letters on screen
+(A on the name box, or a tap). A flight stick: roll is the rudder, the throttle lever the telegraph (it acts when moved to
+another sixth of its travel), the trigger fires (menus: presses), its button 2 goes back, the hat is the d-pad; View, Target,
+Zoom, Pause, Weapon 2 (deck gun), Next weapon (select tube) and Menu (Orders) as its layout gives them.
+
+Not by controller: pointing on the charts (a course by a press on the chart, a ship pointed at, the navigation map's PLOT
+and panel), the instruments' dials (an exact course or depth), and the loading screen's file choice (browsers need a click,
+tap or key to open it).
+
+### Deep (`deep/`), Return to Arcadia 2 (`roa2/`)
 
 No controller support yet: keyboard, mouse and touch only.
 

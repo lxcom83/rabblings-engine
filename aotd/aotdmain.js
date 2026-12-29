@@ -77,13 +77,13 @@ function toast(t){ui.toast=t;ui.toastT=performance.now()+3500;}
 /* the crew's reports and the mission's end as the original's popups (aotd/aotdstations.js report): the speaker's face and the words, put away by a press or after a while */
 function crewSays(t,kind,end){const f=ST?ST.faceFor(t,kind):7;ui.report={text:t,face:f,title:end?null:(ST?ST.crewName(f):''),talk:true};ui.reportT=performance.now()+Math.max(4000,60*String(t).length);}
 let lastLog=0;
-function seaFrame(dt){if(!P)return;if(!paused)P.step(Math.min(.1,dt));if(SND){SND.events(P);SND.engine(paused?null:P);}
+function seaFrame(dt){if(!P)return;const still=paused||(PAD&&PAD.holding);if(PAD)PAD.tick(Math.min(.1,dt));if(!still)P.step(Math.min(.1,dt));if(SND){SND.events(P);SND.engine(still?null:P);}
   if(P.log.length!==lastLog){const l=P.log[P.log.length-1];if(l&&l.kind!=='sent')crewSays(l.text,l.kind);lastLog=P.log.length;}
   if(ui.toast&&performance.now()>ui.toastT)ui.toast='';
   if(ui.report){if(performance.now()>ui.reportT)ui.report=null;else ui.report.talk=Math.floor(performance.now()/180)%2===0;}
   const st=ui.station,three=st==='scope'||st==='uzo'||st==='bridge'||st==='camera';
   if(three&&V){view.hidden=false;V.frame(P,{mode:st,look:ui.look,zoom:ui.zoom});}else view.hidden=true;
-  const D=ST.draw(st,P,ui);blit(D);
+  const D=ST.draw(st,P,ui);if(PAD)PAD.ringSea(D);blit(D);
   if(P.over&&P.endWait===undefined){P.endWait=Infinity;   /* the mission's last words wait for a press or a key, as the original's (seen in DOSBox, round 16: "You have returned safely to port." stayed up until Return) */RED=!!P.over.lost;const w=String(P.over.why||'');if(P.over.lost){crewSays(w+(/[.!]$/.test(w)?'':'.')+'  '+((LW.odd&&LW.odd[9])||'Game Over.'),'damage',true);if(ui.report)ui.report.lost=true;ui.reportT=Infinity;}else ui.endBox={text:w};}   /* the end's words in their own box over whatever crew popup is up (seen: over the Sound Man's) */
   if(P.over)P.endWait-=dt;
   if(P.over&&P.endWait<=0){const rep=P.report();P=null;ui.report=null;ui.endBox=null;RED=false;if(SND)SND.engine(null);view.hidden=true;mode='shell';ROOMS.result(rep);keysPad();}}
@@ -109,16 +109,17 @@ function frame(dt){if(SND&&!window.aotd.still)SND.music(mode==='shell'?'shell__l
     /* the vehicle preview: the game's own shape turning in the screen's upper part, seen through it (ours: the place) */
     if(ROOMS.screen==='VEHICLE'&&ROOMS.state.vehicle&&ensureView()){pvT+=dt;view.hidden=false;const ok=V.preview(ROOMS.state.vehicle==='type9'?'type9':ROOMS.state.vehicle,pvT,vpBack(D),ROOMS.state.view);
       if(ok){D.clear=new Uint8Array(64000);const k=ROOMS.barInk;for(let y=26;y<118;y++)for(let x=8;x<312;x++)if(!(y>=104&&D.px[y*320+x]===k))D.clear[y*320+x]=1;}   /* the 100 m bar stays over the shape */}else if(mode==='shell')view.hidden=true;
-    blit(D);}else if(mode==='sea')seaFrame(dt);}
+    if(PAD)PAD.ringShell(D);blit(D);}else if(mode==='sea')seaFrame(dt);}
 requestAnimationFrame(loop);
 /* ---------- input: the pointer on the 320 by 200 screen, and keys */
 const at=e=>{const r=scr.getBoundingClientRect();return [Math.floor((e.clientX-r.left)/r.width*320),Math.floor((e.clientY-r.top)/r.height*200)];};
 let drag=null;
 scr.addEventListener('contextmenu',e=>e.preventDefault());
-scr.addEventListener('pointermove',e=>{const [x,y]=at(e);if(mode==='shell'&&ROOMS)ROOMS.move(x,y);if(mode==='sea'&&P&&ui.station==='chart'&&ST&&ST.point){const id=ST.point('chart',x,y,P,ui);if(id)ui.pointed=id;}if(drag&&mode==='sea'){ui.look+=(e.clientX-drag)/scr.getBoundingClientRect().width*(ui.zoom>3?.3:1.4);drag=e.clientX;}});
+scr.addEventListener('pointermove',e=>{if(PAD)PAD.pointer();const [x,y]=at(e);if(mode==='shell'&&ROOMS)ROOMS.move(x,y);if(mode==='sea'&&P&&ui.station==='chart'&&ST&&ST.point){const id=ST.point('chart',x,y,P,ui);if(id)ui.pointed=id;}if(drag&&mode==='sea'){ui.look+=(e.clientX-drag)/scr.getBoundingClientRect().width*(ui.zoom>3?.3:1.4);drag=e.clientX;}});
 scr.addEventListener('pointerup',()=>{drag=null;});
-scr.addEventListener('pointerdown',e=>{const [x,y]=at(e);const btn=e.button===2?2:1;
-  if(mode==='shell'&&ROOMS){const was=ROOMS.screen;ROOMS.click(x,y,btn);if(SND&&RabAotdShell.hit(RabAotdShell.layout(A,was)||{items:[]},x,y)>=0)SND.click();return;}
+scr.addEventListener('pointerdown',e=>{if(PAD)PAD.pointer();const [x,y]=at(e);const btn=e.button===2?2:1;
+  if(mode==='shell'&&ROOMS){const was=ROOMS.screen;ROOMS.click(x,y,btn);if(SND&&RabAotdShell.hit(RabAotdShell.layout(A,was)||{items:[]},x,y)>=0)SND.click();
+    if(e.pointerType==='touch'&&PAD&&ROOMS.screen==='NEWCARE'&&ROOMS.items().some(q=>q.type===15&&x>=q.x&&y>=q.y&&x<q.x+q.w&&y<q.y+q.h))PAD.touchName();return;}
   if(mode==='sea'&&P&&P.over){P.endWait=0;return;}
   if(mode==='sea'&&P){const r=ST.hit(ui.station,x,y,P,ui);if(r)act(r);else if(ui.station==='scope'||ui.station==='uzo'||ui.station==='bridge')drag=e.clientX;}});
 function act(r){if(r.ask!==undefined){answerAbort(r.ask);return;}if(r.menu!==undefined)ui.menu=r.menu;if(r.ui)Object.assign(ui,r.ui);if(r.order)P.order(r.order,r.value);if(r.torp!==undefined){const k=Object.keys(Object.assign({},P.world.stock.bow,P.world.stock.stern))[r.torp];if(k)P.world.set.type=k;}
@@ -143,7 +144,8 @@ function act(r){if(r.ask!==undefined){answerAbort(r.ask);return;}if(r.menu!==und
     else if(r.pick==='map'){ui.chartZoom=Math.max(0,Math.min(6,(ui.chartZoom===undefined?4:ui.chartZoom)+(v==='out'?1:-1)));ui.station='chart';}}}
 /* the game's own station keys; the radio's F10 is the Rabblings badge's in every game (Master Rules), so the radio is 0 and its tab */
 const STKEYS={F1:'control',F2:'scope',F3:'uzo',F4:'bridge',F5:'chart',F6:'torpedo',F7:'damage',F8:'log',F9:'notes'};
-addEventListener('keydown',e=>{if(mode==='shell'&&ROOMS){if(/^F\d+$/.test(e.code)&&e.code!=='F10')e.preventDefault();ROOMS.key(e.code==='Space'?' ':e.code==='NumpadEnter'?'Enter':e.key==='Escape'?'Escape':e.code,e.key.length===1?e.key:'');if(e.code==='Escape'||e.code==='Tab')e.preventDefault();return;}
+addEventListener('keydown',e=>{if(mode==='shell'&&ROOMS){if(e.rabpad)return;   /* a controller works the menus itself (aotd/aotdpad.js) */
+  if(/^F\d+$/.test(e.code)&&e.code!=='F10')e.preventDefault();ROOMS.key(e.code==='Space'?' ':e.code==='NumpadEnter'?'Enter':e.key==='Escape'?'Escape':e.code,e.key.length===1?e.key:'');if(e.code==='Escape'||e.code==='Tab')e.preventDefault();return;}
   if(mode!=='sea'||!P)return;const B=P.world.boat,k=e.code;
   if(P.over){if(!/^(Shift|Control|Alt|Meta)/.test(k)){e.preventDefault();P.endWait=0;}return;}
   if(ui.ask){e.preventDefault();if(k==='KeyY'||k==='Enter')answerAbort(true);else if(k==='KeyN'||k==='Escape')answerAbort(false);return;}
@@ -256,7 +258,7 @@ $('libclose').onclick=closeLib;
 addEventListener('keydown',e=>{if(mode!=='library')return;if(e.code==='Escape'){if(libAt&&!$('libback').disabled)$('libback').click();else closeLib();}else if(e.code==='ArrowRight'&&!$('libfoot').hidden)$('libnext').click();else if(e.code==='ArrowLeft'&&!$('libfoot').hidden)$('libprev').click();},true);
 /* buttons on a touch screen for what the keys do (Master Rules: every key prompt also tappable) */
 function keysPad(){const K=$('keys');K.innerHTML='';K.hidden=mode!=='sea';if(VOICE)VOICE.enable(mode==='sea'&&KEEP.get('voice','off')==='on');if(mode!=='sea')return;
-  for(const [w,f] of [['◀',()=>ui.look-=.08],['▶',()=>ui.look+=.08],['Zoom',()=>ui.zoom=ui.zoom>3?1.5:6],['Lock',()=>P.order('lock',{bearing:P.world.boat.heading+ui.look})],['Fire',()=>P.order('fire','next')],['Dive',()=>P.order('depth','crash')]]){
+  for(const [w,f] of [['◀',()=>ui.look-=.08],['▶',()=>ui.look+=.08],['Zoom',()=>ui.zoom=ui.zoom>3?1.5:6],['Lock',()=>P.order('lock',{bearing:P.world.boat.heading+ui.look})],['Fire',()=>P.order('fire','next')],['Dive',()=>P.order('depth','crash')],['Orders',()=>PAD&&PAD.orders()]]){
     const b=document.createElement('button');b.textContent=w;b.title=w;b.onclick=f;K.appendChild(b);}}
 /* ---------- the Rabblings badge and its menu */
 /* (ours) the Options screen's Rabblings button (aotd/aotdrooms.js): the letter badge (ui/skins), in the screen's own colours, laid on
@@ -271,6 +273,10 @@ if(window.RabMenu)try{RMENU=RabMenu.create({game:'aotd',title:'Aces of the Deep'
     {id:'voice',tab:'controls',label:'Voice',type:'toggle',get:()=>KEEP.get('voice','off')==='on',set:v=>{KEEP.set('voice',v?'on':'off');if(VOICE)VOICE.enable(v&&mode==='sea');},def:false,
      note:'Give spoken orders at sea ("crash dive", "fire tube one", "all stop"): tap the Mic button to listen. It uses your browser\'s own speech recognition; in some browsers (Chrome among them) what you say is sent to the browser maker\'s servers to be understood. We store and send no sound. '+(window.RabVoice&&(window.SpeechRecognition||window.webkitSpeechRecognition)?'':'This browser cannot hear speech.')}],
   cancel(){if(mode==='shell'&&ROOMS)ROOMS.key('Escape','');else ui.menu=-1;},fade:true});}catch(e){console.warn(e);}
+/* ---------- controllers (aotd/aotdpad.js on the shared input/pad.js and ui/sticks.js) */
+let PAD=null;
+if(window.RabAotdPad&&window.RabPad)try{PAD=RabAotdPad.create({mode:()=>mode,sea:()=>P,ui,rooms:()=>ROOMS,act,toast,askAbort,answerAbort,click:()=>{if(SND)SND.click();},
+  pause(){paused=!paused;toast(paused?'Paused':'Going on');},menu(){if(!RMENU)return;if(RMENU.isOpen())RMENU.close();else RMENU.open();},menuOpen:()=>!!(RMENU&&RMENU.isOpen())});}catch(e){console.warn(e);}
 /* for the tests: the page's state, and stepping it by hand */
-window.aotd={get view(){return V;},openLib,get voice(){return VOICE;},get rooms(){return ROOMS;},get sea(){return P;},get ui(){return ui;},get mode(){return mode;},get game(){return G;},frame(n,dt){for(let i=0;i<(n||1);i++)frame(dt||1/30);},act,still:Q.get('still')==='1',ready:false};
+window.aotd={get pad(){return PAD;},get paused(){return paused;},get view(){return V;},openLib,get voice(){return VOICE;},get rooms(){return ROOMS;},get sea(){return P;},get ui(){return ui;},get mode(){return mode;},get game(){return G;},frame(n,dt){for(let i=0;i<(n||1);i++)frame(dt||1/30);},act,still:Q.get('still')==='1',ready:false};
 })();

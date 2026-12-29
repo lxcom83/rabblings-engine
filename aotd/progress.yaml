@@ -18,8 +18,8 @@ checks:
   menu: done       # the Rabblings badge and the Rabblings button in the main menu (ui/menu.js)
   touch: 40        # the 320 by 200 screen is worked by pointer, and buttons stand for the keys; not every screen tried on a phone
   screens: 20      # the original's 320 by 200 screen, scaled; no layout of its own for tall screens
-  controller: none # no controller support yet (no input/pad.js, no ui/sticks.js)
+  controller: 70   # gamepad and flight stick through input/pad.js and ui/sticks.js: menus, stations, helm, telegraph, depth, periscope, torpedoes, gun, time, an Orders panel for the rest, remappable; tried with made-up devices only, not a real controller; pointing on the charts and dials is not on the controller. A guess
 notes:
   - "Compared point by point with the original (round 16: a whole patrol home to port, the clock, the compression, the escort home; round 15: the convoys met are the ones BdU reports, BdU's orders and answers to the boat's radio, the lookouts; round 14: BdU's radio traffic; round 13: the films, the quay, the radio page)."
   - "Waiting for the engine owner to agree the cannot-be-matched list."
-  - "No controller support yet."
+  - "Controller support is new and not yet tried with a real controller."
