@@ -327,11 +327,11 @@ else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));const sim=R.d
   /* a short career of war patrols, played out headless */
   {const c=C.create(RU.career,{name:'Kretz',period:4,seed:77});let patrols=0,ok=true;
    for(let k=0;k<3&&!c.over;k++){const orders=(()=>{const a=GM.patrolArea(G,c.type,Math.min(7,c.period),Math.random);return {grid:a.grid,centre:a.centre};})();
-     const P=SEA.create({G,mission:{kind:'patrol',career:c,orders},rules:RU,realism:{boxes:{}},seed:100+k});let steps=0;
+     const P=SEA.create({G,mission:{kind:'patrol',career:c,orders},rules:RU,realism:{boxes:{}},seed:100+k});let steps=0;P.order('telegraph','2/3');   /* she starts stopped, as the original's */
      /* a plain captain: full ahead to the patrol area and back; when anything comes near, down to 80 m until it has gone */
-     const W=P.world,B=W.boat;let hide=0;
+     const W=P.world,B=W.boat;let hide=0,hid=0;   /* round 16: hunted for more than three hours (Vulnerable Boat off, the escorts keep her by ASDIC), she slips away at 2/3 */
      for(;steps<12000&&!P.over;steps++){const near=W.planes.length||W.ships.some(q=>!q.gone&&Math.hypot(q.x-B.x,q.z-B.z)<15000);
-       if(near&&!hide){P.order('depth',80);P.order('telegraph','1/3');hide=1;}if(hide){P.speed=16;if(!near&&B.depth>60){P.order('depth','surface');P.order('telegraph','2/3');hide=0;}}else P.speed=1024;
+       if(near&&!hide){P.order('depth',80);P.order('telegraph','1/3');hide=1;hid=W.time;}if(hide){P.speed=16;if(W.time-hid>10800)P.order('telegraph','2/3');if(!near&&B.depth>60){P.order('depth','surface');P.order('telegraph','2/3');hide=0;}}else P.speed=1024;
        P.step(1);if(steps===2500)P.order('home');}
      const rep=P.report();console.log('     patrol '+(k+1)+': '+rep.why+', '+rep.days+' days, '+rep.sinkings.length+' sunk');const r=C.endPatrol(RU.career,c,Object.assign({factor:100},rep));patrols++;if(!r||!(c.day>0))ok=false;}
    console.log('     career: '+patrols+' patrols, day '+c.day+', '+c.tons+' tons, rank '+c.rank+', medal '+c.medal+', '+(c.over||'serving'));check(ok&&patrols>=1,'a short career of '+patrols+' war patrols played out (day '+c.day+', '+c.tons+' tons, '+(c.over||'still serving')+')');}

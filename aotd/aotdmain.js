@@ -57,7 +57,7 @@ function goSea(m){try{const RL=radioLog();m=Object.assign({radio:HOW.get('radio'
   {const o0=P.order,ST2={depth:1,blow:1,telegraph:2,course:2,rudder:2,lock:5,fire:4,gun:5,silent:1,scope:5};P.order=(w,v)=>{const r=o0(w,v);if(r&&SND&&ST2[w])SND.voice(ST2[w],KEEP.get('voices','E'));return r;};}
   ST=ST||RabAotdStations.create(AS,{words:LW,G,notes,chartPx:()=>{if(!CHARTPX)try{CHARTPX=RabAotd.chart(n=>AS.file(n));}catch(e){CHARTPX={w:1,h:1,px:new Uint8Array(1)};}return CHARTPX;}});
   if(ensureView())V.setLook(HOW.get('look'),seaPal());
-  ui.station='control';ui.status=true;ui.look=0;ui.menu=-1;ui.chartZoom=m.kind==='patrol'?5:4;mode='sea';   /* the original starts a mission surfaced and stopped, the convoy reported some 30 km off */
+  ui.station='control';ui.status=true;ui.look=0;ui.menu=-1;ui.chartZoom=4;   /* the chart opens at its 20,000 m scale, a war patrol's too (seen in DOSBox, round 16, three patrols) */mode='sea';   /* the original starts a mission surfaced and stopped, the convoy reported some 30 km off */
   keysPad();}
 /* the notes page (F9) as the original's (seen in DOSBox): the date, the boat and her port, the deck gun's rounds and the BOLDs, the patrol
    quadrant and the next sunset (or sunrise), the ships sunk ("none"), the tonnage */
@@ -84,9 +84,9 @@ function seaFrame(dt){if(!P)return;if(!paused)P.step(Math.min(.1,dt));if(SND){SN
   const st=ui.station,three=st==='scope'||st==='uzo'||st==='bridge'||st==='camera';
   if(three&&V){view.hidden=false;V.frame(P,{mode:st,look:ui.look,zoom:ui.zoom});}else view.hidden=true;
   const D=ST.draw(st,P,ui);blit(D);
-  if(P.over&&P.endWait===undefined){P.endWait=P.over.lost?6:4;RED=!!P.over.lost;const w=String(P.over.why||'');crewSays(P.over.lost?w+(/[.!]$/.test(w)?'':'.')+'  '+((LW.odd&&LW.odd[9])||'Game Over.'):w,P.over.lost?'damage':'crew',true);if(P.over.lost&&ui.report)ui.report.lost=true;ui.reportT=performance.now()+8000;}
+  if(P.over&&P.endWait===undefined){P.endWait=Infinity;   /* the mission's last words wait for a press or a key, as the original's (seen in DOSBox, round 16: "You have returned safely to port." stayed up until Return) */RED=!!P.over.lost;const w=String(P.over.why||'');if(P.over.lost){crewSays(w+(/[.!]$/.test(w)?'':'.')+'  '+((LW.odd&&LW.odd[9])||'Game Over.'),'damage',true);if(ui.report)ui.report.lost=true;ui.reportT=Infinity;}else ui.endBox={text:w};}   /* the end's words in their own box over whatever crew popup is up (seen: over the Sound Man's) */
   if(P.over)P.endWait-=dt;
-  if(P.over&&P.endWait<=0){const rep=P.report();P=null;RED=false;if(SND)SND.engine(null);view.hidden=true;mode='shell';ROOMS.result(rep);keysPad();}}
+  if(P.over&&P.endWait<=0){const rep=P.report();P=null;ui.report=null;ui.endBox=null;RED=false;if(SND)SND.engine(null);view.hidden=true;mode='shell';ROOMS.result(rep);keysPad();}}
 /* the boat lost: the whole screen in red as the original's Game Over (seen in DOSBox: each colour to 120 + 0.39 R, 0.4 G, 0.37 B) */
 let RED=false;
 /* Ctrl+D: the original asks "ABORT MISSION?"; YES goes back to the main menu, the mission not counted (seen in DOSBox: an aborted war
@@ -119,6 +119,7 @@ scr.addEventListener('pointermove',e=>{const [x,y]=at(e);if(mode==='shell'&&ROOM
 scr.addEventListener('pointerup',()=>{drag=null;});
 scr.addEventListener('pointerdown',e=>{const [x,y]=at(e);const btn=e.button===2?2:1;
   if(mode==='shell'&&ROOMS){const was=ROOMS.screen;ROOMS.click(x,y,btn);if(SND&&RabAotdShell.hit(RabAotdShell.layout(A,was)||{items:[]},x,y)>=0)SND.click();return;}
+  if(mode==='sea'&&P&&P.over){P.endWait=0;return;}
   if(mode==='sea'&&P){const r=ST.hit(ui.station,x,y,P,ui);if(r)act(r);else if(ui.station==='scope'||ui.station==='uzo'||ui.station==='bridge')drag=e.clientX;}});
 function act(r){if(r.ask!==undefined){answerAbort(r.ask);return;}if(r.menu!==undefined)ui.menu=r.menu;if(r.ui)Object.assign(ui,r.ui);if(r.order)P.order(r.order,r.value);if(r.torp!==undefined){const k=Object.keys(Object.assign({},P.world.stock.bow,P.world.stock.stern))[r.torp];if(k)P.world.set.type=k;}
   if(r.nav){/* the navigation map's SET COURSE (aotdstations nav): a point plotted, the course to it (its first bearing on the globe), resumed or cleared */
@@ -144,6 +145,7 @@ function act(r){if(r.ask!==undefined){answerAbort(r.ask);return;}if(r.menu!==und
 const STKEYS={F1:'control',F2:'scope',F3:'uzo',F4:'bridge',F5:'chart',F6:'torpedo',F7:'damage',F8:'log',F9:'notes'};
 addEventListener('keydown',e=>{if(mode==='shell'&&ROOMS){if(/^F\d+$/.test(e.code)&&e.code!=='F10')e.preventDefault();ROOMS.key(e.code==='Space'?' ':e.code==='NumpadEnter'?'Enter':e.key==='Escape'?'Escape':e.code,e.key.length===1?e.key:'');if(e.code==='Escape'||e.code==='Tab')e.preventDefault();return;}
   if(mode!=='sea'||!P)return;const B=P.world.boat,k=e.code;
+  if(P.over){if(!/^(Shift|Control|Alt|Meta)/.test(k)){e.preventDefault();P.endWait=0;}return;}
   if(ui.ask){e.preventDefault();if(k==='KeyY'||k==='Enter')answerAbort(true);else if(k==='KeyN'||k==='Escape')answerAbort(false);return;}
   if(STKEYS[k]){e.preventDefault();ui.station=STKEYS[k];ui.menu=-1;return;}
   if(e.ctrlKey&&k==='KeyI'){e.preventDefault();ui.status=!ui.status;return;}            /* (game) the status line */

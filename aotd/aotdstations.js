@@ -106,6 +106,15 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
     if(f)SH.blit(px,f,15,121);
     SH.rect(px,40,128,240,42,boxc);hline(128,lite,40,280);hline(169,dk,40,280);for(let y=128;y<170;y++){px[y*W+40]=lite;px[y*W+279]=dk;}
     rows.slice(0,3).forEach((t,k)=>SH.text(A,px,'sw_sml4.fnt',t,50,139+k*10,[0,dk,dk,lite2]));}
+  /* the mission's end (seen in DOSBox, round 16: "You have returned safely to port."): a raised box 40 to 279 from y 130, 30 high for
+     a line and 10 more for each line after; two light rows at its top (174, 154), two dark at its foot (81, 60), its sides 105 and 121;
+     the words from 50,140; drawn over any crew popup that is up (seen over the Sound Man's) */
+  function endBox(px,pal,R){const c=v=>ink(pal,v),boxc=c([134,134,158]),dk=c([60,60,85]),lite2=c([154,154,178]),rows=[];
+    for(const part of String(R.text).split('\n')){let ln='';for(const w of part.split(' ')){if(!w&&!ln)continue;const n=ln?ln+' '+w:w;if(SH.measure(A,'sw_sml4.fnt',n)>220&&ln){rows.push(ln);ln=w;}else ln=n;}if(ln)rows.push(ln);}
+    const n=Math.max(1,Math.min(3,rows.length)),y0=130,h=30+(n-1)*10,y1=y0+h-1;SH.rect(px,40,y0,240,h,boxc);
+    for(let x=40;x<280;x++){px[y0*W+x]=c([174,174,199]);px[(y0+1)*W+x]=c([154,154,178]);px[(y1-1)*W+x]=c([81,81,101]);px[y1*W+x]=dk;}
+    for(let y=y0+2;y<y1-1;y++){px[y*W+40]=c([105,105,130]);px[y*W+41]=c([121,121,150]);px[y*W+278]=c([121,121,150]);px[y*W+279]=c([105,105,130]);}
+    rows.slice(0,3).forEach((t,k)=>SH.text(A,px,'sw_sml4.fnt',t,50,140+k*10,[0,dk,dk,lite2]));}
   function instrumentHit(id,x,y,P){const I=INSTR[id],lx=x-I.x,ly=y-I.y,pic=A.pics(I.pic),w=pic&&pic[0]?pic[0].w:192,h=pic&&pic[0]?pic[0].h:90;if(lx<0||ly<0||lx>=w||ly>=h)return null;
     const at=d=>{const [cx,cy,r]=DIAL[d],dx=lx-cx,dy=ly-cy;return Math.hypot(dx,dy)<=r?((Math.atan2(dx,-dy)*180/Math.PI)+360)%360:null;};
     if(id==='speed'){const a=at('tele');if(a!==null){const t=TELE.find(q=>a>=q[1]&&a<q[2]||a+360>=q[1]&&a+360<q[2]);if(t)return {pick:'speed',value:t[0]};}return {};}
@@ -113,14 +122,14 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
     if(id==='depth'){let a=at('depth');if(a!==null){const r=a>180?a-360:a;if(r<-140||r>140)return {};return {order:'depth',value:Math.round((r+140)/280*260)+P.world.boat.spec.draft};}return {};}
     if(id==='time'){if(at('slower')!==null)return {pick:'time',value:-2};if(at('faster')!==null)return {pick:'time',value:2};return {};}
     return {};}
-  function bar(px,pal,ui,name,P){const PP=A.pics('popup.bmp');if(!PP)return;const TB=tabsOf(name);TB.forEach((t,i)=>{const p=PP[t.pic+(ui.menu===i?1:0)];if(p)SH.blit(px,p,tx(name,i),H-p.h-1);});
+  function bar(px,pal,ui,name,P){const PP=A.pics('popup.bmp');if(!PP)return;const TB=tabsOf(name);TB.forEach((t,i)=>{const p=PP[t.pic+(ui.menu===i?1:0)];if(p)SH.blit(px,p,tx(name,i),H-p.h);   /* flush with the foot: rows 186 to 199 (measured, round 16) */});
     if(ui.menu>=0&&ui.menu<TB.length&&!ui.sub&&INSTR[TB[ui.menu].id]&&P&&instrument(px,pal,P,TB[ui.menu].id))return;
     if(ui.menu>=0&&ui.menu<TB.length&&MENUS[ui.sub||TB[ui.menu].id]){const id0=ui.sub||TB[ui.menu].id,L=MENUS[id0],G0=menuBox(id0,L),x=G0.x,h=G0.h,y=G0.y,mw=G0.w,bg=ink(pal,G0.bg),fg=ink(pal,[30,30,50]),hi=ink(pal,[230,230,245]);
       SH.rect(px,x,y,mw,h,bg);SH.ring(px,x,y,mw,h,G0.ring?G0.ring.map(c=>ink(pal,c)):[hi,hi,fg,fg]);if(G0.ring2)SH.ring(px,x+1,y+1,mw-2,h-2,G0.ring2.map(c=>ink(pal,c)));const ramp=G0.ink?[0].concat(G0.ink.map(c=>ink(pal,c))):[0,hi,fg,fg];L.forEach(([w],k)=>SH.text(A,px,'sw_sml4.fnt',w,x+((mw-SH.measure(A,'sw_sml4.fnt',w))>>1),y+(G0.dy===undefined?3:G0.dy)+k*10,ramp));   /* centred on the screen, each line centred, as the original's */}}
   /* the status line as the original prints it (Ctrl+I): "Course 025 Speed 11 Depth 000 DUK 999 Comp 0008x, 0008x", in one
      green line (the simulator's palettes' 247) on every station, in two red lines (254) over the chart (seen in it running) */
   function status(px,pal,P,ui,name){if(!ui.status)return;const s=P.status(),c=name==='chart'?254:247,z=(v,n)=>String(Math.max(0,Math.round(v||0))).padStart(n,'0');
-    const a='Course '+z(s.course,3)+' Speed '+z(s.kn,2)+' Depth '+z(s.depth,3),b='DUK '+(s.duk===null?'999':z(s.duk,3))+' Comp '+z(s.speed,4)+'x, '+z(ui.want||s.speed,4)+'x';
+    const a='Course '+z(s.course,3)+' Speed '+z(s.kn,2)+' Depth '+z(s.depth,3),b='DUK '+(s.duk===null?'999':z(s.duk,3))+' Comp '+z(s.speed,4)+'x, '+z(s.want||ui.want||s.speed,4)+'x';
     if(name==='chart'){SH.text(A,px,'sw_sml4.fnt',a,10,4,[0,c,c,c]);SH.text(A,px,'sw_sml4.fnt',b,10,12,[0,c,c,c]);}else SH.text(A,px,'sw_sml4.fnt',a+' '+b,8,1,[0,c,c,c]);}
   const words=(px,t,x,y,c,font)=>SH.text(A,px,font||'sw_sml4.fnt',t,x,y,[0,c,c,c]);
   function line(px,x0,y0,x1,y1,c){const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1);for(let k=0;k<=n;k++){const x=Math.round(x0+(x1-x0)*k/n),y=Math.round(y0+(y1-y0)*k/n);if(x>=0&&y>=0&&x<W&&y<H)px[y*W+x]=c;}}
@@ -173,8 +182,8 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
 L.slice(0,14).forEach((p,k)=>{words(px,(p.name||p.id).slice(0,28),12,22+k*10,ink2);words(px,sev[P.damage.severity(p)],150,22+k*10,p.damage>=50?red:ink2);});}
     /* F8 (seen in DOSBox, round 13): the radio's messages only (round 14: a lookout's "Ship sighted" is his popup alone, the page stays
        "No log entries."); one entry a page in SW_SML4 shaded light to dark, its date and time at 70,19 (the time at 130),
-       its words from 70,39 a line each 10 pixels; "Last Log entry." at 70,169 under the newest; a press on the left page goes back one entry, on the right page on one */
-    if(name==='log'){const L=P.log.filter(l=>l.kind==='radio'||l.kind==='sent'),c=ink(pal,[40,40,50]),F8F='sw_sml4.fnt',F8R=[[154,154,178],[97,97,121],[60,60,85]].map(q=>ink(pal,q)),fw=(t,x,y)=>SH.text(A,px,F8F,t,x,y,[0].concat(F8R));
+       its words from 70,39 a line each 10 pixels; "Last Log entry." at 70,169 under the newest (each drawn a pixel lower, round 16); a press on the left page goes back one entry, on the right page on one */
+    if(name==='log'){const L=P.log.filter(l=>l.kind==='radio'||l.kind==='sent'),c=ink(pal,[40,40,50]),F8F='sw_sml4.fnt',F8R=[[60,60,85],[97,97,121],[154,154,178]].map(q=>ink(pal,q)),fw=(t,x,y)=>SH.text(A,px,F8F,t,x,y+1,[0].concat(F8R));   /* the font's 1 is the dark, 3 the light below it; every line one pixel lower than its place (round 16, pixel by pixel) */
       if(!L.length)fw(misc[143]||'Log empty.',70,169);
       else{const k=ui.logN!==L.length||ui.logPage===undefined||ui.logPage===null||ui.logPage>=L.length?L.length-1:Math.max(0,ui.logPage|0),l=L[k];   /* a new entry: the newest shown (seen) */
         if(l.at!==undefined){const day=Math.floor(l.at/1440),mn=Math.floor(l.at-day*1440),D=(root.RabAotdCareer||require('./aotdcareer.js')).date(day);
@@ -186,7 +195,7 @@ L.slice(0,14).forEach((p,k)=>{words(px,(p.name||p.id).slice(0,28),12,22+k*10,ink
       if(!rows.length)words(px,misc[143]||'Log empty.',x0+12,170,c,'sw_log.fnt');(name==='radio'?rows.slice(-13):rows.slice(-15)).forEach((t,k)=>words(px,t,x0,(name==='radio'?50:22)+k*10,c,'sw_log.fnt'));   /* the radio page's on the pad */}
     if(name==='notes'){const c=ink(pal,[30,30,40]),N=o.notes?o.notes(P):[];N.forEach((l,k)=>{if(Array.isArray(l)){words(px,l[0],56,51+k*11,c,'sw_log.fnt');words(px,l[1],266-SH.measure(A,'sw_log.fnt',l[1]),51+k*11,c,'sw_log.fnt');}else words(px,l,56,51+k*11,c,'sw_log.fnt');});}
     status(px,pal,P,ui,name);bar(px,pal,ui,name,P);
-    if(ui.report)report(px,pal,ui.report);
+    if(ui.report)report(px,pal,ui.report);if(ui.endBox)endBox(px,pal,ui.endBox);
     /* Ctrl+D's question (seen in DOSBox): ABORT MISSION? over YES and NO, a raised box 112 to 208 by 78 to 128 */
     if(ui.ask){const c=v=>ink(pal,v),f=c([134,134,158]),lt=c([174,174,199]),l2=c([154,154,178]),dk=c([60,60,85]),d2=c([105,105,130]),tx=c([97,97,121]);
       SH.rect(px,112,78,97,51,f);SH.ring(px,112,78,97,51,[l2,l2,dk,d2]);

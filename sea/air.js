@@ -18,7 +18,7 @@ function plane(spec,o){o=o||{};const P={id:'a'+(NEXT++),spec,name:spec.name||'Ai
       /* (ours) a surfaced boat is seen 9 km off by day in clear weather, 1.5 km on a dark night, her wake a little further */
       const M=env.mods||{},eye=(1500+7500*L)*vis*(b.surfaced?1:b.depth<b.spec.draft+9?.35:0)*(1+.4*(b.wake?b.wake():0))*(M.sight===undefined?1:M.sight);
       const see=M.airRadar>0&&b.surfaced?Math.max(eye,M.airRadar*(1-.3*(env.sea||0))):eye;   /* env.mods.airRadar: a game's aircraft radar by the part of the war (m) */
-      if(P.mode==='patrol'){P.heading=(P.heading+dt*.12)%TAU;if(d<see&&P.left>0){P.mode='run';W.events.push({type:'aircraft',id:P.id,x:P.x,z:P.z});W.alert=true;}if(P.fuel<=0)P.mode='home';}
+      if(P.mode==='patrol'){P.heading=(P.heading+dt*.12)%TAU;if(d<see&&P.left>0){P.mode='run';W.events.push({type:'aircraft',id:P.id,x:P.x,z:P.z});if(!W.quietContacts)W.alert=true;}if(P.fuel<=0)P.mode='home';}
       if(P.mode==='run'){P.heading+=Math.max(-dt*.5,Math.min(dt*.5,angDiff(toB,P.heading)));P.alt=Math.max(60,P.alt-dt*12);
         if(d<P.speed*1.2&&Math.abs(angDiff(toB,P.heading))<.6){const n=Math.min(P.left,spec.stick||4);for(let k=0;k<n;k++){const off=(k-(n-1)/2)*25;
             W.charges.push({x:P.x+Math.sin(P.heading)*(30+off),z:P.z-Math.cos(P.heading)*(30+off),y:0,set:Math.max(8,Math.min(25,b.depth+2)),t:0,air:true,by:P.id});}
