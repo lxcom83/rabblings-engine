@@ -18,3 +18,9 @@ points:
   - {id: p03, what: "Medals: the empty case"}
   - {id: p04, what: "Squadron Ops room", ignore: [[180, 40, 130, 70], [0, 357, 114, 45]]}   # our own Main Menu plate (ORIGINAL-VS-OURS, C9)
   - {id: p05, what: "Kill board (roster not followed)", threshold: 25}
+  - {id: i01, what: "Intelligence: Top Aces on 5 May 1917", threshold: 3.0}
+  - {id: i03, what: "The Intelligence room", threshold: 2.0}
+  - {id: i04, what: "Ace Dossiers: the book's first pages", threshold: 3.0}
+  - {id: i05, what: "Local Squads: the index", threshold: 3.0}
+  - {id: t01, what: "Transfer Request form (John Marsh, 60 Squadron, 5 May 1917)", threshold: 4.0}
+  - {id: news, what: "Newspaper: the story of an ace of the squadron lost (the same ace and day in both)", threshold: 4.0}

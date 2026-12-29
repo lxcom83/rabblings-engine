@@ -225,8 +225,9 @@ function create(env){
       B.plate('nextp','book.pba',...BOOK.next,[2,3,17],'The next page (Right)',()=>go(at+1),at<people.length);
       B.plate('cancel','book.pba',...BOOK.done,[6,7],'Close the book (Escape)',()=>env.done('squad'));R.dataset.page='sqpilots-'+at;B.show();}
     const go=i=>{if(i<0||i>people.length)return;at=i;draw();};B.keys({ArrowLeft:()=>go(at-1),ArrowRight:()=>go(at+1),Escape:()=>env.done('squad')});draw();return {go};}
-  async function squadInfo(R){const w=await env.W(),pl=env.pilot();if(!R.isConnected)return;if(!w||!pl){env.done('squad',{none:true});return;}
-    const set=pba('sqinfo.pba'),F=font('cour8.pft'),B=squadRoom(R),sq=w.sq.get(pl.squadron),bk=strings('bookstr.dat'),words=strings('planrstr.dat'),planes=sq?C.planesOn(sq,pl.day):[],aces=env.mates?await env.mates():[];
+  async function squadInfo(R,o={}){const w=await env.W(),pl=env.pilot();if(!R.isConnected)return;if(!w||!pl){env.done('squad',{none:true});return;}
+    const set=pba('sqinfo.pba'),F=font('cour8.pft'),B=o.book||squadRoom(R),sq=o.sq||w.sq.get(pl.squadron),bk=strings('bookstr.dat'),words=strings('planrstr.dat'),planes=sq?C.planesOn(sq,pl.day):[],
+      aces=o.sq?(w.pilots||[]).filter(a=>postedOn(a,pl.day)===sq.id):env.mates?await env.mates():[],close=o.close||(()=>env.done('squad'));
     let at=0;const base=sq&&K.baseOf(w,sq,pl.day),SP=SPECS();
     function draw(){const pg=B.pg;B.clear();pg.blit(set[4],320,34);const c=(s,cx,y)=>B.text(F,s,cx-Math.floor(F.width(s)/2),y);
       if(at===0){pg.blit(set[1],64,34);pg.blit(set[14],...BOOK.right);B.text(F,sqLong(sq),118,67);const ip=insig(sq);if(ip)pg.blit(ip,143,123,{solid:true});
@@ -244,9 +245,74 @@ function create(env){
       B.hot('tab-I',BOOK.tabL,BOOK.tabY.I,20,22,'The index',()=>go(0));pg.blit(set[5],BOOK.tabL,BOOK.tabY.I);B.text(font('tab.pft'),'I',BOOK.tabL+6,BOOK.tabY.I+4,B.white);
       B.plate('prev','book.pba',...BOOK.prev,[0,1,16],'The page before (Left)',()=>go(at-1),at>0);
       B.plate('nextp','book.pba',...BOOK.next,[2,3,17],'The next page (Right)',()=>go(at+1),at<planes.length);
-      B.plate('cancel','book.pba',...BOOK.done,[6,7],'Close the book (Escape)',()=>env.done('squad'));R.dataset.page='sqinfo-'+at;B.show();}
-    const go=i=>{if(i<0||i>planes.length)return;at=i;draw();};B.keys({ArrowLeft:()=>go(at-1),ArrowRight:()=>go(at+1),Escape:()=>env.done('squad')});draw();return {go};}
-  return {aces,dossier,stats,squadPilots,squadInfo,book,font,pba,pic,pal,strings,txt};}
+      B.plate('cancel','book.pba',...BOOK.done,[6,7],'Close the book (Escape)',close);R.dataset.page=(o.sq?'intel-sq':'sqinfo-')+at;B.show();}
+    const go=i=>{if(i<0||i>planes.length)return;at=i;draw();};B.keys({ArrowLeft:()=>go(at-1),ArrowRight:()=>go(at+1),Escape:close});draw();return {go};}
+  /* ---------------- the Intelligence room's books (they lie open over the room: rmintel.bmp, its heading and plates) ---------------- */
+  const postedOn=(a,d)=>{let q=null;for(const x of a.postings)if(x.day<=d&&(!q||x.day>=q.day))q=x;return q&&q.squadron;};
+  function intelRoom(R){const B=book(R,{bg:'rmintel.bmp',pal:'rmintel.pal'}),S=pba('rmintel.pba');const base=B.clear;
+    B.clear=()=>{base();if(S[0])B.pg.blit(S[0],166,0);for(let i=0;i<5;i++)if(S[1+2*i])B.pg.blit(S[1+2*i],0,78+44*i);};B.clear();return B;}
+  /* the pilot's front: the map his squadron's aerodrome is on; a squadron is local when it has one there that day */
+  const front=(w,pl)=>{const q=w.sq.get(pl.squadron),b=q&&K.baseOf(w,q,pl.day);return b?b.map:null;};
+  const localSq=(w,pl,q)=>{const b=q&&K.baseOf(w,q,pl.day);return !!b&&(front(w,pl)==null||b.map===front(w,pl));};
+  const NATWORD={german:'German',french:'French',british:'British',american:'American'};
+  /* (game) Ace Dossiers: the Pilot Profiles (dosintel.pba): the index of nations, each nation's aces at the front, each ace's
+     page and victories. Which aces are listed (those posted to a squadron on his front that day) is ours */
+  async function intelAces(R){const w=await env.W(),pl=env.pilot();if(!R.isConnected)return;if(!w||!pl){env.done('intel',{none:true});return;}
+    const set=pba('dosintel.pba'),F=font('cour8.pft'),F2=font('cour16.pft'),B=intelRoom(R);
+    const here=(w.pilots||[]).filter(a=>localSq(w,pl,w.sq.get(postedOn(a,pl.day)))),nats=NAT.filter(n=>here.some(a=>a.nation===n));
+    const spreads=[{k:'index'}];for(const n of nats){const L=here.filter(a=>a.nation===n).sort((a,b)=>(a.surname+a.first).localeCompare(b.surname+b.first));spreads.push({k:'nation',n,L});for(const a of L)spreads.push({k:'ace',a});}
+    let at=0;const close=()=>env.done('intel');
+    function draw(){const pg=B.pg,s=spreads[at];B.clear();const c=(t,cx,y)=>B.text(F,t,cx-Math.floor(F.width(t)/2),y);
+      pg.blit(mirror(set[4]),64,34);pg.blit(set[4],320,34);
+      if(s.k==='index'){pg.blit(set[1],...BOOK.left);pg.blit(set[10],...BOOK.right);
+        nats.forEach((n,i)=>{B.text(F2,NATWORD[n],450-Math.floor(F2.width(NATWORD[n])/2),131+50*i);B.hot('nation-'+n,330,120+50*i,230,40,'The '+NATWORD[n]+' aces at the front',()=>go(spreads.findIndex(x=>x.k==='nation'&&x.n===n)));});}
+      else if(s.k==='nation'){pg.blit(set[1],...BOOK.left);pg.blit(set[11],...BOOK.right);c(NATWORD[s.n],445,75);
+        s.L.slice(0,22).forEach((a,i)=>{B.text(F,a.surname+', '+a.first,355,92+14*i);B.hot('ace-'+a.no,352,91+14*i,214,14,a.first+' '+a.surname+': his page',()=>go(spreads.findIndex(x=>x.k==='ace'&&x.a===a)));});}
+      else{const a=s.a,q=w.sq.get(postedOn(a,pl.day)),b=q&&K.baseOf(w,q,pl.day),kills=a.kills.filter(k=>k.day<=pl.day),rk=a.ranks.filter(r=>r.day<=pl.day).sort((x,y)=>x.day-y.day).pop();
+        pg.blit(set[2],...BOOK.left);pg.blit(set[3],...BOOK.right);const p=pic('ace'+pad(a.no-1)+'.bmp');if(p)pg.blit(p,78,52,{solid:true});
+        c(mdy(C,Math.min(...a.ranks.map(r=>r.day),...a.postings.map(r=>r.day))),239,65);c(NATWORD[a.nation],239,99);c(rk?K.ranks(w,a.nation)[rk.rank]||'':'',239,135);c(a.surname+', '+a.first,190,171);c(String(kills.length),133,204);c(sqLong(q),247,204);c(b?b.name+' / '+(['Marne','Flanders','Verdun','Alsace','Island'][b.map]||''):'',190,240);
+        kills.slice(0,22).forEach((k,i)=>{B.text(F,mdy(C,k.day),340,77+14*i);B.text(F,env.pname(k.plane),415,77+14*i);});
+        let y=279;for(const m of a.medals.filter(m=>m.day<=pl.day).sort((x,y2)=>y2.day-x.day)){B.text(F,mdy(C,m.day),75,y);for(const l of P_.page(1,1).wrap(F,K.medalName(w,m.medal),155)){B.text(F,l,150,y);y+=14;}if(y>380)break;}}
+      B.plate('prev','book.pba',...BOOK.prev,[0,1,16],'The page before (Left)',()=>go(at-1),at>0);
+      B.plate('nextp','book.pba',...BOOK.next,[2,3,17],'The next page (Right)',()=>go(at+1),at<spreads.length-1);
+      B.plate('cancel','book.pba',...BOOK.done,[6,7],'Close the book (Escape)',close);R.dataset.page='intel-aces-'+at;B.show();}
+    const go=i=>{if(i<0||i>=spreads.length)return;at=i;draw();};B.keys({ArrowLeft:()=>go(at-1),ArrowRight:()=>go(at+1),Escape:close});draw();return {go};}
+  /* (game) Local Squads: the index by nation with its badges (dosace.pba's), each nation's squadrons on his front, and each
+     squadron's book (ours: that the squadron's own book is what opens) */
+  async function intelSquads(R){const w=await env.W(),pl=env.pilot();if(!R.isConnected)return;if(!w||!pl){env.done('intel',{none:true});return;}
+    const set=pba('dosace.pba'),F=font('cour8.pft'),F2=font('cour16.pft'),B=intelRoom(R),close=()=>env.done('intel');
+    const all=NAT.map(n=>K.squadrons(w,n,pl.day).filter(e=>front(w,pl)==null||e.map===front(w,pl)).map(e=>w.sq.get(e.id))),nats=NAT.filter((n,i)=>all[i].length);let at=null;
+    function draw(){const pg=B.pg;B.clear();pg.blit(mirror(set[4]),64,34);pg.blit(set[4],320,34);
+      if(!at){const ix=set[10];pg.blit(set[11],...BOOK.right);pg.blit(nats.includes('american')?ix:{w:ix.w,h:246,px:ix.px.subarray(0,ix.w*246)},...BOOK.right);nats.forEach((n,i)=>{B.text(F2,NATWORD[n],450,145+50*i);B.hot('nation-'+n,330,132+50*i,240,46,'The '+NATWORD[n]+' squadrons at the front',()=>{at=n;draw();});});}
+      else{pg.blit(set[11],...BOOK.right);B.text(F,NATWORD[at]+' squadrons',355,70);
+        all[NAT.indexOf(at)].slice(0,21).forEach((q,i)=>{const n=sqLong(q);B.text(F,n,355,92+14*i);B.hot('sq-'+q.id,352,91+14*i,214,14,n+': its book',()=>{for(const b of [...R.querySelectorAll('.rhot')])b.remove();squadInfo(R,{sq:q,book:intelRoom(R),close:()=>env.done('intel-squads')});});});}
+      B.plate('prev','book.pba',...BOOK.prev,[0,1,16],'The index (Left)',()=>{at=null;draw();},!!at);
+      B.plate('cancel','book.pba',...BOOK.done,[6,7],'Close the book (Escape)',close);R.dataset.page='intel-squads'+(at?'-'+at:'');B.show();}
+    B.keys({ArrowLeft:()=>{at=null;draw();},Escape:close});draw();}
+  /* ---------------- the Transfer Request form ---------------- */
+  /* (game) transfer.bmp on the blotter, its boxes filled in (the places measured on the original's screen), New Squadron:
+     Select, Cancel; the squadrons on a list (tranlist.pba). Send (the plate that appears once one is chosen) and the
+     list's place are ours */
+  async function transfer(R){const w=await env.W(),pl=env.pilot(),CU=env.career();if(!R.isConnected)return;const close=()=>env.done('squad');if(!w||!pl){close();return;}
+    const F=font('cour8.pft'),B=book(R,{}),form=pic('transfer.bmp'),list=pba('tranlist.pba'),REG=['Marne','Flanders','Verdun','Alsace','Island'];
+    const sq=w.sq.get(pl.squadron),base=sq&&K.baseOf(w,sq,pl.day),L=K.squadrons(w,pl.nation,pl.day).filter(q=>q.id!==pl.squadron),short=q=>q?q.name.replace(/\s+/g,' ').trim().replace(/ Squadron$/,''):'';
+    let chosen=null,open=false,top=0,msg='';const ROWS=12;
+    function draw(){const pg=B.pg;B.clear();if(form)pg.blit(form,176,67,{solid:true});const c=(t,cx,y)=>B.text(F,t,cx-Math.floor(F.width(t)/2),y);
+      B.text(F,pl.surname||pl.name.split(' ').pop(),258,126);B.text(F,pl.first||'',258,136);
+      c(pl.nation[0].toUpperCase()+pl.nation.slice(1),229,156);c(K.ranks(w,pl.nation)[pl.rank]||'',382,156);c(short(sq),229,176);c(mdy(C,pl.day),382,176);c(base?base.name:'',229,196);c(base?REG[base.map]||'':'',382,196);
+      c(chosen?short(chosen):'Select',250,246);if(chosen){c(chosen.aerodrome,250,266);c(REG[chosen.map]||'',382,246);}
+      if(msg)c(msg,316,320);
+      if(!open){B.hot('t-select',182,245,137,13,'New squadron: choose one',()=>{open=true;draw();});
+        if(chosen)B.plate('send','book.pba',382,425,[6,7],'Send the request',()=>{if(K.requestTransfer(w,pl,chosen.id)){if(CU.save)CU.save();close();}else{msg='The request cannot be made';chosen=null;draw();}});
+        B.plate('cancel','book.pba',chosen?142:262,425,[4,5],'Put the form away (Escape)',close);}
+      else{if(list[0])pg.blit(list[0],208,90,{solid:true});
+        L.slice(top,top+ROWS).forEach((q,i)=>{const y=132+13*i;B.text(F,short(q),240,y,B.white);B.hot('t-sq-'+q.id,232,y-1,182,13,short(q)+', '+q.aerodrome+' ('+(REG[q.map]||'')+')',()=>{chosen=q;open=false;msg='';draw();});});
+        if(top>0){pg.blit(list[1],214,128,{solid:true});B.hot('t-up',214,128,20,20,'Further up',()=>{top=Math.max(0,top-ROWS);draw();});}
+        if(top+ROWS<L.length){pg.blit(list[3],214,268,{solid:true});B.hot('t-down',214,268,20,20,'Further down',()=>{top+=ROWS;draw();});}
+        B.plate('cancel','tranlist.pba',271,335,[7,8],'Close the list (Escape)',()=>{open=false;draw();});}
+      R.dataset.page=open?'transfer-list':'transfer';B.show();}
+    B.keys({Escape:()=>{if(open){open=false;draw();}else close();}});draw();}
+  return {aces,dossier,stats,squadPilots,squadInfo,intelAces,intelSquads,transfer,book,font,pba,pic,pal,strings,txt};}
 const api={create,BOOK,DOSS};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBBooks=api;
 })(typeof window!=='undefined'?window:globalThis);

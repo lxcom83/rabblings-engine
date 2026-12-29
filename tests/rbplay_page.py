@@ -26,7 +26,7 @@ def ci(folder,name):
 files=[D+'/rb.vol',D+'/3dpatch/3dpatch.vol',D+'/3dpatch/3dfall.vol',D+'/3dpatch/3dwinter.vol',D+'/Acspecs.dat',D+'/FMPARAMS.DAT',D+'/FMPARAM3.DAT',D+'/ACSPECS3.DAT',D+'/rbshell.vol',D+'/OBJDAT.DAT',
        D+'/squadron.dat',D+'/Pilots.dat',D+'/FORMATNS.DAT']+[D+'/BARON%d.TED'%i for i in range(5)]
 files=[f for f in files if os.path.exists(f)]
-files+=[f for f in [ci(D+'/Video',n) for n in ['RMMAIN.FLC','RMSINGLE.FLC','RMCAMPGN.FLC','RMPREF.FLC','RMKILL.FLC']] if f]
+files+=[f for f in [ci(D+'/Video',n) for n in ['RMMAIN.FLC','RMSINGLE.FLC','RMCAMPGN.FLC','RMPREF.FLC','RMKILL.FLC','NEWSBACK.FLC','PAPERBR.FLC','PAPERGM.FLC','PAPERFR.FLC','PAPERUS.FLC']] if f]
 files+=sorted(f for f in glob.glob(A+'/Single/*') if f.lower().endswith(('.dsc','.dat','.mis')))
 n=0;bad=0
 def check(ok,what):
@@ -61,6 +61,9 @@ def run(b,name,phone):
         while page().startswith('debrief-map') and k<40: enter();k+=1
         check(page()=='debrief-board',name+': '+where+': the debrief\'s map, its events one by one, then the blackboard');shot(where+'-board')
         tap(hot('cancel'))
+    def papers():   # any newspapers the campaign room opens with, Done on each
+        pg.wait_for_timeout(600);k=0
+        while pg.locator('#rbshell button.news-done:visible').count() and k<12: tap(pg.locator('#rbshell button.news-done:visible').first);pg.wait_for_timeout(600);k+=1
     plate('single').wait_for(state='visible',timeout=180000)
     # ---------------- the career ----------------
     tap(plate('campaign'));wait_room('dossier');wait_page('new');shot('dossier-new')
@@ -76,7 +79,7 @@ def run(b,name,phone):
         tap(hot('cancel'));wait_room('nextmis');tap(plate('plan'));wait_page('brief-nav');tap(hot('cancel'));wait_room('nextmis');tap(plate('rebrief'));wait_page('brief-sum');tap(hot('cancel'));wait_room('nextmis')
         tap(plate('fly'));pg.wait_for_function("window.rb&&rb.mission&&rb.car&&document.body.classList.contains('rbfly')",timeout=180000);pg.wait_for_timeout(2500);shot('m%d-air'%m)
         pg.evaluate("rb.paused=false");pg.wait_for_timeout(2500)
-        end_mission();debrief('m%d'%(m+1));wait_room('campaign')
+        end_mission();debrief('m%d'%(m+1));wait_room('campaign');papers()
         check(pg.evaluate("rb.career.pilot.missions")==m+1,name+': mission %d flown and counted (%s)'%(m+1,pg.evaluate("rb.career.pilot.missions")))
         if pg.evaluate("rb.career.pilot.status")!='active': break
         # between missions, the rooms and books
@@ -88,7 +91,7 @@ def run(b,name,phone):
         tap(plate('campaign'));wait_room('campaign');tap(plate('stats'));wait_room('statbook');tap(hot('nextp'));check(page()=='stats-2',name+': the personal stats book');tap(hot('cancel'));wait_room('campaign')
         tap(plate('log'));wait_room('dossier');wait_page('pilot');shot('m%d-log'%m);tap(hot('cancel'));wait_room('campaign')
         tap(plate('medals'));wait_room('medals');shot('m%d-medals'%m);tap(plate('back'));wait_room('campaign')
-        tap(plate('intel'));pg.wait_for_selector('#rbshell .rpanel h3');pg.keyboard.press('Escape');pg.wait_for_timeout(200)
+        tap(plate('intel'));wait_room('intel');tap(plate('campaign'));wait_room('campaign')
     tap(plate('menu'));pg.wait_for_function("!rb.shell.room")
     # ---------------- the Historical Aces ----------------
     tap(plate('aces'));wait_room('acesbook');wait_page('cover');tap(hot('tab-B'));check(page()=='nation-2',name+': the Historical Aces: B, the British aces');tap(pg.locator('#rbshell .rhot[data-id^=ace-]').first)

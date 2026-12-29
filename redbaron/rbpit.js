@@ -87,12 +87,12 @@ function pitFor(id,side,files){const hx=n=>'03'+n.toString(16).padStart(2,'0'),o
 /* ---------------- the page's part: drawing and looking ---------------- */
 const S=2;   /* the canvas is drawn at twice the game's 640 by 480 */
 let T=null,st=null;const look={yaw:0,pitch:0,ty:0,tp:0,quick:null,drag:null,pad:false};const held={};
-const api={get active(){return !!(st&&st.active);},get faces(){return st&&st.faces?st.faces.slice():null;},get board(){return st&&st.board?{material:st.board.material,holes:st.board.holes.slice(),canvas:st.board.canvas}:null;},get canvas(){return st?st.canvas:null;},get dd(){return st?st.dd:null;},get wing(){return WING;},get ours(){return OURS;},fit:1.05,pitFor,panel,cockpits,pictures,angle,KINDS,which,rudder:0,twoFinger:false,look,level:null,fly,frame,hide};
+const api={get active(){return !!(st&&st.active);},get front(){return st&&st.front?{on:st.front.mesh.visible,pictures:st.front.pictures.slice(),canvas:st.front.canvas}:null;},get faces(){return st&&st.faces?st.faces.slice():null;},get board(){return st&&st.board?{material:st.board.material,holes:st.board.holes.slice(),canvas:st.board.canvas}:null;},get canvas(){return st?st.canvas:null;},get dd(){return st?st.dd:null;},get wing(){return WING;},get ours(){return OURS;},fit:1.05,pitFor,panel,cockpits,pictures,angle,KINDS,which,rudder:0,twoFinger:false,look,level:null,fly,frame,hide};
 /* which set of instruments: the one the player picked; else the game's own dials open on the middle set, as the original
    does (its own screen), and our own faces (the Dials option) on all of them */
 const level=()=>{if(api.level)return api.level;const L=root.RabRBLook;return L&&L.on&&L.on('dials')?'E':'B';};
-function img(files,by,pal,name){const R=root.RabRB,b=files.get(name+'.bmp');if(!b)return null;let p;try{p=R.bitmap(b);}catch(e){return null;}
-  const P=p.pal||pal,c=document.createElement('canvas');c.width=p.w;c.height=p.h;const g=c.getContext('2d'),d=g.createImageData(p.w,p.h);
+function img(files,by,pal,name,own){const R=root.RabRB,b=files.get(name+'.bmp');if(!b)return null;let p;try{p=R.bitmap(b);}catch(e){return null;}
+  const P=p.pal||own||pal,c=document.createElement('canvas');c.width=p.w;c.height=p.h;const g=c.getContext('2d'),d=g.createImageData(p.w,p.h);
   let sum=0,cnt=0;const cx=p.w/2,cy=p.h/2,r=Math.min(p.w,p.h)*.3;
   for(let i=0;i<p.w*p.h;i++){const k=p.px[i];if(!k)continue;if(p.rgba){d.data[i*4]=p.rgba[i*4];d.data[i*4+1]=p.rgba[i*4+1];d.data[i*4+2]=p.rgba[i*4+2];}else{d.data[i*4]=P[k*4];d.data[i*4+1]=P[k*4+1];d.data[i*4+2]=P[k*4+2];}d.data[i*4+3]=255;
     const x=i%p.w,y=(i/p.w)|0,dd=Math.hypot(x-cx,y-cy);if(dd>r*.4&&dd<r){sum+=d.data[i*4]+d.data[i*4+1]+d.data[i*4+2];cnt++;}}
@@ -121,10 +121,29 @@ async function fly(o){T=o.THREE;hide();api.setThr=o.setThr;lastFly=o;const files
   const mesh=new T.Mesh(new T.PlaneGeometry(pw,ph),new T.MeshBasicMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false}));mesh.renderOrder=999;
   mesh.position.set(0,H/2/api.fit-(dd.y+st.canvas.height/S/2)/480*H,-D);   /* scaled about the screen's top: the game's 2D panel then lies on its 3D cockpit's rim */
   st.holder=new T.Group();st.holder.add(mesh);st.tex=tex;st.mesh=mesh;o.camera.add(st.holder);st.holder.visible=false;
+  front(T,o,H,D);
   look.yaw=look.pitch=look.ty=look.tp=0;look.quick=null;ui();}
+/* (game) the view straight ahead as the original draws it: flat pictures over the world, each at its place on the 640 by 480
+   screen, under the dashboard: cockpit.dat's lower wing, top wing, windscreen and guns, and the struts and wires
+   (strt PP SS.bmp by plane and paint, set down at cockpit.dat's number: matched with the original's screen to the line, the
+   Nieuport 17). Drawn once. Looking about, they give way to the 3D cockpit. Classic only; planes with no flat wing or
+   windscreen (the D.H.2) keep the 3D cockpit. cockpit.dat's left and right side pictures belong to the side views and are
+   not drawn. On a screen wider than the game's the top and lower wing are carried on, mirrored (ours). */
+const FRONT=['winm','wing','strt','wnd','gun2','gun'];
+function front(T3,o,H,D){const cp=st.cp;if(!cp||!cp.wing&&!cp.wnd)return;const R=root.RabRB,hx=n=>n.toString(16).padStart(2,'0'),pf=o.files.get('03'+hx(o.id)+'45'+(o.scheme||'00')+'.pal')||o.files.get('03'+hx(o.id)+'4500.pal');let own=null;try{own=pf?R.palette(pf):null;}catch(e){}   /* (game) the cockpit's own palette, by plane and paint */
+  const got=[];for(const k of FRONT){
+    const p=k==='strt'?(cp.wingDown>0?[o.scheme||'00','00'].map(q=>({name:'strt'+hx(o.id)+q,x:0,y:cp.wingDown})).find(q=>o.files.get(q.name+'.bmp')):null):cp[k],im=p&&img(o.files,o.by,o.pal,p.name,own);if(im)got.push([k,p,im]);}
+  if(!got.length)return;const c=document.createElement('canvas');c.width=640+2*WING;c.height=480;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+  for(const [k,p,im] of got){const x=WING+p.x;g.drawImage(im,x,p.y);
+    if((k==='wing'||k==='winm')&&im.width>=640)for(const dir of [-1,1])for(let n=0;n*im.width<WING;n++){const left=x+dir*(n+1)*im.width;g.save();   /* every other copy turned over, so the edges meet */
+      if(n%2===0){g.translate(left+im.width,p.y);g.scale(-1,1);}else g.translate(left,p.y);g.drawImage(im,0,0);g.restore();}}
+  const tex=new T3.CanvasTexture(c);tex.magFilter=T3.LinearFilter;tex.minFilter=T3.LinearFilter;tex.generateMipmaps=false;if(T3.sRGBEncoding)tex.encoding=T3.sRGBEncoding;
+  const mesh=new T3.Mesh(new T3.PlaneGeometry((640+2*WING)/480*H,H),new T3.MeshBasicMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false}));mesh.renderOrder=998;
+  mesh.position.set(0,H/2/api.fit-H/2,-D);mesh.visible=false;st.holder.add(mesh);st.front={mesh,tex,canvas:c,pictures:got.map(q=>q[0])};}
+const classicLook=()=>!!(root.RabRBLook&&root.RabRBLook.how&&root.RabRBLook.how.mode()==='c');
 /* our own places, for a page given only the archives: six dials across the dashboard */
 const OWN=[[0,80,120],[1,165,80],[3,390,80],[4,470,115],[11,278,40],[6,240,200]];
-function hide(){if(st&&st.holder){if(st.holder.parent)st.holder.parent.remove(st.holder);st.mesh.geometry.dispose();st.mesh.material.dispose();st.tex.dispose();}st=null;showUI(false);}
+function hide(){if(st&&st.holder){if(st.holder.parent)st.holder.parent.remove(st.holder);st.mesh.geometry.dispose();st.mesh.material.dispose();st.tex.dispose();if(st.front){st.front.mesh.geometry.dispose();st.front.mesh.material.dispose();st.front.tex.dispose();}}st=null;showUI(false);}
 /* ---------- each frame ---------- */
 const v3=()=>new T.Vector3();let tmpQ=null,tmpE=null;
 function frame(dt,s){if(!st||!T)return;const me=s.me;if(!me)return;api.thr=me.throttle;tmpQ=tmpQ||new T.Quaternion();tmpE=tmpE||new T.Euler();
@@ -135,6 +154,7 @@ function frame(dt,s){if(!st||!T)return;const me=s.me;if(!me)return;api.thr=me.th
     tmpE.set(look.pitch,look.yaw,0,'YXZ');tmpQ.setFromEuler(tmpE);s.camera.quaternion.copy(me.quat).multiply(tmpQ);
     const inv=tmpQ.clone().invert?tmpQ.clone().invert():tmpQ.clone().inverse();st.holder.quaternion.copy(inv);
     if(s.pit){s.pit.position.set(0,s.pitY,0).applyQuaternion(inv);s.pit.quaternion.copy(inv);}
+    if(st.front){const on=classicLook()&&api.showPanel!==false&&Math.abs(look.yaw)<.03&&Math.abs(look.pitch)<.03;st.front.mesh.visible=on;if(on&&s.pit)s.pit.visible=false;}
     st.t+=dt;if(st.t>1/30||!st.drawn){st.t=0;draw();st.tex.needsUpdate=true;st.drawn=true;}}
   else if(s.pit){s.pit.quaternion.set(0,0,0,1);}}
 /* what the instruments read: speed, height, climb, heading, engine; the engine's figures are ours */

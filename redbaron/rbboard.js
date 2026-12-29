@@ -156,7 +156,7 @@ function create(env){
       for(let i=1;i<T.length;i++)B.pg.line((T[i-1].x-sx)*2,(T[i-1].y-sy)*2,(T[i].x-sx)*2,(T[i].y-sy)*2,PR?B.yellow:B.blue);
       const px=(q.x-sx)*2,py=(q.y-sy)*2,[set,ix]=evIcon[e.kind]||evIcon.hit;if(set[ix])B.pg.blit(set[ix],Math.round(px-16),Math.round(py-16));
       const txt=hh(e.t)+' - '+e.what,F=font('info12.pft'),tw=F?F.width(txt):100;B.pg.line(px+6,py-6,px+20,py-20,B.ink);B.pg.fill(Math.round(px+20),Math.round(py-34),tw+8,22,B.grey);B.text(F,txt,Math.round(px+24),Math.round(py-32));
-      const sb=Math.round(5*MILE/(193.6/2));B.pg.fill(49,405,sb,1,B.ink);B.pg.fill(49,401,1,5,B.ink);B.pg.fill(49+sb,401,1,5,B.ink);B.pg.fill(49,408,sb+6,12,B.grey);B.text('small6.pft',DS(92)||'miles',50,410);B.text('small6.pft','5',47+sb,410);
+      const sb=Math.round(5*MILE/(193.6/2)*(log.km?1.609344:1));   /* (game) a French or German machine's map is marked in kilometres, on a bar 134 pixels long */B.pg.fill(49,405,sb,1,B.ink);B.pg.fill(49,401,1,5,B.ink);B.pg.fill(49+sb,401,1,5,B.ink);B.pg.fill(49,408,sb+6,12,B.grey);B.text('small6.pft',log.km?(LOG.brief&&LOG.brief(1011))||'kilometers':DS(92)||'miles',50,410);B.text('small6.pft','5',47+sb,410);
       const hint=DS(90)||'Hit Enter to Continue',HF=font('planinfo.pft');B.pg.fill(269,416,HF?HF.width(hint)+4:100,14,B.grey);B.text(HF,hint,271,418);
       B.hot('ev-next',0,0,640,480,hint+' (Escape: the board)',()=>{if(at<events.length-1){at++;drawMap();}else{phase='board';drawBoard();}});R.dataset.page='debrief-map-'+at;B.show();}
     function drawBoard(){B.clear();board(B,reg?P_.regionOf(log.map):null);const F=font('chalk10.pft');
@@ -282,7 +282,7 @@ const LOG={cur:null,last:null,
     if(fight&&fight.planes)fight.planes.forEach((e,i)=>{if(!e.dead||L.seen.has(e))return;L.seen.add(e);const P=e.p&&e.p.pos;if(!P)return;
       if(i===0)L.events.push({t,kind:me.crashed?'crash':'down',x:P.x,z:P.z,what:(LOG.word(200,'Player'))+' '+(me.crashed?LOG.word(319,'crashed'):LOG.word(327,'shot')+' '+LOG.word(80,'by')+' '+(e.by&&e.by.name||LOG.word(206,'Enemy fighter')))});
       else L.events.push({t,kind:'kill',x:P.x,z:P.z,what:(e.by&&!e.by.ai?LOG.word(200,'Player')+' '+LOG.word(327,'shot')+' ':'')+(e.name||'')+(e.by&&!e.by.ai?'':' '+LOG.word(43,'').replace(/.*/,'down'))});});},
-  end(o={}){const L=LOG.cur;if(!L)return;const tr=L.track[L.track.length-1];const t=L.t0+L.el*1000;if(tr||L.events.length){const p=o.me&&o.me.pos?o.me.pos:{x:tr?tr[1]:0,z:tr?tr[2]:0};L.events.push({t,kind:'end',x:p.x,z:p.z,what:LOG.word(0,'End of mission.')});}
+  end(o={}){const L=LOG.cur;if(!L)return;const tr=L.track[L.track.length-1];if(o.km!=null)L.km=!!o.km;const t=L.t0+L.el*1000;if(tr||L.events.length){const p=o.me&&o.me.pos?o.me.pos:{x:tr?tr[1]:0,z:tr?tr[2]:0};L.events.push({t,kind:'end',x:p.x,z:p.z,what:LOG.word(0,'End of mission.')});}
     Object.assign(L,{endT:t,score:o.score|0,result:o.result||'',target:o.target||'',crew:o.crew||[],lines:o.lines||[]});LOG.last=L;LOG.cur=null;},
   word:(k,d)=>{const s=LOG.words&&LOG.words.get(k);return s||d;},words:null,briefWords:null,brief:k=>LOG.briefWords&&LOG.briefWords.get(k)||null};
 const api={create,KNEE,TABS,RING_X,LOG};

@@ -151,12 +151,12 @@ function roster(W,p,rnd){rnd=rnd||Math.random;const R=W.rules.roster;if(!R)retur
 function rosterAfter(W,p,o,rnd){const R=W.rules.roster;if(!R||!p.roster)return [];const L=p.roster.pilots,news=[];
   for(const c of o.crew||[]){const x=L.find(y=>String(y.no)===String(c.no));if(!x)continue;x.missions++;
     for(const k of c.kills||[]){x.kills++;x.victories.push({day:p.day,plane:k});}
-    if(c.dead){x.status='killed';x.lost=p.day;news.push({kind:'death',name:x.name,rank:x.rank,day:p.day});}
+    if(c.dead){x.status='killed';x.lost=p.day;news.push({kind:'death',name:x.name,rank:x.rank,day:p.day,ace:x.ace||null});}
     else if(c.down&&rnd()<R.down_lost){x.status='missing';x.lost=p.day;news.push({kind:'missing',name:x.name,rank:x.rank,day:p.day});}}
   const flew=new Set((o.crew||[]).map(c=>String(c.no)));
   for(const x of L){if(x.status!=='active'||flew.has(String(x.no)))continue;x.missions++;
     if(rnd()<R.kill_chance*(1+x.rank*R.kill_rank)){x.kills++;x.victories.push({day:p.day,plane:null});}
-    if(rnd()<R.loss_chance){x.status='killed';x.lost=p.day;news.push({kind:'death',name:x.name,rank:x.rank,day:p.day});}}
+    if(rnd()<R.loss_chance){x.status='killed';x.lost=p.day;news.push({kind:'death',name:x.name,rank:x.rank,day:p.day,ace:x.ace||null});}}
   for(const x of L)if(x.status==='active'&&!x.ace&&x.rank<R.ranks.length-1&&x.kills>=R.promote_kills[x.rank])x.rank++;
   const live=L.filter(x=>x.status==='active').length;for(let i=live;i<R.size;i++){const n=recruit(W,p,rnd,0);L.push(n);news.push({kind:'new',name:n.name,rank:0,day:p.day});}
   if(L.length>R.keep){const gone=L.filter(x=>x.status!=='active');for(const g of gone.slice(0,L.length-R.keep))L.splice(L.indexOf(g),1);}
