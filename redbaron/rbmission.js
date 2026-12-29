@@ -371,7 +371,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
      if(RS&&mf&&data.ratings&&data.ratings.length){const lostOf=e=>e.dead||(e===me&&dead)?1:e.hp0?Math.max(0,Math.min(1,1-e.hp/e.hp0)):0,g=ground.groupState('target'),bl=M.balloons,es=M.escorts,reach=(ctx.losses&&ctx.losses.reach_miles||2)*1609.344;
       const tbl=RS.TABLE[FT.type],achieved=tbl==='escort'?(es.length?es.reduce((a,e)=>a+lostOf(e),0)/es.length:0):bl.length?bl.filter(e=>e.dead).length/bl.length:g.share;
       const r=RS.grade(data.ratings,FT.type,{flight:mf.planes.map(lostOf),kills:M.myFlightKills|0,achieved,lostShare:0,reached:tbl==='escort'?es.some(e=>e.reached):M.nearest!=null&&M.nearest<=reach,onTime:!!M.onTime},ctx.losses);
-      if(r!=null){M.gameResult=r;const w=(data.debrief&&data.debrief.get(401+r))||['mission failed','mission ineffective','mission successful','excellent'][r+1];lines[0]=w[0].toUpperCase()+w.slice(1)+'.';grade=[2,4,5,7][r+1];}}}
+      if(r!=null){M.gameResult=r;const w=(data.debrief&&data.debrief.get(401+r))||['mission failed','mission ineffective','mission successful','excellent'][r+1];lines[0]=ctx.career&&data.strings&&data.strings.get(1)?S(1)+' '+S([2,3,5,7][r+1]):w[0].toUpperCase()+w.slice(1)+'.';grade=[2,4,5,7][r+1];}   /* (game) a career's board says it in mission.dat's sentence: Your mission was a success. */}}
     const n=[['Kills',kills],['Hits',(fight.planes[0].hits||0)+tl.hits],['Wingmen lost',M.lostOurs+' of '+M.ours.length]];
     if(kind==='ground'){const g=ground.groupState('target');n.push(['Targets',g.dead+' of '+g.of+' destroyed'],['Bombs',tl.dropped+' dropped, '+tl.bombHits+' on target']);}
     if(kind==='escort')n.push(['Two-seaters home',M.escorts.filter(e=>e.home).length+' of '+M.escorts.length]);

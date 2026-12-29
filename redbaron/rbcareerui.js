@@ -121,13 +121,29 @@ function create(o){if(typeof document==='undefined')return null;
     const sel=el('select');sel.title='The fighter squadrons of your service at the front today. HQ never approves a move to a better squadron; to an equal or a poorer one, the better your conduct the likelier';for(const s of list){const op=el('option',s.name+', '+QUALITY[s.quality]+', '+s.aerodrome+' ('+MAPS[s.map]+')');op.value=s.id;op.title=s.planes.map(pname).join(', ');sel.append(op);}
     const r=el('div');r.className='row';r.append(el('b','To'),sel);box.append(r);add('p','HQ decides after your next mission.','dim');
     bar(btn('Ask','Send the request to HQ',()=>{K.requestTransfer(W,p,+sel.value);said=save();squadron();},'go'),btn('Back','Back to the squadron',squadron));}
+  /* ---------- what became of him, as the game shows it after the board (0x4f5710, 0x4f5ab0): its picture, its film and
+     its words (debrfstr.dat) ---------- */
+  function fateScreens(ev,p){const has=k=>ev.some(e=>e.kind===k),Wd=k=>W.words.get(k)||'',ally=p.side!=='german',who=K.ranks(W,p.nation)[p.rank]+' '+p.name,out=[];
+    const back=ev.find(e=>e.kind==='back'),date=back?C2().dateText(p.day):'',hurt=has('wounded')||has('maimed'),cap=has('pow')||has('escaped'),down=ev.find(e=>e.kind==='down'),crashed=cap||down&&!/away/.test(down.text)||has('killed');
+    const rejoin=back?[Wd(59)+' '+date]:[];
+    if(crashed){const f=cap?(ally?(hurt?'ahospg':'alyjail'):(hurt?'ghospa':'gerjail')):(ally?(hurt?'ahospa':'acrsha'):(hurt?'ghospg':'gcrshg'));
+      out.push({bmp:(cap?!ally:ally)?'alycrash.bmp':'gercrash.bmp',flc:f+'.flc',lines:[who+' '+Wd(45)+(cap?' '+Wd(48):hurt?' '+Wd(47):has('killed')?'':'')+'.'].concat(cap||has('killed')||has('maimed')?[]:rejoin)});}
+    else if(down&&/away/.test(down.text)){out.push({bmp:ally?'alyland.bmp':'gerland.bmp',flc:(ally?'aly':'ger')+(hurt?'landi':'evade')+'.flc',lines:[who+' '+Wd(44),Wd(66)+'.'].concat(rejoin)});}
+    else if(hurt&&!has('killed')){out.push({bmp:ally?'alyhosp.bmp':'gerhosp.bmp',flc:(ally?'aly':'ger')+'hosp.flc',lines:[who+' '+Wd(47).replace(/^and /,'')+'.'].concat(has('maimed')?[]:rejoin)});}
+    if(has('pow'))out.push({bmp:'prison.bmp',flc:(ally?'aly':'ger')+'prisn.flc',lines:[who+' '+Wd(52)+'.']});
+    if(has('escaped')){const e=ev.find(x=>x.kind==='escaped'),m=Math.max(1,Math.round(((p.day-(e.day||p.day))||30)/30));out.push({bmp:'prison.bmp',flc:'escape.flc',lines:['After '+(m===1?Wd(56):m+' '+Wd(57))+', '+who+' '+Wd(58)+'.'].concat(rejoin)});}
+    if(has('maimed'))out.push({bmp:ally?'alydisab.bmp':'gerdisab.bmp',flc:(ally?'aly':'ger')+'hosp.flc',lines:[who+' '+Wd(50)+'.',Wd(51)+'.']});
+    if(has('killed'))out.push({bmp:ally?'alydeath.bmp':'gerdeath.bmp',flc:p.nation==='american'?'usdeath.flc':(ally?'aly':'ger')+'death.flc',lines:[who+' '+(Wd(46)||'was killed')+'.']});
+    return out.filter(s=>s.lines.every(Boolean));}
+  const C2=()=>root.RabRBCampaign||(typeof require!=='undefined'?require('./rbcampaign.js'):null);
   /* ---------- after a mission ---------- */
   function debrief(M){if(!P||!M||!M.result||M.careerDone)return;M.careerDone=true;const p=P,o2=M.outcome||M.result.outcome||{grade:M.result.grade,kills:[]};
     if(o.settings&&!o2.realism)o2.realism=o.settings();const ev=K.debrief(W,p,o2);const err=save();
     /* the board's line for him says what the career made of it: Wounded, Maimed, Captured (escaped or not), Killed (debrfstr.dat 700 to 704) */
-    {const B=root.RabRBBoard,me=B&&B.LOG.last&&B.LOG.last.crew&&B.LOG.last.crew[0],has=(...k)=>ev.some(e=>k.includes(e.kind));if(me)me.status=has('killed')?4:has('pow','escaped')?3:has('maimed')?2:has('wounded')?1:0;
+    {const B=root.RabRBBoard,me=B&&B.LOG.last&&B.LOG.last.crew&&(B.LOG.last.crew.find(c=>c.me)||B.LOG.last.crew[0]),has=(...k)=>ev.some(e=>k.includes(e.kind));if(me)me.status=has('killed')?4:has('pow','escaped')?3:has('maimed')?2:has('wounded')?1:0;
       /* (game) and its score and result are the career's: the points he was given, the verdict by the game's rating tables */
-      const pt=ev.find(e=>e.kind==='points');if(B&&B.LOG.last&&pt){B.LOG.last.score=pt.score&&pt.score.shown!=null?pt.score.shown:Math.round(pt.points);const w=pt.result!=null&&W.words.get(401+pt.result);if(w)B.LOG.last.result=w[0].toUpperCase()+w.slice(1)+'.';}}
+      const pt=ev.find(e=>e.kind==='points');if(B&&B.LOG.last&&pt){B.LOG.last.score=pt.score&&pt.score.shown!=null?pt.score.shown:Math.round(pt.points);const w=pt.result!=null&&W.words.get(401+pt.result);if(w&&!B.LOG.last.plan)B.LOG.last.result=w[0].toUpperCase()+w.slice(1)+'.';}
+      if(B&&B.LOG.last)B.LOG.last.fate=fateScreens(ev,p);}
     /* the picture behind it: how he came down, if he came down and lived (the hospital first, then helped home, then a rough landing) */
     let pic='office';for(const k of ['wounded','maimed','escaped','down']){const e=ev.find(x=>x.kind===k);if(e){pic=AFTER[k]||(/away/.test(e.text)?'after-helped-home':'after-rough-landing');break;}}
     head('Debrief: '+(KIND[M.kind]||[M.label])[0]+(M.date?', '+M.date:''),pic);

@@ -227,6 +227,7 @@ function create(env){
     mates:async()=>{const x=await mates();return x?x.aces:[];},
     done(kind,o={}){if(kind==='aces')menu();else if(kind==='dossier'){if(o.none)menu();else open('campaign',{view:false});}else if(kind==='squad')open('squadron',{from:'campaign'});else open('campaign',{view:false});}}):null;
   const BD=root.RabRBBoard?root.RabRBBoard.create({vol,sc:env.sc,click,read:env.read,rb:env.rb,W,pilot:()=>P(),pname,flyable,
+    panelOf:k=>{const r=env.rb(),F=r&&r.files;if(!F||!root.RabRBPit||!F.has('cockpit.dat'))return '';try{const c=root.RabRBPit.cockpits(F.get('cockpit.dat')).get(k);return c?c.panel:'';}catch(e){return '';}},
     saveMission(m){const L=own().filter(x=>x.id!==m.id);L.unshift(m);setJ('single.own',L.slice(0,30));setJ('single.chosen',m);},
     done(kind,o={}){if(kind==='brief'){if(o.then==='next')open('nextmis',{from:'campaign'});else if(o.then==='fly'&&o.m)fly(o.m);else open('single');}
       else if(kind==='debrief'){const LG=root.RabRBBoard.LOG;if(LG.last)LG.last.shown=true;if(o.then==='campaign'||o.then==='nextmis')open('campaign',{view:'last'});else if(o.then==='single'||o.then==='brief'||o.then==='planner')open('single');else menu();}   /* a career's mission is flown from the Next Mission room: back to the campaign */
