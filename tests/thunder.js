@@ -64,6 +64,14 @@ ok(S.shelfOf(by('short_sword'))==='swords'&&S.shelfOf(by('hand_axe'))==='axes'&&
   const tot=['str','dex','int','will','hlt'].reduce((a,k)=>a+d(k),0),pool=tot<74?180-tot:100;if(c.skills.cast_spells!==Math.trunc(50*pool/100))okSkills=false;}
  ok(okRolls,'a wizard\'s best roll goes to Intelligence, then Dexterity, Will, Health, Strength');ok(okSkills,'skills are shares of the pool');
  ok(c.spells.join()==='dispel,mana_bolt,charm','a wizard starts with Dispel, Mana Bolt and Charm');}
+/* spells working on someone (MAIN.EXE, read 29 Dec): Strength adds to Str, Armor to armour against impaling, crushing and
+   cutting, Haste adds blows (at most 8) to each hand that strikes, Slow takes them away, never below none */
+{const g=R.party[0],e=C.equipFrom(g.items,CB.byId),m={st:[g.str,g.dex,g.int,g.will,g.hlt],skills:g.skills,...e};
+ const v0=CB.values(m);m.cond={strengthened:2};const v1=CB.values(m);
+ ok(v1.hands[0].bonus.some((b,j)=>b===v0.hands[0].bonus[j]+2&&v0.hands[0].dice[j]>0),'Strength 2 adds 2 to the weapon\'s damage bonus through Str');
+ const a0=CB.partArmour({equip:m.equip},0,1);ok(CB.partArmour({equip:m.equip,cond:{armored:3}},0,1)===a0+3&&CB.partArmour({equip:m.equip,cond:{armored:3}},0,3)===CB.partArmour({equip:m.equip},0,3),'Armor adds to crushing armour, not to fire');
+ const H=[{blows:2},{blows:0}];C.speeds(H,{hasted:12});ok(H[0].blows===10&&H[1].blows===0,'Haste adds at most 8 blows, and none to a hand that does not strike');
+ const H2=[{blows:3},{blows:1}];C.speeds(H2,{slowed:2});ok(H2[0].blows===1&&H2[1].blows===0,'Slow takes blows away, never below none');}
 /* rising a level (gen.js levelUp), as checked in DOSBox: the box's Exit, then combat points (skills 0-11) where a click
    gives one and a right click takes one back no lower than the start, Exit with points left (lost), then the other
    skills (12-17), then one spell to learn among those not known whose minimum the caster reaches */

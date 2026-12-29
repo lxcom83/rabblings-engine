@@ -33,25 +33,36 @@ Release built against: the GOG copy (game.gog, a raw image of the CD; `MAIN.EXE`
 - **Lighting.** The game's own light rules were read from its renderer, but not compared screen by screen on every map.
 - **Walking speed and timing.** Timed key presses through DOSBox are not reliable.
 
+## Read from the program on 29 Dec (were our stand-ins)
+
+- Spells working on someone never run out by time: the end time the program sets is always later than its clock (MAIN.EXE 0x4f11c, 0x4fab5). Sleep ends when struck; the rest last until dispelled or death, in a fight or out of one. Checked in DOSBox: Strength and Haste cast outside a fight were still on six minutes later.
+- Strength, Armor, Haste and Slow go on the one chosen and change that one's own numbers: Strength adds to Str, Armor to the armour against impaling, crushing and cutting, Haste adds blows to each hand that strikes (at most 8), Slow takes them away. Haste and Slow undo each other. A second casting replaces the first. Dispel is a contest against each spell's strength.
+- Magical Barrier, by a slip in the program, looks up poison instead of itself, so it adds nothing unless the one it is on is poisoned (we keep no poison amount, so it adds nothing here).
+- The Options screen's Delay, Volume and Difficulty are sliders from 0 to 100, set by where the line is clicked; the word under each shows the third it is in. Defaults 50, 78 and 50. The delay counts fiftieths of a second.
+- Each spell's picture is the program's own (its record's byte 0x37); the small twinkle goes over the portrait of the one it is cast on.
+- Shops have no names and all show the same keeper's face. They speak in the talk box with the program's own sentences, selling asks Yes or No, Identify shows an item's details for $50, and a caught thief is put out with nothing barring a return.
+- A potion's or scroll's number is the mana put into its spell: its strength is (number - cost) / the cost of each step more, plus one.
+- The combat icons' help and the orders' names are the program's own words.
+
+## Still to lay beside the original (in the playthrough)
+
+- how fast a spell's picture plays (the program shows a frame per screen update; ours plays 15 a second)
+- whether a healing potion heals what its Identify text says (power to 6 x power) or what the Heal spell heals
+- the Identify details window, and its lines for other magic (a ring's skill bonus, books, stat potions), which are not read yet
+- the shop's keeper face in each shop
+
 ## Known differences
 
 - There is no copy-protection question.
 - A character short of two levels goes through the level steps twice in a row; the original was not seen doing this.
-- The names of the stealth, missile and talk icons are ours.
 
 ## Our stand-ins, marked "(ours)"
 
-In the YAML files under `rulesets/thunderscape/`, where a mod can change them:
-
-- how many rounds a spell's condition lasts (`combat.yaml`, `numbers.condition_rounds`), and what Strength, Armor and Magical Barrier add in a fight (`combat.yaml`)
-- the Options screen's three difficulty steps as the program's 0-100 setting (`combat.yaml`)
-- which picture each spell shows, and how fast (`combat.yaml`, `magic:`); the `magic:` block's old dice and resist values are no longer read, because spells now follow `spells.yaml`
-- shop names, keepers' faces, and whether a caught thief may come back (`stores.yaml`)
-
-In the code (`thunder/tmain.js`, `thunder/gen.js`), marked "(ours)" where they are:
+In the code (`thunder/tmain.js`, `thunder/gen.js`, `thunder/screens.js`), marked "(ours)" where they are:
 
 - where the scroll knob of the level lists runs to when the list is scrolled (`gen.js`, `pointsList`)
-
-- how a potion's or scroll's power (its record's +0x41, read from the game) becomes the strength of the spell it casts: power / 20 steps. Which spell it casts is the game's own (+0x3f). The Potion of Armor's record names Strength, not Armor; we follow the record. Spell 9 in the items' numbering is not in the program's spell table, and no item uses it.
-- how things standing in a square are lit
+- the Volume slider's 0-100 taken as a straight share of full volume
+- the value a potion's spell resists and is resisted with (the item's number)
+- the plain panel that shows Identify's details until the original's is seen
+- how things standing in a square are lit (to be compared on screen in the playthrough)
 - which edge of a square a door stands on, and doors opened by a script staying open
