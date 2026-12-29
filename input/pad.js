@@ -82,7 +82,8 @@ const stdPad=gp=>!gp||gp.mapping==='standard';
 let inMenu=false;   /* while a menu is up the game is not being flown: the whole device works the menu */
 function claimedBy(gp){const S=window.RabSticks;if(inMenu)return null;if(!S||!S.claimed||!gp)return null;try{return S.claimed(gp);}catch(e){return null;}}
 /* an axis as a centred stick: 0 for a hat, for a lever measured from where it rested, and for one the Stick setup has */
-function axv(gp,n){const v=gp.axes[n]||0;if(stdPad(gp))return v;const r=restOf(gp)[n]||0;if(hatRest(r)||hatRest(v))return 0;
+function axv(gp,n){const v=gp.axes[n]||0;if(stdPad(gp)){const lv=window.RabSticks&&window.RabSticks.leversOf&&window.RabSticks.leversOf(gp);   /* a "gamepad" with a lever (a stick without its PC driver): the lever is no stick */
+  return (lv&&lv.has(n))||Math.abs(restOf(gp)[n]||0)>.9?0:v;}const r=restOf(gp)[n]||0;if(hatRest(r)||hatRest(v))return 0;
   const cl=claimedBy(gp);if(cl&&cl.axes.has(n))return 0;return Math.abs(r)>.5?Math.max(-1,Math.min(1,v-r)):v;}
 /* a hat on an axis (not a standard gamepad): its eight ways as the d-pad's four buttons */
 function hatPad(gp){if(stdPad(gp))return null;if(window.RabSticks&&window.RabSticks.hatOf){try{const h=window.RabSticks.hatOf(gp);if(h)return h;const c=window.RabSticks.cfg(gp);if(c&&c.hat)return {x:0,y:0,none:true};}catch(e){}}

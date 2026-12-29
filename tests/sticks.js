@@ -85,4 +85,12 @@ t('input/pad.js: a stick is no gamepad there either',()=>{const p=stick('Thrustm
   delete global.RabSticks;p.axes[2]=-1;assert.strictEqual(P._test.axv(p,2),0,'at rest');p.axes[2]=1;assert(P._test.axv(p,2)>.9,'measured from where it rested');global.RabSticks=S;
   p.axes[9]=-1;assert.strictEqual(P._test.hatPad(p).y,-1,'the hat is the d-pad');p.axes[9]=HAT_REST;assert(P._test.hatPad(p).none);
   const g=xbox(1);assert.strictEqual(P._test.defPad(g).look,'right');assert.deepStrictEqual(P._test.defPad(g).binds.lookish,['a2-','a3+']);});
+t('a stick that shows as an Xbox pad: its throttle is never a look stick',()=>{const g=Object.assign(xbox(),{id:'Xbox 360 Controller (XInput STANDARD GAMEPAD)'});g.axes[3]=-1;PADS=[g];S.game({rudder:'shoulders',hat:true});
+  assert.strictEqual(S.autoPreset(g).id,'xbox');let J=read();assert(S.leversOf(g).has(3),'axis 3 rests at an end: a lever');
+  for(const v of [-.5,0,.5,1]){g.axes[3]=v;J=S.read();assert.strictEqual(J.look.y,0,'the lever never looks');}
+  assert(S.claimed(g).axes.has(3));g.axes[2]=.8;assert(near(S.read().look.x,.8),'the real right stick still looks');g.axes[2]=0;
+  delete global.RabSticks;assert.strictEqual(P._test.axv(g,3),0,'pad.js alone: an axis resting at an end is no stick');global.RabSticks=S;
+  S.choose(g,'tflight-xbox');g.axes[3]=1;J=S.read();assert.strictEqual(J.profile,'flight');assert(near(J.throttle,1),'as a flight stick: the throttle '+J.throttle);assert.strictEqual(J.look.y,0);});
+t('a lever left in the middle is found too',()=>{const g=xbox();PADS=[g];read();g.axes[3]=.5;S.read();const real=Date.now;Date.now=()=>real()+3500;S.read();Date.now=real;
+  assert(S.leversOf(g).has(3),'still for three seconds away from the middle: a lever');assert.strictEqual(S.read().look.y,0);});
 console.log(ok+' checks passed');
