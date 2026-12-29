@@ -12,3 +12,9 @@ points:
   - {id: r01, what: "Campaign room after enlisting"}
   - {id: n02, what: "Briefing: the chalk summary", threshold: 2.5}
   - {id: n07, what: "The Next Mission room"}
+  - {id: d07, what: "Campaign room after a mission (the planes are the room's film)", ignore: [[180, 90, 240, 140], [495, 5, 130, 45]]}
+  - {id: p01, what: "Pilot Log: the dossier after a mission", threshold: 3.0}
+  - {id: p02, what: "Personal Stats, first page", threshold: 3.0}
+  - {id: p03, what: "Medals: the empty case"}
+  - {id: p04, what: "Squadron Ops room", ignore: [[180, 40, 130, 70]]}
+  - {id: p05, what: "Kill board (roster not followed)", threshold: 25}
