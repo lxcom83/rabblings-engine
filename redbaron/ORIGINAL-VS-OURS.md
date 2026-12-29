@@ -73,6 +73,7 @@ sheets kept privately, as they show the game's art).
 | The Rabblings menu | Held the flight only; the rooms' films, music, timers and the clock went on | Everything held (lib/clock.js, the sound and the rooms' music) until Resume; Apply leaves it still; the stick setup's live readout keeps moving |
 | The cockpit on a wide screen | A dashboard whose rim falls steeply at one end (the British) showed the ground under it on that side | Both wings follow the gentler fall, no lower than a third of the panel: solid to both edges |
 | The railway in our seasons' ground | The game's band (a fifth of a cell, 60 m and more) laid with our rail surface: a broad straight brown road | The middle of it only, a bed of some 20 to 30 m with soft edges; the rest goes back to the field (yards stay wide) |
+| Open question (29 Dec, to check next week) | The owner was told the brown band may be the original's no man's land, not its railway | Check beside the original in the next round: what the band is where it crosses the front, and draw it as the original does |
 
 ## What needs the missions' help
 
