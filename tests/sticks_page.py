@@ -20,7 +20,8 @@ def check(ok,what):
 FAKE="""(()=>{const B=k=>Array.from({length:k},()=>({pressed:false,value:0,touched:false}));
   const neo={id:'Thrustmaster T.Flight Hotas Neo (Vendor: 044f Product: b6a2)',index:0,connected:true,mapping:'',timestamp:0,axes:[0,0,1,0,0,0,0,0,0,3.2857142857142856],buttons:B(14)};
   const pad={id:'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)',index:1,connected:true,mapping:'standard',timestamp:0,axes:[0,0,0,0],buttons:B(17)};
-  window.__dev={neo,pad,on:[]};Object.defineProperty(navigator,'getGamepads',{value:()=>window.__dev.on.slice(),configurable:true});
+  const xin={id:'Xbox 360 Controller (XInput STANDARD GAMEPAD)',index:2,connected:true,mapping:'standard',timestamp:0,axes:[0,0,0,-1],buttons:B(17)};   /* a T.Flight without its PC driver: the throttle is axis 3 */
+  window.__dev={neo,pad,xin,on:[]};Object.defineProperty(navigator,'getGamepads',{value:()=>window.__dev.on.slice(),configurable:true});
   window.__keys=[];addEventListener('keydown',e=>{if(e.rabstick)window.__keys.push(e.code);},true);})();"""
 def plug(pg,which): pg.evaluate("w=>{window.__dev.on=w.map(k=>window.__dev[k]);}",which)
 def ax(pg,dev,i,v): pg.evaluate("([d,i,v])=>{window.__dev[d].axes[i]=v;}",[dev,i,v])
@@ -97,6 +98,18 @@ def redbaron(b,A):
     check(pg.locator('.rbsim[data-id=endflight]').count()==0,'Red Baron: the pad works that menu: B goes back')
     # both together: the stick flies, the pad's right stick looks
     plug(pg,['neo','pad']);ax(pg,'neo',2,-1);pg.wait_for_timeout(600);check(thr()>.8,'Red Baron: with the stick and a pad both on, the stick\'s throttle still works')
+    # a stick that shows as an Xbox pad (no PC driver): its throttle on axis 3 must not turn the view (looking with it would
+    # swing the view up to 2.6 radians; the view stays within a few degrees of ahead while it eases back from the last check)
+    plug(pg,[]);pg.wait_for_timeout(200);pg.evaluate("rb.view='cockpit'");plug(pg,['xin']);pg.wait_for_timeout(1500);l0=look()
+    for x in [-.3,.4,1,.2]: ax(pg,'xin',3,x);pg.wait_for_timeout(450)
+    l1=look();check(abs(l1[0])<.2 and abs(l1[1])<.2,'Red Baron: a stick showing as an Xbox pad: its throttle (axis 3) never turns the view (%s -> %s)'%(l0,l1))
+    nb=pg.locator('#rabsticks-note button:has-text("Flight stick")')
+    check(nb.count()==1 and nb.is_visible() and pg.get_attribute('#rabsticks-note','title'),'Red Baron: it is offered the flight stick layout, one button with a hover tip')
+    if nb.count(): nb.click();pg.wait_for_timeout(200)
+    check(pg.evaluate("RabSticks.cfg(window.__dev.xin).preset")=='tflight-xbox','Red Baron: the button sets it up as a T.Flight in Xbox mode')
+    ax(pg,'xin',3,1);pg.wait_for_timeout(1200);t1=thr();ax(pg,'xin',3,-1);pg.wait_for_timeout(1500);t2=thr();l2=look()
+    check(abs(t1-t2)>.6 and abs(l2[0])<.2 and abs(l2[1])<.2,'Red Baron: then the lever is the throttle (%.2f, %.2f) and the view stays (%s -> %s)'%(t1,t2,l1,l2))
+    pg.evaluate("RabSticks.choose(window.__dev.xin,'auto')")
     check(not errs,'Red Baron: no page errors '+str(errs[:3]));ctx.close()
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=swiftshader','--disable-gpu-vsync'])

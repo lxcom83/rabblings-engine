@@ -48,6 +48,11 @@ last moved counts; two rudders (a twist and a rocker, or pedals): they add up.
 
 Safety in every ready-made layout: a lever given a centred job (roll, pitch, rudder) that rests at an end when first seen
 is not read (it is something else, most likely a throttle); a hat read as an axis (resting at 3.29) is never a lever.
+A stick that shows as a standard gamepad (a T.Flight without Thrustmaster's PC driver is "Xbox 360 Controller (XInput
+STANDARD GAMEPAD)", its throttle one of the "sticks"): an axis that rests at an end when first seen, or stays still away from
+the middle for three seconds without the least tremble (a thumbstick springs back; a lever stays put), is taken for a lever.
+It is never read as a stick or for looking (in `ui/sticks.js` and in `input/pad.js`), and a note offers the flight stick
+layout once, with a Flight stick button and a hover tip ("Thrustmaster T.Flight, Xbox mode"; then check it in the Stick panel).
 Thrustmaster devices get a hover note in the Stick panel: Thrustmaster says some levers and buttons only work properly on a
 PC with its PC driver installed. Rumble (the stick or pad shakes for guns and hits) is in the Stick panel where the browser
 gives the device an actuator; off by default, silent elsewhere.
