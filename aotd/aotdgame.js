@@ -83,10 +83,14 @@ function read(get,rules){rules=rules||{};const G={warnings:[]};
   const wt=n=>need(n).map(r=>{const o=[];for(let k=0;k<8;k++)o.push(U16(r,k*2));return o;});
   G.weights={vii:wt('viipatrl.dat'),ix:wt('ixpatrol.dat')};
   /* ROUTE.DAT: u16 number, u16, u16 points, then points of degrees and minutes; CONGEN.DAT: from port, to port, the first and
-     last part of the war it sails in, its route (reading) */
+     last part of the war it sails in, its route, at 16 1 for a slow convoy (game: 0x2CB46) */
   G.routes=new Map(need('route.dat').map(r=>{const n=U16(r,4),pts=[];for(let k=0;k<n&&10+k*8<=r.length;k++)pts.push([deg(r,6+k*8),deg(r,10+k*8)]);return [U16(r,0),pts];}));
   /* LOADOUT.DAT: 24 rows of 24 bytes (above) */
   G.loadout=need('loadout.dat').map(r=>Uint8Array.from(r));
+  /* PORTLIST.DAT (36 bytes): u16 the port's number, then four places (degrees and minutes), the harbour first and the way out
+     after it; PORTPAIR.DAT (8): u32 from, u32 to, the pairs that send convoys (the simulator's 0x2AAB8, 0x2C8FC) */
+  G.portList=(()=>{try{return need('portlist.dat').map(r=>({id:U16(r,0),pts:[0,1,2,3].map(k=>[deg(r,4+k*8),deg(r,8+k*8)])}));}catch(e){return [];}})();
+  G.portPairs=(()=>{try{return need('portpair.dat').map(r=>({from:I16(r,0),to:I16(r,4)}));}catch(e){return [];}})();
   G.convoyRules=need('congen.dat').map(r=>({from:I16(r,0),to:I16(r,4),first:I16(r,8),last:I16(r,10),route:I16(r,12),kind:I16(r,16)}));
   return G;}
 /* the boat for sea/sub.js: the game's figures, and (ours) what the tables do not hold */
@@ -161,7 +165,7 @@ function patrolArea(G,type,period,R){R=R||Math.random;const W=(type>=5?G.weights
   const g=inside.length?inside[Math.floor(R()*inside.length)]:null;
   return {id:k,corners:P.corners,centre:g?[(g.lat+g.lat2)/2,(g.lon+g.lon2)/2]:[lat,lon],grid:g?g.name:null};}
 function convoyOnRoute(G,period,R){R=R||Math.random;const L=G.convoyRules.filter(c=>period>=c.first&&period<=Math.max(c.first,c.last)&&G.routes.has(c.route));
-  const c=L.length?L[Math.floor(R()*L.length)]:null;if(!c)return null;let pts=G.routes.get(c.route).slice();if(c.kind===1)pts.reverse();return {route:c.route,from:c.from,to:c.to,points:pts};}
+  const c=L.length?L[Math.floor(R()*L.length)]:null;if(!c)return null;const pts=G.routes.get(c.route).slice();return {route:c.route,from:c.from,to:c.to,points:pts,slow:c.kind===1};}   /* CONGEN +0x10 is the slow convoy's mark (5 to 8 knots, 0x2CB46), not a reversal: the simulator sails a route backwards only when a PORTPAIR names its ports the other way round (0x2CC5B) */
 function metres(lat0,lon0,lat,lon){const k=111320;return [(lon-lon0)*k*Math.cos(lat0*Math.PI/180),-(lat-lat0)*k];}
 /* a historic mission's set-up from its own article (HISTORIC.LST's words: reading): the boat's type, the date where it
    gives one, where the convoy lies from the boat and its heading. -> {sub, date: [y, m, d] | null, bearing, course} (radians, or null) */

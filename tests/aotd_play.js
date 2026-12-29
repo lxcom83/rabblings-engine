@@ -212,6 +212,15 @@ if(!dir)console.log('AOTD_DIR is not set: the parts that need the game\'s files 
 else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));const sim=R.dyn(rd('SIM/AOD.DYN')),sh=R.dyn(rd('SHELL/SW/SHELLVOL.DYN'));
   const get=nm=>{nm=nm.toLowerCase();if(sim.has(nm))return sim.get(nm);if(sh.has(nm))return sh.get(nm);for(const p of ['SIM','SHELL/SW']){const f=path.join(dir,p,nm.toUpperCase());if(fs.existsSync(f))return rd(path.join(p,nm.toUpperCase()));}return null;};
   const G=GM.read(get,RU.sea);check(!G.warnings.length,'every table read ('+G.warnings.join(' ')+')');
+  {const BD=require('../aotd/aotdbdu.js'),LT=Buffer.from(get('language.txt')||rd('SIM/LANGUAGE.TXT')).toString('latin1').replace(/\r/g,'').split('\n'),sect=k=>{const i=LT.indexOf(k),o=[];if(i>=0)for(let j=i+2;j<LT.length&&LT[j]!=='';j++)o.push(LT[j]);return o;};
+   const misc=sect('MISC:'),odd=sect('ODD_TEXT:');
+   check(G.portList.length>=10&&G.portPairs.length>=10&&G.grid.every(g=>g.code.startsWith(g.name.slice(0,2))&&g.layout>=0&&g.layout<=16),'PORTLIST, PORTPAIR and GRID.DAT\'s cuts read');
+   check(G.grid.every(g=>{const la=(g.lat+g.lat2)/2,lo=(g.lon+g.lon2)/2,m=[Math.floor(la*60),Math.floor(lo*60)],f=G.grid.find(q=>m[0]<=q.top&&m[0]>=q.bottom&&m[1]>=q.west&&m[1]<=q.east),s=BD.grid(G,la,lo);return s.length===6&&s.startsWith(f.code.slice(0,2));})&&BD.grid(G,-60,0)==='XXXXXX','every grid square\'s middle has a four-figure square of the first square holding it (as the program looks them up); off the chart "XXXXXX" (0x3B648)');
+   let sd=11;const Rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};const B=BD.create({G,period:4,words:{misc,odd},rules:RU.sea,R:Rn,boat:()=>({lat:47,lon:-20}),light:()=>.2,vis:()=>.9});
+   const got=[];for(let t=0;t<30*86400;t+=900)got.push(...B.step(t));
+   const io=new RegExp('^'+misc[141].trim()+' [A-Z]{2}\\d{4}\\n('+misc[18].trim()+'|'+misc[19].trim()+')'),crs=new RegExp('^'+misc[141].trim()+' [A-Z]{2}\\d{4}\\n'+odd[25].split('%d')[0]);
+   check(B.convoys.length>5&&got.length>=3&&got.every(m=>m.kind==='bdu'?io.test(m.text)&&/\nBdU$/.test(m.text):m.kind==='uboat'?(io.test(m.text)&&/\nU-\d+$/.test(m.text))||(crs.test(m.text)&&!/U-/.test(m.text)):crs.test(m.text)),
+     'BdU\'s traffic over a month of a war patrol in the Crescendo: '+got.length+' reports in the program\'s three forms, in the player\'s words');}
   /* RANK.DDA (round 13): the uniform, not a one-colour mask; frames 0 to 5 shown, the seventh (the loop's way back) not */
   {const D=R.dda(get('rank.dda')),cols=f=>new Set(f).size;check(D.frames.length===7&&D.bg===1&&cols(D.frames[5])>200&&cols(D.frames[6])===1&&R.dda(get('medal.dda')).frames.every(f=>cols(f)>40),
      'RANK.DDA read as the uniform (frame 6: '+cols(D.frames[5])+' colours; its last puts the screen back), the medal films too');}
@@ -287,6 +296,14 @@ else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));const sim=R.d
    check(has(0x2fca0,[0xba,0xd0,0x07,0,0])&&has(0x2fcbe,[0xb9,0xe8,0x03,0,0]),'a merchant\'s tonnage: never under 2,000, put to thousands');
    const s16=a=>{const v=ex[a+D]|ex[a+D+1]<<8;return v>32767?v-65536:v;};
    check(RU.sea.duds.per_period.every((v,i)=>s16(0x793b0+i*2)===v),'dud torpedoes: the parts of the war\'s figures are the simulator\'s');
+   {const BQ=RU.sea.bdu,s8=a=>(ex[a+D]<<24)>>24;
+    check(BQ.report_by_period.every((v,i)=>s16(0x791fc+i*2)===v)&&BQ.report_kind_by_period.every((v,i)=>s8(0x79174+i*2)===v)&&s16(0x79228)===BQ.report_kind_pairs[0][0]&&s16(0x7922a)===BQ.report_kind_pairs[0][1]&&s16(0x7922c)===BQ.report_kind_pairs[1][0]&&s16(0x7922e)===BQ.report_kind_pairs[1][1],
+      'BdU: whether and how a convoy is reported, by the part of the war, are the simulator\'s (0x791FC, 0x79174, 0x79228)');
+    check(hx(0x2c9aa,'69d8400b0000')&&hx(0x2c9b2,'050000e010')&&hx(0x2c92d,'69f060270000')&&BQ.every[0]===0x10e00000&&BQ.every[1]===0xb40&&BQ.first_back===0x2760,'BdU: a port pair\'s convoy every 6 to 8 days, a week already sailed at the start (0x2C9A4, 0x2C92D)');
+    check(hx(0x2cc86,'b8e08c1a00')&&hx(0x2ccba,'d3e6')&&BQ.first_report_nm*6000===0x1a8ce0,'BdU: a report\'s time from 290 nm at the convoy\'s speed, shifted by the throw (0x2CC86, 0x2CCBA shl esi, cl)');
+    check(hx(0x2cb4d,'68f40100006820030000')&&hx(0x2cb62,'682003000068b0040000')&&BQ.slow_kn100.join()==='500,800'&&BQ.fast_kn100.join()==='800,1200','BdU: slow convoys 5 to 8 knots, others 8 to 12 (0x2CB4D)');
+    check([[0x104ba,60],[0x104c9,200],[0x104d8,400],[0x104e7,800],[0x104f6,1600],[0x10505,2400],[0x10514,3200]].every(([a,m],i)=>ex[a+D]===0xb9&&i32(a+1)===m&&BQ.boat_numbers[i]===m),'BdU: the reporting boat\'s number by the part of the war (0x10494)');
+    check(hx(0x1b2d0,'6681fe6801')&&hx(0x18508,'81f900001e00')&&hx(0x1858a,'66833d7495070050')&&hx(0x35def,'817b0818fcffff')&&BQ.track_nm===360&&BQ.shadow_light===0x50,'BdU: kept on the chart within 360 nm, a shadower each hour, in to attack in daylight, nothing taken deeper than 10 m (0x1B2D0, 0x18508, 0x1858A, 0x35DEF)');}
    check(has(0x237c2,[0xc1,0xfa,0x02])&&has(0x2af90,[0xc1,0xf9,0x02])&&has(0x23803,[0x80,0xe4,0x03]),'dud torpedoes: a quarter taken off (or kept) against a throw of 0 to 1023');
    const L=GM.loadout(G,3,2,RU.sea),n=L.tubes.length+Object.values(L.stock.bow).reduce((a,b)=>a+b,0)+Object.values(L.stock.stern).reduce((a,b)=>a+b,0);
    check(L.tubes.length===5&&n===14,'a Type VIIC sails with LOADOUT.DAT\'s 14 torpedoes, five in the tubes');

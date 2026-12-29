@@ -1,5 +1,5 @@
 # Aces of the Deep: how far it has come, for the progress page (docs/PROGRESS.md).
-# Checked against aotd/ORIGINAL-VS-OURS.md (round 13, 29 Dec), docs/AOTD-FORMATS.md, rulesets/aotd/ and the code, 29 December 2026.
+# Checked against aotd/ORIGINAL-VS-OURS.md (round 14, 29 Dec), docs/AOTD-FORMATS.md, rulesets/aotd/ and the code, 29 December 2026.
 name: "Aces of the Deep"
 group: "Theatres of War"
 listed: true
@@ -9,7 +9,7 @@ play: "aotd/index.html"
 checks:
   files: 92        # every archive, shape, table, save and the DDA films read (the films' long codes fixed in round 13, RANK.DDA's uniform shown), floppy and CD; INTRO.DFL and the CD's RBT films not read
   plays: 70        # menus, career, single missions and patrols play; stations, torpedoes, escorts and aircraft work; some of the simulator's rules are still ours (the "Still ours" list)
-  compared: 88     # round 13: the rank and medal films, the quay by the port the boat lies at, the F8 radio page and the Radio Room filmed in DOSBox and matched; left: BdU's own radio traffic in a patrol (seen, not yet read from the program), a few 1-pixel labels; the "cannot be matched" list waits for the owner. An estimate
+  compared: 90     # round 14: BdU's radio traffic on a war patrol read from the program and filmed (convoy reports in their three forms, other boats' shadowing reports, the grid squares checked under emulation); round 13: the films, the quay, the F8 page; left: the reported convoys are not yet the ones met, BdU's orders and replies to the boat's radio, a few 1-pixel labels; the "cannot be matched" list waits for the owner. An estimate
   extras: 50       # two options: Sea (our waves, sky and models for most ships; cruisers, battleships, carriers, aircraft and the Type II still the game's shapes) and Radio log (the file's dated messages, which the English original never shows). A guess
   yaml: done       # rulesets/aotd/ (career, damage, realism, sea, voice) with its README
   mods: 80         # mods are laid over the ruleset (aotdmain.js), but a mod that fails is only written to the console, not told to the player in words
@@ -20,6 +20,6 @@ checks:
   screens: 20      # the original's 320 by 200 screen, scaled; no layout of its own for tall screens
   controller: none # no controller support yet (no input/pad.js, no ui/sticks.js)
 notes:
-  - "Compared point by point with the original (round 13: the films, the quay, the radio page); BdU's own radio traffic in a patrol still to be read and played."
+  - "Compared point by point with the original (round 14: BdU's radio traffic on a war patrol; round 13: the films, the quay, the radio page). The convoys BdU reports are not yet the ones the boat meets."
   - "Waiting for the engine owner to agree the cannot-be-matched list."
   - "No controller support yet."

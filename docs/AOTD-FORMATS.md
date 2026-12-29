@@ -243,7 +243,7 @@ Offsets in bytes within a row; u16 unless said. Checked against the vehicle prev
 - `PATROLS.DAT` (32): four corners of degrees and minutes; `VIIPATRL.DAT`, `IXPATROL.DAT` (16): eight weights a row,
   one for each part of the war (reading: shares of 1024).
 - `ROUTE.DAT` (38): u16 number, u16, u16 points, points of degrees and minutes; `CONGEN.DAT` (18): i16 from port, to
-  port at 4, first and last part of the war at 8 and 10, route at 12, at 16 1 to sail it backwards (reading).
+  port at 4, first and last part of the war at 8 and 10, route at 12, at 16 1 a slow convoy (game: 0x2CB46; round 14).
 - `SUB_PORT.DAT`'s second u16: two bytes, the first and last part of the war the base is used (reading).
 - `LOGMSG.DAT` and `RADIOMSG.DAT` are text: dated log and radio messages, one a line.
 
@@ -502,6 +502,60 @@ Not read yet: when the convoy's 0x6B0C is called, the plane's height at the rele
 the climb rates +0x48/+0x4C from 0x36DD4), the bilge into the tanks (0x121A6, 0xBE20), the rest of the effects' uses (0xC32C beyond the top speeds).
 The shell's rule's kinds (0x23AC0) are the objects' own (the saves show them): 1 the boat, 6 a merchant, 10 an escort, 11 a
 warship (2 not seen).
+
+## BdU's radio traffic on a war patrol (round 14, `aotd/aotdbdu.js`, `rulesets/aotd/sea.yaml` bdu)
+
+- **Tables**: `PORTLIST.DAT` (36 bytes): u16 the port's number, then four places (i16 degrees, i16 minutes, latitude then
+  longitude), the harbour first; `PORTPAIR.DAT` (8): u32 from, u32 to (the 36 pairs that send convoys); `CONGEN.DAT` +0x10
+  is 1 for a slow convoy (not a reversal, as earlier read); `GRID.DAT` +5 u16 how a square is cut (0 to 16) and its name up
+  to 4 letters and figures ("BF31"); `PATROLS.DAT` areas by their whole degrees (0x2ABC0: the first holding the place).
+  The simulator loads them into [0x79580]: +0xF0F portlist, +0xF13 portpair (+0xF27 count), +0xF17 route, +0xF1B congen
+  (+0xF29), +0xF1F grid (+0xF23), +0xF2B patrols.
+- **The clock**: the event list's time starts at 0 when the simulator starts and counts 546.13 ticks a second (32768 a minute,
+  0x1E0000 an hour); an event fires when its time is below the clock's (unsigned, 0x37E8C), so a time that wrapped past 0 waits
+  for 91 days, i.e. never.
+- **Convoys** (0x2C8FC at the start, event 0x1C after): for each PORTPAIR a convoy that sailed a throw (0..32767) x 0x2760
+  ticks ago (up to a week), then one each 0x10E00000 + throw x 0xB40 ticks (0x2C9A4: 6 to 8 days). 0x2C9BC: the CONGEN rows
+  naming the pair (either way round) whose parts of the war hold this one; one at random; speed 0x2EF0C(800, 500) for a slow
+  row (5.00 to 7.99 knots, kept x100 at +0x30), else (1200, 800). 0x2C794: start at the first port's harbour; the way is its
+  four places, the route (backwards when the pair names the row's ports the other way round), the second port's four places
+  last to first; returns the straight distance between the harbours in nm (0x30A5C). 0x2C19C moves it on by the time sailed.
+  +0x32 the course, +0x34 the course to its next place (both the program's angle, minus the compass), a throw x 2 until its
+  first event 0x1B (0x6261), which moves it on (0x5EF4) a throw under 240 minutes apart (0x2B1EB): convoys move in steps.
+- **Its report** (0x2CC76, 0x6F20 by the part of the war p): a throw & 1023 over [0x791FC + 2p] (133, 266, 205, 102, 307,
+  512, 205, 205): none. Else b = [0x79174 + 2p] (-1, -1, 1, -2, -2, -2, 2, 2): b >= 0 a U-boat's (2); else k = -(b+1) and
+  a throw & 1023 less [0x79228 + 4k] (424 or 400): under 0 a U-boat's, under [0x7922A + 4k] (124 or 600) BdU's (1), else
+  both (3). The time: t1 = (i16) 0x1A8CE0 / speed (290 nm), t2 = (i16) (distance x 0x1770 / speed), then
+  **t1 << ((15 + (t2 - t1) x throw) & 31)** (0x2CCB7: the shift takes the throw, not a range; read as a precedence slip in
+  the source) less the time already sailed, zero none; event 0x1D (a U-boat's) or 0x1E (BdU's) at the clock plus it; for
+  both, 0x1E then 0x1D an hour and a throw x 0x5A0 ticks later. So a report may come at once (at the harbour), in a day or
+  two, after the patrol, or never: as the original was seen.
+- **The texts** (into the radio log 0x9845C by 0x35DE0, which drops them while the boat is deeper than 10 m (+8 < -1000 cm)
+  or her radio is over half damaged (0x316C), else logs, pops up the Sound Man and cuts the compression):
+  BdU's (0x6EDC, 0x1AF5C): MISC 141 "Grid " + the square (0x3B624) + "\n" + MISC 18/19 + "\nBdU" (a constant at 0x73630).
+  Inbound (MISC 18, [0xA6482]) when the word +0x34 is under 0x2000 or over 0xA000, else Outbound (MISC 19, [0xA6486]): by
+  the compass, outbound from 135 to 315 degrees. A U-boat's (0x6E58): its number (0x10494) (throw & 0xFFF) % 60, 200, 400,
+  800, 1600, 2400, 3200, none in the last part; 0 sends nothing; an odd throw: "Grid" + square + in/outbound + "\nU-" +
+  number (0x1AE3C); else "Grid" + square + "\n" + ODD_TEXT 25 with the course (-(+0x32) x 360 >> 16) and +0x30 / 100
+  (0x1B04C) — its "\nU-" number is written after the line's own end (the end found one past the 0, 0x1B0CA) and never
+  shows. The course word turned the program's way: compass = (65536 - word) & 0xFFFF.
+- **The grid square** (0x3B648 with 0x3B9AC and 0x3BAB8): the place in whole minutes (0x30FE4), the first GRID.DAT row
+  holding it ("XXXXXX" at 0x77E90 if none); its cut (+5) gives four numbers (a, b, c, d) (the switch at 0x77E9C: 0
+  (3,3,3,3), 1 (3,3,2,3), 2 (3,3,1,3), 3 (3,3,2,1), 4 (4,1,-,-), 5 (3,1,-,-), 6 (2,1,-,-), 7 (3,3,-,-), 8 (2,3,-,-), 9
+  (3,3,3,1), 10 (3,3,3,2), 11 (2,5,3,1), 12 (3,3,1,2), 13 (2,5,-,-), 14 (5,2,-,-), 15 (2,4,-,-), 16 (4,2,-,-)); each figure
+  cuts the square left to right into columns and top to bottom into rows (the remainder one minute each to the first ones)
+  and gives '1' + row x columns + column; the third and fourth letters by (c, d) and (a, b) with the name's own figures
+  added, then two cuts of 3 x 3. Ours (aotdbdu.js gridMin) gives the same at all 454,560 places of a 9-minute lattice
+  over the chart as the program run under emulation (unicorn over 0x3B648).
+- **Kept on the chart and shadowed** (0x1B274, 0x1B420): on a war patrol ([0xA5D35] 4) only in the parts of the war
+  marked at 0x79278 (2, 4, 5), with the convoy in PATROLS.DAT's areas 3 to 6 and within 360 nm (0x168) of the boat: two
+  slots (0x991A0, 0x99213). A U-boat's report of one kept with no shadower sends one (0x18DF4, its own number by 0x10494,
+  0x18AC4 places her 1.5 visibilities ahead on its way); state 2 (0x184F5) each hour while within 2 visibilities (0x188D0)
+  sends the "Course" form from her own place, the course 0x32DF8 (-0x800 + (throw + throw) >> 6) and the speed 0x32D74
+  (x 3/4 + x/2 x (throw + throw) >> 16); then (0x1858A) with the daylight [0x79574] over 0x50, the convoy's +0x22 set and
+  room in its six slots she goes in to attack (state 3) and reports no more. Not read: the convoy's +0x22; the boat's
+  orders (0x1AF43, the vtable's +0x90 when a report falls within 400 nm) and the replies to her own radio (event 0x20,
+  "To: U-%d: Patrol %s -- BdU", 0x1B118; events 0x24, 0x39).
 
 ## The CD's On-Line Manual (`OLM/`, `aotd/aotdolm.js`)
 

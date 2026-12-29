@@ -132,7 +132,10 @@ function table(bytes){const b=asBytes(bytes);if(b.length<100)throw new Error('Th
 const deg=(r,o)=>I16(r,o)+I16(r,o+2)/60;
 function ports(bytes){return table(bytes).rows.map(r=>({id:U16(r,0),flags:U16(r,2),lat:deg(r,4),lon:deg(r,8),outLat:deg(r,12),outLon:deg(r,16),name:text(r,20,20)}));}
 function airbases(bytes){return table(bytes).rows.map(r=>({id:U16(r,0),lat:deg(r,2),lon:deg(r,6),range:U16(r,12),planes:[U16(r,14),U16(r,18),U16(r,22),U16(r,26)],name:text(r,30,20)}));}
-function gridSquares(bytes){return table(bytes).rows.map(r=>({name:text(r,0,3),lat:deg(r,7),lon:deg(r,11),lat2:deg(r,15),lon2:deg(r,19)}));}
+/* GRID.DAT's row (23 bytes): the square's name (up to 4 letters and figures, "AL", "BF31"), u16 at 5 how it is cut (0 to 16, the
+   simulator's 0x3B648), then its top-left and bottom-right corners; top/west/bottom/east are the corners in whole minutes */
+const mins=(r,o)=>I16(r,o)*60+I16(r,o+2);
+function gridSquares(bytes){return table(bytes).rows.map(r=>({name:text(r,0,3),code:text(r,0,5),layout:I16(r,5),lat:deg(r,7),lon:deg(r,11),lat2:deg(r,15),lon2:deg(r,19),top:mins(r,7),west:mins(r,11),bottom:mins(r,15),east:mins(r,19)}));}
 
 /* ---------- the chart ---------- */
 /* MAP00.BMP to MAP66.BMP in AOD.DYN: 49 pieces of 320 by 200, MAPrc for row r and column c, one chart of 2240 by 1400.
