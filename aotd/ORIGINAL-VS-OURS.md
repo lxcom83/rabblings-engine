@@ -464,6 +464,55 @@ left, ours right, Plain; the original's breast eagle covered on the rank picture
   the enemy. Mission Over.", then the Germany quay, then the summary): ours now does, unless the boat was lost or the mission cut
   short.
 
+### Round 14 (29 December): BdU's radio traffic on a war patrol
+
+Read from SUBSIM.EXE (the whole of it in docs/AOTD-FORMATS.md "BdU's radio traffic"), played in the new aotd/aotdbdu.js
+(sea.yaml bdu), and filmed in DOSBox: the Kretz career of slot 4 (in port 15 November 1939) on a war patrol, surfaced at
+4096x for 22 days of the game's time (aground off the port, as the original put her: "We ran aground, sir."), F8 open.
+The original logged: 24 NOV 39 "Grid CG9476 / Outbound. / BdU", 26 NOV "Grid EE4477 / Inbound. / U-50", 06 DEZ
+"Grid AM9324 / Outbound. / BdU", 07 DEZ "Grid AM9194 / Course 195°, speed 6 knots" (the same convoy's U-boat report 20
+hours after BdU's, as the program's "both" has it), each with the Sound Man's popup, and nothing else (a lookout's "Ship
+sighted" is his popup only; the page stays "No log entries."). Ours on the same career and day, its own throws, logged
+"Grid AM6329 / Inbound. / BdU", "Grid AM9324 / Outbound. / BdU" (the original's square: a convoy leaving the same port),
+"Grid AM9797 / Inbound. / U-56" and others; an earlier ours run gave "ED9756" and "EC9418", squares seen in round 13.
+Pairs (original left, ours right; the entries staged in ours at the original's date and words, so the page and popup can
+be laid on each other): /home/claude/gen/aotd-compare/pairs/r14_f8_{uboat,bdu,course}.png (about 2,450 pixels apart: the
+status line, the boat's course and speed differ; the page's own words match), r14_pop_{uboat,bdu,course}.png (about 2,500
+to 3,300: the font's shading and the face's frame), r14_f8_empty.png, r14_genuine_uboat.png (ours' own report beside one of
+the original's).
+
+- **What decides a report**: each PORTPAIR sends a convoy every 6 to 8 days (and at the start one that sailed up to a week
+  ago); when it is made, a throw by the part of the war decides none, BdU's, a U-boat's or both (0x6F20 with 0x791FC,
+  0x79174, 0x79228). Its time is 290 nm's sailing shifted left by a throw (the program's own slip: "t1 << (15 +
+  range x throw)"), less what it has sailed: some at once at the harbour (both sides show such repeated squares), some in
+  days, most after the patrol or never.
+- **The square**: GRID.DAT's lettered square and its cut (+5, 17 kinds), then two figures from its own cut and two of 3 x 3
+  (0x3B648): ours checked against the program itself under emulation at 454,560 places, none different.
+- **Inbound / Outbound**: MISC 18 is Inbound., 19 Outbound.; Inbound when the convoy's course to its next place is within
+  45 degrees west of north round to 135 east (the program's word under 0x2000 or over 0xA000), else Outbound.
+- **The three forms**: BdU's "Grid" + square / in- or outbound / "BdU"; a U-boat's, on an odd throw, "Grid" + square / in-
+  or outbound / "U-" + its number (by the part of the war, (throw & 0xFFF) % 60 ... 3200; 0 sends nothing), else "Grid" +
+  square / "Course c°, speed s knots" (ODD_TEXT 25), whose "U-" number the program writes past the line's end, so it never
+  shows (as seen).
+- **Other boats**: in the parts of the war marked at 0x79278 (Stalemate, Crescendo, Climax), a U-boat's report of a convoy
+  within 360 nm and in PATROLS.DAT's areas 3 to 6 sends a boat to shadow it; she reports each hour from 1.5 visibilities
+  ahead of it, the "Course" form with her own reckoning (+-11.25 degrees, +-25 %), until daylight takes her in to attack.
+  Ours plays this; the convoy's +0x22 that also gates her attack is not read (ours takes it as set).
+- **Timing and loss**: the convoys move in steps a throw under 4 hours apart (0x2B1EB), so a report gives the last step's
+  place; a message is lost while the boat is deeper than 10 m or her radio more than half damaged (0x35DE0, ours the
+  "radio" part); each one cuts the compression to 8x (seen again).
+- **Fixed in ours at the same time**: F8 shows the radio's messages only (it showed the crew's sightings and the patrol's
+  orders); the patrol's orders are no longer an F8 entry (the original's page starts "No log entries."); F8's dates in the
+  simulator's month forms (NOV, DEZ; MAI, OKT); the crew popup takes a message's own lines and grows 10 pixels a line half up
+  and half down (three lines: 117 to 174), its title 1 pixel higher, the words from x 86, the face at 15,122, the band's and
+  the strip's sides drawn (measured); CONGEN +0x10 is the slow convoy's mark, not a reversal (aotdgame.js convoyOnRoute).
+- **Still open**: the convoys ours fights are still ours (made near the boat); the reported convoys are a separate,
+  strategic list and do not yet become the ones she meets. Not played: BdU's orders to the boat for a reported convoy
+  within 400 nm (0x1AF43) and the replies to her own radio requests (events 0x20, 0x24, 0x39). Seen and not ours'
+  matter here: the original's briefing for this career said "This is your first command", ours greets her by date; the
+  original's lookout says "Ship sighted, bearing 289°", ours "Smoke on the horizon, bearing ..."; ours' own "Outbound."
+  crew line at the start has no original.
+
 ### Proposed "cannot be matched" (for the owner to agree by name)
 
 1. **The CD's films**: INTRO.DFL (Dynamix's FLIC picture chunks 20 to 22) and the manual's 35 RBT films (Robot v3) are not read;

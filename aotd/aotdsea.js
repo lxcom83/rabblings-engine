@@ -18,7 +18,7 @@
 'use strict';
 const need=(g,p)=>root[g]||require(p);
 const HU=need('RabAotdHunt','./aotdhunt.js'),ES=need('RabSeaEscort','../sea/escort.js'),WD=need('RabSeaWorld','../sea/world.js'),SH=need('RabSeaShips','../sea/ships.js'),TP=need('RabSeaTorpedo','../sea/torpedo.js'),AIR=need('RabSeaAir','../sea/air.js'),DM=need('RabSeaDamage','../sea/damage.js'),GM=need('RabAotdGame','./aotdgame.js');
-const CRR=need('RabAotdCareer','./aotdcareer.js'),RabDay=(y,m,d)=>CRR.dayOf(y,m,d);
+const CRR=need('RabAotdCareer','./aotdcareer.js'),BDU=need('RabAotdBdu','./aotdbdu.js'),RabDay=(y,m,d)=>CRR.dayOf(y,m,d);
 const KN=1852/3600,TAU=Math.PI*2,clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const deg=a=>((Math.round(a*180/Math.PI)%360)+360)%360;
 function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rules||{},SEA=RU.sea||{},MI=SEA.mission||{},PA=SEA.patrol||{},W8=o.words||[];
@@ -126,11 +126,16 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   let origin=null,orders=null,base=null;
   if(M.kind==='patrol'){const pk=career.port===undefined||career.port<0?career.base:career.port;base=G.ports[pk]||G.ports[0];P.fromPort=G.ports[pk]?pk:0;   /* she sails from the port she lies at (SIMOUT +0xE; the simulator 0x2DF54) */orders=M.orders||{};origin={lat:base.outLat,lon:base.outLon};P.lat=origin.lat;P.lon=origin.lon;
     const tgt=orders.centre||[50,-20],[tx,tz]=GM.metres(origin.lat,origin.lon,tgt[0],tgt[1]);B.heading=(Math.atan2(tx,-tz)+TAU)%TAU;B.order('course',B.heading);B.order('telegraph','2/3');
-    P.target={x:tx,z:tz};say((W8.sim&&W8.sim.patrol?W8.sim.patrol:'Patrol quadrant')+' '+(orders.grid||''),'radio');}
+    P.target={x:tx,z:tz};P.orders=orders;}   /* the orders are the briefing's and the status page's; the F8 page starts empty ("No log entries.", seen in DOSBox, round 14) */
   else{/* as the original starts a single mission: the boat surfaced and stopped, the convoy some 30 km off, sailing on (reading:
      matched on its chart at the start of a convoy encounter) */
     B.order('telegraph','stop');if(W.convoy){const C=W.convoy,a=P_SAVED.brg!==undefined?P_SAVED.brg:M.kind==='historic'&&ch.bearing!==undefined&&ch.bearing!==null?ch.bearing:R()*TAU,d=P_SAVED.d||30000,dx=Math.sin(a)*d-C.x,dz=-Math.cos(a)*d-C.z;C.x+=dx;C.z+=dz;for(const s of C.ships){s.x+=dx;s.z+=dz;}}
     else if(W.ships.length&&M.kind==='warship'&&!P_SAVED.ships){const a=R()*TAU,d=30000,t=W.ships[0],dx=Math.sin(a)*d-t.x,dz=-Math.cos(a)*d-t.z;for(const s of W.ships){s.x+=dx;s.z+=dz;}}}
+  /* BdU's radio traffic on a war patrol (aotd/aotdbdu.js: the convoys sailing the game's routes and their reports, as the simulator
+     makes them); a report is lost while the boat is deeper than 10 m or her radio is more than half damaged (game: 0x35DE0) */
+  let bdu=null;
+  if(M.kind==='patrol'&&!o.noBdu&&G.portPairs&&G.portPairs.length){bdu=BDU.create({G,period,words:{misc:W8.misc,odd:W8.odd},rules:SEA,R,boat:()=>({lat:P.lat,lon:P.lon}),light:()=>W.light(),vis:()=>W.vis});P.bdu=bdu;}
+  function bduStep(){if(!bdu)return;for(const m of bdu.step(W.time)){if(B.depth-B.spec.draft>10||(D.parts.find(q=>q.id==='radio')||{damage:0}).damage>50)continue;say(m.text,'radio');}}
   P.where=()=>{if(!origin)return null;const k=111320;return {lat:origin.lat-B.z/k,lon:origin.lon+B.x/(k*Math.cos(origin.lat*Math.PI/180))};};
   let nextConvoy=86400*(.3+R()*.6),nextPlane=86400*(.4+R());
   /* contact broken (game: SUBSIM.EXE 0x2DBC3 sets event 0x28 half an hour in for a convoy or warship mission, 0x2B155 runs
@@ -324,7 +329,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   P.step=real=>{if(P.over)return P;let left=real*P.speed;
     /* with nothing within 20 km and the clock well up, the world may take long steps (the long passages of a patrol) */
     const quiet=P.speed>64&&!W.planes.length&&!W.torps.some(t=>!t.done)&&!W.charges.length&&!W.ships.some(q=>!q.gone&&Math.hypot(q.x-B.x,q.z-B.z)<20000);W.maxStep=quiet?10:.25;
-    while(left>1e-6&&!P.over){const h=Math.min(left,P.speed>64?(quiet?120:30):P.speed>8?4:1);left-=h;W.step(h);P.time+=h;P.day=Math.floor(W.time/86400);radio();
+    while(left>1e-6&&!P.over){const h=Math.min(left,P.speed>64?(quiet?120:30):P.speed>8?4:1);left-=h;W.step(h);P.time+=h;P.day=Math.floor(W.time/86400);radio();bduStep();
       D.step(h,{surfaced:B.surfaced,silent:P.silent});waterStep(h);
       if(!EF){if(D.leak>0&&!B.surfaced)B.damage(D.leak*h*.00002,'flooded');}
       gunStep(h);strategic(h);coverStep(h);contactStep();events();
