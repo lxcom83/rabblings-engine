@@ -45,12 +45,12 @@ function create(env){
   /* the page and its buttons, as the books' (rbbooks.js) */
   function page(R,palName){const PL=pal(palName||'planner.pal'),pg=P_.page(640,480),hot=[];let keyH=null;
     const B={pg,PL,ink:P_.near(PL,0,0,0),white:P_.near(PL,255,255,255),red:P_.near(PL,200,30,20),yellow:P_.near(PL,240,200,20),blue:P_.near(PL,40,60,200),grey:P_.near(PL,200,200,200),
-      clear(){pg.fill(0,0,640,480,0);for(const h of hot)h.remove();hot.length=0;},show(){pg.paint(env.sc,PL);},
+      clear(){pg.fill(0,0,640,480,0);for(const h of hot)h.remove();hot.length=0;R.chalk=[];},show(){pg.paint(env.sc,PL);},   /* R.chalk: the words written, for rblayout.js */
       hot(id,x,y,w,h,tip,fn,o={}){const b=doc.createElement('button');b.type='button';b.className='rhot'+(o.cls?' '+o.cls:'');b.dataset.id=id;b.title=tip;b.setAttribute('aria-label',tip);
         b.style.cssText='position:absolute;padding:0;margin:0;border:0;background:transparent;cursor:pointer;z-index:3;left:'+pct(x,640)+';top:'+pct(y,480)+';width:'+pct(w,640)+';height:'+pct(h,480);
         b.onclick=e=>{env.click();fn(e,b);};R.append(b);hot.push(b);return b;},
-      text:(f,s,x,y,c,o)=>pg.text(typeof f==='string'?font(f):f,s,x,y,c==null?B.ink:c,o),
-      centre(f,s,cx,y,c,o){const F=typeof f==='string'?font(f):f;if(!F)return;pg.text(F,s,cx-Math.floor(F.width(s)*((o&&o.zoom)||1)/2),y,c==null?B.ink:c,o);},
+      text:(f,s,x,y,c,o)=>{(R.chalk||(R.chalk=[])).push({s:String(s),x,y});return pg.text(typeof f==='string'?font(f):f,s,x,y,c==null?B.ink:c,o);},
+      centre(f,s,cx,y,c,o){const F=typeof f==='string'?font(f):f;if(!F)return;(R.chalk||(R.chalk=[])).push({s:String(s),x:cx,y});pg.text(F,s,cx-Math.floor(F.width(s)*((o&&o.zoom)||1)/2),y,c==null?B.ink:c,o);},
       keys(map){if(keyH)removeEventListener('keydown',keyH,true);keyH=e=>{if(!R.isConnected){removeEventListener('keydown',keyH,true);return;}if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName)&&!/Escape|Enter/.test(e.code))return;const f=map[e.code];if(f){e.preventDefault();e.stopImmediatePropagation();f();}};addEventListener('keydown',keyH,true);}};
     return B;}
   /* the board: planchlk.bmp (with its rings), the region tabs along the top (planbrd.dib), the region's ring red */

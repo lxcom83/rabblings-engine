@@ -432,7 +432,7 @@ function create(env){
   const GPLACE=i=>{const v=[20,40,60,80,100][i];return {odetail:v,adetail:v,density:v,range:v,tdetail:v,shadows:i>=3?'on':'off',combat:i>=2?'detailed':'faster',maxdetail:i>=2?'on':'off',pixel:i>=2?'small':'large',ttex:i>=1?'normal':'none',clouds:i>=1?'full':'haze'};};
   const placeOfG=g=>{for(let i=4;i>=0;i--){const P=GPLACE(i);if(Object.keys(P).every(k=>g[k]===P[k]))return i;}return -1;};
   /* a panel of the game's laid centred over the preferences (prefgrap.pba, prefsond.pba), with a blocker behind it */
-  function overPanel(set,PL,id){const w0=set[0].w,h0=set[0].h,x0=(640-w0)>>1,y0=(480-h0)>>1;const block=el('div','position:absolute;inset:0;z-index:3;background:#0000');R.append(block);panels.push(block);
+  function overPanel(set,PL,id){const w0=set[0].w,h0=set[0].h,x0=(640-w0)>>1,y0=(480-h0)>>1;const block=el('div','position:absolute;inset:0;z-index:3;background:#0000');block.dataset.padBlock='1';R.append(block);panels.push(block);
     const p=el('div','position:absolute;z-index:4;pointer-events:auto',{className:'rpanel bg'});p.dataset.id=id;at(p,x0,y0,w0,h0);p.style.backgroundImage='url('+url(set[0],PL)+')';R.append(p);panels.push(p);
     const put=(e,x,y,w,h)=>{e.style.position='absolute';e.style.zIndex='5';at(e,x0+x,y0+y,w,h);R.append(e);panels.push(e);return e;};
     const plate=(bid,u,d,x,y,tip,fn)=>{if(!u)return null;const b=el('button',null,{className:'plate free',type:'button',title:tip});b.dataset.id=bid;b.append(el('img',null,{className:'up',src:url(u,PL),alt:bid}),el('img',null,{className:'down',src:url(d||u,PL),alt:''}));put(b,x,y,u.w,u.h);b.onclick=()=>{click();fn();};return b;};
@@ -487,7 +487,7 @@ function create(env){
   async function realismPanel(){closePanel();if(!R)return;const set=pba('prefreal.pba'),PL=pal('rmmain.pal'),Y=await realRules(),F=RZ(),RR=RB();
     if(!set[0]||!F||!RR){open('realism',{from:came});return;}
     const places=Y?Y.places:F.PLACES,keepK=Y&&Y.keep||[],nP=places.length,by=Y&&Y.places_by||nP,w0=set[0].w,h0=set[0].h,x0=(640-w0)>>1,y0=(480-h0)>>1,S=RR.get();
-    const block=el('div','position:absolute;inset:0;z-index:3;background:#0000');R.append(block);panels.push(block);
+    const block=el('div','position:absolute;inset:0;z-index:3;background:#0000');block.dataset.padBlock='1';R.append(block);panels.push(block);
     const p=el('div','position:absolute;z-index:4;pointer-events:auto',{className:'rpanel bg'});p.dataset.id='realism-panel';at(p,x0,y0,w0,h0);p.style.backgroundImage='url('+url(set[0],PL)+')';R.append(p);panels.push(p);
     const put=(e,x,y,w,h)=>{e.style.position='absolute';e.style.zIndex='5';at(e,x0+x,y0+y,w,h);R.append(e);panels.push(e);return e;};
     /* where the knob stands: a place of the game's, or with the options set by hand the score modifier times a share (game) */

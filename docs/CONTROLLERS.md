@@ -112,10 +112,24 @@ slewable view (cockpit), the hat's eight ways are the eight fixed views round th
 | Pause (P) | (d-pad is the views: Menu pauses) | button 6 |
 | End Flight menu (Escape) | Menu | button 10 |
 | Rabblings menu (F10) | View | button 9 |
-| In the End Flight and Rabblings menus | d-pad or left stick moves, A picks, B back | hat or stick moves, trigger picks, button 2 back |
+| In menus and rooms | see below | see below |
 
-Not by controller: the rooms of the career (the hangar, the books, the boards) are worked by mouse, touch or keys; the
-autopilot, time compression, the map and the other keys of `rbkeys.js` are on the keyboard and the touch Keys pad.
+**The rooms, books and boards, the debrief and every menu** are worked by either kind of device (`input/pad.js`, menu
+mode). The focus frame is built from the room's own buttons, so a room added later is covered.
+
+| Action | Gamepad | Flight stick |
+|---|---|---|
+| Move the frame | d-pad or left stick | hat or stick |
+| Choose | A | trigger |
+| Back out | B | button 2 |
+| Turn a page (books, briefing) | LB / RB, or left / right | left / right |
+| Move a slider | left / right (or up / down) on it | the same |
+| Type a name | A on the box brings up letters on the screen | the same |
+| Point on the planner's map | A on the map brings up a cross: move it, A marks, B leaves | the same |
+
+Not by controller: the first screen's file chooser (the browser wants a click or a tap), and in the air the autopilot,
+time compression, the map and the other keys of `rbkeys.js` (keyboard or the touch Keys pad). Tried with made-up devices
+only (`tests/rbpad_page.py`), not with a real pad or stick.
 
 ### Aces Over Europe (`aces/`), Theatres of War: Air (`skies/`), Earth Defence (`edefence/`)
 
