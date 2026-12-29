@@ -385,7 +385,7 @@ to the shell after the simulator"; 0 leaves to DOS, 1 replays the opening film, 
 written while it waited: the real file of an aborted patrol, with +2 the outcome set to 3 (home), +4 the count and records of
 ships sunk (10 bytes: day, kind 6 merchant / 10 escort / 11 warship, class, tons), +0x5BF to +0x5C1 (cut short, ?, the damage)
 nought. The shell then played its own ceremonies on a 1942 career: ten patrols, filmed at 10 and 20 pictures a second. The real
-SUBSIM.EXE was put back. Pictures: /home/claude/gen/aotd/orig/dep2, home4, med1, s1 to s8 (private).
+SUBSIM.EXE was put back. Pictures: dep2, home4, med1, s1 to s8 (kept privately).
 
 **Seen and now matched in ours:**
 - *The port plays going out too*: on Accepting the war patrol's orders the shell plays the port (cf9a(0)): the boat mirrored,
@@ -415,7 +415,7 @@ SUBSIM.EXE was put back. Pictures: /home/claude/gen/aotd/orig/dep2, home4, med1,
   simulator, below).
 - *The periscope's faint line* (pair f2): SEA.BMP's rows do not meet at its wrap (its top rows lighter than its foot), so each
   64 m repeat drew a faint line; the sea is now laid mirrored at its edges (aotdview.js), the line gone
-  (/home/claude/gen/aotd-compare/best/f2_r12.png).
+  (f2_r12.png, kept privately).
 - *The port's place*: the shell picks the quay by the port the simulator reports (SIMOUT +0xE: 0, 1 Norway; 2, 3 Germany; else
   France), not her flotilla's base. Ours picked it by the base (~~open~~ closed in round 13: not the yard as first thought, but the
   port the boat lies at, below).
@@ -424,7 +424,7 @@ SUBSIM.EXE was put back. Pictures: /home/claude/gen/aotd/orig/dep2, home4, med1,
 
 Filmed in DOSBox with the real simulator (a convoy encounter of the Crescendo, then the KretzWeddig career of slot 6 on a war
 patrol from 28 August 1942, left surfaced and stopped in port at 900x to 4096x for 18 days of the game's time). Pairs (original
-left, ours right, Plain; the original's breast eagle covered on the rank pictures): /home/claude/gen/aotd-compare/pairs/r13_*.png.
+left, ours right, Plain; the original's breast eagle covered on the rank pictures): r13_*.png (kept privately).
 
 - **RANK.DDA** (pairs r13_rank_0, _1, _3; r13_medal_knights_cross): the films' code 0x80 u16 is three codes, not one: top bit
   clear a skip, top bits 10 a copy of the next k & 0x3FFF colours, 11 a run of k & 0x3FFF of the next colour. RANK.DDA's first
@@ -476,7 +476,7 @@ sighted" is his popup only; the page stays "No log entries."). Ours on the same 
 "Grid AM6329 / Inbound. / BdU", "Grid AM9324 / Outbound. / BdU" (the original's square: a convoy leaving the same port),
 "Grid AM9797 / Inbound. / U-56" and others; an earlier ours run gave "ED9756" and "EC9418", squares seen in round 13.
 Pairs (original left, ours right; the entries staged in ours at the original's date and words, so the page and popup can
-be laid on each other): /home/claude/gen/aotd-compare/pairs/r14_f8_{uboat,bdu,course}.png (about 2,450 pixels apart: the
+be laid on each other): r14_f8_{uboat,bdu,course}.png (kept privately) (about 2,450 pixels apart: the
 status line, the boat's course and speed differ; the page's own words match), r14_pop_{uboat,bdu,course}.png (about 2,500
 to 3,300: the font's shading and the face's frame), r14_f8_empty.png, r14_genuine_uboat.png (ours' own report beside one of
 the original's).

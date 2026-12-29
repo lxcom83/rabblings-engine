@@ -53,7 +53,7 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
     crew:[[W8(0)||'Chief Engineer',{sub:'depth'}],[W8(1)||'Engine Room',{sub:'engine'}],[W8(2)||'Sound Room',{sub:'sound'}],[W8(3)||'Torpedo Room',{sub:'torpedoes'}],[W8(4)||'Watch Officer',{sub:'attack'}],[W8(5)||'All Stations',{sub:'report'}],[W8(6)||'Radio Room','radio']],   /* the Radio Room straight to the F8 page, no menu first (as the original, round 13) */
     engine:[['Flank','flank'],['Full','full'],['2/3','2/3'],['1/3','1/3'],['Stop','stop'],[W8(14)||'Battery Level','battery'],[W8(15)||'Fuel Level','fuel']],
     torpedoes:[['Fire','fire'],['Fire stern','stern'],['Torpedo room','torpedo']],
-    radio:[['Radio room','radio'],[W8(27)||'Status Report','status']],
+    radio:[[W8(27)||'Status report',{radio:0}],[W8(28)||'Ask for orders',{radio:1}],[W8(29)||'Contact report',{radio:2}],[W8(30)||'Results so far',{radio:3}],[W8(31)||'Distress call',{radio:4}],[W8(32)||'Ask for an escort',{radio:5}]],   /* the radio tab's menu: the program's six messages (0x24D36 menu 0x78F10 -> 0x35ABC) */
     watch:[['Start','start'],['Stop','stop']],
     gun:[['Deck gun','gun'],['Unman gun','unman']],
     map:[['Zoom out','out'],['Zoom in','in']],
@@ -167,21 +167,21 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
     if(name==='chart'){if(ui.nav)nav(px,pal,P,ui);else chart(px,pal,P,ui,{white,dark,red,yel,grn,ink2});}
     if(name==='torpedo')tubes(px,pal,P,ui,{white,dark,red,yel,grn,ink2});
     if(name==='damage'){const L=P.damage.parts.filter(p=>p.damage>0).sort((a,b)=>b.damage-a.damage),sev=[misc[25]||'MINOR',misc[26]||'MODERATE',misc[27]||'SERIOUS',misc[28]||'CRITICAL'];
-      if(L.length){SH.rect(px,8,8,186,Math.max(14,12+L.length*10),ink(pal,[235,230,225]));words(px,misc[24]||'Damage severity',12,10,ink2);}   /* nothing over the picture while she is unhurt (as seen) */
+      if(L.length){SH.rect(px,8,8,186,Math.max(14,12+L.length*10),ink(pal,[235,230,225]));words(px,misc[24]||'Severity',12,10,ink2);}   /* nothing over the picture while she is unhurt (as seen) */
 L.slice(0,14).forEach((p,k)=>{words(px,(p.name||p.id).slice(0,28),12,22+k*10,ink2);words(px,sev[P.damage.severity(p)],150,22+k*10,p.damage>=50?red:ink2);});}
     /* F8 (seen in DOSBox, round 13): the radio's messages only (round 14: a lookout's "Ship sighted" is his popup alone, the page stays
        "No log entries."); one entry a page in SW_SML4 shaded light to dark, its date and time at 70,19 (the time at 130),
        its words from 70,39 a line each 10 pixels; "Last Log entry." at 70,169 under the newest; a press on the left page goes back one entry, on the right page on one */
-    if(name==='log'){const L=P.log.filter(l=>l.kind==='radio'),c=ink(pal,[40,40,50]),F8F='sw_sml4.fnt',F8R=[[154,154,178],[97,97,121],[60,60,85]].map(q=>ink(pal,q)),fw=(t,x,y)=>SH.text(A,px,F8F,t,x,y,[0].concat(F8R));
-      if(!L.length)fw(misc[143]||'No log entries.',70,169);
+    if(name==='log'){const L=P.log.filter(l=>l.kind==='radio'||l.kind==='sent'),c=ink(pal,[40,40,50]),F8F='sw_sml4.fnt',F8R=[[154,154,178],[97,97,121],[60,60,85]].map(q=>ink(pal,q)),fw=(t,x,y)=>SH.text(A,px,F8F,t,x,y,[0].concat(F8R));
+      if(!L.length)fw(misc[143]||'Log empty.',70,169);
       else{const k=ui.logN!==L.length||ui.logPage===undefined||ui.logPage===null||ui.logPage>=L.length?L.length-1:Math.max(0,ui.logPage|0),l=L[k];   /* a new entry: the newest shown (seen) */
         if(l.at!==undefined){const day=Math.floor(l.at/1440),mn=Math.floor(l.at-day*1440),D=(root.RabAotdCareer||require('./aotdcareer.js')).date(day);
           fw(String(D.d).padStart(2,'0')+' '+MONS[D.m-1]+' '+String(D.y).slice(2),70,19);fw(String(Math.floor(mn/60)).padStart(2,'0')+':'+String(mn%60).padStart(2,'0'),130,19);}
         const rows=[];for(const part of String(l.text).split('\n'))for(const t of RabWrap(A,part,140))rows.push(t.trim());rows.slice(0,12).forEach((t,j)=>fw(t,70,39+j*10));
-        if(k===L.length-1)fw(misc[142]||'Last Log entry.',70,169);}}
+        if(k===L.length-1)fw(misc[142]||'Latest entry.',70,169);}}
     if(name==='radio'){const L=P.log.filter(l=>name==='radio'?l.kind==='radio':l.kind!=='crew'),c=ink(pal,name==='log'?[40,40,50]:[30,30,40]),x0=name==='log'?58:30,w=name==='log'?120:205,rows=[];
       for(const l of L){const h=Math.floor(l.hour),m=Math.floor((l.hour-h)*60);for(const t of RabWrap(A,(String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+' '+l.text),w))rows.push(t);}
-      if(!rows.length)words(px,misc[143]||'No log entries.',x0+12,170,c,'sw_log.fnt');(name==='radio'?rows.slice(-13):rows.slice(-15)).forEach((t,k)=>words(px,t,x0,(name==='radio'?50:22)+k*10,c,'sw_log.fnt'));   /* the radio page's on the pad */}
+      if(!rows.length)words(px,misc[143]||'Log empty.',x0+12,170,c,'sw_log.fnt');(name==='radio'?rows.slice(-13):rows.slice(-15)).forEach((t,k)=>words(px,t,x0,(name==='radio'?50:22)+k*10,c,'sw_log.fnt'));   /* the radio page's on the pad */}
     if(name==='notes'){const c=ink(pal,[30,30,40]),N=o.notes?o.notes(P):[];N.forEach((l,k)=>{if(Array.isArray(l)){words(px,l[0],56,51+k*11,c,'sw_log.fnt');words(px,l[1],266-SH.measure(A,'sw_log.fnt',l[1]),51+k*11,c,'sw_log.fnt');}else words(px,l,56,51+k*11,c,'sw_log.fnt');});}
     status(px,pal,P,ui,name);bar(px,pal,ui,name,P);
     if(ui.report)report(px,pal,ui.report);

@@ -235,12 +235,12 @@ function radioLog(bytes,unpack){const b=asBytes(bytes),o=unpack(3,b.subarray(2),
 function careerSave(bytes){const b=asBytes(bytes);if(b.length<0x28+0x6F)throw new Error('This is not a saved career.');const o=0x28,ships=U16(b,o+0x39),list=[];
   for(let k=0;k<ships&&o+0x6F+k*10+10<=b.length;k++){const q=o+0x6F+k*10;list.push({day:U16(b,q),kind:U16(b,q+2),cls:U16(b,q+4),tons:U32(b,q+6)});}
   return {title:text(b,0,40),day:U16(b,o+2),startDay:U16(b,o+4),flotilla:U16(b,o+6),name:text(b,o+10,20),rank:b[o+0x20],base:b[o+0x23],grid:text(b,o+0x24,5),
-    tons:U32(b,o+0x2F),score:U32(b,o+0x33),sunk:list,number:U16(b,o+0x3F),type:b[o+0x41]};}
+    tons:U32(b,o+0x2F),score:U32(b,o+0x33),portDays:U16(b,o+0x37),sunk:list,number:U16(b,o+0x3F),type:b[o+0x41],boatPatrols:b[o+0x42]};}
 /* a career written back over the player's own save it came from (its other bytes kept as they were): the title, the day, the name,
    rank, base, tonnage, score, the ships sunk, the boat's number and type */
 function careerSaveWrite(orig,c,title){const b0=asBytes(orig),o=0x28,n=(c.sunk||[]).length,b=new Uint8Array(o+0x6F+n*10);b.set(b0.subarray(0,Math.min(b0.length,o+0x6F)));
   const w16=(a,v)=>{b[a]=v&255;b[a+1]=(v>>8)&255;},w32=(a,v)=>{w16(a,v&0xffff);w16(a+2,(v>>>16)&0xffff);},str=(a,t,len)=>{for(let k=0;k<len;k++)b[a+k]=k<t.length?t.charCodeAt(k)&255:0;};
-  str(0,String(title).slice(0,39),40);w16(o+2,c.day|0);str(o+10,String(c.name).slice(0,19),20);b[o+0x20]=c.rank|0;b[o+0x23]=c.base|0;w32(o+0x2F,c.tons|0);w32(o+0x33,c.score|0);w16(o+0x39,n);w16(o+0x3F,c.number|0);b[o+0x41]=c.type|0;
+  str(0,String(title).slice(0,39),40);w16(o+2,c.day|0);str(o+10,String(c.name).slice(0,19),20);b[o+0x20]=c.rank|0;b[o+0x23]=c.base|0;w32(o+0x2F,c.tons|0);w32(o+0x33,c.score|0);w16(o+0x39,n);w16(o+0x3F,c.number|0);b[o+0x41]=c.type|0;if(c.portDays!==undefined)w16(o+0x37,c.portDays|0);if(c.boatPatrols!==undefined)b[o+0x42]=Math.min(255,c.boatPatrols|0);
   (c.sunk||[]).forEach((q,k)=>{const a=o+0x6F+k*10;w16(a,q.day|0);w16(a+2,q.kind==='escort'?10:q.kind==='warship'?11:6);w16(a+4,q.clsN!==undefined?q.clsN:q.cls==='tanker'?1:q.cls==='troopship'?2:0);w32(a+6,q.tons|0);});return b;}
 /* the hall of fame (SHELL\SW TOP_MISS.DAT, TOP_CAR.DAT, the player's own; as read, checked on the original's screens in DOSBox):
    u16 count, then each record: 0x6F bytes (+10 the name, 20 bytes; +0x2F u32 tonnage; +0x33 u32 score; +0x39 u16 ships sunk),

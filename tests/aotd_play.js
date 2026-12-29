@@ -93,7 +93,7 @@ const yl=f=>Y.parse(fs.readFileSync(path.join(__dirname,'../rulesets/aotd/'+f),'
  {const mk3=radio=>SEA.create({G,mission:{kind:'convoy',day:15000,choices:{sub:3,crew:1,convoy:0,escort:1,time:1,period:2},radio},rules:RU,realism:{boxes:{}},seed:4});
   const C9=require('../aotd/aotdcareer.js'),st=mk3([]).radioState().start,at=m=>{const d=Math.floor(m/1440),D=C9.date(d),r=m-d*1440;return {y:D.y,m:D.m,d:D.d,h:Math.floor(r/60),mi:r%60};};
   const P3=mk3([Object.assign(at(st-30),{important:false,text:'Before.'}),Object.assign(at(st+20),{important:true,text:'BdU.  Ours.'})]);for(let i=0;i<30*60&&!P3.over;i++)P3.step(1);const R9=P3.log.filter(l=>l.kind==='radio').map(l=>l.text);
-  check(R9.includes('BdU.  Ours.')&&!R9.includes('Before.')&&R9.some(t=>/Important radio/.test(t)),'a radio message comes in at its own date and hour, not one from before the mission: '+JSON.stringify(R9.slice(-2)));}
+  check(R9.includes('BdU.  Ours.')&&!R9.includes('Before.')&&R9.some(t=>/Important radio|urgent signal/.test(t)),'a radio message comes in at its own date and hour, not one from before the mission: '+JSON.stringify(R9.slice(-2)));}
  /* what damage does (0x2C14, damage.yaml effects) and the water (0xC09C kind 4) */
  {const mk=crew=>SEA.create({G,mission:{kind:'convoy',choices:{sub:3,crew,convoy:0,escort:1,time:1,period:2}},rules:RU,realism:{boxes:{'vulnerable-boat':true}},seed:5});
   const P3=mk(0),B3=P3.world.boat,D3=P3.damage,part=id=>D3.parts.find(p=>p.id===id);P3.step(1);const E0=Object.assign({},P3.effects);
@@ -220,7 +220,16 @@ else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));const sim=R.d
    const got=[];for(let t=0;t<30*86400;t+=900)got.push(...B.step(t));
    const io=new RegExp('^'+misc[141].trim()+' [A-Z]{2}\\d{4}\\n('+misc[18].trim()+'|'+misc[19].trim()+')'),crs=new RegExp('^'+misc[141].trim()+' [A-Z]{2}\\d{4}\\n'+odd[25].split('%d')[0]);
    check(B.convoys.length>5&&got.length>=3&&got.every(m=>m.kind==='bdu'?io.test(m.text)&&/\nBdU$/.test(m.text):m.kind==='uboat'?(io.test(m.text)&&/\nU-\d+$/.test(m.text))||(crs.test(m.text)&&!/U-/.test(m.text)):crs.test(m.text)),
-     'BdU\'s traffic over a month of a war patrol in the Crescendo: '+got.length+' reports in the program\'s three forms, in the player\'s words');}
+     'BdU\'s traffic over a month of a war patrol in the Crescendo: '+got.length+' reports in the program\'s three forms, in the player\'s words');
+   /* round 15: the convoys' make-up, smoke, BdU's orders and answers */
+   check(B.convoys.every(c=>c.mk&&c.mk.merchants>=5&&c.mk.merchants<60&&c.mk.escorts>=0)&&B.smokeReach(B.convoys[0],20000)>5000,'each convoy has the program\'s make-up (merchants 5 to 59, escorts) and a smoke reach ('+Math.round(B.smokeReach(B.convoys[0],20000))+' m at 20 km)');
+   let dp=0;const B2=BD.create({G,period:4,number:99,words:{misc,odd,dlg:sect('DLG:')},rules:RU.sea,R:Rn,boat:()=>({lat:47,lon:-20}),light:()=>.2,vis:()=>.9,depth:()=>dp,square:()=>'AM12',patrolSquare:()=>'BE34'});
+   const s1=B2.request(0,{fuel:100,fuelCap:100,torps:12}),s2=B2.request(1,{fuel:100,fuelCap:100,torps:12});const rep=[];for(let t=0;t<7200;t+=60)rep.push(...B2.step(t));
+   check(s1.text.endsWith('U-99')&&s1.text.startsWith(misc[16])&&s2.text.startsWith(misc[21])&&rep.some(m=>m.kind==='reply'&&m.code===0x20&&m.square==='BE34')&&B2.state===2,'the Status Report and Request Orders in the program\'s lines; BdU answers with a new patrol square within the half hour to an hour and a half ('+JSON.stringify(rep.map(m=>m.text))+')');
+   dp=50;B2.request(1,{fuel:100,fuelCap:100,torps:0});const r2=[];for(let t=7200;t<9000;t+=60)r2.push(...B2.step(t));dp=0;for(let t=9000;t<11000;t+=60)r2.push(...B2.step(t));
+   check(r2.length===1&&r2[0].code===0x36&&B2.state===0&&r2[0].text.includes(odd[28]),'no torpedoes left: BdU sends her home, the answer waiting while she is deep (0x2B05B)');
+   const B3=BD.create({G,period:4,number:7,words:{misc,odd},rules:RU.sea,R:Rn,boat:()=>({lat:47,lon:-20}),light:()=>1,vis:()=>.9});const r3=B3.request(3,{results:{merchants:2,tons:20000,warships:0}});const r4=[];for(let t=0;t<9000;t+=60)r4.push(...B3.step(t));
+   check(r3.text.startsWith(odd[20])&&r4.some(m=>m.code===0x2e&&m.text.includes(odd[13])),'Battle Results graded (0xDBC0): 20,000 tons is a "good job" (0x2E)');}
   /* RANK.DDA (round 13): the uniform, not a one-colour mask; frames 0 to 5 shown, the seventh (the loop's way back) not */
   {const D=R.dda(get('rank.dda')),cols=f=>new Set(f).size;check(D.frames.length===7&&D.bg===1&&cols(D.frames[5])>200&&cols(D.frames[6])===1&&R.dda(get('medal.dda')).frames.every(f=>cols(f)>40),
      'RANK.DDA read as the uniform (frame 6: '+cols(D.frames[5])+' colours; its last puts the screen back), the medal films too');}
@@ -231,7 +240,7 @@ else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));const sim=R.d
    check(same1&&hs[0].pick==='speed'&&hs[0].value==='back'&&hs[1].value==='flank'&&hs[2].order==='course'&&Math.abs(hs[2].value)<.05&&hs[3].pick==='time'&&hs[3].value===2&&hs[4].order==='depth'&&hs[5].menu===-1,
      'the telegraph, compass and depth gauge and the clock open as the original\'s popups (SPEEDIND, HEADIND, DEPTHIND, CLOCK at 40,70 and 8,20), each dial pressed gives its order ('+JSON.stringify(hs.map(h=>h.value===undefined?h.menu:h.value))+')');
    const fc=AS.pics('faces.bmp'),D2=S.draw('chart',Pq,{menu:-1,report:{text:'Torpedo hit, sir!',face:8}});const f=fc[16];let fsame=0;for(let y=0;y<6;y++)for(let x=0;x<20;x++)if(D2.px[(121+y)*320+15+x]===f.px[y*f.w+x])fsame++;
-   check(fsame>100&&S.faceFor('Torpedo hit, sir!')===8&&S.faceFor('Smoke on the horizon, bearing 40.')===7&&S.faceFor('Plane spotted!  Bearing 89!')===7&&S.crewName(7)==='First Watch Officer'&&S.faceFor('We are too deep sir.')===1&&S.faceFor('x','radio')===3&&S.hit('chart',150,150,Pq,{report:{text:'x'}}).ui.report===null,'the crew\'s report as the original\'s popup: the speaker\'s face (FACES.BMP) at 15,121, his title (CREW:) and the words; the first watch officer reports a plane, the navigator too deep (as seen in it running); a press puts it away');
+   check(fsame>100&&S.faceFor('Torpedo hit, sir!')===8&&S.faceFor('Smoke, bearing 40.')===7&&S.faceFor('Plane spotted, bearing 89!')===7&&S.crewName(7)==='First Watch Officer'&&S.faceFor('Too deep, sir.')===1&&S.faceFor('x','radio')===3&&S.hit('chart',150,150,Pq,{report:{text:'x'}}).ui.report===null,'the crew\'s report as the original\'s popup: the speaker\'s face (FACES.BMP) at 15,121, his title (CREW:) and the words; the first watch officer reports a plane, the navigator too deep (as seen in it running); a press puts it away');
    const D3=S.draw('chart',Pq,{menu:-1,chartZoom:4}),rd=[];const pal=D3.pal;for(let y=6;y<169;y++)for(let x=6;x<247;x++){const c=D3.px[y*320+x]*4;if(pal[c]>180&&pal[c+1]<60&&pal[c+2]<60&&y>25)rd.push([x,y]);}
    const xs=rd.map(q=>q[0]),ys=rd.map(q=>q[1]),rw=Math.max(...xs)-Math.min(...xs),rh=Math.max(...ys)-Math.min(...ys);
    {global.RabAotd=R;let CP=null;const S2=ST.create(AS,{words:{menu:[],misc:[]},G,chartPx:()=>CP||(CP=R.chart(n=>AS.file(n)))});Pq.lat=56;Pq.lon=4;const Dn=S2.draw('chart',Pq,{nav:true});
@@ -296,6 +305,9 @@ else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));const sim=R.d
    check(has(0x2fca0,[0xba,0xd0,0x07,0,0])&&has(0x2fcbe,[0xb9,0xe8,0x03,0,0]),'a merchant\'s tonnage: never under 2,000, put to thousands');
    const s16=a=>{const v=ex[a+D]|ex[a+D+1]<<8;return v>32767?v-65536:v;};
    check(RU.sea.duds.per_period.every((v,i)=>s16(0x793b0+i*2)===v),'dud torpedoes: the parts of the war\'s figures are the simulator\'s');
+   {const BQ=RU.sea.bdu;check(BQ.size_by_period.every((v,p)=>s16(0x7644c+8*p)===v[0]&&s16(0x76450+8*p)===v[1])&&BQ.escort_by_period.every((v,p)=>v.every((x,k)=>s16(0x7648c+12*p+4*k)===x))&&BQ.carrier_by_period.every((v,p)=>s16(0x764ec+4*p)===v)&&BQ.battleship_by_period.every((v,p)=>s16(0x7652c+4*p)===v)&&BQ.smoke_size.every((v,i)=>s16(0x76f80+2*i)===v),
+     'a convoy\'s make-up and smoke by the simulator\'s tables (0x7644C, 0x7648C, 0x764EC, 0x7652C, 0x76F80)');
+    check(hx(0x1af07,'81fb90010000')&&hx(0x0d0d4,'3d50c30000')&&hx(0x138ea,'8106'+'00000500'),'BdU\'s intercept order within 400 nm (0x1AF07), an escort within 500 m (0xD0D4), ten minutes\' quiet between ship sightings (0x138EA)');}
    {const BQ=RU.sea.bdu,s8=a=>(ex[a+D]<<24)>>24;
     check(BQ.report_by_period.every((v,i)=>s16(0x791fc+i*2)===v)&&BQ.report_kind_by_period.every((v,i)=>s8(0x79174+i*2)===v)&&s16(0x79228)===BQ.report_kind_pairs[0][0]&&s16(0x7922a)===BQ.report_kind_pairs[0][1]&&s16(0x7922c)===BQ.report_kind_pairs[1][0]&&s16(0x7922e)===BQ.report_kind_pairs[1][1],
       'BdU: whether and how a convoy is reported, by the part of the war, are the simulator\'s (0x791FC, 0x79174, 0x79228)');

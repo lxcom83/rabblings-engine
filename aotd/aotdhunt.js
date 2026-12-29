@@ -130,7 +130,7 @@ function create(T0,A0,o){const T=Object.assign({},DEF,T0||{}),AA=Object.assign({
     if(!r&&d>win){plan(e,b,W);return;}
     const above=g.tgt&&(g.depth-g.tgt.depth)>=T.above_m;
     if(r||g.beh===BH.PLASTER||!g.tgt||!above)pattern(e,W);else hedgehog(e,W);
-    if(g.tgt===b&&!b.lost&&dist(e,b)<250&&b.depth>30&&!(W.hydroBroken&&W.hydroBroken()))W.events.push({type:'warn',text:(r||g.beh===BH.PLASTER||!above)?'Depth charges in the water!':'Whistle bombs in the water!'});
+    if(g.tgt===b&&!b.lost&&dist(e,b)<250&&b.depth>30&&!(W.hydroBroken&&W.hydroBroken()))W.events.push({type:'warn',text:(r||g.beh===BH.PLASTER||!above)?'Charges dropped!':'Charges falling, they whistle!'});
     if(g.tgt)g.depth=g.tgt.depth;
     if(handOver(e,W)){const l=g.lead;if(l)follow(e,l,W);}else{g.st=S.SONAR;g.boxT=W.time;boxStart(e,W,0,T.box_first_s);}}
   /* 0x152FC: a box search begun: legs growing by 800 m, a right angle at each */
@@ -262,7 +262,7 @@ function create(T0,A0,o){const T=Object.assign({},DEF,T0||{}),AA=Object.assign({
     function drop(P,b,W,set){const fall=Math.sqrt(2*Math.max(0,P.alt)/G0),along=P.speed*fall;
       W.charges.push({x:P.x+Math.sin(P.heading)*along,z:P.z-Math.cos(P.heading)*along,y:-fall*AA.sink_ms,sink:AA.sink_ms,set,t:0,air:true,by:P.id});
       W.events.push({type:'air attack',id:P.id,x:P.x,z:P.z});W.alert=true;
-      if(!b.lost&&dist(P,b)<250&&b.depth>0&&!(W.hydroBroken&&W.hydroBroken()))W.events.push({type:'warn',text:'Depth charges in the water!'});}
+      if(!b.lost&&dist(P,b)<250&&b.depth>0&&!(W.hydroBroken&&W.hydroBroken()))W.events.push({type:'warn',text:'Charges dropped!'});}
     return P;}
   /* 0x77D0, the convoy's report of a contact at a point: of the three escorts nearest it (0x6FB8), the first that is quiet
      (or chasing an HF/DF bearing) is sent to it (0x170B4, event 8) */
