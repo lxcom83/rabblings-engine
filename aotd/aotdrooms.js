@@ -100,7 +100,7 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
     CARDIALO:{enter(st){st.lists.saved={rows:slots(),top:0,sel:0};},
       button(st,it){const l=careers(),sel=st.lists.saved.sel;
         if(it.text==='New'){R.go('NEWCARE');return true;}
-        if(it.text==='Load'&&!l[sel]&&theirSave(sel)){R.career=fromSave(theirSave(sel),sel);R.careerSlot=sel;R.saved=null;R.home('CAREER');return true;}
+        if(it.text==='Load'&&!l[sel]&&theirSave(sel)){R.career=fromSave(theirSave(sel),sel);R.careerSlot=sel;R.saved=JSON.stringify(R.career);R.home('CAREER');return true;}
         if(it.text==='Load'&&l[sel]){R.career=l[sel];R.careerSlot=sel;R.saved=JSON.stringify(R.career);R.home('CAREER');return true;}
         if(it.name==='Up'){st.lists.saved.sel=Math.max(0,sel-1);return true;}if(it.name==='Down'){st.lists.saved.sel=Math.min(st.lists.saved.rows.length-1,sel+1);return true;}
         if(it.text==='Detail'&&l[sel]){R.career=l[sel];R.careerSlot=sel;R.go('DETAIL');return true;}}},
