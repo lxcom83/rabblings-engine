@@ -18,7 +18,7 @@ checks:
   menu: done       # the Rabblings badge and menu (ui/menu.js)
   touch: none      # no on-screen controls yet
   screens: none    # the game's own screen sizes only; no layout for tall screens
-  controller: 50   # input/pad.js in play; the menus are not worked by a controller
+  controller: 55   # input/pad.js in play, every weapon on a button (View is the map: the controls set-up is in the Rabblings menu); the menus are not worked by a controller
 notes:
   - "Mods are taken on the loading screen but not used yet."
   - "No touch controls yet."

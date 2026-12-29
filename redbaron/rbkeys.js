@@ -295,7 +295,8 @@ function drawMap(){const W=E.world(),me=E.me(),c=ui.map.getContext('2d'),N=560;i
 /* ---------- the stick as flown ---------- */
 /* (game) with Enter held, or the joystick's button 2, the stick moves the camera outside (F3 to F8) or the slewable view in
    the cockpit instead of the plane's controls; the controls are left where they are. A gamepad's second button is ours */
-const padButton2=()=>{const ps=typeof navigator!=='undefined'&&navigator.getGamepads?navigator.getGamepads():[];for(const p of ps)if(p&&p.buttons[1]&&p.buttons[1].pressed)return true;return false;};
+const padButton2=()=>{if(root.RabSticks){const J=root.RabSticks.read();return !!(J.pad&&J.held&&J.held.slew);}   /* the Stick setup's Look button: a stick's button 2, a gamepad's B (ui/sticks.js) */
+  const ps=typeof navigator!=='undefined'&&navigator.getGamepads?navigator.getGamepads():[];for(const p of ps)if(p&&p.mapping==='standard'&&p.buttons[1]&&p.buttons[1].pressed)return true;return false;};
 function stickCam(inp,dt){const v=E.view(),x=inp.roll||0,y=inp.pitch||0;S.stickcam=true;
   if(v==='cockpit'){const L=root.RabRBPit&&root.RabRBPit.look;if(L){L.quick=null;L.ty=clamp(L.ty-x*2.2*dt,-Math.PI,Math.PI);L.tp=clamp(L.tp+y*1.4*dt,-.7,1.4);}S.slew=true;}
   else{S.cam.yaw-=x*1.4*dt;S.cam.pitch=clamp(S.cam.pitch+y*1.2*dt,-1.4,1.4);}

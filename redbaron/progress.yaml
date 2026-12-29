@@ -18,7 +18,7 @@ checks:
   menu: done       # the Rabblings badge, F10, and the Rabblings button under End Flight (rbmenu.js, ui/menu.js)
   touch: 70        # stick, throttle, Fire, Pause, Menu and a Keys pad with every key; the rooms sized for a finger; not every Rabblings screen tried on a phone
   screens: 60      # the rooms lay out upright and on their side (rbshell.js); the cockpit adjusts upright; the books and boards keep the game's shape
-  controller: 60   # joysticks, HOTAS and pads through ui/sticks.js, and the pad's cross for the views; the menus are not worked by a controller (no input/pad.js)
+  controller: 70   # ui/sticks.js layouts (gamepads, T.Flight family and Neo, T.16000M, X52, ...; own layouts), the hat for the views, buttons for view, target, zoom, bombs, pause, menus; End Flight and Rabblings menus by controller (input/pad.js); tried with made-up devices only, not a real stick; the career rooms not by controller
 notes:
   - "The original was run beside ours for the menus and keys only; the career is still to compare."
   - "The intro film is not drawn: Classic goes from the Sierra film to the game's own title; Rabblings shows our four paintings and our title in their place, never both."

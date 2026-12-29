@@ -18,4 +18,4 @@ checks:
   menu: done       # the Rabblings badge and menu (ui/menu.js)
   touch: 60        # a touch stick, Cannon and Missile in the air
   screens: 50      # the menus lay out upright and for small screens
-  controller: 50   # joysticks and pads through ui/sticks.js in the air; the globe not by controller
+  controller: 60   # ui/sticks.js layouts in the air, buttons for view, pause, missile, next weapon; the Rabblings menu by controller; the globe not by controller

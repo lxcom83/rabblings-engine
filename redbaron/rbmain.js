@@ -340,10 +340,17 @@ let thr=.8,propT=0,touchFire=false,lastShots=0,myShots=0;const touch={x:0,y:0,on
  $('thr').addEventListener('input',()=>{thr=+$('thr').value/100;});
  const fb=$('firebtn');fb.addEventListener('pointerdown',e=>{touchFire=true;e.preventDefault();});for(const ev of ['pointerup','pointercancel','pointerleave'])fb.addEventListener(ev,()=>{touchFire=false;});}
 let lastLever=null;
+/* the controller's other buttons press the game's keys (ui/sticks.js, docs/CONTROLLERS.md): View the next of F1, F3 to F8, Target
+   the nearest enemy (E), Zoom (Z, held), Weapon 2 the bombs (B), Pause (P), Menu the End Flight menu (Escape), Rabblings the Rabblings menu (F10).
+   A gamepad's rudder is LB and RB here, its right stick looks about (rbpit.js) */
+if(window.RabSticks){RabSticks.game({rudder:'shoulders',hat:true});
+  const VIEWS=[['cockpit','F1'],['extslew','F3'],['extcam','F4'],['chase','F5'],['delayed','F6'],['flyby','F7'],['targetview','F8']];
+  const tap=code=>{for(const t of ['keydown','keyup']){const e=new KeyboardEvent(t,{code,key:code,bubbles:true,cancelable:true});e.rabstick=true;document.body.dispatchEvent(e);}};
+  RabSticks.keys({view:()=>{if(mode!=='fly'||free)return;const i=VIEWS.findIndex(v=>v[0]===view);tap(VIEWS[(i+1)%VIEWS.length][1]);},target:'KeyE',zoom:'KeyZ',fire2:'KeyB',pause:'KeyP',menu:'Escape',rabmenu:'F10'});}
 function input(dt){const k=c=>keys[c]?1:0;let pitchIn=k('ArrowDown')-k('ArrowUp'),roll=k('ArrowRight')-k('ArrowLeft'),yawIn=0;   /* the rudder and the throttle's notches are the game's keys (rbkeys.js) */
- const J=window.RabSticks?RabSticks.read():null;   /* a joystick or stick and throttle set as the player set it up (ui/sticks.js); a gamepad keeps the layout below */
- if(J&&J.pad&&!J.std){roll+=J.roll;pitchIn+=J.pitch;yawIn-=J.yaw;if(J.throttle!==null&&J.throttle!==lastLever){thr=J.throttle;lastLever=J.throttle;}}
- const pads=J&&J.pad&&!J.std?[]:navigator.getGamepads?navigator.getGamepads():[];for(const p of pads){if(!p)continue;const dz=v=>Math.abs(v)<.12?0:v;const sx=J&&J.pad===p?J.roll:dz(p.axes[0]),sy=J&&J.pad===p?J.pitch:dz(p.axes[1]);roll+=sx;pitchIn+=sy;yawIn+=(p.buttons[4]&&p.buttons[4].pressed?1:0)-(p.buttons[5]&&p.buttons[5].pressed?1:0);   /* rudder on the shoulder buttons; the right stick looks about (rbpit.js) */
+ const J=window.RabSticks?RabSticks.read():null;   /* the stick or pad as the player set it up (ui/sticks.js): a flight stick's levers, or a gamepad's left stick, LB/RB rudder and triggers */
+ if(J&&J.pad){roll+=J.roll;pitchIn+=J.pitch;yawIn-=J.yaw;if(J.throttle!==null&&J.throttle!==lastLever){thr=J.throttle;lastLever=J.throttle;}else if(J.thrRate)thr=Math.max(0,Math.min(1,thr+dt*.6*J.thrRate));}   /* the right stick and the hat look about (rbpit.js) */
+ else if(!J)for(const p of navigator.getGamepads?navigator.getGamepads():[]){if(!p||p.mapping!=='standard')continue;const dz=v=>Math.abs(v)<.12?0:v;roll+=dz(p.axes[0]);pitchIn+=dz(p.axes[1]);yawIn+=(p.buttons[4]&&p.buttons[4].pressed?1:0)-(p.buttons[5]&&p.buttons[5].pressed?1:0);   /* without the Stick setup: a standard gamepad only */
   if(p.buttons[7]&&p.buttons[7].value>.05)thr=Math.min(1,thr+dt*.6*p.buttons[7].value);if(p.buttons[6]&&p.buttons[6].value>.05)thr=Math.max(0,thr-dt*.6*p.buttons[6].value);}
  const P=window.RabRBPit;if(touch.on&&!(P&&P.twoFinger)){roll+=touch.x;pitchIn+=touch.y;}if(P)yawIn+=P.rudder;
  if(!$('touch').hidden)$('thr').value=Math.round(thr*100);
@@ -358,6 +365,7 @@ function freeStep(dt){const k=c=>keys[c]?1:0,fast=(keys.ShiftLeft||keys.ShiftRig
 function flyStep(dt0){if(!me)return;const tc=window.RabRBKeys&&!free&&!paused?RabRBKeys.scale():1;let dt=dt0*tc;   /* time compression (rbkeys.js): the world runs on faster, the camera and the sound at their own pace */
  if(free){if(!paused)freeStep(dt);}else if(!paused&&!me.crashed&&!(fight&&fight.planes[0].dead)){const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++){const inp=input(dt/n);me.step(dt/n,inp,world.t.heightAt);if(fight)fight.step(dt/n,keys.Space||touchFire||padFire()||!!inp.fire,inp);}}
  if(mission&&!paused&&!free)mission.step(dt);
+ if(window.RabSticks&&fight&&!paused&&!free)RabSticks.feel({firing:!!(keys.Space||touchFire||padFire()),hp:fight.planes[0].hp});   /* Rumble, if the player turned it on (ui/sticks.js) */
  if(window.RabRBBoard&&!free){const LG=RabRBBoard.LOG;if(!LG.cur&&!LOGGED&&fight){LOGGED=true;LG.start({map:MAPNO,t0:(mission&&mission.hour0!=null?mission.hour0:DOGC&&DOGC.hour!=null?DOGC.hour:12)*3.6e6,day:CAR?CAR.next.day:null,flyNow:!mission,kind:mission?(()=>{const KD=RabRBMission.KINDS.find(k=>k.label===mission.label||k.id===mission.kind),S=RabRBMission.cached&&RabRBMission.cached.brief;const t=SINGLE&&SINGLE.type!=null?300+SINGLE.type:KD&&KD.game;return (t&&window.RabRBBoard&&RabRBBoard.LOG.brief?RabRBBoard.LOG.brief(t):null)||mission.label||'';})():'',squadron:''});}if(!paused)LG.step(fight,me,dt);else if(LG.cur&&!LG.cur.events.length&&me)LG.step(fight,me,0);}   /* the debrief's log (rbboard.js) */
  if(FNSPAWN&&!paused&&!free&&fight&&!fight.planes[0].dead){FNSPAWN.t+=dt;if(FNSPAWN.t>=FNSPAWN.every){FNSPAWN.t=0;FNSPAWN.add();}}
  if(WRECK&&!paused&&!free)WRECK.step(fight,dt);dt=dt0;
@@ -387,7 +395,7 @@ function fightLine(){const foesUp=fight.planes.filter(q=>q.ai&&!q.dead).length,m
    the stick ({pitch, roll, yaw, throttle, fire}); without one the player's own controls are read. */
 function stepFor(secs,pilot){if(!me||free)return null;const DT=1/120;let t=0;for(;t<secs&&!me.crashed&&!(fight&&fight.planes[0].dead);t+=DT){const inp=pilot?pilot(me,t):input(DT);if(pilot&&inp.throttle!==undefined)thr=inp.throttle;me.step(DT,inp,world.t.heightAt);if(fight)fight.step(DT,!!inp.fire,inp);}
  return {t,crashed:me.crashed,onGround:me.onGround,speed:me.speed,height:me.pos.y,above:me.pos.y-world.t.heightAt(me.pos.x,me.pos.z)};}
-const padFire=()=>{if(window.RabSticks)return RabSticks.read().fire;const pads=navigator.getGamepads?navigator.getGamepads():[];for(const p of pads)if(p&&p.buttons[0]&&p.buttons[0].pressed)return true;return false;};
+const padFire=()=>{if(window.RabSticks)return RabSticks.read().fire;const pads=navigator.getGamepads?navigator.getGamepads():[];for(const p of pads)if(p&&p.mapping==='standard'&&p.buttons[0]&&p.buttons[0].pressed)return true;return false;};
 let last=0;function loop(t=0){const dt=Math.min(.05,(t-last)/1000||0);last=t;
  if(mode==='hangar'){if(spin&&!drag)yaw+=dt*.35;camera.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,40+Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist);camera.lookAt(0,40,0);if(camera.parent!==scene)scene.add(camera);}
  else if(mode==='fly'){if(camera.parent!==scene)scene.add(camera);flyStep(dt);}

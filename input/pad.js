@@ -19,9 +19,15 @@
      active(): return false while the game is not being played (a start screen, an editor): the controller then only works menus.
    How you play: on-screen buttons can be Auto (shown on touch screens, hidden while a controller is connected), always
    shown, or off. The choice is kept for every game, or for one game if the player says so. Keyboard and mouse always work.
-   Every game also gets "Controls" (View/Share by default), which opens the setup panel: RabPad.openSetup().
+   Every game also gets "Controls" (View/Share by default, unless the game has its own action there), which opens the setup panel: RabPad.openSetup().
    Players change any button, stick or key there. Settings stay in this browser, per game and per controller,
-   so each controller keeps its own layout. */
+   so each controller keeps its own layout.
+   A device that is not a standard gamepad (a joystick, a stick and throttle set: gp.mapping !== 'standard') gets none of the
+   standard layout's axis meanings: no look stick until the player picks one, only its stick's x and y (axes 0, 1) for the
+   game's stick moves, and its hat (read as an axis, as Chrome and Firefox give it) as the d-pad, buttons 12 to 15. Its levers
+   are read from where they rest (a throttle rests at an end, a hat at 3.29), so a lever left where it is never counts as held.
+   Anything the Stick setup (ui/sticks.js) has given a job on that device is never read here (docs/CONTROLLERS.md).
+   menusOnly: true (the flight games, whose flying is ui/sticks.js): the controller only works the menus listed; no setup panel. */
 (function(){
 'use strict';
 const STD=['A (Cross)','B (Circle)','X (Square)','Y (Triangle)','LB (L1)','RB (R1)','LT (L2)','RT (R2)','View (Share)','Menu (Options)','Left stick press','Right stick press','D-pad up','D-pad down','D-pad left','D-pad right','Home'];
@@ -41,8 +47,9 @@ function keyOf(code){if(/^Key/.test(code))return code.slice(3).toLowerCase();if(
 const padName=gp=>gp?gp.id.replace(/\(.*?Vendor.*?\)/i,'').replace(/\s+/g,' ').trim()||'Controller':'';
 
 /* ---------- settings ---------- */
-const defPad=()=>{const b={};for(const a of A)b[a.id]=(a.pad||[]).slice();return {binds:b,look:'right',speed:1,invert:false,dead:.25};};
-function loadPad(gp){padKey=gp?gp.id:'';const p=store.get('rabpad:'+G.game+':'+padKey),d=defPad();
+/* a standard gamepad gets the game's layout; any other device only the stick's x and y of it, no look stick, the hat as the d-pad */
+const defPad=gp=>{const std=stdPad(gp),b={};for(const a of A)b[a.id]=(a.pad||[]).filter(x=>std||x[0]==='b'||/^a[01][+-]$/.test(x));return {binds:b,look:std?'right':'off',speed:1,invert:false,dead:.25};};
+function loadPad(gp){padKey=gp?gp.id:'';const p=store.get('rabpad:'+G.game+':'+padKey),d=defPad(gp);
  pref=p?Object.assign(d,p,{binds:Object.assign(d.binds,p.binds||{})}):d;}
 const savePad=()=>{if(pref)store.set('rabpad:'+G.game+':'+padKey,pref);};
 const defKeys=a=>a.keys?a.keys.slice():a.key?[a.key]:[];
@@ -69,12 +76,26 @@ const releaseAll=()=>{for(const a of A){up(a,'pad');up(a,'key');}};
 
 /* ---------- reading the controller ---------- */
 function pads(){try{return [...(navigator.getGamepads?navigator.getGamepads():[])].filter(p=>p&&p.connected);}catch(e){return [];}}
+/* where each device's levers rest, first seen; a hat read as an axis rests outside -1..1 */
+const REST={},restOf=gp=>{const k=gp.index+':'+gp.id;return REST[k]||(REST[k]=gp.axes.slice());},hatRest=v=>Math.abs(v)>1.05;
+const stdPad=gp=>!gp||gp.mapping==='standard';
+let inMenu=false;   /* while a menu is up the game is not being flown: the whole device works the menu */
+function claimedBy(gp){const S=window.RabSticks;if(inMenu)return null;if(!S||!S.claimed||!gp)return null;try{return S.claimed(gp);}catch(e){return null;}}
+/* an axis as a centred stick: 0 for a hat, for a lever measured from where it rested, and for one the Stick setup has */
+function axv(gp,n){const v=gp.axes[n]||0;if(stdPad(gp))return v;const r=restOf(gp)[n]||0;if(hatRest(r)||hatRest(v))return 0;
+  const cl=claimedBy(gp);if(cl&&cl.axes.has(n))return 0;return Math.abs(r)>.5?Math.max(-1,Math.min(1,v-r)):v;}
+/* a hat on an axis (not a standard gamepad): its eight ways as the d-pad's four buttons */
+function hatPad(gp){if(stdPad(gp))return null;if(window.RabSticks&&window.RabSticks.hatOf){try{const h=window.RabSticks.hatOf(gp);if(h)return h;const c=window.RabSticks.cfg(gp);if(c&&c.hat)return {x:0,y:0,none:true};}catch(e){}}
+  const r=restOf(gp);for(let i=0;i<gp.axes.length;i++)if(hatRest(r[i])){const v=gp.axes[i];if(hatRest(v))return {x:0,y:0,none:true};const d=Math.max(0,Math.min(7,Math.round((v+1)*3.5)));return {x:[0,1,1,1,0,-1,-1,-1][d],y:[-1,-1,0,1,1,1,0,-1][d]};}
+  return null;}
 function isOn(gp,b){if(!gp||!b)return false;const n=+b.slice(1).replace(/[+-]$/,'');
- if(b[0]==='b'){const x=gp.buttons[n];return !!x&&(x.pressed||x.value>.5);}
- const v=gp.axes[n]||0;return b.endsWith('-')?v<-Math.max(.5,pref.dead):v>Math.max(.5,pref.dead);}
-function anyInput(gp){if(gp.buttons.some(b=>b.pressed||b.value>.5))return true;return gp.axes.some(v=>Math.abs(v)>.6);}
-function firstInput(gp){for(let i=0;i<gp.buttons.length;i++){const b=gp.buttons[i];if(b.pressed||b.value>.5)return 'b'+i;}
- for(let i=0;i<gp.axes.length;i++){const v=gp.axes[i];if(Math.abs(v)>.7)return 'a'+i+(v<0?'-':'+');}return null;}
+ if(b[0]==='b'){if(n>=12&&n<=15){const h=hatPad(gp);if(h)return h.none?false:n===12?h.y<0:n===13?h.y>0:n===14?h.x<0:h.x>0;}   /* a stick's hat is its d-pad */
+  const cl=!stdPad(gp)&&claimedBy(gp);if(cl&&cl.buttons.has(n))return false;const x=gp.buttons[n];return !!x&&(x.pressed||x.value>.5);}
+ const v=axv(gp,n),dz=Math.max(.5,pref?pref.dead:.25);return b.endsWith('-')?v<-dz:v>dz;}
+function anyInput(gp){if(gp.buttons.some(b=>b.pressed||b.value>.5))return true;for(let i=0;i<gp.axes.length;i++)if(Math.abs(axv(gp,i))>.6)return true;const h=hatPad(gp);return !!(h&&!h.none);}
+function firstInput(gp){const h=hatPad(gp);if(h&&!h.none)return h.y<0?'b12':h.y>0?'b13':h.x<0?'b14':'b15';
+ for(let i=0;i<gp.buttons.length;i++){const b=gp.buttons[i];if(b.pressed||b.value>.5)return 'b'+i;}
+ for(let i=0;i<gp.axes.length;i++){const v=axv(gp,i);if(Math.abs(v)>.7)return 'a'+i+(v<0?'-':'+');}return null;}
 const onLookStick=b=>{const L=LOOKS[pref.look];return !!(L&&G.look&&b[0]==='a'&&L.includes(+b.slice(1,-1)));};
 
 /* ---------- rumble (haptics) — works on Chromium with Xbox/DualSense-class pads; silent elsewhere ---------- */
@@ -112,7 +133,7 @@ function frame(t){RAF(frame);const dt=Math.min(G.longest||.05,(t-lastT)/1000||0)
  if(!list.length){if(active!==-1){releaseAll();active=-1;}return;}
  let gp=list.find(p=>p.index===active);for(const p of list)if(p.index!==active&&anyInput(p)){gp=p;break;}
  if(!gp)gp=list[0];if(gp.index!==active||padKey!==gp.id){releaseAll();active=gp.index;loadPad(gp);if(panel&&shown(panel))drawPanel();}
- const was=lastBtns,now={};for(let i=0;i<gp.buttons.length;i++)now['b'+i]=isOn(gp,'b'+i);
+ inMenu=!!topMenu();const was=lastBtns,now={};for(let i=0;i<gp.buttons.length;i++)now['b'+i]=isOn(gp,'b'+i);
  for(let i=0;i<gp.axes.length;i++){now['a'+i+'-']=isOn(gp,'a'+i+'-');now['a'+i+'+']=isOn(gp,'a'+i+'+');}lastBtns=now;
  const hit=b=>now[b]&&!was[b];
  if(capture&&capture.kind==='pad'){/* waiting for the player to press what they want */
@@ -139,10 +160,10 @@ function frame(t){RAF(frame);const dt=Math.min(G.longest||.05,(t-lastT)/1000||0)
  /* free looking with a stick */
  let lookX=false;const L=LOOKS[pref.look];
  if(L&&G.look){const dz=pref.dead,sh=v=>Math.abs(v)<dz?0:Math.sign(v)*((Math.abs(v)-dz)/(1-dz))**2;
-  const x=sh(gp.axes[L[0]]||0),y=sh(gp.axes[L[1]]||0)*(pref.invert?-1:1),sp=2.6*pref.speed*dt;
+  const x=sh(axv(gp,L[0])),y=sh(axv(gp,L[1]))*(pref.invert?-1:1),sp=2.6*pref.speed*dt;
   if(x||y){lookX=G.look(x*sp,y*sp*.7)!==false;if(!lookX)lastLookFalse=t;}else lookX=t-lastLookFalse>400;}
  for(const a of A){if(a.id==='controls')continue;let on=(pref.binds[a.id]||[]).some(b=>now[b]&&!onLookStick(b));
-  if(!lookX&&L&&G.look&&(a.id==='turnL'||a.id==='turnR')){const v=gp.axes[L[0]]||0;if(a.id==='turnL'?v<-.6:v>.6)on=true;}
+  if(!lookX&&L&&G.look&&(a.id==='turnL'||a.id==='turnR')){const v=axv(gp,L[0]);if(a.id==='turnL'?v<-.6:v>.6)on=true;}
   if(on)down(a);else up(a);}}
 
 /* ---------- keyboard: keys the player moved ---------- */
@@ -175,7 +196,7 @@ const CSS=`.rabpad-focus{outline:3px solid #f0d890!important;outline-offset:2px}
 @media (max-width:480px){#rabpad .opts{grid-template-columns:1fr}#rabpad .row .bs button{padding:6px 8px}}
 @media (pointer:coarse){#rabpad button,#rabpad select,#rabpad input[type=range]{min-height:44px;box-sizing:border-box}}`;
 let tab='pad';
-function openSetup(which){if(!started)return;if(which)tab=which;releaseAll();if(document.exitPointerLock&&document.pointerLockElement)document.exitPointerLock();
+function openSetup(which){if(!started||G.menusOnly)return;if(which)tab=which;releaseAll();if(document.exitPointerLock&&document.pointerLockElement)document.exitPointerLock();
  if(!panel){const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);panel=document.createElement('div');panel.id='rabpad';document.body.appendChild(panel);
   panel.addEventListener('click',e=>{if(e.target===panel)closeSetup();});}
  const gp=pads().find(p=>p.index===active)||pads()[0];if(!pref)loadPad(gp);panel.style.display='flex';drawPanel();focusEl(panel.querySelector('.tabs .on'));}
@@ -206,7 +227,7 @@ function drawPanel(){if(!panel)return;const keep=current(panel),keepId=keep&&kee
    c.appendChild(el('div',{class:'opts'},[el('label',{},[document.createTextNode('Look around with'),sel]),el('label',{},[document.createTextNode('Look speed'),sp]),
     el('label',{},[document.createTextNode('Stick dead zone (raise it if the view drifts)'),dz]),el('label',{},[document.createTextNode('Looking up and down'),inv])]));}
   c.appendChild(el('p',{class:'note',text:'In menus and messages: d-pad or left stick moves, A (Cross) picks, B (Circle) goes back.'}));
-  c.appendChild(el('div',{class:'foot'},[el('button',{text:'Reset this controller','data-k':'reset',on:()=>{pref=defPad();savePad();drawPanel();}}),el('button',{text:'Done','data-k':'done',on:closeSetup})]));}
+  c.appendChild(el('div',{class:'foot'},[el('button',{text:'Reset this controller','data-k':'reset',on:()=>{pref=defPad(pads().find(p=>p.index===active));savePad();drawPanel();}}),el('button',{text:'Done','data-k':'done',on:closeSetup})]));}
  else{c.appendChild(el('p',{class:'note',text:'Pick other keys for any action. The usual keys keep working unless you give them to something else.'}));
   for(const a of A){const ks=kpref[a.id]||[];c.appendChild(el('div',{class:'row'},[el('b',{text:a.label}),
    el('div',{class:'bs'},[el('button',{text:'Change','data-k':'k'+a.id,on:()=>{capture={kind:'key',id:a.id,label:a.label};drawPanel();}}),el('button',{text:'Add','data-k':'ka'+a.id,on:()=>{capture={kind:'key',id:a.id,label:a.label,add:true};drawPanel();}}),el('button',{text:'Reset','data-k':'kr'+a.id,on:()=>{kpref[a.id]=defKeys(a);saveKeys();drawPanel();}})]),
@@ -217,17 +238,19 @@ function drawPanel(){if(!panel)return;const keep=current(panel),keepId=keep&&kee
 /* ---------- connect notice ---------- */
 function note(t){if(!toastEl){toastEl=document.createElement('div');toastEl.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99998;background:rgba(20,16,32,.95);border:1px solid #8a7a3a;color:#f0d890;border-radius:8px;padding:8px 14px;font:14px system-ui,sans-serif;max-width:90vw;text-align:center;pointer-events:none';document.body.appendChild(toastEl);}
  toastEl.textContent=t;toastEl.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>toastEl.style.display='none',4500);}
-addEventListener('gamepadconnected',e=>{if(!started)return;applyTouch();const gp=e.gamepad;const c=pref&&padKey===gp.id?pref:(store.get('rabpad:'+G.game+':'+gp.id)||defPad());
+addEventListener('gamepadconnected',e=>{if(!started)return;applyTouch();const gp=e.gamepad;const c=pref&&padKey===gp.id?pref:(store.get('rabpad:'+G.game+':'+gp.id)||defPad(gp));
  const b=(c.binds&&c.binds.controls||[])[0];note(padName(gp)+' connected.'+(b?' '+bindName(b,gp)+' opens the button setup.':'')+(G.touch&&inputPref().touch==='auto'?' On-screen buttons are hidden while it is connected.':''));});
 addEventListener('gamepaddisconnected',e=>{if(!started)return;setTimeout(applyTouch,50);note(padName(e.gamepad)+' disconnected.');});
 
 /* ---------- start ---------- */
 function setup(o){G=Object.assign({game:'engine',actions:[],menus:[],look:null,touch:null,active:null},o||{});
- A=G.actions.filter(a=>a.id!=='controls').concat([{id:'controls',label:'Controls setup',press:()=>openSetup(),pad:['b8']}]);
+ if(G.menusOnly){G.active=()=>false;A=G.actions.filter(a=>a.id!=='controls');}
+ else{A=G.actions.filter(a=>a.id!=='controls');const b8=A.some(a=>(a.pad||[]).includes('b8'));   /* a game's own action on View (a map) keeps it: the setup is then in the Rabblings menu's Controls tab */
+  A=A.concat([{id:'controls',label:'Controls setup',press:()=>openSetup(),pad:b8?[]:['b8']}]);}
  loadKeys();loadPad(pads()[0]||null);if(document.body)applyTouch();else addEventListener('DOMContentLoaded',applyTouch);if(!started){started=true;RAF(frame);}}
-window.RabPad={setup,inputPref,setInputPref,openSetup,closeSetup,setLook:f=>{G.look=f;},rumble,get prefs(){return pref;},get keys(){return kpref;},bindName,keyName,
+window.RabPad={setup,get hasSetup(){return !G.menusOnly;},inputPref,setInputPref,openSetup,closeSetup,setLook:f=>{G.look=f;},rumble,get prefs(){return pref;},get keys(){return kpref;},bindName,keyName,
  get mode(){return topMenu()?'menu':(G.active&&!G.active())?'idle':'game';},
- _test:{firstInput,isOn,topMenu,nav,get held(){return held;}}};
+ _test:{firstInput,isOn,topMenu,nav,axv,hatPad,defPad,get held(){return held;}}};
 /* convenience haptic presets: RabRumble.hit() / .crit() / .bump(), or RabRumble(strong,weak,ms) */
 window.RabRumble=Object.assign(rumble,{hit:()=>rumble(.45,.2,90),crit:()=>rumble(1,.85,240),bump:()=>rumble(.25,.1,40)});
 })();

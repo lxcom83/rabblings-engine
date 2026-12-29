@@ -38,6 +38,7 @@
    shared set-up panel of input/pad.js, opened from the Controls tab. */
 (function(root){
 'use strict';
+const padSetup=()=>!!(root.RabPad&&root.RabPad.openSetup&&root.RabPad.hasSetup!==false);
 const TABS=[['how','How it plays'],['controls','Controls'],['sound','Sound and screen'],['saves','Saves'],['mods','Mods']];
 const KEY='F10';
 /* ---- the part with no page in it, so it can be tested: what is waiting to be applied ---- */
@@ -58,7 +59,7 @@ function style(){if(styled)return;styled=true;const s=document.createElement('st
  '.rab-mtabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px 10px 0}.rab-menu button{font:inherit;color:inherit;cursor:pointer;background:#33261a;border:1px solid #8a6a3a;border-radius:6px;padding:8px 12px;min-height:40px}'+
  '.rab-menu button:focus-visible{outline:2px solid #f0d890;outline-offset:1px}.rab-mtabs button{border-radius:6px 6px 0 0;border-bottom:0}.rab-mtabs button.on,.rab-seg button.on{background:#c9a04a;color:#1c140a;font-weight:700}'+
  '.rab-mbody{padding:12px 14px;overflow:auto;flex:1;min-height:220px;border-top:1px solid #5a4528}.rab-mrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #3a2c1c}'+
- '.rab-mrow>b{flex:1 1 160px;font-weight:600}.rab-mrow.changed>b::after{content:" (not applied)";font-weight:400;color:#f0b860;font-size:.85em}.rab-mwhy{flex:1 1 100%;opacity:.75;font-size:.88em}'+
+ '.rab-mrow select{background:#241c12;color:#f1e7cf;border:1px solid #7a6a4c;border-radius:6px;padding:6px;font:inherit;max-width:100%;min-height:36px}.rab-mrow>b{flex:1 1 160px;font-weight:600}.rab-mrow.changed>b::after{content:" (not applied)";font-weight:400;color:#f0b860;font-size:.85em}.rab-mwhy{flex:1 1 100%;opacity:.75;font-size:.88em}'+
  '.rab-seg{display:flex;flex-wrap:wrap}.rab-seg button{border-radius:0}.rab-seg button:first-child{border-radius:6px 0 0 6px}.rab-seg button:last-child{border-radius:0 6px 6px 0;border-left:0}'+
  '.rab-ends{display:flex;justify-content:space-between;font-size:.9em;color:#f0d890}.rab-menu input[type=range]{width:100%;accent-color:#c9a04a;height:28px}.rab-mrow input[type=range]{flex:1 1 180px;width:auto}'+
  '.rab-tip{position:relative;display:inline-block;width:22px;height:22px;min-height:0!important;line-height:18px;margin-left:8px;padding:0!important;border:1px solid #8a6a3a!important;border-image:none!important;border-radius:50%!important;background:#2a1f14!important;color:#f0d890!important;font-size:13px;font-weight:700;text-shadow:none!important;vertical-align:middle;cursor:help}'+
@@ -111,7 +112,7 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
   function tip(w){tipFor=w;pop.hidden=!w;if(!w)return;pop.textContent=w.dataset.tip;pop.style.left=pop.style.top='0';const r=w.getBoundingClientRect(),p=pop.getBoundingClientRect();
     pop.style.left=Math.max(8,Math.min(r.left,innerWidth-p.width-8))+'px';pop.style.top=(r.bottom+6+p.height>innerHeight-8?Math.max(8,r.top-6-p.height):r.bottom+6)+'px';}
   body.addEventListener('scroll',()=>tip(null));el.addEventListener('pointerdown',e=>{if(!e.target.closest('.rab-tip'))tip(null);});
-  const has={how:!!(H&&hk.length)||S.some(s=>s.tab==='how'),controls:!!(root.RabPad&&root.RabPad.openSetup)||S.some(s=>s.tab==='controls'),sound:S.some(s=>s.tab==='sound'&&!apart(s)),saves:typeof cfg.saves==='function',mods:!!cfg.mods};
+  const has={how:!!(H&&hk.length)||S.some(s=>s.tab==='how'),controls:padSetup()||!!root.RabSticks||S.some(s=>s.tab==='controls'),sound:S.some(s=>s.tab==='sound'&&!apart(s)),saves:typeof cfg.saves==='function',mods:!!cfg.mods};
   const tabs=TABS.filter(([k])=>has[k]);   /* a tab a game has nothing for is left out, not shown greyed */
   q('.rab-own').hidden=typeof cfg.ownMenu!=='function';
   for(const [k,name] of tabs){const b=document.createElement('button');b.textContent=name;b.dataset.t=k;b.setAttribute('role','tab');b.onclick=()=>show(k);q('.rab-mtabs').appendChild(b);}
@@ -143,7 +144,13 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
         const more=under(o.k);if(more.length){const b=document.createElement('button');b.textContent='Customise';b.className='rab-more';if(more.some(s=>P.has('set:'+s.id)))r.classList.add('changed');b.onclick=()=>{sub=o.k;draw();body.scrollTop=0;body.querySelector('.rab-back').focus();};r.appendChild(b);}
         r.appendChild(seg([['c',o.c],['r',o.r]],hval(o.k),v=>{P.put('how:'+o.k,H.set[o.k],v);quiet(o.k,v);said='';draw();if(hold){const w=body.querySelector('[data-opt="'+o.k+'"] .rab-wait');if(w)tip(w);}}));r.dataset.opt=o.k;body.appendChild(r);}}
     for(const s of S)if(s.tab===tab&&!apart(s)&&!(s.hide&&s.hide()))body.appendChild(setting(s));
-    if(tab==='controls'&&root.RabPad&&root.RabPad.openSetup){const r=row('Keys and buttons',false,'Change any key, controller button or on-screen button. '+KEY+' always opens this menu.');
+    if(tab==='controls'&&root.RabSticks&&root.RabSticks.describe){const d=root.RabSticks.describe();   /* the stick or pad's type (ui/sticks.js): chosen by itself, changeable */
+      const r=row('Stick layout',false,d?'The layout of '+d.name+': a ready-made one (Auto picks it by the device\'s name) or one of your own. Change any lever or button in the Stick panel.':'No stick or pad found: press a button on it.');
+      if(d){const sel=document.createElement('select');sel.setAttribute('aria-label','Stick layout');for(const o of root.RabSticks.choices(d.pad)){const op=document.createElement('option');op.value=o.id;op.textContent=o.label;if(o.id===d.choice)op.selected=true;sel.appendChild(op);}
+        sel.onchange=()=>{root.RabSticks.choose(d.pad,sel.value);draw();};r.appendChild(sel);}
+      body.appendChild(r);
+      if(!S.some(s=>s.tab==='controls'&&s.id==='stick')){const r2=row('Stick',false,'Assign each lever and button, centre, range, dead zone, curve.'),b=document.createElement('button');b.textContent='Set up';b.onclick=()=>{shut();root.RabSticks.open();};r2.appendChild(b);body.appendChild(r2);}}
+    if(tab==='controls'&&padSetup()){const r=row('Keys and buttons',false,'Change any key, controller button or on-screen button. '+KEY+' always opens this menu.');
       const b=document.createElement('button');b.textContent='Change';b.onclick=()=>root.RabPad.openSetup();r.appendChild(b);body.appendChild(r);}
     if(tab==='saves')cfg.saves(body);
     if(tab==='mods'){const list=(cfg.mods.list&&cfg.mods.list())||[],rep=(cfg.mods.report&&cfg.mods.report())||[];const p=document.createElement('p');

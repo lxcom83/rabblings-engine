@@ -18,7 +18,7 @@ checks:
   menu: done       # the Rabblings badge and menu (ui/menu.js)
   touch: 40        # a touch stick and Fire in the air; the hangar's buttons are plain buttons; not tried screen by screen
   screens: 30      # the 3D view fills any window; no layout of its own for tall screens
-  controller: 50   # joysticks and pads through ui/sticks.js in the air; the menus are not worked by a controller
+  controller: 60   # ui/sticks.js layouts in the air, buttons for view, pause, menu; the Rabblings menu by controller; tried with made-up devices only; the start screens not by controller
 notes:
   - "Not yet on the engine page's game list."
   - "No comparison with the original yet."

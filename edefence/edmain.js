@@ -34,6 +34,7 @@ const ATM=FL.atmosphere({hour:11,clouds:.3,haze:.000016,seed:11,wind:[.003,.0018
 const SKY=RabFlyArt.skyLook('edefence',{on:()=>true,lights:FL.lights,quality:()=>QQ.get()});
 const FX=RabFlyFx.create(THREE,air.scene,{max:1600});
 const C=RabFlyControls.create({stick:$('stick'),throttle:$('thr'),fire:$('firebtn')});
+if(window.RabSticks)RabSticks.keys({view:'KeyC',pause:'KeyP',fire2:'KeyM',arms:'KeyN',rabmenu:'F10'});   /* the controller's other buttons press these keys (ui/sticks.js, docs/CONTROLLERS.md) */
 addEventListener('resize',fit);fit();
 /* the Rabblings menu (ui/menu.js): the corner badge, F10, and the Rabblings button on the menu and the globe's bar. This game is
    only ever ours, so it has no Classic / Rabblings slider; Music, Quality, the weather and the low clouds are set here. Its own menu is the menu screen */
@@ -256,7 +257,7 @@ const V=new THREE.Vector3(),Q=new THREE.Quaternion();let lastInput={pitch:0,roll
 function airStep(dt){if(!A||!A.me)return;const me=A.me,mine=A.mine,uo=A.uo,ue=A.ue,ct=A.ct;
   if(!paused&&!A.debriefed){A.t+=dt;
     if(!me.crashed&&!mine.dead){const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++){const inp=C.input(dt/n);lastInput=inp;me.step(dt/n,inp,me.ground);
-        const RS=A.fight.realism,endless=!!(RS&&RS.ammo==='unlimited');let fire=C.firing()&&(A.cannonLeft>0||endless)&&!A.end;if(fire&&!endless)A.cannonLeft-=A.cannon.rate/60*dt/n;A.fight.step(dt/n,fire,inp);}}
+        const RS=A.fight.realism,endless=!!(RS&&RS.ammo==='unlimited');let fire=C.firing()&&(A.cannonLeft>0||endless)&&!A.end;if(fire&&!endless)A.cannonLeft-=A.cannon.rate/60*dt/n;A.fight.step(dt/n,fire,inp);}if(window.RabSticks)RabSticks.feel({firing:C.firing(),hp:mine.hp});   /* Rumble, if the player turned it on (ui/sticks.js) */}
     else A.fight.step(dt,false,lastInput);
     if(!(A.fight.realism&&A.fight.realism.fuel==='unlimited'))A.fuel-=dt/60*(.4+.6*me.throttle)*3;   /* a fight burns fuel three times as fast as the cruise out */
     for(const s of uo.shots){A.arms.bolt(s.from,s.dir,s.weapon,ue);FX.flash(s.from.clone().addScaledVector(s.dir,A.ut.radius+2),s.weapon.look.size*.6);}uo.shots.length=0;
