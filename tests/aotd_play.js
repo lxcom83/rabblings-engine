@@ -43,11 +43,11 @@ const yl=f=>Y.parse(fs.readFileSync(path.join(__dirname,'../rulesets/aotd/'+f),'
  const D=C.date(C.dayOf(1942,2,28)+1);check(D.y===1942&&D.m===3&&D.d===1&&C.dayOf(1900,1,1)===0,'the program\'s day numbers');
  const sc=C.score(RU.career,[{kind:'merchant',tons:6000},{kind:'escort',tons:1000},{kind:'warship',tons:30000,cls:2}]);check(sc.tons===6000&&sc.score===6000+4000+30000&&sc.notable,'a patrol\'s score: merchants count tons, escorts four times, a battleship is notable');
  const c2=C.create(RU.career,{name:'T',period:4,seed:9}),r=C.endPatrol(RU.career,c2,{sinkings:[{kind:'merchant',tons:45000}],days:30,factor:100});
- check(r.medal===1&&c2.medal===1&&c2.tons===45000,'more than 40,000 tons in a patrol and a score over 5,000: the Iron Cross');
+ check(r.medal===1&&c2.medal===1&&c2.tons===45000,'more than 40,000 tons in a patrol and a score over 5,000: the Knight\'s Cross (step 1)');
  check(c2.score===Math.trunc(45000*95/100),'the patrol\'s score taken by the part of the war\'s share (95% in Crescendo)');
  check(r.port>=14&&r.port<28&&c2.day===c2.startDay+30+r.port,'two to four weeks in port');
  const c3=C.create(RU.career,{name:'T',period:4,seed:9});c3.medal=1;c3.patrols=11;const r3=C.endPatrol(RU.career,c3,{sinkings:[],days:20,factor:100});
- check(r3.medal===-1&&r3.rank===2&&c3.rank===2,'a Knight\'s... no: an Iron Cross holder home with nothing sunk, after enough patrols, is promoted to Kapitanleutnant');
+ check(r3.medal===-1&&r3.rank===2&&c3.rank===2,'a Knight\'s Cross holder home with nothing sunk, after enough patrols, is promoted to Kapitanleutnant');
  const c4=C.create(RU.career,{name:'T',period:4,seed:9}),r4=C.endPatrol(RU.career,c4,{sinkings:[{kind:'merchant',tons:5000}],days:20,lost:true,factor:100});check(c4.over&&r4.over,'a boat lost ends the career');
  check(C.singleMedal(RU.career,60001,false)===4&&C.singleMedal(RU.career,60001,true)===1&&C.singleMedal(RU.career,9000,false)===-1,'a single mission\'s medal by its score, halved for a lost boat');}
 /* ---- the realism factor, as the realism screen shows it */

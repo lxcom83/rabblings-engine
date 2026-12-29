@@ -133,7 +133,7 @@ function act(r){if(r.ask!==undefined){answerAbort(r.ask);return;}if(r.menu!==und
     else if(r.pick==='stations')ui.station=v;
     else if(r.pick==='engine'){if(v==='battery'||v==='fuel')act({pick:'report',value:v});else P.order('telegraph',v);}
     else if(r.pick==='torpedoes'){if(v==='torpedo')ui.station='torpedo';else act({pick:'attack',value:v});}
-    else if(r.pick==='radio'){if(v==='radio')ui.station='radio';else act({pick:'report',value:v});}
+    else if(r.pick==='radio'){if(v==='radio')ui.station='log';   /* the Radio Room opens the F8 page (seen in DOSBox, round 12: the voice tubes' Radio Room and F8 are one page) */else act({pick:'report',value:v});}
     else if(r.pick==='watch'){if(v==='start'){ui.watch=performance.now();toast('0:00');}else if(ui.watch){const t=(performance.now()-ui.watch)/1000*(P.speed||1);toast(Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'));ui.watch=0;}}
     else if(r.pick==='map'){ui.chartZoom=Math.max(0,Math.min(6,(ui.chartZoom===undefined?4:ui.chartZoom)+(v==='out'?1:-1)));ui.station='chart';}}}
 /* the game's own station keys; the radio's F10 is the Rabblings badge's in every game (Master Rules), so the radio is 0 and its tab */

@@ -14,7 +14,7 @@ if SHOTS: os.makedirs(SHOTS,exist_ok=True)
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=ROOT));threading.Thread(target=srv.serve_forever,daemon=True).start()
-fails=[];FILMS=[]
+fails=[];FILMS=[];DEPART=[]
 def check(ok,what):
     print(('ok    ' if ok else 'FAIL  ')+what)
     if not ok: fails.append(what)
@@ -28,6 +28,11 @@ def click_item(pg,pred):
     it=pg.evaluate("(p)=>{const L=aotd.rooms.items();const f=new Function('x','return '+p);const i=L.find(f);return i?[i.x+Math.floor(i.w/2),i.y+Math.floor(i.h/2)]:null;}",pred)
     if not it: raise Exception('no item %s on %s'%(pred,pg.evaluate('aotd.rooms.screen')))
     box=pg.locator('#scr').bounding_box();pg.mouse.click(box['x']+(it[0]+.5)*box['width']/320,box['y']+(it[1]+.5)*box['height']/200);pg.evaluate('aotd.frame(1)')
+def patrol_accept(pg):
+    """Accept a war patrol's orders: the port film plays going out (seen in the original), then the sea; skipped here"""
+    button(pg,'Accept');q=pg.evaluate("aotd.rooms.films?aotd.rooms.films.queue:[]") or []
+    if 'port' in q: DEPART.append(1)
+    pg.evaluate("(()=>{const F=aotd.rooms.films;let n=0;while(F&&F.active&&n++<5)F.skip();aotd.frame(2);})()")
 def button(pg,words): click_item(pg,"x.type===1&&(x.text===%s||x.name===%s)"%(json.dumps(words),json.dumps(words)))
 def run(pg,seconds,step=1/10):
     return pg.evaluate("([s,d])=>{for(let i=0;i<s/d;i++){aotd.frame(1,d);if(!aotd.sea)break;}return !!aotd.sea;}",[seconds,step])
@@ -180,7 +185,7 @@ with sync_playwright() as p:
     pg.evaluate("aotd.rooms.home('MAIN')");button(pg,'CAREER MENU');button(pg,'New');pg.keyboard.type('Kretz');button(pg,'Select');shot(pg,'11-assignment')
     button(pg,'Continue');check(pg.evaluate('aotd.rooms.screen')=='CAREER','the career menu');button(pg,'WAR PATROL')
     if pg.evaluate('!!aotd.rooms.dialog'): shot(pg,'12a-no-save');button(pg,'Yes')   # a career not yet saved: the shell's own question
-    shot(pg,'12-patrol-orders');button(pg,'Accept')
+    shot(pg,'12-patrol-orders');patrol_accept(pg)
     check(pg.evaluate('aotd.mode')=='sea' and pg.evaluate("aotd.sea.mission.kind")=='patrol','a war patrol at sea')
     pg.keyboard.press('F5');pg.evaluate('aotd.frame(2,1/10)');shot(pg,'13-patrol-chart')
     pat=pg.evaluate("""()=>{const P=aotd.sea;const lat0=P.lat;for(let i=0;i<400&&aotd.sea;i++){P.speed=512;aotd.frame(1,1);}return {moved:aotd.sea?Math.abs(aotd.sea.lat-lat0)+0:1,day:aotd.sea?aotd.sea.day:-1};}""")
@@ -208,7 +213,7 @@ with sync_playwright() as p:
             if pg.evaluate('aotd.rooms.screen')!='CAREER': break
         n0=pg.evaluate('aotd.rooms.career.patrols');button(pg,'WAR PATROL')
         if pg.evaluate('!!aotd.rooms.dialog'): button(pg,'Yes')
-        button(pg,'Accept');pg.keyboard.press('F5')
+        patrol_accept(pg);pg.keyboard.press('F5')
         r=pg.evaluate("""()=>{const P=aotd.sea,W=P.world,B=W.boat;let hide=0;
           for(let i=0;i<24000&&aotd.sea&&!aotd.sea.over;i++){const near=W.planes.length||W.ships.some(q=>!q.gone&&Math.hypot(q.x-B.x,q.z-B.z)<15000);
             if(near&&!hide){P.order('depth',Math.round((B.spec.crushDepth||200)*.4));P.order('telegraph','1/3');P.order('silent',true);hide=1;}if(hide){P.speed=16;const h=W.ships.filter(q=>!q.gone&&q.ai&&q.ai.g&&q.ai.g.st>=2).map(q=>[Math.hypot(q.x-B.x,q.z-B.z),q]).sort((a,b)=>a[0]-b[0])[0];
@@ -243,4 +248,4 @@ with sync_playwright() as p:
         pg2.tap('#libnext');check(pg2.inner_text('#libn').startswith('2 /'),'and its pages turn by tapping')
         pg2.evaluate("document.getElementById('libclose').click()")
     check(not errs2,'no page errors on the phone: %s'%errs2[:4])
-check('port' in FILMS,'the port and the papers after patrols (each skipped): %s'%sorted(set(FILMS)));print('aotd page: '+('all passed' if not fails else '%d FAILED'%len(fails)));sys.exit(1 if fails else 0)
+check(len(DEPART)>0,'the port film going out before a war patrol (%d)'%len(DEPART));check('port' in FILMS,'the port and the papers after patrols (each skipped): %s'%sorted(set(FILMS)));print('aotd page: '+('all passed' if not fails else '%d FAILED'%len(fails)));sys.exit(1 if fails else 0)
