@@ -589,7 +589,8 @@ Read from SUBSIM.EXE and PS.EXE, played, and seen in DOSBox: the KretzWeddig car
 Lorient (23 July and 13 August 1942), each ended by asking for an escort at once, so that a real patrol came home to
 port and its summary was filmed; and the Kretz career of slot 4 (15 November 1939, Wilhelmshaven). Ours played the same
 career from the same saves. Pairs (original left, ours right, Plain markings; kept privately): r16_brief, r16_sea0,
-r16_clock, r16_radiomenu, r16_esc_sent, r16_esc_reply, r16_port_pop, r16_portfilm, r16_summary, r16_career.
+r16_clock, r16_chart0, r16_radiomenu, r16_esc_sent, r16_esc_reply, r16_port_pop, r16_summary, r16_career (the quay film's
+pairs of round 12 stand; this round's was taken at different moments of the film).
 
 1. **Request Escort's "within 60"** (0x105C4, 0x10528, 0x30A5C, 0x309D0, 0x4AAC4): 60 whole minutes of arc, measured
    from the port's own place (not the place outside it) as the larger of the two differences plus half the smaller, the
@@ -620,8 +621,7 @@ r16_clock, r16_radiomenu, r16_esc_sent, r16_esc_reply, r16_port_pop, r16_portfil
    convoy, keeps it on station, launches the carrier's aircraft at a contact report (0x6AC4) and keeps the survivors for a
    second meeting. A met convoy now sails on along its route and turns at its places, as the strategic convoy does
    (ours kept the course it was made with). Checked headless; not filmed in DOSBox (no group was met this round).
-6. **The patrol summary after a real patrol** (filmed, pair r16_summary, 399 pixels apart, the title's 1 pixel now
-   fixed): the date is the day the patrol ended (23 JUL 42 for a patrol begun and ended that day; ours showed the date
+6. **The patrol summary after a real patrol** (filmed, pair r16_summary: 42 pixels apart, the mouse pointer): the date is the day the patrol ended (23 JUL 42 for a patrol begun and ended that day; ours showed the date
    after the days in port) and the last line is "Crew quality: green" (round 12's three summaries say the same: green,
    veteran, veteran); ours added the days in port, a medal's and a rank's lines, which the original's summary never shows
    (the days in port are the next orders' first part). A patrol's days at sea are now the calendar days, so a patrol
@@ -633,19 +633,23 @@ r16_clock, r16_radiomenu, r16_esc_sent, r16_esc_reply, r16_port_pop, r16_portfil
    2/3 after three hours hunted, and the patrols end "Home".
 
 Also found and fixed by the pairs: the F8 page's font shaded the wrong way up and a pixel high (the glyph's 1 is the dark,
-3 the light under it; r16_esc_sent now 816 pixels apart, all the status line and the clock's minute); every tab bar one
+3 the light under it; r16_esc_sent now 660 pixels apart: the status line's course and depth under the keel, the clock's minute and the pointer); every tab bar one
 pixel high (rows 186 to 199); the mission's end words drawn as their own raised box over any crew popup (as seen),
 not a band with a face, and waiting for a key (the original's stayed up until Return; ours went on after 4 seconds);
-the big titles (Patrol Summary, SINGLE MISSION) a pixel or two low; the chart opens at its 20,000 m scale on a war patrol
+the big titles (Patrol Summary, SINGLE MISSION) a pixel or two low; the status line's font drawn bold (its light third value coloured too) and, over the chart, four pixels high (now rows 10 to 14 and 18 to 22, as the original's); the chart opens at its 20,000 m scale on a war patrol
 too (seen on three patrols); a war patrol starts stopped outside the port (seen: Speed 00 on all three; ours sailed at 2/3 at once), her heading towards the patrol area still ours; the Navigator's "patrol area reached" (DLG 55, event 0x35) added.
 
 **The playthrough** (original: the three patrols above, with the clock, the radio, the escort, the end box, the quay and
 the summary; ours: the same career on the same saves, and aotd_play's career played out headless) found, still open:
 the depth under the keel near a port (the original reads DUK 181 at all three starts; ours 999, no shallows near ports:
-0x113B4 builds it from the depth map round the boat, not yet read); the boat's starting course (the original's 017, 176,
+0x113B4 builds it from the depth map round the boat, not yet read), and with it the land the original's close chart shows
+near a port as grey cells (pair r16_chart0: two cells some 40 km east of the boat off Lorient; the chart's own land cells
+lie farther east by our fit, so they are not the same grid: tried and taken out); the boat's starting course (the original's 017, 176,
 052; ours a throw, not read); the 0x200 cap (32x, seen once) is held by a thing made at 0x1CC2C that is not yet named, so
 ours does not hold it; a support group not yet seen in the original; the boat lost or the war over at a career's summary
-not yet seen (ours keeps its old lines there).
+not yet seen (ours keeps its old lines there); on the career menu four buttons' words lie a pixel right of the original's
+(NIGHTCLUB, VIEW CAREER, SAVE GAME, RETURN TO MAIN; WAR PATROL and TONNAGE LEADERS exact: the centring's rounding for these
+widths not found).
 
 ### Proposed "cannot be matched" (for the owner to agree by name)
 

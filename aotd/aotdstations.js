@@ -130,7 +130,8 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
      green line (the simulator's palettes' 247) on every station, in two red lines (254) over the chart (seen in it running) */
   function status(px,pal,P,ui,name){if(!ui.status)return;const s=P.status(),c=name==='chart'?254:247,z=(v,n)=>String(Math.max(0,Math.round(v||0))).padStart(n,'0');
     const a='Course '+z(s.course,3)+' Speed '+z(s.kn,2)+' Depth '+z(s.depth,3),b='DUK '+(s.duk===null?'999':z(s.duk,3))+' Comp '+z(s.speed,4)+'x, '+z(s.want||ui.want||s.speed,4)+'x';
-    if(name==='chart'){SH.text(A,px,'sw_sml4.fnt',a,10,4,[0,c,c,c]);SH.text(A,px,'sw_sml4.fnt',b,10,12,[0,c,c,c]);}else SH.text(A,px,'sw_sml4.fnt',a+' '+b,8,1,[0,c,c,c]);}
+    /* the font's 1 and 2 in the line's colour, its 3 (the light under them) left out (measured, round 16) */
+    if(name==='chart'){SH.text(A,px,'sw_sml4.fnt',a,10,8,[0,c,c,0]);SH.text(A,px,'sw_sml4.fnt',b,10,16,[0,c,c,0]);}else SH.text(A,px,'sw_sml4.fnt',a+' '+b,8,1,[0,c,c,0]);}
   const words=(px,t,x,y,c,font)=>SH.text(A,px,font||'sw_sml4.fnt',t,x,y,[0,c,c,c]);
   function line(px,x0,y0,x1,y1,c){const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1);for(let k=0;k<=n;k++){const x=Math.round(x0+(x1-x0)*k/n),y=Math.round(y0+(y1-y0)*k/n);if(x>=0&&y>=0&&x<W&&y<H)px[y*W+x]=c;}}
   function needle(px,cx,cy,r,a,c){line(px,cx,cy,cx+Math.sin(a)*r,cy-Math.cos(a)*r,c);}
