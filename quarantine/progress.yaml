@@ -15,7 +15,7 @@ checks:
   mods: done       # mods laid over the ruleset in Step 2 (qmain.js)
   saves: 50        # five places kept by lib/saves.js; no .rabsave export or import from the menu yet
   origsaves: none  # the original's own saved games are not read
-  menu: done       # the Rabblings badge and menu (ui/menu.js; the engine's working example)
+  menu: 60         # the badge and shared menu work; the Rabblings button in the game's own menu (rule 1.13) still to add
   touch: none      # no on-screen controls yet
   screens: none    # no layout for wide or tall screens yet
   controller: 50   # input/pad.js for driving; the menus and garages are not worked by a controller

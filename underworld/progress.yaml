@@ -15,7 +15,7 @@ checks:
   mods: done       # a MODS folder loaded in Step 2 and laid over the ruleset (page.js)
   saves: done      # lib/saves.js with .rabsave export and import from the Rabblings menu
   origsaves: none  # the original's own saved games are not read
-  menu: done       # the Rabblings badge and menu (ui/menu.js)
+  menu: 60         # the badge and shared menu work; the Rabblings button in the game's own menu (rule 1.13) still to add
   touch: 40        # on-screen buttons for moving and acting; the panels and screens not made for a finger
   screens: 20      # small screens trimmed; no layout of its own for tall screens
   controller: 70   # input/pad.js in play and on the title, bag, map and talk screens

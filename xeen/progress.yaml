@@ -15,7 +15,7 @@ checks:
   mods: done       # rules by entry, and pictures, sounds and music in place of the game's (main.js)
   saves: done      # an automatic save and ten named ones (lib/saves.js), each can go to a file and come back
   origsaves: none  # the original's own saved games (.WOX, .SAV) are not read
-  menu: done       # the Rabblings badge and menu (ui/menu.js)
+  menu: 60         # the badge and shared menu work; the Rabblings button in the game's own menu (rule 1.13) still to add
   touch: 70        # the phone layout with the turning pad (phone.js, ui/turnpad.js); Classic's own screens are tapped as the mouse
   screens: 80      # upright and sideways phone layouts and the wide screen; Classic keeps its own shape
   controller: 80   # input/pad.js in play and on the loading and menu screens; not tried through a whole game
