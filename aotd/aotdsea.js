@@ -139,7 +139,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   if(M.kind==='patrol'&&!o.noBdu&&G.portPairs&&G.portPairs.length){bdu=BDU.create({G,period,level:real.combat===undefined?3:real.combat|0,number:career.number|0,
       words:{misc:W8.misc,odd:W8.odd,dlg:W8.dlg},rules:SEA,R,boat:()=>({lat:P.lat,lon:P.lon}),light:()=>W.light(),vis:()=>W.vis,depth:()=>Math.max(0,B.depth-B.spec.draft),
       status:()=>({fuel:B.fuel,fuelCap:B.spec.fuel}),square:()=>(P.orders&&P.orders.grid)||'',
-      patrolSquare:()=>{const a=GM.patrolArea(G,type,period,R);if(!a||!a.grid)return null;const sq=a.grid+String(10+Math.floor(R()*90));P.newArea=a;return sq;}});P.bdu=bdu;}
+      patrolSquare:()=>{const a=GM.patrolArea(G,type,period,R);if(!a||!a.grid)return null;const g=a.centre?BDU.grid(G,a.centre[0],a.centre[1]).slice(0,4):'',sq=/^[A-Z]{2}\d\d$/.test(g)?g:a.grid.slice(0,2)+String(10+Math.floor(R()*90));P.newArea=a;return sq;}});P.bdu=bdu;}
   function bduStep(){if(!bdu)return;for(const m of bdu.step(W.time)){
       if(m.kind==='escort-here'){const t=(W8.odd&&W8.odd[6])||'Back in port.';P.portIn=nearestPort().k;say(t,'crew');P.end(t,false);continue;}   /* event 0x27: the escort has come; she is taken in to the nearest port (0x105C4) */
       if(m.kind==='uboat'||m.kind==='bdu'||m.kind==='shadow'){if(B.depth-B.spec.draft>10||radioHurt())continue;}   /* 0x35DE0 */
@@ -383,7 +383,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   P.step=real=>{if(P.over)return P;let left=real*P.speed;
     /* with nothing within 20 km and the clock well up, the world may take long steps (the long passages of a patrol) */
     const calm=!W.planes.length&&!W.torps.some(t=>!t.done)&&!W.charges.length;let nearM=Infinity;for(const q of W.ships)if(!q.gone){const d=Math.hypot(q.x-B.x,q.z-B.z);if(d<nearM)nearM=d;}
-    const quiet=P.speed>64&&calm&&nearM>20000;W.maxStep=quiet?10:calm&&P.speed>8&&nearM>8000?2:.25;   /* a convoy met 8 to 60 km off takes 2 s steps under compression (ours, for speed) */
+    const quiet=P.speed>64&&calm&&nearM>20000;W.maxStep=quiet?10:calm&&P.speed>8&&nearM>8000?2:.25;W.noRide=P.speed>4;   /* a convoy met 8 to 60 km off takes 2 s steps under compression (ours, for speed) */
     while(left>1e-6&&!P.over){const h=Math.min(left,P.speed>64?(quiet?120:30):P.speed>8?4:1);left-=h;W.step(h);P.time+=h;P.day=Math.floor(W.time/86400);radio();bduStep();
       D.step(h,{surfaced:B.surfaced,silent:P.silent});waterStep(h);
       if(!EF){if(D.leak>0&&!B.surfaced)B.damage(D.leak*h*.00002,'flooded');}

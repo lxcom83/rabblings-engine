@@ -12,7 +12,7 @@ const KEEP=RabOptions.store('aotd');const keep={get:k=>KEEP.get(k,null),set:(k,v
 let VER=null,OLMF=new Map(),SND=null,FILES=null,A=null,AS=null,G=null,RU=null,ROOMS=null,P=null,ST=null,V=null,VOL=null,WORDS=null,LW=null,MODS=[],CHARTPX=null,mode='load',paused=false;
 const HOW=RabOptions.game('aotd',[{k:'look',name:'Sea',c:'Original',r:'Rabblings',why:'The sea, sky and ships: the game\'s own flat sea and shapes, or our waves, sky and Sea models where we have them.',start:'r'},
   {k:'radio',name:'Radio log',c:'Original',r:'Messages',why:'The English copies\' radio log tells the simulator it holds no messages, so the original shows none of its dated messages; Rabblings plays them as each falls due.'},
-  {k:'marks',name:'Markings',c:'Plain',r:'Historical',slider:false,why:'Plain covers the period\'s national symbols on screens, films and pictures. Historical shows them as the game had them. Only by your own choice.'}],()=>{if(window.RabAotdMask)RabAotdMask.optIn=HOW.get('marks');if(V)V.setLook(HOW.get('look'),seaPal());});
+  {k:'marks',name:'Markings',c:'Plain',r:'Historical',slider:false,why:'Plain covers the period\'s national symbols on screens, films and pictures. Historical shows them as the game had them. Only by your own choice.'}],s=>{if(window.RabAotdMask)RabAotdMask.optIn=!!(s&&s.marks==='r');if(V)V.setLook(HOW.get('look'),seaPal());});
 const ui={station:'control',look:0,zoom:1.5,pan:2,chartZoom:2,menu:-1,status:false,toast:'',toastT:0};
 const scr=$('scr'),ctx=scr.getContext('2d'),img=ctx.createImageData(320,200),view=$('view');
 /* ---------- the picture fitted to the screen at 4:3, the original's tall pixels */

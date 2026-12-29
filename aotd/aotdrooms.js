@@ -123,7 +123,8 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
     CAREER:{button(st,it){const t=it.text;if(t==='WAR PATROL'){if(R.saved===JSON.stringify(R.career))R.go('PATROLB');else R.ask(T(176),T(178),()=>R.go('PATROLB'));return true;}if(t==='TONNAGE LEADERS'){R.go('TONNAGE');return true;}if(t==='NIGHTCLUB'){R.go('RUMORS');return true;}
         if(t==='SAVE GAME'){store();R.go('SAVECAR');return true;}if(t==='VIEW CAREER'){R.go('DETAIL');return true;}if(t==='RETURN TO MAIN'){store();R.home('MAIN');return true;}}},
     PATROLB:{enter(st){const c=R.career;if(!c)return;const Gm=root.RabAotdGame||require('./aotdgame.js');const area=G?Gm.patrolArea(G,c.type,Math.min(7,c.period),Math.random):{grid:'AM'};
-        c.orders={area:area.id,grid:(area.grid||'AM')+String(Math.floor(Math.random()*90+10)),centre:area.centre};
+        const BQ=root.RabAotdBdu||(typeof require!=='undefined'?require('./aotdbdu.js'):null),sq=G&&BQ&&area.centre?BQ.grid(G,area.centre[0],area.centre[1]).slice(0,4):'';   /* the square as the saves keep it (+0x24): two letters, two figures (seen: AN65) */
+        c.orders={area:area.id,grid:/^[A-Z]{2}\d\d$/.test(sq)?sq:(area.grid||'AM').slice(0,2)+String(Math.floor(Math.random()*90+10)),centre:area.centre};
         /* PS.EXE 0x6271: the first part by the career's days in port (+0x37) and the boat's patrols (+0x42): none, SHELL MISC line 9; a new
            boat, line 8 with the days; damage at the last patrol's end, line 7; else line 11; then the orders' line with no second part, the square, and one of the part of the war's four remarks (0x47748) */
         const days=c.portDays===undefined?(c.first?0:14):c.portDays|0,first=days===0?T(9):!(c.boatPatrols|0)?fmt(T(8),days):(c.lastDamage|0)?fmt(T(7),days):fmt(T(11),days);

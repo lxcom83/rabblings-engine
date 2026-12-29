@@ -513,6 +513,76 @@ the original's).
   original's lookout says "Ship sighted, bearing 289°", ours "Smoke on the horizon, bearing ..."; ours' own "Outbound."
   crew line at the start has no original.
 
+### Round 15 (29 December): round 14's six open items closed
+
+Read from SUBSIM.EXE and PS.EXE, played, and seen in DOSBox (the Kretz career of slot 4, November 1939, and the
+KretzWeddig career of slot 3, July 1942, sailing from Lorient). Pairs (original left, ours right, Plain markings; kept
+privately): r15_brief, r15_sea0, r15_radiomenu, r15_status, r15_orders, r15_reply.
+
+1. **The convoys met at sea are BdU's convoys.** Ours no longer makes convoys near the boat: the convoys of aotdbdu.js
+   (PORTPAIR, CONGEN, the routes, speeds and times of round 14) are the only ones. Each is made up as the program makes it
+   (0x2CA88, 0x67F4): small, medium or large and its escort's strength by throws against the part of the war's figures
+   (0x7644C, 0x7648C), 5 to 14, 20 to 34 or 40 to 59 merchants (eleven kinds, the last two rarer, 0x19F8A), 0, 2, 4 to 5 or
+   7 to 9 escorts, an escort carrier (+0x26, two escorts more) and a battleship (+0x27, four more) by their own figures,
+   the carrier's times the Combat Level's share. Its smoke is seen as far as the table at 0x76F80 gives for a height made
+   from its ships (0x60CC) times the visibility (0x36CA0); its ships are made when the boat comes within four thirds of
+   that (0xBC6C, 0x193A8, the convoy's +0x22 set) in the program's slot pattern (0x734F4; the spacing is ours, 900 by 550
+   m), the convoy then carried by its ships, and given up when every ship is 60 km from her (0x193F8; the survivors kept
+   for a second meeting). Checked headless: a convoy put 30 km off the boat is made at once and its smoke called.
+2. **BdU's orders and answers.** A BdU or U-boat report (in- or outbound form) of a convoy within 400 nm of the boat,
+   the nearest convoy to her, while BdU's record of her is "patrolling", sends "To: U-n / Intercept convoy / Grid ...
+   ./ BdU" (0x1AEE6, 0x1282C; once an hour at most) and her record becomes "intercepting". The radio tab's menu is the
+   program's six messages (seen: Status Report, Request Orders, Contact Report, Battle Results, * S O S *, Request
+   Escort; ours drew two items before), each logged as sent in the program's own line order (seen: the status report
+   ends with the boat's number, Request Orders drops it past its five lines) and answered by BdU's record (0x1A9EC, events
+   0x20 to 0x39, 0x1AD28): new patrol orders ("Patrol Grid AN46  -- BdU", the same square within the patrol's first
+   hour, a new one after: seen 43 minutes after the request, the same square), go home with no torpedoes, shadow after
+   a contact report (twenty minutes on), attack when a shadower goes in, the battle results graded (0xDBC0), an escort
+   home within 60 of a port (then taken into that port), a supply boat for low fuel (0x118F4; ours refuels her when she
+   reaches its place); an answer waits while she is deeper than 8 m. A sent message has no popup (seen); answers have
+   the Sound Man's.
+3. **The convoy's +0x22** is "its ships are made" (set at 0x1978E, cleared at 0x19502): a shadower goes in to attack only
+   when it is set, in daylight and with torpedoes in her tubes (0x1858A, 0x1BA68); ours now follows it.
+4. **The briefing's first part** (PS.EXE 0x6271): by the career's days in port (+0x37 of the save) and her boat's patrols
+   (+0x42): none, line 9 ("first command"); a new boat, line 8 with the days; damage at the last patrol's end, line 7;
+   else line 11; then line 10 with no second part, the square and one of the part of the war's four remarks
+   (0x47748; ours chose from three and added a date and a greeting the original never shows). The square is two letters
+   and two figures (seen: AN46, AJ41). Saves' +0x37 and +0x42 read and written back. Pair r15_brief: the words match
+   (the square and the remark are each side's own throw).
+5. **The lookouts** (0xCE3C, 0x135EC), on the surface only: an aircraft seen, DLG 21; else the nearest ship seen, an
+   escort DLG 3, any other DLG 24 ("Ship sighted", as seen in round 14); else a convoy's smoke in reach, DLG 2. Each line
+   waits for its own quiet time (4, 10, 20 minutes) and each sighting puts it off again, so a thing is called once as
+   it comes into sight. The bearing is from the bow (the bearing less her heading, as the program subtracts them).
+6. **No "Outbound." line** at the start of a war patrol (seen: the original says nothing; pair r15_sea0). The invented
+   60-day "return to base" message is gone too (BdU sends her home only as its record says).
+
+**The playthrough** (the original: the KretzWeddig career from Lorient, 23 July 1942, out west at 4096x for three days,
+then home, 24 days in all, the lookouts, BdU's traffic and the radio filmed; ours: the same career at sea, and the page
+test's careers played out to the patrol summary). Pairs kept privately: r15_lookout ("Plane spotted!  Bearing 338!",
+the aircraft 20 degrees to port of her bow on the chart: the bearing is from the bow, as read), r15_shipsighted ("Ship
+sighted, bearing 147°."), r15_status, r15_orders, r15_reply. Found and fixed: the patrol square took three figures
+(AM188; now two letters and two, as the saves and the original: AN46); ours' ships rode the waves even unseen under
+time compression (ours' convoys of 40 to 60 ships made a patrol test ten times slower; now left off over 4x). Found and
+left open (each named in "Still open"): Request Escort answered "out of range" both 3 days out and off the French coast
+(the "60" of 0x105C4 is not yet known in its units, ours takes nautical miles from SUB_PORT's places); aircraft were
+called again within a minute as they circled (three calls, bearings 299, 318, 12), where the reading has a four-minute
+quiet time per boat (perhaps several aircraft, perhaps the lookouts' call rate: not settled); "Cannot write saved game
+file." popped up now and then in the scratch copy (the original's own, not ours); the original holds the compression
+down (1x to 512x) while aircraft or ships are on the chart, ours drops to 1x on a new contact and lets it be raised;
+the original's boat was not brought into port (aground on the coast, the patrol ended with Ctrl+D), so the original's
+patrol summary after a whole patrol was not filmed this round (it was in round 12 with the stand-in simulator).
+
+- **Still open after round 15**: the units of "within 60" for an escort home (0x105C4); the aircraft lookout's repeat; the
+  compression cap near contacts; the patrol's starting hour; the carrier group (+0x2B) and +0x2A of a war patrol's convoys
+  thrown but not played; the convoy's course while met kept as made (the program turns it at its route's places).
+
+Also fixed: the radio menu's box as measured (84 by 65 at 122,117, its own greys and two-pixel edges, its words one
+pixel higher); F8 wraps by its own font (seen: "AN46  --" fits the first line); the popup keeps double spaces (seen);
+fallback words that were the game's own replaced by ours (review); a Markings option (Plain / Historical), off by
+default and never moved by the slider (review). Seen and left: the original caps the time compression (32x, 512x) while
+a contact is on the chart; ours drops to 1x on a new contact. The patrol's starting hour (the original's 11:45 against
+ours' throw) is not yet read.
+
 ### Proposed "cannot be matched" (for the owner to agree by name)
 
 1. **The CD's films**: INTRO.DFL (Dynamix's FLIC picture chunks 20 to 22) and the manual's 35 RBT films (Robot v3) are not read;

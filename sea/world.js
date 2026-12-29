@@ -97,9 +97,9 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
     if(W.tdc.id){const s=W.ships.find(q=>q.id===W.tdc.id),c=s&&W.contacts.get(s.id);
       if(s&&!s.gone&&c&&c.via==='sight')W.tdc.observe(dt,{x:s.x,z:s.z,course:s.heading,speed:s.speed},b,W.zoom||1.5);else W.tdc.unseen(dt);
       if(!s||s.gone)W.tdc.unlock();}}
-  function tick(dt){W.time+=dt;W.hour=(W.hour+dt/3600)%24;const b=W.boat,sea={W:W.W,t:W.time},env=W.env();
+  function tick(dt){W.time+=dt;W.hour=(W.hour+dt/3600)%24;const b=W.boat,sea={W:W.W,t:W.time},env=W.env(),shipSea=W.noRide?{W:null,t:W.time}:sea;   /* W.noRide: the ships' wave riding (only seen) left off, e.g. under time compression */
     b.step(dt,sea);for(const e of b.events.splice(0)){ev(e);if(/damage|crash|air|battery/.test(e))W.alert=true;}
-    for(const C of W.convoys)C.step(dt,sea);for(const s of W.ships){if(s.convoy)continue;if(s.kind==='escort'&&s.guard&&s.ai.mode==='station'&&!s.guard.gone){const g=s.guard,px=g.x+Math.cos(g.heading)*1400+Math.sin(g.heading)*600,pz=g.z+Math.sin(g.heading)*1400-Math.cos(g.heading)*600,d=Math.hypot(px-s.x,pz-s.z);s.steer(d>300?Math.atan2(px-s.x,-(pz-s.z)):g.heading,clamp(g.speed/KN+d/200,0,14));}s.step(dt,sea);}
+    for(const C of W.convoys)C.step(dt,shipSea);for(const s of W.ships){if(s.convoy)continue;if(s.kind==='escort'&&s.guard&&s.ai.mode==='station'&&!s.guard.gone){const g=s.guard,px=g.x+Math.cos(g.heading)*1400+Math.sin(g.heading)*600,pz=g.z+Math.sin(g.heading)*1400-Math.cos(g.heading)*600,d=Math.hypot(px-s.x,pz-s.z);s.steer(d>300?Math.atan2(px-s.x,-(pz-s.z)):g.heading,clamp(g.speed/KN+d/200,0,14));}s.step(dt,shipSea);}
     /* escorts hunt */
     if(W.wakeSeen&&W.time>=W.wakeSeen.t){W.alarm={x:W.wakeSeen.x+(R()-.5)*500,z:W.wakeSeen.z+(R()-.5)*500,reach:5000};W.wakeSeen=null;}
     const H={charges:W.charges,events:W.events,R,shoot:W.shoot,alarm:W.alarm,deepest:W.deepest};

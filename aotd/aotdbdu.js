@@ -147,7 +147,7 @@ function create(o){const G=o.G||{},C=Object.assign({},DEF,(o.rules&&o.rules.bdu)
      most once an hour, 0x36A), and BdU's record becomes 3 */
   const nearest=()=>{const b=boat();if(!b)return null;let best=null,bd=Infinity;for(const c of B.convoys){if(c.gone)continue;const d=nm([b.lat,b.lon],[c.lat,c.lon]);if(d<bd){bd=d;best=c;}}return best;};
   function intercept(cv,p,out){const b=boat();if(!b||nm([b.lat,b.lon],p)>=C.intercept_nm||nearest()!==cv||B.state!==2)return;
-    if(B.now>=B.orderDue){B.orderDue=B.now+C.order_every;out.push({kind:'order',text:TO()+'\n'+(misc[23]||'Close the convoy')+'\n'+grd(p)+'.\nBdU'});}B.state=3;}
+    if(B.now>=B.orderDue){B.orderDue=B.now+C.order_every;out.push({kind:'order',text:TO()+'\n'+(misc[23]||'Close the convoy')+'\n'+GRID()+grd(p)+'.\nBdU'});}B.state=3;}
   /* ---- the boat's own radio (the Radio Room's menu, 0x35ABC; sent only within 10 m of the surface and her radio under half
      damaged, 0x24D3F): 0 Status Report, 1 Request Orders, 2 Contact Report, 3 Battle Results, 4 S O S, 5 Request Escort.
      Each is logged as sent (0x35258) and BdU answers by its record (0x1A9EC) some minutes later (events 0x20 to 0x39, 0x1AD28,
@@ -156,7 +156,7 @@ function create(o){const G=o.G||{},C=Object.assign({},DEF,(o.rules&&o.rules.bdu)
   const fuelLine=s=>s.fuel<s.fuelCap/C.low_fuel?(misc[17]||'Fuel low. '):s.fuel>0?(misc[16]||'Fuel is fine. '):(odd[24]||'No fuel left. ');
   const torpLine=n=>n===0?(misc[13]||'No torpedoes left. '):n===1?(misc[14]||'A single torpedo. '):(misc[15]||'%d torpedoes. ').replace('%d',n);
   const lowFuel=s=>s.fuel<s.fuelCap/C.low_fuel;
-  B.request=(kind,s)=>{s=s||{};const b=boat(),sq=b?grd([b.lat,b.lon]):'XXXXXX',me='U-'+num();let text='';
+  B.request=(kind,s)=>{s=s||{};const b=boat(),sq=GRID()+(b?grd([b.lat,b.lon]):'XXXXXX'),me='U-'+num();   /* 0x3B624 gives MISC 141 and the square (seen: "Grid AN9527") */let text='';
     if(kind===0||kind===1){text=kind===0?fuelLine(s)+'\n'+torpLine(s.torps|0)+'\n\n'+sq+'\n'+me:(misc[21]||'Orders, please. ')+'\n'+fuelLine(s)+'\n'+torpLine(s.torps|0)+'\n\n'+sq;   /* the program's own order of the lines (Request Orders' boat number falls past its five lines) */
       if(lowFuel(s))due(0x2a,C.reply_later);
       else if(!(s.torps|0)){if(kind===1)B.state=0;due(0x36,C.reply_soon);}
@@ -165,7 +165,7 @@ function create(o){const G=o.G||{},C=Object.assign({},DEF,(o.rules&&o.rules.bdu)
     else if(kind===2){const cv=s.seen;if(!cv)return {crew:(o.words&&o.words.dlg&&o.words.dlg[53])||'There is no convoy in sight, sir.'};
       const n=cv.ships===undefined?cv.mk.merchants+cv.mk.carrier+cv.mk.battleship:cv.ships,ne=cv.escortsNow===undefined?cv.mk.escorts:cv.escortsNow;
       const big=n>39?(odd[33]||'A big convoy'):n>15?(odd[34]||'A convoy'):(odd[32]||'A small convoy');
-      text=big+' '+(misc[11]||'sighted. ')+'\n'+grd([cv.lat,cv.lon])+'\n'+CRS((u16AsCompass(cv.h32)*360)>>>16,Math.trunc(cv.kn100/100))+'\n'+(ne>6?(odd[30]||'Strongly escorted'):ne>3?(odd[31]||'Escorted'):(odd[29]||'Weakly escorted'))+'\n\n'+me;
+      text=big+' '+(misc[11]||'sighted. ')+'\n'+GRID()+grd([cv.lat,cv.lon])+'\n'+CRS((u16AsCompass(cv.h32)*360)>>>16,Math.trunc(cv.kn100/100))+'\n'+(ne>6?(odd[30]||'Strongly escorted'):ne>3?(odd[31]||'Escorted'):(odd[29]||'Weakly escorted'))+'\n\n'+me;
       const h=(cv.h32-0x800+((thr()+thr())>>6))&0xffff,v=cv.kn100,v2=v-(v>>2)+Math.round(((v>>1)*((thr()+thr())>>1))/32768);   /* 0x1B04C: the course report of it (ODD 25), from her own reckoning */
       B.pending=[{kind:'uboat',text:GRID()+grd([cv.lat,cv.lon])+'\n'+CRS((u16AsCompass(h)*360)>>>16,Math.trunc(v2/100))}];
       const sl=track(cv,[cv.lat,cv.lon])||(B.slots.find(q=>q&&q.cv===cv));if(sl||true)at(B.now+C.shadow_order[0]+Math.floor(thr()*C.shadow_order[1]),'reply',null,{code:0x24});}   /* 0x1B3D4 -> the boat's 0x133E0: event 0x24 (ODD 17) twenty minutes on */
