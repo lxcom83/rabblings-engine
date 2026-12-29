@@ -134,7 +134,14 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
     P.target={x:tx,z:tz};P.orders=orders;}   /* the orders are the briefing's and the status page's; the F8 page starts empty (MISC 143, seen in DOSBox, round 14) */
   else{/* as the original starts a single mission: the boat surfaced and stopped, the convoy some 30 km off, sailing on (reading:
      matched on its chart at the start of a convoy encounter) */
-    B.order('telegraph','stop');if(W.convoy){const C=W.convoy,a=P_SAVED.brg!==undefined?P_SAVED.brg:M.kind==='historic'&&ch.bearing!==undefined&&ch.bearing!==null?ch.bearing:R()*TAU,d=P_SAVED.d||30000,dx=Math.sin(a)*d-C.x,dz=-Math.cos(a)*d-C.z;C.x+=dx;C.z+=dz;for(const s of C.ships){s.x+=dx;s.z+=dz;}}
+    B.order('telegraph','stop');
+    /* a historic mission with its saved set-up: the boat's own course and speed. Without one, say so (an installed floppy copy
+       may lack SIM/SAVE; the original then opens an empty sea) */
+    if(M.kind==='historic'){const bt=M.save&&M.save.boat;
+      if(bt&&isFinite(bt.heading)){B.heading=bt.heading;B.order('course',bt.heading);
+        if(bt.kn>0&&bt.kn<=20){const T=B.spec.tele||{'1/3':.34,'2/3':.62,full:.85,flank:1},share=bt.kn/B.spec.surfKn;B.order('telegraph',['1/3','2/3','full','flank'].reduce((a,k)=>Math.abs(T[k]-share)<Math.abs(T[a]-share)?k:a,'1/3'));B.speed=bt.kn*.514444;}}
+      else if(!M.save)say('No saved set-up for this mission in your copy (SIM/SAVE/HIST??.SAV). A full install or the CD has it. Positions here are ours, from the mission\'s article.','crew');}
+    if(W.convoy){const C=W.convoy,a=P_SAVED.brg!==undefined?P_SAVED.brg:M.kind==='historic'&&ch.bearing!==undefined&&ch.bearing!==null?ch.bearing:R()*TAU,d=P_SAVED.d||30000,dx=Math.sin(a)*d-C.x,dz=-Math.cos(a)*d-C.z;C.x+=dx;C.z+=dz;for(const s of C.ships){s.x+=dx;s.z+=dz;}}
     else if(W.ships.length&&M.kind==='warship'&&!P_SAVED.ships){const a=R()*TAU,d=30000,t=W.ships[0],dx=Math.sin(a)*d-t.x,dz=-Math.cos(a)*d-t.z;for(const s of W.ships){s.x+=dx;s.z+=dz;}}}
   /* BdU's radio traffic on a war patrol (aotd/aotdbdu.js: the convoys sailing the game's routes and their reports, as the simulator
      makes them); a report is lost while the boat is deeper than 10 m or her radio is more than half damaged (game: 0x35DE0) */

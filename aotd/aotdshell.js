@@ -61,8 +61,10 @@ function fontOf(A,f){const F=A.font(f);return F||A.font('sw_sml4.fnt');}
 /* a one-bit font engraved, as the big buttons are (SW_BTN.DEF): drawn three times, its shadow a pixel down, its dark
    edge a pixel up, then its face (reading, matched to the original's screens) */
 function engraved(A,px,fname,wd,x,y,ink,clip){text(A,px,fname,wd,x,y+1,[0,ink[3]],{clip});text(A,px,fname,wd,x,y-1,[0,ink[1]],{clip});return text(A,px,fname,wd,x,y,[0,ink[2]],{clip});}
+/* a button's words start at floor((w-1)/2) - floor(tw/2) in its place (round 17: the one rule that fits every button on the
+   original's main, single mission, career, hall of fame and top score screens) */
 function words(A,px,look,wd,it,clip){const F=fontOf(A,look.font);if(!F)return;const fn=A.font(look.font)?look.font:'sw_sml4.fnt';const tw=measure(A,fn,wd);
-  const centred=it.flags&1,x=(centred?it.x+Math.floor((it.w-tw)/2):it.x)+(look.dx||0),y=look.top!==undefined&&it.h>=11&&it.h<=14?it.y+look.top:it.y+Math.floor(((look.asIf&&it.h>look.asIf?look.asIf:it.h)-F.h)/2)+(look.dy||0);   /* the big titles (3200) sit as in a place 22 tall when theirs is taller (seen: Patrol Summary 24 tall, SINGLE MISSION 25, WAR PATROL 22: each word's top 6 under the place's) */   /* the small labels sit two down in places 11 to 14 tall (as seen in DOSBox) */
+  const centred=it.flags&1,x=(look.button?it.x+Math.floor((it.w-1)/2)-Math.floor(tw/2):centred?it.x+Math.floor((it.w-tw)/2):it.x)+(look.dx||0),y=look.top!==undefined&&it.h>=11&&it.h<=14?it.y+look.top:it.y+Math.floor(((look.asIf&&it.h>look.asIf?look.asIf:it.h)-F.h)/2)+(look.dy||0);   /* the big titles (3200) sit as in a place 22 tall when theirs is taller (seen: Patrol Summary 24 tall, SINGLE MISSION 25, WAR PATROL 22: each word's top 6 under the place's) */   /* the small labels sit two down in places 11 to 14 tall (as seen in DOSBox) */
   const c=clip||[it.x,it.y,it.x+it.w,it.y+it.h];if(look.engraved)engraved(A,px,fn,wd,x,y,look.ink,c);else text(A,px,fn,wd,x,y,look.ink,{clip:c});}
 function draw(A,L,state,under){state=state||{};const px=new Uint8Array(W*H);let pal=A.pal(L.pal)||new Uint8Array(1024);
   if(under&&under.px)px.set(under.px);
@@ -82,13 +84,13 @@ function draw(A,L,state,under){state=state||{};const px=new Uint8Array(W*H);let 
         ring(px,bx+1,by+1,12,12,[196,196,196,196]);ring(px,bx+2,by+2,10,10,[187,198,194,198]);rect(px,bx+3,by+3,8,8,196);
         if(on){const X=['PPAJJAPP','PPPAAPPP','APPPPPPA','JAPPPPAJ','JAPPPPAJ','APPPPPPA','PPPAAPPP','PPAJJAPP'];for(let j=0;j<8;j++)for(let i=0;i<8;i++){const c=X[j][i];if(c!=='J')rect(px,bx+3+i,by+3+j,1,1,c==='P'?202:180);}}
         const U=LOOKS.button[2000],V=dn&&U.down?Object.assign({},U,U.down):U;rect(px,ux,it.y,119,it.h,V.face);V.rings.forEach((r,k)=>ring(px,ux+k,it.y+k,119-2*k,it.h-2*k,r));
-        words(A,px,{font:V.font,engraved:V.engraved,dx:V.dx||0,dy:V.dy||0,ink:V.ink},it.text,{x:ux,y:it.y,w:119,h:it.h,flags:1},[ux+1,it.y+1,ux+118,it.y+it.h-1]);return;}
+        words(A,px,{button:true,font:V.font,engraved:V.engraved,dx:V.dx||0,dy:V.dy||0,ink:V.ink},it.text,{x:ux,y:it.y,w:119,h:it.h,flags:1},[ux+1,it.y+1,ux+118,it.y+it.h-1]);return;}
       if(B.check){const on=state.checks&&state.checks[it.name]!==undefined?state.checks[it.name]:it.checked;const bx=it.x,by=it.y+Math.floor((it.h-9)/2);
         rect(px,bx,by,9,9,180);ring(px,bx,by,9,9,[176,176,191,191]);if(on){for(let k=0;k<5;k++){rect(px,bx+2+k,by+2+k,1,1,146);rect(px,bx+6-k,by+2+k,1,1,146);}}
         const K={font:'sw_sml4.fnt',ink:B.ink};words(A,px,K,it.text,{x:bx+12,y:it.y,w:it.w-12,h:it.h,flags:0});return;}
       const V=dn&&B.down?Object.assign({},B,B.down):B;rect(px,it.x,it.y,it.w,it.h,V.face);V.rings.forEach((r,k)=>ring(px,it.x+k,it.y+k,it.w-2*k,it.h-2*k,r));
       let wd=it.type===17?(state.picks&&state.picks[it.name]!==undefined?((A.words(it.list)||[])[state.picks[it.name]]||it.text):it.text):tx(it,i,it.text||'');
-      if(wd)words(A,px,{font:V.font,engraved:V.engraved,dx:V.dx||0,dy:V.dy||0,ink:off?[0,198,197,198]:state.hover===i&&!dn?V.ink.map((c,k)=>k===2&&c>0?c+1:c):V.ink},wd,Object.assign({},it,{flags:1}),[it.x+1,it.y+1,it.x+it.w-1,it.y+it.h-1]);}
+      if(wd)words(A,px,{button:true,font:V.font,engraved:V.engraved,dx:V.dx||0,dy:V.dy||0,ink:off?[0,198,197,198]:state.hover===i&&!dn?V.ink.map((c,k)=>k===2&&c>0?c+1:c):V.ink},wd,Object.assign({},it,{flags:1}),[it.x+1,it.y+1,it.x+it.w-1,it.y+it.h-1]);}
     else if(it.type===9){const Ls=state.lists&&state.lists[it.name];if(!Ls)return;const F=fontOf(A,'sw_sml4.fnt'),rh=it.look===1010?9:F?F.h:10;   /* 1010 the tight list (rows of 9, as seen in DOSBox) */
       Ls.rows.slice(Ls.top||0).forEach((r,k)=>{const y=it.y+1+k*rh,sel=(Ls.top||0)+k===Ls.sel;if(y+rh>it.y+it.h+1)return;if(sel)rect(px,it.x,y,it.w,rh,176);text(A,px,'sw_sml4.fnt',r,it.x+3,y,sel?[0,187,182,193]:[0,188,184,178],{clip:[it.x,it.y,it.x+it.w,it.y+it.h+1]});});}   /* a row lit pale, its words dark (as seen in DOSBox) */
     else if(it.type===15){const wd=tx(it,i,'');rect(px,it.x,it.y,it.w,it.h,180);text(A,px,'sw_sml4.fnt',wd+(state.caret===i?'_':''),it.x+2,it.y+1,[0,188,176,178],{clip:[it.x,it.y,it.x+it.w,it.y+it.h]});}});

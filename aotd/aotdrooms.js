@@ -55,7 +55,8 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
   R.go=(name,state)=>{R.stack.push({screen:R.screen,state:R.state});enter(name,state);};
   R.back=()=>{const p=R.stack.pop();if(p){R.screen=p.screen;R.state=p.state;R.hover=-1;R.down=-1;const h=ON[p.screen];if(h&&h.back)h.back(R.state);}else enter(HOME);};
   R.home=n=>{R.stack.length=0;enter(!n||n==='MAIN'?HOME:n);};
-  const careers=()=>keep.get('careers')||[];
+  /* the careers: the shared saves where the page gives them (o.careers: aotd/aotdsaves.js), else the page's own store */
+  const CS=o.careers||null,careers=()=>CS?CS.list():keep.get('careers')||[];
   /* the ten places for careers, as the shell lists them (PS.EXE 0x75AD: "%d - %s", an empty one "[%s]") */
   /* the player's own saved careers (GAME00.SAV to GAME09.SAV in his copy) fill the places ours leave empty; loaded, one becomes ours */
   const theirSave=i=>{const f=A.file&&A.file('game'+String(i).padStart(2,'0')+'.sav');if(!f)return null;try{return (root.RabAotd||require('./aotdfiles.js')).careerSave(f);}catch(e){return null;}};
@@ -67,7 +68,10 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
       sunk:sv.sunk.map(q=>({kind:q.kind===10?'escort':q.kind===11?'warship':'merchant',clsN:q.cls,tons:q.tons,day:q.day})),saveBytes:Array.from(A.file('game'+String(i).padStart(2,'0')+'.sav')),first:!sv.portDays,portDays:sv.portDays,boatPatrols:sv.boatPatrols,fromSave:'game'+String(i).padStart(2,'0')+'.sav'});};
   R.theirSave=theirSave;R.fromSave=fromSave;
   const slots=()=>{const l=careers(),n=Math.max(10,l.length),o=[];for(let i=0;i<n;i++){const c=l[i],sv=c?null:theirSave(i);o.push((i+1)+' - '+(c?c.name+' - '+rankName(c.rank)+' U-'+c.number:sv?sv.title:'['+T(123)+']'));}return o;};
-  const saveCareers=l=>keep.set('careers',l);
+  const saveCareers=l=>{if(!CS){keep.set('careers',l);return;}const e=CS.set(l);if(e&&o.told)o.told([e]);};
+  /* a career brought in from the shared saves (the Saves tab) */
+  R.loadCareer=(c,i)=>{R.career=c;R.careerSlot=i;R.saved=JSON.stringify(c);R.dialog=null;R.home('CAREER');};
+  R.refresh=()=>{if(R.screen==='CARDIALO'||R.screen==='SAVECAR')enter(R.screen,R.state);};
   const portCls=c=>[0,0,1,1,1,2,2][c.type]||0,portOf=c=>c.port===undefined||c.port<0?c.base:c.port,portRegion=c=>{const k=portOf(c);return k===undefined||k<0?1:k<2?0:k<4?1:2;};
   /* the quay (0xD9ED): by the port the boat lies at (SIMOUT +0xE: 0, 1 Norway; 2, 3 Germany; else France), not her flotilla's base: the
      shell sets it to the base only when a career begins (0x7D74) and leaves it to the simulator after (round 13), so a boat whose flotilla
@@ -116,7 +120,7 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
     NEWCARE:{enter(st){st.texts['Player Name']=st.texts['Player Name']||'';st.caretItem='Player Name';st.emblem=0;},
       button(st,it,i,Ly){const btns=Ly.items.filter(x=>x.type===1&&!x.text);if(it===btns[0]){st.emblem=(st.emblem+22)%23;return true;}if(it===btns[1]){st.emblem=(st.emblem+1)%23;return true;}
         if(it.text==='Select'){const name=(st.texts['Player Name']||'').trim()||'Kaleun';R.career=C.create(RU.career||{},{name,period:st.picks.Period|0,emblem:st.emblem,seed:(Date.now()&0x7fffffff)});R.careerSlot=undefined;R.saved=null;
-          const l=careers();let slot=l.findIndex(x=>!x);if(slot<0)slot=l.length;l[slot]=R.career;R.careerSlot=slot;saveCareers(l);R.home('STARTCA');return true;}}},
+          const l=careers();let slot=0;while(l[slot]||CS&&CS.taken(slot))slot++;l[slot]=R.career;R.careerSlot=slot;saveCareers(l);R.home('STARTCA');return true;}}},
     STARTCA:{enter(st){const c=R.career;st.lines=c?wrap(A,'sw_sml4.fnt',fmt(T(3),rankName(c.rank),c.name,c.number,typeName(c.type),flotName(c.flotilla),baseName(c.base)),118):[];},
       button(st,it){if(it.text==='Continue'){R.home('CAREER');return true;}if(it.text==='Cancel'){R.home('CARDIALO');return true;}}},
     CAREERC:{enter(st){st.lines=wrap(A,'sw_sml4.fnt',R.newOrders||'',118);},button(st,it){R.home('CAREER');return true;}},

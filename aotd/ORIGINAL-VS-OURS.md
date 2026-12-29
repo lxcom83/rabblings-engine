@@ -196,7 +196,7 @@ at sea in motion (ships, escorts, aircraft), and the sound.
   part of the war an Avenger-type (63) too, once for each of its last four contacts. With no escort carrier in service in
   that part of the war there is no carrier group. "no": none. (Earlier ours read 0x19944, the crews' quality roll, as air
   cover: put right. The crew roll is used for the escorts and warships, as the program does.)
-- **The CD's historic missions** are set from the CD's own saved set-ups (SIM/SAVE/HISTnn.SAV): the boat's type, the date
+- **The CD's historic missions** are set from the CD's own saved set-ups (SIM/SAVE/HISTnn.SAV): the boat's type, course and speed, the date
   (the article's, or the night before), the part of the war, the time of day, every merchant by her own row of MERCHANT.DAT
   in her saved place in the convoy, every escort by her ESCORT.DAT row and place, the escort carriers (HMS Audacity with
   HG.76; the Block Island's group of a Bogue class carrier and four escorts, with no convoy), the convoy's speed, and where
@@ -311,11 +311,24 @@ the Hall of Fame painting. A photograph not looked over is not shown.
 
 ## Historic missions
 
-On the CD, each is set from its own saved set-up (above). On the floppy (no saves in that release) each is set from its own
-article in HISTORIC.LST: the boat's type, the date where the article gives one, where the convoy lies from the boat and its
-heading (reading: the article's words); what an article does not say is ours: the part of the war by its place in the list,
-the convoy's and escort's sizes, the time of day. Still ours on both: the convoy's course when its article gives none (the
-saves hold no course that was found).
+Each mission is set from its saved set-up, SIM/SAVE/HIST??.SAV (round 17): the boat's type, place, course and speed, the
+date, the part of the war, the time of day, the convoy's ships and escorts. The CD has all sixteen loose (HIST00 to HIST15).
+The floppy release has ten (HIST00 to HIST09; its list's titles and articles are the CD's first ten) on its install disk 3,
+inside RESOURCE.002; an installed copy may lack them (the owner's does: no SIM/SAVE at all, and the original itself then
+opens an empty sea, seen in DOSBox). With the CD's HIST00 to HIST09 put beside the floppy's files, the floppy's simulator
+4.27 plays them (seen: the Tutorial). Without a save ours builds the mission from its article in HISTORIC.LST and tells the
+player that the set-up file is missing. Still ours with a save: the convoy's course where the article gives none (the save
+holds no course that was found: listed for a reading of the simulator).
+
+## Training missions
+
+The shipped original cannot reach them, in either release (round 17). Found: TRAINING.TEM (a screen), TRAIN.ST# (three
+titles) and TRAINTXT.ST# (their descriptions). Not found: a button to that screen (no screen layout, loose or in
+SHELLVOL.DYN, carries action 2010; the Single Mission menu in DOSBox offers Historic, Convoy, Warship and Return only; PS.EXE
+handles 2100, 2200 and 2300 and has no 2010), a set-up (no TRNG file on either copy, none in CHUNK.INF's install list), or
+code that would load one (SUBSIM.EXE has the name "SAVE\TRNG??.SAV" in its file-name builder at 0x1FA3C, but loads a set-up
+only for mission types 0, historic, and 5, a saved game; type 1, training, places the player's boat and nothing else).
+Leftovers; ours does not offer them.
 
 ## Spoken orders
 
@@ -324,6 +337,27 @@ it. The CD's On-Line Manual is shown in the Library (above). Ours: an optional V
 speech to the browser maker's servers; we store and send no sound), a Mic button to start and stop listening, and the
 words in rulesets/aotd/voice.yaml (English and German; ours, the original's word list not being in this copy), each
 going to the game's own orders. The shared part is input/voice.js, for any game.
+
+## Round 17 (30 December): phones, fingers, saves, mods
+
+- **The screen (ours, the Screen option, Rabblings by default):** at sea the 3D view fills a tall or wide display, with the
+  twelve stations and twenty orders as buttons (the shared bronze icons; each station button has a slot for its own
+  picture); the periscope, sight, bridge and camera are the 3D view alone, the other stations show the original's screen in
+  the middle. Original keeps the 320 by 200 picture at its shape with the touch buttons clear of it. Checked at 390 by 844
+  and 844 by 390 by touch (tests/aotd_phone_page.py), not on a real phone.
+- **Pointer-only things:** a finger on a plotted ship reads her (and gives no course); the chart, the navigation map and the
+  instrument dials take taps; a controller has "Point on screen" (a cross moved by the stick or d-pad, A presses). The menus'
+  file lists take taps and the controller's frame.
+- **Saves:** careers are kept by lib/saves.js, out and in as .rabsave files (the Rabblings menu's Saves tab); GAMEnn.SAV is
+  written as before.
+- **Mods:** a mod that cannot be read or applied is said on the screen and in the menu's Mods tab; one that breaks the
+  tables' reading is left off.
+- **Small points:** the career menu's words lie exactly (words on a button start at x + floor((w-1)/2) - floor(width/2):
+  compared with tools/compare, aotd/compare.yaml).
+- **Left for a deeper reading of SUBSIM.EXE:** the depth under the keel and land near ports (181 m there, ours 999; 0x113B4);
+  the patrol's starting course (original 017, 176, 052); the owner of one 32x compression cap (object made at 0x1CC2C,
+  0x2ECD0 with 0x200); the career summary's support group, boat lost and war end lines; the convoy's course in a historic
+  mission.
 
 ## Status (29 December, round 10)
 
@@ -648,9 +682,7 @@ near a port as grey cells (pair r16_chart0: two cells some 40 km east of the boa
 lie farther east by our fit, so they are not the same grid: tried and taken out); the boat's starting course (the original's 017, 176,
 052; ours a throw, not read); the 0x200 cap (32x, seen once) is held by a thing made at 0x1CC2C that is not yet named, so
 ours does not hold it; a support group not yet seen in the original; the boat lost or the war over at a career's summary
-not yet seen (ours keeps its old lines there); on the career menu four buttons' words lie a pixel right of the original's
-(NIGHTCLUB, VIEW CAREER, SAVE GAME, RETURN TO MAIN; WAR PATROL and TONNAGE LEADERS exact: the centring's rounding for these
-widths not found).
+not yet seen (ours keeps its old lines there) (round 17: the career menu's words are exact).
 
 ### Proposed "cannot be matched" (for the owner to agree by name)
 
@@ -658,11 +690,7 @@ widths not found).
    ours shows no opening film and the Library's film boxes are empty. Matchable if the owner wants those decoders written.
    (The floppy's DDA films are all read and played since round 10: the menus' boxes, the newspapers, the medal and rank
    ceremonies.)
-2. **The training missions and the floppy's historic missions**: the simulator loads them from SAVE\TRNG??.SAV and
-   SAVE\HIST??.SAV (0x1FA3C); neither release installs a TRNG save, and the floppy's HIST00 to HIST09 are only inside its
-   install archive (RESOURCE.002, not unpacked by the installer onto the player's disk). Ours builds them from the articles' own
-   words (the CD's HIST saves are read).
-3. **Online and the same result on every machine**: the original is single-player DOS; ours runs in floating point.
+2. **Online and the same result on every machine**: the original is single-player DOS; ours runs in floating point.
 
 ## Round 9: read from the program
 

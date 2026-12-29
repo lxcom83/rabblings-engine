@@ -318,7 +318,8 @@ function histSave(bytes){const b=asBytes(bytes),u16=o=>b[o]|b[o+1]<<8,i32=o=>b[o
   for(const T of cands){const sc=M.filter(q=>row(q.ptr,T,0x426,34,11)>=0).length*2+E.filter(q=>row(q.ptr,T,0x215,48,10)>=0).length+WS.filter(q=>row(q.ptr,T,0x59d,39,11)>=0).length*2+(T%4===0?.5:0);if(!best||sc>best.sc)best={T,sc};}
   const T=best?best.T:0,cm=v=>v/100;
   for(const q of objs){const p={x:cm(q.x),z:cm(q.z),depth:-cm(q.y)};
-    if(q.kind===1){if(!H.boat)H.boat=Object.assign(p,{type:b[q.o+0x195]});}
+    if(q.kind===1){if(!H.boat){const i16=o=>u16(o)<<16>>16;   /* her heading (+0x10: a turn is 65536, anticlockwise from north, so turned here to a compass bearing in radians) and speed (+0x11C, hundredths of a knot) */
+      H.boat=Object.assign(p,{type:b[q.o+0x195],heading:((65536-u16(q.o+0x10))%65536)/65536*2*Math.PI,kn:i16(q.o+0x11c)/100});}}
     else if(q.kind===6)H.merchants.push(Object.assign(p,{row:row(q.ptr,T,0x426,34,11)}));
     else if(q.kind===11)H.warships.push(Object.assign(p,{row:row(q.ptr,T,0x59d,39,11)}));
     else{const r=row(q.ptr,T,0x215,48,10);if(r>=0)H.escorts.push(Object.assign(p,{row:r}));}}

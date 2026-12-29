@@ -700,10 +700,14 @@ objects as they lie in memory between u32 marks, 0xF5 to 0xFF). Read here:
   +0 x, +4 z (i32 cm; z is to the north), +8 its depth (cm, negative under the surface), +0x184 (a warship's +0x1A8) a
   pointer to its row in the tables (ESCORT.DAT at the tables' +0x215, 48 bytes a row; MERCHANT.DAT +0x426, 34; WARSHIP.DAT
   +0x59D, 39; the tables' own address, which differs between the saves, is the one that puts every pointer on a row), a
-  merchant's +0x58 10 for a tanker, else 8; the boat's type (SUB.DAT's row) at +0x195.
+  merchant's +0x58 10 for a tanker, else 8; the boat's type (SUB.DAT's row) at +0x195, her heading u16 at +0x10 (65536 a turn, anticlockwise from north) and
+  speed i16 at +0x11C (1/100 kn) (HIST00: 254 degrees compass, 12 kn; the original's chart read 255). The merchants' and
+  escorts' +0x10 are all 0.
 - The convoy (0xF5, then 0x334 bytes): +0x25 its escorts' count, +0x30 its speed in 1/100 kn, +0x323 its support group.
 - Some saves hold the boat at 0, 0 or the convoy's ships about the convoy's own centre: then where the convoy lies from the
   boat is taken from the article. No convoy course was found in them.
+- The floppy's HIST00 to HIST09 are on its install disk 3 (RESOURCE.002, CHUNK.INF's list); its 4.27 simulator plays the
+  CD's files of the same names (seen in DOSBox).
 
 ## Music
 
@@ -754,7 +758,7 @@ key-scale rate, connection) and two wave bytes. Read by `aotd/aotdsound.js` for 
 ## Not read yet
 
 The chart's own colours; face types 1, 16 against 17; which end of a ramp is full light; the tables' remaining fields (LOADOUT.DAT, ACCEL, BEARING, RADAR, DETECT, EYBALL, MERIPAR, TONNAGE, U_TANKER); the simulator's own
-the rest of SIM/SUBSIM.EXE's rules (above); `ACONVOYS.DAT` (neither program names it: perhaps unused) and the historical missions' set-up (the menus only show HISTORIC.LST's articles; the simulator's set-up for each was not found); `SIMIN.DAT` and `SIMOUT.DAT` beyond the sinkings' records; the career and
+the rest of SIM/SUBSIM.EXE's rules (above); `ACONVOYS.DAT` (neither program names it: perhaps unused) and a historic mission's convoy course (the set-ups are the HIST saves, above); `SIMIN.DAT` and `SIMOUT.DAT` beyond the sinkings' records; the career and
 the port animations' sprites (0xCF9A); `BMD` effect
 scripts; the SW_PROP font; the looks' own numbers (matched by eye instead); `COMMON.ALI` and the `.SHD` tables' use; the binoculars' edge; the base
 colour of the SCN pictures other than the chart (the conning tower, the crosshairs).

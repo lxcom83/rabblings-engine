@@ -78,10 +78,11 @@ function create(THREE,canvas,o){o=o||{};const G=o.G,A=root.RabAotd,M=root.RabAot
       if(E){fwd=E.fwd;if(cam.mode!=='scope'){eyeY=E.up-(B.depth-B.spec.draft);side=E.side;}}
       const sx=Math.cos(B.heading),sz=Math.sin(B.heading);
       camera.position.set(B.x+Math.sin(B.heading)*fwd+sx*side,eyeY+(B.heave||0)*.5,B.z-Math.cos(B.heading)*fwd+sz*side);camera.rotation.order='YXZ';camera.rotation.set((cam.pitch||0)+(cam.mode==='bridge'&&rab?-.04:0),-head,cam.mode==='scope'?0:(B.roll||0)*.5);}
+    if(cam.full&&camera.aspect<1)fov=Math.min(100,2*Math.atan(Math.tan(fov*Math.PI/360)*.8/camera.aspect)*180/Math.PI);   /* a tall screen: most of the width kept */
     camera.fov=fov;
     /* Classic: the horizon where the original's lies on each station's screen (as seen in DOSBox: the periscope's at about 83 of 200, a little under the cross, the UZO's at 93, the bridge's at 99) */
     camera.clearViewOffset();camera.updateProjectionMatrix();
-    {const C=!rab&&{scope:83,uzo:93,bridge:99}[cam.mode];if(C)camera.projectionMatrix.elements[9]=2*C/200-1;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();}   /* the frustum shifted (setViewOffset drew a seam band) */
+    {const C=!rab&&!cam.full&&{scope:83,uzo:93,bridge:99}[cam.mode];if(C)camera.projectionMatrix.elements[9]=2*C/200-1;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();}   /* the frustum shifted (setViewOffset drew a seam band) */
 
     if(sea){sea.update(camera,t,1/30,{sun:[.4,.8,.3],light:P.light?P.light:1});}
     if(flat){flat.position.set(camera.position.x,0,camera.position.z);}
