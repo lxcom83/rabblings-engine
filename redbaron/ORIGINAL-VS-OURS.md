@@ -4,7 +4,7 @@ Release built against: the GOG release of Red Baron 3D (2.1.0.24: `Baron.exe`, `
 
 **This document covers the pilot's career, the menu rooms and the game's single missions.** The flying, the fight, the damage, the look and the sounds have their own notes in `FORMATS.md` and are not compared here yet.
 
-**The original has now been run beside ours for the menus, the keys, the books and the boards** (28 December 2026: the player's GOG copy under Wine in a headless X server; the rooms, the in-flight menus and the keys compared screen by screen; see "In the air: keys and menus"). **It was not run for the career.** The install has no saved pilot, and no campaign was played in it. Everything below marked "program" was learned by following the game's own program and reading its tables; nothing was checked by playing the original and watching the result. That comparison is still to do.
+**The original has now been run beside ours for the menus, the keys, the books and the boards** (28 December 2026: the player's GOG copy under Wine in a headless X server; the rooms, the in-flight menus and the keys compared screen by screen; see "In the air: keys and menus"). **The career was run beside ours on 29 December 2026** (see "Career, side by side"). Before that everything below marked "program" was learned by following the game's own program and reading its tables; nothing was checked by playing the original and watching the result. What the side-by-side did not reach is still to check.
 
 ## What was compared, and how
 
@@ -21,7 +21,7 @@ Release built against: the GOG release of Red Baron 3D (2.1.0.24: `Baron.exe`, `
 | Transfers, ordered and asked for | Program followed (0x50c410, 0x50cb50) | The same rules |
 | The days, the clock, the weather | Program followed (0x50d2d0, 0x4a6460, 0x50b8e0); the pace's figures compared | The same |
 | The war's end | Program followed (0x4f20bc) | The same, less one slip of the original's (below) |
-| Any of it, by playing the original | Not done | Nothing compared |
+| Any of it, by playing the original | A career of three missions, 29 December 2026 | See "Career, side by side" |
 
 ## Known differences
 
@@ -74,6 +74,48 @@ sheets kept privately, as they show the game's art).
 | The cockpit on a wide screen | A dashboard whose rim falls steeply at one end (the British) showed the ground under it on that side | Both wings follow the gentler fall, no lower than a third of the panel: solid to both edges |
 | The railway in our seasons' ground | The game's band (a fifth of a cell, 60 m and more) laid with our rail surface: a broad straight brown road | The middle of it only, a bed of some 20 to 30 m with soft edges; the rest goes back to the field (yards stay wide) |
 | Open question (29 Dec, to check next week) | The owner was told the brown band may be the original's no man's land, not its railway | Check beside the original in the next round: what the band is where it crosses the front, and draw it as the original does |
+
+## Career, side by side, 29 Dec
+
+The same new pilot in both (John Marsh, British, 2nd Lieutenant, No. 60 Squadron, 1 April 1917), the original under Wine
+(640 by 480 shell) and ours in Classic with Plain markings. The points are in `compare.yaml` (`tools/compare/pairs.py`);
+the pictures stay outside the repository. In the original three missions were flown with the full autopilot (the first
+to its end, the other two ended after a few minutes); in ours three were started and ended from the End Flight menu, and
+one was also flown a while on the autopilot. Not reached: a promotion, a medal, a newspaper, a duel, a transfer granted.
+
+**The same:** the New Pilot Dossier's pages (c02, c05, c07b: under 0.3%), the Pilot Log and Personal Stats pages
+(p01, p02), the campaign room, the Next Mission room, the chalk board's look, two days lost after landing away from home.
+
+**Fixed now:** the squadron list sorts as the original's (1, 1 RNAS, 23 ... 60, 8 RNAS); the plates' extra shadow is gone
+in Classic; the date box's letters; the dossier shows the first name over the surname; the briefing's chart (it was black)
+is laid over the aerodrome, its flight lists the wingmen who fly (it showed one plane and crossed out the rest), its
+heading is centred on the slate; the debrief board lists the wingmen, says what became of him (not always "Killed"), and
+gives the career's score and verdict; the French and German dashboards have their metric height, speed and climb dials,
+and the cockpit opens with the middle set of instruments, as the original's (our own dial faces on the Rabblings side
+still open on all of them). The pages' tests now leave a finished flight the way it is left now.
+
+| Point | The original | Ours | Note |
+|---|---|---|---|
+| C1 The mission (n02) | A flight of 2 or 4 with names and ranks, the player in position 2 or 3; "Flight 2: Takeoff 06:24"; a target and its distance ("bridge at 35 kilometers") | He leads; no take-off time, no target; 2 or 3 planes | The program's mission generator is not followed |
+| C2 The kinds, dates and times | Offensive patrol (06:24), combat air patrol (1 May, 10:26), barrage support (3 May, 14:38) | Patrol, barrage patrol, barrage patrol; every one at 10:00 | Ours: kinds by weight; no hour |
+| C3 Waypoints (briefing, chart) | 8, each with its time, height and place, from the aerodrome and back; the chart shows them, in kilometres and metres for a French plane | None on the board; 3 waypoints in the air for a patrol; miles and feet | Which setting or plane chooses metric on the boards is not yet known (a single mission in an American plane shows miles) |
+| C4 Flying (cockpit) | Starts on the field, engine off; take-off, landing; "Your mission is complete / incomplete / Your Aircraft may be too damaged to fly ..." over the End Flight buttons | Starts in the air at 1200 m, our brief panel first; the buttons with no words | Known; the words are a small next job |
+| C5 The cockpit of the Nieuport 17 | The top wing is the game's picture (`wing1500`, with its wires' ends) and rigging wires run to it; struts end at it | The top wing a flat brown band, no wires, the cockpit sits some 20 to 30 lines lower (of 768) | The 2D wing, side and windscreen pictures of `cockpit.dat` are not drawn |
+| C6 After the mission: map (d01) | The planned route in blue, the track in yellow, every flight's events (other squadrons' too), only the sites near the route | The track only, our own flight's events, every site | |
+| C7 After the mission: board (d04) | Target line; four members with kills, status and aircraft; the verdict with its sentences ("Friendly casualties were excessive ...") | No target; the verdict's first sentence | Wingmen's kills are counted from our fight |
+| C8 After the board | A full screen with its own picture: captured, escaped after a month, "landed and made contact with friendly forces" (Replay, Continue, Done) | The career's panel in the campaign room | Known |
+| C9 Campaign rooms (p04) | No Main Menu plate in Squadron Ops | Ours added one | Ours, kept |
+| C10 Notices on coming back | "There is information about your squadron in the Squadron Ops room" and "... important intelligence ... in the Intel room" (View, Done); Squadron Ops then shows "Pilot deaths: ..." | None | The other pilots' days are not followed |
+| C11 Intelligence | A room of its own: Top Aces (a list with kills to the day), Ace Dossiers, Local Squads, Intel Reports (a film with words) | A panel of the offensives | Not followed |
+| C12 Kill board (p05) | The squadron's twelve pilots with their kills | The player and the aces | Known |
+| C13 Medals (p03) | An open, empty case on a desk with a photograph, glove and pilot's log | The case from `medally.bmp` with "No medals yet" | Which picture the original's is was not found |
+| C14 Transfer | A "Transfer Request" form on the blotter, New Squadron: Select, Cancel | Our panel | |
+| C15 The score | 27943 (3 kills, captured), 9450 (failed, no kills), 28 (inconclusive) | 0 or -240 for missions ended at once | Our sum follows the program's; the original adds the whole flight's and ground events we do not have, not checked further |
+
+**The brown band (the open question above).** The first mission crossed the front. From above, the original draws no
+band there: green ground thick with shell craters, going over into a broad, ragged patch of bare brown earth (no man's
+land) that follows the front; its roads are narrow red-brown tracks. It shows no broad straight brown road. Not yet
+compared: ours at the same place, in Classic and in the seasons' ground.
 
 ## What needs the missions' help
 

@@ -9,12 +9,12 @@ points:
   - {id: c02, what: "New Pilot Dossier: the service list"}
   - {id: c05, what: "New Pilot Dossier: the squadron list (British, April 1917)"}
   - {id: c07b, what: "New Pilot Dossier filled in (names, date, squadron)"}
-  - {id: r01, what: "Campaign room after enlisting"}
-  - {id: n02, what: "Briefing: the chalk summary", threshold: 2.5}
-  - {id: n07, what: "The Next Mission room"}
+  - {id: r01, what: "Campaign room after enlisting", ignore: [[180, 90, 240, 140], [495, 5, 130, 45]]}   # the film, the date's letters
+  - {id: n02, what: "Briefing: the chalk summary (C1: the original's flight, target and time)", threshold: 5}
+  - {id: n07, what: "The Next Mission room", threshold: 1.5}
   - {id: d07, what: "Campaign room after a mission (the planes are the room's film)", ignore: [[180, 90, 240, 140], [495, 5, 130, 45]]}
   - {id: p01, what: "Pilot Log: the dossier after a mission", threshold: 3.0}
   - {id: p02, what: "Personal Stats, first page", threshold: 3.0}
   - {id: p03, what: "Medals: the empty case"}
-  - {id: p04, what: "Squadron Ops room", ignore: [[180, 40, 130, 70]]}
+  - {id: p04, what: "Squadron Ops room", ignore: [[180, 40, 130, 70], [0, 357, 114, 45]]}   # our own Main Menu plate (ORIGINAL-VS-OURS, C9)
   - {id: p05, what: "Kill board (roster not followed)", threshold: 25}

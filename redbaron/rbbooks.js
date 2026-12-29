@@ -118,7 +118,7 @@ function create(env){
     function draw(){const pg=B.pg;B.clear();const rec=at<list.length?list[at].pilot:null;if(rec||pop){for(const i of inputs)i.remove();inputs=[];}
       pg.blit(set[1],...DOSS.left);pg.blit(set[2],...DOSS.right);
       const nation=rec?rec.nation:fresh.nation;if(rec)pg.blit(set[3+['british','french','german','american'].indexOf(nation)],94,268);
-      if(rec){const nm=rec.surname||rec.name.split(' ').pop();B.text(F1,nm,186-Math.floor(F1.width(nm)/2),105);}
+      if(rec){/* (game) the first name over the surname */const nm=rec.surname||rec.name.split(' ').pop(),two=rec.first?[rec.first,nm]:[nm];two.forEach((t,i)=>B.text(F1,t,186-Math.floor(F1.width(t)/2),(two.length>1?89:105)+17*i));}
       /* the right page: the dossier's fields (game: their places on the page) */
       const sq=rec?w.sq.get(rec.squadron):fresh.squadron!=null?w.sq.get(fresh.squadron):null,day=rec?rec.day:fresh.day,base=sq&&day!=null?K.baseOf(w,sq,day):null;
       if(!rec&&!fresh.nation){field(0,words.get(135)||'NEW PILOT',384,113);field(0,words.get(136)||'DOSSIER',384,131);}

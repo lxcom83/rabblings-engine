@@ -87,7 +87,10 @@ function pitFor(id,side,files){const hx=n=>'03'+n.toString(16).padStart(2,'0'),o
 /* ---------------- the page's part: drawing and looking ---------------- */
 const S=2;   /* the canvas is drawn at twice the game's 640 by 480 */
 let T=null,st=null;const look={yaw:0,pitch:0,ty:0,tp:0,quick:null,drag:null,pad:false};const held={};
-const api={get active(){return !!(st&&st.active);},get faces(){return st&&st.faces?st.faces.slice():null;},get board(){return st&&st.board?{material:st.board.material,holes:st.board.holes.slice(),canvas:st.board.canvas}:null;},get canvas(){return st?st.canvas:null;},get dd(){return st?st.dd:null;},get wing(){return WING;},get ours(){return OURS;},fit:1.05,pitFor,panel,cockpits,pictures,angle,KINDS,which,rudder:0,twoFinger:false,look,level:'B',fly,frame,hide};   /* (game) the middle set, as the original opens (its own screen) */
+const api={get active(){return !!(st&&st.active);},get faces(){return st&&st.faces?st.faces.slice():null;},get board(){return st&&st.board?{material:st.board.material,holes:st.board.holes.slice(),canvas:st.board.canvas}:null;},get canvas(){return st?st.canvas:null;},get dd(){return st?st.dd:null;},get wing(){return WING;},get ours(){return OURS;},fit:1.05,pitFor,panel,cockpits,pictures,angle,KINDS,which,rudder:0,twoFinger:false,look,level:null,fly,frame,hide};
+/* which set of instruments: the one the player picked; else the game's own dials open on the middle set, as the original
+   does (its own screen), and our own faces (the Dials option) on all of them */
+const level=()=>{if(api.level)return api.level;const L=root.RabRBLook;return L&&L.on&&L.on('dials')?'E':'B';};
 function img(files,by,pal,name){const R=root.RabRB,b=files.get(name+'.bmp');if(!b)return null;let p;try{p=R.bitmap(b);}catch(e){return null;}
   const P=p.pal||pal,c=document.createElement('canvas');c.width=p.w;c.height=p.h;const g=c.getContext('2d'),d=g.createImageData(p.w,p.h);
   let sum=0,cnt=0;const cx=p.w/2,cy=p.h/2,r=Math.min(p.w,p.h)*.3;
@@ -105,7 +108,7 @@ async function fly(o){T=o.THREE;hide();api.setThr=o.setThr;lastFly=o;const files
   const cp=files.get('cockpit.dat')?cockpits(files.get('cockpit.dat')).get(id):null;
   const letter=cp?cp.panel.slice(-1).toUpperCase():side==='german'?'G':'A';   /* PanelG, Panela, PanelF: the panel files are PANEL G|A|F then A|B|E */
   const nation=letter==='G'?'g':letter==='F'?'f':'a',dd=cp&&cp.dd?cp.dd:{name:nation+'dd',x:0,y:nation==='g'?283:273};
-  let list=null;const pf=by&&by.get?by.get('PANEL'+letter+api.level+'.DAT'):null;
+  let list=null;const pf=by&&by.get?by.get('PANEL'+letter+level()+'.DAT'):null;
   if(pf){try{list=panel(new Uint8Array(await pf.arrayBuffer()));}catch(e){list=null;}}
   if(!list||!list.length)list=OWN.map(([k,x,y])=>({id:-1,nation,kind:k,name:KINDS[k],x,y,own:true}));   /* our own places: the game's panel files were not given */
   const P=name=>{if(!st.pics.has(name))st.pics.set(name,img(files,by,pal,name));return st.pics.get(name);};
@@ -331,8 +334,8 @@ body.bare #pitui,body.bare #pitthr,body.bare #pitrud{display:none!important}#pit
   uiEl=document.createElement('div');uiEl.id='pitui';uiEl.hidden=true;
   for(const [q,label,tip] of [['left','Left','Look left (hold 4 on the keypad; tap again to look ahead)'],['up','Up','Look up (hold 5 on the keypad)'],['back','Back','Look behind (hold 2 on the keypad)'],['right','Right','Look right (hold 6 on the keypad)'],['panel','Panel','Look down at the instruments (hold 8 on the keypad, or Page Down)'],['ahead','Ahead','Look ahead again. Drag the mouse, the right stick or two fingers to look about.']]){
     const b=document.createElement('button');b.textContent=label;b.title=tip;b.dataset.q=q;b.onclick=()=>setQuick(q);uiEl.append(b);}
-  const gb=document.createElement('button');gb.id='pitgauge';const lv={A:'Few gauges',B:'Some gauges',E:'All gauges'};gb.textContent=lv[api.level];
-  gb.title='Which of the game\'s three panels: few, some or all of the instruments ';gb.onclick=()=>{api.level=api.level==='E'?'A':api.level==='A'?'B':'E';gb.textContent=lv[api.level];if(st&&lastFly){const L={...look};fly(lastFly).then(()=>Object.assign(look,L));}};uiEl.append(gb);
+  const gb=document.createElement('button');gb.id='pitgauge';const lv={A:'Few gauges',B:'Some gauges',E:'All gauges'};gb.textContent=lv[level()];
+  gb.title='Which of the game\'s three panels: few, some or all of the instruments ';gb.onclick=()=>{api.level=level()==='E'?'A':level()==='A'?'B':'E';gb.textContent=lv[level()];if(st&&lastFly){const L={...look};fly(lastFly).then(()=>Object.assign(look,L));}};uiEl.append(gb);
   document.body.append(uiEl);
   thrEl=document.createElement('div');thrEl.id='pitthr';thrEl.title='Throttle: drag up or down (keys + and -, or 1 to 0)';thrEl.innerHTML='<i></i><b>Throttle</b>';thrEl.hidden=true;document.body.append(thrEl);
   const setT=e=>{const r=thrEl.getBoundingClientRect(),t=Math.max(0,Math.min(1,(r.bottom-e.clientY)/r.height));if(api.setThr)api.setThr(t);};

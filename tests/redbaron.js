@@ -65,6 +65,7 @@ let n=0,bad=0;const check=(ok,what)=>{n++;if(!ok){bad++;console.log('FAIL  '+wha
  cam.position.set(100000,300,100000);L.update(cam,9000);check(L.stats().pieces===0,'pieces far behind are dropped');}
 /* the cockpit's dials: where the needles point, read from the dials' own numbers */
 check(Pit.angle(3,100)===180&&Pit.angle(3,160)===358&&Pit.angle(4,1600,'a')===0&&Pit.angle(4,1000,'g')===185&&Pit.angle(6,0)===270&&Pit.angle(1,3000)===90,'the dials: 100 mph at six, 1600 rpm at twelve, level flight at nine, 3000 feet at three');
+check(Math.abs(Pit.angle(1,3280.84,'f')-90)<.1&&Math.abs(Pit.angle(3,62.137,'g')-90)<.1&&Pit.angle(6,0,'f')===270&&Pit.pictures('f',1)[0]==='flm-altm'&&Pit.pictures('a',1)[0]==='alf-altm','the French and German dials are metric: 1 km at three, 100 km/h at three; the British and American stay in feet');
 check(Pit.which(13).nation==='g'&&Pit.which(13).name==='climb'&&Pit.which(40).name==='climb'&&Pit.which(12).nation==='f'&&Pit.which(105).name==='clamp','instrument numbers: French 2k, German 2k+1, Allied 34+k');
 /* missions without the game's files: a flat world of our own with a front, and each mission flown by a script */
 const Sh=require('../redbaron/rbshell.js'),FLI=require('../lib/fli.js'),A=require('../lib/avi.js'),FT=require('./films.js');check(FT.bad===0,'the shared film readers on films made here (tests/films.js, '+FT.n+' checks)');
