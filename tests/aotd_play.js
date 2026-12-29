@@ -50,6 +50,15 @@ const yl=f=>Y.parse(fs.readFileSync(path.join(__dirname,'../rulesets/aotd/'+f),'
  check(r3.medal===-1&&r3.rank===2&&c3.rank===2,'a Knight\'s Cross holder home with nothing sunk, after enough patrols, is promoted to Kapitanleutnant');
  const c4=C.create(RU.career,{name:'T',period:4,seed:9}),r4=C.endPatrol(RU.career,c4,{sinkings:[{kind:'merchant',tons:5000}],days:20,lost:true,factor:100});check(c4.over&&r4.over,'a boat lost ends the career');
  check(C.singleMedal(RU.career,60001,false)===4&&C.singleMedal(RU.career,60001,true)===1&&C.singleMedal(RU.career,9000,false)===-1,'a single mission\'s medal by its score, halved for a lost boat');}
+/* ---- a film (DDA, round 13): the long codes 0x80 u16 (top bit clear a skip, 10 a copy, 11 a run), as RANK.DDA's first frame fills the screen */
+{const f0=[0x80,...u16(0xC000|16000),1,0x80,...u16(0xC000|16000),1,0x80,...u16(0xC000|16000),1,0x80,...u16(0xC000|16000),1,0x80,0,0],
+   f1=[0x80,...u16(321),0x80,...u16(0x8000|3),7,8,9,0x82,0,2,5,0x80,0,0],b=new Uint8Array([...u16(2),...u16(8),...u32(0),...u32(0),...u32(f0.length),...u16(0x0101),...u32(f0.length),...f0,...u32(f1.length),...f1]);
+ const D=R.dda(b),fr=D.frames[1];check(D.bg===1&&D.x0===1&&D.y0===1&&D.w===7&&D.h===1&&[...fr].join()==='7,8,9,1,1,5,5','a film\'s long codes: a run fills the screen, a skip, a copy of colours, a short skip and a run ('+JSON.stringify({bg:D.bg,x0:D.x0,y0:D.y0,w:D.w,fr:[...fr]})+')');}
+/* ---- the port a boat lies at (round 13): her base when a career begins; after, where the patrol ended (SIMOUT +0xE), not a new base */
+{const c=C.create(RU.career,{name:'P',period:3,seed:5});check(c.port===c.base&&c.base>=0,'a new career\'s boat lies at her flotilla\'s base ('+c.port+')');}
+/* ---- the voice tubes' Radio Room: the F8 page at once (round 13, as the original) */
+{const S=ST.create({pics:()=>null,pal:()=>null,font:()=>null,file:()=>null,cache:new Map()},{words:{menu:[],misc:[]},G:{}}),M=S.MENUS.crew,rr=M.find(it=>it[1]==='radio');
+ check(rr&&M.every(it=>!(it[1]&&it[1].sub==='radio')),'the crew menu\'s Radio Room opens no menu of its own');}
 /* ---- the realism factor, as the realism screen shows it */
 {const all={boxes:Object.fromEntries(RU.realism.boxes.map(b=>[b.id,true])),combat:3,sailing:2};check(C.factor(RU.realism,all)===100&&RZ.factor(RU.realism,all)===100,'every box ticked, Expert and Expert: 100%');
  const nov=RZ.start(RU.realism);check(C.factor(RU.realism,nov)===11,'the Novice defaults: 11% ('+C.factor(RU.realism,nov)+')');
@@ -203,6 +212,9 @@ if(!dir)console.log('AOTD_DIR is not set: the parts that need the game\'s files 
 else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));const sim=R.dyn(rd('SIM/AOD.DYN')),sh=R.dyn(rd('SHELL/SW/SHELLVOL.DYN'));
   const get=nm=>{nm=nm.toLowerCase();if(sim.has(nm))return sim.get(nm);if(sh.has(nm))return sh.get(nm);for(const p of ['SIM','SHELL/SW']){const f=path.join(dir,p,nm.toUpperCase());if(fs.existsSync(f))return rd(path.join(p,nm.toUpperCase()));}return null;};
   const G=GM.read(get,RU.sea);check(!G.warnings.length,'every table read ('+G.warnings.join(' ')+')');
+  /* RANK.DDA (round 13): the uniform, not a one-colour mask; frames 0 to 5 shown, the seventh (the loop's way back) not */
+  {const D=R.dda(get('rank.dda')),cols=f=>new Set(f).size;check(D.frames.length===7&&D.bg===1&&cols(D.frames[5])>200&&cols(D.frames[6])===1&&R.dda(get('medal.dda')).frames.every(f=>cols(f)>40),
+     'RANK.DDA read as the uniform (frame 6: '+cols(D.frames[5])+' colours; its last puts the screen back), the medal films too');}
   /* the instruments' popups, the crew's report and the chart's rings drawn as the original's (aotd/aotdstations.js) */
   {const AS=SH.assets(get),S=ST.create(AS,{words:{menu:[],misc:[]},G}),Pq=SEA.create({G,mission:{kind:'convoy',choices:{sub:3,crew:1,convoy:0,escort:1,time:1,weather:0,period:2}},rules:RU,realism:{boxes:{}},seed:3});
    const sp=AS.pics('speedind.bmp')[0],D1=S.draw('chart',Pq,{menu:2,status:true}),same1=[...Array(40)].every((_,k)=>{const x=10+k*4,y=5+k%80;return sp.px[y*sp.w+x]===0||D1.px[(70+y)*320+40+x]===sp.px[y*sp.w+x];});
@@ -210,7 +222,7 @@ else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));const sim=R.d
    check(same1&&hs[0].pick==='speed'&&hs[0].value==='back'&&hs[1].value==='flank'&&hs[2].order==='course'&&Math.abs(hs[2].value)<.05&&hs[3].pick==='time'&&hs[3].value===2&&hs[4].order==='depth'&&hs[5].menu===-1,
      'the telegraph, compass and depth gauge and the clock open as the original\'s popups (SPEEDIND, HEADIND, DEPTHIND, CLOCK at 40,70 and 8,20), each dial pressed gives its order ('+JSON.stringify(hs.map(h=>h.value===undefined?h.menu:h.value))+')');
    const fc=AS.pics('faces.bmp'),D2=S.draw('chart',Pq,{menu:-1,report:{text:'Torpedo hit, sir!',face:8}});const f=fc[16];let fsame=0;for(let y=0;y<6;y++)for(let x=0;x<20;x++)if(D2.px[(121+y)*320+15+x]===f.px[y*f.w+x])fsame++;
-   check(fsame>100&&S.faceFor('Torpedo hit, sir!')===8&&S.faceFor('Smoke on the horizon, bearing 40.')===7&&S.faceFor('Plane spotted!  Bearing 89!')===7&&S.crewName(7)==='First Watch Officer'&&S.faceFor('We are too deep sir.')===1&&S.faceFor('x','radio')===4&&S.hit('chart',150,150,Pq,{report:{text:'x'}}).ui.report===null,'the crew\'s report as the original\'s popup: the speaker\'s face (FACES.BMP) at 15,121, his title (CREW:) and the words; the first watch officer reports a plane, the navigator too deep (as seen in it running); a press puts it away');
+   check(fsame>100&&S.faceFor('Torpedo hit, sir!')===8&&S.faceFor('Smoke on the horizon, bearing 40.')===7&&S.faceFor('Plane spotted!  Bearing 89!')===7&&S.crewName(7)==='First Watch Officer'&&S.faceFor('We are too deep sir.')===1&&S.faceFor('x','radio')===3&&S.hit('chart',150,150,Pq,{report:{text:'x'}}).ui.report===null,'the crew\'s report as the original\'s popup: the speaker\'s face (FACES.BMP) at 15,121, his title (CREW:) and the words; the first watch officer reports a plane, the navigator too deep (as seen in it running); a press puts it away');
    const D3=S.draw('chart',Pq,{menu:-1,chartZoom:4}),rd=[];const pal=D3.pal;for(let y=6;y<169;y++)for(let x=6;x<247;x++){const c=D3.px[y*320+x]*4;if(pal[c]>180&&pal[c+1]<60&&pal[c+2]<60&&y>25)rd.push([x,y]);}
    const xs=rd.map(q=>q[0]),ys=rd.map(q=>q[1]),rw=Math.max(...xs)-Math.min(...xs),rh=Math.max(...ys)-Math.min(...ys);
    {global.RabAotd=R;let CP=null;const S2=ST.create(AS,{words:{menu:[],misc:[]},G,chartPx:()=>CP||(CP=R.chart(n=>AS.file(n)))});Pq.lat=56;Pq.lon=4;const Dn=S2.draw('chart',Pq,{nav:true});
@@ -279,6 +291,10 @@ else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));const sim=R.d
    const L=GM.loadout(G,3,2,RU.sea),n=L.tubes.length+Object.values(L.stock.bow).reduce((a,b)=>a+b,0)+Object.values(L.stock.stern).reduce((a,b)=>a+b,0);
    check(L.tubes.length===5&&n===14,'a Type VIIC sails with LOADOUT.DAT\'s 14 torpedoes, five in the tubes');
    check(GM.escortsFor(G,0).every(e=>e.from===0)&&GM.escortsFor(G,0).length<G.escorts.length,'in the opening moves only the escorts then in service sail');}
+  /* the port she lies at (round 13): a boat whose flotilla is at St Nazaire but who lies at Kiel (SIMOUT +0xE) sails from Kiel and, still
+     near it, reports Kiel as the port she came to */
+  {const c=C.create(RU.career,{name:'P',period:4,seed:12});c.base=6;c.port=2;const P=SEA.create({G,mission:{kind:'patrol',career:c,orders:{grid:'AL',centre:[58,-20]}},rules:RU,realism:{boxes:{}},seed:5}),w=P.where(),k=G.ports[2];
+   check(P.fromPort===2&&Math.abs(w.lat-k.outLat)<.01&&Math.abs(w.lon-k.outLon)<.01&&P.report().port===2,'a boat sails from the port she lies at, not her flotilla\'s base ('+(k&&k.name)+'), and reports it');}
   /* a short career of war patrols, played out headless */
   {const c=C.create(RU.career,{name:'Kretz',period:4,seed:77});let patrols=0,ok=true;
    for(let k=0;k<3&&!c.over;k++){const orders=(()=>{const a=GM.patrolArea(G,c.type,Math.min(7,c.period),Math.random);return {grid:a.grid,centre:a.centre};})();

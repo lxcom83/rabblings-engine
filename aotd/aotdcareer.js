@@ -11,7 +11,7 @@
      RabAotdCareer.singleMedal(rules, score, lost) -> medal step or -1      a single mission's
      RabAotdCareer.dayOf(y, m, d) / RabAotdCareer.date(day) -> {y, m, d}   the program's day numbers (days from 1 January 1900)
      RabAotdCareer.periodOf(rules, day) -> 0..8                             8 past the war's end
-   career: {name, rank, medal, patrols, boatPatrols, boatTons, tons, score, crew, type, number, flotilla, base, period,
+   career: {name, rank, medal, patrols, boatPatrols, boatTons, tons, score, crew, type, number, flotilla, base, port, period,
             day (the next patrol's first day), log: [...], over: null | why}  plain data, kept in the save as it is */
 (function(root){
 'use strict';
@@ -34,7 +34,7 @@ function create(rules,o){o=o||{};const R=throws(o.seed||Date.now()&0x7fffffff),s
   const type=(st.first_boat||[])[period]||0;
   const C={name:o.name||'Kaleun',emblem:o.emblem|0,rank:st.rank===undefined?1:st.rank,medal:0,patrols:0,boatPatrols:0,boatTons:0,tons:0,score:0,crew:0,
     type,number:0,flotilla:-1,base:-1,period,day,startDay:day,first:true,log:[],over:null,rnd:0,sunk:[]};
-  C.number=boatNumber(rules,type,period,R);C.flotilla=flotilla(rules,-1,type,period,R);C.base=baseOf(rules,period,C.flotilla);C.rnd=R.state();return C;}
+  C.number=boatNumber(rules,type,period,R);C.flotilla=flotilla(rules,-1,type,period,R);C.base=baseOf(rules,period,C.flotilla);C.port=C.base;C.rnd=R.state();return C;}   /* port: where the boat lies (SIMOUT +0xE, SUB_PORT order): her flotilla's base only when a career begins (PS.EXE 0x7D74) */
 function boatNumber(rules,type,period,R){const L=[];for(const n of (rules.new_boat||{}).numbers||[])if(n.type===type&&n.from<=period)L.push(...n.list);return L.length?L[R()%L.length]:100+type;}
 function flotilla(rules,old,type,period,R){const F=rules.flotillas||{},takes=(F.takes||[])[period]||[],cls=(rules.boat_class||[])[type];
   if(old>=0&&takes[old]===cls)return old;const L=[];takes.forEach((c,i)=>{if(c===cls)L.push(i);});return L.length?L[R()%L.length]:Math.max(0,old);}

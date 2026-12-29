@@ -590,10 +590,21 @@ key-scale rate, connection) and two wave bytes. Read by `aotd/aotdsound.js` for 
   list look 1010 has rows of 9 (the tight list); a box to tick (type 14) with alignment 2 or 3 is the realism screen's: a 14 pixel
   box beside a button of 119 (left or right). `GETFROML.TEM` is the list a choice opens, `TWOBUTTO.TEM` and `ONEBUTTO.TEM` the
   shell's questions.
-- **`DDA`** (films, `RabAotd.dda`): u16 frames, u16 the rate (frames a second, reading), u32, u32, u32 the longest frame; the
-  first frame after u16 0x0101 and a u32 length, each other after a u32 length; a frame is drawn over the last on a screen 320
-  across: 1 to 0x7F that many colours, 00 n c a run, 0x80 u16 a skip (80 00 00 its end), 0x81 to 0xFF a short skip. The menus'
-  films (CONV, WARS, HIST) are 101 by 50 at the screen's corner, drawn in their anim_box.
+- **`DDA`** (films, `RabAotd.dda`; its codes made right in round 13): u16 frames, u16 the rate (frames a second, reading), u32,
+  u32, u32 the longest frame; the first frame after u16 0x0101 and a u32 length, each other after a u32 length. A frame is drawn
+  over the last on a screen 320 across, byte by byte:
+  - `01` to `7F` n: copy the next n colours;
+  - `00` n c: a run of n of colour c;
+  - `81` to `FF`: skip (code & 0x7F) pixels;
+  - `80` u16 k: k = 0 the frame's end; top bit clear a skip of k; top bits `10` a copy of the next k & 0x3FFF colours; top bits
+    `11` a run of k & 0x3FFF of the next colour.
+
+  RANK.DDA's first frame is four long runs of colour 1 (64,000 pixels), the medal films' first frames long runs and copies (the
+  reader before round 13 took every `80` code for a skip, so RANK.DDA drew on nothing and read as a one-colour mask). A film's
+  last frame may be a loop's way back (RANK.DDA's seventh puts the screen back as its first left it); the rank ceremony's loop
+  (PS.EXE 0xE60F) shows frames 0 to 5 only. The reader returns the frames cut to the box where the later frames draw, with `bg`,
+  the first frame's colour round it. The menus' films (CONV, WARS, HIST) are 101 by 50 at the screen's corner, drawn in their
+  anim_box.
 
 ## Not read yet
 
@@ -610,7 +621,9 @@ colour of the SCN pictures other than the chart (the conning tower, the crosshai
 - **SIMOUT.DAT** (the shell reads 0x5C2 bytes to 0x64E4A, then the records, PS.EXE 0xC1EE): +0 u16 the day it ended, +2 u16 the
   outcome (0 lost to charges, 1 to aircraft, 2 captured, 3 home, 4 the war over, 5 and 6 other: an abort wrote 6; table 0x469DC,
   0xCA1A), +4 u16 the ships sunk, +0xE u16 the port the boat came to (0, 1 Norway; 2, 3 Germany; else France: the port film's
-  quay, 0xD9ED), +0x5BF cut short, +0x5C1 the damage (days in port 14 + 0..13 + half of it), then 10 bytes a ship (u16 day, u16
+  quay, 0xD9ED: the port she lies at; set to the flotilla's base only when a career begins, 0x7D74, written back to SIMOUT.DAT before
+  each patrol, 0xC2C6, where the simulator starts her, 0x2DF54, and moved only when she asks by radio to put in within 60 of a port,
+  0x35D01 and 0x105C4), +0x5BF cut short, +0x5C1 the damage (days in port 14 + 0..13 + half of it), then 10 bytes a ship (u16 day, u16
   kind: 11 warship, 10 escort, else merchant; u16 class; u32 tons).
 - **The port** (0xCF9A(home)): played going out (home 0, 0xCA04) and coming home (1). 320 steps of 2 pixels, 5 ticks each; the
   quay (0x46A60) with CROWD.BMP 0 at x - 3 and 4 at x + 17 (x, y by region at 0x46A6C: 23,120; 23,120; 23,101), SMOKE.BMP 0 at 183,0
@@ -621,8 +634,12 @@ colour of the SCN pictures other than the chart (the conning tower, the crosshai
   pixels apart down the bow line, from the 13th the stern line upside down); the ensign (0xD58C, 17 frames, home mirrored). The blit's
   flags (0x1ED12): 2 mirrored, 1 upside down. Fades over the first and last 16 steps.
 - **The paper** (0xDC36), **the medal** (0xDA98, films 0x46B9C by the step) and **the rank** (0xE5AE, RANKPART.BMP parts and the
-  glints 0xE7E4): as aotd/aotdfilms.js sets out. The medal steps: 1 Knight's Cross, 2 Oak Leaves, 3 Swords, 4 Diamonds. RANK.DDA's
-  frames read as a one-colour mask in ours: its packing is not read right yet.
-- **Radio** (SUBSIM.EXE 0x35E68, event 0x2B362): RADIOLOG.DAT read at the start (not for kind 5), messages before the start passed,
+  glints 0xE7E4): as aotd/aotdfilms.js sets out. The medal steps: 1 Knight's Cross, 2 Oak Leaves, 3 Swords, 4 Diamonds. RANK.DDA:
+  above (`DDA`). The rank's pieces go by the new rank (0xE63F: up to 1 RANKPART 6 to 9 and 0 to 2; 2 the sleeve 10 to 13 and 3 to 5).
+- **Radio** (SUBSIM.EXE 0x35E68, event 0x2B362): RADIOLOG.DAT read at the start (not for kind 5), as many messages as the u16
+  at the file's head says (read raw before unpacking, 0x35F74, 0x35F97: 0 in the English floppy and CD, so none; 455 in the French
+  and German), messages before the start passed,
   each next one timed in seconds (x 0x222); due while the boat is deeper than 8 m, tried again in an hour (0x1E0000); "!" marks one
-  announced (sound 3). Logged into the one log the F8 page shows.
+  announced (sound 3). Logged into the one log the F8 page shows: one entry a page, its date and time at 70,19 (time at 130), its
+  lines from 70,39 each 10 pixels, "Last Log entry." under the newest (seen in round 13); BdU's own traffic (event 0x1D) is
+  written there too.

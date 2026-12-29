@@ -59,13 +59,19 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
   /* the ten places for careers, as the shell lists them (PS.EXE 0x75AD: "%d - %s", an empty one "[%s]") */
   /* the player's own saved careers (GAME00.SAV to GAME09.SAV in his copy) fill the places ours leave empty; loaded, one becomes ours */
   const theirSave=i=>{const f=A.file&&A.file('game'+String(i).padStart(2,'0')+'.sav');if(!f)return null;try{return (root.RabAotd||require('./aotdfiles.js')).careerSave(f);}catch(e){return null;}};
+  /* the port a loaded career's boat lies at: the save has none, so the shell's is the last SIMOUT.DAT's (+0xE), which it writes back for the
+     simulator before each patrol (0xC2C6; seen in round 13: a St Nazaire career sailed from Kiel, the port in the player's SIMOUT.DAT) */
+  const simoutPort=base=>{try{const f=A.file&&A.file('simout.dat');if(f&&f.length>0x10){const v=f[0xE]|f[0xF]<<8;if(v>=0&&v<9)return v;}}catch(e){}return base;};
   const fromSave=(sv,i)=>{const c=C.create(RU.career||{},{name:sv.name,period:0,seed:(sv.day*7919+i)&0x7fffffff});const P=(RU.career&&RU.career.periods)||[];let per=0;P.forEach((q,k)=>{if(sv.day>=C.dayOf(...q.start))per=k;});
-    return Object.assign(c,{name:sv.name,rank:sv.rank,type:sv.type,number:sv.number,flotilla:sv.flotilla,base:sv.base,period:per,day:sv.day,startDay:sv.startDay,tons:sv.tons,score:sv.score,
+    return Object.assign(c,{name:sv.name,rank:sv.rank,type:sv.type,number:sv.number,flotilla:sv.flotilla,base:sv.base,port:simoutPort(sv.base),period:per,day:sv.day,startDay:sv.startDay,tons:sv.tons,score:sv.score,
       sunk:sv.sunk.map(q=>({kind:q.kind===10?'escort':q.kind===11?'warship':'merchant',clsN:q.cls,tons:q.tons,day:q.day})),saveBytes:Array.from(A.file('game'+String(i).padStart(2,'0')+'.sav')),first:sv.score===0&&!sv.sunk.length,fromSave:'game'+String(i).padStart(2,'0')+'.sav'});};
   R.theirSave=theirSave;R.fromSave=fromSave;
   const slots=()=>{const l=careers(),n=Math.max(10,l.length),o=[];for(let i=0;i<n;i++){const c=l[i],sv=c?null:theirSave(i);o.push((i+1)+' - '+(c?c.name+' - '+rankName(c.rank)+' U-'+c.number:sv?sv.title:'['+T(123)+']'));}return o;};
   const saveCareers=l=>keep.set('careers',l);
-  const portCls=c=>[0,0,1,1,1,2,2][c.type]||0,portRegion=c=>[0,0,1,1,2,2,2,2,2][c.base]===undefined?1:[0,0,1,1,2,2,2,2,2][c.base];
+  const portCls=c=>[0,0,1,1,1,2,2][c.type]||0,portOf=c=>c.port===undefined||c.port<0?c.base:c.port,portRegion=c=>{const k=portOf(c);return k===undefined||k<0?1:k<2?0:k<4?1:2;};
+  /* the quay (0xD9ED): by the port the boat lies at (SIMOUT +0xE: 0, 1 Norway; 2, 3 Germany; else France), not her flotilla's base: the
+     shell sets it to the base only when a career begins (0x7D74) and leaves it to the simulator after (round 13), so a boat whose flotilla
+     moves still sails from, and comes home to, the port she lies at until a patrol ends at another */
   /* the medals' names: step 1 is the Knight's Cross (seen in DOSBox, round 12: the first step's ceremony, the career's award and its
      save byte 1); SHELL.TXT's "Iron Cross" (line 32) stands for none */
   const rankName=r=>T(27+r),medalName=m=>m>0?T(32+m):'',typeName=t=>T(20+t),baseName=b=>T(37+b),flotName=f=>T(46+f),periodName=p=>T(12+p);
@@ -186,8 +192,11 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
       /* the shell's own summary (PS.EXE 0x46051: "%d %s %d\nU-%d, %s U-boat\n\n%s: %d\n%s: %ld\n%s: %ld\n%s"), KILLED IN ACTION! for a boat lost (as seen in DOSBox) */
       const Dd=C.date((M.day||14805)+Math.max(0,(rep.days||1)-1)),hd=Dd.d+' '+MON[Dd.m-1]+' '+String(Dd.y).slice(2)+'\nU-'+(M.number||64)+', '+typeName(M.choices&&M.choices.sub!==undefined?M.choices.sub:3)+' U-boat\n\n';
       R.summary=hd+T(140)+': '+(rep.sinkings||[]).length+'\n'+T(141)+': '+sc.tons+'\n'+T(142)+': '+s+(rep.lost?'\n'+T(rep.captured?136:137):'')+(C.singleMedal(RU.career||{},s,rep.lost&&!(M.kind==='convoy'||M.kind==='warship'))>0?'\n'+medalName(C.singleMedal(RU.career||{},s,rep.lost&&!(M.kind==='convoy'||M.kind==='warship'))):'');
+      /* the shell plays the port coming home after a single mission too (seen in DOSBox, round 13: a convoy encounter's "broken contact"
+         end, then the quay and the summary; 0xCA1A takes every mission's report alike), unless the boat was lost or the mission cut short */
+      if(o.films&&o.films.port&&!rep.lost&&!rep.early){const ty=M.choices&&M.choices.sub!==undefined?M.choices.sub|0:3;o.films.port(true,portCls({type:ty}),portRegion({port:simoutPort(2)}),0,(rep.sinkings||[]).reduce((n,q)=>{n[q.kind==='warship'?'warships':q.kind==='escort'?'escorts':'merchants']++;return n;},{warships:0,escorts:0,merchants:0}));}
       R.after='SINGLE';R.home('DEBRIEF');return;}
-    const c=R.career,r=C.endPatrol(RU.career||{},c,{sinkings:rep.sinkings,days:rep.days,lost:rep.lost,early:rep.early,factor:f,damage:rep.damage});R.lastReport=r;
+    const c=R.career;if(rep.port!==undefined&&rep.port>=0)c.port=rep.port;else if(c.port===undefined)c.port=c.base;const r=C.endPatrol(RU.career||{},c,{sinkings:rep.sinkings,days:rep.days,lost:rep.lost,early:rep.early,factor:f,damage:rep.damage});R.lastReport=r;
     const sc=C.score(RU.career||{},rep.sinkings||[]);
     /* the shell's own (PS.EXE 0x46005): the date, the commander, his boat; the patrol's ships, tonnage and score; the career's tonnage and score */
     const Dc=C.date(c.day),psc=((r.lines||[]).find(l=>l[0]==='score')||[0,0,0])[2];

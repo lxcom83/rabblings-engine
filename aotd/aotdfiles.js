@@ -194,30 +194,36 @@ function template(bytes){const b=asBytes(bytes);if(b.length<32)throw new Error('
   return {id:U32(b,0),name:text(b,4,20),items};}
 /* .DDA, the menus' films (read in round 10, drawn as the original's boxes show them in DOSBox): u16 frames, u16 the rate (frames a
    second, reading), u32, u32, u32 the longest frame; the first frame after u16 (0x0101) and u32 its length, each other after a u32
-   length. A frame is drawn over the last on a screen 320 across: 1 to 0x7F that many colours, 00 n c a run of n, 0x80 u16 a skip
-   (80 00 00 the frame's end), 0x81 to 0xFF a short skip. Returns the frames cut to where they draw: {w, h, rate, frames:[Uint8Array]} */
+   length. A frame is drawn over the last on a screen 320 across: 1 to 0x7F that many colours, 00 n c a run of n, 0x81 to 0xFF a
+   short skip, 0x80 u16 k: k 0 the frame's end, top bit clear a skip of k, top bits 10 a copy of the next k & 0x3FFF colours, 11 a
+   run of k & 0x3FFF of the next colour (round 13: RANK.DDA's first frame is four long runs filling the screen, which the old
+   reading took as skips; the medal films use long runs and copies too). Returns the frames cut to where they draw: {w, h, x0, y0, rate, bg (the first frame's corner: the screen round the box), frames:[Uint8Array]} */
 function dda(bytes){const b=asBytes(bytes);if(b.length<22)throw new Error('This is not a film.');const n=U16(b,0),rate=U16(b,2)||10,cv=new Uint8Array(320*400),seen=new Uint8Array(320*400);let o=0x12,L=U32(b,o);o+=4;const frames=[];
   let x0=320,y0=400,x1=-1,y1=-1;
   const play=(q,end,first)=>{let i=0;while(q<end){const c=b[q];
-      if(c===0x80){if(q+2>=end)break;const k=b[q+1]|b[q+2]<<8;q+=3;if(!k)break;i+=k;}
+      if(c===0x80){if(q+2>=end)break;const k=b[q+1]|b[q+2]<<8;q+=3;if(!k)break;
+        if(!(k&0x8000))i+=k;   /* a long skip */
+        else if(!(k&0x4000)){const m=k&0x3FFF;for(let j=0;j<m&&q+j<end;j++,i++)if(i<cv.length){cv[i]=b[q+j];if(!first)seen[i]=1;}q+=m;}   /* a long copy */
+        else{const m=k&0x3FFF,v=b[q];q++;for(let j=0;j<m;j++,i++)if(i<cv.length){cv[i]=v;if(!first)seen[i]=1;}}}   /* a long run */
       else if(c>0x80){i+=c-0x80;q++;}
       else if(c===0){if(q+2>=end)break;const k=b[q+1],v=b[q+2];for(let j=0;j<k;j++,i++)if(i<cv.length){cv[i]=v;if(!first)seen[i]=1;}q+=3;}
       else{for(let j=0;j<c&&q+1+j<end;j++,i++)if(i<cv.length){const v=b[q+1+j];cv[i]=v;if(!first)seen[i]=1;}q+=1+c;}}};
-  for(let f=0;f<n&&o+L<=b.length;f++){play(o,o+L,f===0);frames.push(cv.slice());o+=L;if(o+4>b.length)break;L=U32(b,o);o+=4;}
+  let bg=0;for(let f=0;f<n&&o+L<=b.length;f++){play(o,o+L,f===0);if(!f)bg=cv[0];frames.push(cv.slice());o+=L;if(o+4>b.length)break;L=U32(b,o);o+=4;}
   for(let i=0;i<seen.length;i++)if(seen[i]){const x=i%320,y=(i/320)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
-  if(x1<0)return {w:0,h:0,rate,frames:[]};const w=x1-x0+1,h=y1-y0+1;
-  return {w,h,x0,y0,rate,frames:frames.map(F=>{const o2=new Uint8Array(w*h);for(let y=0;y<h;y++)o2.set(F.subarray((y+y0)*320+x0,(y+y0)*320+x0+w),y*w);return o2;})};}
+  if(x1<0)return {w:0,h:0,rate,bg,frames:[]};const w=x1-x0+1,h=y1-y0+1;
+  return {w,h,x0,y0,rate,bg,frames:frames.map(F=>{const o2=new Uint8Array(w*h);for(let y=0;y<h;y++)o2.set(F.subarray((y+y0)*320+x0,(y+y0)*320+x0+w),y*w);return o2;})};}
 /* the nightclub's rumours (SHELL\SW RUMORLOG.DAT): u16 count, then LZHUF (RabDyn kind 3) to the end; each: u16 year (39 for 1939), month,
    day, u16 (15), u8, u16 length, the words (ending in a newline) */
 function rumors(bytes,unpack){const b=asBytes(bytes),n=U16(b,0),o=unpack(3,b.subarray(2),Math.max(4096,b.length*4)),out=[];let p=0;
   for(let i=0;i<n&&p+11<=o.length;i++){const y=U16(o,p),m=U16(o,p+2),d=U16(o,p+4),len=U16(o,p+9);if(p+11+len>o.length)break;out.push({y:1900+y,m,d,text:text(o,p+11,len).replace(/\s+$/,'')});p+=11+len;}
   return out;}
-/* the radio log (SIM\RADIOLOG.DAT, round 10): u16 (0), then LZHUF (RabDyn kind 3); each message u16 year (39), month, day, u8 hour,
+/* the radio log (SIM\RADIOLOG.DAT, round 10): u16 the simulator's count (below), then LZHUF (RabDyn kind 3); each message u16 year (39), month, day, u8 hour,
    u8 minute, u16 its length (high byte first), the words; a message beginning "!" is an important one, others go on from it */
 function radioLog(bytes,unpack){const b=asBytes(bytes),o=unpack(3,b.subarray(2),Math.max(4096,b.length*6)),out=[];let p=0;
   while(p+10<=o.length){const y=U16(o,p),m=U16(o,p+2),d=U16(o,p+4),h=o[p+6],mi=o[p+7],len=(o[p+8]<<8)|o[p+9];if(y<39||y>45||m<1||m>12||d<1||d>31||h>23||mi>59||p+10+len>o.length)break;
     const t=text(o,p+10,len).replace(/\s+$/,'');out.push({y:1900+y,m,d,h,mi,important:t[0]==='!',text:t.replace(/^!/,'')});p+=10+len;}
-  return out;}
+  out.count=U16(b,0);return out;}   /* count: the u16 at its head, which the simulator reads before unpacking (0x35F74) and takes that many
+   messages (0x35F97): 0 in the English floppy and CD (so the original shows none of them, seen in DOSBox in round 13), 455 in the French and German */
 /* a career saved by the shell (SHELL\SW GAME00.SAV to GAME09.SAV, PS.EXE ".SAV"; read from saves made in DOSBox): its title (40 bytes,
    "Kretz in port 10/1/39"), then the career as the hall of fame's record: +2 u16 the day (days from 1 January 1900), +4 u16 the
    career's first day, +6 u16 the flotilla (reading), +10 the name (20 bytes), +0x20 u8 the rank, +0x23 u8 the base, +0x24 the

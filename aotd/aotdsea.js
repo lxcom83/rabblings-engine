@@ -119,12 +119,12 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
      ticks) until she is shallower; the first one after it is timed from it */
   let radioHold=-1;
   function radio(){const now=start+W.time/60;if(radioHold>now)return;while(rk<RL.length&&RL[rk].at<=now){if(B.depth>8){radioHold=now+60;return;}radioHold=-1;const q=RL[rk++];if(q.important)say((W8.dlg&&W8.dlg[41])||'Captain:  Important radio message coming in!','radio');say(q.text,'radio');}}
-  const say=(text,kind)=>{P.log.push({t:W.time,day:P.day,hour:W.hour,text,kind:kind||'crew'});if(P.log.length>400)P.log.shift();};
+  const say=(text,kind)=>{P.log.push({t:W.time,day:P.day,hour:W.hour,at:start+W.time/60,text,kind:kind||'crew'});if(kind==='radio'&&P.speed>8)P.speed=8;   /* a message cuts the time compression to 8x (seen in DOSBox, round 13) */if(P.log.length>400)P.log.shift();};
   P.say=say;
   /* ---- the war patrol: the boat sails from her base to her patrol quadrant on the game's chart; convoys come into the
      world from the routes they sail (CONGEN, ROUTE) and aircraft from the air bases in range */
   let origin=null,orders=null,base=null;
-  if(M.kind==='patrol'){base=G.ports[career.base]||G.ports[0];orders=M.orders||{};origin={lat:base.outLat,lon:base.outLon};P.lat=origin.lat;P.lon=origin.lon;
+  if(M.kind==='patrol'){const pk=career.port===undefined||career.port<0?career.base:career.port;base=G.ports[pk]||G.ports[0];P.fromPort=G.ports[pk]?pk:0;   /* she sails from the port she lies at (SIMOUT +0xE; the simulator 0x2DF54) */orders=M.orders||{};origin={lat:base.outLat,lon:base.outLon};P.lat=origin.lat;P.lon=origin.lon;
     const tgt=orders.centre||[50,-20],[tx,tz]=GM.metres(origin.lat,origin.lon,tgt[0],tgt[1]);B.heading=(Math.atan2(tx,-tz)+TAU)%TAU;B.order('course',B.heading);B.order('telegraph','2/3');
     P.target={x:tx,z:tz};say((W8.sim&&W8.sim.patrol?W8.sim.patrol:'Patrol quadrant')+' '+(orders.grid||''),'radio');}
   else{/* as the original starts a single mission: the boat surfaced and stopped, the convoy some 30 km off, sailing on (reading:
@@ -314,8 +314,12 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
       case 'end':P.end(v||'Mission ended');return true;}
     return false;};
   P.end=(why,lost)=>{if(P.over)return;P.over={why,lost:!!lost,won:P.sinkings.length>0};};
+  /* the port the boat came to (SIMOUT +0xE): the simulator changes it only when she asks by radio to put in and is within 60 of one of
+     SUB_PORT's ports (0x35D01, 0x105C4: the nearest, by the ports' own places); else she comes home to the port she sailed from. Ours has
+     no such request, so she always comes home to that port */
+  const portReached=()=>P.fromPort===undefined?-1:P.fromPort;
   P.report=()=>({byAir:!!(P.over&&P.over.lost&&P.lastAir!==undefined&&W.time-P.lastAir<120),sinkings:P.sinkings.map(s=>({kind:s.kind,tons:s.tons,cls:s.cls,name:s.name})),days:Math.max(1,Math.ceil(W.time/86400)),lost:!!(P.over&&P.over.lost),
-    early:!!(P.over&&P.over.early),damage:Math.round(D.parts.reduce((a,p)=>a+p.damage,0)/Math.max(1,D.parts.length)),why:P.over&&P.over.why});
+    early:!!(P.over&&P.over.early),port:portReached(),damage:Math.round(D.parts.reduce((a,p)=>a+p.damage,0)/Math.max(1,D.parts.length)),why:P.over&&P.over.why});
   /* ---- the clock */
   P.step=real=>{if(P.over)return P;let left=real*P.speed;
     /* with nothing within 20 km and the clock well up, the world may take long steps (the long passages of a patrol) */
