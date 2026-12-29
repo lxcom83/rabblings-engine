@@ -17,7 +17,7 @@ function create(files){
   /* the engines, outside and from the seat, by the kind of engine the game's own aircraft table names */
   const ENG={radial:['*radialext','*radialint'],liquid:['*lcoolext','*lcoolint'],multi:['*multext','*multint'],bomber:['*bomber','*bomber'],jet:['BURNER','BURNER']};
   const kindOf=a=>{const e=(a&&a.engine)||'',r=(a&&a.role)||'';if(/jet/i.test(e))return 'jet';if(/BOMBER/.test(r)&&a.crew>=3)return 'bomber';if(/^(Two|Four)/i.test(e))return 'multi';if(/radial/i.test(e))return 'radial';return 'liquid';};
-  let ctx=null,node=null,gain=null,player=null,on=true,musicOn=true,volume=.6,song=null,eng=null,sent=new Set(),started=false;
+  let ctx=null,node=null,gain=null,player=null,on=true,musicOn=true,volume=.6,held=false,song=null,eng=null,sent=new Set(),started=false;
   const post=m=>{if(node&&node.port)node.port.postMessage(m);else if(player)local(m);};
   function local(m){/* no AudioWorklet: the same player on the page */if(m.play){const s=lookup(m.play.sound);if(s)player.play(m.play.slot,s,m.play);}if(m.stop)player.stop(m.stop);if(m.bend)player.bend(m.bend.slot,m.bend.semi);if(m.volume)player.volume(m.volume.slot,m.volume.v);}
   const lookup=name=>{const n=D.named.get(name);if(n)return n.sound;const s=byName.get(name);return s?s.sound:null;};
@@ -29,7 +29,7 @@ function create(files){
       if(ctx.audioWorklet&&window.Blob){const url=URL.createObjectURL(new Blob([RabSci.workletSource()],{type:'text/javascript'}));await ctx.audioWorklet.addModule(url);
         node=new AudioWorkletNode(ctx,'rab-sci',{numberOfInputs:0,outputChannelCount:[1]});node.port.postMessage({patch:D.patch});}
       else{player=new RabSci.Player(D.patch,ctx.sampleRate);node=ctx.createScriptProcessor(2048,0,1);node.onaudioprocess=e=>player.render(e.outputBuffer.getChannelData(0),e.outputBuffer.length);node.port=null;}
-      node.connect(gain);if(ctx.state==='suspended')await ctx.resume();
+      node.connect(gain);if(held)await ctx.suspend();else if(ctx.state==='suspended')await ctx.resume();
       const want=song;song=null;if(want)music(want);}
     catch(e){console.warn('Aces sound unavailable',e);started=false;node=null;}}
   /* music: one song at a time; the songs with a loop point (the menus' and the theme) go round again */
@@ -44,7 +44,9 @@ function create(files){
   function effect(name,vol){if(!has(name))return;play('fx:'+name,name,{vol:vol==null?1:vol});}
   function setOn(v){on=!!v;if(gain)gain.gain.value=on?volume:0;if(!on){if(eng){post({stop:'engine'});eng=null;}}}
   function setMusic(v){musicOn=!!v;const s=song;song=null;if(musicOn)music(s);else{song=s;post({stop:'music'});}}
-  return {unlock,music,engine,effect,has,kindOf,ok,data:D,
+  /* the Rabblings menu holds every sound where it is */
+  function hold(v){held=!!v;if(ctx){const p=held?ctx.suspend():ctx.resume();if(p&&p.catch)p.catch(()=>{});}}
+  return {unlock,hold,music,engine,effect,has,kindOf,ok,data:D,
     get on(){return on;},set on(v){setOn(v);},get musicOn(){return musicOn;},set musicOn(v){setMusic(v);},
     get volume(){return volume;},set volume(v){volume=Math.max(0,Math.min(1,+v||0));if(gain)gain.gain.value=on?volume:0;},
     get started(){return started;},get context(){return ctx;},get node(){return node;}};}

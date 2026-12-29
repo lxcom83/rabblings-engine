@@ -183,7 +183,7 @@ function read(){const L=pads(),out={pitch:0,roll:0,yaw:0,throttle:null,thrRate:0
 const game=o=>{GAME=Object.assign({rudder:'stick',hat:false},o||{});};
 /* the game's keys for the buttons: pressed while the button is held. While a menu is up the menu has the controller */
 let keyRaf=0;const keyWas={};
-function keys(map){KEYS=Object.assign({},map||{});if(!keyRaf&&typeof requestAnimationFrame!=='undefined'){const loop=()=>{keyRaf=requestAnimationFrame(loop);pressKeys();};keyRaf=requestAnimationFrame(loop);}}
+function keys(map){KEYS=Object.assign({},map||{});if(!keyRaf&&typeof requestAnimationFrame!=='undefined'){const raf=f=>root.RabClock?root.RabClock.real.raf(f):requestAnimationFrame(f);const loop=()=>{keyRaf=raf(loop);pressKeys();};keyRaf=raf(loop);}}
 function sendKey(type,code){if(typeof document==='undefined')return;const k=/^Key/.test(code)?code.slice(3).toLowerCase():code;
   const e=new KeyboardEvent(type,{code,key:k,bubbles:true,cancelable:true});e.rabstick=true;(document.body||document).dispatchEvent(e);}
 function pressKeys(){if(box)return;const L=pads();if(!L.length)return;const J=read();const menuUp=root.RabPad&&root.RabPad.mode==='menu';

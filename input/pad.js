@@ -118,7 +118,7 @@ function nav(box,dir){const list=items(box);if(!list.length)return;let cur=curre
   const along=dir==='up'?-y:dir==='down'?y:dir==='left'?-x:x,side=dir==='up'||dir==='down'?Math.abs(x):Math.abs(y);
   if(along<4)continue;const s=along+side*2;if(s<bs){bs=s;best=e;}}
  if(best)focusEl(best);}
-function press(box){const cur=current(box);if(cur){const l=items(box);lastAt.set(box,{i:l.indexOf(cur),n:l.length,t:performance.now()});}if(!cur){nav(box,'down');return;}if(cur.tagName==='SELECT'){cur.focus();return;}cur.click();}
+function press(box){const cur=current(box);if(cur){const l=items(box);lastAt.set(box,{i:l.indexOf(cur),n:l.length,t:window.RabClock?window.RabClock.real.now():performance.now()});}if(!cur){nav(box,'down');return;}if(cur.tagName==='SELECT'){cur.focus();return;}cur.click();}
 /* MODE_MENU_UI extras: LB/RB switch top-level tabs; X inspects/compares the focused item */
 function padTabs(box){let els=[];if(G.tabs)els=[...document.querySelectorAll(G.tabs)];
  if(!els.length)els=[...box.querySelectorAll('[data-pad-tab],[role=tab]')];

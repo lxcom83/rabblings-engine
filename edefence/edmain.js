@@ -41,7 +41,7 @@ addEventListener('resize',fit);fit();
 let RMENU=null;
 function rabMenu(){if(RMENU||!window.RabMenu)return;RMENU=RabMenu.create({game:'edefence',title:'Theatres of War: Earth Defence',fade:true,
   realism:REAL&&REAL.menu?REAL.menu({game:'edefence',apply:s=>{if(A&&A.fight)A.fight.realism=s;}}):null,   /* the player's difficulty, its own tab (flight/realism.js) */
-  pause(){RMENU.was=paused;paused=true;},resume(){paused=!!RMENU.was;if(typeof speedLabel==='function'&&mode==='globe')speedLabel();if($('pauseb'))$('pauseb').classList.toggle('on',paused&&mode==='air');},
+  pause(){RMENU.was=paused;paused=true;RabClock.pause();if(MUS)MUS.hold(true);},resume(){RabClock.resume();if(MUS)MUS.hold(false);paused=!!RMENU.was;if(typeof speedLabel==='function'&&mode==='globe')speedLabel();if($('pauseb'))$('pauseb').classList.toggle('on',paused&&mode==='air');},
   settings:[{id:'weather',tab:'how',label:'Weather',type:'choice',options:[['clear','Clear'],['overcast','Overcast'],['evening','Evening']],get:()=>SKY.get(),set:v=>SKY.set(v),def:'clear',note:'The weather in the sky, in the air.'},
     {id:'cumulus',tab:'how',label:'Low clouds',type:'toggle',get:()=>SKY.cumulus(),set:v=>SKY.cumulus(!!v),def:true,note:'Heaped clouds below the cloud deck, which you can fly through. Off is quicker on slow phones.'},
     {id:'stick',tab:'controls',label:'Stick',type:'action',button:'Set up',act:()=>{if(window.RabSticks)RabSticks.open();},note:'Set up a joystick, a stick and throttle, or a gamepad.'},

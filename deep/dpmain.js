@@ -131,7 +131,7 @@ function setPause(p){if(!playing)return;paused=p;$('pause').hidden=!p;}
 /* the Rabblings menu (ui/menu.js): the corner badge, F10, and the Rabblings button on the menu and on the pause card. This game is
    only ever ours, so it has no Classic / Rabblings slider; Voice and Quality are set here. Its own menu is the pause card */
 const RMENU=window.RabMenu?RabMenu.create({game:'deep',title:'Theatres of War: Sea',fade:true,
-  pause(){RMENU.was=paused;paused=true;},resume(){paused=!!RMENU.was||!$('pause').hidden;},
+  pause(){RMENU.was=paused;paused=true;RabClock.pause();},resume(){RabClock.resume();paused=!!RMENU.was||!$('pause').hidden;},
   settings:[{id:'voice',tab:'controls',label:'Voice',type:'toggle',get:()=>OPT.voice==='on',set:v=>{OPT.voice=v?'on':'off';KEEP.set('voice',OPT.voice);voiceShow();},def:false,
      note:'Give spoken orders ("crash dive", "fire tube one", "all stop"): tap the Mic button to listen. It uses your browser\'s own speech recognition; in some browsers (Chrome among them) what you say is sent to the browser maker\'s servers to be understood. We store and send no sound.'},
     {id:'quality',tab:'sound',label:'Quality',type:'choice',options:[['high','High'],['low','Low']],get:()=>OPT.qual,set:v=>{OPT.qual=v;QUAL.set(v);remakeSea();},def:'high',note:'High: a finer sea and more clouds. Low: quicker on phones and slow computers.'}],
