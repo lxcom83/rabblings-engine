@@ -155,6 +155,16 @@ function landmarks(bytes){return table(bytes).map(r=>({id:U32(r,0),kind:LANDMARK
 function layout(bytes){return table(bytes).filter(r=>r.length>=19).map(r=>({cls:r[0],no:r[1],x:F32(r,3),y:F32(r,7),z:F32(r,11),heading:F32(r,15)}));}
 const PARTS={fus:0,uwt:1,uwb:2,mwt:3,mwb:4,lwt:5,lwb:6,rud:7,wel:8,elt:9,elb:10};
 
-const api={vol,loose,volHead,volNames,lzh,layers,palette,bitmap,materials,shape,planeNames,landmarks,layout,table,PARTS};
+/* the program's own dialog words (Baron.exe's resources, type 5, by number): the sentences in a dialog, in its order (the
+   End Flight boxes 148 to 150 say why the flight may end); none when the program is not among the files */
+function dialogWords(bytes,id){try{const b=asBytes(bytes),v=new DataView(b.buffer,b.byteOffset,b.byteLength),U=o=>v.getUint32(o,true),H=o=>v.getUint16(o,true);
+  const pe=U(0x3c);if(U(pe)!==0x4550)return [];const ns=H(pe+6),opt=pe+24,so=opt+H(pe+20),rva=U(opt+(H(opt)===0x20b?112:96)+16);
+  let sec=null;for(let i=0;i<ns;i++){const o=so+40*i,va=U(o+12),sz=Math.max(U(o+8),U(o+16));if(rva>=va&&rva<va+sz){sec={va,raw:U(o+20)};break;}}if(!sec)return [];
+  const at=r=>r-sec.va+sec.raw,base=at(rva),dir=(o,want)=>{const n=H(o+12)+H(o+14);for(let i=0;i<n;i++){const e=o+16+8*i,nm=U(e),off=U(e+4);if(want==null||(!(nm&0x80000000)&&nm===want))return off;}return null;};
+  let d=dir(base,5);if(d==null)return [];d=dir(base+(d&0x7fffffff),id);if(d==null)return [];d=dir(base+(d&0x7fffffff),null);if(d==null)return [];
+  const de=base+d,o=at(U(de)),n=U(de+4),out=[];let cur='';
+  for(let i=o;i+1<o+n;i+=2){const c=H(i);if(c>=32&&c<127)cur+=String.fromCharCode(c);else{if(cur.length>3&&/ /.test(cur)&&/[.?!]$/.test(cur))out.push(cur);cur='';}}
+  return out;}catch(e){return [];}}
+const api={dialogWords,vol,loose,volHead,volNames,lzh,layers,palette,bitmap,materials,shape,planeNames,landmarks,layout,table,PARTS};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRB=api;
 })(typeof window!=='undefined'?window:globalThis);

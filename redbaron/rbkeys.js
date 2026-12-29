@@ -105,7 +105,14 @@ function button(into,id,text,tip,fn,def){const b=el('button',{type:'button',text
 /* End Flight: End Mission, Abort Mission, Restart Mission, Return To Sim (the game's own four); after a crash the same less Return To Sim.
    Under them, in Classic and in Rabblings alike, one button of ours in the game's own style: Rabblings, with the letter badge,
    which opens the one Rabblings menu (redbaron/rbmenu.js, ui/menu.js; Master Rules, "The Rabblings badge and menu", 29 December 2026) */
-function endMenu(why){const over=!!why,b=box('endflight',{msg:why||''});
+/* (game) why the flight may end, in the program's own words (its End Flight boxes): landed, killed, or the plane too badly
+   hurt to fly; ours where the program is not among the files */
+function endWhy(k){const W=E&&E.endWords&&E.endWords();return W&&W[k]&&W[k].length?W[k].join(' '):null;}
+function why0(){const me=E.me(),F=E.fight(),e0=F&&F.planes[0];if(!me||!e0)return '';
+  if(me.onGround&&!me.crashed&&(me.speed||0)<3&&(E.mission()&&E.mission().time>30))return endWhy('landed')||'Down on the field. End the mission?';
+  if(e0.hp0&&e0.hp<e0.hp0*.5)return endWhy('damaged')||'Your machine is badly shot about. End the mission?';   /* (ours) from half its strength gone */
+  return '';}
+function endMenu(why){const over=!!why;if(why==null)why=why0()||null;const b=box('endflight',{msg:why||''});
   button(b,'fm-end','End Mission','End the mission now: it counts as flown',()=>{closeBox();E.endMission();});
   button(b,'fm-abort','Abort Mission','Cancel the mission: nothing of it is kept',()=>{closeBox();E.abort();});
   button(b,'fm-restart','Restart Mission','Start the mission again from the beginning',()=>{closeBox();E.restart();});
@@ -275,7 +282,7 @@ function frame(dt){if(!ui||!E)return;const flying=E.flying()&&!E.free();if(flyin
   /* from the game's rooms the mission's end goes the game's way, by this menu to the debrief's map and board; elsewhere our debrief box has it */
   const ours=M&&M.over&&!(E.rooms&&E.rooms());
   if(M&&M.over&&!ours&&!S.crashSeen&&S.overSaid!==M){S.overSaid=M;message('Mission over: End Mission in the menu (Escape) for the debrief.',8);}
-  if(S.crashSeen&&!S.menu&&now-S.crashAt>2200&&!ours&&!(E.rabOpen&&E.rabOpen())){endMenu(F&&F.planes[0]&&F.planes[0].bailed?'You bailed out.':me&&me.crashed&&!(F&&F.planes[0]&&F.planes[0].lastBy)?'You have crashed.':'You have died in combat.');}
+  if(S.crashSeen&&!S.menu&&now-S.crashAt>2200&&!ours&&!(E.rabOpen&&E.rabOpen())){endMenu(F&&F.planes[0]&&F.planes[0].bailed?'You bailed out.':me&&me.crashed&&!(F&&F.planes[0]&&F.planes[0].lastBy)?'You have crashed.':endWhy('died')||'Killed in action. End the mission?');}
   if(ours&&S.menu&&S.menu.kind==='endflight'&&S.crashSeen)closeBox();
   if(me&&F&&F.planes[0]){const e0=F.planes[0];const j=!!e0.jammed;if(j&&!S.wasJam)message(say('jammed'));S.wasJam=j;}
   ui.wing.hidden=!S.wing;if(S.wing&&me)drawWing(me);

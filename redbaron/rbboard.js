@@ -61,16 +61,19 @@ function create(env){
   /* ---------------- the brief: what the board says, from the mission ---------------- */
   async function model(m){const w=await env.W(),out={squadron:'',day:null,kind:'',target:'',miles:null,flight:1,takeoff:'',crew:[],wps:[],map:m&&m.map!=null?m.map:0,formEn:0,formTg:0,targetKind:null};
     if(!m)return out;const sqs=strings('snames.dat');
-    if(m.file&&SG){const got={};for(const e of ['dat','mis','dsc'])got[e]=await env.read((m.file+'.'+e).toUpperCase());const f=SG.read(got);if(f.problems.length)return Object.assign(out,{error:f.problems.join(' ')});
+    /* a career's mission as the game's mission generator made it (rbplan.js): briefed as a mission of the game's own */
+    if(m.career&&!m.plan&&root.RabRBCareerPlan){const pl=env.pilot&&env.pilot();if(pl&&pl.next){m.plan=await root.RabRBCareerPlan(pl.next,pl);}}
+    if((m.file||m.plan)&&SG){let f;if(m.plan&&root.RabRBPlan){f=root.RabRBPlan.file(m.plan,env.pilot&&env.pilot());f.problems=[];}else{const got={};for(const e of ['dat','mis','dsc'])got[e]=await env.read((m.file+'.'+e).toUpperCase());f=SG.read(got);}if(f.problems.length)return Object.assign(out,{error:f.problems.join(' ')});
       const FT=SG.playerFlight(f.mis),G=await geo(f.dat.map),L=marks(f.dat.map),nDiv=divisions(f.dat.map).length;
       out.map=f.dat.map;out.day=C.fromJulian(f.dat.day);{const q=w&&w.sq.get(FT.squadron);out.squadron=(q?q.name.replace(/\s+/g,' ').trim():'')+' '+(BS(200+(q?q.roleNo:1))||'');}   /* (game) the squadron's own short name and its role: 1 Fighter Squadron */
-      out.kind=BS(300+FT.type);out.flight=f.mis.flights.indexOf(FT)+1;out.takeoff=hh(FT.start);
+      out.kind=BS(300+FT.type);out.flight=m.plan&&m.plan.flightNo?m.plan.flightNo:f.mis.flights.indexOf(FT)+1;if(m.plan){const g=m.plan.flights.find(x=>x.id===FT.id);FT.crew0=g&&g.crew;}out.takeoff=hh(FT.start);
       const kindOf=wp=>{const at=SG.place(wp.place,nDiv);if(at.division!=null)return 6;const l=L[at.landmark];return l?l.kindNo:null;};
       FT.waypoints.forEach((wp,i)=>{const k=kindOf(wp);out.wps.push({n:i+1,time:hh(wp.ms),ft:Math.round(wp.alt/8),kind:k,action:wp.action,target:wp.action===3||wp.action===4&&i===1||[5,7,8,13].includes(wp.action),form:wp.formation,en:wp.enroute,xy:unitsXY(G,f.dat.map,wp.x,wp.y)});});
       const tg=out.wps.find(x=>x.target)||out.wps[1];if(tg){out.targetKind=tg.kind;out.target=BS(400+(tg.kind==null?6:tg.kind));const a=FT.waypoints[0],b=FT.waypoints[tg.n-1];out.miles=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/MU/MILE);tg.target=true;out.formTg=tg.form;}
       out.formEn=(FT.waypoints[1]||FT.waypoints[0]).enroute||0;
       const pl=f.dat.pilot||{};const rankOf=()=>{const n=w&&w.sq.get(FT.squadron)?w.sq.get(FT.squadron).nation:'british';return (K&&w?K.ranks(w,n)[pl.rank|0]:'')||'';};
-      for(let i=0;i<FT.count;i++){const pid=FT.pilots[i];let who='',short='';if(i===f.mis.player.position){who=rankOf()+' '+(pl.surname||'Doe');const n=w&&w.sq.get(FT.squadron)?w.sq.get(FT.squadron).nation:'british';short=(K&&w?K.abbr(w,n,pl.rank|0):'')+' '+(pl.surname||'Doe');}else{const p=SG.pilot?SG.pilot(pid,{pilots:w?w.pilots:[],extras:f.dat.extras}):null;who=p&&p.name?p.name:'';}
+      for(let i=0;i<FT.count;i++){const pid=FT.pilots[i];let who='',short='';if(i===f.mis.player.position){who=rankOf()+' '+(pl.surname||'Doe');const n=w&&w.sq.get(FT.squadron)?w.sq.get(FT.squadron).nation:'british';short=(K&&w?K.abbr(w,n,pl.rank|0):'')+' '+(pl.surname||'Doe');}else if(m.plan&&FT.crew0){const c=FT.crew0[i]||{},n=w&&w.sq.get(FT.squadron)?w.sq.get(FT.squadron).nation:'british',sn=String(c.name||'').split(' ').pop();who=((K&&w?K.ranks(w,n)[c.rank|0]:'')||'')+' '+sn;short=((K&&w?K.abbr(w,n,c.rank|0):'')||'')+' '+sn;}   /* (game) a squadron pilot by his rank and surname */
+          else{const p=SG.pilot?SG.pilot(pid,{pilots:w?w.pilots:[],extras:f.dat.extras}):null;who=p&&p.name?p.name:'';}
         out.crew.push({who:who.trim(),short:short.trim(),plane:env.pname(FT.planes[i]),me:i===f.mis.player.position});}
       return out;}
     /* one of ours or the career's: what it says of itself */

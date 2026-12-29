@@ -439,3 +439,146 @@ ratings:
       - [2, 2, 1, 1, 1, 1, 1, 0, 0, -1, -1]
       - [2, 2, 1, 1, 1, 1, 1, 1, 0, 0, -1]
       - [2, 2, 1, 1, 1, 1, 1, 1, 0, 0, -1]
+
+# ---- the career's mission orders (game: the program's mission generator, 0x4397d0 and what it calls; FORMATS.md "The
+# career's missions"). redbaron/rbplan.js plays by these. The player's squadron's mission is made first (0x439e20).
+planner:
+  # the kind of mission his squadron is given: a throw by these weights (game, 0x582a50), the first for a German
+  # squadron, the second for an Allied one; a kind with no place to fly to is thrown again, five tries (game)
+  weights:
+    - {type: 0, w: [0, 0]}
+    - {type: 1, w: [0, 0]}
+    - {type: 2, w: [5, 5]}
+    - {type: 3, w: [0, 0]}
+    - {type: 4, w: [10, 10]}
+    - {type: 5, w: [40, 2]}
+    - {type: 6, w: [10, 10]}
+    - {type: 7, w: [18, 18]}
+    - {type: 8, w: [5, 5]}
+    - {type: 9, w: [2.5, 2.5]}
+    - {type: 10, w: [2.5, 2.5]}
+    - {type: 11, w: [5, 5]}
+    - {type: 12, w: [2, 40]}
+    - {type: 13, w: [0, 0]}
+  tries: 5
+  # what the program will send to each kind of place (game, 0x582648): the place's kind (LNDMRKS kinds 0 to 7, 6 also
+  # every division of the front, 10 the escorts' own), the mode (1 a defence of his own place, 2 the front, 0 and 3
+  # over the enemy's), the type, which squadrons can fly it (need, below), a weight, and the fewest and most planes
+  templates:
+    - {kind: 0, mode: 0, type: 0, need: 0, weight: 1, min: 3, max: 6}
+    - {kind: 0, mode: 0, type: 0, need: 1, weight: 1.1, min: 4, max: 7}
+    - {kind: 0, mode: 0, type: 2, need: 2, weight: 1.3, min: 6, max: 9}
+    - {kind: 3, mode: 3, type: 0, need: 0, weight: 1, min: 2, max: 5}
+    - {kind: 3, mode: 3, type: 1, need: 3, weight: 1.2, min: 2, max: 2}
+    - {kind: 3, mode: 1, type: 4, need: 2, weight: 1, min: 2, max: 4}
+    - {kind: 3, mode: 0, type: 12, need: 2, weight: 1, min: 2, max: 4}
+    - {kind: 2, mode: 2, type: 0, need: 0, weight: 1, min: 2, max: 3}
+    - {kind: 2, mode: 2, type: 1, need: 3, weight: 1.2, min: 2, max: 2}
+    - {kind: 2, mode: 1, type: 4, need: 2, weight: 1, min: 2, max: 2}
+    - {kind: 2, mode: 0, type: 12, need: 2, weight: 1, min: 2, max: 4}
+    - {kind: 9, mode: 2, type: 0, need: 0, weight: 1, min: 2, max: 3}
+    - {kind: 9, mode: 2, type: 1, need: 3, weight: 1.2, min: 2, max: 2}
+    - {kind: 9, mode: 1, type: 4, need: 2, weight: 1, min: 2, max: 2}
+    - {kind: 9, mode: 0, type: 12, need: 2, weight: 1, min: 2, max: 4}
+    - {kind: 5, mode: 3, type: 0, need: 0, weight: 1, min: 3, max: 4}
+    - {kind: 5, mode: 3, type: 1, need: 3, weight: 1.2, min: 2, max: 2}
+    - {kind: 5, mode: 1, type: 4, need: 2, weight: 1, min: 2, max: 3}
+    - {kind: 5, mode: 0, type: 12, need: 2, weight: 1, min: 2, max: 4}
+    - {kind: 4, mode: 2, type: 0, need: 0, weight: 1, min: 3, max: 4}
+    - {kind: 4, mode: 2, type: 1, need: 3, weight: 1.2, min: 2, max: 2}
+    - {kind: 4, mode: 1, type: 4, need: 2, weight: 1, min: 2, max: 2}
+    - {kind: 4, mode: 0, type: 12, need: 2, weight: 1, min: 2, max: 4}
+    - {kind: 1, mode: 0, type: 13, need: 2, weight: 1, min: 1, max: 1}
+    - {kind: 8, mode: 0, type: 13, need: 2, weight: 1, min: 1, max: 1}
+    - {kind: 7, mode: 0, type: 13, need: 2, weight: 1, min: 1, max: 1}
+    - {kind: 7, mode: 0, type: 12, need: 2, weight: 1, min: 2, max: 4}
+    - {kind: 6, mode: 2, type: 0, need: 1, weight: 1, min: 2, max: 6}
+    - {kind: 6, mode: 2, type: 2, need: 2, weight: 1.1, min: 4, max: 6}
+    - {kind: 6, mode: 2, type: 0, need: 0, weight: 1.2, min: 2, max: 4}
+    - {kind: 6, mode: 2, type: 3, need: 3, weight: 1.3, min: 2, max: 2}
+    - {kind: 6, mode: 2, type: 9, need: 2, weight: 1, min: 2, max: 4}
+    - {kind: 6, mode: 2, type: 10, need: 2, weight: 1, min: 2, max: 4}
+    - {kind: 6, mode: 2, type: 11, need: 2, weight: 1, min: 2, max: 4}
+    - {kind: 6, mode: 2, type: 6, need: 2, weight: 1.1, min: 2, max: 6}
+    - {kind: 6, mode: 1, type: 5, need: 2, weight: 1, min: 2, max: 4}
+    - {kind: 6, mode: 1, type: 8, need: 2, weight: 1, min: 2, max: 4}
+    - {kind: 10, mode: 0, type: 7, need: 2, weight: 1, min: 2, max: 2}
+    - {kind: 10, mode: 2, type: 7, need: 2, weight: 1, min: 2, max: 2}
+    - {kind: 10, mode: 3, type: 7, need: 2, weight: 1, min: 2, max: 2}
+  needs: [[0, 3], [1], [1], [2, 3]]   # (game, 0x43c4e0) by need, 0 to 3: the squadron roles (SQUADRON.DAT) that fly it
+  own_front_types: [9, 10, 11]   # (game, 0x43e5c0) at the front these are flown over his own side's divisions
+  front_types: [{type: 10, when: ["ours"]}]   # (ours) attack support only while his side has an offensive on the map
+  escort_type: 7
+  escorted_roles: [0, 2, 3]
+  flight_max: 9                  # (game, 0x43b62f) the most planes in a flight
+  reach: {min_miles: 0, max_miles: 40}   # (ours) the program's own reach for each role is set as it runs: not found
+  counterpart_nearest: 3         # (ours) the counterpart is flown by one of the other side's three nearest squadrons
+  counterpart_min_s: 180         # (game, 0x43a3f3) the counterpart is at the place 3 to 8 minutes after an attack of
+  counterpart_max_s: 480         #   his or before a defence of his
+  counterparts:                  # (game, 0x43a12e) what the other side flies to the same place
+    - {types: [2], mode: 2, type: 9}
+    - {types: [7], mode: 1, type: 4}
+    - {types: [4], mode: 2, pick: [0, 1]}
+    - {types: [5, 9, 10, 11], mode: 2, pick: [0, 2, 3]}
+    - {types: [6], mode: 1, type: 8}
+    - {types: [8], mode: 2, type: 6}
+    - {types: [12], mode: 1, type: 4}
+  actions:
+    takeoff: 11
+    land: 12
+    at_target:                   # (game, 0x43b4fc) what is done at the target, the first rule that fits
+      - {mode: [1], types: [8], action: 5}
+      - {mode: [1], action: 4}
+      - {mode: [2], types: [9], action: 7}
+      - {mode: [2], types: [10], action: 8}
+      - {mode: [2], types: [11], action: 5}
+      - {mode: [2], types: [1, 3], action: 13}
+      - {mode: [2], types: [7], action: 2}
+      - {mode: [2], action: 3}
+      - {types: [1], action: 13}
+      - {types: [4, 12], action: 9}
+      - {action: 3}
+  route:
+    neighbour_miles: 10          # (game, 0x50ea60) the places within ten miles of each other are joined
+    keep_miles: 10               # (game, 0x50fd20) a place on the way is a waypoint unless the legs either side of it
+    keep_short_miles: 15         #   are under ten miles together, or under fifteen with either under five
+    short_miles: 5
+    threat: {kinds: [0, 6], factor: 0.5, radius_miles: 2}   # (ours) the program weighs each place's guns (0x50ef50): not followed
+  heights:                       # in the files' units, 8 to the foot
+    climb_over: 12000            # (game) 1,500 feet over the field, and no waypoint lower over the ground
+    round: 4000                  # (game, 0x5104d0) to 500 feet
+    shown_over: 20000            # (game) from 2,500 feet over the ground a height is a round figure shown as over it
+    cruise_min: 40000            # (ours) the least height on the way out
+    target:                      # (reading: the heights the program's own missions have at the target, in feet)
+      - {types: [4, 5, 8, 9, 11], feet: [6000, 8000]}
+      - {types: [12, 13], feet: [7000, 8500]}
+      - {types: [10], feet: [2500, 3500]}
+      - {types: [2, 6], feet: [2500, 5500]}
+      - {types: [7], feet: [3000, 6500]}
+      - {types: [0, 1, 3], feet: [6000, 9000]}
+  times:                         # (game, 0x50faf0, 0x50fc30, 0x43d600)
+    takeoff_s: 180
+    climb_s_per_ft: 0.12
+    climb_s_per_ft_along: 0.00852273
+    climb_ft_per_s: 117.333
+    descend_s_per_ft: 0.06
+    descend_s_per_ft_along: 0.00681818
+    descend_ft_per_s: 146.667
+    cruise_s_per_ft: 0.00757576
+    start_window_min: 31         # the flight sets out up to half an hour after the hour the career is at
+  holds: {types: [3, 4, 5, 8, 9, 10, 11, 12], min_min: 10, max_min: 30, max_total_min: 150}   # (game, 0x43d740, 0x582598)
+
+# ---- the squadron's other pilots (game: the program keeps them in the pilot's file with their ranks, victories, medals
+# and photographs, the aces of PILOTS.DAT among them; read under Wine). How many, their ranks and their days were not
+# followed: these are (ours).
+roster:
+  size: 11                    # (ours) besides him: the kill board's twelve
+  keep: 30                    # (ours) the lost are kept this long for the boards
+  news: 40                    # (ours) the Squadron Ops room keeps so many lines of news
+  ranks: [45, 30, 17, 6, 2]   # (ours) how likely each rank is for a new pilot of the squadron's own
+  photos: 40                  # (game) brtace, frnace, gerace and amrace pictures, 0 to 39
+  down_lost: 0.3              # (ours) a wingman down is lost (taken or missing) one time in so many
+  kill_chance: 0.06           # (ours) the others' days, when he does not fly with them
+  kill_rank: 0.5
+  loss_chance: 0.02
+  promote_kills: [3, 8, 15, 30]   # (ours) a pilot of the squadron's own goes up a rank at so many victories
