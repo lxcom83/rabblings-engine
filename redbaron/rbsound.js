@@ -297,6 +297,7 @@ if(typeof document!=='undefined'){
         const v=o.me&&o.me.vel?{x:o.me.vel.x,y:o.me.vel.y,z:o.me.vel.z}:{x:0,y:0,z:0};L={pos,right:{x,y,z},vel:v};}
       P.game.frame({dt:o.dt,me:o.me,id:o.id,fight:o.fight,mission:o.mission,names:o.names,listener:L});},
     engine(thr,on){if(!on){if(P.game)P.game.stopAll();hold(false);}},
+    hold(v){hold(!!v);},   /* the Rabblings menu holds every sound still (rbmenu.js) */
     event(id,q){return P.ready&&P.game&&P.mixer.soundOn!==false?P.game.event(id,q):null;},
     engineSwitch(on){if(P.game)P.game.engineSwitch(on);},gun(e,s){if(P.game)P.game.gun(e,s);},partDamage(e,s){if(P.game)P.game.partDamage(e,s);},
     /* the shell: redbaron/rbshell.js hands over how to read its archive, and asks for its sounds by their ids */

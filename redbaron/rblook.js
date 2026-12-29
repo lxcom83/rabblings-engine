@@ -150,13 +150,15 @@ function planes(THREE,scene,land,dt,X){const shaded=on('planes'),rich=on('effect
   const heightAt=land&&land.heightAt;
   for(const g of planeGroups(scene)){let P=PL.get(g);
     if(!P){P={disc:null,last:new THREE.Vector3(),speed:0,state:''};PL.set(g,P);g.getWorldPosition(P.last);
-      const an=g.userData.animations&&g.userData.animations[0];if(an&&root.RabFlyFx){P.disc=root.RabFlyFx.propDisc(THREE,an.frames[0]);if(P.disc){P.disc.visible=false;g.add(P.disc);P.frames=an.frames;}}}
+      /* a disc for each propeller (two on the twin-engined planes) */
+      P.discs=[];P.frames=[];for(const an of (root.RabFlyFx&&g.userData.animations)||[]){const d=root.RabFlyFx.propDisc(THREE,an.frames[0]);if(d){d.visible=false;g.add(d);P.discs.push(d);P.frames.push(...an.frames);}}
+      P.disc=P.discs[0]||null;}
     P.used=true;const st=(shaded?'s':'')+(low?'l':'');if(st!==P.state){P.state=st;g.userData.rbPlane.shine(shaded,{phong:!low});}
     const w=g.getWorldPosition(new THREE.Vector3());if(dt>0&&!X.paused){const v=Math.min(120,w.distanceTo(P.last)/dt);P.speed+=(v-P.speed)*Math.min(1,dt*4);}P.last.copy(w);
     const spin=shaded&&P.disc&&land&&P.speed>12;   /* flying: the blades are a blur */
-    if(P.disc){P.disc.visible=!!spin;if(spin){for(const f of P.frames)f.visible=false;P.disc.rotation.z+=dt*37;P.disc.material.opacity=Math.min(1,.55+P.speed/160);}}
+    for(const d of P.discs){d.visible=!!spin;if(spin){d.rotation.z+=dt*37;d.material.opacity=Math.min(1,.55+P.speed/160);}}if(spin)for(const f of P.frames)f.visible=false;
     if(FX&&shaded&&!low&&heightAt&&!(root.RabFlyGfx&&root.RabFlyGfx.on('shadows'))){const r=(g.userData.rbPlane.radius||400)*g.getWorldScale(new THREE.Vector3()).x;FX.shadow(g,g,r*.85,heightAt,sunDir);}}
-  for(const [g,P] of PL){if(!P.used){PL.delete(g);if(P.disc){g.remove(P.disc);P.disc.geometry.dispose();P.disc.material.dispose();}}P.used=false;}
+  for(const [g,P] of PL){if(!P.used){PL.delete(g);for(const d of P.discs||[]){g.remove(d);d.geometry.dispose();d.material.dispose();}}P.used=false;}
   if(FX){FX.endShadows();/* Classic keeps the game's own puffs and nothing new */if(!rich&&X.fight)X.fight.noSmoke=false;FX.update(X.paused?0:dt,null,{fight:land&&rich?X.fight||null:null,heightAt,rich,paused:!!X.paused});}}
 
 /* a button among the flight buttons, and the L key, to change the look in the air; and the Quality button */

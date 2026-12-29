@@ -21,9 +21,14 @@ function install(env){if(M||!root.RabMenu||!root.document)return M;const L=()=>r
   const keep={get(k,d){try{const v=localStorage.getItem('rb3d.'+k);return v===null?d:v;}catch(e){return d;}},set(k,v){try{localStorage.setItem('rb3d.'+k,v);}catch(e){}}};
   const air=()=>!!(env.flying&&env.flying()),inAir=()=>!air(),game=()=>air()&&!(env.free&&env.free());
   let was=false,stay=false;   /* paused before the menu opened; Pause chosen in the menu keeps it so */
+  const SH=()=>root.RabRBShell,hold=v=>{try{if(root.RabClock)v?root.RabClock.pause():root.RabClock.resume();}catch(e){}
+    try{if(SND()&&SND().hold)SND().hold(v);}catch(e){}try{if(SH()&&SH().hold)SH().hold(v);}catch(e){}};
   M=root.RabMenu.create({game:'redbaron3d',title:'Red Baron 3D',fade:true,how:L()?L().how:null,realism:env.realism||null,
-    pause(){if(K()&&K().closeMenu)K().closeMenu();was=env.paused();stay=false;env.setPaused(true);}   /* the game's own menu put away first: its pause is its own */,
-    resume(){env.setPaused(stay||was);stay=false;},
+    /* the game's own menu put away first: its pause is its own. Then everything held still, as the Master Rules have it:
+       the flight, and with the page's clock (lib/clock.js) every timer and frame of the rooms, films and the debrief, and
+       every sound; Apply changes the settings and leaves it all still, Resume lets it go on where it was */
+    pause(){if(K()&&K().closeMenu)K().closeMenu();was=env.paused();stay=false;env.setPaused(true);hold(true);},
+    resume(){hold(false);env.setPaused(stay||was);stay=false;},
     settings:[
       {id:'weather',tab:'how',under:'sky',label:'Weather',type:'choice',options:[['clear','Clear'],['overcast','Overcast'],['evening','Evening']],get:()=>SK()?SK().get():'clear',set:v=>{if(SK())SK().set(v);},def:'clear',turns:()=>'r',
        note:'The weather in the Rabblings sky.'},

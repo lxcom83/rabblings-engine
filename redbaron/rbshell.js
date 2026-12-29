@@ -41,7 +41,7 @@ const keep={get(k,d){try{const v=localStorage.getItem('rb3d.'+k);return v===null
 
 /* ---------- on the page ---------- */
 let ctx=null,music=null,O=null;
-function audio(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(ctx&&ctx.state==='suspended')ctx.resume().catch(()=>{});return ctx;}
+function audio(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(ctx&&ctx.state==='suspended'&&!held)ctx.resume().catch(()=>{});return ctx;}
 function buffer(snd){const C=audio();if(!C||!snd)return null;const b=C.createBuffer(snd.channels.length,snd.channels[0].length,snd.rate);snd.channels.forEach((c,i)=>b.copyToChannel?b.copyToChannel(c,i):b.getChannelData(i).set(c));return b;}
 function playBuf(buf,{loop=false,gain=.8,onend}={}){const C=audio();if(!C||!buf)return null;const s=C.createBufferSource(),g=C.createGain();s.buffer=buf;s.loop=loop;g.gain.value=gain;s.connect(g);g.connect(C.destination);if(onend)s.onended=onend;s.start();
   return {stop(fade=.4){try{const t=C.currentTime;g.gain.setTargetAtTime(0,t,fade/3);s.onended=null;s.stop(t+fade);}catch(e){}},t0:C.currentTime};}
@@ -217,6 +217,8 @@ async function start(o){const by=o.by;O=o;if(!wanted(by)){uncover();return null;
   await room();
   return {menu,film,opening,leave,leaveFor,afterFlight,rooms,get room(){return rooms&&rooms.current;},get playing(){return !!playing;},get shown(){return !S.hidden;},plates:plates.length,buttons:BUTTONS};}
 
-const api={pictures,FILMS,BUTTONS,start,cover};
+/* the Rabblings menu holds the rooms' music still with the rest of the game (rbmenu.js) */
+let held=false;function hold(v){held=!!v;if(ctx)try{const p=held?ctx.suspend():ctx.resume();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
+const api={pictures,FILMS,BUTTONS,start,cover,hold};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBShell=api;
 })(typeof window!=='undefined'?window:globalThis);

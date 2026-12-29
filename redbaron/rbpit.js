@@ -179,14 +179,21 @@ const WING=300,WK=6,WN=40;
 function wings(c){if(c.wings!==undefined)return c.wings;c.wings=null;const w=c.width,h=c.height;if(w<WK+WN*2||!h)return null;
   let d;try{d=c.getContext('2d').getImageData(0,0,w,h).data;}catch(e){return null;}
   const top=new Float32Array(w);for(let x=0;x<w;x++){let y=0;while(y<h&&d[(y*w+x)*4+3]<128)y++;top[x]=y;}
+  /* the rim's fall at each end, measured; both wings then follow the gentler of the two, and fall no further than a
+     third of the picture's height, so each side keeps solid panel under its rim out to the screen's edge (a dashboard
+     whose rim drops steeply at one end, the British one, showed the ground through on that side) */
+  const fall=dir=>{const col=k=>dir<0?k:w-1-k,T=k=>top[col(k)];if(T(WK)>=h)return null;const s1=(T(WK)-T(WK+16))/16,s2=(T(WK+16)-T(WK+32))/16;return {slope:Math.max(0,s1),curve:Math.max(0,Math.min(.01,(s1-s2)/16))};};
+  const fl=fall(-1),fr=fall(1),F=fl&&fr?{slope:Math.min(fl.slope,fr.slope),curve:Math.min(fl.curve,fr.curve)}:fl||fr;if(!F)return null;
   const one=(dir)=>{const col=k=>dir<0?k:w-1-k,T=k=>top[col(k)];if(T(WK)>=h)return null;
-    const s1=(T(WK)-T(WK+16))/16,s2=(T(WK+16)-T(WK+32))/16,slope=Math.max(0,s1),curve=Math.max(0,Math.min(.01,(s1-s2)/16));
+    const slope=F.slope,curve=F.curve,most=Math.max(0,Math.min(h*.35,h-T(WK)-h*.4));
     const o=document.createElement('canvas');o.width=WING;o.height=h;const og=o.getContext('2d'),od=og.createImageData(WING,h),q=od.data;
     for(let dd=1;dd<=WING;dd++){const j=dir<0?WING-dd:dd-1,m=(dd-1)%(2*WN),k=WK+(m<WN?m:2*WN-1-m),sx=col(k);
-      const e=dd+WK,t=T(WK)+slope*e+curve*e*e/2,dy=Math.max(0,Math.round(t-T(k)));
+      const e=dd+WK,t=T(WK)+Math.min(most,slope*e+curve*e*e/2),dy=Math.max(0,Math.round(t-T(k)));
       for(let y=dy;y<h;y++){const si=((y-dy)*w+sx)*4,di=(y*WING+j)*4;q[di]=d[si];q[di+1]=d[si+1];q[di+2]=d[si+2];q[di+3]=d[si+3];}}
     og.putImageData(od,0,0);return o;};
-  const l=one(-1),r=one(1);if(l&&r)c.wings={l,r};return c.wings;}
+  /* an end with nothing at its edge (see-through columns) takes the other wing, mirrored */
+  const flip=src=>{if(!src)return null;const o=document.createElement('canvas');o.width=src.width;o.height=src.height;const og=o.getContext('2d');og.translate(o.width,0);og.scale(-1,1);og.drawImage(src,0,0);return o;};
+  let l=one(-1),r=one(1);if(!l)l=flip(r);if(!r)r=flip(l);if(l&&r)c.wings={l,r};return c.wings;}
 /* ---------- our own dial faces (the look's Dials option, Rabblings side): art/redbaron's faces, drawn by
    tools/rabblings_insignia.py, at redbaron/art/gauge-*.png, with our needles (needle-*.png); art/gauges.json gives each
    face's needle angle at its lowest and highest mark. Each is drawn where the game's own dial is and at its size; a dial we

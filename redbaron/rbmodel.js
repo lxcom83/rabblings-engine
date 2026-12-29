@@ -77,11 +77,26 @@ function create(THREE,files,o){const R=root.RabRB||require('./rbfiles.js'),pal=o
     const k=phong?'phong':'lambert';if(!L[k])L[k]=rabMaterial(L,phong);if(m.material!==L[k])m.material=L[k];});}
   function schemes(id){const p=hex(id),out=new Set();for(const n of files.names())if(n.length===12&&n.startsWith('03'+p+'00')&&n.endsWith('.bmp'))out.add(n.slice(6,8));return [...out].sort();}
   function paint(id,file,scheme){const part=R.PARTS[file.replace(/\.bmp$/,'')];if(part===undefined)return file;const n='03'+hex(id)+hex(part)+scheme+'.bmp';return files.has(n)?n:file;}
+  /* the far shapes colour their faces with palette colours 1 to 9, which the planes' own palettes leave empty: each stands
+     for one of the paint's parts (1 the fuselage, 2 the upper wing's top ... 9 the wheels, in the game's own order), so it
+     is drawn as the average colour of that part's picture in the paint flown, as the program fills them from the paint */
+  const PNAMES=Object.keys(R.PARTS).sort((a,b)=>R.PARTS[a]-R.PARTS[b]),avg=new Map();
+  function partColour(id,index,scheme){if(!(index>=1&&index<=9)||id==null)return null;const k=id+':'+index+':'+scheme;if(avg.has(k))return avg.get(k);
+    let c=null;const want=PNAMES[index-1],wing=/^[uml]w[tb]$/.test(want),side=want.slice(2);   /* a monoplane's one wing is painted as the middle wing: the next wing's paint of the same side stands in */
+    const tries=wing?[want,...['mw','uw','lw'].map(w=>w+side).filter(n=>n!==want)]:[want];let f=null;
+    for(const n of tries){const g=paint(id,n+'.bmp',scheme);if(g!==n+'.bmp'&&files.has(g)){f=g;break;}}
+    const t=f?texture(f,false,false):null;
+    if(t&&t.image&&t.image.data){const d=t.image.data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]){r+=d[i];g+=d[i+1];b+=d[i+2];n++;}if(n)c=[r/n,g/n,b/n];}
+    avg.set(k,c);return c;}
   function build(shapeName,listName,id,scheme){const sb=files.get(shapeName);if(!sb)return null;const sh=R.shape(sb);   /* the older form (type 100) reads into the same meshes */
     const mats=files.has(listName)?R.materials(files.get(listName)):[];
     /* a part whose meshes are all the same shape holds animation frames (the propeller turning): one is shown at a time */
     const byPart=new Map();for(const m of sh.meshes){if(!byPart.has(m.part))byPart.set(m.part,[]);byPart.get(m.part).push(m);}
-    const frameSet=new Set();for(const [part,list] of byPart)if(part&&list.length>2&&list.every(m=>m.faces.length===list[0].faces.length&&m.pos.length===list[0].pos.length))list.forEach(m=>frameSet.add(m));
+    /* only a part drawn with a propeller's picture turns; any other such part (a control surface's positions: an elevator
+       or rudder set at eight angles) is drawn in its first, centred, position alone, not all at once and not flapping */
+    const propOf=m=>m.faces.some(f=>{const md=mats[f.mat];return md&&md.kind==='bitmap'&&/^prop/.test(md.file);});
+    const frameSet=new Set(),still=new Set();for(const [part,list] of byPart)if(part&&list.length>2&&list.every(m=>m.faces.length===list[0].faces.length&&m.pos.length===list[0].pos.length)){
+      if(list.some(propOf))list.forEach(m=>frameSet.add(m));else list.slice(1).forEach(m=>still.add(m));}
     const emit=(meshes,into)=>{const groups=new Map(),add=mi=>{if(!groups.has(mi))groups.set(mi,{p:[],n:[],uv:[]});return groups.get(mi);};
       for(const m of meshes){for(const f of m.faces){const g=add(f.mat),v=f.v,t=f.t,nv=f.n;
         const fn=[m.nor[nv*3],m.nor[nv*3+1],m.nor[nv*3+2]];
@@ -97,11 +112,11 @@ function create(THREE,files,o){const R=root.RabRB||require('./rbfiles.js'),pal=o
         const md=mats[mi]||{kind:'none'};let mat,look={};
         if(md.kind==='bitmap'&&/\.bmp$/.test(md.file)){const prop=/^prop/.test(md.file),clear=(md.flags&1)||prop,pf=paint(id,md.file,scheme),t=texture(pf,clear,pf===md.file);mat=t?new THREE.MeshLambertMaterial({map:t,alphaTest:(clear||t.userData.cut)?.5:0,side:prop?THREE.DoubleSide:THREE.FrontSide}):new THREE.MeshLambertMaterial({color:0x888070});if(t)look={file:pf,clear,auto:pf===md.file,prop};}
         else if(md.kind==='bitmap'){continue;}   /* .pab: fire, oil and the blurred propeller, drawn as effects later */
-        else if(md.kind==='colour'){const c=pal?[pal[md.index*4],pal[md.index*4+1],pal[md.index*4+2]]:md.rgb;mat=new THREE.MeshLambertMaterial({color:new THREE.Color(c[0]/255,c[1]/255,c[2]/255)});}
+        else if(md.kind==='colour'){const c=md.index!=null?(partColour(id,md.index,scheme)||(pal?[pal[md.index*4],pal[md.index*4+1],pal[md.index*4+2]]:[128,128,128])):md.rgb;mat=new THREE.MeshLambertMaterial({color:new THREE.Color(c[0]/255,c[1]/255,c[2]/255)});}
         else continue;
         const mesh=new THREE.Mesh(geo,mat);mesh.userData.material=mi;look.classic=mat;mesh.userData.look=look;into.add(mesh);faces+=g.p.length/9;}
       return faces;};
-    const group=new THREE.Group();let faces=emit(sh.meshes.filter(m=>!frameSet.has(m)),group);const animations=[];
+    const group=new THREE.Group();let faces=emit(sh.meshes.filter(m=>!frameSet.has(m)&&!still.has(m)),group);const animations=[];
     for(const [part,list] of byPart){if(!list.length||!frameSet.has(list[0]))continue;const frames=[];
       for(const m of list){const fg=new THREE.Group();const n=emit([m],fg);if(!n)continue;fg.visible=!frames.length;frames.push(fg);group.add(fg);}
       if(frames.length){faces+=0;animations.push({frames,show(k){frames.forEach((f,i)=>f.visible=i===k%frames.length);}});}}
