@@ -829,7 +829,8 @@ Read by `redbaron/rbshell.js`, `lib/fli.js` and `lib/avi.js`; the names are the 
   Intel's own coding: the pictures are split into bands and packed with code tables that live in Intel's codec, not in
   the file, so the film alone does not say how to unpack it, and learning it from someone else's decoder would break the
   rule that we learn only from the player's own copy. What we show instead: the start goes from the Sierra film straight
-  to the game's title picture (`title.bmp`), and on the Rabblings side our own painted title; the intro is left out, its
+  to the game's title picture (`title.bmp`); on the Rabblings side our four paintings and our own painted title in its
+  place (one side's title, never both); the intro is left out, its
   sound with it (a soundtrack over a still picture for a minute would be no intro). A player with a copy of the film in
   a coding we read (Cinepak, as `SIERRA.AVI` is) could add it as a mod's `INTRO.AVI` and it would be played; that is not
   wired yet.
@@ -856,7 +857,7 @@ Read by `redbaron/rbshell.js`, `lib/fli.js` and `lib/avi.js`; the names are the 
   shadow and a room behind it, not where it sits on `rmmain.bmp` or `title.bmp`. `rmmain.dat` holds the shell's words
   (Yes, No, OK, the months), `rmmain.pft` its font (not read).
 
-On the page: SIERRA.AVI, then `title.bmp`, then the main room with its film and music, all skippable (Skip, any key, a
+On the page: black from the loading screen, SIERRA.AVI, then `title.bmp` (the Rabblings side: our paintings and title instead), then the main room with its film and music, all skippable (Skip, any key, a
 click); our plates (the game's Fly Now plate with its word brushed out and ours set on it: Fly, Missions, Hangar, Options)
 lead to the hangar. After a mission the funeral film when shot down, the promotion film on a success, with `DEBRIEF.WAV`.
 

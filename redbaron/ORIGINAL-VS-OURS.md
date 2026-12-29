@@ -128,9 +128,13 @@ aerodrome), Preferences, Fly Now and Realism Options (a workshop), Ace Preview (
 case, the medals laid on its lid's felt); the game's own films are not run behind them, as they could not be seen. Fly
 Now's settings and Realism Options carry their words and boxes on the game's own boards, so those boards are kept over
 our workshop until we draw words of our own. The Realism Settings slider has our brass groove and knob over the game's
-panel, whose Low and High stay. Classic keeps every one of the game's own. Before the main menu the Rabblings side shows
-our four opening paintings (dawn, over the lines, the duel, home) where the game plays its own film (`INTRO.AVI`, which
-is not drawn yet); a key, a tap, a click or Skip ends them.
+panel, whose Low and High stay. Classic keeps every one of the game's own. The start (since 29 December 2026): black
+from the loading screen's Start until the game's own Sierra film (nothing of ours, neither the hangar nor the menu's
+plates, shows between), then one title. Classic: the game's own title (`title.bmp`) alone, as the game goes from its
+films to it; its intro film (`INTRO.AVI`) is left out, as it is not drawn yet. Rabblings (the look's Title option,
+Painted): our four opening paintings (dawn, over the lines, the duel, home) in the intro's place, then our painted title
+in place of the game's, never the game's title as well. A key, a tap, a click or Skip ends each. Moving the Rabblings
+slider while a title is up puts the other side's title in its place.
 
 ## Single missions
 

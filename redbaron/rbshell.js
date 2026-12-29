@@ -3,9 +3,14 @@
 
      RabRBShell.pictures(bytes)  -> [{w, h, px}]   a PBMA (a list of PBMP pictures: rmmain.pba is the main menu's plates)
      RabRBShell.FILMS            -> which of the game's films we play, and when
+     RabRBShell.cover(by)         put a black screen up at once when the shell will start, so nothing of ours (the hangar,
+                                 the main menu's plates) shows between the loading screen and the game's own start; start
+                                 takes it down
      RabRBShell.start({by, files, rb})   on the page, once the files are read: the films at the start (SIERRA.AVI; the game's
-                                 own intro, INTRO.AVI, is in Indeo 4 and not drawn yet: on the Rabblings side our four
-                                 opening paintings stand in its place), the title (title.bmp), then the main
+                                 own intro, INTRO.AVI, is in Indeo 4 and not drawn yet), then one title, by the look's
+                                 Title option: Original, the game's own (title.bmp) alone; Painted, our four opening
+                                 paintings (in the intro's place) and our painted title in place of the game's, never
+                                 both. Changing the look while a title is up shows the other side's title at once. Then the main
                                  menu: the room (rmmain.bmp) with its film (RMMAIN.FLC) in its place and four plates in the
                                  game's own plates: Fly Now, Single Mission, Campaign, Object Preview, Ace Preview, Preferences
                                  and Quit Game (to the hangar); the rooms after it are redbaron/rbrooms.js. After a mission the game's own film for
@@ -54,22 +59,26 @@ function style(){if(document.getElementById('rbshell-style'))return;const s=el('
  '#rbshell .opts button{background:linear-gradient(#e9c98c,#a8783e);color:#2a1a0a;border:1px solid #5a3a1a;border-radius:3px;padding:5px 11px;font:bold 15px "Times New Roman",Times,serif;cursor:pointer}#rbshell .opts button.on{background:linear-gradient(#7a1a12,#4a0a08);color:#f6e2b0}'+
  '#rbshell .opts .back{display:block;margin:12px auto 0}@media (pointer:coarse){#rbshell .opts button{min-height:44px;min-width:56px}#rbshell .skip{min-height:48px}}';document.head.appendChild(s);}
 
-async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.get(FILMS.room)||!root.document)return null;   /* the shell's archive and the films' folder (Data/Video) both chosen: a whole install */
-  const Q=new URLSearchParams(location.search);if(Q.get('fly')||Q.get('shell')==='0')return null;
+const wanted=by=>{if(!by||!by.get('RBSHELL.VOL')||!by.get(FILMS.room)||!root.document)return false;   /* the shell's archive and the films' folder (Data/Video) both chosen: a whole install */
+  const Q=new URLSearchParams(location.search);return !(Q.get('fly')||Q.get('shell')==='0');};
+function cover(by){if(!wanted(by)||document.getElementById('rbcover'))return false;const c=el('div','position:fixed;inset:0;background:#000;z-index:50',{id:'rbcover'});document.body.append(c);return true;}
+const uncover=()=>{const c=document.getElementById('rbcover');if(c)c.remove();};
+async function start(o){const by=o.by;O=o;if(!wanted(by)){uncover();return null;}
   const read=async n=>{const f=by.get(n);return f?new Uint8Array(await f.arrayBuffer()):null;};
-  let vol;try{vol=RB().vol(await read('RBSHELL.VOL'));}catch(e){console.warn(e);return null;}
+  let vol;try{vol=RB().vol(await read('RBSHELL.VOL'));}catch(e){console.warn(e);uncover();return null;}
   if(root.RabRBSound&&root.RabRBSound.shell)root.RabRBSound.shell(n=>vol.get(n));   /* the shell's own sounds (the button's click): redbaron/rbsound.js */
   const pal=n=>{const b=vol.get(n);return b?RB().palette(b):null;};
   const draw=(c,pic,p,x=0,y=0)=>{const g=c.getContext('2d'),im=g.createImageData(pic.w,pic.h);if(pic.rgba)im.data.set(pic.rgba);else for(let i=0;i<pic.w*pic.h;i++){const k=pic.px[i]*4;im.data[i*4]=p[k];im.data[i*4+1]=p[k+1];im.data[i*4+2]=p[k+2];im.data[i*4+3]=255;}g.putImageData(im,x,y);};
   const canvasOf=(pic,p)=>{const c=el('canvas');c.width=pic.w;c.height=pic.h;draw(c,pic,p);return c;};
   style();
   const S=el('div',null,{id:'rbshell'}),box=el('div',null,{className:'box'}),sc=el('canvas',null,{className:'sc',width:640,height:480}),layer=el('div','position:absolute;inset:0');
-  box.append(sc,layer);S.append(box);document.body.append(S);const g=sc.getContext('2d');
+  box.append(sc,layer);S.append(box);layer.hidden=true;let starting=true;   /* the main menu's heading and plates stay hidden until the menu itself (room) */
+  const g=sc.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,640,480);document.body.append(S);uncover();
   /* a phone held upright: the picture across the top and the plates under it, big enough for a finger; on its side, beside it */
   const col=el('div',null,{className:'col'}),rcol=el('div',null,{className:'col'});rcol.hidden=true;
   let active=col;   /* the plates now shown: the main room's, or a room's (redbaron/rbrooms.js) */
   const fit=()=>{const n=Math.max(1,active.children.length),touch=matchMedia('(pointer:coarse)').matches,ph=44,tall=innerHeight-innerWidth*.75>n*(ph+6)+20&&innerWidth<640,side=!tall&&touch&&innerWidth-innerHeight*4/3>190&&innerHeight<600;   /* a phone on its side: the plates beside the picture */
-    S.classList.toggle('tall',tall);S.classList.toggle('side',side);const out=tall||side;for(const c of [col,rcol]){const want=c===active?(out?S:layer):layer;if(c.parentNode!==want)want.append(c);c.hidden=c!==active;}
+    S.classList.toggle('tall',tall);S.classList.toggle('side',side);const out=tall||side;for(const c of [col,rcol]){const want=c===active?(out?S:layer):layer;if(c.parentNode!==want)want.append(c);c.hidden=c!==active||starting;}
     S.style.setProperty('--ph',Math.max(30,Math.min(ph,Math.floor((innerHeight-16)/n)-6))+'px');
     const k=Math.min((innerWidth-(side?190:0))/640,(innerHeight-(tall?n*(ph+6)+20:0))/480);box.style.width=Math.floor(640*k)+'px';box.style.height=Math.floor(480*k)+'px';S.style.setProperty('--k',k.toFixed(3));};addEventListener('resize',()=>fit());
   const skipB=el('button',null,{className:'skip',textContent:'Skip',title:'Skip the film (any key)'});skipB.hidden=true;S.append(skipB);
@@ -85,7 +94,7 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.ge
     if(isAvi&&!f.canPlay){done(false);return;}
     const k=f.w*2<=640&&f.h*2<=480?2:1,dw=f.w*k,dh=f.h*k,x0=(640-dw)>>1,y0=(480-dh)>>1,tmp=el('canvas');tmp.width=f.w;tmp.height=f.h;const tg=tmp.getContext('2d'),im=tg.createImageData(f.w,f.h);
     g.fillStyle='#000';g.fillRect(0,0,640,480);S.hidden=false;skipB.hidden=false;layer.hidden=col.hidden=true;
-    const P={done:()=>{layer.hidden=col.hidden=false;done(true);}};playing=P;
+    const P={done:()=>{if(!starting)layer.hidden=col.hidden=false;done(true);}};playing=P;
     let snd=null;if(isAvi&&f.audio){const s=f.sound();if(s)snd=playBuf(buffer(s),{gain:.9});}else if(sound)snd=playBuf(sound,{gain:.7});P.snd=snd;
     const ms=isAvi?1000/(f.fps||15):(f.speed||70),total=isAvi?f.frames:f.frames;let shown=0,t0=performance.now();
     const show=()=>{if(isAvi){const px=f.next();if(px)im.data.set(px);}else{f.next();for(let i=0;i<f.w*f.h;i++){const c=f.px[i]*3;im.data[i*4]=f.pal[c];im.data[i*4+1]=f.pal[c+1];im.data[i*4+2]=f.pal[c+2];im.data[i*4+3]=255;}}
@@ -98,21 +107,21 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.ge
   const ART_BASE=(()=>{try{const x=[...document.scripts].find(s=>/rbshell\.js/.test(s.src));if(x)return x.src.replace(/[^/]*$/,'')+'art/';}catch(e){}return 'art/';})();
   function painted(secs){const L=root.RabRBLook;if(!L||!L.on||!L.on('screens'))return null;
     return new Promise(done=>{const im=el('img','position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1',{alt:''}),t=el('div','position:absolute;left:0;right:0;top:6%;z-index:2;text-align:center;font:bold clamp(34px,7vw,92px) "Times New Roman",Times,serif;color:#f1d28a;letter-spacing:.06em;text-shadow:0 3px 0 #3a210c,0 0 24px rgba(0,0,0,.7);pointer-events:none',{textContent:'Red Baron'});
-      let shownAt=0;const P={done:()=>{im.remove();t.remove();layer.hidden=col.hidden=false;done(true);}};
-      im.onload=()=>{if(playing!==P)return;shownAt=performance.now();setTimeout(()=>{if(playing===P)stopFilm();},secs*1000);};
-      im.onerror=()=>{if(playing===P)stopFilm();};im.addEventListener('pointerdown',skip);
+      let ok=true;S.dataset.title='ours';const P={side:'r',done:()=>{delete S.dataset.title;im.remove();t.remove();if(!starting)layer.hidden=col.hidden=false;done(ok);}};im.dataset.id='title';t.dataset.id='title-words';
+      im.onload=()=>{if(playing!==P)return;setTimeout(()=>{if(playing===P)stopFilm();},secs*1000);};
+      im.onerror=()=>{ok=false;if(playing===P)stopFilm();};im.addEventListener('pointerdown',skip);
       im.src=ART_BASE+'title-'+'abcd'[Math.floor(Math.random()*4)]+'.jpg';S.append(im,t);S.hidden=false;skipB.hidden=false;layer.hidden=col.hidden=true;playing=P;});}
   /* the Rabblings opening (the look's Title option, Painted): our four paintings in turn, in place of the game's own film
      (INTRO.AVI, not drawn yet), each held a few seconds and faded into the next; any key, a tap, a click or Skip ends it */
   const OPENING=['opening-1.jpg','opening-2.jpg','opening-3.jpg','opening-4.jpg'];
   function opening(secs=3.4){const L=root.RabRBLook;if(!L||!L.on||!L.on('screens'))return null;
     return new Promise(done=>{const ims=OPENING.map((n,i)=>{const im=el('img','position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;opacity:0;transition:opacity .9s',{alt:''});im.dataset.id='opening';im.dataset.n=String(i+1);im.src=ART_BASE+n;im.addEventListener('pointerdown',skip);return im;});
-      let at=-1,timer=0;const P={done:()=>{clearTimeout(timer);for(const im of ims)im.remove();layer.hidden=col.hidden=false;done(true);}};
+      let at=-1,timer=0;S.dataset.title='opening';const P={side:'r',done:()=>{delete S.dataset.title;clearTimeout(timer);for(const im of ims)im.remove();if(!starting)layer.hidden=col.hidden=false;done(true);}};
       const next=()=>{if(playing!==P)return;at++;if(at>=ims.length){stopFilm();return;}ims[at].style.opacity='1';if(at>0){const prev=ims[at-1];setTimeout(()=>{prev.style.opacity='0';},900);}timer=setTimeout(next,secs*1000);};
       g.fillStyle='#000';g.fillRect(0,0,640,480);S.append(...ims);S.hidden=false;skipB.hidden=false;layer.hidden=col.hidden=true;playing=P;
       ims[0].onload=()=>{if(at<0)next();};ims[0].onerror=()=>{if(playing===P)stopFilm();};if(ims[0].complete&&ims[0].naturalWidth)next();});}
-  async function still(name,palName,secs){const b=vol.get(name),p=pal(palName);if(!b||!p)return;const pic=RB().bitmap(b);
-    return new Promise(done=>{draw(sc,pic,p);S.hidden=false;skipB.hidden=false;layer.hidden=col.hidden=true;const P={done:()=>{layer.hidden=col.hidden=false;done(true);}};playing=P;setTimeout(()=>{if(playing===P)stopFilm();},secs*1000);});}
+  async function still(name,palName,secs,side){const b=vol.get(name),p=pal(palName);if(!b||!p)return false;const pic=RB().bitmap(b);
+    return new Promise(done=>{draw(sc,pic,p);S.hidden=false;skipB.hidden=false;layer.hidden=col.hidden=true;S.dataset.title='game';const P={side,done:()=>{delete S.dataset.title;if(!starting)layer.hidden=col.hidden=false;done(true);}};playing=P;setTimeout(()=>{if(playing===P)stopFilm();},secs*1000);});}
 
   /* ---- music: the menu's three pieces in turn, from Shellsnd ---- */
   let tune=0,stopped=true;const bufs={};
@@ -131,7 +140,7 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.ge
   addEventListener('keydown',e=>{if(S.hidden||playing||active!==col||opts||e.target&&/INPUT|SELECT/.test(e.target.tagName))return;const n=/^Digit([1-7])$/.exec(e.code);if(n){e.preventDefault();col.children[+n[1]-1].click();}});
   fit();
   let roomFilm=null,roomOn=false,roomT=0;const rtmp=el('canvas');
-  async function room(){S.hidden=false;layer.hidden=false;if(roomPic&&roomPal)draw(sc,roomPic,roomPal);else{g.fillStyle='#000';g.fillRect(0,0,640,480);}
+  async function room(){starting=false;S.hidden=false;layer.hidden=false;fit();if(roomPic&&roomPal)draw(sc,roomPic,roomPal);else{g.fillStyle='#000';g.fillRect(0,0,640,480);}
     if(!roomFilm){const b=await read(FILMS.room);if(b){try{roomFilm=root.RabFLI.open(b);rtmp.width=roomFilm.w;rtmp.height=roomFilm.h;}catch(e){}}}
     roomOn=true;playMusic();const im=roomFilm?rtmp.getContext('2d').createImageData(roomFilm.w,roomFilm.h):null;let t0=performance.now(),shown=0;
     const tick=now=>{if(!roomOn||S.hidden)return;if(roomFilm&&!playing&&active===col){const want=Math.floor((now-t0)/roomFilm.speed);if(want>shown){shown=want;roomFilm.next();const f=roomFilm;for(let i=0;i<f.w*f.h;i++){const c=f.px[i]*3;im.data[i*4]=f.pal[c];im.data[i*4+1]=f.pal[c+1];im.data[i*4+2]=f.pal[c+2];im.data[i*4+3]=255;}rtmp.getContext('2d').putImageData(im,0,0);g.drawImage(rtmp,164,48);}}   /* the room's film sits at 164, 48 of rmmain.bmp, frame for frame on it */
@@ -188,12 +197,26 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.ge
     const lost=!M&&F&&!seen.has(F)&&(F.over==='lost'||F.planes&&F.planes[0]&&F.planes[0].dead);   /* shot down in a dogfight: the fall seen first */
     if(lost){if(!lostAt)lostAt=performance.now();if(performance.now()-lostAt>2500){seen.add(F);lostAt=0;after('dead');}}else lostAt=0;},250);
 
+  /* (#rbshell's data-title says which is up: 'game' title.bmp, 'opening' our paintings, 'ours' our painted title; the tests follow it)
+  ---- the title: one side's alone (the look's Title option). The game's own: title.bmp. Ours: the four opening
+     paintings in the intro's place, then our painted title in place of title.bmp (title.bmp only if ours cannot be
+     loaded). The look changed while a title is up (the Rabblings badge's slider): that one ends and the other side's
+     title is shown in its place, never one after the other otherwise ---- */
+  const oursNow=()=>{const L=root.RabRBLook;return !!(L&&L.on&&L.on('screens'));};
+  let swapped=false;const unwatch=root.RabRBLook&&root.RabRBLook.watch?root.RabRBLook.watch(()=>{const P=playing;if(P&&P.side&&P.side!==(oursNow()?'r':'c')){swapped=true;stopFilm();}}):null;
+  async function titles(){let opened=false;
+    for(let n=0;n<4;n++){swapped=false;
+      if(oursNow()){if(!opened){opened=true;await opening();if(swapped)continue;}
+        const ok=await painted(5);if(swapped)continue;if(ok===false)await still('title.bmp','title.pal',4,'r');}
+      else await still('title.bmp','title.pal',4,'c');
+      if(!swapped)break;}
+    if(unwatch)unwatch();}
   /* ---- the start: the films, the title, the menu ---- */
   S.hidden=false;
-  if(films()){for(const n of FILMS.start)await film(n);await opening();await still('title.bmp','title.pal',4);await painted(5);}
+  if(films()){for(const n of FILMS.start)await film(n);await titles();}
   await room();
   return {menu,film,opening,leave,leaveFor,afterFlight,rooms,get room(){return rooms&&rooms.current;},get playing(){return !!playing;},get shown(){return !S.hidden;},plates:plates.length,buttons:BUTTONS};}
 
-const api={pictures,FILMS,BUTTONS,start};
+const api={pictures,FILMS,BUTTONS,start,cover};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBShell=api;
 })(typeof window!=='undefined'?window:globalThis);
