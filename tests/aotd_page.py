@@ -188,7 +188,7 @@ with sync_playwright() as p:
     shot(pg,'12-patrol-orders');patrol_accept(pg)
     check(pg.evaluate('aotd.mode')=='sea' and pg.evaluate("aotd.sea.mission.kind")=='patrol','a war patrol at sea')
     pg.keyboard.press('F5');pg.evaluate('aotd.frame(2,1/10)');shot(pg,'13-patrol-chart')
-    pat=pg.evaluate("""()=>{const P=aotd.sea;const lat0=P.lat;for(let i=0;i<400&&aotd.sea;i++){P.speed=512;aotd.frame(1,1);}return {moved:aotd.sea?Math.abs(aotd.sea.lat-lat0)+0:1,day:aotd.sea?aotd.sea.day:-1};}""")
+    pat=pg.evaluate("""()=>{const P=aotd.sea;P.order('telegraph','2/3');const lat0=P.lat,lon0=P.lon;for(let i=0;i<400&&aotd.sea;i++){P.speed=512;aotd.frame(1,1);}return {moved:aotd.sea?Math.abs(aotd.sea.lat-lat0)+Math.abs(aotd.sea.lon-lon0):1,day:aotd.sea?aotd.sea.day:-1};}""")
     check(pat['moved']>0,'the boat sails on the game\'s chart (%.2f degrees, day %d)'%(pat['moved'],pat['day']))
     pg.evaluate("aotd.sea&&aotd.sea.order('home')");pg.evaluate("""()=>{for(let i=0;i<6000&&aotd.sea&&!aotd.sea.over;i++){aotd.sea.speed=1024;aotd.frame(1,1);if(aotd.sea&&aotd.sea.world.boat.lost)break;}aotd.frame(2,1/10);dispatchEvent(new KeyboardEvent('keydown',{code:'Enter',key:'Enter'}));aotd.frame(120,1/10);}""")
     scr=pg.evaluate('aotd.rooms.screen');check(scr=='DEBRIEF','the patrol ends with the patrol summary (%s)'%scr);shot(pg,'14-patrol-debrief')
