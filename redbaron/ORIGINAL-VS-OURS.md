@@ -182,6 +182,31 @@ season, so the fill-ins, their reader and their licence files have been taken ou
 original game's own; nothing else of the patch (summer ground, clouds, sky, effects, ground objects) was ever used, and its
 plane models, skins, sounds and theme never could be.
 
+## Torque: the twist at full power, hands off
+
+Measured beside the original on 29 December 2026 (the GOG copy under Wine, 640 by 480): Fly Now, Realism Options as the
+game had them (Authentic flight, Torque Effects on), clear weather, the flight paused the moment it began, then 0 (full
+throttle) and nothing else touched for 10 seconds, the forward cockpit view grabbed every second and the bank read from
+the tilt of the horizon's haze band (or the ground's edge where the upper wing hid the band; about 2 degrees either way).
+Ours: the same start, full throttle, stick and rudder centred, 10 s in fixed steps (`rb.stepFor`), the bank read from the
+plane itself. Degrees of bank after 10 s, + left:
+
+| Plane | The original | Ours before | Ours now | Ours, turn after 10 s (now) |
+|---|---|---|---|---|
+| Fokker Dr.I (rotary) | 42 left | 39 left | 41 left | 50 left |
+| Sopwith Camel (rotary) | 47 left | 19 left | 46 left | 58 left |
+| Spad VII (inline) | 5 left | 15 left | 5 left | 5 left |
+| Halberstadt D.II (inline) | 16 left | 34 left | 16 left | 23 left |
+| D.H.2 (rotary pusher) | 33 right | 21 left | 33 right | 48 right |
+
+What it showed: the original's roll follows field 56 of FMPARAM3 (FORMATS.md: "propeller torque into yaw"), signed, about
+8.7 degrees a second for each unit (negative, a left roll; the D.H.2 pusher's positive, a right roll), not field 188 that
+ours used before (unsigned: every plane rolled left, and the inline engines far too much). `redbaron/rbfly.js` now sets
+each plane's twist from field 56 (TWIST), and the five measured planes from their measured figures (TWIST_SET), within a
+degree of the original. With Torque Effects off both fly straight. Not measured: the original's turn (its compass is only
+readable straight and level, and the kneeboard map shows no plane to read a heading from), so ours turns as its bank
+takes it; nor the other planes, which follow field 56 by the same rule.
+
 ## In the air: keys and menus
 
 `redbaron/rbkeys.js`, with hooks in `rbmain.js` and the keypad views in `rbpit.js`. Every key of the game's own help file

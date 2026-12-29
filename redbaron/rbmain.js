@@ -358,7 +358,7 @@ function input(dt){const k=c=>keys[c]?1:0;let pitchIn=k('ArrowDown')-k('ArrowUp'
  const out=window.RabRBKeys&&!free?RabRBKeys.input(o,dt):o;
  if(window.RabInputDebug&&RabInputDebug.isOn()){const R=realismFlown(realismNow())||{},K=window.RabRBKeys&&RabRBKeys.state;   /* the Input test: what the plane gets, and what else turns it */
   RabInputDebug.final({roll:out.roll,pitch:out.pitch,yaw:out.yaw,throttle:out.throttle,fire:!!(keys.Space||touchFire||padFire()),torque:R.torque||'?',rudderKeys:K?K.rudder:0,autopilot:K&&K.ap||'off',
-   note:R.torque==='on'?'Torque on: at full power the engine twists the plane left, as in the original; hold a little right stick or rudder, or turn Torque off':''},'Red Baron');}
+   note:R.torque==='on'?'Torque on: at full power the engine rolls the plane (most to the left, the D.H.2 to the right), as in the original; hold a little opposite stick or rudder, or turn Torque off':''},'Red Baron');}
  return out;}   /* an autopilot's hands, the rudder where the keys left it, the engine off */
 const tmp=new THREE.Vector3(),camQ=new THREE.Quaternion();
 /* free move: no flying and no crashing, for looking around and taking pictures. Keys move the plane like a camera, the mouse or the stick turns it */

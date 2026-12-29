@@ -194,7 +194,7 @@ simple rule.
 | 44 | new: the engine's gyroscope. Not 0 only for the rotary-engined planes (the Camel's the largest) and negative for the D.H.2 pusher. The game adds (propeller speed / top engine speed) x the rate of pitch x this to the yaw, and likewise the other way | certain |
 | 48 | new: a factor on each wing panel's lift, under 1 and its own for each plane (highest for the Eindecker and the rotary scouts, lowest for the Spad and Albatros) | reading |
 | 52 | new: the engine's top speed, turns a minute: one figure for the rotaries, a higher one for the rest | certain |
-| 56 | new: propeller torque into yaw (negative, largest for rotaries) | reading |
+| 56 | new: propeller torque into yaw (negative, largest for rotaries; positive for the D.H.2 pusher). Its sign and size match the roll the original shows hands off at full power, about 8.7 degrees a second a unit (ORIGINAL-VS-OURS.md, "Torque"); ours flies its twist by it | reading, measured |
 | 60 | not 0 only in FMPARAM2 | unknown |
 | 64 to 92 | the tailplane: i32 section, setting (degrees), span, area, arm behind the centre of gravity, the arm of each half sideways (always span / 4), and the elevator up and down as a change of angle (degrees) | certain for area, arm and span / 4; reading for the rest |
 | 96 to 120 | the fin: i32 section, height, area, arm above, arm behind, rudder left and right (the Dr.I's nearly twice the rest's) | the same |
@@ -207,7 +207,7 @@ simple rule.
 | 176 | new: the engine's inertia (its speed changes by (power made - power taken by the propeller) / this each second) | certain |
 | 180 | the engine's power in foot-pounds a second: the real horsepower x 550, in all three files | certain |
 | 184 | old: the propeller's pitch speed, feet a second: one figure for every plane | reading |
-| 188 | the engine's twist on the plane: x engine output gives a rolling moment (different scales old and new) | certain in use |
+| 188 | the engine's twist on the plane: x engine output gives a rolling moment (different scales old and new). Ours no longer flies by it: the original's roll hands off does not follow it (ORIGINAL-VS-OURS.md, "Torque") | certain in use |
 | 192, 196 | where the thrust acts off the centre line (196 turns thrust less drag into pitch) | reading |
 | 200, 204 | 0 and -1 | unknown |
 | 208 | weight in pounds (the new file's are close to the real loaded weights; the old file's are lighter) | certain |

@@ -115,6 +115,16 @@ function flight(bytes){const b=bytes,dv=new DataView(b.buffer,b.byteOffset,b.len
 /* What the shared plane needs of each aircraft: Acspecs' top speed, cruise and climb, and from the flight model's file
    the weight, wing, span, power, the stall (the wing section's most lift, less the model's own factor), the rotary
    engine's gyroscope and twist, and how fast it rolls, pitches and yaws. foils: name -> the section's bytes (rb.vol). */
+/* (game) the plane's twist at full power, hands off, follows FMPARAM3's field 56 (negative: a roll to the left; the D.H.2
+   pusher's is positive and it rolls right), not field 188: measured beside the original under Wine (29 December 2026,
+   Fly Now, Authentic, Torque on, full throttle, stick and rudder centred, 10 s; redbaron/ORIGINAL-VS-OURS.md "Torque"):
+   the bank the original reaches is close to 8.7 degrees a second for each unit of field 56. TWIST turns field 56 into
+   the shared plane's torque figure (flight/plane.js), which rolls about 1.72 degrees a second for each unit */
+const TWIST=5.06;
+/* the planes measured in the original: the bank each reaches in those 10 s, in degrees (+ left); ours rolls about 17.2 degrees
+   in 10 s for each unit of the torque figure (a little more in a steep bank). The others follow field 56 by TWIST */
+const SEEN={5:16.4,10:41.7,23:5,30:-32.8,36:47.3};   /* the original's bank after 10 s (Halberstadt D.II, Dr.I, Spad VII, D.H.2, Camel) */
+const TWIST_SET={5:.94,10:2.27,23:.29,30:-1.79,36:2.51},twistOf=(i,m)=>i in TWIST_SET?TWIST_SET[i]:-m.engine.slipstream*TWIST;   /* set so that ours reaches SEEN (a steep bank rolls on a little faster: fitted, not divided) */
 function flightSpecs(acBytes,fmBytes,foils){const S=specs(acBytes),FM=fmBytes?flight(fmBytes):[],cache=new Map();
   const foil=i=>{const n=FOILS[i];if(!n||!foils)return null;if(!cache.has(n)){const y=foils.get?foils.get(n):foils[n];cache.set(n,y?airfoil(y):null);}return cache.get(n);};
   const med=a=>{const s=a.filter(x=>x>0).sort((x,y)=>x-y);return s.length?s[s.length>>1]:1;};
@@ -124,7 +134,7 @@ function flightSpecs(acBytes,fmBytes,foils){const S=specs(acBytes),FM=fmBytes?fl
     /* rolling: the ailerons' turning of the outer wing against the whole wing's resistance to rolling, at cruising speed */
     const helix=(w.aileron[0]+w.aileron[1])/2*Math.PI/180*w.areaOuter*w.armOuter/(w.areaOuter*w.armOuter*w.armOuter+w.areaInner*w.armInner*w.armInner);
     return Object.assign(x,{weight:m.weight,wingArea:area,span:w.span,power:m.power,clmax:(f?f.clmax:1.5)*(w.lift>0?w.lift:1),stallAngle:f?Math.min(22,f.clmaxAt-f.zero):16,
-      dihedral:w.dihedral,gyro:m.authentic?m.engine.gyro*.3:0,torque:m.authentic?m.engine.torque:0,
+      dihedral:w.dihedral,gyro:m.authentic?m.engine.gyro*.3:0,torque:m.authentic?twistOf(i,m):0,   /* the twist at full power: field 56, signed (see TWIST) */
       roll:Math.max(.4,Math.min(1.6,helix*x.cruise*1.4667/1.6)),pitch:Math.max(.6,Math.min(1.5,Math.sqrt(el(m)/mel))),yaw:Math.max(.5,Math.min(2,ru(m)/mru)),authentic:m.authentic});});}
 const api={terrain,ground,fitGeo,specs,flight,flightSpecs,airfoil,FOILS,plane,UNIT,STEP,heightOf};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBFly=api;
