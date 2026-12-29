@@ -32,7 +32,7 @@ async function take(got){$('loadmsg').textContent='Reading your Aces of the Deep
     LW={menu:sect('MENU:'),damage:sect('DAMAGE:'),parts:sect('PARTS:'),misc:sect('MISC:'),dlg:sect('DLG:'),odd:sect('ODD_TEXT:'),crew:sect('CREW:'),torp:[1,2,3,4].map(n=>{const i=L.indexOf('T'+n+':'),o=[];if(i>=0)for(let j=i+1;j<L.length&&L[j]!=='';j++)o.push(L[j].trim());return o;})};
     VER=RabAotd.version(L,new Set([...FILES.keys(),...OLMF.keys()]));window.aotd.version=VER;   /* the release: floppy 4.27/4.7 or CD 4.30/4.8 */
     RU=await rules();G=RabAotdGame.read(simGet,RU.sea);if(G.warnings.length)console.warn(G.warnings);
-    ROOMS=RabAotdRooms.create({A,words:WORDS,game:G,rules:RU,keep,start:goSea,leave:()=>{location.href='../index.html';},main:VER&&VER.olm?'MAIN_CD':'MAIN',library:VER&&VER.olm?openLib:null,rabblings:()=>{if(RMENU)RMENU.open();},badge:rabBadge,download:(name,bytes)=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);}catch(e){console.error(e);}}});
+    ROOMS=RabAotdRooms.create({A,words:WORDS,game:G,rules:RU,keep,start:goSea,leave:()=>{location.href='../index.html';},main:VER&&VER.olm?'MAIN_CD':'MAIN',library:VER&&VER.olm?openLib:null,rabblings:()=>{if(RMENU)RMENU.open();},badge:rabBadge,films:window.RabAotdFilms?RabAotdFilms.create(A,{}):null,download:(name,bytes)=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);}catch(e){console.error(e);}}});
     voiceSetup();
     $('load').hidden=true;$('load').style.display='none';mode='shell';window.aotd.ready=true;
   }catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
@@ -85,6 +85,10 @@ function seaFrame(dt){if(!P)return;if(!paused)P.step(Math.min(.1,dt));if(SND){SN
   if(P.over&&P.endWait<=0){const rep=P.report();P=null;RED=false;if(SND)SND.engine(null);view.hidden=true;mode='shell';ROOMS.result(rep);keysPad();}}
 /* the boat lost: the whole screen in red as the original's Game Over (seen in DOSBox: each colour to 120 + 0.39 R, 0.4 G, 0.37 B) */
 let RED=false;
+/* Ctrl+D: the original asks "ABORT MISSION?"; YES goes back to the main menu, the mission not counted (seen in DOSBox: an aborted war
+   patrol leaves the career as it was) */
+function askAbort(){ui.ask={title:((LW.misc&&LW.misc[92])||'ABORT MISSION')+'?',yes:(LW.misc&&LW.misc[83])||'YES',no:(LW.misc&&LW.misc[84])||'NO'};}
+function answerAbort(y){ui.ask=null;if(!y||!P)return;P=null;if(SND)SND.engine(null);view.hidden=true;mode='shell';ROOMS.home('MAIN');keysPad();}
 function blit(D){const d=img.data;for(let i=0;i<64000;i++){const c=D.px[i]*4;if(RED){d[i*4]=120+.39*D.pal[c];d[i*4+1]=.4*D.pal[c+1];d[i*4+2]=.37*D.pal[c+2];}else{d[i*4]=D.pal[c];d[i*4+1]=D.pal[c+1];d[i*4+2]=D.pal[c+2];}d[i*4+3]=D.clear&&D.clear[i]?0:255;}ctx.putImageData(img,0,0);
   const f=RED?'sepia(1) saturate(3) hue-rotate(-35deg) brightness(.75)':'';if(view&&view.style.filter!==f)view.style.filter=f;}
 /* ---------- the loop */
@@ -112,7 +116,7 @@ scr.addEventListener('pointerup',()=>{drag=null;});
 scr.addEventListener('pointerdown',e=>{const [x,y]=at(e);const btn=e.button===2?2:1;
   if(mode==='shell'&&ROOMS){const was=ROOMS.screen;ROOMS.click(x,y,btn);if(SND&&RabAotdShell.hit(RabAotdShell.layout(A,was)||{items:[]},x,y)>=0)SND.click();return;}
   if(mode==='sea'&&P){const r=ST.hit(ui.station,x,y,P,ui);if(r)act(r);else if(ui.station==='scope'||ui.station==='uzo'||ui.station==='bridge')drag=e.clientX;}});
-function act(r){if(r.menu!==undefined)ui.menu=r.menu;if(r.ui)Object.assign(ui,r.ui);if(r.order)P.order(r.order,r.value);if(r.torp!==undefined){const k=Object.keys(Object.assign({},P.world.stock.bow,P.world.stock.stern))[r.torp];if(k)P.world.set.type=k;}
+function act(r){if(r.ask!==undefined){answerAbort(r.ask);return;}if(r.menu!==undefined)ui.menu=r.menu;if(r.ui)Object.assign(ui,r.ui);if(r.order)P.order(r.order,r.value);if(r.torp!==undefined){const k=Object.keys(Object.assign({},P.world.stock.bow,P.world.stock.stern))[r.torp];if(k)P.world.set.type=k;}
   if(r.nav){/* the navigation map's SET COURSE (aotdstations nav): a point plotted, the course to it (its first bearing on the globe), resumed or cleared */
     if(r.nav==='plot')P.navTarget=r.value;if(r.nav==='clear')P.navTarget=null;
     if((r.nav==='plot'||r.nav==='resume')&&P.navTarget&&P.lat){const D=Math.PI/180,f1=P.lat*D,f2=P.navTarget.lat*D,dl=(P.navTarget.lon-P.lon)*D,b=Math.atan2(Math.sin(dl)*Math.cos(f2),Math.cos(f1)*Math.sin(f2)-Math.sin(f1)*Math.cos(f2)*Math.cos(dl));P.order('course',(b+2*Math.PI)%(2*Math.PI));}}
@@ -134,6 +138,7 @@ function act(r){if(r.menu!==undefined)ui.menu=r.menu;if(r.ui)Object.assign(ui,r.
 const STKEYS={F1:'control',F2:'scope',F3:'uzo',F4:'bridge',F5:'chart',F6:'torpedo',F7:'damage',F8:'log',F9:'notes'};
 addEventListener('keydown',e=>{if(mode==='shell'&&ROOMS){if(/^F\d+$/.test(e.code)&&e.code!=='F10')e.preventDefault();ROOMS.key(e.code==='Space'?' ':e.code==='NumpadEnter'?'Enter':e.key==='Escape'?'Escape':e.code,e.key.length===1?e.key:'');if(e.code==='Escape'||e.code==='Tab')e.preventDefault();return;}
   if(mode!=='sea'||!P)return;const B=P.world.boat,k=e.code;
+  if(ui.ask){e.preventDefault();if(k==='KeyY'||k==='Enter')answerAbort(true);else if(k==='KeyN'||k==='Escape')answerAbort(false);return;}
   if(STKEYS[k]){e.preventDefault();ui.station=STKEYS[k];ui.menu=-1;return;}
   if(e.ctrlKey&&k==='KeyI'){e.preventDefault();ui.status=!ui.status;return;}            /* (game) the status line */
   if(e.altKey&&k==='KeyB'){e.preventDefault();P.order('blow');return;}                  /* (game) blow all tanks */
@@ -155,7 +160,7 @@ addEventListener('keydown',e=>{if(mode==='shell'&&ROOMS){if(/^F\d+$/.test(e.code
   else if(k==='KeyP'){P.order('depth','periscope');setTimeout(()=>P&&P.order('scope',true),0);}else if(k==='KeyC'){P.order('depth','crash');}else if(k==='KeyS'&&!e.ctrlKey){P.order('depth','surface');}
   else if(k==='Equal'||k==='NumpadAdd'){P.order('speed',2);}else if(k==='Minus'||k==='NumpadSubtract'){P.order('speed',-2);}else if(k==='Enter'||k==='NumpadEnter'){e.preventDefault();P.speed=1;}
   else if(k==='KeyH'&&!e.ctrlKey){P.order('course',B.heading+ui.look);ui.look=0;}else if(k==='KeyV'){ui.look=0;}
-  else if(k==='KeyD'&&e.ctrlKey){e.preventDefault();P.order('end','Mission aborted');}else if(k==='KeyD'){P.order('gun',P.gun.manned?'unman':'fire');}else if(k==='KeyA'){toast(LW.menu[49]||'AA');}
+  else if(k==='KeyD'&&e.ctrlKey){e.preventDefault();askAbort();}else if(k==='KeyD'){P.order('gun',P.gun.manned?'unman':'fire');}else if(k==='KeyA'){toast(LW.menu[49]||'AA');}
   else if(k==='KeyB'){act({pick:'report',value:'battery'});}else if(k==='KeyF'){act({pick:'report',value:'fuel'});}else if(k==='KeyO'&&!e.ctrlKey){act({pick:'report',value:'air'});}
   else if(k==='KeyO'&&e.ctrlKey){e.preventDefault();ui.menu=ui.station==='control'?0:1;ui.sub=null;}else if(k==='KeyT'){ui.station='chart';}
   else if(k==='KeyI'){const t=P.world.ships.find(s=>s.id===P.world.tdc.id);toast(t?t.spec.name+', '+t.tons+' tons.':'No target.');}

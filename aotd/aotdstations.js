@@ -170,6 +170,11 @@ L.slice(0,14).forEach((p,k)=>{words(px,(p.name||p.id).slice(0,28),12,22+k*10,ink
     if(name==='notes'){const c=ink(pal,[30,30,40]),N=o.notes?o.notes(P):[];N.forEach((l,k)=>{if(Array.isArray(l)){words(px,l[0],56,51+k*11,c,'sw_log.fnt');words(px,l[1],266-SH.measure(A,'sw_log.fnt',l[1]),51+k*11,c,'sw_log.fnt');}else words(px,l,56,51+k*11,c,'sw_log.fnt');});}
     status(px,pal,P,ui,name);bar(px,pal,ui,name,P);
     if(ui.report)report(px,pal,ui.report);
+    /* Ctrl+D's question (seen in DOSBox): ABORT MISSION? over YES and NO, a raised box 112 to 208 by 78 to 128 */
+    if(ui.ask){const c=v=>ink(pal,v),f=c([134,134,158]),lt=c([174,174,199]),l2=c([154,154,178]),dk=c([60,60,85]),d2=c([105,105,130]),tx=c([97,97,121]);
+      SH.rect(px,112,78,97,51,f);SH.ring(px,112,78,97,51,[l2,l2,dk,d2]);
+      const row=(y,h,t)=>{SH.rect(px,116,y,89,h,f);SH.ring(px,116,y,89,h,[lt,lt,d2,d2]);const tw=SH.measure(A,'sw_sml4.fnt',t);SH.text(A,px,'sw_sml4.fnt',t,160-(tw>>1),y+2,[0,tx,tx,tx]);};
+      {const tw=SH.measure(A,'sw_sml4.fnt',ui.ask.title);SH.text(A,px,'sw_sml4.fnt',ui.ask.title,160-(tw>>1),82,[0,tx,tx,tx]);}row(96,12,ui.ask.yes);row(109,13,ui.ask.no);}
     if(ui.toast){const tw=Math.min(300,SH.measure(A,'sw_sml4.fnt',ui.toast)+8);SH.rect(px,(W-tw)>>1,12,tw,11,dark);words(px,ui.toast,((W-tw)>>1)+4,13,white);}
     for(let i=0;i<W*H;i++)if(clear[i]&&px[i]!==0)clear[i]=0;
     return {px,pal,clear};}
@@ -260,6 +265,7 @@ L.slice(0,14).forEach((p,k)=>{words(px,(p.name||p.id).slice(0,28),12,22+k*10,ink
   function point(name,x,y,P,ui){ui=ui||{};if(name!=='chart'||ui.nav)return null;const z=ui.chartZoom===undefined?4:ui.chartZoom;if(z>=5)return null;const B=P.world.boat,[x0,y0,x1,y1]=CHART,m=[1500,4000,10000,24400,48800][z]||48800,k=(x1-x0)/2/m;
     let best=null,bd=6;for(const s of P.world.ships){if(s.gone)continue;const a=CHART_C[0]+(s.x-B.x)*k,b=CHART_C[1]+(s.z-B.z)*k*CHART_KY,d=Math.hypot(a-x,b-y);if(d<bd){bd=d;best=s.id;}}return best;}
   function hit(name,x,y,P,ui){ui=ui||{};
+    if(ui.ask){if(x>=116&&x<205&&y>=96&&y<109)return {ask:true};if(x>=116&&x<205&&y>=109&&y<122)return {ask:false};return {};}
     if(ui.report&&y>=121&&y<178)return {ui:{report:null}};   /* a press on the crew's report puts it away */
     const TB=tabsOf(name);
     if(y>=H-16){const i=Math.floor((x-cx0(name))/42);if(i>=0&&i<TB.length){if(TB[i].id==='control')return {pick:'stations',value:'control',menu:-1,ui:{sub:null,nav:false}};if(TB[i].id==='uzo')return {pick:'stations',value:'uzo',menu:-1,ui:{sub:null,nav:false}};if(TB[i].id==='map')return {pick:'stations',value:'chart',menu:-1,ui:{sub:null,nav:!(ui.nav&&name==='chart'),navC:null}};return {menu:ui.menu===i?-1:i,ui:{sub:null}};}}

@@ -216,7 +216,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
      chosen by their shares. Decoys only, not explosions, stir the water (0x38D98: the BOLD table) */
   const DCD=SEA.depth_charge_damage;W.blastsStir=false;
   const zones=[];for(let z=1;z<=8;z++)zones.push(D.parts.filter(p=>p.zone===z));
-  if(DCD)W.chargeRule=(c,b)=>{const L=b.spec.length/2*15/16,fx=Math.sin(b.heading),fz=-Math.cos(b.heading);let d=Infinity;
+  if(DCD)W.chargeRule=(c,b)=>{if(c.air)P.lastAir=W.time;const L=b.spec.length/2*15/16,fx=Math.sin(b.heading),fz=-Math.cos(b.heading);let d=Infinity;
       for(const k of [0,1,-1]){const px=b.x+fx*L*k,pz=b.z+fz*L*k;d=Math.min(d,Math.hypot(c.x-px,c.z-pz,c.y-b.depth));}
       const out={damage:0,shake:clamp(1-d/300,0,1),r:d},reach=(DCD.reach_cm||6000)/100;if(B.invulnerable||b.lost||d>=reach)return out;
       const floor=(W.seaFloor||(DCD.sea_floor_m||500))-5;if(b.onBottom&&b.depth<floor-1.5)b.onBottom=false;
@@ -304,7 +304,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
       case 'end':P.end(v||'Mission ended');return true;}
     return false;};
   P.end=(why,lost)=>{if(P.over)return;P.over={why,lost:!!lost,won:P.sinkings.length>0};};
-  P.report=()=>({sinkings:P.sinkings.map(s=>({kind:s.kind,tons:s.tons,cls:s.cls,name:s.name})),days:Math.max(1,Math.ceil(W.time/86400)),lost:!!(P.over&&P.over.lost),
+  P.report=()=>({byAir:!!(P.over&&P.over.lost&&P.lastAir!==undefined&&W.time-P.lastAir<120),sinkings:P.sinkings.map(s=>({kind:s.kind,tons:s.tons,cls:s.cls,name:s.name})),days:Math.max(1,Math.ceil(W.time/86400)),lost:!!(P.over&&P.over.lost),
     early:!!(P.over&&P.over.early),damage:Math.round(D.parts.reduce((a,p)=>a+p.damage,0)/Math.max(1,D.parts.length)),why:P.over&&P.over.why});
   /* ---- the clock */
   P.step=real=>{if(P.over)return P;let left=real*P.speed;
