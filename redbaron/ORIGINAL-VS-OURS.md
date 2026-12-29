@@ -112,6 +112,27 @@ still open on all of them). The pages' tests now leave a finished flight the way
 | C14 Transfer | A "Transfer Request" form on the blotter, New Squadron: Select, Cancel | Our panel | |
 | C15 The score | 27943 (3 kills, captured), 9450 (failed, no kills), 28 (inconclusive) | 0 or -240 for missions ended at once | Our sum follows the program's; the original adds the whole flight's and ground events we do not have, not checked further |
 
+**Since then (30 Dec)**, the same pilot in both, from 1 April 1917 with No. 60 Squadron; ours flown by a script on the full
+autopilot (`rb.flyFor`), the original's points as above. Shots outside the repository.
+
+| Point | Now | Still open |
+|---|---|---|
+| C1 The mission | The program's generator (FORMATS.md, "The career's missions"): his squadron's type by its weights, a place of a kind that has it, a flight as large as the template says (2 to 4 for most, 6 to 9 for an attack on an aerodrome), its pilots by rank with him in his place ("Flight 1 : Takeoff 06:15", four named, he is Position 4) | The briefing's "Flight N" is our reading; the program's other hundred flights of the day are not made, only the counterpart and an escort's charge |
+| C2 Kinds and times | By the program's weights and templates; set out up to half an hour after the career's hour, five minutes apart from one field | The places' priorities and the offensives' part in what is chosen |
+| C3 Waypoints | Take-off, climb to 1,500 ft over the field, the places on the way kept by the program's rule, the target with its action and hold, home the same way, landing; times by the program's leg rule; kilometres and metres for a French or German machine, as its dials | The heights on the way and at the target are ours (the program's are by the enemy's guns, not followed) |
+| C4 Flying | On the field, engine off; the flight rolls in its order, those ahead of him first; the autopilot takes off; End Flight says why in the program's own words (landed, killed, too damaged) when the game's folder was chosen; our brief panel is not shown for a career flown from the rooms | "Your mission is complete/incomplete" was not found in the program's resources |
+| C5 Nieuport 17 top wing | Not done | The 2D wing, its wires and the side pictures of `cockpit.dat` |
+| C6 Debrief map | The route given in blue, the track in yellow, only the places within 4 miles of the route (ours), every plane brought down | The program's own rule for which places, and its events for every flight |
+| C7 Board | Target line ("infantry at 42 kilometers"), every member by rank and surname ("Cap. Witworth", "2Lt. Marsh") with kills, status and aircraft, the verdict's sentences run on | Friendly casualties' words are ours by count (low, moderate, high) |
+| C8 After the board | The game's picture with its film and its words: crashed (captured, in hospital), landed and made contact, in hospital, prison, escaped, disabled, killed; Replay, Continue, Done | Court martial, medal and promotion films are not shown here |
+| C10 Notices | Back from a mission with news: "There is information about your squadron in the Squadron Ops room." (View, Done); Squadron Ops then shows "Pilot deaths:" and the new pilots | The Intel room's notice |
+| C11 Intelligence | Not done | Top Aces, Ace Dossiers, Local Squads, Intel Reports |
+| C12 Kill board | Twelve: he and his squadron's pilots with their victories | The board's own picture (killpage.bmp) |
+| C13, C14 | Not done | The medal case's picture; the Transfer Request form |
+| C15 Score | The Mission Score as the program shows it: the sum times the realism page's whole percentage (a failure with heavy losses: -20400) | |
+| Squadron pilots | Kept with the pilot (the roster): the aces posted there and pilots named from the game's lists, they fly with him, fall, are replaced, go up in rank | Their days when he does not fly with them are ours (`career.yaml` roster); duels and newspapers not done |
+| The original's pilot files | Brought in and written back (FORMATS.md); the original loads ours (Wine) | |
+
 **The brown band (closed, 30 Dec).** It was two things. (1) A fault of ours: entry 200 of each map says which material
 list each block uses, and we used `sbaron.dml` for all; the railway blocks name `srails.dml`, so their tracks were drawn as
 straight brown strips of the front's trench pictures. The original at the same place (a test single mission written to

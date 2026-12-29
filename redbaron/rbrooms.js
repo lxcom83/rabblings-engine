@@ -307,7 +307,11 @@ function create(env){
   ROOM.campaign={async open(o){const rid=R;if(!hasPilot()&&BK&&o.view!=='open'){const C=CUI();if(C&&C.world)await C.world();if(R!==rid)return;
       if(C&&C.pilots&&C.pilots().length&&!C.pilot){const L=C.pilots(),act=L.filter(r=>r.pilot.status==='active');if(act.length===1){C.choose(act[0].slot);}}
       if(!hasPilot()&&!ours.on('rooms')){open('dossier',{from:'campaign'});return;}}   /* (game) Classic: the dossiers' book; the Rabblings side keeps our career's screens in the room (New Pilot opens the book) */
-    campDate();if(o.view!==false&&(ours.on('rooms')||o.view==='last'))careerPanel(o.view);},act:{
+    campDate();
+    /* (game) back from a mission: a notice that there is news of the squadron in the Squadron Ops room (rmcampgn.dat 100), View or Done */
+    {const C=CUI(),pl=C&&C.pilot;if(pl&&pl.unread&&pl.unread.squadron&&o.view==='last'){const w=strings('rmcampgn.dat'),q=panel(392,330,236,92,'paper notice');if(q){add(q,'p',w.get(100)||'There is news of your squadron in the Squadron Ops room.');const bar=add(q,'div',null,'bar');
+        const b1=el('button');b1.textContent='View';b1.onclick=()=>open('squadron',{from:'campaign'});const b2=el('button');b2.textContent='Done';b2.onclick=()=>{pl.unread.squadron=false;closePanel();};bar.append(b1,b2);if(!ours.on('rooms'))return;}}}
+    if(o.view!==false&&(ours.on('rooms')||o.view==='last'))careerPanel(o.view);},act:{
     next(){const C=CUI();if(!(C&&C.pilot&&C.pilot.status==='active'&&C.pilot.next)){open('dossier',{from:'campaign'});return;}if(BD)open('brief',{m:nextOf(),then:'next'});else if(!C.flyNext())open('dossier',{from:'campaign'});},   /* (game) the briefing's board, then the Next Mission room */   /* the page leaves the menus for the flight, and comes back to this room after it (rbmain.js) */
     squad:()=>open('squadron',{from:'campaign'}),stats:()=>open(BK?'statbook':'person',{from:'campaign'}),log:()=>open(BK?'dossier':'campaign',{from:'campaign',view:'record'}),
     medals:()=>medalsRoom('campaign'),newpilot:()=>BK?open('dossier',{from:'campaign',fresh:true}):careerPanel('newPilot'),intel}};
@@ -327,12 +331,20 @@ function create(env){
   const rankAt=(w,a,d)=>{let r=null;for(const x of a.ranks)if(x.day<=d&&(!r||x.day>=r.day))r=x;return r?K.ranks(w,a.nation)[r.rank]:'';};
   const portrait=a=>{const n='ace'+String(a.no-1).padStart(2,'0')+'.bmp';   /* (game) the files run from 00 for the first ace of Pilots.dat, whose own number is 1 */return url(pic(n)||pic('ace.bmp'),pal('rmperson.pal'));};
   async function needPilot(){const w=await W(),pl=P();if(w&&pl)return {w,pl};closePanel();const p=panel(170,120,440,120);if(p){add(p,'h3','No pilot');add(p,'div','Choose or enlist a pilot in the campaign first.','dim');const r=add(p,'div',null,'row');btn(r,'Campaign','The campaign\'s pilots',()=>open('campaign',{view:'open'}));}return null;}
-  ROOM.squadron={open(){if(ours.on('rooms'))kills();},act:{kills,dossiers:()=>BK?open('sqpilots',{from:'campaign'}):dossiers(),info:()=>BK?open('sqinfo',{from:'campaign'}):info(),transfer(){open('campaign',{view:'transfer'});},paint(){},campaign:()=>open('campaign',{view:false})}};
+  ROOM.squadron={async open(){const C=CUI(),pl=C&&C.pilot,w=pl&&pl.unread&&pl.unread.squadron?await W():null;
+      /* (game) the squadron's news: its pilots lost (sqdisp.dat 110, Pilot deaths:) and those new to it */
+      if(pl&&pl.unread&&pl.unread.squadron){pl.unread.squadron=false;const nw=(pl.news||[]).filter(x=>x.day>=(pl.newsSeen==null?-1e9:pl.newsSeen));pl.newsSeen=pl.day+1;if(C.save)C.save();
+        const d=strings('sqdisp.dat'),q=panel(172,60,300,150,'paper notice');if(q){const dead=nw.filter(x=>x.kind==='death'||x.kind==='missing').map(x=>(w?K.abbr(w,pl.nation,x.rank)+'.':'')+' '+x.name),nu=nw.filter(x=>x.kind==='new').map(x=>x.name);
+          if(dead.length)add(q,'p',(d.get(110)||'Pilot deaths:')+' '+dead.join(', ')+'.');if(nu.length)add(q,'p','New pilots: '+nu.join(', ')+'.');if(!dead.length&&!nu.length)add(q,'p','No news of the squadron.');
+          const b=el('button');b.textContent='Done';b.onclick=()=>closePanel();add(q,'div',null,'bar').append(b);return;}}
+      if(ours.on('rooms'))kills();},act:{kills,dossiers:()=>BK?open('sqpilots',{from:'campaign'}):dossiers(),info:()=>BK?open('sqinfo',{from:'campaign'}):info(),transfer(){open('campaign',{view:'transfer'});},paint(){},campaign:()=>open('campaign',{view:false})}};
   async function mates(){const x=await needPilot();if(!x)return null;const {w,pl}=x;const sq=w.sq.get(pl.squadron);
     const aces=w.pilots.filter(a=>postedOn(a,pl.day)===pl.squadron);return {w,pl,sq,aces};}
   async function kills(){const x=await mates();if(!x)return;closePanel();const {w,pl,sq,aces}=x;const p=panel(170,46,466,420);if(!p)return;add(p,'h3','Kill board: '+(sq?K.sqName(sq):''));
-    const rows=[[K.abbr(w,pl.nation,pl.rank)+'. '+pl.name+' (you)',pl.victories.length]].concat(aces.map(a=>[rankAt(w,a,pl.day)+' '+a.name,a.kills.filter(k=>k.day<=pl.day).length]));
-    rows.sort((a,b)=>b[1]-a[1]);table(p,[['Pilot','Victories'],...rows]);if(!aces.length)add(p,'div','No ace of the game\'s is with the squadron on this day.','dim');}
+    /* (game) the squadron's own twelve: he and the pilots who fly with him (rbcareer.js roster), the most victories first */
+    const R=K.roster?K.roster(w,pl):[],live=R.filter(x=>x.status==='active'),rows=[[K.abbr(w,pl.nation,pl.rank)+'. '+pl.name+' (you)',pl.victories.length]].concat(live.map(x=>[K.abbr(w,pl.nation,x.rank)+'. '+x.name,x.kills]));
+    if(!R.length)rows.push(...aces.map(a=>[rankAt(w,a,pl.day)+' '+a.name,a.kills.filter(k=>k.day<=pl.day).length]));
+    rows.sort((a,b)=>b[1]-a[1]);table(p,[['Pilot','Victories'],...rows.slice(0,12)]);}
   async function dossiers(){const x=await mates();if(!x)return;closePanel();const {w,pl,aces}=x;const p=panel(170,46,466,420);if(!p)return;add(p,'h3','Pilot dossiers');
     const list=[{you:true,name:pl.name}].concat(aces);
     for(const a of list){const b=el('button',null,{className:'pick',type:'button',textContent:a.you?K.abbr(w,pl.nation,pl.rank)+'. '+pl.name+' (you)':rankAt(w,a,pl.day)+' '+a.name});b.onclick=()=>{click();if(a.you)open('person',{from:'squadron'});else dossier(w,a,pl.day,()=>dossiers());};p.append(b);}}
