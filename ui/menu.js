@@ -112,7 +112,7 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
   function tip(w){tipFor=w;pop.hidden=!w;if(!w)return;pop.textContent=w.dataset.tip;pop.style.left=pop.style.top='0';const r=w.getBoundingClientRect(),p=pop.getBoundingClientRect();
     pop.style.left=Math.max(8,Math.min(r.left,innerWidth-p.width-8))+'px';pop.style.top=(r.bottom+6+p.height>innerHeight-8?Math.max(8,r.top-6-p.height):r.bottom+6)+'px';}
   body.addEventListener('scroll',()=>tip(null));el.addEventListener('pointerdown',e=>{if(!e.target.closest('.rab-tip'))tip(null);});
-  const has={how:!!(H&&hk.length)||S.some(s=>s.tab==='how'),controls:padSetup()||!!root.RabSticks||S.some(s=>s.tab==='controls'),sound:S.some(s=>s.tab==='sound'&&!apart(s)),saves:typeof cfg.saves==='function',mods:!!cfg.mods};
+  const has={how:!!(H&&hk.length)||S.some(s=>s.tab==='how'),controls:padSetup()||!!root.RabSticks||!!root.RabInputDebug||S.some(s=>s.tab==='controls'),sound:S.some(s=>s.tab==='sound'&&!apart(s)),saves:typeof cfg.saves==='function',mods:!!cfg.mods};
   const tabs=TABS.filter(([k])=>has[k]);   /* a tab a game has nothing for is left out, not shown greyed */
   q('.rab-own').hidden=typeof cfg.ownMenu!=='function';
   for(const [k,name] of tabs){const b=document.createElement('button');b.textContent=name;b.dataset.t=k;b.setAttribute('role','tab');b.onclick=()=>show(k);q('.rab-mtabs').appendChild(b);}
@@ -150,6 +150,8 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
         sel.onchange=()=>{root.RabSticks.choose(d.pad,sel.value);draw();};r.appendChild(sel);}
       body.appendChild(r);
       if(!S.some(s=>s.tab==='controls'&&s.id==='stick')){const r2=row('Stick',false,'Assign each lever and button, centre, range, dead zone, curve.'),b=document.createElement('button');b.textContent='Set up';b.onclick=()=>{shut();root.RabSticks.open();};r2.appendChild(b);body.appendChild(r2);}}
+    if(tab==='controls'&&root.RabInputDebug){const D=root.RabInputDebug,r=row('Input test',false,'Shows every stick, pad and key live, and what the game reads from each, in a small window over the game. Copy there puts a snapshot on the clipboard to send us.');
+      r.appendChild(seg([[false,'Off'],[true,'On']],D.isOn(),v=>{if(v)D.open();else D.close();draw();}));body.appendChild(r);}
     if(tab==='controls'&&padSetup()){const r=row('Keys and buttons',false,'Change any key, controller button or on-screen button. '+KEY+' always opens this menu.');
       const b=document.createElement('button');b.textContent='Change';b.onclick=()=>root.RabPad.openSetup();r.appendChild(b);body.appendChild(r);}
     if(tab==='saves')cfg.saves(body);

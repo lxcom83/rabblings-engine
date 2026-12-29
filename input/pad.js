@@ -70,12 +70,12 @@ function applyTouch(){const T=G.touch;if(!T||!document.body)return;
 /* ---------- doing an action ---------- */
 function sendKey(type,code){const e=new KeyboardEvent(type,{code,key:keyOf(code),bubbles:true,cancelable:true});e.rabpad=true;(document.body||document).dispatchEvent(e);}
 /* an action can be held by the controller and by the keyboard at once: it lets go only when both have */
-function down(a,src){src=src||'pad';const h=held[a.id]||(held[a.id]={});const was=h.pad||h.key;h[src]=true;if(was)return;if(a.press)a.press();else if(a.click){const el=document.querySelector(a.click);if(el&&el.getClientRects().length)el.click();}else if(a.key)sendKey('keydown',a.key);}
+function down(a,src){src=src||'pad';const h=held[a.id]||(held[a.id]={});const was=h.pad||h.key;h[src]=true;if(was)return;if(src==='pad'&&window.RabInputDebug)window.RabInputDebug.action(a.label||a.id);if(a.press)a.press();else if(a.click){const el=document.querySelector(a.click);if(el&&el.getClientRects().length)el.click();}else if(a.key)sendKey('keydown',a.key);}
 function up(a,src){src=src||'pad';const h=held[a.id];if(!h||!h[src])return;h[src]=false;if(h.pad||h.key)return;if(a.release)a.release();else if(a.key&&!a.press&&!a.click)sendKey('keyup',a.key);}
 const releaseAll=()=>{for(const a of A){up(a,'pad');up(a,'key');}};
 
 /* ---------- reading the controller ---------- */
-function pads(){try{return [...(navigator.getGamepads?navigator.getGamepads():[])].filter(p=>p&&p.connected);}catch(e){return [];}}
+function pads(){const off=window.__rabDevOff||[];try{return [...(navigator.getGamepads?navigator.getGamepads():[])].filter(p=>p&&p.connected&&!off.includes(p.id));}catch(e){return [];}}   /* a device switched Off in the Input test is not read */
 /* where each device's levers rest, first seen; a hat read as an axis rests outside -1..1 */
 const REST={},restOf=gp=>{const k=gp.index+':'+gp.id;return REST[k]||(REST[k]=gp.axes.slice());},hatRest=v=>Math.abs(v)>1.05;
 const stdPad=gp=>!gp||gp.mapping==='standard';

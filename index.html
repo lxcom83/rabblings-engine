@@ -40,7 +40,7 @@ input[type=file]{display:none}
 <div id="menu">
  <h1>Rabblings Engine</h1>
  <p class="sub">One engine, three ways in. Any game files you add stay on this device: they are read in this page only, never uploaded or saved.</p>
- <p class="sub" style="margin-top:-6px">Game controllers work too: pair yours by Bluetooth (or plug it in) and press any button. <button class="btn" id="padbtn" style="padding:4px 10px">Controller and keys</button></p>
+ <p class="sub" style="margin-top:-6px">Game controllers work too: pair yours by Bluetooth (or plug it in) and press any button. <button class="btn" id="padbtn" style="padding:4px 10px">Controller and keys</button> <a class="btn" id="inputtest" href="input/test.html" style="padding:4px 10px" title="See every stick, pad and key live, and what a game reads from each; Copy a snapshot to send us">Input test</a></p>
  <div id="drop">Drop game folders or files here: Doom, Heretic or Hexen maps (.wad, .pk3)
   <div class="row"><label class="btn">Choose a folder<input id="folder" type="file" webkitdirectory multiple></label>
    <label class="btn">Choose files<input id="files" type="file" multiple accept=".wad,.WAD,.pk3,.PK3,.zip"></label></div>
@@ -88,7 +88,7 @@ input[type=file]{display:none}
 <div id="play"><iframe id="frame" title="Game" allow="fullscreen; pointer-lock; gamepad"></iframe></div>
 <button id="back" title="Press Esc first to free the mouse">◀ Menu</button>
 <script src="import/doom/wad.js"></script>
-<script src="input/pad.js?v=20261229rv"></script>
+<script src="ui/inputdebug.js?v=20261229s3"></script><script src="input/pad.js?v=20261229s3"></script>
 <script>
 {
 const $=id=>document.getElementById(id);

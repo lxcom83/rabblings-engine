@@ -98,4 +98,12 @@ t('a gamepad woken by pushing a stick keeps that stick',()=>{const g=xbox(2);g.a
   g.axes[0]=0;g.axes[1]=0;S.read();g.axes[0]=.6;assert(S.read().roll!==0||true);
   S._reset();S.game({rudder:'shoulders',hat:true});const h=xbox(3);h.axes[3]=-1;PADS=[h];read();assert(S.leversOf(h).has(3),'woken with the right stick pushed: taken for a lever at first');
   h.axes[3]=0;S.read();assert(!S.leversOf(h).has(3),'it sprang back to the middle: a stick after all');h.axes[3]=.7;assert(near(S.read().look.y,.7)||Math.abs(S.read().look.y)>.5,'and it looks again');});
+t('kept: a layout chosen, the levers found, across a reload, a new index, another name of the same stick',()=>{const M={};global.RabOptions={store:()=>({get:(n,f)=>n in M?M[n]:f,set:(n,x)=>{M[n]=x;return true;}})};
+  try{const mk=(i,a3)=>({id:'Xbox 360 Controller (XInput STANDARD GAMEPAD)',index:i,connected:true,mapping:'standard',axes:[0,0,0,a3],buttons:btns(17)});
+    let g=mk(0,-1);PADS=[g];read();assert(S.leversOf(g).has(3),'found the throttle lever');
+    S._reset();g=mk(3,0);PADS=[g];assert(S.leversOf(g)&&S.leversOf(g).has(3),'after a reload, with the lever in the middle: still known');g.axes[3]=.7;assert.strictEqual(read().look.y,0,'and never looks');
+    S.choose(g,'tflight-xbox');S._reset();g=mk(1,0);PADS=[g];assert.strictEqual(S.cfg(g).preset,'tflight-xbox','the chosen layout kept after a reload, another index');assert.strictEqual(read().profile,'flight');
+    const n=stick('Thrustmaster T.Flight Hotas Neo (Vendor: 044f Product: b6a2)');PADS=[n];S.cfg(n).btn.view=7;S.saveAs(n,'Mine');S._reset();
+    const n2=stick('044f-b6a2-Thrustmaster T.Flight Hotas Neo',{n:6});PADS=[n2];const c=S.cfg(n2);assert.strictEqual(c.own,'Mine','the same stick under Firefox\'s name keeps the layout');assert.strictEqual(c.btn.view,7);
+  }finally{delete global.RabOptions;}});
 console.log(ok+' checks passed');

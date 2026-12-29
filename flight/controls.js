@@ -35,7 +35,7 @@ function create(o){o=o||{};const keys={},touch={x:0,y:0,on:false};let lastLever=
       if(p.buttons[7]&&p.buttons[7].value>.05)thr=Math.min(1,thr+dt*.6*p.buttons[7].value);if(p.buttons[6]&&p.buttons[6].value>.05)thr=Math.max(0,thr-dt*.6*p.buttons[6].value);}
     if(touch.on){roll+=touch.x;pitch+=touch.y;}
     if(o.throttle&&Math.round(thr*100)!==+o.throttle.value)o.throttle.value=Math.round(thr*100);
-    const c=v=>Math.max(-1,Math.min(1,v));return {pitch:c(pitch),roll:c(roll),yaw:c(yaw),throttle:thr};}
+    const c=v=>Math.max(-1,Math.min(1,v)),res={pitch:c(pitch),roll:c(roll),yaw:c(yaw),throttle:thr};if(root.RabInputDebug&&root.RabInputDebug.isOn())root.RabInputDebug.final(res,'flight');return res;}
   const firing=()=>{if(keys.Space||keys.ControlLeft||fireHeld)return true;if(root.RabSticks)return root.RabSticks.read().fire;for(const p of pads())if(p&&p.mapping==='standard'&&p.buttons[0]&&p.buttons[0].pressed)return true;return false;};
   function aim(plane){const e=new (T().Euler)().setFromQuaternion(plane.quat,'YXZ');yawF=e.y;pitchF=0;}
   function free(dt,plane,groundAt){input(dt);const fast=(keys.ShiftLeft||keys.ShiftRight)?6:1;let fw=(k('KeyW')+k('ArrowUp'))-(k('KeyS')+k('ArrowDown')),turn=(k('KeyA')+k('ArrowLeft'))-(k('KeyD')+k('ArrowRight')),up=(k('KeyE')+k('Space'))-k('KeyQ')+upHeld;

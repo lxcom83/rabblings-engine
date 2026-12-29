@@ -57,6 +57,19 @@ Thrustmaster devices get a hover note in the Stick panel: Thrustmaster says some
 PC with its PC driver installed. Rumble (the stick or pad shakes for guns and hits) is in the Stick panel where the browser
 gives the device an actuator; off by default, silent elsewhere.
 
+## Input test
+
+A live window over any game (or the engine page's Input test, `input/test.html`, with no game) shows every device the
+browser gives (its name, number and layout, every axis with a bar and its number, every button, the hat), the keys held,
+what the Stick setup gives (roll, pitch, rudder, throttle, each with the device and axis it came from) and what the game
+gets (in Red Baron: also Torque, the rudder keys and the autopilot, the other things that turn the plane). Off on a device
+stops the engine reading it, in every game. Copy puts a text snapshot on the clipboard. Turned on from the Rabblings menu's
+Controls tab (Input test), the Stick panel's Input test button, or `?debug=input` in the address (`ui/inputdebug.js`).
+
+Kept: a layout chosen for a device, and the levers found on a "gamepad" that is really a stick, stay in this browser's
+settings for that device's name (not its number, which can change), across a new mission, Again, a reload and every
+flight game; the same stick under another browser's name is found by its maker's and model's numbers.
+
 ## The buttons, by layout (button numbers as the Stick panel shows them, from 1)
 
 | Action | Xbox / PlayStation gamepad | T.Flight Hotas, Neo, T.16000M, TCA, Extreme 3D, any stick and throttle | X52 | Joystick (no throttle lever) |

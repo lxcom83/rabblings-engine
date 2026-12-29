@@ -37,7 +37,8 @@ const BUILTIN=/*PRESETS*/[{"id":"xbox","name":"Xbox gamepad","kind":"gamepad","m
 let PRESETS=BUILTIN;const YAML_V='20261229s2';   /* bumped with input/sticks.yaml */
 const TM_RE=/thrustmaster|044f|t\.? ?flight|t\.? ?16000|twcs|\btca\b/i;   /* Thrustmaster: some levers want its PC driver */
 let KEEP_=null;const KEEPf=()=>KEEP_||(KEEP_=root.RabOptions&&root.RabOptions.store?root.RabOptions.store('sticks'):null);   /* looked up late: options.js may load after this file */
-const pads=()=>{try{return [...(root.navigator&&root.navigator.getGamepads?root.navigator.getGamepads():[])].filter(p=>p&&p.connected!==false);}catch(e){return [];}};
+const offIds=()=>root.__rabDevOff||[];   /* devices the player switched Off in the Input test (ui/inputdebug.js) */
+const pads=()=>{try{return [...(root.navigator&&root.navigator.getGamepads?root.navigator.getGamepads():[])].filter(p=>p&&p.connected!==false&&!offIds().includes(p.id));}catch(e){return [];}};
 const key=p=>(p.id||'pad').slice(0,80);
 const isHatRest=v=>Math.abs(v)>1.05;   /* a hat read as an axis rests outside -1..1 (3.29 in Chrome) */
 const presetById=id=>PRESETS.find(q=>q.id===id)||null;
@@ -69,14 +70,20 @@ const fresh=(p,id)=>build(p,id&&id!=='auto'&&presetById(id)?presetById(id):autoP
 let SET=null;
 function load(){if(SET)return SET;try{const K=KEEPf();SET=K?JSON.parse(K.get('devices','{}')):{};}catch(e){SET={};}if(!SET.__layouts)SET.__layouts={};if(!SET.__opts)SET.__opts={rumble:false};return SET;}
 function save(){const K=KEEPf();if(K)try{K.set('devices',JSON.stringify(SET));}catch(e){}}
-function cfg(p){const S=load(),k=key(p);if(!S[k]||!S[k].axes||!Array.isArray(S[k].axes.roll))S[k]=fresh(p);const c=S[k];   /* a setting kept by the older Stick panel is set up afresh */
+/* the same stick under another name (another browser, a driver put in or taken out): found by its maker's and model's numbers */
+const vidpid=id=>{const m=/vendor:\s*([0-9a-f]{4})\s*product:\s*([0-9a-f]{4})/i.exec(id||'')||/^([0-9a-f]{1,4})-([0-9a-f]{1,4})-/i.exec(id||'');return m?m[1].toLowerCase().padStart(4,'0')+':'+m[2].toLowerCase().padStart(4,'0'):null;};
+function cfg(p){const S=load(),k=key(p);
+  if(!S[k]){const vp=vidpid(p.id);const twin=vp&&Object.keys(S).find(o=>!o.startsWith('__')&&vidpid(o)===vp&&S[o]&&S[o].chosen);
+    if(twin){S[k]=JSON.parse(JSON.stringify(S[twin]));save();}}
+  if(!S[k]||!S[k].axes||!Array.isArray(S[k].axes.roll))S[k]=fresh(p);const c=S[k];
+  if(c.levers&&!LEVERS[k])LEVERS[k]=new Set(c.levers);   /* the levers found before, kept: a page reload or a new mission does not forget them */   /* a setting kept by the older Stick panel is set up afresh */
   for(const a of ['centre','lo','hi'])while(c[a].length<p.axes.length)c[a].push(a==='centre'?0:a==='lo'?-1:1);if(!c.btn)c.btn=blankBtn();return c;}
 const profile=p=>cfg(p).kind;
 /* the player picks a layout: 'auto', a ready-made one's id, or 'own:<name>' */
 function choose(p,id){const S=load(),k=key(p);let c;
   if(id&&id.startsWith('own:')){const L=S.__layouts[id.slice(4)];if(!L)return cfg(p);c=build(p,L,true);c.chosen=true;}
   else{c=fresh(p,id);c.chosen=!!id&&id!=='auto';}
-  if(c.chosen&&c.kind==='gamepad')delete LEVERS[k];   /* a gamepad layout picked by hand: the player says it has no lever */
+  if(c.chosen&&c.kind==='gamepad')delete LEVERS[k];else if(S[k]&&S[k].levers&&!c.chosen)c.levers=S[k].levers;   /* a gamepad layout picked by hand: the player says it has no lever */
   S[k]=c;delete travel[k];save();return c;}
 /* the plain three-way choice (the Rabblings menu): auto, a gamepad, a flight stick */
 function setProfile(p,prof){const a=autoPreset(p);if(prof==='gamepad')return choose(p,a.kind==='gamepad'?a.id:'gamepad');if(prof==='flight')return choose(p,a.kind==='flight'?a.id:p.mapping==='standard'?'tflight-xbox':'hotas');return choose(p,'auto');}
@@ -98,17 +105,17 @@ function importLayout(p,obj){const L=checkLayout(typeof obj==='string'?JSON.pars
    An axis that rests at an end when first seen, or stays still away from the middle for three seconds without the least
    tremble, is a lever: never read as a stick or for looking, and the player is offered the flight stick layout once */
 const LEVERS={},still={},FIRST={};   /* FIRST: each device's axes when first seen */
-function leversOf(p){return LEVERS[key(p)]||null;}
+function leversOf(p){if(!LEVERS[key(p)])cfg(p);return LEVERS[key(p)]||null;}
 function watchLevers(p,c,r){if(c.kind!=='gamepad'||c.chosen)return;const k=key(p),L=LEVERS[k]||(LEVERS[k]=new Set()),n0=L.size,now=Date.now();
   /* only the right stick's two axes (2, 3): where a driverless stick's throttle shows up; the left stick is never taken */
   for(let i=2;i<Math.min(4,p.axes.length);i++){const v=p.axes[i]||0,sk=k+':'+i,S=still[sk];
-    if(L.has(i)){if(S&&Math.abs(S.v)>.5&&Math.abs(v)<.1&&now-S.t<250)L.delete(i);   /* it sprang back to the middle: a thumbstick after all */
+    if(L.has(i)){if(S&&Math.abs(S.v)>.5&&Math.abs(v)<.1&&now-S.t<250){L.delete(i);c.levers=[...L];save();}   /* it sprang back to the middle: a thumbstick after all */
       if(!S||Math.abs(S.v-v)>.002)still[sk]={v,t:now};continue;}
     if(r&&Math.abs(r[i]||0)>.9&&Math.abs(v)>.9){L.add(i);still[sk]={v,t:now};continue;}
     if(!S||Math.abs(S.v-v)>.002){still[sk]={v,t:now};continue;}
     if(Math.abs(v)>.3&&Math.abs(v)<.97&&now-S.t>3000)L.add(i);}
-  if(L.size>n0)offerFlight(p);}
-function offerFlight(p){const k=key(p);if(asked['lever:'+k])return;asked['lever:'+k]=true;
+  if(L.size>n0){c.levers=[...L];save();offerFlight(p,c);}}
+function offerFlight(p,c){const k=key(p);if(asked['lever:'+k]||(c&&c.leverAsked))return;asked['lever:'+k]=true;if(c){c.leverAsked=true;save();}   /* offered once per device, ever: the Stick panel's Layout list has it after */
   note('This pad has a lever: a flight stick?',{text:'Flight stick',act:()=>{choose(p,'tflight-xbox');note('Set up as a flight stick. Check each lever in the Stick panel.',{text:'Stick panel',act:()=>open(true)});}},
     'A stick and throttle set without its maker\'s PC driver can show as an Xbox pad. Flight stick sets it up as one; the lever is not used for looking meanwhile.');}
 /* what this device's layout uses; a flight device's every lever and the hat are its own: nothing else reads them */
@@ -151,7 +158,7 @@ function learn(p,c){if(!c.learn||c.kind!=='flight')return;const k=key(p),T=trave
       c.axes[name]=[{i,rev:name==='throttle'}];save();note('Found the '+(name==='throttle'?'throttle':'rudder')+': lever '+(i+1)+'. Change it in the Stick panel.');break;}}}
 /* ---------- reading every device together ---------- */
 let active=null,GAME={rudder:'stick',hat:false},KEYS={};const ref={},asked={};
-function read(){const L=pads(),out={pitch:0,roll:0,yaw:0,throttle:null,thrRate:0,fire:false,held:{},hat:null,look:{x:0,y:0},buttons:[],pad:null,std:false,profile:null};
+function read(){const L=pads(),out={pitch:0,roll:0,yaw:0,throttle:null,thrRate:0,fire:false,held:{},hat:null,look:{x:0,y:0},buttons:[],pad:null,std:false,profile:null,src:{roll:[],pitch:[],yaw:[],throttle:[]}};
   if(!L.length)return out;
   for(const q of L){const k=key(q),r=ref[k];if(!FIRST[k])FIRST[k]=q.axes.slice();watchLevers(q,cfg(q),FIRST[k]);if(!r){ref[k]=q.axes.slice();continue;}   /* first seen: where its levers rest (a throttle may rest at an end) */
     if(q.axes.some((v,i)=>!isHatRest(v)&&Math.abs(v-(isHatRest(r[i])?v:r[i]))>.35)||q.buttons.some(b=>b&&b.pressed)||(cfg(q).hat&&hatOf(q))){
@@ -161,9 +168,10 @@ function read(){const L=pads(),out={pitch:0,roll:0,yaw:0,throttle:null,thrRate:0
   for(const d of L){const c=cfg(d);learn(d,c);const gp=c.kind==='gamepad';
     const b=i=>i>=0&&!!(d.buttons[i]&&(d.buttons[i].pressed||d.buttons[i].value>.5)),hatB=GAME.hat&&c.hat&&c.hat.buttons||[];
     for(const [k] of BUTTONS)if(b(c.btn[k])&&!hatB.includes(c.btn[k]))out.held[k]=true;   /* a game that looks with the hat keeps its buttons (a gamepad's d-pad) for that */
-    out.roll+=value(d,c,'roll')||0;out.pitch+=value(d,c,'pitch')||0;
-    out.yaw+=gp&&GAME.rudder==='shoulders'?(b(5)?1:0)-(b(4)?1:0):value(d,c,'yaw')||0;
-    const t=value(d,c,'throttle');if(t!==null){let lt=-1;for(const s of c.axes.throttle){const w=lastRaw[key(d)+':'+s.i];if(w&&w.t>lt)lt=w.t;}if(lt>thrT){thrT=lt;thrBest=t;}}
+    const tag='#'+d.index+' '+key(d).replace(/\s*\(.*$/,'').slice(0,24),from=(n,v)=>{if(Math.abs(v)>.005)out.src[n].push(tag+' '+(c.axes[n]||[]).map(s=>'axis '+s.i).join('+')+' '+v.toFixed(2));};   /* where each came from (the Input test) */
+    const vr=value(d,c,'roll')||0,vp=value(d,c,'pitch')||0;out.roll+=vr;out.pitch+=vp;from('roll',vr);from('pitch',vp);
+    if(gp&&GAME.rudder==='shoulders'){const v=(b(5)?1:0)-(b(4)?1:0);out.yaw+=v;if(v)out.src.yaw.push(tag+(v<0?' LB':' RB'));}else{const v=value(d,c,'yaw')||0;out.yaw+=v;from('yaw',v);}
+    const t=value(d,c,'throttle');if(t!==null){let lt=-1;for(const s of c.axes.throttle){const w=lastRaw[key(d)+':'+s.i];if(w&&w.t>lt)lt=w.t;}if(lt>thrT){thrT=lt;thrBest=t;out.src.throttle=[tag+' '+c.axes.throttle.map(s=>'axis '+s.i).join('+')+' '+t.toFixed(2)];}}
     const bv=i=>{const q=d.buttons[i],v=q?q.value||(q.pressed?1:0):0;return v>.05?v:0;};
     if(gp&&!c.axes.throttle.length)out.thrRate+=bv(7)-bv(6);   /* a gamepad's triggers: RT more, LT less */
     if(gp){const cl=claimed(d),dz=v=>Math.abs(v)<.2?0:v;if(!cl.axes.has(2))out.look.x+=dz(d.axes[2]||0);if(!cl.axes.has(3))out.look.y+=dz(d.axes[3]||0);}
@@ -180,6 +188,7 @@ function sendKey(type,code){if(typeof document==='undefined')return;const k=/^Ke
   const e=new KeyboardEvent(type,{code,key:k,bubbles:true,cancelable:true});e.rabstick=true;(document.body||document).dispatchEvent(e);}
 function pressKeys(){if(box)return;const L=pads();if(!L.length)return;const J=read();const menuUp=root.RabPad&&root.RabPad.mode==='menu';
   for(const [k] of BUTTONS){if(k==='fire'||k==='slew'||k==='thrup'||k==='thrdown')continue;const on=!!J.held[k]&&!menuUp,code=KEYS[k];if(on===!!keyWas[k])continue;keyWas[k]=on;if(!code)continue;
+    if(on&&root.RabInputDebug)root.RabInputDebug.action(k+(typeof code==='string'?' ('+code+')':''));
     if(typeof code==='function'){if(on)code();}else sendKey(on?'keydown':'keyup',code);}}
 /* ---------- rumble: off unless the player turns it on; silent where the browser gives the device none ---------- */
 function rumble(strong,weak,ms){if(!load().__opts.rumble)return;for(const p of pads()){try{const a=p.vibrationActuator;
@@ -241,7 +250,9 @@ function draw(inn){inn.innerHTML='';const L=pads();inn.append(el('h2',{textConte
   if(waiting)inn.append(el('div',{className:'wait',textContent:waiting==='hat'?'Push the hat up (or press Skip)':isBtn(waiting)?'Press the button for '+BUTTONS.find(q=>q[0]===waiting)[1]:'Move the '+(ACTIONS.find(q=>q[0]===waiting)||[0,waiting])[1].toLowerCase()+' lever all the way one way'}));
   if(steps!==null||waiting){const r=el('div',{className:'row'});const sk=el('button',{textContent:'Skip',title:'Leave this one as it is'});sk.onclick=()=>{nextStep(p);draw(inn);};
     const st=el('button',{textContent:'Stop',title:'Stop assigning'});st.onclick=()=>{waiting=steps=null;draw(inn);};r.append(sk,st);inn.append(r);}
-  else{const r=el('div',{className:'row'});const sb=el('button',{textContent:'Step by step',title:'Assign every lever and the trigger in turn: move each when asked'});sb.onclick=()=>{startSteps(p);draw(inn);};r.append(sb);inn.append(r);}
+  else{const r=el('div',{className:'row'});const sb=el('button',{textContent:'Step by step',title:'Assign every lever and the trigger in turn: move each when asked'});sb.onclick=()=>{startSteps(p);draw(inn);};r.append(sb);
+    if(root.RabInputDebug){const it=el('button',{textContent:'Input test',title:'See every device and what the game reads from it, live; Copy a snapshot to send us'});it.onclick=()=>{close();root.RabInputDebug.open();};r.append(it);}
+    inn.append(r);}
   for(const [k,label,tip] of ACTIONS){const r=el('div',{className:'row'});r.append(el('span',{className:'nm',textContent:label,title:tip+': '+(c.axes[k].length?c.axes[k].map(s=>'lever '+(s.i+1)+(s.rev?' reversed':'')).join(', '):'none')}));
     const bar=el('div',{className:'bar',title:'Where the lever is now, after the setup'});bar.append(el('i'),el('b'));bar.dataset.k=k;r.append(bar);
     const as=el('button',{textContent:waiting===k&&!adding?'Move it…':'Assign',className:waiting===k&&!adding?'on':'',title:'Move the lever you want for this, all the way one way'});
