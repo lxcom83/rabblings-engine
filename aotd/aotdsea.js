@@ -18,6 +18,7 @@
 'use strict';
 const need=(g,p)=>root[g]||require(p);
 const HU=need('RabAotdHunt','./aotdhunt.js'),ES=need('RabSeaEscort','../sea/escort.js'),WD=need('RabSeaWorld','../sea/world.js'),SH=need('RabSeaShips','../sea/ships.js'),TP=need('RabSeaTorpedo','../sea/torpedo.js'),AIR=need('RabSeaAir','../sea/air.js'),DM=need('RabSeaDamage','../sea/damage.js'),GM=need('RabAotdGame','./aotdgame.js');
+const CRR=need('RabAotdCareer','./aotdcareer.js'),RabDay=(y,m,d)=>CRR.dayOf(y,m,d);
 const KN=1852/3600,TAU=Math.PI*2,clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const deg=a=>((Math.round(a*180/Math.PI)%360)+360)%360;
 function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rules||{},SEA=RU.sea||{},MI=SEA.mission||{},PA=SEA.patrol||{},W8=o.words||[];
@@ -109,6 +110,12 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   const D=DM.create({parts:dmgT},{rng:R,repairs:box('realistic-repairs')?'slow':'quick'});
   const P={type,world:W,G,mission:M,speed:1,speeds:MI.time_compression||[1,2,4,8,16,32,64,128,256,512,1024,2048,4096],log:[],over:null,damage:D,realism:real,time:0,day:0,
     gun:{manned:false,rounds:box('limited-ammo')?(MI.deck_gun_rounds||220):Infinity,reload:0},silent:false,sinkings:[],lat:0,lon:0,type,period};
+  /* the radio log (SIM RADIOLOG.DAT): each message comes in when the mission's date and hour pass its own, into the radio room's log;
+     an important one ("!") is announced by the crew (DLG 41: "Captain:  Important radio message coming in!") */
+  const RL=(M.radio||[]).map(q=>Object.assign({at:(RabDay(q.y,q.m,q.d))*1440+q.h*60+q.mi},q)).sort((a,b)=>a.at-b.at);
+  const start=((career?career.day:M.day)||14805)*1440+Math.round((W.hour-(W.time/3600))*60);let rk=0;while(rk<RL.length&&RL[rk].at<=start)rk++;
+  P.radioState=()=>({start,rk,n:RL.length,next:RL[rk]&&RL[rk].at,now:start+W.time/60});
+  function radio(){const now=start+W.time/60;while(rk<RL.length&&RL[rk].at<=now){const q=RL[rk++];if(q.important)say((W8.dlg&&W8.dlg[41])||'Captain:  Important radio message coming in!','radio');say(q.text,'radio');}}
   const say=(text,kind)=>{P.log.push({t:W.time,day:P.day,hour:W.hour,text,kind:kind||'crew'});if(P.log.length>400)P.log.shift();};
   P.say=say;
   /* ---- the war patrol: the boat sails from her base to her patrol quadrant on the game's chart; convoys come into the
@@ -310,7 +317,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   P.step=real=>{if(P.over)return P;let left=real*P.speed;
     /* with nothing within 20 km and the clock well up, the world may take long steps (the long passages of a patrol) */
     const quiet=P.speed>64&&!W.planes.length&&!W.torps.some(t=>!t.done)&&!W.charges.length&&!W.ships.some(q=>!q.gone&&Math.hypot(q.x-B.x,q.z-B.z)<20000);W.maxStep=quiet?10:.25;
-    while(left>1e-6&&!P.over){const h=Math.min(left,P.speed>64?(quiet?120:30):P.speed>8?4:1);left-=h;W.step(h);P.time+=h;P.day=Math.floor(W.time/86400);
+    while(left>1e-6&&!P.over){const h=Math.min(left,P.speed>64?(quiet?120:30):P.speed>8?4:1);left-=h;W.step(h);P.time+=h;P.day=Math.floor(W.time/86400);radio();
       D.step(h,{surfaced:B.surfaced,silent:P.silent});waterStep(h);
       if(!EF){if(D.leak>0&&!B.surfaced)B.damage(D.leak*h*.00002,'flooded');}
       gunStep(h);strategic(h);coverStep(h);contactStep();events();

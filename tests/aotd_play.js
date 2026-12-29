@@ -80,6 +80,11 @@ const yl=f=>Y.parse(fs.readFileSync(path.join(__dirname,'../rulesets/aotd/'+f),'
  check(P.order('fire','next')&&W.score.fired===1&&W.torps.length===1,'a torpedo fired');let hit=false;for(let i=0;i<200&&!hit;i++){P.step(1);hit=W.score.hits>0;}check(hit,'and it hits');
  {const P2=SEA.create({G,mission:{kind:'convoy',choices:{sub:3,crew:1,convoy:0,escort:1,time:1,period:2}},rules:RU,realism:{boxes:{}},seed:4}),B2=P2.world.boat;
   P2.world.charges.push({x:B2.x+3,z:B2.z,y:0,set:B2.depth+1,t:0});for(let i=0;i<20;i++)P2.step(1);check(B2.hull===1&&B2.leak===0&&!B2.lost,'Vulnerable Boat off: a depth charge beside her does no harm at all (no hull lost, no leak)');}
+ /* the radio log (RADIOLOG.DAT's messages, given here by hand): each comes in when the mission's date and hour pass it, an important one announced */
+ {const mk3=radio=>SEA.create({G,mission:{kind:'convoy',day:15000,choices:{sub:3,crew:1,convoy:0,escort:1,time:1,period:2},radio},rules:RU,realism:{boxes:{}},seed:4});
+  const C9=require('../aotd/aotdcareer.js'),st=mk3([]).radioState().start,at=m=>{const d=Math.floor(m/1440),D=C9.date(d),r=m-d*1440;return {y:D.y,m:D.m,d:D.d,h:Math.floor(r/60),mi:r%60};};
+  const P3=mk3([Object.assign(at(st-30),{important:false,text:'Before.'}),Object.assign(at(st+20),{important:true,text:'BdU.  Ours.'})]);for(let i=0;i<30*60&&!P3.over;i++)P3.step(1);const R9=P3.log.filter(l=>l.kind==='radio').map(l=>l.text);
+  check(R9.includes('BdU.  Ours.')&&!R9.includes('Before.')&&R9.some(t=>/Important radio/.test(t)),'a radio message comes in at its own date and hour, not one from before the mission: '+JSON.stringify(R9.slice(-2)));}
  /* what damage does (0x2C14, damage.yaml effects) and the water (0xC09C kind 4) */
  {const mk=crew=>SEA.create({G,mission:{kind:'convoy',choices:{sub:3,crew,convoy:0,escort:1,time:1,period:2}},rules:RU,realism:{boxes:{'vulnerable-boat':true}},seed:5});
   const P3=mk(0),B3=P3.world.boat,D3=P3.damage,part=id=>D3.parts.find(p=>p.id===id);P3.step(1);const E0=Object.assign({},P3.effects);

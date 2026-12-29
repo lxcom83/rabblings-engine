@@ -164,9 +164,9 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
     if(name==='damage'){const L=P.damage.parts.filter(p=>p.damage>0).sort((a,b)=>b.damage-a.damage),sev=[misc[25]||'MINOR',misc[26]||'MODERATE',misc[27]||'SERIOUS',misc[28]||'CRITICAL'];
       if(L.length){SH.rect(px,8,8,186,Math.max(14,12+L.length*10),ink(pal,[235,230,225]));words(px,misc[24]||'Damage severity',12,10,ink2);}   /* nothing over the picture while she is unhurt (as seen) */
 L.slice(0,14).forEach((p,k)=>{words(px,(p.name||p.id).slice(0,28),12,22+k*10,ink2);words(px,sev[P.damage.severity(p)],150,22+k*10,p.damage>=50?red:ink2);});}
-    if(name==='log'||name==='radio'){const L=P.log.filter(l=>name==='radio'?l.kind==='radio':l.kind!=='crew'),c=ink(pal,name==='log'?[40,40,50]:[30,30,40]),x0=name==='log'?58:116,w=name==='log'?120:180,rows=[];
+    if(name==='log'||name==='radio'){const L=P.log.filter(l=>name==='radio'?l.kind==='radio':l.kind!=='crew'),c=ink(pal,name==='log'?[40,40,50]:[30,30,40]),x0=name==='log'?58:30,w=name==='log'?120:205,rows=[];
       for(const l of L){const h=Math.floor(l.hour),m=Math.floor((l.hour-h)*60);for(const t of RabWrap(A,(String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+' '+l.text),w))rows.push(t);}
-      if(!rows.length)words(px,misc[143]||'No log entries.',x0+12,170,c,'sw_log.fnt');rows.slice(-15).forEach((t,k)=>words(px,t,x0,22+k*10,c,'sw_log.fnt'));}
+      if(!rows.length)words(px,misc[143]||'No log entries.',x0+12,170,c,'sw_log.fnt');(name==='radio'?rows.slice(-13):rows.slice(-15)).forEach((t,k)=>words(px,t,x0,(name==='radio'?50:22)+k*10,c,'sw_log.fnt'));   /* the radio page's on the pad */}
     if(name==='notes'){const c=ink(pal,[30,30,40]),N=o.notes?o.notes(P):[];N.forEach((l,k)=>{if(Array.isArray(l)){words(px,l[0],56,51+k*11,c,'sw_log.fnt');words(px,l[1],266-SH.measure(A,'sw_log.fnt',l[1]),51+k*11,c,'sw_log.fnt');}else words(px,l,56,51+k*11,c,'sw_log.fnt');});}
     status(px,pal,P,ui,name);bar(px,pal,ui,name,P);
     if(ui.report)report(px,pal,ui.report);
