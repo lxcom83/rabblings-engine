@@ -1,5 +1,5 @@
 # Aces of the Deep: how far it has come, for the progress page (docs/PROGRESS.md).
-# Checked against aotd/ORIGINAL-VS-OURS.md (round 16, 29 Dec), docs/AOTD-FORMATS.md, rulesets/aotd/ and the code, 29 December 2026.
+# Checked against aotd/ORIGINAL-VS-OURS.md (round 17, 30 Dec), docs/AOTD-FORMATS.md, rulesets/aotd/ and the code, 30 December 2026.
 name: "Aces of the Deep"
 group: "Theatres of War"
 listed: true
@@ -9,16 +9,16 @@ play: "aotd/index.html"
 checks:
   files: 92        # every archive, shape, table, save and the DDA films read (the films' long codes fixed in round 13, RANK.DDA's uniform shown), floppy and CD; INTRO.DFL and the CD's RBT films not read
   plays: 70        # menus, career, single missions and patrols play; stations, torpedoes, escorts and aircraft work; some of the simulator's rules are still ours (the "Still ours" list)
-  compared: 93     # round 16: Request Escort's reach in the program's own measure, the time compression's caps and drops, the patrol's noon start, convoys' support groups and route turns, a real patrol filmed home to its summary (date, crew quality), the end box, F8's font, tab bars, titles and the status line placed as measured; round 15: the convoys met are BdU's own, BdU's orders and answers, the lookouts, the briefing; round 14: BdU's radio traffic; round 13: the films, the quay, the F8 page; left: the depth under the keel and land near ports (0x113B4), the starting course, one 32x cap's owner, a support group and a career's loss not yet seen in the original, four career-menu words a pixel right; the cannot-be-matched list waits for the owner. An estimate
+  compared: 93     # round 16: Request Escort's reach in the program's own measure, the time compression's caps and drops, the patrol's noon start, convoys' support groups and route turns, a real patrol filmed home to its summary (date, crew quality), the end box, F8's font, tab bars, titles and the status line placed as measured; round 15: the convoys met are BdU's own, BdU's orders and answers, the lookouts, the briefing; round 14: BdU's radio traffic; round 13: the films, the quay, the F8 page; left: the depth under the keel and land near ports (0x113B4), the starting course, one 32x cap's owner, a support group and a career's loss not yet seen in the original, historic missions' convoy course; the cannot-be-matched list waits for the owner. An estimate
   extras: 50       # three options: Markings (Plain, or Historical by the player's own choice); Sea (our waves, sky and models for most ships; cruisers, battleships, carriers, aircraft and the Type II still the game's shapes) and Radio log (the file's dated messages, which the English original never shows). A guess
   yaml: done       # rulesets/aotd/ (career, damage, realism, sea, voice) with its README
-  mods: 80         # mods are laid over the ruleset (aotdmain.js), but a mod that fails is only written to the console, not told to the player in words
-  saves: 70        # careers kept in the browser and written to a file in the original's own format; not the shared lib/saves.js, so no .rabsave
+  mods: 90         # mods are laid over the ruleset; a mod that fails is said on the screen and in the menu's Mods tab
+  saves: 90        # careers in the shared lib/saves.js, .rabsave out and back, GAMEnn.SAV still written; a mission at sea is not saved
   origsaves: done  # the player's GAME00 to GAME09.SAV read, and written back; the original loads a career written by ours (checked in DOSBox); the CD's HIST saves read
   menu: done       # the Rabblings badge and the Rabblings button in the main menu (ui/menu.js)
-  touch: 40        # the 320 by 200 screen is worked by pointer, and buttons stand for the keys; not every screen tried on a phone
-  screens: 20      # the original's 320 by 200 screen, scaled; no layout of its own for tall screens
-  controller: 70   # gamepad and flight stick through input/pad.js and ui/sticks.js: menus, stations, helm, telegraph, depth, periscope, torpedoes, gun, time, an Orders panel for the rest, remappable; tried with made-up devices only, not a real controller; pointing on the charts and dials is not on the controller. A guess
+  touch: 80        # every station and order a button, chart, map and dials by finger; checked at phone sizes in a browser, not on a real phone
+  screens: 70      # its own layout for tall and wide screens at sea (Gemini art not yet in); the menus and Library are the original's shape
+  controller: 75   # as before, plus a cross to point on the charts and dials; made-up devices only, not a real controller. A guess
 notes:
   - "Compared point by point with the original (round 16: a whole patrol home to port, the clock, the compression, the escort home; round 15: the convoys met are the ones BdU reports, BdU's orders and answers to the boat's radio, the lookouts; round 14: BdU's radio traffic; round 13: the films, the quay, the radio page)."
   - "Waiting for the engine owner to agree the cannot-be-matched list."

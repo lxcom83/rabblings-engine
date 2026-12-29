@@ -144,6 +144,8 @@ Earth Defence globe and its panels.
 
 `aotd/aotdpad.js` over `input/pad.js` (remapped in the Controls tab, "Keys and buttons") and `ui/sticks.js`. Checked with
 made-up devices (`tests/aotd_pad.js`, `tests/aotd_pad_page.py`), not yet with a real controller.
+"Point on screen" (in the Orders panel, or remapped to a button) puts a cross on the chart: the stick or d-pad moves it, A
+presses, B puts it away.
 
 | Control | At sea | In the menus |
 |---|---|---|

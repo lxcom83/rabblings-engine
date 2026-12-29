@@ -44,6 +44,7 @@ function create(H){
     ['st_control','Control room',{key:'F1'}],['st_scope','Periscope',{key:'F2'}],['st_uzo','UZO',{key:'F3'}],['st_bridge','Bridge',{key:'F4'}],['st_chart','Chart',{key:'F5'}],
     ['st_torpedo','Torpedo room',{key:'F6'}],['st_damage','Damage',{key:'F7'}],['st_log','Radio log',{key:'F8'}],['st_notes','Notes',{key:'F9'}],['st_radio','Older log',{key:'Digit0'}],
     ['st_camera','Torpedo camera',{key:'Digit9'}],['st_nav','Navigation map',{run:()=>{ui.station='chart';ui.nav=!ui.nav;ui.navC=null;}}],
+    ['cursor','Point on screen',{run:()=>{if(ui.cursor){ui.cursor=null;return;}if(ui.station!=='chart'){ui.station='chart';ui.nav=false;}ui.cursor={x:H.centre?H.centre[0]:120,y:H.centre?H.centre[1]:90};padNav=true;H.toast('Stick or d-pad moves the cross, A presses, B puts it away');}}],
     ['prev','Station before',{run:turnStation(-1),pad:['b4']}],['next','Next station',{run:turnStation(1),pad:['b5']}],
     'Attack',
     ['lock','Lock target',{key:'Space'}],['fire','Fire torpedo',{run:fire,pad:['b2']}],['firestern','Fire stern',{run:pick('attack','stern')}],['tube','Select tube',{run:nextTube}],
@@ -113,27 +114,29 @@ function create(H){
     if(!padNav){padNav=true;setFocus(t);}else{const [x,y]=mid(t);setFocus(t);Rm.click(Math.floor(x),Math.floor(y),1);if(H.click)H.click();if(t.field)nameKeys();}}
   function goBack(){const Rm=R();if(!Rm)return;if(film()){Rm.click(0,0,1);return;}if(!Rm.dialog&&/^MAIN(_CD)?$/.test(Rm.screen))return;   /* B never leaves the game */Rm.key('Escape','');}
   /* ---- the controls that mean one thing in the menus and another at sea: up, down, left, right, choose, back */
-  function ctx(dir,sea){if(block)return;if(H.mode()==='shell'){if(dir)move(dir);return;}if(!atSea())return;
+  const cursorOn=()=>!!ui.cursor&&atSea()&&!modal();
+  const nudge=dir=>{const c=ui.cursor;if(!c)return;if(dir==='left')c.x-=5;else if(dir==='right')c.x+=5;else if(dir==='up')c.y-=5;else c.y+=5;c.x=Math.max(2,Math.min(317,c.x));c.y=Math.max(2,Math.min(197,c.y));if(H.point)H.point(c.x,c.y);};
+  function ctx(dir,sea){if(block)return;if(cursorOn()){if(dir&&!rep.has('cursor:'+dir))hold('cursor:'+dir,()=>nudge(dir),.08);return;}if(H.mode()==='shell'){if(dir)move(dir);return;}if(!atSea())return;
     if(ui.ask){if(dir){askNo=dir==='down'||dir==='right';padNav=true;}return;}if(modal())return;if(sea)sea();}
   function use(){if(block)return;if(H.mode()==='shell'){choose();return;}if(!atSea())return;
-    if(P().over){P().endWait=0;return;}if(ui.ask){const yes=padNav&&!askNo;askNo=true;H.answerAbort(yes);return;}if(ui.report){ui.report=null;return;}key('Space');}
+    if(P().over){P().endWait=0;return;}if(ui.ask){const yes=padNav&&!askNo;askNo=true;H.answerAbort(yes);return;}if(ui.report){ui.report=null;return;}if(ui.cursor){if(H.press)H.press(ui.cursor.x,ui.cursor.y);return;}key('Space');}
   function back(){if(block)return;if(H.mode()==='shell'){goBack();return;}if(!atSea())return;
     if(P().over){P().endWait=0;return;}if(ui.ask){askNo=true;H.answerAbort(false);return;}if(ui.report){ui.report=null;return;}
-    if(ui.menu>=0){ui.menu=-1;ui.sub=null;return;}ui.station='control';ui.nav=false;}
-  const rel=id=>()=>rep.delete(id);
+    if(ui.cursor){ui.cursor=null;return;}if(ui.menu>=0){ui.menu=-1;ui.sub=null;return;}ui.station='control';ui.nav=false;}
+  const rel=(id,dir)=>()=>{rep.delete(id);if(dir)rep.delete('cursor:'+dir);};
   const act=(id,label,pad,press,release)=>({id,label,pad,press,release:release||(()=>{}),keys:[]});
   const actions=[
     act('use','Choose · lock target',['b0'],use),act('back','Back',['b1'],back),
     act('orders','Orders panel',['b8'],()=>{if(!block)orders();}),
     {id:'rabmenu',label:'Rabblings menu',pad:['b9'],key:'F10',always:true,press:()=>{close();H.menu();},release:()=>{}},
-    act('up','Up · shallower',['b12'],()=>ctx('up',()=>hold('up',()=>depth(-1),.6)),rel('up')),
-    act('down','Down · deeper',['b13'],()=>ctx('down',()=>hold('down',()=>depth(1),.6)),rel('down')),
-    act('left','Left · select tube',['b14'],()=>ctx('left',nextTube)),
-    act('right','Right · deck gun',['b15'],()=>ctx('right',()=>key('KeyD'))),
-    act('rudL','Rudder left (menus: left)',['a0-'],()=>ctx('left',()=>hold('rudL',()=>rudder(-1),.4)),rel('rudL')),
-    act('rudR','Rudder right (menus: right)',['a0+'],()=>ctx('right',()=>hold('rudR',()=>rudder(1),.4)),rel('rudR')),
-    act('stickU','Time faster (menus: up)',['a1-'],()=>ctx('up',()=>key('Equal'))),
-    act('stickD','Time slower (menus: down)',['a1+'],()=>ctx('down',()=>key('Minus')))];
+    act('up','Up · shallower',['b12'],()=>ctx('up',()=>hold('up',()=>depth(-1),.6)),rel('up','up')),
+    act('down','Down · deeper',['b13'],()=>ctx('down',()=>hold('down',()=>depth(1),.6)),rel('down','down')),
+    act('left','Left · select tube',['b14'],()=>ctx('left',nextTube),rel('left','left')),
+    act('right','Right · deck gun',['b15'],()=>ctx('right',()=>key('KeyD')),rel('right','right')),
+    act('rudL','Rudder left (menus: left)',['a0-'],()=>ctx('left',()=>hold('rudL',()=>rudder(-1),.4)),rel('rudL','left')),
+    act('rudR','Rudder right (menus: right)',['a0+'],()=>ctx('right',()=>hold('rudR',()=>rudder(1),.4)),rel('rudR','right')),
+    act('stickU','Time faster (menus: up)',['a1-'],()=>ctx('up',()=>key('Equal')),rel('stickU','up')),
+    act('stickD','Time slower (menus: down)',['a1+'],()=>ctx('down',()=>key('Minus')),rel('stickD','down'))];
   for(const c of CMD){const o=c[2],a={id:'cmd_'+c[0],label:c[1],pad:o.pad||[]};
     if(o.key){a.key=o.key;}else{a.keys=[];a.press=()=>{if(ready()||(c[0]==='pause'&&!block&&atSea()))o.run();};a.release=()=>{};}
     actions.push(a);}
@@ -160,8 +163,9 @@ function create(H){
   function ring(px,x,y,w,h,c){for(let i=Math.max(0,x);i<Math.min(320,x+w);i++){if(y>=0&&y<200)px[y*320+i]=c;if(y+h-1>=0&&y+h-1<200)px[(y+h-1)*320+i]=c;}for(let j=Math.max(0,y);j<Math.min(200,y+h);j++){if(x>=0&&x<320)px[j*320+x]=c;if(x+w-1>=0&&x+w-1<320)px[j*320+x+w-1]=c;}}
   const box=(D,x,y,w,h)=>{const c=ink(D.pal,[255,230,90]),d=ink(D.pal,[20,20,20]);ring(D.px,x,y,w,h,c);ring(D.px,x-1,y-1,w+2,h+2,d);};
   function ringShell(D){if(!padNav||film())return;const t=current(targets());if(t)box(D,t.x,t.y,t.w,t.h);}
-  function ringSea(D){if(!ui.ask){askNo=true;return;}if(!padNav)return;box(D,116,askNo?109:96,89,askNo?13:12);if(D.clear)for(let y=95;y<123;y++)for(let x=115;x<206;x++)D.clear[y*320+x]=0;}
-  return {get holding(){return holding;},get focus(){const t=R()&&current(targets());return padNav&&t?t:null;},tick,watch,ringShell,ringSea,pointer(){padNav=false;},touchName:nameKeys,orders,close,actions,commands:CMD};}
+  function cross(D){const c=ui.cursor;if(!c)return;const y=ink(D.pal,[255,230,90]),d=ink(D.pal,[20,20,20]);for(let k=-6;k<=6;k++){if(!k)continue;for(const [i,j,q] of [[c.x+k,c.y,y],[c.x,c.y+k,y],[c.x+k,c.y+1,d],[c.x+1,c.y+k,d]])if(i>=0&&i<320&&j>=0&&j<200){D.px[j*320+i]=q;if(D.clear)D.clear[j*320+i]=0;}}}
+  function ringSea(D){cross(D);if(!ui.ask){askNo=true;return;}if(!padNav)return;box(D,116,askNo?109:96,89,askNo?13:12);if(D.clear)for(let y=95;y<123;y++)for(let x=115;x<206;x++)D.clear[y*320+x]=0;}
+  return {get holding(){return holding;},get focus(){const t=R()&&current(targets());return padNav&&t?t:null;},tick,watch,ringShell,ringSea,pointer(){padNav=false;},touchName:nameKeys,orders,close,actions,commands:CMD,command(id){const c=CMD.find(x=>x[0]===id);if(c&&ready())run(c);}};}
 const api={create,TELE,ROUND};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdPad=api;
 })(typeof window!=='undefined'?window:globalThis);

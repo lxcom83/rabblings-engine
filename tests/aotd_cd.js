@@ -90,6 +90,11 @@ else{
   {const A=R.articles(rd(C,'historic.lst')),k=A.findIndex(a=>a.title==='Hunting Cat'),h=GM.historic(A[k].text);
    const P=SEA.create({G,mission:{kind:'historic',choices:{mission:k,sub:h.sub,period:1,bearing:h.bearing,course:h.course}},rules:RU,realism:{boxes:{}},seed:5}),W=P.world,B=W.boat,Cv=W.convoy;
    const brg=(Math.atan2(Cv.x-B.x,-(Cv.z-B.z))*180/Math.PI+360)%360;check(Math.abs(brg-90)<2&&Math.abs(Cv.base*180/Math.PI-285)<1&&P.type===2,'Hunting Cat: a Type VII B, the convoy due east ('+Math.round(brg)+'), heading 285');}
+  /* the saved set-up's own course and speed of the boat (the floppy's HIST00-09 are on its install disk 3; the CD's, loose, are what a
+     floppy sim plays too: seen in DOSBox, round 17); without one the player is told */
+  {const s0=R.histSave(rd(C,'hist00.sav')),P=SEA.create({G,mission:{kind:'historic',save:s0,choices:{mission:0,sub:s0.boat.type,period:s0.period}},rules:RU,realism:{boxes:{}},seed:4});
+   const deg=P.world.boat.heading*180/Math.PI;check(Math.abs(deg-254.5)<1.5&&Math.abs(P.world.boat.kn-12)<.1,'the Tutorial starts on the save\'s course and speed ('+Math.round(deg)+' at 12 kn; the original\'s chart read 255)');
+   const Q=SEA.create({G,mission:{kind:'historic',choices:{mission:0,sub:2,period:1}},rules:RU,realism:{boxes:{}},seed:4});check(Q.log.some(l=>/SIM\/SAVE\/HIST/.test(l.text)),'and without the save the player is told what is missing');}
   /* a mission at sea on the CD's own tables */
   const P=SEA.create({G,mission:{kind:'convoy',choices:{sub:3,crew:1,convoy:0,escort:1,time:1,weather:0,period:2}},rules:RU,realism:{boxes:{}},seed:3});
   for(let i=0;i<120;i++)P.step(1);check(P.world.convoy&&P.world.convoy.merchants.length>0&&!P.over,'a convoy encounter plays on the CD\'s tables');

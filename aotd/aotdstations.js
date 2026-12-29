@@ -289,8 +289,8 @@ L.slice(0,14).forEach((p,k)=>{words(px,(p.name||p.id).slice(0,28),12,22+k*10,ink
       L.forEach((l,j)=>SH.text(A,px,'sw_sml4.fnt',l,x+2,y+3+j*9,[0,ink(pal,[81,81,101]),ink(pal,[81,81,101]),ink(pal,[81,81,101])],{clip:[x+1,y+1,x+74,y+73]}));
       if(WW.set.type===k&&carried.length>1)SH.ring(px,x-1,y-1,77,76,[c.yel,c.yel,c.yel,c.yel]);});}   /* ours: the type to fire marked, as a press on its card chooses it */
   /* the ship plotted nearest the pointer on the tactical chart, within 6 pixels (for the target panel) */
-  function point(name,x,y,P,ui){ui=ui||{};if(name!=='chart'||ui.nav)return null;const z=ui.chartZoom===undefined?4:ui.chartZoom;if(z>=5)return null;const B=P.world.boat,[x0,y0,x1,y1]=CHART,m=[1500,4000,10000,24400,48800][z]||48800,k=(x1-x0)/2/m;
-    let best=null,bd=6;for(const s of P.world.ships){if(s.gone)continue;const a=CHART_C[0]+(s.x-B.x)*k,b=CHART_C[1]+(s.z-B.z)*k*CHART_KY,d=Math.hypot(a-x,b-y);if(d<bd){bd=d;best=s.id;}}return best;}
+  function point(name,x,y,P,ui,near){ui=ui||{};if(name!=='chart'||ui.nav)return null;const z=ui.chartZoom===undefined?4:ui.chartZoom;if(z>=5)return null;const B=P.world.boat,[x0,y0,x1,y1]=CHART,m=[1500,4000,10000,24400,48800][z]||48800,k=(x1-x0)/2/m;
+    let best=null,bd=near||6;for(const s of P.world.ships){if(s.gone)continue;const a=CHART_C[0]+(s.x-B.x)*k,b=CHART_C[1]+(s.z-B.z)*k*CHART_KY,d=Math.hypot(a-x,b-y);if(d<bd){bd=d;best=s.id;}}return best;}
   function hit(name,x,y,P,ui){ui=ui||{};
     if(ui.ask){if(x>=116&&x<205&&y>=96&&y<109)return {ask:true};if(x>=116&&x<205&&y>=109&&y<122)return {ask:false};return {};}
     if(ui.report&&y>=121&&y<178)return {ui:{report:null}};   /* a press on the crew's report puts it away */
