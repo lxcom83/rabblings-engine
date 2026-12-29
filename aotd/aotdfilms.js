@@ -19,8 +19,9 @@ function create(A,o){o=o||{};const S=root.RabAotdShell||require('./aotdshell.js'
   const film=n=>{const k='dda:'+n;if(!A.cache.has(k)){let F=null;try{const f=A.file(n);F=f?RA.dda(f):null;if(F&&MK.film){if(MK.filmPal)MK.filmPal(A.pal(/rank/.test(n)?'rank.pal':/medal|cross|clover|swords|diamond/.test(n)?'medal.pal':'paper.pal')||new Uint8Array(1024));MK.film(n,F);}}catch(e){F=null;}A.cache.set(k,F);}return A.cache.get(k);};
   const Q=[];let cur=null;
   const F={get active(){return !!cur||Q.length>0;},
+    get queue(){return (cur?[cur.kind]:[]).concat(Q.map(q=>q.kind));},
     medal(m,name){Q.push({kind:'medal',m,name});},rank(name){Q.push({kind:'rank',name});},paper(ev,head,body){Q.push({kind:'paper',ev,head,body});},
-    skip(){if(cur){if(cur.kind==='paper'&&cur.stage===0){cur.stage=1;cur.t0=null;return;}cur=null;}},
+    skip(){if(!cur){cur=Q.shift()||null;if(cur){cur.t0=null;cur.stage=0;}}if(cur){if(cur.kind==='paper'&&cur.stage===0){cur.stage=1;cur.t0=null;return;}cur=null;}},
     draw(now){if(!cur){cur=Q.shift()||null;if(!cur)return null;cur.t0=null;cur.stage=0;}if(cur.t0===null)cur.t0=now;const t=(now-cur.t0)/TICK,px=new Uint8Array(W*H);
       if(cur.kind==='medal')return medal(cur,t,px,now);if(cur.kind==='rank')return rank(cur,t,px,now);return paper(cur,t,px,now);}};
   const blitF=(px,D,fr,x,y)=>{if(!D||!D.frames.length)return;const f=D.frames[Math.max(0,Math.min(D.frames.length-1,fr))];for(let j=0;j<D.h;j++){const yy=y+j;if(yy<0||yy>=H)continue;for(let i=0;i<D.w;i++){const xx=x+i;if(xx<0||xx>=W)continue;px[yy*W+xx]=f[j*D.w+i];}}};

@@ -14,7 +14,7 @@ if SHOTS: os.makedirs(SHOTS,exist_ok=True)
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=ROOT));threading.Thread(target=srv.serve_forever,daemon=True).start()
-fails=[]
+fails=[];FILMS=[]
 def check(ok,what):
     print(('ok    ' if ok else 'FAIL  ')+what)
     if not ok: fails.append(what)
@@ -22,6 +22,8 @@ files=[os.path.join(d,f) for d,_,fs in os.walk(GAME) for f in fs if not f.upper(
 def shot(pg,name):
     if SHOTS: pg.screenshot(path='%s/%s.png'%(SHOTS,name),timeout=180000)
 def click_item(pg,pred):
+    """(the ceremonies after a patrol are skipped first, as a player may: each has its Skip)"""
+    FILMS.extend(pg.evaluate("(()=>{const F=aotd.rooms&&aotd.rooms.films;const q=F?F.queue:[];let n=0;while(F&&F.active&&n++<20)F.skip();return q;})()") or [])
     """press one of the screen's own items, found by its words or name, where it lies on the 320 by 200 screen"""
     it=pg.evaluate("(p)=>{const L=aotd.rooms.items();const f=new Function('x','return '+p);const i=L.find(f);return i?[i.x+Math.floor(i.w/2),i.y+Math.floor(i.h/2)]:null;}",pred)
     if not it: raise Exception('no item %s on %s'%(pred,pg.evaluate('aotd.rooms.screen')))
@@ -241,4 +243,4 @@ with sync_playwright() as p:
         pg2.tap('#libnext');check(pg2.inner_text('#libn').startswith('2 /'),'and its pages turn by tapping')
         pg2.evaluate("document.getElementById('libclose').click()")
     check(not errs2,'no page errors on the phone: %s'%errs2[:4])
-print('aotd page: '+('all passed' if not fails else '%d FAILED'%len(fails)));sys.exit(1 if fails else 0)
+check('port' in FILMS,'the port and the papers after patrols (each skipped): %s'%sorted(set(FILMS)));print('aotd page: '+('all passed' if not fails else '%d FAILED'%len(fails)));sys.exit(1 if fails else 0)
