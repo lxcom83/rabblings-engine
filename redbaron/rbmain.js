@@ -57,8 +57,9 @@ async function take(got){SND.reset();$('loadmsg').textContent='Reading your Red 
      ACSPECS3. Either stands in for the other if the copy has only one. */
   const ac=await read('ACSPECS.DAT'),ac3=await read('ACSPECS3.DAT'),fm=await read('FMPARAMS.DAT'),fm3=await read('FMPARAM3.DAT');
   const easy=(ac||ac3)?RabRBFly.flightSpecs(ac||ac3,fm||fm3,FILES):[],real=(ac3||ac)?RabRBFly.flightSpecs(fm3?(ac3||ac):(ac||ac3),fm3||fm,FILES):[];SETS={easy,real};SPECS=real;
+  if(window.RabRBShell&&RabRBShell.cover)RabRBShell.cover(BY);   /* black until the game's own start is up: our hangar is not seen first */
   hangar();$('load').style.display='none';if(window.RabRBShell)SHELL=await RabRBShell.start({by:BY,rb:window.rb,names:()=>ALL});}   /* the films and the main menu, when RBSHELL.VOL is there: rbshell.js */
- catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
+ catch(e){console.error(e);const c=$('rbcover');if(c)c.remove();$('loadmsg').textContent=e.message;}}
 if(window.RabRBRules)RabRBRules.load().catch(()=>{});   /* the ruleset's version, for the mod step's checks; a failure is said when the career opens */
 RabLoad.create({box:$('loadbox'),game:'redbaron3d',rules:['redbaron'],how:{mode:()=>RabRBLook.how.mode(),set:v=>RabRBLook.how.all(v)},start:'Open the hangar',accept:'.vol,.ted,.dat,.zip,.flc,.avi,.wav,.bmp,.pal,.dts,.dml,.pba,.pab,.dib,.pft,.afl,.txt,.mis,.dsc,.spl,.yaml',ruleset:window.RabRBRules?RabRBRules.ruleset:null,
  about:{status:'Early: every aircraft in its own paint, over the game\'s own maps. Free flight, dogfights, and missions from the game\'s own squadrons, aces and front line; the flying is ours, not the game\'s yet.',buy:{label:'GOG',href:'https://www.gog.com/en/game/red_baron_pack'},bring:'Your installed Red Baron 3D (the GOG release works): the game\'s folder, or its Data folder.'},

@@ -12,7 +12,9 @@
      Rooms   painted rooms and papers: the menu rooms' backdrops and the medal case (rbrooms.js), the hangar's back, the
              squadron office, map and letter paper, how he came down (rbmain.js, rbcareerui.js, the page's styles);
              Medals: our own medals and rank badges (rbcareerui.js)
-     Title   our painted title and, in place of the game's opening film, our four opening paintings (rbshell.js)
+     Title   our four opening paintings, in place of the game's opening film, then our painted title in place of the
+             game's own (rbshell.js); Original shows the game's own title alone. One or the other, never both
+     RabRBLook.watch(fn)           fn(set) on every change to the look; gives back a function that stops it
      Ground  also lays our ploughed field (art/field-ploughed.jpg) over the bare brown land near the plane, and our own
              seasons' ground (rbground.js) over the game's own for autumn, winter and spring
      New art is ours (redbaron/art/README.md); each set joins one of these options, and Classic shows the game's own.
@@ -40,16 +42,16 @@ const OPTS=[{k:'ground',start:'r',name:'Ground',c:'Original',r:'Detailed',why:'F
             {k:'effects',start:'r',name:'Effects',c:'Plain',r:'Fire and smoke',why:'Burning planes trail fire and smoke, damaged engines smoke, the guns flash.'},
             {k:'cockpit',start:'r',name:'Cockpit',c:'Original',r:'Smooth',why:'The cockpit\'s pictures enlarged four times and smoothed, sharp up close.'},
             {k:'dials',start:'r',name:'Dials',c:'Original',r:'Brass',why:'Our own brass-rimmed dial faces and needles in place of the game\'s, each where the game puts it and at its size, set in our own panel board of wood or metal with a leather rim. A dial we have not drawn yet stays the game\'s.'},
-            {k:'screens',start:'r',name:'Title',c:'Original',r:'Painted',why:'Four painted opening pictures in place of the game\'s opening film, and a painted Rabblings title picture after the game\'s own title.'},
+            {k:'screens',start:'r',name:'Title',c:'Original',r:'Painted',why:'Four painted opening pictures in place of the game\'s opening film, and a painted title picture in place of the game\'s own.'},
             {k:'rooms',start:'r',name:'Rooms',c:'Plain',r:'Painted',why:'Painted rooms and papers: the menu rooms and the medal case, the hangar behind the aircraft, the squadron office, map paper under the brief, letter paper, and a picture of how a pilot came down.'},
             {k:'medals',start:'r',name:'Medals',c:'Names',r:'Pictures',why:'Our own drawn medals and rank badges beside their names on the career\'s screens.'},
             {k:'start',start:'c',name:'Start',c:'On the field',r:'In the air',why:'Where a mission that begins with a take-off starts you. The original puts you on your aerodrome to take off; In the air starts you just above it, already flying.'},
             {k:'fade',start:'r',name:'Sound fade',c:'Original',r:'Smooth',why:'Sounds fade away steadily with distance. The original\'s rule lets a quiet sound die out part-way and grow loud again near the edge of its range, so a far engine can sound as near as a close one.'}];
 const FL=root.RabFlyLook||require('../flight/look.js');
-let HOW=null,dirty=true,BTN=null;const label=()=>{if(BTN)BTN.label();};
+let HOW=null,dirty=true,BTN=null;const WATCH=[];   /* told of every change to the look (rbshell.js: the title shown changes with it) */const label=()=>{if(BTN)BTN.label();};
 const forced=(()=>{try{return new URLSearchParams(root.location.search).get('look');}catch(e){return null;}})();
 const rooms=set=>{if(root.document&&document.body)document.body.classList.toggle('rbrooms',!!set&&set.rooms==='r');};   /* the page's painted papers (index.html's styles) */
-if(root.RabOptions&&root.RabOptions.game){HOW=root.RabOptions.game('redbaron3d',OPTS,set=>{dirty=true;label();rooms(set);});if(forced==='r'||forced==='c')HOW.all(forced);}
+if(root.RabOptions&&root.RabOptions.game){HOW=root.RabOptions.game('redbaron3d',OPTS,set=>{dirty=true;label();rooms(set);for(const f of WATCH.slice())try{f(set);}catch(e){console.warn(e);}});if(forced==='r'||forced==='c')HOW.all(forced);}
 const on=k=>!!(HOW&&HOW.get(k));
 const HOUR=9.2,CLOUDS=.34,HAZE=.000042,FAR_R=52000;
 
@@ -162,6 +164,6 @@ const toggle=()=>{if(BTN)BTN.toggle();};
 if(root.document&&HOW)BTN=FL.buttons(HOW,{title:'The look: Classic is the game as it was. Rabblings adds ground detail, a sun, clouds, haze, shaded planes, fire and smoke. Press to change.',
   quality:{get:()=>QUALITY,set:q=>{QQ.set(q);QUALITY=QQ.get();}},qtitle:'Quality. High: sharpest picture, buildings far off, shadows. Low: quicker on phones and older computers.',
   can:()=>!(root.RabRBKeys&&root.RabRBKeys.flying)&&!(root.RabRBPit&&root.RabRBPit.active)&&lands.some(L=>L.land.group.visible&&L.land.group.parent)});   /* in the air L is the game's own key (a landmark's target, rbkeys.js) */
-const api={get how(){return HOW;},on,sky:SKY,OPTS,ART:ART_DIR,get plough(){return PL_T;},frame,detail,toggle,lands,get quality(){return QUALITY;},set quality(q){setQuality(q);},get fx(){return FX;},planes:PL};
+const api={get how(){return HOW;},on,watch:f=>{WATCH.push(f);return ()=>{const i=WATCH.indexOf(f);if(i>=0)WATCH.splice(i,1);};},sky:SKY,OPTS,ART:ART_DIR,get plough(){return PL_T;},frame,detail,toggle,lands,get quality(){return QUALITY;},set quality(q){setQuality(q);},get fx(){return FX;},planes:PL};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBLook=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -21,5 +21,5 @@ checks:
   controller: 60   # joysticks, HOTAS and pads through ui/sticks.js, and the pad's cross for the views; the menus are not worked by a controller (no input/pad.js)
 notes:
   - "The original was run beside ours for the menus and keys only; the career is still to compare."
-  - "The intro film is not drawn: our four paintings play in its place."
+  - "The intro film is not drawn: Classic goes from the Sierra film to the game's own title; Rabblings shows our four paintings and our title in their place, never both."
   - "Original saved pilots are not read yet."
