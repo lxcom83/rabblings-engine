@@ -4,14 +4,16 @@
    Everything of ours that used to sit in the Rabblings bar under End Flight lives here now:
 
      How it plays       the Classic / Rabblings slider and the look's options (redbaron/rblook.js); Sky's weather and heaped
-                        clouds behind its Customise; Flying and Enemy (the hangar's two quick realism choices, from the next flight)
+                        clouds behind its Customise. The look only: nothing on it changes how the planes fly or fight
+     Realism            the player's own difficulty (flight/realism.js menu, by rbmain.js): the game's Low-to-High slider and
+                        every setting on its own, Start among them; Apply puts it into effect at once, mid-flight too
      Controls           Keys (every key of the game as a button), Stick (ui/sticks.js), View (C), Hide (H), Pause (P)
      Sound and screen   Sound, Volume, Music, Films, Quality, and the game's in-flight preferences (a right-click)
      The game's own menu   End Flight in the air, the main menu's room elsewhere
      Leave game         back to Theatres of War (a flight under way is left as Abort Mission leaves it)
 
      RabRBMenu.install(env) -> the RabMenu (or null where ui/menu.js is not loaded)
-   env: {flying(), free(), paused(), setPaused(v), view() / setView(v), hide(), back(abort), shell(), feel / foe: {get(), set(v)}} */
+   env: {flying(), free(), paused(), setPaused(v), view() / setView(v), hide(), back(abort), shell(), realism (ui/menu.js cfg.realism)} */
 (function(root){
 'use strict';
 let M=null;
@@ -19,7 +21,7 @@ function install(env){if(M||!root.RabMenu||!root.document)return M;const L=()=>r
   const keep={get(k,d){try{const v=localStorage.getItem('rb3d.'+k);return v===null?d:v;}catch(e){return d;}},set(k,v){try{localStorage.setItem('rb3d.'+k,v);}catch(e){}}};
   const air=()=>!!(env.flying&&env.flying()),inAir=()=>!air(),game=()=>air()&&!(env.free&&env.free());
   let was=false,stay=false;   /* paused before the menu opened; Pause chosen in the menu keeps it so */
-  M=root.RabMenu.create({game:'redbaron3d',title:'Red Baron 3D',fade:true,how:L()?L().how:null,
+  M=root.RabMenu.create({game:'redbaron3d',title:'Red Baron 3D',fade:true,how:L()?L().how:null,realism:env.realism||null,
     pause(){if(K()&&K().closeMenu)K().closeMenu();was=env.paused();stay=false;env.setPaused(true);}   /* the game's own menu put away first: its pause is its own */,
     resume(){env.setPaused(stay||was);stay=false;},
     settings:[
@@ -27,10 +29,6 @@ function install(env){if(M||!root.RabMenu||!root.document)return M;const L=()=>r
        note:'The weather in the Rabblings sky.'},
       {id:'cumulus',tab:'how',under:'sky',label:'Low clouds',type:'toggle',get:()=>SK()&&SK().cumulus?SK().cumulus():true,set:v=>{if(SK()&&SK().cumulus)SK().cumulus(!!v);},def:true,turns:v=>v?'r':null,
        note:'Heaped clouds below the cloud deck, which you can fly through. Off is quicker on slow phones.'},
-      {id:'feel',tab:'how',label:'Flying',type:'choice',options:[['easy','Easy'],['mid','Mid'],['real','Real']],get:()=>env.feel.get(),set:v=>env.feel.set(v),def:'easy',
-       note:'How the planes fly, as the Realism options\' flight model. Easy: the gentler flight model. Mid: Intermediate. Real: Authentic. From the next flight.'},
-      {id:'foe',tab:'how',label:'Enemy',type:'choice',options:[['novice','Novice'],['veteran','Veteran'],['ace','Ace']],get:()=>env.foe.get(),set:v=>env.foe.set(v),def:'veteran',
-       note:'How good the computer\'s pilots are, as the game\'s own realism setting. From the next flight.'},
       {id:'keys',tab:'controls',label:'Keys',type:'action',button:'Show',act:()=>{if(K())K().keypad();},hide:()=>!game(),note:'Every key of the game as a button, with its key.'},
       {id:'stick',tab:'controls',label:'Stick',type:'action',button:'Set up',act:()=>{if(root.RabSticks)root.RabSticks.open();},note:'Set up a joystick, a stick and throttle, or a gamepad.'},
       {id:'view',tab:'controls',label:'View',type:'action',button:'Change',act:()=>env.setView(env.view()==='cockpit'?'chase':'cockpit'),hide:inAir,note:'Cockpit or outside (C).'},

@@ -29,7 +29,7 @@ def shot(pg, n):
 BADGE = "(s)=>{const b=document.querySelector(s),i=b&&b.querySelector('img.rab-inbadge');return !!(b&&b.offsetParent&&i&&/menu-badge-letter/.test(i.src)&&i.complete&&i.naturalWidth>0&&i.getBoundingClientRect().width>=28&&/Rabblings/.test(b.textContent));}"
 def opens(pg, what, slider):
     check(pg.locator('.rab-menu').is_visible(), what + ': it opens the Rabblings menu')
-    if slider: check(pg.locator('.rab-mbody .rab-ends').count() == 1 and pg.locator('.rab-mbody > input[type=range]').count() == 1, what + ': the Classic / Rabblings slider on its first tab')
+    if slider: check(pg.locator('.rab-mbody .rab-ends').count() == 1 and pg.locator('.rab-mbody [data-look=slider]').count() == 1, what + ': the Classic / Rabblings slider on its first tab')
 with sync_playwright() as p:
     b = p.chromium.launch(args=['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'])
     def page(url, w=1100, h=760):

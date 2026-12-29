@@ -1,11 +1,14 @@
 """Red Baron 3D in a real browser, played as a player would: a career of several missions through every room and book,
-   a single mission made in the game's mission builder, and a Fly Now, on a desktop's window and a phone's, from the
+   a single mission made in the game's mission builder, and a Fly Now, in which the Rabblings menu's Look slider and its
+   Realism tab are used (tests/realism_menu.py: kept apart, every realism setting alone, flown at once), on a desktop's window and a phone's, from the
    player's own files, with no page errors.
      python3 tests/rbplay_page.py <the game's folder (the one holding Data, Shellsnd and Single)> [--shots DIR] [--missions N] [-v]
    Needs playwright with chromium. With --shots, a picture at each step is written to DIR (keep those private: they show
    the game's art). Nothing of the game is written anywhere else."""
 import functools,http.server,threading,sys,glob,os
 from playwright.sync_api import sync_playwright
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from realism_menu import menu_checks
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
 args=[a for a in sys.argv[1:] if not a.startswith('-')]
 if not args: print('give the game\'s folder');sys.exit(2)
@@ -105,6 +108,11 @@ def run(b,name,phone):
     end_mission();debrief('single');wait_room('single');tap(plate('menu'));pg.wait_for_function("!rb.shell.room")
     # ---------------- Fly Now ----------------
     tap(plate('fly'));pg.wait_for_function("window.rb&&rb.fight&&rb.me&&document.body.classList.contains('rbfly')",timeout=180000);pg.wait_for_timeout(3000)
+    # the Rabblings menu in the air: the Look slider and the Realism tab, apart; every realism setting alone, flown at once
+    pg.keyboard.press('F10');pg.wait_for_selector('.rab-menu:not([hidden])')
+    menu_checks(pg,name,tap,check,game='redbaron3d',real="Object.assign({},rb.realism.get(),{start:rb.realism.start.get()})",look="RabRBLook.how.set",fight="rb.fight.realism",flown="rb.realism.flown()",rows=12,shots=SHOTS)
+    check(pg.evaluate("!RabRBLook.OPTS.some(o=>o.k==='start')")and pg.locator('.rab-menu .rab-mrow[data-real=start] [data-value=field]').count()==1,name+': Start is on the Realism tab, not the look')
+    tap(pg.locator('.rab-menu .rab-resume'))
     end_mission();wait_room('debrief');wait_page('debrief');k=0
     while page().startswith('debrief-map') and k<20: enter();k+=1
     check(page()=='debrief-board',name+': Fly Now: the debrief\'s board ("Fly Now Mode - Score")');shot('flynow-board');tap(hot('cancel'));pg.wait_for_function("!rb.shell.room",timeout=30000)
