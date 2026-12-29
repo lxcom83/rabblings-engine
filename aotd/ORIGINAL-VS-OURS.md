@@ -57,9 +57,9 @@ and the differing pixels).
 | 37 | A torpedo attack and the counter-attack | round 8's run (convoy encounter, Opening Moves) | compared in round 8; the chart's heard contacts fixed now |
 | 38 | Game Over | the boat lost | fixed: the whole screen red, the words in the raised box alone, "Game Over." on its own line |
 | 39 | Patrol Summary | after a mission | fixed: the shell's own format (the date, the boat, KILLED IN ACTION!) |
-| 40 | Medals, ranks, newspapers | a patrol home | now played as the shell plays them (PS.EXE read, below); not seen running in DOSBox (no patrol was brought home there) |
+| 40 | Medals, ranks, newspapers, the port | a war patrol out and home (round 12: a career's patrols in DOSBox, the simulator's report given to the shell, below) | filmed and matched: the port going out (new to ours) and home with its crowd, band, smoke and pennants, the paper and its insert, the Knight's Cross ceremony; the rank's ceremony filmed, its parts and glints read and drawn, its film not decoded right in ours (open) |
 | 41 | Abort (Ctrl+D) | at sea, Ctrl+D | was an instant end: now the original's ABORT MISSION? YES / NO; YES goes to the main menu, the patrol not counted (seen: the career stays as it was) |
-| 42 | Radio messages | a war patrol, F8 / 0 | were missing: SIM RADIOLOG.DAT's messages come in at their own date and hour |
+| 42 | Radio messages | a war patrol, F8; the voice tubes' Radio Room | the Radio Room is the F8 page (seen); a message waits while the boat is deeper than 8 m (read); none was seen arriving in DOSBox (open) |
 | 43 | War Patrol orders from a loaded save | Select a Career, Load, WAR PATROL | fixed: no No Save? question for a career just loaded (as the original) |
 
 **A convoy encounter in motion** (same choices: Type IXB, elite, small pack, small convoy, heavy escort, day, clear,
@@ -281,7 +281,7 @@ colour (AWARDS.BMP); the war ensign (GERMFLAG.BMP, BFLAG.BMP) not drawn at all; 
 caps and neck crosses), the admiral's portrait (DOENITZ.BMP), the collar's cross (RANKPART.BMP 15 to 17), the crew's
 caps at the stations (FACES.BMP 4, 5, 14, 15) and the newspaper's photograph of officers (INSERTS.BMP 3, INNERPIC.BMP 3)
 are filled flat (crude blocks: better art is wanted). The 3D shapes were checked: none has a flag (no plain red, white
-and black faces; only the flare is red). The films (DDA) are not played, so nothing of them is shown. An
+and black faces; only the flare is red). The films (DDA) are masked frame by frame (aotdmask film); the port's ensign (GERMFLAG.BMP) is not drawn in Plain. An
 opt-in for historical markings exists only as a switch in the code (RabAotdMask.optIn), off and not offered.
 
 ## The Library (the CD's On-Line Manual)
@@ -350,7 +350,7 @@ choice, a single mission's date and the boat's number, the damage parts' places 
 battery and fuel rates, the nightclub's 45-day window (matched on what the original showed), the vehicle preview's colours,
 the masks over the Nazi symbols (crude boxes on some commanders' pictures), the Rabblings button in the main menu.
 
-**Not yet matched (could be, with more work):** the port's pennants, crowd, band, smoke and flag (0xD38D, 0xD644); 1-pixel differences in some labels' heights and the big title font's shading; the bridge's tower front
+**Not yet matched (could be, with more work):** the rank film's picture (RANK.DDA's packing, round 12); the radio messages arriving (not seen in DOSBox); the port's quay on a new boat's first patrol; 1-pixel differences in some labels' heights and the big title font's shading; the bridge's tower front
 (smooth in the original); the vehicle preview's colours.
 
 ### Round 10, second part
@@ -360,7 +360,7 @@ the masks over the Nazi symbols (crude boxes on some commanders' pictures), the 
   with the event's film in its photograph and the words under it in NEWS2.FNT, 128 wide), and then for a medal its ceremony
   (0xDA98: MEDAL.DDA, the medal's own film CROSS2/CLOVER2/SWORDS2/DIAMOND, its name in MEDAL.FNT at y 10, fades of 64 steps) or for
   a promotion (no medal) the rank's (0xE5AE: RANK.DDA). Lost: "Sunk!" (DPTHCG.DDA), captured: "Captured!" (PRISONR2), by aircraft
-  "Sunk!" (STRAFED2). Ours plays them all, each with a Skip button, a tap anywhere, Escape, Enter or Space. **Ours**: which film
+  "Sunk!" (STRAFED2). Ours plays them all, each with a Skip button, a tap anywhere, Escape, Enter or Space. **Ours until round 12 (settled there, below)**: which film
   each medal step plays (the Iron Cross the case's film only), the tick taken as 1/60 s, where the insert lies on the screen
   (centred), the rank's sleeve and shoulder pieces (RANKPART.BMP, placed at 136,135 and 46,8 by the program) and its glints not
   drawn. The port (0xCF9A) is played as far as read: the base's quay (NORWAY, PORT or FRANCE.SCR), the boat's three pieces gliding past
@@ -374,6 +374,50 @@ the masks over the Nazi symbols (crude boxes on some commanders' pictures), the 
   ticks by the clock's step per frame (0x996A8 = 0x8000 / (60 × frames a second) × compression), less 0x1555 (10 s) plus up to
   0xAAA; the fixed-point helpers are Q15 (0x28EE4 a×b>>15, 0x28F10 (a<<15)/b), so no unit was found wrong. As read the stick
   still falls short; `aim: seen` (across the boat, as seen twice in DOSBox) stays the default and `aim: read` is kept.
+
+
+### Round 12 (29 December): the after-patrol films filmed in DOSBox
+
+**How.** A war patrol's own simulator run could not be brought home from outside (the boats leaving Kiel ran aground at 4096x),
+so the shell was given the simulator's report by hand, as the program reads it: SUBSIM.EXE in the scratch copy (never the
+repository) was replaced by a nine-byte DOS program that waits for a key and leaves with exit code 6 (AOD.EXE's code for "back
+to the shell after the simulator"; 0 leaves to DOS, 1 replays the opening film, 2 starts the shell afresh), and SIMOUT.DAT was
+written while it waited: the real file of an aborted patrol, with +2 the outcome set to 3 (home), +4 the count and records of
+ships sunk (10 bytes: day, kind 6 merchant / 10 escort / 11 warship, class, tons), +0x5BF to +0x5C1 (cut short, ?, the damage)
+nought. The shell then played its own ceremonies on a 1942 career: ten patrols, filmed at 10 and 20 pictures a second. The real
+SUBSIM.EXE was put back. Pictures: /home/claude/gen/aotd/orig/dep2, home4, med1, s1 to s8 (private).
+
+**Seen and now matched in ours:**
+- *The port plays going out too*: on Accepting the war patrol's orders the shell plays the port (cf9a(0)): the boat mirrored,
+  bow to the left, sliding out to the left. Ours played it only coming home: added (aotdrooms.js: the film, then the sea).
+- *The port's parts* (0xCF9A to 0xD9EC read): the crowd's still pieces, its three moving groups and the band (CROWD.BMP), the
+  chimney's smoke on PORT.SCR (SMOKE.BMP 0, still), the lines from the mast's head to bow and stern with a pennant for each ship
+  sunk (warships blue, escorts red, merchants white, waving), the ensign at the stern (GERMFLAG.BMP). Ours draws them all at the
+  program's places; a pair at the same step differs only by the boat's 2-pixel step and the ensign (pairs/r12_port_home.png).
+  **Plain**: the ensign is not drawn (its pictures are masked; it shows only with historical markings, RabAotdMask.optIn).
+- *The tick*: 1/60 s (the paper's 240 ticks took 4.0 s; the port's 1,600 about 26 s).
+- *The newspaper*: fades in over 64 steps of 2 ticks, 240 ticks, its colours 0 to 191 dimmed to 34/64 over 30 steps, 60 ticks;
+  the insert grows from the small picture in ten whole steps (so it stops 4 pixels right and 7 lower of the middle, as seen), the
+  event's film at 100,46, 120 ticks without one, 240 ticks, faded out from 33/64. Ours had no dimming, the insert centred.
+- *The medals*: the first medal step is the **Knight's Cross** (the ceremony's name, the career's award and the save's medal byte
+  1); SHELL.TXT's "Iron Cross" names none. Ours was one step off in every name and in the ruleset's ids (now knights-cross,
+  oak-leaves, swords, diamonds, past-diamonds). The step's own film (0x46B9C: 1 CROSS2, 2 CLOVER2, 3 SWORDS2, 4 DIAMOND) plays over
+  the open case, the name shown throughout (ours had the Knight's Cross with no film of its own and the name late).
+- *The rank's ceremony* (0xE5AE read; filmed on the promotion to Kapitanleutnant): no words on it (ours wrote the rank's name:
+  removed); the sleeve (RANKPART 6 to 9 to Kapitanleutnant, 10 to 13 to Korvettenkapitan, at 136,135), the shoulder piece (0 to 5,
+  at 46,8), the collar's piece (14 to 17 at 150,0, masked) and the glints (18 to 22 at the sleeve, the shoulder, and a third for
+  Korvettenkapitan) drawn as the program does. **Open**: ours decodes RANK.DDA's frames as a one-colour mask (every pixel 0 or 1),
+  so the uniform is not shown: the DDA reader is wrong for this film's packing (the medal films read right).
+- *Radio*: the voice tubes' Radio Room opens the F8 page (one page); the radio menu is its headphones tab (Status Report, Request
+  Orders, Contact Report, Battle Results, S O S, Request Escort). The simulator (0x35E68, 0x2B362) holds a message due while the
+  boat is deeper than 8 m and tries again each hour: played. In DOSBox, a boat in port at St Nazaire's date passed two messages'
+  times and the log stayed "No log entries." (why not found: the boat lay in port; the 10 m check passed): **open**.
+- *The periscope's faint line* (pair f2): SEA.BMP's rows do not meet at its wrap (its top rows lighter than its foot), so each
+  64 m repeat drew a faint line; the sea is now laid mirrored at its edges (aotdview.js), the line gone
+  (/home/claude/gen/aotd-compare/best/f2_r12.png).
+- *The port's place*: the shell picks the quay by the port the simulator reports (SIMOUT +0xE: 0, 1 Norway; 2, 3 Germany; else
+  France), which on a boat's first patrol is the yard she left (Kiel), not her flotilla's base. Ours picks it by the base: a new
+  boat's first homecoming shows France where the original showed Kiel (open, small).
 
 ### Proposed "cannot be matched" (for the owner to agree by name)
 

@@ -32,7 +32,8 @@ function create(THREE,canvas,o){o=o||{};const G=o.G,A=root.RabAotd,M=root.RabAot
          160, round the sky) in the weather's palette when the page gives them (o.seaPic, o.skyPic); else the palette's own colours */
       const tex=(pic,rep)=>{if(!pic||!pal)return null;const d=new Uint8Array(pic.w*pic.h*4);for(let i=0;i<pic.w*pic.h;i++){const c=pic.px[i]*4;d[i*4]=pal[c];d[i*4+1]=pal[c+1];d[i*4+2]=pal[c+2];d[i*4+3]=255;}
         const T=new THREE.DataTexture(d,pic.w,pic.h,THREE.RGBAFormat);T.needsUpdate=true;T.magFilter=THREE.NearestFilter;T.minFilter=THREE.LinearFilter;if(THREE.sRGBEncoding)T.encoding=THREE.sRGBEncoding;
-        if(rep){T.wrapS=T.wrapT=THREE.RepeatWrapping;T.repeat.set(rep,rep);T.generateMipmaps=true;T.minFilter=THREE.LinearMipmapLinearFilter;}T.flipY=false;return T;};
+        if(rep){T.wrapS=T.wrapT=THREE.MirroredRepeatWrapping;   /* mirrored: SEA.BMP's rows do not meet at its wrap (128 at the top, 114 at the foot), and plain repeating drew a faint line every 64 m, one seen in the periscope (round 12) */
+          T.repeat.set(rep,rep);T.generateMipmaps=true;T.minFilter=THREE.LinearMipmapLinearFilter;}T.flipY=false;return T;};
       const seaT=tex(o.seaPic,80000/(o.seaTileM||64)),skyT=tex(o.skyPic);
       const g=new THREE.PlaneGeometry(80000,80000,64,64);g.rotateX(-Math.PI/2);flat=   /* in 64 by 64 pieces: one quad drew a light seam along its diagonal (UVs in the thousands) */ new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:seaT?0xffffff:pc(SEA_NEAR),map:seaT||null,fog:true}));flat.userData.tex=!!seaT;scene.add(flat);
       if(skyT){const sg=new THREE.SphereGeometry(30000,24,12,0,TAU,0,Math.PI/2);sky={mesh:new THREE.Mesh(sg,new THREE.MeshBasicMaterial({map:skyT,side:THREE.BackSide,fog:false,depthWrite:false})),dispose(){scene.remove(this.mesh);}};sky.mesh.renderOrder=-1;scene.add(sky.mesh);}}}

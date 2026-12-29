@@ -115,7 +115,10 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   const RL=(M.radio||[]).map(q=>Object.assign({at:(RabDay(q.y,q.m,q.d))*1440+q.h*60+q.mi},q)).sort((a,b)=>a.at-b.at);
   const start=((career?career.day:M.day)||14805)*1440+Math.round((W.hour-(W.time/3600))*60);let rk=0;while(rk<RL.length&&RL[rk].at<=start)rk++;
   P.radioState=()=>({start,rk,n:RL.length,next:RL[rk]&&RL[rk].at,now:start+W.time/60});
-  function radio(){const now=start+W.time/60;while(rk<RL.length&&RL[rk].at<=now){const q=RL[rk++];if(q.important)say((W8.dlg&&W8.dlg[41])||'Captain:  Important radio message coming in!','radio');say(q.text,'radio');}}
+  /* (game, SUBSIM.EXE 0x35E68, 0x2B362) a message due while the boat is deeper than 8 m waits, and is tried again each hour (0x1E0000
+     ticks) until she is shallower; the first one after it is timed from it */
+  let radioHold=-1;
+  function radio(){const now=start+W.time/60;if(radioHold>now)return;while(rk<RL.length&&RL[rk].at<=now){if(B.depth>8){radioHold=now+60;return;}radioHold=-1;const q=RL[rk++];if(q.important)say((W8.dlg&&W8.dlg[41])||'Captain:  Important radio message coming in!','radio');say(q.text,'radio');}}
   const say=(text,kind)=>{P.log.push({t:W.time,day:P.day,hour:W.hour,text,kind:kind||'crew'});if(P.log.length>400)P.log.shift();};
   P.say=say;
   /* ---- the war patrol: the boat sails from her base to her patrol quadrant on the game's chart; convoys come into the

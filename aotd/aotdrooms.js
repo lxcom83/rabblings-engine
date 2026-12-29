@@ -65,7 +65,10 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
   R.theirSave=theirSave;R.fromSave=fromSave;
   const slots=()=>{const l=careers(),n=Math.max(10,l.length),o=[];for(let i=0;i<n;i++){const c=l[i],sv=c?null:theirSave(i);o.push((i+1)+' - '+(c?c.name+' - '+rankName(c.rank)+' U-'+c.number:sv?sv.title:'['+T(123)+']'));}return o;};
   const saveCareers=l=>keep.set('careers',l);
-  const rankName=r=>T(27+r),medalName=m=>m>0?T(31+m):'',typeName=t=>T(20+t),baseName=b=>T(37+b),flotName=f=>T(46+f),periodName=p=>T(12+p);
+  const portCls=c=>[0,0,1,1,1,2,2][c.type]||0,portRegion=c=>[0,0,1,1,2,2,2,2,2][c.base]===undefined?1:[0,0,1,1,2,2,2,2,2][c.base];
+  /* the medals' names: step 1 is the Knight's Cross (seen in DOSBox, round 12: the first step's ceremony, the career's award and its
+     save byte 1); SHELL.TXT's "Iron Cross" (line 32) stands for none */
+  const rankName=r=>T(27+r),medalName=m=>m>0?T(32+m):'',typeName=t=>T(20+t),baseName=b=>T(37+b),flotName=f=>T(46+f),periodName=p=>T(12+p);
   const when=d=>{const D=C.date(d);return MON[D.m-1]+' '+D.d+', '+D.y;};
   R.names={rankName,medalName,typeName,baseName,flotName,periodName,when};
   /* ---- what each screen does: its items by name or by words */
@@ -117,7 +120,8 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
         c.orders={area:area.id,grid:(area.grid||'AM')+String(Math.floor(Math.random()*90+10)),centre:area.centre};
         const greet=Math.random()<.5?T(55):T(56),rem=T(57+4*Math.min(7,c.period)+Math.floor(Math.random()*3));
         const D=C.date(c.day);st.lines=wrap(A,'sw_sml4.fnt',c.first?fmt(T(10),T(9),'',c.orders.grid,rem):MON[D.m-1]+' '+D.d+', '+D.y+'.  '+fmt(T(10),greet+',',rem+'  ',c.orders.grid,T(57+4*Math.min(7,c.period)+3)),135);},   /* the first patrol: "This is your first command." and the remark last (as seen in DOSBox) */
-      button(st,it){if(it.text==='Accept'){R.mission={kind:'patrol'};o.start({kind:'patrol',career:R.career,orders:R.career.orders,realism:realGet()});return true;}if(it.text==='Realism'){R.go('REALISM');return true;}}},
+      button(st,it){if(it.text==='Accept'){R.mission={kind:'patrol'};const go=()=>o.start({kind:'patrol',career:R.career,orders:R.career.orders,realism:realGet()});   /* going out: the port film first (0xCA04, cf9a(0)), then the sea */
+        if(o.films&&o.films.port){o.films.port(false,portCls(R.career),portRegion(R.career),R.career.emblem|0);R.afterFilm=go;}else go();return true;}if(it.text==='Realism'){R.go('REALISM');return true;}}},
     DEBRIEF:{enter(st){st.lines=wrap(A,'sw_sml4.fnt',R.summary||'',134);},button(st){const n=R.after||'CAREER';R.after=null;R.home(n);return true;}},
     TONNAGE:{enter(st){const l=careers().filter(Boolean).sort((a,b)=>b.tons-a.tons).slice(0,9);for(let k=0;k<9;k++){st.texts['N'+(k+1)]=l[k]?rankName(l[k].rank).slice(0,3)+'. '+l[k].name:'';st.texts['T'+(k+1)]=l[k]?String(l[k].tons):'';}
         const d=R.career?C.date(R.career.day):null;st.texts.D1=d?MON[d.m-1]:'';st.texts.D2=d?String(d.d):'';st.texts.D3=d?String(d.y):'';}},
@@ -194,10 +198,10 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
     /* the newspaper and the ceremonies, as the shell plays them after a patrol (PS.EXE 0xCA1A): lost (by aircraft, captured) the paper;
        a medal the paper (Victorious) and the medal's ceremony; else a promotion the paper (Promoted) and the rank's */
     if(o.films){const FL=o.films,nm=rankName(c.rank)+' '+c.name;
-      if(r.over!=='lost with the boat'&&!rep.early)FL.port(true,[0,0,1,1,1,2,2][c.type]||0,[0,0,1,1,2,2,2,2,2][c.base]||1,c.emblem|0);   /* home: the port first (0xCA68: unless the patrol was cut short) */
+      if(r.over!=='lost with the boat'&&!rep.early)FL.port(true,portCls(c),portRegion(c),c.emblem|0,(rep.sinkings||[]).reduce((n,q)=>{n[q.kind==='warship'?'warships':q.kind==='escort'?'escorts':'merchants']++;return n;},{warships:0,escorts:0,merchants:0}));   /* home: the port first (0xCA68: unless the patrol was cut short) */
       if(r.over==='lost with the boat'){const ev=rep.captured?1:rep.byAir?2:0;FL.paper(ev,T([115,116,115][ev]),nm+T(108+ev));}
       else if(r.medal>0){FL.paper(3,T(117),nm+T(111));FL.medal(r.medal,medalName(r.medal));}
-      else if(r.rank>0){FL.paper(4,T(118),nm+T(112)+' '+rankName(r.rank)+'.');FL.rank(rankName(r.rank));}
+      else if(r.rank>0){FL.paper(4,T(118),nm+T(112)+' '+rankName(r.rank)+'.');FL.rank(rankName(r.rank),r.rank);}
       else if(r.over&&/war/i.test(r.over)){FL.paper(5,T(119),T(113));}}
     R.newOrders=r.boat>=0?fmt(T(4),c.number,typeName(c.type)):'';if(r.lines.find(l=>l[0]==='flotilla'&&l[1]!==l[2]))R.newOrders+=(R.newOrders?'  ':'')+fmt(T(121),flotName(c.flotilla),baseName(c.base));
     R.after=c.over?'MAIN':R.newOrders?'CAREERC':'CAREER';R.home('DEBRIEF');};
@@ -205,7 +209,7 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
   const items=()=>{if(R.dialog){const DL=L(R.dialog.tem);if(DL)return DL.items.map((q,k)=>q.name==='button_1'?Object.assign({},q,{text:R.dialog.b1}):q.name==='button_2'?Object.assign({},q,{text:R.dialog.b2}):q);}return (L(R.screen)||{items:[]}).items;};
   /* a film playing (aotd/aotdfilms.js): drawn over everything, with our Skip button (the original skips on a key) */
   const SKIP={x:262,y:184,w:52,h:13};R.filmNow=null;R.films=o.films||null;
-  R.filmDraw=()=>{const FL=o.films;if(!FL||!FL.active)return null;const D=FL.draw(R.filmNow!==null?R.filmNow:Date.now());if(!D)return FL.active?R.filmDraw():null;
+  R.afterFilm=null;R.filmDraw=()=>{const FL=o.films;if(FL&&!FL.active&&R.afterFilm){const f=R.afterFilm;R.afterFilm=null;f();return null;}if(!FL||!FL.active)return null;const D=FL.draw(R.filmNow!==null?R.filmNow:Date.now());if(!D)return FL.active?R.filmDraw():null;
     const B=S.LOOKS.button[2000],near=c=>{let k=0,b=1e9;for(let i=0;i<256;i++){const d=Math.abs(D.pal[i*4]-c[0])+Math.abs(D.pal[i*4+1]-c[1])+Math.abs(D.pal[i*4+2]-c[2]);if(d<b){b=d;k=i;}}return k;};
     const fc=near([89,89,89]),lt=near([150,150,150]),dk=near([30,30,30]);S.rect(D.px,SKIP.x,SKIP.y,SKIP.w,SKIP.h,fc);S.ring(D.px,SKIP.x,SKIP.y,SKIP.w,SKIP.h,[lt,lt,dk,dk]);
     const t='Skip',tw=S.measure(A,'sw_sml4.fnt',t);S.text(A,D.px,'sw_sml4.fnt',t,SKIP.x+((SKIP.w-tw)>>1),SKIP.y+2,[0,lt,lt,lt]);return D;};

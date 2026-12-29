@@ -602,3 +602,27 @@ the rest of SIM/SUBSIM.EXE's rules (above); `ACONVOYS.DAT` (neither program name
 the port animations' sprites (0xCF9A); `BMD` effect
 scripts; the SW_PROP font; the looks' own numbers (matched by eye instead); `COMMON.ALI` and the `.SHD` tables' use; the binoculars' edge; the base
 colour of the SCN pictures other than the chart (the conning tower, the crosshairs).
+
+## After a patrol: the simulator's report and the shell's films (round 12)
+
+- **AOD.EXE** runs the programs by their exit codes (jump table after its names): 0 to DOS, 1 the opening film, 2 the shell afresh,
+  6 the shell after the simulator (seen in DOSBox with a stand-in simulator).
+- **SIMOUT.DAT** (the shell reads 0x5C2 bytes to 0x64E4A, then the records, PS.EXE 0xC1EE): +0 u16 the day it ended, +2 u16 the
+  outcome (0 lost to charges, 1 to aircraft, 2 captured, 3 home, 4 the war over, 5 and 6 other: an abort wrote 6; table 0x469DC,
+  0xCA1A), +4 u16 the ships sunk, +0xE u16 the port the boat came to (0, 1 Norway; 2, 3 Germany; else France: the port film's
+  quay, 0xD9ED), +0x5BF cut short, +0x5C1 the damage (days in port 14 + 0..13 + half of it), then 10 bytes a ship (u16 day, u16
+  kind: 11 warship, 10 escort, else merchant; u16 class; u32 tons).
+- **The port** (0xCF9A(home)): played going out (home 0, 0xCA04) and coming home (1). 320 steps of 2 pixels, 5 ticks each; the
+  quay (0x46A60) with CROWD.BMP 0 at x - 3 and 4 at x + 17 (x, y by region at 0x46A6C: 23,120; 23,120; 23,101), SMOKE.BMP 0 at 183,0
+  on PORT.SCR only; each step (0xD644) CROWD 1 to 3 at 23 (feet y + 3), 5 to 9 at 126 (feet y + 3), 10 to 20 at 200 (top y - 4), each
+  on every third step; the boat's pieces (0x46A34) home at x, x - 319, x - 639, going out mirrored at -x (+111 a Type II), 319 - x,
+  639 - x; the emblem (0x46AA8); home only, the lines (0x46A78, 16 bytes a class: mast head x, y; bow end x, y; stern end x, y; the
+  ensign's x, y) and up to 24 pennants (0xD38D: warships PENNANTB, escorts PENNANTR, merchants PENNANTS; first frames 0x46AB4; six
+  pixels apart down the bow line, from the 13th the stern line upside down); the ensign (0xD58C, 17 frames, home mirrored). The blit's
+  flags (0x1ED12): 2 mirrored, 1 upside down. Fades over the first and last 16 steps.
+- **The paper** (0xDC36), **the medal** (0xDA98, films 0x46B9C by the step) and **the rank** (0xE5AE, RANKPART.BMP parts and the
+  glints 0xE7E4): as aotd/aotdfilms.js sets out. The medal steps: 1 Knight's Cross, 2 Oak Leaves, 3 Swords, 4 Diamonds. RANK.DDA's
+  frames read as a one-colour mask in ours: its packing is not read right yet.
+- **Radio** (SUBSIM.EXE 0x35E68, event 0x2B362): RADIOLOG.DAT read at the start (not for kind 5), messages before the start passed,
+  each next one timed in seconds (x 0x222); due while the boat is deeper than 8 m, tried again in an hour (0x1E0000); "!" marks one
+  announced (sound 3). Logged into the one log the F8 page shows.
