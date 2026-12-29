@@ -100,7 +100,7 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
     CARDIALO:{enter(st){st.lists.saved={rows:slots(),top:0,sel:0};},
       button(st,it){const l=careers(),sel=st.lists.saved.sel;
         if(it.text==='New'){R.go('NEWCARE');return true;}
-        if(it.text==='Load'&&!l[sel]&&theirSave(sel)){R.career=fromSave(theirSave(sel),sel);R.careerSlot=sel;R.saved=null;R.home('CAREER');return true;}
+        if(it.text==='Load'&&!l[sel]&&theirSave(sel)){R.career=fromSave(theirSave(sel),sel);R.careerSlot=sel;R.saved=JSON.stringify(R.career);R.home('CAREER');return true;}
         if(it.text==='Load'&&l[sel]){R.career=l[sel];R.careerSlot=sel;R.saved=JSON.stringify(R.career);R.home('CAREER');return true;}
         if(it.name==='Up'){st.lists.saved.sel=Math.max(0,sel-1);return true;}if(it.name==='Down'){st.lists.saved.sel=Math.min(st.lists.saved.rows.length-1,sel+1);return true;}
         if(it.text==='Detail'&&l[sel]){R.career=l[sel];R.careerSlot=sel;R.go('DETAIL');return true;}}},
@@ -191,11 +191,25 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
     if(r.over==='lost with the boat')s+='\n'+c.name+T(108);else{if(r.medal>0)s+='\n'+c.name+T(111)+' '+medalName(r.medal)+'.';if(r.rank>0)s+='\n'+c.name+T(112)+' '+rankName(r.rank)+'.';
       s+='\n'+fmt(T(r.boat>=0?8:7),r.port);if(r.over)s+='\n'+T(113);}
     R.summary=s;store();
+    /* the newspaper and the ceremonies, as the shell plays them after a patrol (PS.EXE 0xCA1A): lost (by aircraft, captured) the paper;
+       a medal the paper (Victorious) and the medal's ceremony; else a promotion the paper (Promoted) and the rank's */
+    if(o.films){const FL=o.films,nm=rankName(c.rank)+' '+c.name;
+      if(r.over!=='lost with the boat'&&!rep.early)FL.port(true,[0,0,1,1,1,2,2][c.type]||0,[0,0,1,1,2,2,2,2,2][c.base]||1,c.emblem|0);   /* home: the port first (0xCA68: unless the patrol was cut short) */
+      if(r.over==='lost with the boat'){const ev=rep.captured?1:rep.byAir?2:0;FL.paper(ev,T([115,116,115][ev]),nm+T(108+ev));}
+      else if(r.medal>0){FL.paper(3,T(117),nm+T(111));FL.medal(r.medal,medalName(r.medal));}
+      else if(r.rank>0){FL.paper(4,T(118),nm+T(112)+' '+rankName(r.rank)+'.');FL.rank(rankName(r.rank));}
+      else if(r.over&&/war/i.test(r.over)){FL.paper(5,T(119),T(113));}}
     R.newOrders=r.boat>=0?fmt(T(4),c.number,typeName(c.type)):'';if(r.lines.find(l=>l[0]==='flotilla'&&l[1]!==l[2]))R.newOrders+=(R.newOrders?'  ':'')+fmt(T(121),flotName(c.flotilla),baseName(c.base));
     R.after=c.over?'MAIN':R.newOrders?'CAREERC':'CAREER';R.home('DEBRIEF');};
   /* ---- input */
   const items=()=>{if(R.dialog){const DL=L(R.dialog.tem);if(DL)return DL.items.map((q,k)=>q.name==='button_1'?Object.assign({},q,{text:R.dialog.b1}):q.name==='button_2'?Object.assign({},q,{text:R.dialog.b2}):q);}return (L(R.screen)||{items:[]}).items;};
-  R.draw=()=>{const Ly=L(R.screen);if(!Ly)return null;const st=R.state;const extra=[];
+  /* a film playing (aotd/aotdfilms.js): drawn over everything, with our Skip button (the original skips on a key) */
+  const SKIP={x:262,y:184,w:52,h:13};R.filmNow=null;R.films=o.films||null;
+  R.filmDraw=()=>{const FL=o.films;if(!FL||!FL.active)return null;const D=FL.draw(R.filmNow!==null?R.filmNow:Date.now());if(!D)return FL.active?R.filmDraw():null;
+    const B=S.LOOKS.button[2000],near=c=>{let k=0,b=1e9;for(let i=0;i<256;i++){const d=Math.abs(D.pal[i*4]-c[0])+Math.abs(D.pal[i*4+1]-c[1])+Math.abs(D.pal[i*4+2]-c[2]);if(d<b){b=d;k=i;}}return k;};
+    const fc=near([89,89,89]),lt=near([150,150,150]),dk=near([30,30,30]);S.rect(D.px,SKIP.x,SKIP.y,SKIP.w,SKIP.h,fc);S.ring(D.px,SKIP.x,SKIP.y,SKIP.w,SKIP.h,[lt,lt,dk,dk]);
+    const t='Skip',tw=S.measure(A,'sw_sml4.fnt',t);S.text(A,D.px,'sw_sml4.fnt',t,SKIP.x+((SKIP.w-tw)>>1),SKIP.y+2,[0,lt,lt,lt]);return D;};
+  R.draw=()=>{const FD=R.filmDraw();if(FD)return FD;const Ly=L(R.screen);if(!Ly)return null;const st=R.state;const extra=[];
     const D=S.draw(A,Ly,{hide:R.bare?Ly.items.map((q,k)=>k):[],disabled:R.screen==='VEHICLE'&&st.arts?[st.k<=0?'previous':'',st.k>=st.arts.length-1?'next':'']:R.screen==='RUMORS'&&st.rum&&st.k>=st.rum.length-1?['next']:[],texts:st.texts,picks:st.picks,checks:st.checks,lists:st.lists,hover:R.hover,down:R.down,caret:st.caretItem?Ly.items.findIndex(x=>x.name===st.caretItem):-1,
       after(px,pal){if(st.lines){const box=Ly.items.find(x=>x.type===2&&/brief|summary|Orders|text|description|rumor/i.test(x.name))||Ly.items.find(x=>x.type===8&&x.w>100&&x.h>60);
           if(box){const lab=box.type===2,ox=lab?0:3,oy=lab?2:3;st.lines.forEach((l,k)=>{const y=box.y+oy+k*10;if(y+9<=box.y+box.h+(R.screen==='VEHICLE'?4:0))S.text(A,px,'sw_sml4.fnt',l,box.x+ox,y,[0,188,184,178]);});}}   /* in a label at its corner, two down; in a box three in (as seen in DOSBox) */
@@ -222,7 +236,7 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
   /* a press off the panel shows the whole painting, the next press anywhere brings the panel back (as seen in DOSBox) */
   R.bare=false;
   const answer=yes=>{const Q=R.dialog;R.dialog=null;const f=yes?Q.yes:Q.no;if(f)f();};
-  R.click=(x,y,btn)=>{if(R.dialog){const DL=L(R.dialog.tem),i=DL?S.hit(DL,x,y):-1;if(i>=0){const q=DL.items[i],n=q.name,Ls=R.dialog.list;
+  R.click=(x,y,btn)=>{if(o.films&&o.films.active){o.films.skip();return;}if(R.dialog){const DL=L(R.dialog.tem),i=DL?S.hit(DL,x,y):-1;if(i>=0){const q=DL.items[i],n=q.name,Ls=R.dialog.list;
       if(Ls&&q.type===9){const k=(Ls.top||0)+Math.floor((y-q.y-1)/9);if(k>=0&&k<Ls.rows.length){if(k===Ls.sel&&R.dialogLast&&Date.now()-R.dialogLast<400){R.dialogSel=k;answer(true);return;}Ls.sel=k;R.dialogLast=Date.now();}return;}
       if(Ls&&(n==='Up'||n==='Down')){Ls.sel=Math.max(0,Math.min(Ls.rows.length-1,Ls.sel+(n==='Up'?-1:1)));if(Ls.sel<Ls.top)Ls.top=Ls.sel;if(Ls.sel>=Ls.top+6)Ls.top=Ls.sel-5;return;}
       if(Ls&&n==='OK'){R.dialogSel=Ls.sel;answer(true);return;}if(n==='button_1')answer(true);else if(n==='button_2'||n==='Cancel')answer(false);}return;}
@@ -240,7 +254,7 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
     if(it.action===7000){if(o.library)o.library();return;}   /* ON-LINE MANUAL: our Library */
     if(/^(Cancel|Done|RETURN TO MAIN|Return)$/i.test(it.text||'')){R.back();return;}
     const to=NAMES[it.action];if(to&&L(to)){if(to==='MAIN')R.home('MAIN');else R.go(to);}}
-  R.key=(code,ch)=>{if(R.dialog){const Ls=R.dialog.list;if(Ls&&(code===38||code===40)){Ls.sel=Math.max(0,Math.min(Ls.rows.length-1,Ls.sel+(code===38?-1:1)));if(Ls.sel<Ls.top)Ls.top=Ls.sel;if(Ls.sel>=Ls.top+6)Ls.top=Ls.sel-5;return;}if(Ls&&code===13)R.dialogSel=Ls.sel;if(code===13)answer(true);else if(code===27)answer(R.dialog.tem==='ONEBUTTO');return;}const Ly=L(R.screen);if(!Ly)return;if(R.bare){R.bare=false;return;}const st=R.state;
+  R.key=(code,ch)=>{if(o.films&&o.films.active){if(code===27||code===13||code===32)o.films.skip();return;}if(R.dialog){const Ls=R.dialog.list;if(Ls&&(code===38||code===40)){Ls.sel=Math.max(0,Math.min(Ls.rows.length-1,Ls.sel+(code===38?-1:1)));if(Ls.sel<Ls.top)Ls.top=Ls.sel;if(Ls.sel>=Ls.top+6)Ls.top=Ls.sel-5;return;}if(Ls&&code===13)R.dialogSel=Ls.sel;if(code===13)answer(true);else if(code===27)answer(R.dialog.tem==='ONEBUTTO');return;}const Ly=L(R.screen);if(!Ly)return;if(R.bare){R.bare=false;return;}const st=R.state;
     if(st.caretItem&&(ch&&ch.length===1&&/[ -~]/.test(ch)||code==='Backspace')){const k=st.caretItem,v=st.texts[k]||'';st.texts[k]=code==='Backspace'?v.slice(0,-1):(v+ch).slice(0,20);return;}
     const want=code==='Enter'?13:code==='Escape'?27:0;
     if(want){const b=Ly.items.find(x=>x.type===1&&x.key===want);if(b){press(b,Ly.items.indexOf(b),Ly);return;}

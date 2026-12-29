@@ -164,12 +164,17 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
     if(name==='damage'){const L=P.damage.parts.filter(p=>p.damage>0).sort((a,b)=>b.damage-a.damage),sev=[misc[25]||'MINOR',misc[26]||'MODERATE',misc[27]||'SERIOUS',misc[28]||'CRITICAL'];
       if(L.length){SH.rect(px,8,8,186,Math.max(14,12+L.length*10),ink(pal,[235,230,225]));words(px,misc[24]||'Damage severity',12,10,ink2);}   /* nothing over the picture while she is unhurt (as seen) */
 L.slice(0,14).forEach((p,k)=>{words(px,(p.name||p.id).slice(0,28),12,22+k*10,ink2);words(px,sev[P.damage.severity(p)],150,22+k*10,p.damage>=50?red:ink2);});}
-    if(name==='log'||name==='radio'){const L=P.log.filter(l=>name==='radio'?l.kind==='radio':l.kind!=='crew'),c=ink(pal,name==='log'?[40,40,50]:[30,30,40]),x0=name==='log'?58:116,w=name==='log'?120:180,rows=[];
+    if(name==='log'||name==='radio'){const L=P.log.filter(l=>name==='radio'?l.kind==='radio':l.kind!=='crew'),c=ink(pal,name==='log'?[40,40,50]:[30,30,40]),x0=name==='log'?58:30,w=name==='log'?120:205,rows=[];
       for(const l of L){const h=Math.floor(l.hour),m=Math.floor((l.hour-h)*60);for(const t of RabWrap(A,(String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+' '+l.text),w))rows.push(t);}
-      if(!rows.length)words(px,misc[143]||'No log entries.',x0+12,170,c,'sw_log.fnt');rows.slice(-15).forEach((t,k)=>words(px,t,x0,22+k*10,c,'sw_log.fnt'));}
+      if(!rows.length)words(px,misc[143]||'No log entries.',x0+12,170,c,'sw_log.fnt');(name==='radio'?rows.slice(-13):rows.slice(-15)).forEach((t,k)=>words(px,t,x0,(name==='radio'?50:22)+k*10,c,'sw_log.fnt'));   /* the radio page's on the pad */}
     if(name==='notes'){const c=ink(pal,[30,30,40]),N=o.notes?o.notes(P):[];N.forEach((l,k)=>{if(Array.isArray(l)){words(px,l[0],56,51+k*11,c,'sw_log.fnt');words(px,l[1],266-SH.measure(A,'sw_log.fnt',l[1]),51+k*11,c,'sw_log.fnt');}else words(px,l,56,51+k*11,c,'sw_log.fnt');});}
     status(px,pal,P,ui,name);bar(px,pal,ui,name,P);
     if(ui.report)report(px,pal,ui.report);
+    /* Ctrl+D's question (seen in DOSBox): ABORT MISSION? over YES and NO, a raised box 112 to 208 by 78 to 128 */
+    if(ui.ask){const c=v=>ink(pal,v),f=c([134,134,158]),lt=c([174,174,199]),l2=c([154,154,178]),dk=c([60,60,85]),d2=c([105,105,130]),tx=c([97,97,121]);
+      SH.rect(px,112,78,97,51,f);SH.ring(px,112,78,97,51,[l2,l2,dk,d2]);
+      const row=(y,h,t)=>{SH.rect(px,116,y,89,h,f);SH.ring(px,116,y,89,h,[lt,lt,d2,d2]);const tw=SH.measure(A,'sw_sml4.fnt',t);SH.text(A,px,'sw_sml4.fnt',t,160-(tw>>1),y+2,[0,tx,tx,tx]);};
+      {const tw=SH.measure(A,'sw_sml4.fnt',ui.ask.title);SH.text(A,px,'sw_sml4.fnt',ui.ask.title,160-(tw>>1),82,[0,tx,tx,tx]);}row(96,12,ui.ask.yes);row(109,13,ui.ask.no);}
     if(ui.toast){const tw=Math.min(300,SH.measure(A,'sw_sml4.fnt',ui.toast)+8);SH.rect(px,(W-tw)>>1,12,tw,11,dark);words(px,ui.toast,((W-tw)>>1)+4,13,white);}
     for(let i=0;i<W*H;i++)if(clear[i]&&px[i]!==0)clear[i]=0;
     return {px,pal,clear};}
@@ -260,6 +265,7 @@ L.slice(0,14).forEach((p,k)=>{words(px,(p.name||p.id).slice(0,28),12,22+k*10,ink
   function point(name,x,y,P,ui){ui=ui||{};if(name!=='chart'||ui.nav)return null;const z=ui.chartZoom===undefined?4:ui.chartZoom;if(z>=5)return null;const B=P.world.boat,[x0,y0,x1,y1]=CHART,m=[1500,4000,10000,24400,48800][z]||48800,k=(x1-x0)/2/m;
     let best=null,bd=6;for(const s of P.world.ships){if(s.gone)continue;const a=CHART_C[0]+(s.x-B.x)*k,b=CHART_C[1]+(s.z-B.z)*k*CHART_KY,d=Math.hypot(a-x,b-y);if(d<bd){bd=d;best=s.id;}}return best;}
   function hit(name,x,y,P,ui){ui=ui||{};
+    if(ui.ask){if(x>=116&&x<205&&y>=96&&y<109)return {ask:true};if(x>=116&&x<205&&y>=109&&y<122)return {ask:false};return {};}
     if(ui.report&&y>=121&&y<178)return {ui:{report:null}};   /* a press on the crew's report puts it away */
     const TB=tabsOf(name);
     if(y>=H-16){const i=Math.floor((x-cx0(name))/42);if(i>=0&&i<TB.length){if(TB[i].id==='control')return {pick:'stations',value:'control',menu:-1,ui:{sub:null,nav:false}};if(TB[i].id==='uzo')return {pick:'stations',value:'uzo',menu:-1,ui:{sub:null,nav:false}};if(TB[i].id==='map')return {pick:'stations',value:'chart',menu:-1,ui:{sub:null,nav:!(ui.nav&&name==='chart'),navC:null}};return {menu:ui.menu===i?-1:i,ui:{sub:null}};}}

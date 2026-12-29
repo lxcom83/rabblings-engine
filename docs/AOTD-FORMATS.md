@@ -581,7 +581,8 @@ key-scale rate, connection) and two wave bytes. Read by `aotd/aotdsound.js` for 
   the rank, tonnage, ships, score and each sinking as written).
 - **`SHELL\SW\RUMORLOG.DAT`** (the nightclub, `RabAotd.rumors`): u16 count (307), then LZHUF (`RabDyn` kind 3) to the end;
   each rumour u16 year (39), month, day, u16 (15), u8, u16 length, the words. `SIM\RADIOLOG.DAT` is packed the same way (its u16
-  count reads 0; its records' fields after the date not all read).
+  count reads 0): each message u16 year, month, day, u8 hour, u8 minute, u16 length (high byte first), the words; "!" first: important
+  (`RabAotd.radioLog`).
 - **PS.EXE's sums**: the mission's difficulty (0x5164, tables 0x456B0 to 0x45700: career.yaml `mission_difficulty`), a single
   mission's score (0x6C2E: the realism factor, then the difficulty, half for a boat lost); the summaries' formats (0x46005 the
   career's, 0x46051 a single mission's); the career places' rows (0x75AD "%d - %s", an empty one "[%s]").
@@ -598,6 +599,6 @@ key-scale rate, connection) and two wave bytes. Read by `aotd/aotdsound.js` for 
 
 The chart's own colours; face types 1, 16 against 17; which end of a ramp is full light; the tables' remaining fields (LOADOUT.DAT, ACCEL, BEARING, RADAR, DETECT, EYBALL, MERIPAR, TONNAGE, U_TANKER); the simulator's own
 the rest of SIM/SUBSIM.EXE's rules (above); `ACONVOYS.DAT` (neither program names it: perhaps unused) and the historical missions' set-up (the menus only show HISTORIC.LST's articles; the simulator's set-up for each was not found); `SIMIN.DAT` and `SIMOUT.DAT` beyond the sinkings' records; the career and
-`RADIOLOG.DAT`'s records (packed as the rumours); `DDA` frames' row control and placing; `BMD` effect
+the port animations' sprites (0xCF9A); `BMD` effect
 scripts; the SW_PROP font; the looks' own numbers (matched by eye instead); `COMMON.ALI` and the `.SHD` tables' use; the binoculars' edge; the base
 colour of the SCN pictures other than the chart (the conning tower, the crosshairs).

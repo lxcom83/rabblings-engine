@@ -98,6 +98,21 @@ function rgbaFill(P,x0,y0,w,h){const W=P.w,H=P.h,d=P.rgba;x0=Math.max(0,x0);y0=M
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const l=x-x0+1,r=x1-x+1,t=y-y0+1,b=y1-y+1,wl=1/l,wr=1/r,wt=1/t,wb=1/b,s=wl+wr+wt+wb;
     for(let c=0;c<3;c++)d[(y*W+x)*4+c]=(at(x0-1,y,c)*wl+at(x1+1,y,c)*wr+at(x,y0-1,c)*wt+at(x,y1+1,c)*wb)/s;d[(y*W+x)*4+3]=255;}
   for(let pass=0;pass<2;pass++)for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)for(let c=0;c<3;c++){let s=0,n=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const X=x+i,Y=y+j;if(X<0||Y<0||X>=W||Y>=H)continue;s+=d[(Y*W+X)*4+c];n++;}d[(y*W+x)*4+c]=s/n;}}
-const api={screen,picture,fill,LIST,photo,OLM,OLM_CHECKED,OLM_SCREENS,olmScreen,optIn:false};
+let api_setPal;
+/* the ceremonies' films (round 10): the crosses' centres (each frame: the box round the brightest part of the film's lower part,
+   its middle quarter filled with the frame's own darkest colour), the rank film's breast eagle and collar cross (fixed boxes) */
+const FILM_CROSS={'medal.dda':.45,'cross2.dda':.57,'clover2.dda':.57,'swords2.dda':.57,'diamond.dda':.57};
+const FILM_BOX={'rank.dda':[[78,104,66,32],[168,38,28,40]]};
+function film(name,D){name=String(name).toLowerCase();if(api.optIn||!D||!D.frames)return D;const W=D.w,H=D.h;
+  const dark=f=>{const c=new Map();for(const v of f)c.set(v,(c.get(v)||0)+1);let best=f[0],n=-1;for(const [v,k] of c)if(k>n){n=k;best=v;}return best;};
+  if(FILM_BOX[name])for(const f of D.frames){const d=dark(f);for(const [x,y,w,h] of FILM_BOX[name])for(let j=y;j<Math.min(H,y+h);j++)for(let i=x;i<Math.min(W,x+w);i++)f[j*W+i]=d;}
+  if(FILM_CROSS[name]!==undefined){const y0=Math.floor(H*FILM_CROSS[name]);for(const f of D.frames){const d=dark(f);
+      let x0=W,x1=-1,ya=H,yb=-1,n=0;for(let y=y0;y<H;y++)for(let x=0;x<W;x++){const v=f[y*W+x];if(v&&v!==d&&lum(v)>LUM_T){n++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<ya)ya=y;if(y>yb)yb=y;}}
+      if(n<8)continue;const cx=(x0+x1)>>1,cy=(ya+yb)>>1,r=Math.max(3,Math.round(Math.min(x1-x0,yb-ya)*.13));
+      for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++)if(x>=0&&y>=0&&x<W&&y<H)f[y*W+x]=d;}}
+  return D;}
+let LUMS=null,LUM_T=1e9;const lum=v=>LUMS?LUMS[v]:0;
+api_setPal=pal=>{LUMS=new Float32Array(256);let mx=0;for(let i=0;i<256;i++){LUMS[i]=pal[i*4]*.3+pal[i*4+1]*.59+pal[i*4+2]*.11;mx=Math.max(mx,LUMS[i]);}LUM_T=mx*.45;};
+const api={screen,picture,fill,LIST,photo,OLM,OLM_CHECKED,OLM_SCREENS,olmScreen,film,filmPal:p=>api_setPal(p),optIn:false};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdMask=api;
 })(typeof window!=='undefined'?window:globalThis);
