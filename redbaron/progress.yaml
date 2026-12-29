@@ -1,0 +1,25 @@
+# Red Baron 3D: how far it has come, for the progress page (docs/PROGRESS.md).
+# Checked against redbaron/ORIGINAL-VS-OURS.md, redbaron/FORMATS.md, rulesets/redbaron/ and the code, 29 December 2026.
+name: "Red Baron 3D"
+group: "Theatres of War"
+listed: true
+status: "Being tested. Careers, single missions and quick flights, by the original's rules."
+tested: "GOG release 2.1.0.24"
+play: "redbaron/index.html"
+checks:
+  files: 90        # every archive, shape, map, room, film (FLC) and table read (FORMATS.md); the intro film (INTRO.AVI, Indeo IV41) is not decoded
+  plays: 70        # career, the game's 28 single missions, Fly Now, take-off and landing play; the flight model is ours, the squadron's other pilots, duels and newspapers are not there
+  compared: 30     # rooms, keys, books and in-flight menus compared under Wine on 28 Dec; the career, the flying and the missions not yet run beside the original
+  extras: 70       # Rabblings side: our backdrops, medals, seasons' ground, sky, weather and night, realism standard; the intro paintings stand in for the film. A guess at what is left
+  yaml: done       # rulesets/redbaron/ (career, damage, realism, skill, sky, sounds) with its README
+  mods: done       # Step 2 mods laid over the ruleset by rbrules.js, and replacement files of the game's own kind
+  saves: done      # pilots kept by lib/saves.js, with .rabsave export and import (rbcareerui.js)
+  origsaves: none  # the original's pilot files (campaign\campgnNN.dat) are not loaded: the GOG install had none to read
+  menu: done       # the Rabblings badge, F10, and the Rabblings button under End Flight (rbmenu.js, ui/menu.js)
+  touch: 70        # stick, throttle, Fire, Pause, Menu and a Keys pad with every key; the rooms sized for a finger; not every Rabblings screen tried on a phone
+  screens: 60      # the rooms lay out upright and on their side (rbshell.js); the cockpit adjusts upright; the books and boards keep the game's shape
+  controller: 60   # joysticks, HOTAS and pads through ui/sticks.js, and the pad's cross for the views; the menus are not worked by a controller (no input/pad.js)
+notes:
+  - "The original was run beside ours for the menus and keys only; the career is still to compare."
+  - "The intro film is not drawn: our four paintings play in its place."
+  - "Original saved pilots are not read yet."
