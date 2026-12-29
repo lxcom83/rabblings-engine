@@ -131,24 +131,26 @@ function frontLine(line,o){o=o||{};const R=rules(o.rules),T=R.trenches,seed=(o.s
   const nml=s=>mix(T.no_mans_land[0],T.no_mans_land[1],vary(s,1700,900,1));
   function sub(s0,s1,step){const out=[];for(let s=s0;s<s1;s+=step){const [x,y,ux,uy]=pointAt(P,D,s);out.push([x,y,ux,uy,s]);}const [x,y,ux,uy]=pointAt(P,D,s1);out.push([x,y,ux,uy,s1]);return out;}
   const off=(run,f)=>run.map(([x,y,ux,uy,s])=>{const d=f(s);return [x-uy*d,y+ux*d];});
-  function stretch(k){const s0=k*CH,s1=Math.min(L,s0+CH),trenches=[],wire=[];if(!(s1>s0))return {trenches,wire};
-    for(const si of [1,-1]){
+  /* the same works made a part at a time (a game in flight makes them over several frames) */
+  function* steps(k){const s0=k*CH,s1=Math.min(L,s0+CH),trenches=[],wire=[];if(!(s1>s0))return {trenches,wire};
+    for(const si of [1,-1]){yield;
       const fOff=s=>si*nml(s)/2,sOff=s=>si*(nml(s)/2+mix(T.support[0],T.support[1],vary(s,1300,610,si>0?0:2))),rOff=s=>si*(nml(s)/2+mix(T.reserve[0],T.reserve[1],vary(s,2100,830,si>0?2:0)));
       const B1=bays(T.bay||5,26+4*si),B2=bays((T.bay||5)*.7,38);
       const put=(line,f,step)=>runs(off(sub(s0,s1,step),f),ok).forEach((r,q)=>trenches.push({id:'front:'+k+':'+si+':'+line+':'+q,side:si,line,points:r}));
       put('front',s=>fOff(s)+si*(B1(s)+9*Math.sin(s/71+si)+5*Math.sin(s/29)),2);
-      put('support',s=>sOff(s)+si*(B2(s)+14*Math.sin(s/97+si*2)),3);
-      put('reserve',s=>rOff(s)+si*(9*Math.sin(s/37)+22*Math.sin(s/163+si)),6);
-      /* the wire: a belt out in front of the fire trench, with gaps */
+      yield;put('support',s=>sOff(s)+si*(B2(s)+14*Math.sin(s/97+si*2)),3);
+      yield;put('reserve',s=>rOff(s)+si*(9*Math.sin(s/37)+22*Math.sin(s/163+si)),6);
+      yield;/* the wire: a belt out in front of the fire trench, with gaps */
       {const wd=s=>fOff(s)-si*mix(T.wire[0],T.wire[1],vary(s,600,370,si>0?1:2));let cur=[],q=0;const done=()=>{if(cur.length>3)wire.push({id:'wire:'+k+':'+si+':'+(q++),side:si,points:cur,width:T.wire_width});cur=[];};
         for(const [x,y,ux,uy,s] of sub(s0,s1,6)){const d=wd(s),px=x-uy*d,py=y+ux*d;if(H32(seed+si,fl(s/90),3)<.12||!ok(px,py))done();else cur.push([px,py]);}done();}
-      /* communication trenches winding back from the fire trench to the reserve and beyond; shorter ones to the support */
+      yield;/* communication trenches winding back from the fire trench to the reserve and beyond; shorter ones to the support */
       const every=T.communication;for(let m=Math.ceil(s0/every);m*every<s1;m++){for(const [shift,far,name] of [[0,s=>rOff(s)+si*(60+200*H32(seed,m,si+5)),'communication'],[.5,sOff,'communication']]){
         const s=(m+shift+.5*(H32(seed,m,si+2+shift*8)-.5))*every;if(s<0||s>L)continue;const [x,y,ux,uy]=pointAt(P,D,s),a=fOff(s),b=far(s),zig=14+8*H32(seed,m,7),amp=6+5*H32(seed,m,8),slant=(H32(seed,m,si+11+shift*4)-.5)*260,pts=[];
         const steps=Math.max(2,Math.ceil(Math.abs(b-a)/zig));for(let i=0;i<=steps;i++){const t=i/steps,d=a+(b-a)*t,w=(i%2?1:-1)*amp*(i&&i<steps?1:0)+45*Math.sin(t*5+s)*Math.sin(t*Math.PI)+slant*t;pts.push([x-uy*d+ux*w,y+ux*d+uy*w]);}
         runs(pts,ok).forEach((r,q)=>trenches.push({id:'front:'+k+':'+si+':c'+m+':'+shift+':'+q,side:si,line:name,points:r}));}}}
     return {trenches,wire};}
-  return {rules:R,seed,table:null,points:P,along:D,length:L,chunk:CH,chunks:Math.ceil(L/CH),nml,stretch};}
+  const stretch=k=>{const g=steps(k);let r;while(!(r=g.next()).done);return r.value;};
+  return {rules:R,seed,table:null,points:P,along:D,length:L,chunk:CH,chunks:Math.ceil(L/CH),nml,stretch,steps};}
 
 function plan(level,o){o=o||{};const R=rules(o.rules),L=level,D=L.land,[w,h]=D.size,cell=D.cell,ox=D.origin[0],oy=D.origin[1],names=D.typeNames||LV().TYPES;
   const seed=(o.seed||R.seed||(D.generator&&D.generator.seed)||(String(L.id||'level').split('').reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)))>>>0;

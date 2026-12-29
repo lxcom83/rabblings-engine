@@ -15,6 +15,13 @@
      look(dx, dy): turn and tilt the view by these angles (radians); return false if the game cannot look freely
        right now, and the look stick then works the turn left / turn right actions instead.
      touch: {sel, display, css}: the game's on-screen buttons, so players can choose how they play (see below).
+     type, point, slide, modal, shut: (menus with a game's own screens, asked for one by one) type: text boxes are chosen too and
+       typed on letters on screen, radios are chosen, LB/RB press Left and Right where there are no tabs (a book's pages), the right
+       stick scrolls, a redrawn screen keeps the button chosen; point: a selector for a picture pointed at (a map): A puts a
+       cross on it, the stick moves it, A presses there, B leaves; slide: {selector: 'h' | 'v'} sliders worked by arrow keys;
+       skip: a selector for controls that double another (a slider's track beside its knob);
+       modal: a selector for a blocker laid behind a panel (only what comes after it is chosen); shut: {box selector: button selector}
+       what B presses in that box instead of Escape.
      longest: the most seconds one picture may count for when the look stick turns (.05); a game whose own frames count for more says so here
      active(): return false while the game is not being played (a start screen, an editor): the controller then only works menus.
    How you play: on-screen buttons can be Auto (shown on touch screens, hidden while a controller is connected), always
@@ -105,20 +112,62 @@ function rumble(strong,weak,ms){try{const gp=pads().find(p=>p.index===active)||p
 
 /* ---------- menus: move between buttons ---------- */
 const shown=el=>!!el&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden';
-function topMenu(){if(panel&&shown(panel))return panel;let m=null;for(const s of G.menus)for(const el of document.querySelectorAll(s))if(shown(el))m=el;return m;}
-function items(box){return [...box.querySelectorAll('button,a[href],input[type=range],input[type=checkbox],select,label.btn,[data-pad]')].filter(e=>shown(e)&&!e.disabled&&!(e.closest('[hidden]')));}
+function topMenu(){if(abc&&shown(abc))return abc;if(panel&&shown(panel))return panel;let m=null;for(const s of G.menus)for(const el of document.querySelectorAll(s))if(shown(el))m=el;return m;}
+const textBox=e=>!!e&&(e.tagName==='TEXTAREA'||e.tagName==='INPUT'&&(e.type==='text'||e.type===''));
+/* a game's picture button (.rhot) with another button over its middle cannot be pressed there: it is not chosen */
+const covered=e=>{if(!e.classList.contains('rhot'))return false;const r=e.getBoundingClientRect(),h=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2),b=h&&h.closest&&h.closest('button');return !!b&&b!==e&&b.classList.contains('rhot');};
+function items(box){let l=[...box.querySelectorAll('button,a[href],input[type=range],input[type=checkbox],select,label.btn,[data-pad]'+(G.type?',input[type=text],input:not([type]),textarea,input[type=radio]':''))].filter(e=>shown(e)&&!e.disabled&&!(e.closest('[hidden]'))&&!(G.type&&covered(e))&&!(G.skip&&e.matches(G.skip)));
+ if(G.modal){const m=box.querySelector(G.modal);if(m)l=l.filter(e=>m.compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING);}return l;}
+/* the nearest thing round the chosen one (or in the box) that scrolls, moved by dy dots; false if nothing can */
+function scroll(box,from,dy){const can=e=>e.scrollHeight>e.clientHeight+2&&/auto|scroll/.test(getComputedStyle(e).overflowY)&&(dy<0?e.scrollTop>0:e.scrollTop+e.clientHeight<e.scrollHeight-1);
+ let e=from;while(e&&e!==document.body){if(can(e)){e.scrollTop+=dy;return true;}e=e.parentElement;}
+ for(const q of [box,...box.querySelectorAll('*')])if(shown(q)&&can(q)){q.scrollTop+=dy;return true;}return false;}
+const slideOf=e=>{for(const k in G.slide||{})if(e.matches(k))return G.slide[k];return '';};
+const tapKey=(el,code)=>{const e=new KeyboardEvent('keydown',{code,key:keyOf(code),bubbles:true,cancelable:true});e.rabpad=true;el.dispatchEvent(e);};
 function focusEl(el){for(const o of document.querySelectorAll('.rabpad-focus'))o.classList.remove('rabpad-focus');if(!el)return;el.classList.add('rabpad-focus');try{el.focus({preventScroll:true});}catch(e){}el.scrollIntoView({block:'nearest',inline:'nearest'});}
 function current(box){const f=box.querySelector('.rabpad-focus');return f&&shown(f)&&box.contains(f)?f:null;}
-function nav(box,dir){const list=items(box);if(!list.length)return;let cur=current(box);
- if(!cur){focusEl(list.find(e=>e.classList.contains('on'))||list[0]);return;}
- if(cur.type==='range'&&(dir==='left'||dir==='right')){const st=+cur.step||1;cur.value=Math.max(+cur.min,Math.min(+cur.max,+cur.value+(dir==='right'?st:-st)));cur.dispatchEvent(new Event('input',{bubbles:true}));cur.dispatchEvent(new Event('change',{bubbles:true}));return;}
- if(cur.tagName==='SELECT'&&(dir==='left'||dir==='right')){cur.selectedIndex=Math.max(0,Math.min(cur.options.length-1,cur.selectedIndex+(dir==='right'?1:-1)));cur.dispatchEvent(new Event('change',{bubbles:true}));return;}
+/* the control a press of the stick goes to from cur */
+function toward(list,cur,dir){
  const r=cur.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bs=1e9;
  for(const e of list){if(e===cur)continue;const q=e.getBoundingClientRect(),x=q.left+q.width/2-cx,y=q.top+q.height/2-cy;
   const along=dir==='up'?-y:dir==='down'?y:dir==='left'?-x:x,side=dir==='up'||dir==='down'?Math.abs(x):Math.abs(y);
   if(along<4)continue;const s=along+side*2;if(s<bs){bs=s;best=e;}}
- if(best)focusEl(best);}
-function press(box){const cur=current(box);if(cur){const l=items(box);lastAt.set(box,{i:l.indexOf(cur),n:l.length,t:window.RabClock?window.RabClock.real.now():performance.now()});}if(!cur){nav(box,'down');return;}if(cur.tagName==='SELECT'){cur.focus();return;}cur.click();}
+ return best;}
+function nav(box,dir){const list=items(box);if(!list.length)return;let cur=current(box);
+ if(!cur){focusEl(list.find(e=>e.classList.contains('on'))||list[0]);return;}
+ if(cur.type==='range'&&(dir==='left'||dir==='right')){const st=+cur.step||1;cur.value=Math.max(+cur.min,Math.min(+cur.max,+cur.value+(dir==='right'?st:-st)));cur.dispatchEvent(new Event('input',{bubbles:true}));cur.dispatchEvent(new Event('change',{bubbles:true}));return;}
+ const sl=slideOf(cur);if(sl==='h'&&(dir==='left'||dir==='right')){tapKey(cur,dir==='left'?'ArrowLeft':'ArrowRight');return;}if(sl==='v'&&(dir==='up'||dir==='down')){tapKey(cur,dir==='up'?'ArrowUp':'ArrowDown');return;}
+ if(cur.tagName==='SELECT'&&(dir==='left'||dir==='right')){cur.selectedIndex=Math.max(0,Math.min(cur.options.length-1,cur.selectedIndex+(dir==='right'?1:-1)));cur.dispatchEvent(new Event('change',{bubbles:true}));return;}
+ const best=toward(list,cur,dir);
+ if(best)focusEl(best);else if(G.type&&(dir==='up'||dir==='down'))scroll(box,cur,dir==='up'?-60:60);}
+/* for the checks: the controls of the menu up now that the stick can never get to from the first one */
+function reach(){const box=topMenu();if(!box)return null;const list=items(box);if(!list.length)return [];const seen=new Set([list.find(e=>e.classList.contains('on'))||list[0]]);
+ for(const c of seen)for(const d of ['up','down','left','right']){const sl=slideOf(c),across=d==='left'||d==='right';if(sl==='h'&&across||sl==='v'&&!across)continue;if(across&&(c.tagName==='SELECT'||c.type==='range'))continue;const n=toward(list,c,d);if(n)seen.add(n);}
+ return list.filter(e=>!seen.has(e)).map(e=>e.dataset.id||e.textContent.trim().slice(0,20)||e.tagName);}
+function press(box){const cur=current(box);if(cur){const l=items(box);lastAt.set(box,{i:l.indexOf(cur),n:l.length,id:cur.dataset.id,t:window.RabClock?window.RabClock.real.now():performance.now()});}if(!cur){nav(box,'down');return;}if(cur.tagName==='SELECT'){cur.focus();return;}
+ if(G.type&&textBox(cur)){openLetters(cur);return;}if(G.point&&cur.matches(G.point)){openPoint(cur);return;}cur.click();}
+/* ---------- letters on screen, for a text box (a pilot's name, a mission's) ---------- */
+let abc=null,abcFor=null;
+function openLetters(input){abcFor=input;if(!abc){abc=document.createElement('div');abc.id='rabpad-abc';abc.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:100000;background:#1a1624;border:1px solid #f0d890;border-radius:10px;padding:8px;width:min(560px,98vw);box-sizing:border-box;font:16px system-ui,sans-serif;color:#fff';document.body.appendChild(abc);}
+ abc.innerHTML='';abc.style.display='block';const line=document.createElement('div');line.style.cssText='text-align:center;min-height:1.4em;margin-bottom:6px;color:#f0d890';const say=()=>{line.textContent=(input.title?input.title+': ':'')+input.value+'_';};say();abc.appendChild(line);
+ const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(10,1fr);gap:4px';abc.appendChild(grid);
+ const put=v=>{if(input.maxLength>0)v=v.slice(0,input.maxLength);input.value=v;input.dispatchEvent(new Event('input',{bubbles:true}));say();};
+ const key=(t,span,fn,id)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.dataset.id=id||('abc-'+t);b.style.cssText='min-height:40px;background:#3a3158;color:#fff;border:1px solid #6a5f8f;border-radius:6px;font:inherit;grid-column:span '+span;b.onclick=fn;grid.appendChild(b);};
+ for(const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789')key(c,1,()=>{const v=input.value;put(v+(/[A-Z]/.test(c)&&v&&!/[ -]$/.test(v)?c.toLowerCase():c));});
+ key("-",1,()=>put(input.value+'-'),'abc-dash');key("'",1,()=>put(input.value+"'"),'abc-apostrophe');
+ key('.',2,()=>put(input.value+'.'),'abc-stop');key('Space',3,()=>put(input.value+' '),'abc-space');key('Del',3,()=>put(input.value.slice(0,-1)),'abc-del');key('Done',2,closeLetters,'abc-done');
+ focusEl(grid.firstChild);}
+function closeLetters(){if(abc)abc.style.display='none';abcFor=null;focusEl(null);}
+/* ---------- a cross on a picture ---------- */
+let pt=null;
+function openPoint(el){const r=el.getBoundingClientRect();const c=document.createElement('div');c.id='rabpad-cross';c.style.cssText='position:fixed;z-index:100001;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid #f0d890;border-radius:50%;box-shadow:0 0 0 2px #000,inset 0 0 0 2px #000;pointer-events:none;background:radial-gradient(#f0d890 2px,transparent 3px)';document.body.appendChild(c);
+ pt={el,c,x:r.left+r.width/2,y:r.top+r.height/2,sel:G.point};drawPoint();}
+function drawPoint(){pt.c.style.left=pt.x+'px';pt.c.style.top=pt.y+'px';}
+function closePoint(){if(pt){pt.c.remove();pt=null;}}
+function pointFrame(gp,now,hit,dt){let el=pt.el;if(!el.isConnected||!shown(el)){el=[...document.querySelectorAll(pt.sel)].find(shown);if(!el){closePoint();return;}pt.el=el;}
+ if(hit('b1')){closePoint();return;}if(hit('b0')){el.dispatchEvent(new MouseEvent('click',{clientX:pt.x,clientY:pt.y,bubbles:true,cancelable:true}));return;}
+ const r=el.getBoundingClientRect(),dz=v=>Math.abs(v)<.25?0:v,ax=dz(axv(gp,0))+(now.b15?1:0)-(now.b14?1:0),ay=dz(axv(gp,1))+(now.b13?1:0)-(now.b12?1:0),v=Math.max(120,r.width*.45)*(dt||.016);
+ pt.x=Math.max(r.left,Math.min(r.right-1,pt.x+Math.max(-1,Math.min(1,ax))*v));pt.y=Math.max(r.top,Math.min(r.bottom-1,pt.y+Math.max(-1,Math.min(1,ay))*v));drawPoint();}
 /* MODE_MENU_UI extras: LB/RB switch top-level tabs; X inspects/compares the focused item */
 function padTabs(box){let els=[];if(G.tabs)els=[...document.querySelectorAll(G.tabs)];
  if(!els.length)els=[...box.querySelectorAll('[data-pad-tab],[role=tab]')];
@@ -145,15 +194,19 @@ function frame(t){RAF(frame);const dt=Math.min(G.longest||.05,(t-lastT)/1000||0)
  const box=topMenu();
  /* always: an action that also works while a dialog is open (the Rabblings menu's own button) */
  if(box&&box!==panel&&(!G.active||G.active())){const a=A.find(a=>a.always&&a.press&&(pref.binds[a.id]||[]).some(hit));if(a){releaseAll();held[a.id]={pad:true};a.press();return;}}
+ if(abc&&shown(abc)&&!(abcFor&&abcFor.isConnected&&shown(abcFor)))closeLetters();
+ if(pt){if(box){pointFrame(gp,now,hit,dt);return;}closePoint();}
  if(box){if(!menuWas){releaseAll();menuWas=true;focusEl(null);}
-  if(!current(box)){const l=items(box),r=lastAt.get(box),keep=r&&t-r.t<700&&r.n===l.length&&l[r.i];   /* a dialog opens with its first button picked; one redrawn by a press keeps the place */
+  if(!current(box)){const l=items(box),r=lastAt.get(box),keep=r&&t-r.t<700&&(G.type&&r.id&&l.find(e=>e.dataset.id===r.id)||r.n===l.length&&l[r.i]);   /* a dialog opens with its first button picked; one redrawn by a press keeps the place */
    if(l.length)focusEl(keep?l[r.i]:l.find(e=>e.classList.contains('on'))||l[0]);}
   const dirs={up:['b12','a1-'],down:['b13','a1+'],left:['b14','a0-'],right:['b15','a0+']};let dir='';for(const k in dirs)if(dirs[k].some(b=>now[b]))dir=k;
   if(dir&&(dir!==navDir||t>navT)){nav(box,dir);navT=t+(dir!==navDir?380:130);}navDir=dir;
   const use=A.find(a=>a.id==='use'),back=A.find(a=>a.id==='back');
   if(hit('b0')||(use&&(pref.binds.use||[]).filter(b=>b!=='b1').some(hit)))press(box);
-  else if(hit('b1')||(back&&(pref.binds.back||[]).some(hit))){if(box===panel)closeSetup();else sendKey('keydown',box.dataset.padBack||'Escape');}
-  if(hit('b4'))cycleTab(box,-1);else if(hit('b5'))cycleTab(box,1);
+  else if(hit('b1')||(back&&(pref.binds.back||[]).some(hit))){let shut=null;for(const k in G.shut||{})if(box.matches(k))shut=box.querySelector(G.shut[k]);
+   if(box===abc)closeLetters();else if(box===panel)closeSetup();else if(shut)shut.click();else sendKey('keydown',box.dataset.padBack||'Escape');}
+  const lb=hit('b4'),rb=hit('b5');if(lb||rb){if(G.type&&padTabs(box).length<2){if(box!==abc)sendKey('keydown',lb?'ArrowLeft':'ArrowRight');}else cycleTab(box,lb?-1:1);}
+  if(G.type&&stdPad(gp)){const y=axv(gp,3);if(Math.abs(y)>.5)scroll(box,current(box),y*600*dt);}
   if(hit('b2'))inspectFocused(box);
   return;}
  if(menuWas){menuWas=false;focusEl(null);}
@@ -249,7 +302,7 @@ function setup(o){G=Object.assign({game:'engine',actions:[],menus:[],look:null,t
  else{A=G.actions.filter(a=>a.id!=='controls');const b8=A.some(a=>(a.pad||[]).includes('b8'));   /* a game's own action on View (a map) keeps it: the setup is then in the Rabblings menu's Controls tab */
   A=A.concat([{id:'controls',label:'Controls setup',press:()=>openSetup(),pad:b8?[]:['b8']}]);}
  loadKeys();loadPad(pads()[0]||null);if(document.body)applyTouch();else addEventListener('DOMContentLoaded',applyTouch);if(!started){started=true;RAF(frame);}}
-window.RabPad={setup,get hasSetup(){return !G.menusOnly;},inputPref,setInputPref,openSetup,closeSetup,setLook:f=>{G.look=f;},rumble,get prefs(){return pref;},get keys(){return kpref;},bindName,keyName,
+window.RabPad={reach,setup,get hasSetup(){return !G.menusOnly;},inputPref,setInputPref,openSetup,closeSetup,setLook:f=>{G.look=f;},rumble,get prefs(){return pref;},get keys(){return kpref;},bindName,keyName,
  get mode(){return topMenu()?'menu':(G.active&&!G.active())?'idle':'game';},
  _test:{firstInput,isOn,topMenu,nav,axv,hatPad,defPad,get held(){return held;}}};
 /* convenience haptic presets: RabRumble.hit() / .crit() / .bump(), or RabRumble(strong,weak,ms) */

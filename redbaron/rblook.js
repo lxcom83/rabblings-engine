@@ -98,7 +98,7 @@ if(root.document&&CWANT()&&!root.RabFlyCountry){const B=(()=>{const x=[...docume
   let chain=Promise.resolve();for(const f of ['levels/level.js','levels/landgen.js','world/country.js','flight/country.js'])chain=chain.then(()=>new Promise(ok=>{if(f==='levels/level.js'&&root.RabLevel||f==='levels/landgen.js'&&root.RabLandGen)return ok();const sc=document.createElement('script');sc.src=B+f;sc.onload=sc.onerror=()=>ok();document.head.appendChild(sc);}));
   chain.then(()=>{for(const L of lands)if(L.rab&&!L.land.country){L.rab.dispose();L.rab=null;}dirty=true;});}
 function COUNTRY(THREE,land){if(!CWANT()||!root.RabFlyCountry||!root.RabRBGround||!land.ground)return null;if(land.country)return land.country;
-  try{const s=String(land.season||'s')[0];land.country=root.RabFlyCountry.forGround(THREE,land.ground,root.RabRBGround.kindOf,{season:s==='f'?'autumn':s==='w'?'winter':'summer',era:'ww1',quality:()=>'high'});}catch(e){console.warn('No countryside:',e.message);land.country=null;}
+  try{const s=String(land.season||(land.ground&&land.ground.season)||'s')[0];land.country=root.RabFlyCountry.forGround(THREE,land.ground,root.RabRBGround.kindOf,{season:s==='f'?'autumn':s==='w'?'winter':'summer',era:'ww1',quality:()=>'high'});}catch(e){console.warn('No countryside:',e.message);land.country=null;}
   return land.country;}
 /* the living front (rbfront.js reads where the map has it, flight/country.js front draws it): no man's land wandering along
    the game's own band, its trenches, wire and shell holes. Part of the Rabblings Ground; Classic shows the game's band */
@@ -106,7 +106,7 @@ function FRONT(THREE,land){if(land.front!==undefined)return land.front;const C=r
   try{const R=F.read(G,Gd.kindOf);if(!R)return null;
     const g=G.picture('generic2.bmp')||G.picture('generic1.bmp');if(!g)return null;
     const t=new THREE.DataTexture(g.rgba,g.w,g.h,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;land.frontGrass=t;
-    const s=String(land.season||'s')[0],small=Math.min(root.innerWidth||1024,root.innerHeight||768)<700;
+    const s=String(land.season||(land.ground&&land.ground.season)||'s')[0],small=Math.min(root.innerWidth||1024,root.innerHeight||768)<700;
     const K=C.front(THREE,R.lines,{size:[G.n*G.cell,G.nd*G.cell],heightAt:land.heightAt,mask:R.mask,raw:true,ok:(x,y)=>!R.wet(x,y),season:s==='f'?'autumn':s==='w'?'winter':'summer',seed:1917,rules:F.RULES,
       quality:()=>QUALITY==='low'?'low':small?'medium':'high'});
     K.group.name='rab-front';land.group.add(K.group);land.front=K;}

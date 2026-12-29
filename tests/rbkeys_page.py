@@ -179,7 +179,9 @@ def run(b,name,phone,look):
     else: key('Escape')
     tap(pg.locator('[data-id=fm-restart]'));pg.wait_for_function("rb.fight&&rb.fight!==window.__f&&rb.me",timeout=120000);pg.wait_for_timeout(800);check(St()['view']=='cockpit',name+': Restart Mission: the flight from the beginning')
     # J three times: bailed out; the End Flight menu without Return To Sim
-    for i in range(3): act('bail')
+    act('bail')
+    if phone: pg.evaluate("for(let i=0;i<2;i++)document.querySelector('#rbkeypad [data-id=kp-bail]').click()")   # the three must come within 10 s: one tapped, two at once, or a busy machine spreads them
+    else: act('bail');act('bail')
     pg.wait_for_selector('.rbsim[data-id=endflight]',timeout=20000);ids=pg.evaluate("[...document.querySelectorAll('.rbsim[data-id=endflight] button')].map(b=>b.textContent.trim())")
     check('Return To Sim' not in ids and ids[-1:]==['Rabblings'] and 'bailed' in pg.inner_text('.rbsim[data-id=endflight]'),name+': J three times: bailed out, the End Flight menu without Return To Sim '+str(ids));shot('bailed')
     tap(pg.locator('[data-id=fm-abort]'));pg.wait_for_function("rb.shell.shown",timeout=30000);check(True,name+': Abort Mission: back to the menus')

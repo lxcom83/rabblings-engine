@@ -40,7 +40,11 @@ const MIXED=new Set(['open','fields','woods','lake','hills','aero','scarred']); 
 const LIST={fall:'fbaron',winter:'wbaron',spring:'sbaron'};
 /* the game's summer pictures by kind (sbaron.dml): river5 is woods with streams through them, made as a lake is; sdevas0 is
    fields under the shell holes, sdevas1 to 3 grass and more of the front each */
-function kindOf(n){n=String(n).toLowerCase().replace(/\.bmp$/,'');
+/* the autumn and winter lists call the same pictures by other names (fbaron, wbaron): each back to its summer name */
+function summer(n){return n.replace(/^(autumn0?|snow[23])$/,'generic1').replace(/^(?:sn|a)?river([124])f?$/,'rivera$1').replace(/^(?:sn|a)?river([356])f?$/,'river$1')
+  .replace(/^(avillg|svillg)0?/,'villag').replace(/^snforst/,'forest').replace(/^snfarm$/,'farm1').replace(/^snomansl$/,'nomansla').replace(/^strench/,'trench')
+  .replace(/^(?:sn|a)(devas|rail|aero)/,'s$1').replace(/^(?:sn|a)(mtn)0?/,'$10').replace(/^(?:sn|a)(farm|road|forest|lake)/,'$1');}
+function kindOf(n){n=summer(String(n).toLowerCase().replace(/\.bmp$/,''));
   if(/^villag/.test(n))return 'village';if(/^road\d/.test(n))return 'road';if(/^(rivera\d|river[346])$/.test(n))return 'river';if(/^srail/.test(n))return 'rail';
   if(/^trench\d/.test(n))return 'trench';if(n==='nomansla'||n==='sdevas4')return 'wrecked';
   if(/^generic\d/.test(n))return 'open';if(/^farm\d/.test(n))return 'fields';if(/^forest\d/.test(n))return 'woods';if(/^lake\d/.test(n)||n==='river5')return 'lake';
@@ -108,6 +112,16 @@ function compose(kind,w,h,o){if(MIXED.has(kind))return composeMixed(kind,w,h,o);
         const d=kind==='river'?.72:.86;c=c.map((v,j)=>(v*(1-a)+f[j]*a)*(1-e*(1-d)));}}
     out[i*4]=Math.max(0,Math.min(255,c[0]));out[i*4+1]=Math.max(0,Math.min(255,c[1]));out[i*4+2]=Math.max(0,Math.min(255,c[2]));out[i*4+3]=255;}
   return out;}
+/* summer is the game's own pictures, all but the railway: its broad brown verge goes back to the game's own grass, and
+   the line keeps the bed bed() leaves it */
+function verge(px,grass,w,h,gw,gh){const M=bed(mask('rail',px,w,h),w,h),out=new Uint8Array(w*h*4);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,j=((y%gh)*gw+(x%gw))*4;for(let c=0;c<3;c++)out[i*4+c]=grass[j+c]*(1-M[i])+px[i*4+c]*M[i];out[i*4+3]=255;}return out;}
+function summerRails(files,pal){const R=root.RabRB,read=n=>{const sb=files.get(n);if(!sb)return null;const bm=R.bitmap(sb),P=bm.pal||pal,px=new Uint8Array(bm.w*bm.h*4);for(let i=0;i<bm.w*bm.h;i++){const c=bm.px[i]*4;px[i*4]=P[c];px[i*4+1]=P[c+1];px[i*4+2]=P[c+2];px[i*4+3]=255;}return {w:bm.w,h:bm.h,px};};
+  const made=new Map(),G=read('generic2.bmp')||read('generic1.bmp');if(!G)return null;
+  for(const map of ['baron','rails','coast']){const d=files.get('s'+map+'.dml');if(!d)continue;for(const m of R.materials(d)){const f=m&&m.file&&m.file.toLowerCase();if(!f||made.has(f)||kindOf(f)!=='rail')continue;const s=read(f);if(s)made.set(f,bmp(verge(s.px,G.px,s.w,s.h,G.w,G.h),s.w,s.h));}}
+  return made.size?{names:()=>[...made.keys()],has:n=>made.has(String(n).toLowerCase()),get:n=>made.get(String(n).toLowerCase())||null,ours:true,season:'summer'}:null;}
+/* winter's rails are our spring ones under frost: the line has to run the whole way along */
+function frost(P){const px=new Uint8ClampedArray(P.px.length);for(let i=0;i<px.length;i+=4){const l=.3*P.px[i]+.59*P.px[i+1]+.11*P.px[i+2],v=l*.9+42;px[i]=v-3;px[i+1]=v;px[i+2]=v+6;px[i+3]=255;}return {w:P.w,h:P.h,px};}
 /* a true-colour BMP, bottom row first, as rbfiles.js reads a mod's */
 function bmp(rgba,w,h){const st=(w*3+3)&~3,b=new Uint8Array(54+st*h),v=new DataView(b.buffer);b[0]=66;b[1]=77;v.setUint32(2,b.length,true);v.setUint32(10,54,true);v.setUint32(14,40,true);
   v.setInt32(18,w,true);v.setInt32(22,h,true);v.setUint16(26,1,true);v.setUint16(28,24,true);v.setUint32(34,st*h,true);
@@ -118,7 +132,8 @@ async function picture(name){const r=await fetch(BASE+name);if(!r.ok)throw new E
   const c=typeof OffscreenCanvas!=='undefined'?new OffscreenCanvas(bm.width,bm.height):Object.assign(document.createElement('canvas'),{width:bm.width,height:bm.height});
   const g=c.getContext('2d');g.drawImage(bm,0,0);return {w:bm.width,h:bm.height,px:g.getImageData(0,0,bm.width,bm.height).data};}
 const cache=new Map();
-function load(season,files,pal){if(!LIST[season]||!files)return Promise.resolve(null);const k=season;if(cache.has(k)&&cache.get(k).files===files)return cache.get(k).p;
+function load(season,files,pal){if(season==='summer'&&files){try{return Promise.resolve(summerRails(files,pal));}catch(e){console.warn('The summer railway could not be made: '+e.message);return Promise.resolve(null);}}
+  if(!LIST[season]||!files)return Promise.resolve(null);const k=season;if(cache.has(k)&&cache.get(k).files===files)return cache.get(k).p;
   const p=(async()=>{if(typeof fetch==='undefined'||typeof createImageBitmap==='undefined')return null;const R=root.RabRB;
     const kinds=new Map();
     for(const map of ['baron','rails','coast']){const sum=files.get('s'+map+'.dml'),own=files.get(LIST[season].slice(0,1)+map+'.dml');if(!sum||!own)continue;   /* the map's blocks name any of the three */
@@ -127,8 +142,10 @@ function load(season,files,pal){if(!LIST[season]||!files)return Promise.resolve(
     if(!kinds.size)return null;
     let meta={};try{const r=await fetch(BASE+'ground.json');if(r.ok)meta=await r.json();}catch(e){}
     const pics={},pic=async f=>pics[f]||(pics[f]=await picture(f+'.jpg'));const need=new Set([...kinds.values()].map(v=>v.kind));
-    for(const k of need){await pic(FILE[k]+'-'+season);if(k==='road'||k==='rail')await pic(FILE[k]+'-'+season+'-way');
+    for(const k of need){await pic(FILE[k==='rail'?'open':k]+'-'+season);   /* the line runs through the same grass as its neighbours */
+      if(k==='road'||k==='rail')await pic(FILE[k]+'-'+season+'-way');
       if(MIXED.has(k)&&k!=='aero')await pic('woods-'+season);if(k==='scarred'){await pic('front-'+season);await pic('fields-'+season);}}
+    if(season==='winter'&&need.has('rail'))pics['rail-winter-way']=frost(await pic('rail-spring-way'));
     const water=meta['river-'+season]||[60,70,72];
     const made=new Map(),count={};
     for(const [name,{kind,summer}] of kinds){const nth=count[kind]=(count[kind]||0)+1;const sb=files.get(summer);let w=64,h=64,px=null;
@@ -137,7 +154,7 @@ function load(season,files,pal){if(!LIST[season]||!files)return Promise.resolve(
       const sc=Math.max(1,Math.min(4,Math.floor(256/Math.max(w,h)))),W=w*sc,H=h*sc,o={part:part(kind,nth),scale:sc,season};   /* ours four times the game's size */
       if(MIXED.has(kind)){const K=masks(px,w,h);for(const f of ['F','W','K','C','rel','L'])K[f]=up(K[f],w,h,W,H,1);
         Object.assign(o,{masks:K,base:pics[(kind==='scarred'&&/sdevas0/i.test(summer)?'fields':FILE[kind])+'-'+season],woods:pics['woods-'+season],front:pics['front-'+season],water});}
-      else{Object.assign(o,{base:pics[FILE[kind]+'-'+season],way:pics[FILE[kind]+'-'+season+'-way'],water,mask:kind!=='village'&&kind!=='wrecked'?up(mask(kind,px,w,h),w,h,W,H):null});}
+      else{Object.assign(o,{base:pics[FILE[kind==='rail'?'open':kind]+'-'+season],way:pics[FILE[kind]+'-'+season+'-way'],water,mask:kind!=='village'&&kind!=='wrecked'?up(mask(kind,px,w,h),w,h,W,H):null});}
       made.set(name,bmp(compose(kind,W,H,o),W,H));}
     return {names:()=>[...made.keys()],has:n=>made.has(String(n).toLowerCase()),get:n=>made.get(String(n).toLowerCase())||null,ours:true,season};})().catch(e=>{console.warn('Our ground for the season could not be made: '+e.message);return null;});
   cache.set(k,{files,p});return p;}
