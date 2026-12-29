@@ -124,7 +124,7 @@ function create(o){if(typeof document==='undefined')return null;
   /* ---------- what became of him, as the game shows it after the board (0x4f5710, 0x4f5ab0): its picture, its film and
      its words (debrfstr.dat) ---------- */
   function fateScreens(ev,p){const has=k=>ev.some(e=>e.kind===k),Wd=k=>W.words.get(k)||'',ally=p.side!=='german',who=K.ranks(W,p.nation)[p.rank]+' '+p.name,out=[];
-    const back=ev.find(e=>e.kind==='back'),date=back?C2().dateText(p.day):'',hurt=has('wounded')||has('maimed'),cap=has('pow')||has('escaped'),down=ev.find(e=>e.kind==='down'),crashed=cap||down&&!/away/.test(down.text)||has('killed');
+    const back=ev.find(e=>e.kind==='back'),date=back?(()=>{const t=C2().dateOf(p.day);return (W.strings.get(1000+t.m-1)||'')+' '+t.d+', '+t.y;})():'',hurt=has('wounded')||has('maimed'),cap=has('pow')||has('escaped'),down=ev.find(e=>e.kind==='down'),crashed=cap||down&&!/away/.test(down.text)||has('killed');
     const rejoin=back?[Wd(59)+' '+date]:[];
     if(crashed){const f=cap?(ally?(hurt?'ahospg':'alyjail'):(hurt?'ghospa':'gerjail')):(ally?(hurt?'ahospa':'acrsha'):(hurt?'ghospg':'gcrshg'));
       out.push({bmp:(cap?!ally:ally)?'alycrash.bmp':'gercrash.bmp',flc:f+'.flc',lines:[who+' '+Wd(45)+(cap?' '+Wd(48):hurt?' '+Wd(47):has('killed')?'':'')+'.'].concat(cap||has('killed')||has('maimed')?[]:rejoin)});}

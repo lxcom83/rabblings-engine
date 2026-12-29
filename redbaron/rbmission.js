@@ -190,7 +190,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
           crew(ctx,{ace:ace,level:sq?sq.qualityNo:null},rnd)||{}));
         if(!e)continue;e.flightId=f.id;e.flightNo=flights.indexOf(f);e.seat=i;e.pilotKind=who.kind;if(ace&&ace.generic)e.pilot=ace.name;if(ace&&!ace.generic)e.pilot=ace.name;if(named){e.pilot=named;e.rosterNo=who.pilot&&who.pilot.roster;}
         if(!lead&&held0>0&&route[0]&&route[0].hold>0){e.holding=true;e.held=held0;}
-        if(onField){const pp=parkAt(i);AF.park(e.p,{x:pp[0],z:pp[1],heading:hd,heightAt:hAt});AF.takeoff(e,{heading:hd,wait:mineF?Infinity:i*AFR.stagger,climb:AFR.climb});}   /* the player's wingmen wait for him to roll */
+        if(onField){const pp=parkAt(i);AF.park(e.p,{x:pp[0],z:pp[1],heading:hd,heightAt:hAt});AF.takeoff(e,{heading:hd,wait:mineF&&i>MIS.player.position?Infinity:i*AFR.stagger,climb:AFR.climb});}   /* (game) the flight rolls in its order: those ahead of him go first, those behind wait for him to roll */
         out.push(e);}
       /* the player's place: his seat, his flight leading off from it; his wingmen fly on whoever leads */
       if(mineF){const myAt=out.indexOf(me),lead=out[0]===me?null:out[0];
@@ -207,7 +207,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
        holding (the formation there); a new leader when the leader is down; and home to land when its route is flown */
     M.fileStep=dt=>{for(const r of M.flights){const live=r.planes.filter(e=>!e.dead&&!e.down&&!e.gone);if(!live.length)continue;
         if(r.mine){const w=M.wps[M.myLeg|0];if(w&&Math.hypot(w.x-me.p.pos.x,w.z-me.p.pos.z)<900&&(M.myLeg|0)<M.wps.length-1)M.myLeg=(M.myLeg|0)+1;
-          if(r.onField&&!r.rolled&&me.p.speed>8){r.rolled=true;for(const e of r.planes)if(e!==me&&e.phase&&e.phase.wait===Infinity)e.phase.wait=e.phase.t+2+AFR.stagger*.5*(e.seat|0);}}
+          if(r.onField&&!r.rolled&&me.p.speed>8){r.rolled=true;for(const e of r.planes)if(e!==me&&e.phase&&e.phase.wait===Infinity)e.phase.wait=e.phase.t+2+AFR.stagger*.5*((e.seat|0)-MIS.player.position);}}
         let L=r.mine?(r.planes[0]===me?me:r.planes[0]):r.planes[0];
         if(!r.mine&&(L.dead||L.down||L.gone)&&!r.landing){const n=live.find(e=>!e.phase);if(n){n.route=L.route?L.route.slice(Math.min(L.wp|0,L.route.length)):r.route.slice();n.wp=0;n.lead=null;n.slot=null;for(const e of live)if(e!==n&&!e.phase)e.lead=n;r.planes.splice(r.planes.indexOf(n),1);r.planes.unshift(n);L=n;}}
         /* the formation */

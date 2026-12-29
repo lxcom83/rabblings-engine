@@ -197,6 +197,10 @@ function steer(me,dir,alt,thr){const T=E.THREE,q=me.quat,inv=q.clone().invert(),
   const yawErr=Math.atan2(l.x,-l.z),want=clamp(yawErr*1.4,-1.05,1.05),bank=-Math.atan2(r.y,u.y),vs=f.y*(me.speed||0),vsWant=clamp((alt-me.pos.y)*.06,-7,7);
   const roll=clamp((want-bank)*1.8,-1,1),pitch=clamp((vsWant-vs)*.07+Math.abs(want)*.22,-.8,.9);return {pitch,roll,yaw:0,throttle:thr};}
 function autopilot(me){const T=E.THREE,M=E.mission(),F=E.fight();if(!me)return null;const f=new T.Vector3(0,0,-1).applyQuaternion(me.quat);
+  /* (ours) on the field it waits for the machines ahead of him in his flight to be off the ground before it rolls */
+  if(me.onGround&&M&&M.flights){const r=M.flights.find(x=>x.mine),mine=F&&F.planes[0];if(r&&mine){const my=r.planes.indexOf(mine);if(r.planes.some((e,i)=>i<my&&e!==mine&&!e.dead&&e.p&&e.p.onGround!==false&&(e.p.pos.distanceTo(me.pos)<400)))return {pitch:0,roll:0,yaw:0,throttle:0};}}
+  /* (ours) a take-off: the tail kept down and the wings level at full throttle until the speed is safely over the stall, then away */
+  {const gh=E.world().t.heightAt(me.pos.x,me.pos.z),above=me.pos.y-gh,vs=me.vstall||me.vs||25;if(above<60&&(me.speed||0)<vs*1.6){const bank=-Math.atan2(new T.Vector3(1,0,0).applyQuaternion(me.quat).y,new T.Vector3(0,1,0).applyQuaternion(me.quat).y);return {pitch:me.onGround?0:.15,roll:clamp(-bank*1.5,-1,1),yaw:0,throttle:1};}}
   if(S.ap==='full'&&F){const foes=planesBy('tgtengage');const q=foes[0];if(q&&q.p.pos.distanceTo(me.pos)<2500){const lead=q.p.pos.clone().addScaledVector(new T.Vector3(0,0,-1).applyQuaternion(q.p.quat),(q.p.speed||40)*q.p.pos.distanceTo(me.pos)/820);
       const d=lead.clone().sub(me.pos),dist=d.length();d.normalize();const i=steer(me,d,lead.y,1);i.fire=dist<380&&f.dot(d)>Math.cos(.05);return i;}}
   if((S.ap==='nav'||S.ap==='full')&&M&&M.wps&&M.wps.length){if(S.navAt<(M.myLeg|0))S.navAt=M.myLeg|0;let w=M.wps[Math.min(S.navAt,M.wps.length-1)];

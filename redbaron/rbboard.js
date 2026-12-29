@@ -176,7 +176,7 @@ function create(env){
   async function fate(R,screens,o={},again){let at=0,stop=false;const run=async()=>{if(!R.isConnected)return;const S=screens[at];const B=page(R);let f=null;
       try{const b=await env.read(String(S.flc).toUpperCase());if(b&&root.RabFLI){f=root.RabFLI.open(b);f.next();}}catch(e){f=null;}
       if(f){const P=new Uint8Array(1024);for(let i=0;i<256;i++){P[i*4]=f.pal[i*3];P[i*4+1]=f.pal[i*3+1];P[i*4+2]=f.pal[i*3+2];P[i*4+3]=255;}B.PL=P;B.ink=P_.near(P,0,0,0);B.white=P_.near(P,255,255,255);B.grey=P_.near(P,170,170,170);}
-      const bg=pic(S.bmp),F=font('times14b.pft')||font('times12.pft'),fx=(640-(f?f.w:0))>>1,fy=(480-(f?f.h:0))>>1,last=at===screens.length-1;
+      const bg=f?pic(S.bmp):null,   /* the picture shares its film's colours: without the film only the words */F=font('times14b.pft')||font('times12.pft'),fx=(640-(f?f.w:0))>>1,fy=(480-(f?f.h:0))>>1,last=at===screens.length-1;
       const draw=()=>{B.clear0();if(bg)B.pg.blit(bg,0,0,{solid:true});if(f)B.pg.blit({w:f.w,h:f.h,px:f.px},fx,fy,{solid:true});
         let y=22;for(const t of S.lines)for(const l of wrap(F,t,340)){B.centre(F,l,320,y,B.ink);y+=19;}   /* (game) a short block of words at the top, centred */
         const btns=[['f-replay',DS(8)||'Replay','The debrief again',()=>{stop=true;if(again)again();else env.done('debrief',o);}]].concat(last?[]:[['f-next',DS(2)||'Continue','On',()=>{stop=true;at++;run();}]]).concat([['f-done',DS(22)||'Done','Done (Escape)',()=>{stop=true;env.done('debrief',o);}]]);
