@@ -336,7 +336,7 @@ the original run under Wine (28 December 2026). What is still not the same:
 ### The playthrough after that (30 Dec, later)
 
 Five missions flown in each, by No. 60 Squadron pilots from 1 April 1917, on the full autopilot. The original ran under
-Wine (vulnerability on for the first, off for the next three, on for the last; it crashed once under Wine and that mission
+Wine (vulnerability on for the first, off for the second and third, on for the last two; it crashed once under Wine and that mission
 was flown again). Ours was driven by `rb.flyFor`. No mission in either was flown to a touchdown at home: the original's
 were ended from End Flight, ours end over the field.
 
