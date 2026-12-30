@@ -1,5 +1,5 @@
 # Aces of the Deep: the points compared with the original (tools/compare/README.md). Shots live outside the repository:
-#   python3 tools/compare/pairs.py aotd/compare.yaml /home/claude/gen/aotd-compare/orig OURS_DIR
+#   python3 tools/compare/pairs.py aotd/compare.yaml ORIG_DIR OURS_DIR
 # OURS_DIR: aotd-compare/shell.js writes the menu screens there (node, from the player's files).
 game: aotd
 tolerance: 24

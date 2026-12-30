@@ -76,10 +76,10 @@ function create(H){
   function panel(id){const box=document.createElement('div');box.id=id;box.className='aotdpanel';box.hidden=true;box.setAttribute('role','dialog');const inn=document.createElement('div');inn.className='in';box.appendChild(inn);document.body.appendChild(box);
     box.addEventListener('pointerdown',e=>{if(e.target===box)close();});return {box,inn};}
   const OP=panel('aotdorders'),NP=panel('aotdname');
-  const button=(to,words,id,fn)=>{const b=document.createElement('button');b.textContent=words;b.dataset.k=id;b.onclick=fn;to.appendChild(b);return b;};
+  const button=(to,words,id,fn,tip)=>{const b=document.createElement('button');b.textContent=words;b.dataset.k=id;b.title=tip||words;b.onclick=fn;to.appendChild(b);return b;};
   const grid=(inn,head)=>{if(head){const h=document.createElement('h3');h.textContent=head;inn.appendChild(h);}const g=document.createElement('div');g.className='g';inn.appendChild(g);return g;};
   {let g=null;for(const x of SEA){if(typeof x==='string'){g=grid(OP.inn,x);if(x==='Orders'){button(g,'Resume','resume',()=>close());button(g,'Rabblings','rabblings',()=>{close();H.menu();});}continue;}
-    button(g,x[1],x[0],()=>{close();if(!atSea())return;if(x[0]==='pause'){H.pause();return;}run(x);});}}
+    button(g,x[1],x[0],()=>{close();if(!atSea())return;if(x[0]==='pause'){H.pause();return;}run(x);},x[1]+(x[2]?' (key '+x[2]+')':''));}}
   const open=()=>!OP.box.hidden||!NP.box.hidden;
   function orders(){if(!atSea()||modal()||open())return;OP.box.hidden=false;holding=true;OP.inn.scrollTop=0;}
   function close(){if(!open())return;OP.box.hidden=true;NP.box.hidden=true;holding=false;block=true;}

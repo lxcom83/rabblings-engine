@@ -50,7 +50,7 @@ function write(p){if(!p||!p.original)return null;const C=root.RabRBCampaign||(ty
   if(P.rank!==p.rank)b[P.hoursAt-1]=p.rank;if(P.squadron!==p.squadron)v.setUint32(P.hoursAt-5,p.squadron,true);
   if(!same(P.hours,p.hours))v.setFloat32(P.hoursAt,p.hours,true);
   const tail=P.tailAt;if(!same(P.points,p.points))v.setFloat32(tail+12,p.points,true);if(P.last!==p.last)v.setUint32(tail+16,p.last|0,true);
-  if(!same(P.conduct,p.conduct))v.setFloat32(tail+20,p.conduct,true);if(st>=0&&P.status!==st)b[tail+28]=st;
+  if(!same(P.conduct,p.conduct))v.setFloat32(tail+20,p.conduct,true);if(st>=0&&(STATUS[P.status]||'active')!==p.status)b[tail+28]=st;   /* a status we have no name for (1 to 5) is kept as the file had it */
   /* the lists of victories and medals: kept as they were for those he had, new ones added at the end */
   const vic=P.victories.slice(),med=P.medals.slice();for(const x of p.victories.slice(vic.length))vic.push([...date(x.day),x.plane|0]);for(const x of p.medals.slice(med.length))med.push([...date(x.day),x.medal|0]);
   if(vic.length===P.victories.length&&med.length===P.medals.length)return b;

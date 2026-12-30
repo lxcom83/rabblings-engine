@@ -45,7 +45,7 @@ async function take(got){$('loadmsg').textContent='Reading your Aces of the Deep
     $('load').hidden=true;$('load').style.display='none';mode='shell';keysPad();window.aotd.ready=true;if(modTroubles().length)modNote(modTroubles());
   }catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
 async function rules(bare){const files=['career.yaml','realism.yaml','sea.yaml','damage.yaml','voice.yaml','training.yaml'],base={};
-  for(const f of files){const r=await fetch('../rulesets/aotd/'+f);if(!r.ok)throw new Error('The game\'s rules ('+f+') could not be fetched.');base[f]=RabYaml.parse(await r.text());}
+  for(const f of files){const r=await fetch('../rulesets/aotd/'+f+'?v=20261230y');if(!r.ok)throw new Error('The game\'s rules ('+f+') could not be fetched.');base[f]=RabYaml.parse(await r.text());}
   let out=base;if(!bare&&MODS.length&&RabMods.apply){try{const a=RabMods.apply(base,MODS);out=a.rules;MODREP.push(...a.report);}catch(e){console.warn(e);MODREP.push('The mods could not be applied: '+e.message);}}
   return {career:out['career.yaml'],realism:out['realism.yaml'],sea:out['sea.yaml'],damage:out['damage.yaml'],voice:out['voice.yaml'],training:out['training.yaml']};}
 RabLoad.create({box:$('loadbox'),game:'aotd',rules:['aotd'],how:{mode:()=>HOW.mode(),set:v=>HOW.all(v)},
