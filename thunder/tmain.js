@@ -41,7 +41,7 @@ RabLoad.create({box:$('loadbox'),game:'thunderscape',rules:['thunderscape'],how:
  ruleset:{version:RULESET_VERSION,files:['characters.yaml','spells.yaml','items.yaml','combat.yaml','party.yaml','levels.yaml','music.yaml','stores.yaml']},onStart:take});
 /* ---------- the original's screens around the adventure: films, the main menu, Create Party (front.js, gen.js) ---------- */
 const LAB=/[?&]lab=1/.test(location.search);let shapes=new Map(),tracks=new Map(),RULES=null;
-async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231v')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
+async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231w')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
  {const v=Math.max(...Object.values(files).map(d=>d&&+d.version||0));if(v)RULESET_VERSION=v;}   /* the game's own version, before any mod is laid over it */
  if(MODS.length){const A=RabMods.apply(files,MODS);Object.assign(files,A.rules);MODREPORT.push(...A.report);if(MODREPORT.length)toast(MODREPORT[0]);}
  for(const f of Object.keys(files)){const d=files[f],k=f.replace(/\.yaml$/,'');if(k==='characters')R.characters=d;else if(k==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);Object.defineProperty(CB,'difficulty',{get:()=>Math.max(0,Math.min(100,OPT.difficulty==null?50:OPT.difficulty|0))});return RULES=R;}
@@ -314,10 +314,13 @@ const PICOF={fZ:'fPic',cZ:'cPic',uZ:'uPic',tZ:'tPic'};
    Taking the same layer only made spikes where the ground meets the eaves round the dock houses (their floor layer holds the
    eave's height and the ground is their slab layer), while roofs still slope down to those eaves. (ours: the original's rule
    is not read yet) */
-function cornerZ(A,x,y,own){if(x>=W||y>=W)return own;const k=id(x,y),L=M&&M.L;if(!L)return own;let best=null;
- for(const n in PICOF)if(L[n]===A){const v=A[k];if(v&&v<4000&&L[PICOF[n]][k])return Math.abs(v-own)<400?v:own;break;}   /* the same layer, where it is drawn */
- for(const n of ['fZ','uZ','tZ','cZ']){const v=L[n][k];if(!v||v>=4000)continue;if(best===null||Math.abs(v-own)<Math.abs(best-own))best=v;}
- return best!==null&&Math.abs(best-own)<400?best:own;}
+function cornerZ(A,x,y,own){if(x>=W||y>=W)return own;const k=id(x,y),L=M&&M.L;if(!L)return own;const v=A[k];
+ if(!v||v>=4000)return own;   /* no such layer next door: the corner stays level */
+ let pn=null;for(const n in PICOF)if(L[n]===A){pn=PICOF[n];break;}
+ if(!pn||L[pn][k])return Math.abs(v-own)<400?v:own;   /* the same layer, drawn */
+ /* the same layer is there with no picture (an eave's height): the nearest of it and the neighbour's drawn layers */
+ let best=v;for(const n in PICOF){const z=L[n][k];if(!z||z>=4000||!L[PICOF[n]][k])continue;if(Math.abs(z-own)<Math.abs(best-own))best=z;}
+ return Math.abs(best-own)<400?best:own;}
 function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
  world=new THREE.Group();scene.add(world);const L=M.L,groups=new Map();
  cornerLights();
@@ -716,7 +719,7 @@ function floorAt(x,y,top0){const cx=Math.floor(x),cy=Math.floor(y);if(cx<0||cy<0
  let f=null;const lay=(zz,pic)=>{if(zz&&pic&&zz<4000&&zz<=reach&&(f===null||zz>f))f=zz;};
  let s=null;if(z&&L.fPic[i]){const fx=x-cx,fy=y-cy,a=z,b=cornerZ(L.fZ,cx+1,cy,z),c=cornerZ(L.fZ,cx+1,cy+1,z),d=cornerZ(L.fZ,cx,cy+1,z);
   s=a*(1-fx)*(1-fy)+b*fx*(1-fy)+c*fx*fy+d*(1-fx)*fy;if(s<=reach+24)f=s;}
- lay(L.uZ[i],L.uPic[i]);lay(L.tZ[i],L.tPic[i]);if(L.cZ[i]<4000)lay(L.cZ[i],L.cPic[i]);
+ lay(L.uZ[i],L.uPic[i]);lay(L.tZ[i],L.tPic[i]);
  if(f===null&&s!==null)f=s;   /* nothing within reach: the floor itself (the step up is then refused by the move) */
  if(f===null){for(const k of cubes){const t=k.zNow+k.h;if(t<=reach&&cubeAt(x,y,k)&&(f===null||t>f))f=t;}return f;}
  for(const k of cubes){const t=k.zNow+k.h;if(t>f&&t<=reach&&cubeAt(x,y,k))f=t;}return f;}
@@ -895,7 +898,7 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
     if(a[0]===0){const f=foes.find(f=>(a[1]===0||f.kind===a[1])&&f.state!=='dead'&&f.state!=='dying');if(f){f.hp=0;f.state='dying';f.t=0;log('  '+f.name+' dies');}}break;}
    case 17:{/* 17 state kind: every creature of that kind is put in that state (0x303c6); 4 is dying. (ours) the other states are
       not read yet, so only 4 is done */const st=a[0]&255,ty=a[1]&255;let k=0;
-    for(const f of foes){if(f.kind!==ty)continue;if(f.state==='dead')break;if(st===4&&f.state!=='dying'){f.hp=0;f.state='dying';f.t=0;k++;}}log('  creatures of kind '+ty+' put in state '+st+' ('+k+')');break;}
+    for(const f of foes){if(f.kind!==ty||f.state==='dead')continue;if(st===4&&f.state!=='dying'){f.hp=0;f.state='dying';f.t=0;k++;}}log('  creatures of kind '+ty+' put in state '+st+' ('+k+')');break;}
    case 57:{/* 57 _ spell who power: a script casts a spell on the party (0x4f8eb): its picture over each one it is cast on (128
       everyone standing, 129 the active character, or a place in the party). (ours) the spell's effect on them is not done yet */
     const SPN=[0,1,2,3,4,5,6,7,8,8,8,9,9,10,11,11,11,12,13,14,15,16,17,18],sp=(RULES.spells||[])[SPN[a[1]&255]];const who=a[2];
