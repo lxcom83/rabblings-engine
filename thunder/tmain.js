@@ -745,6 +745,8 @@ function plainDoors(){plainDoor.clear();const L=M.L,F=(x,y)=>x>=0&&y>=0&&x<W&&y<
  for(const t of T.readThings(M.chunks,glb)){if(!t.door||t.front>0)continue;const X=Math.floor(t.x),Yq=Math.floor(t.y);if(X<0||Yq<0||X>=W||Yq>=W)continue;
   const sn=(F(X,Yq-1)&&F(X,Yq)?2:0)+H('n',X-1,Yq)+H('n',X+1,Yq)+H('n',X,Yq),sw=(F(X-1,Yq)&&F(X,Yq)?2:0)+H('w',X,Yq-1)+H('w',X,Yq+1)+H('w',X,Yq);
   const k=id(X,Yq),edge=sw>sn?'w':'n',wz=L[edge+'Z'][k];
+  const other=edge==='n'?(Yq>0?id(X,Yq-1):-1):(X>0?id(X-1,Yq):-1),open=i=>i>=0&&L.fZ[i]>0&&(L.cZ[i]===0||L.cZ[i]>L.fZ[i]);
+  if(L[edge+'A'][k]&&!scripted.has(dkey(X,Yq))&&!(open(k)&&open(other)))continue;   /* an unscripted one only where the wall stands between two open squares, so a trap place in a wall is not taken for a door */
   if(L[edge+'A'][k]){const lintel=wz>=t.z+32;   /* a wall standing above the door is its lintel and stays; one standing where the door is becomes it */
    plainDoor.set(dkey(X,Yq),{edge,front:L[edge+'A'][k],back:L[edge+'B'][k]||L[edge+'A'][k],h:lintel?wz-t.z:(edgeH(edge,k)||96)});if(!lintel){L[edge+'H'][k]=0;L[edge+'A'][k]=0;L[edge+'B'][k]=0;}continue;}
   if(!scripted.has(dkey(X,Yq)))continue;const nb=edge==='n'?[id(X-1,Yq),id(X+1,Yq)]:[id(X,Yq-1),id(X,Yq+1)],j=nb.find(i=>L[edge+'A'][i]>0);
