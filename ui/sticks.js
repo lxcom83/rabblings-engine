@@ -81,8 +81,8 @@ function cfg(p){const S=load(),k=key(p);
   for(const a of ['centre','lo','hi'])while(c[a].length<p.axes.length)c[a].push(a==='centre'?0:a==='lo'?-1:1);if(!c.btn)c.btn=blankBtn();return c;}
 /* a flight stick's setup with no throttle at all, though its ready-made layout has one and nobody pressed Clear: an earlier setup
    lost it (kept from before), so the layout's lever is put back where nothing else has taken that axis */
-function mend(p,c){if(c.kind!=='flight'||c.own||c.noThr||!c.axes||!c.axes.throttle||c.axes.throttle.length)return;const q=presetById(c.preset);if(!q||!q.axes)return;
-  const f=build(p,q);for(const s of f.axes.throttle)if(!Object.keys(c.axes).some(n=>c.axes[n].some(x=>x.i===s.i))&&!(c.hat&&c.hat.axis===s.i))c.axes.throttle.push(s);}
+function mend(p,c){if(c.kind!=='flight'||c.noThr||c.noPresetThr||!c.axes||!c.axes.throttle||c.axes.throttle.length)return;const q=presetById(c.preset);if(!q||!q.axes)return;
+  const f=build(p,q);if(!f.axes.throttle||!f.axes.throttle.length){c.noPresetThr=true;return;}   /* a layout with no throttle lever (a plain joystick, pedals): nothing to mend */for(const s of f.axes.throttle)if(!Object.keys(c.axes).some(n=>c.axes[n].some(x=>x.i===s.i))&&!(c.hat&&c.hat.axis===s.i))c.axes.throttle.push(s);}
 const profile=p=>cfg(p).kind;
 /* the player picks a layout: 'auto', a ready-made one's id, or 'own:<name>' */
 function choose(p,id){const S=load(),k=key(p);let c;
@@ -165,7 +165,8 @@ function learn(p,c){const q=presetById(c.preset),guess_=!c.learn&&!c.chosen&&!c.
       if(o&&!(name==='throttle'&&guess))continue;   /* a lever with a job keeps it; only a guessed rocker can turn out to be the throttle */
       const lever=Math.abs(T.rest[i])>.5;if(name==='yaw'&&lever)continue;   /* one resting at an end is a throttle, not a rudder */
       /* a layout not yet tried on the real thing: only a lever that stays where it is put (a rocker springs back) */
-      if(guess_){const v=p.axes[i],S=T.sit||(T.sit={}),w=S[i];if(!w||Math.abs(w.v-v)>.02){S[i]={v,t:Date.now()};continue;}if(Math.abs(v)<.3||Date.now()-w.t<1500)continue;}
+      if(guess_){const v=p.axes[i],S=T.sit||(T.sit={}),Sp=T.sprung||(T.sprung={}),w=S[i];if(T.out&&T.out[i]&&Math.abs(v)<.08)Sp[i]=true;(T.out||(T.out={}))[i]=Math.abs(v)>.3;   /* gone out and come back to the middle: a sprung rocker, never the throttle */
+        if(Sp[i])continue;if(!w||Math.abs(w.v-v)>.02){S[i]={v,t:Date.now()};continue;}if(Math.abs(v)<.3||Date.now()-w.t<1500)continue;}
       if(guess)c.axes.yaw=c.axes.yaw.filter(s=>s.i!==i);
       c.axes[name]=[{i,rev:name==='throttle'}];save();note('Found the '+(name==='throttle'?'throttle':'rudder')+': lever '+(i+1)+'. Change it in the Stick panel.');break;}}}
 /* ---------- reading every device together ---------- */

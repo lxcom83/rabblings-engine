@@ -121,5 +121,8 @@ t('a kept setup with no throttle gets the layout\'s lever back; Clear keeps it o
   kept({[NEO2800]:{profile:'flight',map:{throttle:6}}},S2=>{assert.strictEqual(S2.cfg(p).axes.throttle[0].i,2);});});
 t('the Neo, not yet tried on the real thing: its lever found on another axis, a sprung rocker never taken for it',()=>{const real=Date.now;let now=1000;Date.now=()=>now;try{
   const p=stick(NEO2800);PADS=[p];read();p.axes[6]=1;S.read();now+=300;p.axes[6]=0;S.read();assert.strictEqual(S.cfg(p).axes.throttle[0].i,2,'a rocker flicked');
-  p.axes[6]=-1;S.read();now+=1600;S.read();const J=S.read();assert.strictEqual(S.cfg(p).axes.throttle[0].i,6,'the lever left at an end');assert(near(J.throttle,1),'throttle '+J.throttle);}finally{Date.now=real;}});
+  p.axes[6]=-1;S.read();now+=1600;S.read();assert.strictEqual(S.cfg(p).axes.throttle[0].i,2,'a rocker that sprang back is never the throttle, even held');}finally{Date.now=real;}});
+t('the Neo, not yet tried: a lever that never comes back to the middle is found as the throttle',()=>{S._reset();const real=Date.now;let now=1000;Date.now=()=>now;try{
+  const p=stick(NEO2800);PADS=[p];read();p.axes[6]=.4;S.read();now+=200;p.axes[6]=.7;S.read();now+=200;p.axes[6]=-1;S.read();now+=1600;S.read();const J=S.read();
+  assert.strictEqual(S.cfg(p).axes.throttle[0].i,6,'the lever left at an end');assert(near(J.throttle,1),'throttle '+J.throttle);}finally{Date.now=real;}});
 console.log(ok+' checks passed');
