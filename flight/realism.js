@@ -29,7 +29,7 @@
      RabFlyRealism.menu(o)               -> the Realism tab of the shared Rabblings menu (ui/menu.js cfg.realism): the slider
                                          and every setting on its own, applied together on Apply (mid-flight too). o: {game,
                                          places, keep, start (each a value or a function, for rules read later), table, extra:
-                                         [settings of the game's own, e.g. Red Baron's Start], get(), set(s), apply(s), off(id, s)}.
+                                         [settings of the game's own], get(), set(s), apply(s), off(id, s)}.
                                          Without get / set it loads and saves this game's settings; apply(s) then puts them
                                          into effect (a flight under way: fight.realism = s)
      RabFlyRealism.SKILLS                the Enemy skill's five steps, Novice to Elite, as the panel and the menu show them

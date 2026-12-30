@@ -140,8 +140,8 @@ def run(b,name,phone):
     tap(plate('fly'));pg.wait_for_function("window.rb&&rb.fight&&rb.me&&document.body.classList.contains('rbfly')",timeout=180000);pg.wait_for_timeout(3000)
     # the Rabblings menu in the air: the Look slider and the Realism tab, apart; every realism setting alone, flown at once
     pg.keyboard.press('F10');pg.wait_for_selector('.rab-menu:not([hidden])')
-    menu_checks(pg,name,tap,check,game='redbaron3d',real="Object.assign({},rb.realism.get(),{start:rb.realism.start.get()})",look="RabRBLook.how.set",fight="rb.fight.realism",flown="rb.realism.flown()",rows=12,shots=SHOTS)
-    check(pg.evaluate("!RabRBLook.OPTS.some(o=>o.k==='start')")and pg.locator('.rab-menu .rab-mrow[data-real=start] [data-value=field]').count()==1,name+': Start is on the Realism tab, not the look')
+    menu_checks(pg,name,tap,check,game='redbaron3d',real="rb.realism.get()",look="RabRBLook.how.set",fight="rb.fight.realism",flown="rb.realism.flown()",rows=11,shots=SHOTS)
+    check(pg.locator('.rab-menu .rab-mrow[data-real=start]').count()==0,name+': no global Start setting on the Realism tab: each mission starts as its data says')
     tap(pg.locator('.rab-menu .rab-resume'))
     end_mission();wait_room('debrief');wait_page('debrief');k=0
     while page().startswith('debrief-map') and k<20: enter();k+=1

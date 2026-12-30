@@ -171,8 +171,8 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
       /* a flight caught holding a waypoint (a patrol, a loiter) holds it for what is left of its time */
       let j0=i0,held0=0;if(a.wait&&i0>0&&(W2[i0-1].hold||0)>0&&W2[i0-1].action!==11&&when>W2[i0-1].ms){j0=i0-1;held0=(when-W2[i0-1].ms)/1000;}
       const RW=W2.slice(j0).filter(w=>w.action!==11&&w.action!==12),landW=W2.length>1&&W2[W2.length-1].action===12?W2[W2.length-1]:null;
-      /* on its field: its first waypoint a take-off it has not yet made (the player's too, unless he chose to start in the air) */
-      const onField=!!AF&&W2[0].action===11&&i0<=1&&when<=W2[0].ms+1000&&(f!==FT||ctx.groundStart!==false);
+      /* on its field: its first waypoint a take-off it has not yet made (the player's too); any other first waypoint: in the air */
+      const onField=!!AF&&W2[0].action===11&&i0<=1&&when<=W2[0].ms+1000;
       const P=W(a.x,a.y);let pos=V(T,P[0],a.alt/MU,P[1]);const g=hAt(P[0],P[1]);
       if(a.wait&&i0>0&&W2[i0-1].action===11||(i0<=1&&W2[0].action===11&&pos.y<g+150))pos.y=Math.max(pos.y,g+120);   /* (ours) a flight begun in the air at its aerodrome: just above it */
       pos.y=Math.max(pos.y,g+60);

@@ -18,7 +18,7 @@ ok(R.settings.length===11&&R.settings.every(x=>x.name&&x.tip&&x.values.length>=2
 ok(M.realPlace(R,FR.PLACES[0])===0&&M.realPlace(R,FR.PLACES[4])===4,'the Realism slider reads Low and High');
 const mixd=Object.assign({},FR.PLACES[1],{torque:FR.PLACES[1].torque==='on'?'off':'on'});ok(M.realPlace(R,mixd)===-1,'one setting changed alone is the player\'s own mix');
 for(let i=0;i<5;i++){const p=M.realPreset(R,i,Object.assign({look:'r'},FR.PLACES[0]));ok(p.look==='r'&&M.realPlace(R,p)===i,'the Realism slider\'s place '+i+' sets every setting and leaves anything else (the look) as it is');}
-/* a setting a game adds (Red Baron's Start) is kept by the slider and changed only on its own */
+/* a setting a game adds (here a Start one) is kept by the slider and changed only on its own */
 const R2=FR.menu({game:'t',extra:[{id:'start',name:'Start',tip:'t',def:'field',values:[['field','On the field','a'],['air','In the air','b']]}],get:()=>Object.assign(FR.normal(null),{start:'air'}),set:()=>{}});
 ok(R2.settings.length===12&&R2.preset(0,R2.get()).start==='air'&&M.realPlace(R2,Object.assign({},FR.PLACES[3],{start:'field'}))===3,'a game\'s own realism setting is kept by the slider and does not make a mix');
 ok(M.nearest(R.settings.find(x=>x.id==='skill').values,.6)===.5&&M.same(.5,.5000001)&&!M.same('on','off'),'an enemy skill between steps shows on the nearest');

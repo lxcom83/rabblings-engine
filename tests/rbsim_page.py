@@ -37,7 +37,7 @@ with sync_playwright() as P:
     pg.locator('#loadbox button:has-text("Open the hangar")').click()
     pg.locator('#rbshell button.plate[data-id=single]:visible').first.wait_for(state='visible',timeout=180000)
     def fly(name,look='c',weather=0,secs=0):
-        pg.evaluate("([w,l])=>{localStorage.setItem('rb3d.flynow',JSON.stringify({weather:w}));RabRBLook.how.all(l);rb.realism.start.set('field');}",[weather,look])
+        pg.evaluate("([w,l])=>{localStorage.setItem('rb3d.flynow',JSON.stringify({weather:w}));RabRBLook.how.all(l);}",[weather,look])
         pg.evaluate("n=>{rb.shell&&rb.shell.leaveFor&&rb.shell.leaveFor('menu');return rb.single({file:n});}",name)
         pg.wait_for_function("window.rb&&rb.mission&&rb.mission.file&&document.body.classList.contains('rbfly')",timeout=240000)
         pg.evaluate("()=>{rb.paused=true;document.body.classList.add('bare');}")
@@ -65,9 +65,11 @@ with sync_playwright() as P:
     pg.evaluate("()=>{const f=rb.fight,m=rb.mission,me=f.planes[0],AF=RabFlyAirfield;AF.takeoff(me,{heading:AF.axes(me.p).yaw});for(let t=0;t<40;t+=1/30){const x=AF.think(me,1/30,rb.world.t.heightAt);if(x)me.p.step(1/30,x.inp,rb.world.t.heightAt);else me.p.step(1/30,{pitch:0,roll:0,yaw:0,throttle:.8},rb.world.t.heightAt);f.step(1/30,false,{});m.step(1/30);}}")
     pg.wait_for_timeout(1200);up=pg.evaluate("rb.fight.planes.filter(e=>e.flightNo!=null&&(e.phase&&e.phase.stage==='roll'||e.phase&&e.phase.stage==='climb'||e.tookOff)).length")
     check(up>=3,'MISSION5: his wingmen roll and lift off after him (%d)'%up);shot('takeoff-roll-r')
-    fly('MISSION5','r');pg.evaluate("rb.realism.start.set('air')");pg.evaluate("n=>rb.single({file:n})",'MISSION5');pg.wait_for_function("window.rb&&rb.mission&&rb.mission.file",timeout=240000);pg.evaluate("rb.paused=true")
-    a=pg.evaluate("()=>{const me=rb.fight.planes[0];return {g:me.p.onGround,h:me.p.pos.y-rb.world.t.heightAt(me.p.pos.x,me.p.pos.z),f:!!rb.mission.onField}}")
-    check(not a['g'] and a['h']>50 and not a['f'],'Start In the air: MISSION5 begins above the field, flying (%.0f m)'%a['h'])
+    # each mission starts as its own file says: a Start setting kept from before is ignored, and MISSION1's first waypoint is no take-off
+    pg.evaluate("RabOptions.store('redbaron3d').set('start','air')");fly('MISSION5','r')
+    check(pg.evaluate("!!rb.mission.onField&&rb.fight.planes[0].p.onGround"),'an old Start setting is ignored: MISSION5 begins on its field')
+    fly('MISSION1','r');a=pg.evaluate("()=>{const me=rb.fight.planes[0];return {g:me.p.onGround,h:me.p.pos.y-rb.world.t.heightAt(me.p.pos.x,me.p.pos.z),f:!!rb.mission.onField}}")
+    check(not a['g'] and a['h']>50 and not a['f'],'MISSION1: no take-off in its file, so it begins in the air (%.0f m)'%a['h'])
     # winter
     fly('MISSION8','c');c=pg.evaluate("rb.mission.conditions");g=pg.evaluate("rb.world.gkey")
     check(c['season']=='winter' and ':w:' in g,'MISSION8 (31 December 1917): winter, its ground from the game\'s winter archive (%s)'%g);shot('winter-c')
