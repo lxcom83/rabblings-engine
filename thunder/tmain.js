@@ -106,7 +106,7 @@ function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%2
    if(h.view){/* the rule book: left-click a creature to make it the one all attacks go to */const [cx,cy]=at(e),V=VIEW;let best=null,bd=40;const v=new THREE.Vector3();
     for(const f of foesNear(MELEE+3)){if(!f.sp)continue;v.copy(f.sp.position).project(camera);const sx=V[0]+(v.x+1)/2*V[2],sy=V[1]+(1-v.y)/2*V[3],d=Math.hypot(sx-cx,sy-cy);if(d<bd){bd=d;best=f;}}
     if(best){fight.target=best;toast('Target: '+best.name);}}return;}
-  if(h.view){if(e.button===2&&held){e.preventDefault();putBack();toast('Put back.');return;}if(DEBUG&&!busy&&renderer.domElement.requestPointerLock){renderer.domElement.requestPointerLock();return;}if(!busy&&!fight&&!held&&e.button===0){const sp=spriteAt(...at(e));if(sp&&isChest(sp.userData.thing)){openChest(sp);return;}if(sp){pickUp(sp);return;}useHere();}return;}   /* free look only in Debug (the original turns, it does not look around); otherwise a click in the view uses what is ahead, as E or Space does */
+  if(h.view){if(e.button===2&&held){e.preventDefault();putBack();toast('Put back.');return;}if(DEBUG&&!busy&&renderer.domElement.requestPointerLock){renderer.domElement.requestPointerLock();return;}if(!busy&&!fight&&!held&&e.button===0){const sp=spriteAt(...at(e));if(sp&&isChest(sp.userData.thing)){openChest(sp);return;}if(sp){const it=pickUp(sp);if(it)clickOn(Math.floor(it.x),Math.floor(it.y),'item');return;}useHere();}return;}   /* free look only in Debug (the original turns, it does not look around); otherwise a click in the view uses what is ahead, as E or Space does */
   e.preventDefault();if(h.slot!=null){const m=party[h.slot];if(!m)return;if(e.button===2){hudState.active=h.slot;return;}openSheet(h.slot);return;}
   if(h.button){hudState.down=h.button;setTimeout(()=>{hudState.down=null;},150);hudButton(h.button);}});}
 function hudButton(b){if(b==='crouch'){hudState.on.crouch=!hudState.on.crouch;crouch=hudState.on.crouch;return;}
@@ -567,7 +567,7 @@ async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;hud
   for(let hd=0;hd<2&&tt;hd++){const h=A.v.hands[hd];if(!h.type&&hd===1)continue;if(h.type==='shield'&&o!=='shield_bash')continue;
    const oo=o==='shield_bash'&&h.type!=='shield'?'standard':(o==='backstab'&&!m.hidden?'standard':o);
    const n=h.blows|0;
-   for(let k=0;k<n&&tt;k++){playSound(2);if(hd===0&&k===0)await swing(m);   /* the swing sound (0x6846e) and the weapon on screen (0x684ca) */
+   for(let k=0;k<n&&tt;k++){playSound(h.type==='firearms'?1001:2);if(hd===0&&k===0)await swing(m);   /* the swing sound (0x6846e) and the weapon on screen (0x684ca) */
     const TF=foeFighter(tt),r=CB.strike(A,TF,hd,oo);
     if(r.hit&&h.type&&TSTriggers.practise(m,h.type,(TF.v.defence[0]|0),Math.random))log('  '+m.name+' gets better at '+h.type);   /* learning by doing (0x688fa): a blow that lands trains its weapon skill against the foe's defence */
     if(r.hit&&r.damage>0){const d=r.damage;tt.hp-=d;tt.hurt=.25;if(tt.snd&&tt.hp>0)foeSound(tt,30000);   /* a creature hit cries out with its own sound (0x68c40); no more gunshot */if(tt.cond&&tt.cond.sleep)delete tt.cond.sleep;}
@@ -734,18 +734,29 @@ function hurtParty(n,why){for(const m of party)if(m.hp>0){m.hp=Math.max(0,m.hp-r
    the edge with floor on both sides and walls lined up beside it. (ours) Doors opened by scripts stay open (the game's "stay open" flag
    is not read yet either). */
 let doorObjs=[],doorGroup=null;
+/* doors with no pictures of their own (Finea's shop door, the gem cave's door; seen in DOSBox 31 Dec): the original draws them in
+   the picture of the wall where they stand, and the gem cave's slides aside to open. (ours, until the program's rule is read) such a
+   door takes the picture of the map wall on its own edge, and that wall becomes the door; with no wall there, a door the scripts
+   open takes the wall picture beside it on the same line (Finea's planks). They slide sideways. Records with neither stay undrawn
+   (many are only script places). Worked out before the walls are built. */
+const plainDoor=new Map();
+function plainDoors(){plainDoor.clear();const L=M.L,F=(x,y)=>x>=0&&y>=0&&x<W&&y<W&&L.fZ[id(x,y)]>0,H=(p,x,y)=>x>=0&&y>=0&&x<W&&y<W&&edgeH(p,id(x,y))>0;
+ const scripted=new Set();for(const tr of trig)for(const e of tr.events)if(e.type>=19&&e.type<=22)scripted.add(e.a[0]);
+ for(const t of T.readThings(M.chunks,glb)){if(!t.door||t.front>0)continue;const X=Math.floor(t.x),Yq=Math.floor(t.y);if(X<0||Yq<0||X>=W||Yq>=W)continue;
+  const sn=(F(X,Yq-1)&&F(X,Yq)?2:0)+H('n',X-1,Yq)+H('n',X+1,Yq)+H('n',X,Yq),sw=(F(X-1,Yq)&&F(X,Yq)?2:0)+H('w',X,Yq-1)+H('w',X,Yq+1)+H('w',X,Yq);
+  const k=id(X,Yq),edge=sw>sn?'w':'n',wz=L[edge+'Z'][k];
+  if(L[edge+'A'][k]){const lintel=wz>=t.z+32;   /* a wall standing above the door is its lintel and stays; one standing where the door is becomes it */
+   plainDoor.set(dkey(X,Yq),{edge,front:L[edge+'A'][k],back:L[edge+'B'][k]||L[edge+'A'][k],h:lintel?wz-t.z:(edgeH(edge,k)||96)});if(!lintel){L[edge+'H'][k]=0;L[edge+'A'][k]=0;L[edge+'B'][k]=0;}continue;}
+  if(!scripted.has(dkey(X,Yq)))continue;const nb=edge==='n'?[id(X-1,Yq),id(X+1,Yq)]:[id(X,Yq-1),id(X,Yq+1)],j=nb.find(i=>L[edge+'A'][i]>0);
+  if(j!==undefined)plainDoor.set(dkey(X,Yq),{edge,front:L[edge+'A'][j],back:L[edge+'A'][j],h:edgeH(edge,j)||96});}}   /* as tall as the wall beside it */
 const dkey=(x,y)=>y*256+x;
 function buildDoors(){if(doorGroup){scene.remove(doorGroup);doorGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
  doorGroup=new THREE.Group();scene.add(doorGroup);doorObjs=[];const L=M.L,F=(x,y)=>x>=0&&y>=0&&x<W&&y<W&&L.fZ[id(x,y)]>0,H=(p,x,y)=>x>=0&&y>=0&&x<W&&y<W&&edgeH(p,id(x,y))>0;
- const things=T.readThings(M.chunks,glb),pictured=things.filter(t=>t.door&&t.front>0);
- /* (ours) a door with no pictures takes those of the nearest door on the map that has them (on GRAYMT_1 the shop's front door
-    then matches its back door). Which picture the program uses for such a door is not read yet. Other picture-less records stay
-    undrawn. */
- const scripted=new Set();for(const tr of trig)for(const e of tr.events)if(e.type>=19&&e.type<=22)scripted.add(e.a[0]);   /* only doors that scripts open, shut or lock: the other named records are script places */
- for(const t of things)if(t.door&&!(t.front>0)&&pictured.length&&scripted.has(dkey(Math.floor(t.x),Math.floor(t.y)))&&!pictured.some(p=>Math.floor(p.x)===Math.floor(t.x)&&Math.floor(p.y)===Math.floor(t.y))){const n=pictured.reduce((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)<=Math.hypot(b.x-t.x,b.y-t.y)?a:b);t.front=n.front;t.back=n.back;}
+ const things=T.readThings(M.chunks,glb);
+ for(const t of things)if(t.door&&!(t.front>0)){const pd=plainDoor.get(dkey(Math.floor(t.x),Math.floor(t.y)));if(pd){t.front=pd.front;t.back=pd.back;t.edge=pd.edge;t.slide=true;t.ph=pd.h;}}
  for(const t of things){if(!t.door)continue;const X=Math.floor(t.x),Yq=Math.floor(t.y),tex=wallTex(t.front);if(!tex||X<0||Yq<0||X>=W||Yq>=W)continue;
   const sn=(F(X,Yq-1)&&F(X,Yq)?2:0)+H('n',X-1,Yq)+H('n',X+1,Yq)+H('n',X,Yq),sw=(F(X-1,Yq)&&F(X,Yq)?2:0)+H('w',X,Yq-1)+H('w',X,Yq+1)+H('w',X,Yq);
-  const edge=sw>sn?'w':'n',h=tex.userData.h,g=new THREE.Group(),back=t.back>0&&wallTex(t.back)||tex,cl=thingLight(X+.5,Yq+.5);
+  const edge=t.edge||(sw>sn?'w':'n'),h=t.ph||tex.userData.h,g=new THREE.Group(),back=t.back>0&&wallTex(t.back)||tex,cl=thingLight(X+.5,Yq+.5);
   const a=edge==='n'?[X,Yq]:[X,Yq+1],b=edge==='n'?[X+1,Yq]:[X,Yq],z0=Y(t.z),z1=Y(t.z+h);
   /* a door slides up into the ceiling: nothing above the lower of the two ceilings beside it shows */
   const cz=[id(X,Yq),edge==='n'?id(X,Math.max(0,Yq-1)):id(Math.max(0,X-1),Yq)].map(i=>L.cZ[i]).filter(v=>v&&v<4000);
@@ -755,12 +766,12 @@ function buildDoors(){if(doorGroup){scene.remove(doorGroup);doorGroup.traverse(o
    const geo=new THREE.BufferGeometry(),pp=[],uu=[],uv=[[0,0],[1,0],[1,1],[0,1]];for(const i of [0,1,2,0,2,3]){pp.push(...pts[i]);uu.push(...uv[i]);}
    geo.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uu,2));
    g.add(new THREE.Mesh(geo,litMat(new THREE.MeshBasicMaterial({map:tx,alphaTest:.5,clippingPlanes:clip}),cl)));}
-  const d={x:X,y:Yq,edge,z:t.z,h,mesh:g,p:0,flags:t.flags,key:dkey(X,Yq)};doorGroup.add(g);doorObjs.push(d);}}
+  const d={x:X,y:Yq,edge,z:t.z,h,mesh:g,p:0,flags:t.flags,key:dkey(X,Yq),slide:!!t.slide};doorGroup.add(g);doorObjs.push(d);}}
 const doorState=d=>doors[d.key]||(doors[d.key]={s:0});
 const doorOn=(p,x,y)=>doorObjs.find(d=>d.edge===p&&d.x===x&&d.y===y);
 function partyInDoorway(d){const R=RAD+.05;return d.edge==='n'?Math.abs(P.y-d.y)<R&&P.x>d.x-R&&P.x<d.x+1+R:Math.abs(P.x-d.x)<R&&P.y>d.y-R&&P.y<d.y+1+R;}
 function stepDoors(dt){for(const d of doorObjs){const st=doorState(d),to=st.s===3?1:0;if(to===0&&d.p>0&&partyInDoorway(d))continue;   /* a closing door waits for the party to step through */
- if(d.p!==to){d.p=to>d.p?Math.min(1,d.p+dt*1.8):Math.max(0,d.p-dt*1.8);d.mesh.position.y=Y(d.h*d.p);}}}
+ if(d.p!==to){d.p=to>d.p?Math.min(1,d.p+dt*1.8):Math.max(0,d.p-dt*1.8);if(d.slide){if(d.edge==='n')d.mesh.position.x=d.p*.96;else d.mesh.position.z=d.p*.96;}   /* aside to the right, seen from the side it opens towards (the gem cave's, in DOSBox) */else d.mesh.position.y=Y(d.h*d.p);}}}
 function useDoor(d){const st=doorState(d);if(st.s===3){if(partyInDoorway(d))return;playSound(1117,atDoor(d));st.s=0;st.hand=false;log('  you shut the door at '+d.x+','+d.y);return;}
  if(st.locked){toast('The door is locked.');log('  door '+d.x+','+d.y+' is locked');return;}playSound(1117,atDoor(d));st.s=3;st.hand=true;st.at=ltick;log('  you open the door at '+d.x+','+d.y);}
 function cubeAt(x,y,c,pad){pad=pad||0;return x>=c.x-pad&&x<=c.x+c.sx+pad&&y>=c.y-pad&&y<=c.y+c.sy+pad;}
@@ -835,7 +846,8 @@ renderer.domElement.addEventListener('touchmove',e=>{if(!drag)return;const t=[..
 async function loadMap(no,x,y,yaw,pickSpot,z){const name=T.MAPS[no-1];$('status').textContent='Loading '+name+'...';
  const b=await src(name+'.MAP');if(!b){toast('Map '+name+' is not on this CD.');$('status').textContent=T.MAPS[mapNo-1]+' · '+trig.length+' scripts';$('mapsel').value=mapNo;return;}
  hudState.combat=null;hudState.spell=null;hudState.onSpell=null;hudState.onSpellMove=null;if(fight)fight=null;
- rememberMap();M=T.readMap(b);restoreEditsFor(no);const newMap=mapNo!==no||!MUS.track;mapNo=no;if(newMap){MUS.turn=0;setTimeout(musicNow,0);}trig=T.readTriggers(M.chunks.TRIG.data);initTriggers();texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;stopAllSound();if(monGroup){scene.remove(monGroup);monGroup.traverse(o=>{if(o.material)o.material.dispose();});}monGroup=new THREE.Group();scene.add(monGroup);spawned=0;fight=null;if($('cbt'))$('cbt').style.display='none';doors={};LG.fill(0);lgs=[];currents=new Map();slides=[];wade=0;build();buildCubes();buildDoors();buildFoes();foes.born=foes.length;restoreMap();P.fallFrom=undefined;$('mapsel').value=no;
+ rememberMap();M=T.readMap(b);trig=T.readTriggers(M.chunks.TRIG.data);plainDoors();restoreEditsFor(no);   /* door walls first, so they are not taken for changes to remember */
+ const newMap=mapNo!==no||!MUS.track;mapNo=no;if(newMap){MUS.turn=0;setTimeout(musicNow,0);}trig=T.readTriggers(M.chunks.TRIG.data);initTriggers();texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;stopAllSound();if(monGroup){scene.remove(monGroup);monGroup.traverse(o=>{if(o.material)o.material.dispose();});}monGroup=new THREE.Group();scene.add(monGroup);spawned=0;fight=null;if($('cbt'))$('cbt').style.display='none';doors={};LG.fill(0);lgs=[];currents=new Map();slides=[];wade=0;build();buildCubes();buildDoors();buildFoes();foes.born=foes.length;restoreMap();P.fallFrom=undefined;$('mapsel').value=no;
  if(pickSpot&&!roomy(Math.floor(y)*64+Math.floor(x))){/* no floor here: start on the nearest square with one */let best=null,bd=1e9;for(let i=0;i<4096;i++)if(M.L.fZ[i]&&roomy(i)){const d=Math.hypot((i&63)+.5-x,(i>>6)+.5-y);if(d<bd){bd=d;best=i;}}if(best!==null){x=(best&63)+.5;y=(best>>6)+.5;}}
  P.x=x;P.y=y;P.yaw=yaw;P.z=z===undefined?(M.L.fZ[id(Math.floor(x)&63,Math.floor(y)&63)]||0):z;P.z=floorAt(x,y)??P.z;P.sq='';$('status').textContent=name+' · '+trig.length+' scripts';log('— '+name+' —');}
 function roomy(i){const x=i&63,y=i>>6,z=M.L.fZ[i];if(x<1||y<1||x>62||y>62)return false;
@@ -847,9 +859,9 @@ function toggleLog(){const l=$('log');l.style.display=l.style.display==='block'?
 /* messages: the newest shows in a box at the bottom left of the view for a few seconds (it was under the compass, out of sight);
    a click on the box (or the Messages tab when it is hidden) opens the last 40. (ours) */
 let toastT=0,msgBox=null,msgOpen=false;const msgs=[];
-function msgPlace(){if(!msgBox)return;const on=!!(HUD&&$('hud')&&!$('hud').hidden&&$('front').hidden);msgBox.style.display=on?'':'none';if(!on)return;const r=($('hud')&&!$('hud').hidden?$('hud'):renderer.domElement).getBoundingClientRect(),ky=r.height/200,kx=r.width/320;
- Object.assign(msgBox.style,{left:(r.left+12*kx)+'px',bottom:(innerHeight-(r.top+164*ky))+'px',maxWidth:(200*kx)+'px'});}
-function msgDraw(fresh){if(!msgBox){msgBox=document.createElement('div');msgBox.style.cssText='position:fixed;z-index:30;font:13px/1.35 Georgia,serif;color:#e8dcc0;background:rgba(20,14,10,.78);border:1px solid #5a4632;border-radius:3px;padding:3px 8px;cursor:pointer;white-space:pre-wrap;max-height:40vh;overflow:auto;user-select:text';
+let msgAt='';function msgPlace(){if(!msgBox)return;const on=!!(HUD&&$('hud')&&!$('hud').hidden&&$('front').hidden&&!hudState.screen&&!hudState.onText&&!hudState.combat);if(msgBox.style.display!==(on?'':'none'))msgBox.style.display=on?'':'none';if(!on)return;const r=($('hud')&&!$('hud').hidden?$('hud'):renderer.domElement).getBoundingClientRect(),ky=r.height/200,kx=r.width/320;
+ const at=[r.left,r.top,r.width,r.height,innerHeight].join();if(at===msgAt)return;msgAt=at;Object.assign(msgBox.style,{left:(r.left+12*kx)+'px',bottom:(innerHeight-(r.top+144*ky))+'px',maxWidth:(200*kx)+'px'});}   /* above the notes line at 147 */
+function msgDraw(fresh){if(!msgBox){msgBox=document.createElement('div');msgBox.style.cssText='position:fixed;z-index:30;font:13px/1.35 Georgia,serif;color:#e8dcc0;background:rgba(20,14,10,.78);border:1px solid #5a4632;border-radius:3px;padding:3px 8px;cursor:pointer;white-space:pre-wrap;max-height:40vh;overflow:auto;';
   msgBox.title='Messages: click to open or close';msgBox.onclick=e=>{e.stopPropagation();msgOpen=!msgOpen;msgDraw(false);};msgBox.onpointerdown=e=>e.stopPropagation();document.body.appendChild(msgBox);addEventListener('resize',msgPlace);}
  msgPlace();if(msgOpen){msgBox.textContent=msgs.length?msgs.join('\n'):'(no messages yet)';msgBox.style.opacity=1;msgBox.scrollTop=msgBox.scrollHeight;return;}
  msgBox.textContent=msgs.length?'\u25b8 '+msgs[msgs.length-1]:'\u25b8 Messages';msgBox.style.opacity=fresh?1:.55;}
@@ -1092,7 +1104,7 @@ function openChest(sp){const t=sp.userData.thing,key='open:'+itemKey(t);if(picke
  const def=(RULES.items||[]).find(i=>i.num===t.kind),c=def&&def.chest;picked.add(key);
  const m=party[hudState.active|0]&&party[hudState.active|0].hp>0?party[hudState.active|0]:party.find(q=>q.hp>0);const got=[];
  if(c&&m){if(c.gold){m.gold=(m.gold|0)+c.gold;got.push(c.gold+' gold');}
-  for(const id of c.contents||[]){let it;if(/^random /.test(id)){const k=id.slice(7),pool=(RULES.items||[]).filter(i=>(k==='any'||i.kind===k)&&i.shops&&i.shops.length);it=pool[Math.floor(Math.random()*pool.length)];}else it=(RULES.items||[]).find(i=>i.id===id);
+  for(const id of c.contents||[]){let it;if(/^random /.test(id)){const k=id.slice(7),all=(RULES.items||[]).filter(i=>k==='any'||i.kind===k),shop=all.filter(i=>i.shops&&i.shops.length),pool=shop.length?shop:all;it=pool[Math.floor(Math.random()*pool.length)];}else it=(RULES.items||[]).find(i=>i.id===id);
    if(!it)continue;m.pack=m.pack||[];const s=m.pack.indexOf(null);if(s>=0)m.pack[s]=it.id;else m.pack.push(it.id);got.push(it.name);}}
  const tx=spriteTex('trunk');if(tx){sp.material.map=tx;sp.material.needsUpdate=true;sp.scale.set(tx.userData.w/128,tx.userData.h/128,1);sp.position.y=Y(t.z)+tx.userData.h/256;}
  toast(got.length?(m?m.name.split(' ')[0]+' finds ':'Found ')+got.join(', ')+'.':'The chest is empty.');log('  opens '+(t.name||'a chest')+': '+(got.join(', ')||'nothing'));drawParty();

@@ -122,9 +122,12 @@ The rules are in `thunder/triggers.js`, tested by `tests/thunder_triggers.js`.
   pictures of its own, yet the original draws a plank door there. Ours lends it the pictures of the nearest door on the map that has
   them (ours); which picture the program really uses is still to read. Only picture-less records that scripts open, shut or lock are
   drawn; the many other named records (traps, "Shocker" and so on) are script places
-- doors with no pictures of their own (31 Dec): Finea's front door and the gem cave's sliding door (GRAYMT_1 25,53, "Open Gem
-  Cave") are such records; so are many trap and script places ("Shocker" on KEEP1). Only those the scripts open or shut are drawn
-  so far; the program's rule is still to read. The gem cave's roof is also wrong there (its ceilings slope into each other)
+- doors with no pictures of their own (31 Dec, from DOSBox): the original draws them in the picture of the wall where they stand,
+  and the gem cave's (GRAYMT_1 25,53) slides aside to open. Ours (until the program's rule is read): such a door takes the picture
+  of the map wall on its own edge (a wall standing above the door stays as its lintel; one where the door stands becomes it); with
+  none, a door the scripts work takes the wall picture beside it (Finea's planks). They slide sideways. Records with neither stay
+  undrawn. Some trap places ("Shocker" on KEEP1) may now show as doors where a wall stands at them: to check
+- the gem cave's roof just inside its door (a dark gap at the top) is still wrong
 - the dark wall round the map's edge (picture 186, made for heights of 4000): it repeats every 192 units
 
 ## Known differences
