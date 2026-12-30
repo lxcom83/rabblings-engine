@@ -66,6 +66,10 @@ The rules are in `thunder/triggers.js`, tested by `tests/thunder_triggers.js`.
 - **A fight starts by turning the party to face its nearest foe,** at the party's turning speed, until within 10 of the 256 steps of a turn (MAIN.EXE 0x6c831).
 - **Fight music** also starts in the Rabblings fight view (the classic view already switched to each map's fight track).
 - **Bodies go** once their death frames have played (the owner's memory of the original; to confirm in DOSBox).
+- **Walls of height 0.** About 12,000 walls in the maps have pictures but a height of 0, mostly cave sides; they were left out, which left holes into the rock. Nearly all stand under a ceiling, so they now reach from their bottom to the higher of the two ceilings beside them, or are their picture's height under open sky ("(ours)": the program builds its walls its own way). Removing a wall (event 12) clears its pictures, as the program does.
+- **The 3D window** is the frame's see-through hole (10,6 to 309,165), not the smaller box used before, which left black strips inside the frame; the view keeps the same scale.
+- **Pictures with empty columns** (offset 0) are read as empty; before, the header was read as pixels (the dotted line beside the bees). Creatures start at their picture's size (the bees were huge far away until they first moved).
+- **The films** draw most scenes as a 160x100 picture in the middle of the frame; such frames are shown doubled to fill the screen, and films are scaled smoothly.
 - **Script events 7, 8, 17 and 57:** a kind of creature gains or loses health; the first creature of a kind dies; a kind of creature is put in a state (only "dying", 4, is done); a script casts a spell on the party (its picture shows; its effect is not done yet).
 
 ## Still to lay beside the original (in the playthrough)
@@ -76,6 +80,9 @@ The rules are in `thunder/triggers.js`, tested by `tests/thunder_triggers.js`.
 - the shop's keeper face in each shop
 - which side of a wall counts as a north-edge or west-edge click (the maps' own walls point that way: condition 4 sits mostly on squares with a north wall, 5 on squares with a west wall)
 - a trap missile's speed and sound
+- how dark the world is with distance, and its colour (the original fades to black much sooner, with a warmer brown)
+- Finea's shop door: its door record has no picture (only the words "Locked Door"), so no door is drawn there yet
+- the dark wall round the map's edge (picture 186, made for heights of 4000): it repeats every 192 units
 
 ## Known differences
 

@@ -22,7 +22,9 @@ function readWall(b){const h=u16(b,0)*4,px=new Uint8Array(64*h);
 /* sprites: u16 centre, u16 width, column offsets; each column holds runs of (top, bottom, pixels), rows counted from the bottom; 0 is clear */
 function readSprite(b){const cx=u16(b,0),w=u16(b,2),offs=[];for(let x=0;x<w;x++)offs.push(u16(b,4+x*2));offs.push(b.length);
   const runs=[];let H=1;
-  for(let x=0;x<w;x++){let a=offs[x];while(a+1<offs[x+1]){const hi=b[a],lo=b[a+1];if(hi<lo)break;runs.push([x,lo,b.subarray(a+2,a+3+hi-lo)]);H=Math.max(H,hi+1);a+=3+hi-lo;}}
+  /* a column with offset 0 is empty (reading it read the header as pixels: the dotted line beside the bees) */
+  const end=x=>{for(let k=x+1;k<offs.length;k++)if(offs[k])return offs[k];return b.length;};
+  for(let x=0;x<w;x++){if(!offs[x])continue;let a=offs[x];const e=end(x);while(a+1<e){const hi=b[a],lo=b[a+1];if(hi<lo)break;runs.push([x,lo,b.subarray(a+2,a+3+hi-lo)]);H=Math.max(H,hi+1);a+=3+hi-lo;}}
   const px=new Uint8Array(w*H);for(const [x,lo,p] of runs){const hi=lo+p.length-1;for(let i=0;i<p.length;i++)px[(H-1-(hi-i))*w+x]=p[i];}   /* each run's pixels go from its top down */
   return {w,h:H,cx,px,clear:0};}
 /* maps: tagged chunks (4-byte tag, u16 version, u32 size). MAP holds the size and 5 byte layers;

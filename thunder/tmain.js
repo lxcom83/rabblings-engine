@@ -41,7 +41,7 @@ RabLoad.create({box:$('loadbox'),game:'thunderscape',rules:['thunderscape'],how:
  ruleset:{version:RULESET_VERSION,files:['characters.yaml','spells.yaml','items.yaml','combat.yaml','party.yaml','levels.yaml','music.yaml','stores.yaml']},onStart:take});
 /* ---------- the original's screens around the adventure: films, the main menu, Create Party (front.js, gen.js) ---------- */
 const LAB=/[?&]lab=1/.test(location.search);let shapes=new Map(),tracks=new Map(),RULES=null;
-async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231w')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
+async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231y')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
  {const v=Math.max(...Object.values(files).map(d=>d&&+d.version||0));if(v)RULESET_VERSION=v;}   /* the game's own version, before any mod is laid over it */
  if(MODS.length){const A=RabMods.apply(files,MODS);Object.assign(files,A.rules);MODREPORT.push(...A.report);if(MODREPORT.length)toast(MODREPORT[0]);}
  for(const f of Object.keys(files)){const d=files[f],k=f.replace(/\.yaml$/,'');if(k==='characters')R.characters=d;else if(k==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);Object.defineProperty(CB,'difficulty',{get:()=>Math.max(0,Math.min(100,OPT.difficulty==null?50:OPT.difficulty|0))});return RULES=R;}
@@ -53,7 +53,7 @@ function frPush(e){if(e.type!=='move'&&e.type!=='up')FRQ.hit=true;if(FRQ.w){cons
  fc.addEventListener('contextmenu',e=>e.preventDefault());fc.addEventListener('wheel',e=>{e.preventDefault();frPush({type:'wheel',dy:e.deltaY,...at(e)});},{passive:false});
  addEventListener('keydown',e=>{if($('front').hidden)return;e.preventDefault();frPush({type:'key',key:e.key});});}
 function frontIO(){const fc=$('front').firstElementChild,g=fc.getContext('2d'),img=g.createImageData(320,200);
- return {show(S){S.rgba(img.data);g.putImageData(img,0,0);},wait:ms=>new Promise(r=>setTimeout(r,ms)),now:()=>performance.now(),
+ return {show(S){S.rgba(img.data);g.putImageData(img,0,0);},smooth:on=>{fc.style.imageRendering=on?'auto':'';},wait:ms=>new Promise(r=>setTimeout(r,ms)),now:()=>performance.now(),
   input(){return new Promise(r=>{if(FRQ.q.length)return r(FRQ.q.shift());FRQ.w=r;});},
   /* the next input, or null after ms (a held button repeats on that) */
   poll(ms){return new Promise(r=>{if(FRQ.q.length)return r(FRQ.q.shift());const w=e=>{clearTimeout(t);r(e);};FRQ.w=w;const t=setTimeout(()=>{if(FRQ.w===w)FRQ.w=null;r(null);},ms);});},skip(){if(!FRQ.hit)return false;FRQ.hit=false;FRQ.q.length=0;return true;},
@@ -238,7 +238,10 @@ const renderer=V.renderer,scene=V.scene,camera=V.camera;
 /* the view: the whole window in the lab; in the classic frame, the original's 4:3 screen with the frame drawn over it */
 /* classic screen: the 3D picture fills only the window inside the frame (320x200 screen pixels 18-302 across, 16-166 down),
    with a 90 degree view across, as the original draws it */
-const VIEW=[18,16,284,150],FOVH=90;
+/* the 3D window: the frame's own see-through hole (x 10-309, y 6-165), not the smaller box measured before (18,16 284x150),
+   which left black strips inside the frame; the view keeps the same scale (142 pixels to the unit at 45 degrees), so it
+   is a little wider across */
+const VIEW=[10,6,300,160],FOVH=2*Math.atan(150/142)*180/Math.PI;
 function fit(){const cl=document.body.classList.contains('classic');V.setBox(cl?4/3:null);V.setWindow(cl?{screen:[320,200],rect:VIEW,fovAcross:FOVH}:null);}
 V.onFit(b=>{const H=document.getElementById('hud');if(H&&b){H.style.left=b.x+'px';H.style.top=b.y+'px';H.style.width=b.w+'px';H.style.height=b.h+'px';}});
 function drawView(){V.render();}
@@ -334,7 +337,7 @@ function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)
   if(L.cZ[i]&&L.cZ[i]<4000)flatQ(L.cPic[i],L.cZ[i],x,y,true,.65,L.cZ);
   if(L.uZ[i])flatQ(L.uPic[i],L.uZ[i],x,y,true,.65,L.uZ);
   if(L.tZ[i])flatQ(L.tPic[i],L.tZ[i],x,y,false,.8,L.tZ);
-  for(const [p,ax,az,bx,bz,sh] of [['n',x,y,x+1,y,1],['w',x,y+1,x,y,.82]]){const h=L[p+'H'][i],z=L[p+'Z'][i];if(!h)continue;
+  for(const [p,ax,az,bx,bz,sh] of [['n',x,y,x+1,y,1],['w',x,y+1,x,y,.82]]){const h=edgeH(p,i),z=L[p+'Z'][i];if(!h)continue;
    for(const [side,flip] of [['A',false],['B',true]]){const t=wallTex(L[p+side][i]&0x3fff);if(!t)continue;
     const th=t.userData.h,off=L[p+'Off'][i]||0,v0=off/th,v1=(off+h)/th;let pts=[[ax,Y(z),az],[bx,Y(z),bz],[bx,Y(z+h),bz],[ax,Y(z+h),az]];if(flip)pts=[pts[1],pts[0],pts[3],pts[2]];
     /* each side takes the light of the square it faces: side A this square, side B the one beyond the edge */
@@ -384,7 +387,7 @@ let foes=[];
 function makeFoe(info,x,y,z){if(!monGroup||foes.filter(f=>f.state!=='dead').length>=50)return null;const pic=monPic(info);if(!pic)return null;const base=pic.replace(/(wlk|dth|atk)\d+$/,''),fr=framesOf(base);
  const tx=spriteTex(pic);if(!tx)return null;const sp=V.sprite(tx,{material:litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(x,y))});
  const zz=floorAt(x,y,(z||P.z)+40)??z??0;const f={sp,name:info.name,kind:info.kind,x,y,z:zz,hp:info.hp||20,max:info.hp||20,exp:info.exp||0,fight:info.fight||(monTypes.get(info.kind)||{}).fight||null,base,fr,state:'idle',t:Math.random()*2,heading:Math.random()*6.28,frame:pic,flip:false,hurt:0};
- monGroup.add(sp);foes.push(f);setFoeFrame(f,pic,false);placeFoe(f);return f;}
+ monGroup.add(sp);foes.push(f);f.frame=null;setFoeFrame(f,pic,false);placeFoe(f);return f;}   /* frame cleared first, or the first frame kept the sprite's default size (bees huge far off) */
 function setFoeFrame(f,name,flip){if(f.frame===name&&f.flip===flip)return;const tx=spriteTex(name);if(!tx)return;f.frame=name;f.flip=flip;f.sp.material.map=tx;f.sp.material.needsUpdate=true;
  const w=tx.userData.w/128,h=tx.userData.h/128;f.sp.scale.set(flip?-w:w,h,1);f.h=h;}
 function placeFoe(f){f.sp.position.set(f.x,Y(f.z)+(f.h||1)/2,f.y);const l=f.sp.material.userData.lt;if(l){const v=thingLight(f.x,f.y);l.value.set(v[0],v[1]);}}
@@ -689,14 +692,14 @@ function hurtParty(n,why){for(const m of party)if(m.hp>0){m.hp=Math.max(0,m.hp-r
 let doorObjs=[],doorGroup=null;
 const dkey=(x,y)=>y*256+x;
 function buildDoors(){if(doorGroup){scene.remove(doorGroup);doorGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
- doorGroup=new THREE.Group();scene.add(doorGroup);doorObjs=[];const L=M.L,F=(x,y)=>x>=0&&y>=0&&x<W&&y<W&&L.fZ[id(x,y)]>0,H=(p,x,y)=>x>=0&&y>=0&&x<W&&y<W&&L[p+'H'][id(x,y)]>0;
+ doorGroup=new THREE.Group();scene.add(doorGroup);doorObjs=[];const L=M.L,F=(x,y)=>x>=0&&y>=0&&x<W&&y<W&&L.fZ[id(x,y)]>0,H=(p,x,y)=>x>=0&&y>=0&&x<W&&y<W&&edgeH(p,id(x,y))>0;
  for(const t of T.readThings(M.chunks,glb)){if(!t.door)continue;const X=Math.floor(t.x),Yq=Math.floor(t.y),tex=wallTex(t.front);if(!tex||X<0||Yq<0||X>=W||Yq>=W)continue;
   const sn=(F(X,Yq-1)&&F(X,Yq)?2:0)+H('n',X-1,Yq)+H('n',X+1,Yq)+H('n',X,Yq),sw=(F(X-1,Yq)&&F(X,Yq)?2:0)+H('w',X,Yq-1)+H('w',X,Yq+1)+H('w',X,Yq);
   const edge=sw>sn?'w':'n',h=tex.userData.h,g=new THREE.Group(),back=t.back>0&&wallTex(t.back)||tex,cl=thingLight(X+.5,Yq+.5);
   const a=edge==='n'?[X,Yq]:[X,Yq+1],b=edge==='n'?[X+1,Yq]:[X,Yq],z0=Y(t.z),z1=Y(t.z+h);
   /* a door slides up into the ceiling: nothing above the lower of the two ceilings beside it shows */
   const cz=[id(X,Yq),edge==='n'?id(X,Math.max(0,Yq-1)):id(Math.max(0,X-1),Yq)].map(i=>L.cZ[i]).filter(v=>v&&v<4000);
-  {const wi=id(X,Yq),wz=L[edge+'Z'][wi];if(L[edge+'H'][wi]>0&&wz>=t.z+h/2)cz.push(wz);}   /* or the wall above the doorway, in the same place as the door */
+  {const wi=id(X,Yq),wz=L[edge+'Z'][wi];if(edgeH(edge,wi)>0&&wz>=t.z+h/2)cz.push(wz);}   /* or the wall above the doorway, in the same place as the door */
   const clip=cz.length?[new THREE.Plane(new THREE.Vector3(0,-1,0),Y(Math.min(...cz)))]:null;
   for(const [tx,flip] of [[tex,false],[back,true]]){let pts=[[a[0],z0,a[1]],[b[0],z0,b[1]],[b[0],z1,b[1]],[a[0],z1,a[1]]];if(flip)pts=[pts[1],pts[0],pts[3],pts[2]];
    const geo=new THREE.BufferGeometry(),pp=[],uu=[],uv=[[0,0],[1,0],[1,1],[0,1]];for(const i of [0,1,2,0,2,3]){pp.push(...pts[i]);uu.push(...uv[i]);}
@@ -731,10 +734,16 @@ function blockOk(nx,ny){let now=0,next=0;const ids=new Set();for(const k of cube
  if(next===0)return true;if(now===0)return false;if(next<now-1e-6)return true;
  let cx=0,cy=0,n=0;for(const k of cubes)if(ids.has(k.id)){cx+=k.x+k.sx/2;cy+=k.y+k.sy/2;n++;}cx/=n;cy/=n;return Math.hypot(nx-cx,ny-cy)>Math.hypot(P.x-cx,P.y-cy)+1e-6;}
 function inBlock(k,x,y){return k.zNow<P.z+EYE+8&&k.zNow+k.h>P.z+STEP&&BODY.some(([ox,oy])=>cubeAt(x+ox,y+oy,k));}
+/* a wall's height. Height 0 with a picture is a wall all the same (about 12,000 in the maps, mostly cave sides): it reaches
+   from its bottom up to the higher of the two ceilings it stands between, or is its picture's height under open sky. Before,
+   they were left out, which left holes into the rock. (ours: the program builds its walls differently; this follows the data) */
+function edgeH(p,i){const L=M.L,h=L[p+'H'][i];if(h>0)return h;if(!(L[p+'A'][i]||L[p+'B'][i]))return 0;const z=L[p+'Z'][i],x=i&63,y=i>>6;
+ const j=p==='n'?(y>0?i-64:-1):(x>0?i-1:-1);let top=0;for(const k of [i,j]){if(k<0)continue;const c=L.cZ[k];if(c<4000&&c>z&&c>top)top=c;}
+ if(top)return top-z;const t=wallTex((L[p+'A'][i]||L[p+'B'][i])&0x3fff);return t?t.userData.h:0;}
 function wallBetween(x0,y0,x1,y1,pz){/* a wall on the edge crossed blocks if it reaches from below the knees to above the feet */const L=M.L;let e=null;const Pz=pz===undefined?P.z:pz;
  if(x1>x0)e=['w',x1,y0];else if(x1<x0)e=['w',x0,y0];else if(y1>y0)e=['n',x0,y1];else if(y1<y0)e=['n',x0,y0];if(!e)return false;
  const [p,ex,ey]=e;if(ex<0||ey<0||ex>=W||ey>=W)return true;const dr=doorOn(p,ex,ey);if(dr&&dr.p<.7&&dr.z<Pz+STEP&&dr.z+dr.h>Pz+8)return true;
- const i=id(ex,ey),h=L[p+'H'][i],z=L[p+'Z'][i];return h>0&&z<Pz+STEP&&z+h>Pz+8;}
+ const i=id(ex,ey),h=edgeH(p,i),z=L[p+'Z'][i];return h>0&&z<Pz+STEP&&z+h>Pz+8;}
 function tryMove(dx,dy){for(const [mx,my] of [[dx,dy],[dx,0],[0,dy]]){if(!mx&&!my)continue;const nx=P.x+mx,ny=P.y+my;
   const ok=BODY.every(([ox,oy])=>{const ax=Math.floor(P.x+ox),ay=Math.floor(P.y+oy),bx=Math.floor(nx+ox),by=Math.floor(ny+oy);
    if(ax!==bx&&wallBetween(ax,ay,bx,ay))return false;if(ay!==by&&wallBetween(bx,ay,bx,by))return false;const f=floorAt(nx+ox,ny+oy);if(f===null||f>P.z+STEP)return false;
@@ -778,7 +787,7 @@ async function loadMap(no,x,y,yaw,pickSpot,z){const name=T.MAPS[no-1];$('status'
  P.x=x;P.y=y;P.yaw=yaw;P.z=z===undefined?(M.L.fZ[id(Math.floor(x)&63,Math.floor(y)&63)]||0):z;P.z=floorAt(x,y)??P.z;P.sq='';$('status').textContent=name+' · '+trig.length+' scripts';log('— '+name+' —');}
 function roomy(i){const x=i&63,y=i>>6,z=M.L.fZ[i];if(x<1||y<1||x>62||y>62)return false;
  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const j=(y+dy)*64+x+dx;if(!M.L.fZ[j]||Math.abs(M.L.fZ[j]-z)>40)return false;}
- return !M.L.nH[i]&&!M.L.wH[i]&&!M.L.nH[i+64]&&!M.L.wH[i+1];}
+ return !edgeH('n',i)&&!edgeH('w',i)&&!(i+64<4096&&edgeH('n',i+64))&&!edgeH('w',i+1);}
 /* ---------- scripts ---------- */
 function log(s){const l=$('log');l.textContent+=s+'\n';if(l.textContent.length>20000)l.textContent=l.textContent.slice(-15000);l.scrollTop=l.scrollHeight;}
 function toggleLog(){const l=$('log');l.style.display=l.style.display==='block'?'none':'block';}$('logbtn').onclick=toggleLog;
@@ -854,7 +863,7 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 2:{const d=doors[a[0]]||(doors[a[0]]={s:0});if(d.s===0&&d.locked){log('  door '+cell(a[0])+' is locked');break;}d.s=d.s?0:3;log('  door '+cell(a[0])+(d.s?' opens':' shuts'));break;}   /* 2 square: work the door */
    case 3:{const d=doors[a[0]]||(doors[a[0]]={s:0});d.locked=!d.locked;log('  door '+cell(a[0])+(d.locked?' locked':' unlocked'));break;}   /* 3 square: lock or unlock it */
    case 9:{const d=a[2]<32768?a[2]:a[2]-65536;if(slideWall(a[0],a[1],d,a[3],a[4]))log('  wall '+a[0]+','+a[1]+' '+(a[3]===1?'north':'west')+' slides '+(d>0?'up ':'down ')+Math.abs(d)+(a[4]?'':' at once'));break;}   /* 9 x y distance edge speed */
-   case 12:{const x=a[0]&255,y=a[0]>>8,p=(a[1]&255)===1?'n':'w';if(x<64&&y<64){M.L[p+'H'][id(x,y)]=0;worldDirty=true;log('  wall '+x+','+y+' '+(p==='n'?'north':'west')+' removed');}break;}   /* 12 square edge */
+   case 12:{const x=a[0]&255,y=a[0]>>8,p=(a[1]&255)===1?'n':'w';if(x<64&&y<64){const k=id(x,y);M.L[p+'H'][k]=0;M.L[p+'A'][k]=0;M.L[p+'B'][k]=0;worldDirty=true;   /* the program clears the wall's pictures (0x15919) */log('  wall '+x+','+y+' '+(p==='n'?'north':'west')+' removed');}break;}   /* 12 square edge */
    case 82:{const n=varArg(a[0]),pic=a[1];let k=0;   /* 82 block picture: the block's sides showing this picture switch to the next one, and back */
     for(const c of cubes)if(c.id===n){let ch=false;c.sides=c.sides.map(v=>v===pic?(ch=true,pic+1):v===pic+1?(ch=true,pic):v);if(ch){redrawCube(c);k++;}}
     log('  block '+n+' picture '+pic+(k?' switched':' (no change)'));break;}
@@ -993,7 +1002,7 @@ function useHere(){if(busy)return;const it=pickUp();if(it){clickOn(Math.floor(it
   const ox=P.x-sx,oy=P.y-sy;let e=null;
   if(Math.abs(dy)>=Math.abs(dx)){if(dy<0)e=['n',sx,sy];else e=['n',sx,sy+1];}else{if(dx<0)e=['w',sx,sy];else e=['w',sx+1,sy];}
   const near=e[0]==='n'?(dy<0?oy:1-oy):(dx<0?ox:1-ox);
-  if(e&&near<.8&&e[1]<W&&e[2]<W&&M.L[e[0]+'H'][id(e[1],e[2])]>0){clickOn(e[1],e[2],e[0]==='n'?'wall':'wall2');return;}}
+  if(e&&near<.8&&e[1]<W&&e[2]<W&&edgeH(e[0],id(e[1],e[2]))>0){clickOn(e[1],e[2],e[0]==='n'?'wall':'wall2');return;}}
  const g=gen;(async()=>{if(fx!==sx||fy!==sy)await clickOn(fx,fy,'flat');if(gen===g)await clickOn(sx,sy,'flat');})();}
 /* ---------- sound: SOUND/<n>.MEL effects (script event 29 plays, 86 stops) and VOICE/<n>.RAW spoken lines (event 78) ----------
    .MEL: 24-byte header, then 8-bit unsigned sound. Header words: 0, rate (or -1: a random rate between the 3rd and 2nd words, so a
