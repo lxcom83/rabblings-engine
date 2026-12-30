@@ -1,6 +1,7 @@
 /* Rabblings Engine: reads .zip files (mods, and games that arrive zipped) without unpacking the whole thing. Our own code.
    Stored and deflated entries are read; deflate uses the browser's own DecompressionStream.
-     RabZip.open(blob, {maxTotal, maxFile, maxRatio}) -> {entries:[{path, size, csize, method, dir, link, read()}], problems:[]}
+     RabZip.open(blob, {maxTotal, maxFile, maxRatio}) -> {entries:[{path, size, csize, method, dir, link, read(), blob(tick)}], problems:[]}
+       read() -> Uint8Array;  blob(tick) -> Blob, unpacked as a stream, tick(bytes) told as it goes (for large entries)
    Safety (Master Rules, "Load order"): an entry whose path leaves the zip's own folder (.., a leading /, a drive
    letter), a link, or one that would unpack past the size caps is left out and named in problems; read() on it fails.
    Zip64, encrypted and split zips are refused in words.
@@ -49,6 +50,17 @@ async function open(blob,opt){opt=opt||{};const maxTotal=opt.maxTotal||512*MB,ma
       const h=await read(loc,30);if(u32(h,0)!==0x04034b50)throw new Error(raw+': damaged entry in the zip');
       const data=await read(loc+30+u16(h,26)+u16(h,28),csize);const out=method===0?data:await inflate(data,Math.min(usize,maxFile));
       if(out.length!==usize)throw new Error(raw+': unpacked to the wrong size');return out;};
+    /* blob(tick): the same as a Blob, unpacked as a stream (the browser may keep a large result on disk, not in memory);
+       tick(bytesSoFar) is told as it goes, for a progress bar */
+    ent.blob=async tick=>{if(ent.bad)throw new Error(raw+' was left out: '+ent.bad);if(dir)return new Blob([]);
+      const h=await read(loc,30);if(u32(h,0)!==0x04034b50)throw new Error(raw+': damaged entry in the zip');
+      const at=loc+30+u16(h,26)+u16(h,28),part=blob.slice(at,at+csize);
+      if(method===0){if(part.size!==usize)throw new Error(raw+': damaged entry in the zip');if(tick)tick(usize);return part;}
+      const DS=root.DecompressionStream;if(!DS)throw new Error('this browser cannot unpack zipped files');
+      const lim=Math.min(usize,maxFile);let n=0;
+      const count=new TransformStream({transform(c,ctl){n+=c.length;if(n>lim){ctl.error(new Error(raw+': it unpacks to more than it says it holds'));return;}if(tick)tick(n);ctl.enqueue(c);}});
+      const out=await new Response(part.stream().pipeThrough(new DS('deflate-raw')).pipeThrough(count)).blob();
+      if(out.size!==usize)throw new Error(raw+': unpacked to the wrong size');return out;};
     entries.push(ent);}
   return {entries:entries.filter(x=>!x.bad),problems};}
 /* ---------- writing: a stored zip, with each file's CRC-32 ---------- */

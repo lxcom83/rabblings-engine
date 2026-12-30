@@ -9,7 +9,7 @@
 'use strict';
 const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search),TAU=Math.PI*2;
 const KEEP=RabOptions.store('aotd');const keep={get:k=>KEEP.get(k,null),set:(k,v)=>KEEP.set(k,v)};
-let VER=null,OLMF=new Map(),SND=null,FILES=null,A=null,AS=null,G=null,RU=null,ROOMS=null,P=null,ST=null,V=null,VOL=null,WORDS=null,LW=null,MODS=[],CHARTPX=null,mode='load',paused=false,SAVES=null,CAREERS=null,MODREP=[];
+let LOADER=null,VER=null,OLMF=new Map(),SND=null,FILES=null,A=null,AS=null,G=null,RU=null,ROOMS=null,P=null,ST=null,V=null,VOL=null,WORDS=null,LW=null,MODS=[],CHARTPX=null,mode='load',paused=false,SAVES=null,CAREERS=null,MODREP=[];
 const HOW=RabOptions.game('aotd',[{k:'screen',name:'Screen',c:'Original',r:'Rabblings',why:'At sea: the original\'s own 320 by 200 screen at its shape, or the sea filling a tall or wide screen with every station and order as a button.',start:'r'},
   {k:'look',name:'Sea',c:'Original',r:'Rabblings',why:'The sea, sky and ships: the game\'s own flat sea and shapes, or our waves, sky and Sea models where we have them.',start:'r'},
   {k:'training',name:'Training',c:'None',r:'Ours',why:'The original ships a Training screen and three lessons\' words but no set-ups and no way in. Ours adds a Training button to Single Mission, with the three lessons built by us.'},
@@ -27,9 +27,14 @@ addEventListener('resize',fit);fit();
 /* ---------- the player's files */
 const lc=n=>String(n).toLowerCase();
 async function take(got){$('loadmsg').textContent='Reading your Aces of the Deep files...';
-  try{FILES=new Map();for(const [n,f] of got.files){const k=lc(String(n).split('/').pop());if(/\.(sct|rbt|map|wav|000)$/i.test(k)){OLMF.set(k,f);continue;}FILES.set(RabAotd.alias(k),new Uint8Array(await f.arrayBuffer()));}MODS=got.mods||[];MODREP=(got.report||[]).slice();   /* the CD's On-Line Manual's files are kept as they are, read when the Library opens */
+  try{FILES=new Map();const ents=[...got.files];let i=0;
+    for(const [n,f] of ents){i++;if(LOADER&&i%10===0)LOADER.progress('Reading your Aces of the Deep files',i/ents.length);
+      const k=lc(String(n).split('/').pop());if(/\.(sct|rbt|map|wav|000)$/i.test(k)){OLMF.set(k,f);continue;}
+      if(/\.dfl$/i.test(k)){OLMF.set(k,f);continue;}   /* the CD's intro film (17 MB): kept as it is, not read until it is played */
+      FILES.set(RabAotd.alias(k),new Uint8Array(await f.arrayBuffer()));}
+    if(LOADER)LOADER.progress('Setting up',null);MODS=got.mods||[];MODREP=(got.report||[]).slice();   /* the CD's On-Line Manual's files are kept as they are, read when the Library opens */
     const need=['aod.dyn','shellvol.dyn','shapes.vol','main.tem','language.txt','shell.txt'];const miss=need.filter(n=>!FILES.has(n));
-    if(miss.length)throw new Error('These files were not found: '+miss.map(s=>s.toUpperCase()).join(', ')+'. Choose the game\'s folder (the one holding AOD.EXE).');
+    if(miss.length)throw new Error('These files were not found: '+miss.map(s=>s.toUpperCase()).join(', ')+'. Choose the game\'s folder (the one holding AOD.EXE), the CD, or the CD\'s image (.iso).');
     const sim=RabAotd.dyn(FILES.get('aod.dyn')),sh=RabAotd.dyn(FILES.get('shellvol.dyn'));VOL=RabAotd.vol(FILES.get('shapes.vol'));
     /* the shell's files: its archive, then its loose files; the simulator's: its archive, then its loose files */
     const shellGet=n=>{n=lc(n);return sh.has(n)?sh.get(n):FILES.get(n)||(sim.has(n)?sim.get(n):null);},simGet=n=>{n=lc(n);return sim.has(n)?sim.get(n):FILES.get(n)||(sh.has(n)?sh.get(n):null);};
@@ -43,16 +48,16 @@ async function take(got){$('loadmsg').textContent='Reading your Aces of the Deep
     ROOMS=RabAotdRooms.create({A,words:WORDS,game:G,rules:RU,keep,careers:CAREERS,told:modNote,start:goSea,leave:()=>{location.href='../index.html';},main:VER&&VER.olm?'MAIN_CD':'MAIN',library:VER&&VER.olm?openLib:null,rabblings:()=>{if(RMENU)RMENU.open();},training:()=>!!HOW.get('training'),badge:rabBadge,films:window.RabAotdFilms?RabAotdFilms.create(A,{}):null,download:(name,bytes)=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);}catch(e){console.error(e);}}});
     voiceSetup();
     $('load').hidden=true;$('load').style.display='none';mode='shell';keysPad();window.aotd.ready=true;if(modTroubles().length)modNote(modTroubles());
-  }catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
+  }catch(e){console.error(e);if(LOADER)LOADER.done();$('loadmsg').textContent=e.message;}}
 async function rules(bare){const files=['career.yaml','realism.yaml','sea.yaml','damage.yaml','voice.yaml','training.yaml'],base={};
   for(const f of files){const r=await fetch('../rulesets/aotd/'+f+'?v=20261230y');if(!r.ok)throw new Error('The game\'s rules ('+f+') could not be fetched.');base[f]=RabYaml.parse(await r.text());}
   let out=base;if(!bare&&MODS.length&&RabMods.apply){try{const a=RabMods.apply(base,MODS);out=a.rules;MODREP.push(...a.report);}catch(e){console.warn(e);MODREP.push('The mods could not be applied: '+e.message);}}
   return {career:out['career.yaml'],realism:out['realism.yaml'],sea:out['sea.yaml'],damage:out['damage.yaml'],voice:out['voice.yaml'],training:out['training.yaml']};}
-RabLoad.create({box:$('loadbox'),game:'aotd',rules:['aotd'],how:{mode:()=>HOW.mode(),set:v=>HOW.all(v)},
+LOADER=RabLoad.create({box:$('loadbox'),game:'aotd',discs:true,rules:['aotd'],how:{mode:()=>HOW.mode(),set:v=>HOW.all(v)},
   about:{status:'Early test: the menus, the career, single missions and war patrols play from your own copy; the stations, the torpedo attack, escorts and aircraft are working, with some of the simulator\'s own rules still ours (listed in the game\'s notes).',
-    bring:'Your Aces of the Deep folder (the DOS game: AOD.EXE, SHELL, SIM and SOUND).',buy:{label:'Aces of the Deep on GOG',href:'https://www.gog.com/en/game/aces_of_the_deep'}},
+    bring:'Your Aces of the Deep folder (the DOS game: AOD.EXE, SHELL, SIM and SOUND), or the CD, or its image (.iso), zipped or not.',buy:{label:'Aces of the Deep on GOG',href:'https://www.gog.com/en/game/aces_of_the_deep'}},
   start:'Start Aces of the Deep',accept:'.dyn,.vol,.tem,.crn,.txt,.dat,.st#,.st_,.lst,.fnt,.raw,.hmp,.bnk,.sav,.sct,.rbt,.map,.zip',
-  titles:[{id:'aotd',name:'Aces of the Deep',needs:['AOD.DYN','SHAPES.VOL','SHELLVOL.DYN','MAIN.TEM','LANGUAGE.TXT','SHELL.TXT'],note:'The DOS release: choose the folder holding AOD.EXE.'}],
+  titles:[{id:'aotd',name:'Aces of the Deep',needs:['AOD.DYN','SHAPES.VOL','SHELLVOL.DYN','MAIN.TEM','LANGUAGE.TXT','SHELL.TXT'],note:'The DOS release: choose the folder holding AOD.EXE, or drop in the CD image (.iso) or a zip holding it.'}],
   ruleset:{version:1,files:['career.yaml','realism.yaml','sea.yaml','damage.yaml','voice.yaml','training.yaml']},onStart:take});
 /* ---------- what went wrong with a mod (or a save), told to the player, not only the console */
 function modTroubles(){return MODREP.filter(l=>!/^Mods loaded, in the order applied/.test(l));}

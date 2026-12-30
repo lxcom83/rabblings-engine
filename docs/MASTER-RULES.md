@@ -493,6 +493,8 @@ Then three steps.
 - Accept more than one go. The player can add another folder and the screen updates.
 - Show what was found, per title in the series, with required files marked found or missing.
 - Let the player choose which title to play. Where titles combine, say so and load them together.
+- Take the game as it was sold where we can: a zip, and for a game that came on a CD, the CD image itself (`.iso` and the like, on its own or inside a zip; `discs: true`). A player on a computer where nothing can be installed must still be able to play from the image, with nothing copied out of it until the game reads a file.
+- Show a progress bar whenever the player waits: while a zip or a disc is opened, and from Start until the game is ready. A player must never be left wondering whether anything is happening.
 
 **Step 2 — Load mods for this game.** Optional, and skippable with one click.
 

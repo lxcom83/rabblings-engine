@@ -22,8 +22,14 @@
                                  left out, the screen says the game has no Rabblings features yet
        together: true,           optional: the titles load together (no choosing between them); any one ready is enough
        mods: false, modsNote,    optional: this game does not read the MODS layout yet; Step 2 says so in modsNote
+       discs: true,              optional: a CD image (.iso, .gog, .bin, .img, .nrg; a .cue is passed over for its .bin),
+                                 dropped or chosen on its own or inside a zip, is opened here (import/iso.js) and read like a
+                                 folder, nothing copied out of it until the game reads a file; where the disc holds the same
+                                 name more than once (a language's copies), the one nearest the disc's top is kept
        onStart({title, files, byPath, all, mods, report, how})  how: 'c', 'r' or 'mix';  files: Map of UPPER-CASE file name -> File
-     }) -> {add(files), refresh(), element}
+     }) -> {add(files), refresh(), element, progress(text, fraction | null), done()}
+   A bar under Step 1 shows while a zip or a disc is being opened, and again from Start until the game hides this screen;
+   progress() lets the game move it while it reads its files (null: busy, no fraction known).
    Mods found inside the chosen game folder (a MODS or MOD folder) are offered in Step 2 automatically. */
 (function(root){
 'use strict';
@@ -40,6 +46,9 @@ function style(){if(styled||typeof document==='undefined')return;styled=true;con
  '.rab-load .rl-tog{display:flex;justify-content:center;margin:8px 0 4px}.rab-load .rl-tog button{border-radius:0;padding:10px 26px;font-size:1.05em;min-width:150px}.rab-load .rl-tog button:first-child{border-radius:8px 0 0 8px}.rab-load .rl-tog button:last-child{border-radius:0 8px 8px 0;border-left:0}'+
  '.rab-load .rl-tog button.on{background:var(--gold,#d8b25a);color:#201a0c;border-color:var(--gold,#d8b25a);font-weight:700}.rab-load .rl-how{text-align:center}.rab-load .rl-hint{display:flex;gap:10px;align-items:center;justify-content:center;margin:8px 0 0}.rab-load .rl-hint img{width:44px;height:44px}'+
  '@media (pointer:coarse){.rab-load button,.rab-load label.rl-btn{min-height:44px;box-sizing:border-box}.rab-load label.rl-btn{display:inline-flex;align-items:center}.rab-load .rl-title label{display:flex;gap:8px;align-items:center;min-height:44px}.rab-load .rl-title input{width:22px;height:22px;flex:none}.rab-load .rl-about a{display:inline-block;padding:13px 0}}';   /* a finger needs a thumb's height */
+ s.textContent+='.rab-load .rl-prog{margin:8px 0}.rab-load .rl-bar{height:10px;border:1px solid var(--line,#6b5a44);border-radius:6px;overflow:hidden;background:rgba(0,0,0,.25)}'+
+ '.rab-load .rl-bar i{display:block;height:100%;width:0;background:var(--gold,#d8b25a);transition:width .15s}.rab-load .rl-bar.busy i{width:30%;animation:rl-busy 1.2s ease-in-out infinite}'+
+ '@keyframes rl-busy{0%{margin-left:-30%}100%{margin-left:100%}}.rab-load .rl-ptext{font-size:.9em;opacity:.85;margin-top:3px;text-align:center}';
  document.head.appendChild(s);}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const MB=1<<20,isZip=x=>/\.zip$/i.test(x.path||x.file.name),NOT_GAME=/(^|\/)(dosbox|__macosx)\/|(^|\/)(unins\d+\.[a-z]+|goglog\.ini)$|\.(pdf|dll|zip|ico|lnk|msg)$/i;
@@ -70,11 +79,12 @@ async function filesFromDrop(dt){const out=[];const items=dt.items?[...dt.items]
   if(entries.length){for(const e of entries)await walk(e,'');}else for(const f of dt.files||[])out.push({file:f,path:f.name});
   return out;}
 function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.titles||[],RB=root.RBFolders,M=root.RabMods;
-  const useMods=cfg.mods!==false,together=!!cfg.together;const all=[],byPath=new Map(),files=new Map(),modSources=[];let modResult={mods:[],report:[]},chosen=null,busy=false,unzipping=0,modNote=[];
+  const useMods=cfg.mods!==false,together=!!cfg.together;const all=[],byPath=new Map(),files=new Map(),depth=new Map(),modSources=[];let modResult={mods:[],report:[]},chosen=null,busy=false,unzipping=0,modNote=[];
   const el=document.createElement('div');el.className='rab-load';box.appendChild(el);
   el.innerHTML=about(cfg.about)+(rulesOf(cfg).length?'<p class="rl-fine rl-rules"><button type="button" class="rl-rulesbtn" title="Download this game\'s rules: the YAML files the engine plays it by, as one zip, to read or to start a mod from. Our own files only, nothing of the game\'s">Rules</button> <span class="rl-rulesmsg"></span></p>':'')+'<h3>Step 1: Load your game</h3><p class="rl-fine">'+esc(PROMISE)+'</p><div class="rl-mem1"></div>'+
-   '<div class="rl-drop rl-d1">Drop your game folder, files or zip here<div class="rl-row"><label class="rl-btn">Choose a folder<input type="file" webkitdirectory multiple></label>'+
+   '<div class="rl-drop rl-d1">Drop your game folder, files or zip here'+(cfg.discs&&root.RabIso?', or the CD image (.iso)':'')+'<div class="rl-row"><label class="rl-btn">Choose a folder<input type="file" webkitdirectory multiple></label>'+
    '<label class="rl-btn">Choose files<input type="file" multiple></label></div><p class="rl-fine">You can add more than one, one after another.</p></div>'+
+   '<div class="rl-prog" hidden role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="rl-bar"><i></i></div><div class="rl-ptext"></div></div>'+
    '<div class="rl-titles"></div><div class="rl-msg1 rl-fine"></div>'+
    '<h3>Step 2: Load mods for this game <span class="rl-fine">(optional)</span></h3><div class="rl-nomod rl-fine"></div><div class="rl-s2"><div class="rl-mem2"></div>'+
    '<div class="rl-drop rl-d2">Drop mod zips, files or a MODS folder here<div class="rl-row"><label class="rl-btn" title="Mod zips, or a mod\'s own files on their own">Choose mods<input type="file" multiple></label>'+
@@ -84,7 +94,7 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
    (root.RabMenu?'<p class="rl-hint rl-fine"><span>Change this any time in the game with this button</span><img alt="the Rabblings badge" src="'+esc(cfg.badge||'../ui/skins/bronze/buttons/menu-badge-letter.webp')+'"></p>':'')+'</div>'+
    '<div class="rl-row"><button class="rl-go" disabled></button><button class="rl-nomods" hidden>Start without mods</button></div>';
   const q=s=>el.querySelector(s),[inDir,inFiles]=q('.rl-d1').querySelectorAll('input'),[inZip,inMDir]=q('.rl-d2').querySelectorAll('input');
-  if(cfg.accept)inFiles.accept=cfg.accept+',.zip';
+  if(cfg.accept)inFiles.accept=cfg.accept+',.zip'+(cfg.discs&&root.RabIso?',.iso,.gog,.bin,.cue,.img,.nrg':'');
   const say=(s,t)=>{q(s).textContent=t||'';};
   if(q('.rl-rulesbtn'))q('.rl-rulesbtn').onclick=async()=>{const b=q('.rl-rulesbtn');b.disabled=true;say('.rl-rulesmsg','Gathering the rules\u2026');
     try{const z=await rulesZip(cfg);const url=URL.createObjectURL(new Blob([z.bytes],{type:'application/zip'})),a=document.createElement('a');a.href=url;a.download=z.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
@@ -99,17 +109,41 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
   function add(list){let n=0,m=0;for(const it of list){const p=(it.path||it.file.webkitRelativePath||it.file.name).replace(/\\/g,'/');
       if(useMods&&/(^|\/)MODS?\//i.test(p)){modSources.push({path:p.slice(p.search(/(^|\/)MODS?\//i)).replace(/^\//,''),size:it.file.size,read:async()=>new Uint8Array(await it.file.arrayBuffer())});m++;continue;}
       const P=p.toUpperCase();if(byPath.has(P)){if(byPath.get(P)===it.file)continue;const i=all.findIndex(x=>x.path.toUpperCase()===P);if(i>=0)all.splice(i,1);}   /* the same name chosen again: the later file is the one kept in the list (a mod chosen after its game) */
-      byPath.set(P,it.file);all.push({file:it.file,path:p});const b=base(p);if(!files.has(b))files.set(b,it.file);n++;}
+      byPath.set(P,it.file);all.push({file:it.file,path:p});const b=base(p),dep=p.split('/').length;
+      if(!files.has(b)||(it.disc&&dep<(depth.get(b)||99))){files.set(b,it.file);depth.set(b,dep);}n++;}
     if(m)modNote=['Mods found in your game folder are offered below.'];
     refresh();if(m)loadMods();return n;}
   /* a game that arrives zipped, or several games in one zip: opened here and read like a folder. What is plainly not the game is passed over */
-  async function addGame(list){const zips=list.filter(x=>isZip(x)),rest=list.filter(x=>!isZip(x)),bad=[];if(rest.length||!zips.length)add(rest);if(!zips.length)return;
-    unzipping++;go();for(const z of zips){const name=z.file.name;say('.rl-msg1','Opening '+name+'\u2026');
+  /* the bar: a fraction fills it, null shows it busy; told at most ten times a second */
+  let lastTick=0;
+  function progress(text,frac){const P=q('.rl-prog');if(!P)return;P.hidden=false;const bar=P.querySelector('.rl-bar'),now=Date.now();
+    if(frac!=null&&now-lastTick<100&&frac<1)return;lastTick=now;
+    if(frac==null){bar.className='rl-bar busy';bar.firstChild.style.width='';P.removeAttribute('aria-valuenow');}
+    else{const pc=Math.max(0,Math.min(100,Math.round(frac*100)));bar.className='rl-bar';bar.firstChild.style.width=pc+'%';P.setAttribute('aria-valuenow',pc);}
+    P.querySelector('.rl-ptext').textContent=(text||'')+(frac!=null?' '+Math.round(Math.max(0,Math.min(1,frac))*100)+'%':'');}
+  function done(){const P=q('.rl-prog');if(P)P.hidden=true;}
+  const DISC=/\.(iso|gog|bin|img|nrg)$/i,discs=!!cfg.discs&&!!root.RabIso,isDisc=x=>discs&&DISC.test(x.path||x.file.name),isCue=x=>discs&&/\.cue$/i.test(x.path||x.file.name);
+  /* a CD image: its files handed on as Blobs that point into it (nothing is copied until the game reads one) */
+  async function addDisc(file,name){progress('Reading the disc '+name,null);const d=await root.RabIso.open(file),got=[];
+    for(const p of d.files.keys()){const b=d.blob(p);if(b)got.push({file:new File([b],p.split('/').pop()),path:p,disc:true});}
+    if(!got.length)throw new Error('the disc holds no files');add(got);return got.length;}
+  /* a game that arrives zipped, or several games in one zip: opened here and read like a folder. What is plainly not the game is passed over */
+  async function addGame(list){const zips=list.filter(x=>isZip(x)),dsk=list.filter(x=>isDisc(x)),rest=list.filter(x=>!isZip(x)&&!isDisc(x)&&!isCue(x)),bad=[];
+    if(rest.length||(!zips.length&&!dsk.length))add(rest);if(!zips.length&&!dsk.length)return;
+    unzipping++;go();
+    for(const x of dsk){const name=x.file.name;try{await addDisc(x.file,name);}catch(e){bad.push(name+' could not be read as a CD: '+e.message+'.');}}
+    for(const z of zips){const name=z.file.name;say('.rl-msg1','');progress('Opening '+name,null);
       try{if(!root.RabZip)throw new Error('this page cannot open zips. Unzip it and choose the folder');const o=await root.RabZip.open(z.file,ZIP),got=[],lost=[...o.problems];
-        for(const e of o.entries)if(!e.dir&&!NOT_GAME.test(e.path))try{got.push({file:new File([await e.read()],e.path.split('/').pop()),path:e.path});}catch(x){lost.push(x.message);}
-        if(got.length)add(got);else bad.push(name+' holds no files that can be read.');bad.push(...lost.filter(x=>!NOT_GAME.test(x.replace(/ was left out.*|:.*/,''))).map(x=>name+': '+x+(/[.!?]$/.test(x)?'':'.')));}
+        const want=o.entries.filter(e=>!e.dir&&(discs&&DISC.test(e.path)||!NOT_GAME.test(e.path))),total=want.reduce((a,e)=>a+e.size,0)||1;let doneB=0;
+        for(const e of want){const short=e.path.split('/').pop();
+          try{if(discs&&DISC.test(e.path)){const bl=await e.blob(n=>progress('Unpacking '+short,(doneB+n)/total));doneB+=e.size;
+                await addDisc(new File([bl],short),short);continue;}
+            const data=e.size>64*MB&&e.blob?await e.blob(n=>progress('Unpacking '+short,(doneB+n)/total)):await e.read();doneB+=e.size;progress('Unpacking '+name,doneB/total);
+            got.push({file:data instanceof Blob?new File([data],short):new File([data],short),path:e.path});}
+          catch(x){lost.push(x.message);}}
+        if(got.length)add(got);else if(!all.length)bad.push(name+' holds no files that can be read.');bad.push(...lost.filter(x=>!NOT_GAME.test(x.replace(/ was left out.*|:.*/,''))).map(x=>name+': '+x+(/[.!?]$/.test(x)?'':'.')));}
       catch(x){bad.push(name+' could not be opened: '+x.message+'.');}}
-    unzipping--;refresh();if(bad.length)say('.rl-msg1',(q('.rl-msg1').textContent+' '+bad.slice(0,6).join(' ')).trim());}
+    unzipping--;done();refresh();if(bad.length)say('.rl-msg1',(q('.rl-msg1').textContent+' '+bad.slice(0,6).join(' ')).trim());}
   function state(t){return (t.needs||[]).map(need=>{const alts=Array.isArray(need)?need:[need];let found=null;
     for(const a of alts){for(const k of files.keys())if(matches(k,a)){found=k;break;}if(found)break;}return {label:alts.join(' or '),found};});}
   function refresh(){const box=q('.rl-titles');box.innerHTML='';const ready=[];
@@ -146,7 +180,7 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
       if(zips.length)addZips(zips);else loadMods();}]]){
     const d=q(sel);d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over');});d.addEventListener('dragleave',()=>d.classList.remove('over'));
     d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('over');fn(e.dataTransfer);});}
-  function start(withMods){if(!chosen)return;const mods=withMods?modResult.mods:[];
+  function start(withMods){if(!chosen)return;const mods=withMods?modResult.mods:[];progress('Starting '+(chosen.name||'the game'),null);
     cfg.onStart({title:chosen,ready:titles.filter(t=>state(t).every(x=>x.found)),files,byPath,all,mods,report:withMods?modResult.report:[],how:mode()});}
   q('.rl-go').onclick=()=>start(true);q('.rl-nomods').onclick=()=>start(false);
   async function memory(which){const box=q(which===1?'.rl-mem1':'.rl-mem2');if(!RB||!RB.supported()){box.innerHTML='';return;}
@@ -163,7 +197,7 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
     const r=document.createElement('div');r.className='rl-mem';r.appendChild(a);box.appendChild(r);
     const n=document.createElement('p');n.className='rl-fine';n.textContent='A remembered folder keeps only where the files are, never the files themselves.';box.appendChild(n);}
   memory(1);if(useMods)memory(2);refresh();
-  return {add,refresh,element:el,get chosen(){return chosen;}};}
+  return {add,refresh,element:el,progress,done,get chosen(){return chosen;}};}
 const api={create,matches,modPath,rulesZip,rulesOf,PROMISE};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabLoad=api;
 })(typeof window!=='undefined'?window:globalThis);

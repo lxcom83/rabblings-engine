@@ -121,6 +121,12 @@ function iso(){const S=2048,d=Buffer.alloc(24*S);d[16*S]=1;d.write('CD001',16*S+
 await ok('iso: plain 2048',async()=>{const z=await I.openIso(new Blob([iso()]));assert.strictEqual(Buffer.from(await z.get('game/a.txt')).toString(),'hello');assert.strictEqual(z.raw,false);});
 await ok('iso: raw 2352 sectors',async()=>{const p=iso(),n=p.length/2048,r=Buffer.alloc(n*2352);for(let i=0;i<n;i++)p.copy(r,i*2352+24,i*2048,(i+1)*2048);
   const z=await I.openIso(new Blob([r]));assert.strictEqual(z.raw,true);assert.strictEqual(Buffer.from(await z.get('GAME/A.TXT')).toString(),'hello');});
+await ok('iso: blob() points into the image, plain and raw, the same bytes as get()',async()=>{const p=iso(),z=await I.openIso(new Blob([p]));const b=z.blob('game/a.txt');assert.strictEqual(b.size,5);assert.strictEqual(Buffer.from(await b.arrayBuffer()).toString(),'hello');assert.strictEqual(z.blob('nope'),null);
+  const n=p.length/2048,r=Buffer.alloc(n*2352);for(let i=0;i<n;i++)p.copy(r,i*2352+24,i*2048,(i+1)*2048);const zr=await I.openIso(new Blob([r]));assert.strictEqual(Buffer.from(await zr.blob('GAME/A.TXT').arrayBuffer()).toString(),'hello');});
+await ok('zip: blob() unpacks as a stream, told as it goes, and stops a liar',async()=>{const big='abc'.repeat(400000),z=await Z.open(zip([{name:'d/x.iso',data:big,deflate:true}]),{maxRatio:1e6});let ticks=0,last=0;
+  const b=await z.entries[0].blob(n=>{ticks++;last=n;});assert.strictEqual(b.size,big.length);assert.strictEqual(last,big.length);assert.ok(ticks>=1);assert.strictEqual(Buffer.from(await b.arrayBuffer()).toString(),big);
+  const s=await Z.open(zip([{name:'s.bin',data:'stored'}]));assert.strictEqual(Buffer.from(await (await s.entries[0].blob()).arrayBuffer()).toString(),'stored');
+  const l=await Z.open(zip([{name:'MODS/a/x.bin',data:'x'.repeat(3000000),deflate:true,usize:100}]));await assert.rejects(l.entries[0].blob(),/more than it says/);});
 await ok('iso: not a CD in words',async()=>{await assert.rejects(I.openIso(new Blob([Buffer.alloc(60000)])),/not a CD image/);await assert.rejects(I.openNrg(new Blob([Buffer.alloc(100)])),/not a Nero/);});
 await ok('zip: an entry that lies about its size stops early',async()=>{const z=await Z.open(zip([{name:'MODS/a/x.bin',data:'x'.repeat(3000000),deflate:true,usize:100}]));
   const t=process.memoryUsage().rss;await assert.rejects(z.entries[0].read(),/more than it says/);assert.ok(process.memoryUsage().rss-t<200<<20);});
