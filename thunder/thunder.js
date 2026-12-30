@@ -59,7 +59,7 @@ function readDoors(b){const out=[];let o=0;const trigAt=p=>{const t={flags:u16(b
  while(o+0x19+0x27<=b.length){const x=u16(b,o+2),y=u16(b,o+4),t={tag:'DOOR',kind:u16(b,o),x:x/64,y:y/64,z:u16(b,o+6),door:true,trigs:[]};let p=o+0x19;
   if(u32(b,o+0x15)){for(let n=0;n<32;n++){const [tr,q,next]=trigAt(p);t.trigs.push(tr);p=q;if(!next)break;}}
   t.pic=asciiz(b,p+2,10);t.front=u16(b,p+12)-207;t.back=u16(b,p+14)-207;t.flags=u16(b,p+16);t.off=b[p+21];t.alongY=!!(t.flags&0x10);
-  if(t.trigs.length)t.name=t.trigs[0].name;o=p+0x27;if(x<4096&&y<4096)out.push(t);}
+  if(t.trigs.length)t.name=t.trigs[0].name;o=p+0x27;if(o<=b.length&&x<4096&&y<4096)out.push(t);}
  return out;}
 function readThings(C,glb){const out=C.DOOR?readDoors(C.DOOR.data):[];
   for(const tag of ['OBJ ','ITEM','MON ']){const c=C[tag];if(!c)continue;const b=c.data;

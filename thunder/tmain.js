@@ -747,10 +747,10 @@ function buildDoors(){if(doorGroup){scene.remove(doorGroup);doorGroup.traverse(o
   /* where it stands (MAIN.EXE 0x10a35): flags bit 0x10 puts it across the square at y + off/64 (a north-edge door), otherwise
      at x + off/64 (a west-edge door); for blocking it counts as the nearer square edge */
   const edge=t.alongY?'n':'w',o=(t.off|0)/64,h=tex.userData.h,g=new THREE.Group(),back=t.back>0&&wallTex(t.back)||tex,cl=thingLight(X+.5,Yq+.5);
-  const ex=edge==='w'?X+(o>=.5?1:0):X,ey=edge==='n'?Yq+(o>=.5?1:0):Yq;
+  const ex=Math.min(W-1,edge==='w'?X+(o>=.5?1:0):X),ey=Math.min(W-1,edge==='n'?Yq+(o>=.5?1:0):Yq);
   const a=edge==='n'?[X,Yq+o]:[X+o,Yq+1],b=edge==='n'?[X+1,Yq+o]:[X+o,Yq],z0=Y(t.z),z1=Y(t.z+h);
   /* a door slides up into the ceiling: nothing above the lower of the two ceilings beside it shows */
-  const cz=[id(ex,ey),edge==='n'?id(ex,Math.max(0,ey-1)):id(Math.max(0,ex-1),ey)].map(i=>L.cZ[i]).filter(v=>v&&v<4000);
+  const mid=o>.05&&o<.95,cz=(mid?[id(X,Yq)]:[id(ex,ey),edge==='n'?id(ex,Math.max(0,ey-1)):id(Math.max(0,ex-1),ey)]).map(i=>L.cZ[i]).filter(v=>v&&v<4000);
   {const wi=id(ex,ey),wz=L[edge+'Z'][wi];if(edgeH(edge,wi)>0&&wz>=t.z+h/2)cz.push(wz);}   /* or the wall above the doorway, in the same place as the door */
   const clip=cz.length?[new THREE.Plane(new THREE.Vector3(0,-1,0),Y(Math.min(...cz)))]:null;
   for(const [tx,flip] of [[tex,false],[back,true]]){let pts=[[a[0],z0,a[1]],[b[0],z0,b[1]],[b[0],z1,b[1]],[a[0],z1,a[1]]];if(flip)pts=[pts[1],pts[0],pts[3],pts[2]];
@@ -758,10 +758,13 @@ function buildDoors(){if(doorGroup){scene.remove(doorGroup);doorGroup.traverse(o
    geo.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uu,2));
    g.add(new THREE.Mesh(geo,litMat(new THREE.MeshBasicMaterial({map:tx,alphaTest:.5,clippingPlanes:clip}),cl)));}
   /* (ours, not yet read) doors with flags bit 0x100 slide aside (the gem cave's does, in DOSBox), others rise */
-  const d={x:ex,y:ey,edge,z:t.z,h,mesh:g,p:0,flags:t.flags,key:dkey(X,Yq),slide:!!(t.flags&0x100)};doorGroup.add(g);doorObjs.push(d);}}
+  const d={x:ex,y:ey,edge,z:t.z,h,mesh:g,p:0,flags:t.flags,key:dkey(X,Yq),slide:!!(t.flags&0x100),sx:X,sy:Yq,mid,line:edge==='n'?Yq+o:X+o};   /* sx,sy: its own square (its scripts sit there); line: where it stands */doorGroup.add(g);doorObjs.push(d);}}
 const doorState=d=>doors[d.key]||(doors[d.key]={s:0});
-const doorOn=(p,x,y)=>doorObjs.find(d=>d.edge===p&&d.x===x&&d.y===y);
-function partyInDoorway(d){const R=RAD+.05;return d.edge==='n'?Math.abs(P.y-d.y)<R&&P.x>d.x-R&&P.x<d.x+1+R:Math.abs(P.x-d.x)<R&&P.y>d.y-R&&P.y<d.y+1+R;}
+const doorOn=(p,x,y,any)=>doorObjs.find(d=>d.edge===p&&d.x===x&&d.y===y&&(any||!d.mid));
+/* a shut door standing inside a square (most stand half way, off 32) blocks where it really is: across the move from (x0,y0) to (x1,y1) */
+function doorCrossed(x0,y0,x1,y1,pz){for(const d of doorObjs){if(!d.mid||d.p>=.7||!(d.z<pz+STEP&&d.z+d.h>pz+8))continue;
+  if(d.edge==='w'){if((x0-d.line)*(x1-d.line)<=0&&x0!==x1&&y1>d.sy-.01&&y1<d.sy+1.01)return true;}else if((y0-d.line)*(y1-d.line)<=0&&y0!==y1&&x1>d.sx-.01&&x1<d.sx+1.01)return true;}return false;}
+function partyInDoorway(d){const R=RAD+.05,lx=d.mid?d.line:d.x,ly=d.mid?d.line:d.y,ax=d.mid?d.sx:d.x,ay=d.mid?d.sy:d.y;return d.edge==='n'?Math.abs(P.y-ly)<R&&P.x>ax-R&&P.x<ax+1+R:Math.abs(P.x-lx)<R&&P.y>ay-R&&P.y<ay+1+R;}
 function stepDoors(dt){for(const d of doorObjs){const st=doorState(d),to=st.s===3?1:0;if(to===0&&d.p>0&&partyInDoorway(d))continue;   /* a closing door waits for the party to step through */
  if(d.p!==to){d.p=to>d.p?Math.min(1,d.p+dt*1.8):Math.max(0,d.p-dt*1.8);if(d.slide){const off=d.p>0?.03:0;if(d.edge==='n'){d.mesh.position.x=d.p*.96;d.mesh.position.z=off;}else{d.mesh.position.z=d.p*.96;d.mesh.position.x=off;}}   /* aside to the right, seen from the side it opens towards (the gem cave's, in DOSBox) */else d.mesh.position.y=Y(d.h*d.p);}}}
 function useDoor(d){const st=doorState(d);if(st.s===3){if(partyInDoorway(d))return;playSound(1117,atDoor(d));st.s=0;st.hand=false;log('  you shut the door at '+d.x+','+d.y);return;}
@@ -802,6 +805,7 @@ function wallBetween(x0,y0,x1,y1,pz){/* a wall on the edge crossed blocks if it 
  const i=id(ex,ey),h=edgeH(p,i),z=L[p+'Z'][i];return h>0&&z<Pz+STEP&&z+h>Pz+8;}
 function tryMove(dx,dy){for(const [mx,my] of [[dx,dy],[dx,0],[0,dy]]){if(!mx&&!my)continue;const nx=P.x+mx,ny=P.y+my;
   const ok=BODY.every(([ox,oy])=>{const ax=Math.floor(P.x+ox),ay=Math.floor(P.y+oy),bx=Math.floor(nx+ox),by=Math.floor(ny+oy);
+   if(doorCrossed(P.x+ox,P.y+oy,nx+ox,ny+oy,P.z))return false;
    if(ax!==bx&&wallBetween(ax,ay,bx,ay))return false;if(ay!==by&&wallBetween(bx,ay,bx,by))return false;const f=floorAt(nx+ox,ny+oy);if(f===null||f>P.z+STEP)return false;
    return true;})&&blockOk(nx,ny);   /* blocks: no walking in; if already overlapping one, only moves that get you further out */
   if(ok){P.x=nx;P.y=ny;return true;}}return false;}
@@ -1109,9 +1113,10 @@ function useHere(click){if(busy)return;{const ch=chestAhead(click);if(ch){openCh
  if(usedCube!==null){clickOn(hit[0],hit[1],'block',{block:usedCube});return;}
  const fx=Math.floor(P.x+dx*.8),fy=Math.floor(P.y+dy*.8);
  {let dr=null;   /* a door on the edge in front of you */
-  if(fx!==sx)dr=doorOn('w',Math.max(sx,fx),sy);if(!dr&&fy!==sy)dr=doorOn('n',sx,Math.max(sy,fy));
-  if(!dr){const ox=P.x-sx,oy=P.y-sy;if(dy<-.5&&oy<.5)dr=doorOn('n',sx,sy);else if(dy>.5&&oy>.5)dr=doorOn('n',sx,sy+1);else if(dx<-.5&&ox<.5)dr=doorOn('w',sx,sy);else if(dx>.5&&ox>.5)dr=doorOn('w',sx+1,sy);}
-  if(dr){useDoor(dr);clickOn(dr.x,dr.y,'door');return;}}
+  if(fx!==sx)dr=doorOn('w',Math.max(sx,fx),sy,1);if(!dr&&fy!==sy)dr=doorOn('n',sx,Math.max(sy,fy),1);
+  if(!dr)dr=doorObjs.find(d=>d.mid&&Math.hypot(P.x-(d.edge==='w'?d.line:d.sx+.5),P.y-(d.edge==='n'?d.line:d.sy+.5))<1.3&&(d.edge==='w'?Math.sign(d.line-P.x)===Math.sign(dx):Math.sign(d.line-P.y)===Math.sign(dy)));   /* a door standing inside a square, ahead */
+  if(!dr){const ox=P.x-sx,oy=P.y-sy;if(dy<-.5&&oy<.5)dr=doorOn('n',sx,sy,1);else if(dy>.5&&oy>.5)dr=doorOn('n',sx,sy+1,1);else if(dx<-.5&&ox<.5)dr=doorOn('w',sx,sy,1);else if(dx>.5&&ox>.5)dr=doorOn('w',sx+1,sy,1);}
+  if(dr){useDoor(dr);clickOn(dr.sx,dr.sy,'door');return;}}   /* the door's own square, where its scripts sit */
  const th=thingInFront();if(th){clickOn(Math.floor(th.x),Math.floor(th.y),th.person?'person':'scenery');return;}
  {/* the wall on the edge in front: an edge belongs to the square south of it (north edge) or east of it (west edge) */
   const ox=P.x-sx,oy=P.y-sy;let e=null;
