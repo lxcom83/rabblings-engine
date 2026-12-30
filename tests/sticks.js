@@ -109,4 +109,17 @@ t('kept: a layout chosen, the levers found, across a reload, a new index, anothe
   }finally{delete global.RabOptions;}});
 t('a real Xbox pad never keeps a lever between visits',()=>{S._reset();const g=xbox(4);g.axes[3]=-1;PADS=[g];read();assert(S.leversOf(g).has(3));
   const k=Object.keys(global.localStorage?{}:{});S._reset();PADS=[g];g.axes[3]=0;S.read();assert(!(S.leversOf(g)&&S.leversOf(g).has(3)),'after a reload the right stick works again');});
+const NEO2800='T.Flight Hotas NEO (Vendor: 044f Product: 2800)';
+/* settings kept by the engine, in memory, holding what a browser would already have */
+const kept=(cfgs,f)=>{const M={devices:JSON.stringify(cfgs)};global.RabOptions={store:()=>({get:(k,d)=>k in M?M[k]:d,set:(k,v)=>{M[k]=v;}})};try{delete require.cache[require.resolve(path.join(R,'ui/sticks.js'))];const S2=require(path.join(R,'ui/sticks.js'));f(S2,M);}finally{delete global.RabOptions;}};
+t('the owner\'s stick (044f:2800): the lever is the throttle from either end',()=>{for(const rest of [-1,1]){S._reset();const p=stick(NEO2800,{rest:{2:rest}});PADS=[p];let J=read();assert(near(J.throttle,(1-rest)/2),'at rest '+rest+': '+J.throttle);
+  p.axes[2]=-rest;J=S.read();assert(near(J.throttle,(1+rest)/2),'moved: '+J.throttle);}});
+t('a kept setup with no throttle gets the layout\'s lever back; Clear keeps it off; an old-format setting is set up afresh',()=>{
+  const p=stick(NEO2800,{rest:{2:1}});S._reset();const lost=JSON.parse(JSON.stringify(S.cfg(p)));lost.axes.throttle=[];
+  kept({[NEO2800]:lost},S2=>{PADS=[p];assert.strictEqual(S2.cfg(p).axes.throttle[0].i,2);S2.read();p.axes[2]=-1;assert(near(S2.read().throttle,1));});
+  kept({[NEO2800]:Object.assign({},lost,{noThr:true})},S2=>{assert.strictEqual(S2.cfg(p).axes.throttle.length,0);});
+  kept({[NEO2800]:{profile:'flight',map:{throttle:6}}},S2=>{assert.strictEqual(S2.cfg(p).axes.throttle[0].i,2);});});
+t('the Neo, not yet tried on the real thing: its lever found on another axis, a sprung rocker never taken for it',()=>{const real=Date.now;let now=1000;Date.now=()=>now;try{
+  const p=stick(NEO2800);PADS=[p];read();p.axes[6]=1;S.read();now+=300;p.axes[6]=0;S.read();assert.strictEqual(S.cfg(p).axes.throttle[0].i,2,'a rocker flicked');
+  p.axes[6]=-1;S.read();now+=1600;S.read();const J=S.read();assert.strictEqual(S.cfg(p).axes.throttle[0].i,6,'the lever left at an end');assert(near(J.throttle,1),'throttle '+J.throttle);}finally{Date.now=real;}});
 console.log(ok+' checks passed');

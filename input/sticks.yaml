@@ -71,6 +71,7 @@ presets:
     note: "A throttle on its own: pair it with a stick."
   - id: "tflight-neo"
     name: "Thrustmaster T.Flight Hotas Neo"
+    unsure: true
     kind: "flight"
     match: "hotas ?neo|t\\.? ?flight.*neo|neo.*(hotas|t\\.? ?flight)|wings of theve"
     standard: false

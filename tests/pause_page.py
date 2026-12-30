@@ -82,6 +82,34 @@ GAMES = {
  'doom': ('doom/index.html', doom, "[dlab.ST.time,[dlab.P.x,dlab.P.y,dlab.P.yaw]]", True, WAD),
  'ascension': ('ascension/demo/index.html', ascension, "[demo.tally.time,[demo.P.x,demo.P.y,demo.P.z]]", True, None),
 }
+# the Stick panel and the Input test hold the game as the menu does, and they nest: anything open, held; all closed, running
+NEO = """window.__pad={id:'T.Flight Hotas NEO (Vendor: 044f Product: 2800)',index:0,connected:true,mapping:'',timestamp:0,
+axes:[0,0,0,0,0,0,0,0,0,3.2857142857142856],buttons:Array.from({length:14},()=>({pressed:false,value:0}))}"""
+def sticks(name, pg, get):
+    def held(what):
+        pg.wait_for_timeout(500); a = get(); pg.wait_for_timeout(1200); b = get(); check(a == b, name + ': held, %s (%s -> %s)' % (what, a, b))
+    def runs(what):
+        pg.wait_for_timeout(500); a = get(); pg.wait_for_timeout(1500); b = get(); check(b[0] > a[0] + 500 and b[1] != a[1], name + ': running, %s (%s -> %s)' % (what, a, b))
+    pg.evaluate('window.RabInputDebug&&RabInputDebug.close()'); pg.evaluate(NEO); pg.wait_for_timeout(300)
+    pg.keyboard.press('F10'); pg.wait_for_selector('.rab-menu', state='visible'); pg.click('.rab-mtabs button[data-t=controls]')
+    b = pg.locator('.rab-act[data-act=stick]')
+    if not b.count(): b = pg.locator('.rab-mrow button:text-is("Set up")')
+    b.first.click(); pg.wait_for_selector('#rabsticks'); held('the Stick panel opened from the menu')
+    width = "document.querySelector('#rabsticks .bar[data-k=throttle] i').style.width"
+    w = pg.evaluate(width); pg.evaluate('__pad.axes[2]=-1'); pg.wait_for_timeout(400)
+    check(pg.evaluate(width) != w and pg.inner_text('#rabsticks .thrnow') == '100%', name + ": the panel's throttle bar is live while held (%s -> %s)" % (w, pg.evaluate(width)))
+    pg.locator('#rabsticks button:text-is("Close")').click(); pg.wait_for_timeout(300)
+    check(pg.is_visible('.rab-menu') and not pg.locator('#rabsticks').count(), name + ': Close goes back to the menu'); held('back in the menu')
+    pg.click('.rab-resume'); runs('after the Stick panel and Resume')
+    pg.evaluate('RabSticks.open()'); held('the Stick panel opened by itself')
+    pg.keyboard.press('F10'); pg.wait_for_selector('.rab-menu', state='visible'); held('the menu over the panel'); pg.click('.rab-resume'); held('the menu closed, the panel still up')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300); check(not pg.locator('#rabsticks').count() and not pg.is_visible('.rab-menu') and not pg.locator('.rbsim').count(), name + ': Escape closes the panel and does nothing else')
+    runs('the panel closed')
+    pg.evaluate('RabInputDebug.open()'); held('the Input test'); pg.click('#rabinputdebug [data-k=close]'); runs('the Input test closed')
+    pg.keyboard.press('F10'); pg.wait_for_selector('.rab-menu', state='visible'); pg.click('.rab-mtabs button[data-t=controls]'); b.first.click(); pg.wait_for_selector('#rabsticks')
+    pg.click('#rabsticks button:has-text("Input test")'); held('from the Stick panel on to the Input test'); pg.click('#rabinputdebug [data-k=close]'); pg.wait_for_timeout(300)
+    check(pg.is_visible('.rab-menu'), name + ': that goes back to the menu too'); pg.click('.rab-resume'); runs('everything closed')
+
 only = [a for a in sys.argv[1:] if not a.startswith('-')]
 done, skipped = [], []
 with sync_playwright() as p:
@@ -99,7 +127,7 @@ with sync_playwright() as p:
             live = any(c[0] == 'running' for c in s2['ac']) or any(not m[0] for m in s2['media'])
             check(live or not sounds, name + ': sound going before the menu %s' % s2)
             if name == 'skies':
-                pg.evaluate("window.__mk=(x,b)=>({id:'Test pad (STANDARD GAMEPAD)',index:0,connected:true,mapping:'standard',timestamp:performance.now(),axes:[x,0,0,0],buttons:Array.from({length:17},(_, i)=>({pressed:i===b,value:i===b?1:0}))});__pad=__mk(0,-1);RabInputDebug.open()")
+                pg.evaluate("window.__mk=(x,b)=>({id:'Test pad (STANDARD GAMEPAD)',index:0,connected:true,mapping:'standard',timestamp:performance.now(),axes:[x,0,0,0],buttons:Array.from({length:17},(_, i)=>({pressed:i===b,value:i===b?1:0}))});__pad=__mk(0,-1);RabInputDebug.open({auto:true})")
             pg.keyboard.press('F10'); pg.wait_for_selector('.rab-menu', state='visible'); pg.wait_for_timeout(700)
             q = get(); qs = pg.evaluate(SOUND); pg.wait_for_timeout(3000); r = get(); rs = pg.evaluate(SOUND)
             check(q == r, name + ': clock, time and place still for 3 s with the menu open %s -> %s' % (q, r))
@@ -117,6 +145,7 @@ with sync_playwright() as p:
             pg.wait_for_timeout(2500); z = get(); zs = pg.evaluate(SOUND)
             check(z[0] > r[0] + 500 and z[1] != r[1], name + ': time moves again after Resume %s -> %s' % (r, z))
             if sounds and live: check(any(c[0] == 'running' and (i >= len(rs['ac']) or c[1] > rs['ac'][i][1]) for i, c in enumerate(zs['ac'])) or any(not m[0] for m in zs['media']), name + ': sound goes on after Resume %s' % zs)
+            if pg.evaluate('!!window.RabSticks'): sticks(name, pg, get)
             check(not errs, name + ': no page errors %s' % errs[:3]); done.append(name)
         except Exception as e: check(False, name + ': ' + str(e)[:300] + ' ' + str(errs[:2]))
         ctx.close()

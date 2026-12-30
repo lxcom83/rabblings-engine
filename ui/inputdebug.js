@@ -41,8 +41,10 @@ function open(o){o=o||{};full=!!o.full;if(!full)try{localStorage.setItem(ONKEY,'
   hd.addEventListener('pointermove',e=>{if(!drag)return;box.style.left=Math.max(0,e.clientX-drag[0])+'px';box.style.top=Math.max(0,e.clientY-drag[1])+'px';box.style.right='auto';});
   hd.addEventListener('pointerup',()=>{drag=null;});
   draw(bd);
+  /* the game held still while it is up, as under the Rabblings menu; not when the page opens it by itself */
+  if(!full&&!o.auto&&root.RabMenu&&root.RabMenu.hold)root.RabMenu.hold('input',close);
   const RT=root.RabClock&&root.RabClock.real;if(RT){const tick=()=>{draw(bd);timer=RT.st(tick,100);};timer=RT.st(tick,100);}else timer=setInterval(()=>draw(bd),100);}
-function close(){if(box){box.remove();box=null;}if(root.RabClock)root.RabClock.real.ct(timer);else clearInterval(timer);try{localStorage.removeItem(ONKEY);}catch(e){}}
+function close(){const was=!!box;if(box){box.remove();box=null;}if(root.RabClock)root.RabClock.real.ct(timer);else clearInterval(timer);try{localStorage.removeItem(ONKEY);}catch(e){}if(was&&root.RabMenu&&root.RabMenu.release)root.RabMenu.release('input');}
 const isOn=()=>!!box;
 function bar(v,lever){const b=el('div',{class:'bar'}),i=el('i');if(Math.abs(v)>1.05){i.style.width='0';}else if(lever){i.style.left='0';i.style.width=((v+1)/2*100)+'%';}else{i.style.left=(50+Math.min(0,v)*50)+'%';i.style.width=(Math.abs(v)*50)+'%';}b.append(i,el('s'));return b;}
 function draw(bd){const S=root.RabSticks,L=pads(),off=root.__rabDevOff||[];bd.innerHTML='';
@@ -75,5 +77,5 @@ function copy(btn){const t=snapshot(),done=()=>{if(btn){btn.textContent='Copied'
 function fallback(t,done){const a=el('textarea');a.value=t;a.style.cssText='position:fixed;left:0;top:0;width:90vw;height:40vh;z-index:99999';document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}if(ok){a.remove();done();}else{a.title='Copy this text';setTimeout(()=>a.remove(),20000);}}
 root.RabInputDebug={open,close,isOn,final,action,snapshot,setOff,offList};
 const want=/[?&]debug=input\b/.test(location.search)||(()=>{try{return localStorage.getItem(ONKEY)==='1';}catch(e){return false;}})();
-if(want){if(document.body)open();else addEventListener('DOMContentLoaded',()=>open());}
+if(want){const go=()=>open({auto:true});if(document.body)go();else addEventListener('DOMContentLoaded',go);}
 })(window);

@@ -62,6 +62,11 @@ function realPreset(R,i,s){if(R.preset)return R.preset(i,s);const L=R.places||[]
 /* a number shown on the nearest of its choices (an enemy skill of .6 on Veteran) */
 function nearest(values,v){if(typeof v!=='number')return v;let b=v,bd=1e9;for(const [x] of values)if(typeof x==='number'&&Math.abs(x-v)<bd){bd=Math.abs(x-v);b=x;}return b;}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* what holds a game still: its menu, and the panels opened over it (the Stick panel, the Input test). The game's pause() is called
+   for the first of them and resume() when the last has gone, so they nest. RabMenu.hold(who, close) / release(who) from a panel */
+const MENUS=[];
+const api_hold=(who,close)=>{for(const m of MENUS)m.hold(who,close);},api_release=who=>{for(const m of MENUS)m.release(who);},
+  api_swap=(a,b,close)=>{for(const m of MENUS)m.swap(a,b,close);},api_isOpen=()=>MENUS.some(m=>m.isOpen());
 let styled=false;
 function style(){if(styled)return;styled=true;const s=document.createElement('style');s.textContent=
  '.rab-badge{position:fixed;z-index:9000;width:48px;height:48px;padding:0;border:0;background:none;cursor:pointer;transition:opacity .4s;filter:drop-shadow(0 0 1px #f4e6c0) drop-shadow(0 1px 2px #000)}'+
@@ -110,6 +115,16 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
     rput=s=>{const now=rnow();for(const X of R.settings)if(X.id in s)P.put('real:'+X.id,now[X.id],same(s[X.id],now[X.id])?now[X.id]:s[X.id]);};
   const hk=H&&H.opts?H.opts.filter(o=>o.slider!==false).map(o=>o.k):[],hval=k=>P.get('how:'+k,H.set[k]);
   let shown=false,tab=null,said='',sub=null;   /* sub: the option whose Customise page is open */
+  const holders=new Map(),fromMenu=new Set();let acting=false;
+  function hold(who,close){if(!holders.size)try{if(cfg.pause)cfg.pause();}catch(e){console.error(e);}holders.set(who,close||null);if(acting&&who!=='menu')fromMenu.add(who);}
+  function release(who){if(!holders.has(who))return;if(fromMenu.delete(who)&&!shown)open();   /* a panel opened from the menu goes back to it */
+    holders.delete(who);if(!holders.size)try{if(cfg.resume)cfg.resume();}catch(e){console.error(e);}}
+  /* one panel hands over to another (the Stick panel to the Input test) */
+  function swap(a,b,close){if(!holders.has(a))return;hold(b,close);if(fromMenu.delete(a))fromMenu.add(b);release(a);}
+  /* a panel opened by the menu: the game is held right through, never let go between the two */
+  function toPanel(f){hold('act');acting=true;try{shut();f();}finally{acting=false;fromMenu.delete('act');release('act');}}
+  /* with a panel up and no menu, Escape closes the panel and the game's keys do nothing (the panel's own handling comes first) */
+  addEventListener('keydown',e=>{if(shown||!holders.size||e.code==='F10')return;const top=[...holders.values()].pop();if(!top)return;e.stopImmediatePropagation();if(e.code==='Escape'){e.preventDefault();top();}},true);
   const under=k=>S.filter(s=>s.under===k),apart=s=>!!(s.under&&hk.includes(s.under));
   /* ---- the badge ---- */
   const badge=document.createElement('button');badge.type='button';badge.className='rab-badge '+(cfg.corner||'tr');badge.title='Rabblings menu ('+KEY+')';badge.setAttribute('aria-label','Rabblings menu');
@@ -165,7 +180,7 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
       r.appendChild(seg(X.values,v,x=>{P.put('real:'+X.id,rnow()[X.id],same(x,rnow()[X.id])?rnow()[X.id]:x);said='';draw();const b=body.querySelector('[data-real="'+X.id+'"] .rab-seg .on');if(b)b.focus();}));body.appendChild(r);}}
   /* an option put on its classic way takes back the finer choices, not yet applied, that would have turned it on again */
   function quiet(k,v){if(v==='c')for(const s of S)if(s.under===k&&s.turns&&P.has('set:'+s.id)){const now=s.get();P.put('set:'+s.id,now,now);}}
-  function setting(s){if(s.type==='action'){const r=row(s.label,false,s.note),b=document.createElement('button');b.type='button';b.textContent=s.button||s.label;b.className='rab-act';b.dataset.act=s.id;b.onclick=()=>{if(s.close!==false)shut();s.act();};r.appendChild(b);return r;}   /* something to do, not to keep: done at once, the menu put away first */
+  function setting(s){if(s.type==='action'){const r=row(s.label,false,s.note),b=document.createElement('button');b.type='button';b.textContent=s.button||s.label;b.className='rab-act';b.dataset.act=s.id;b.onclick=()=>{if(s.close===false)s.act();else if(s.id==='stick'||s.panel)toPanel(s.act);else{shut();s.act();}};r.appendChild(b);return r;}   /* something to do, not to keep: done at once, the menu put away first */
     const now=s.get(),v=P.get('set:'+s.id,now),r=row(s.label,P.has('set:'+s.id),s.note),put=x=>{P.put('set:'+s.id,now,x);const t=s.under&&s.turns&&hk.includes(s.under)&&s.turns(x);if(t)P.put('how:'+s.under,H.set[s.under],t);said='';draw();};
     if(s.type==='range'){const i=document.createElement('input');i.type='range';i.min=s.min==null?0:s.min;i.max=s.max==null?10:s.max;i.step=s.step||1;i.value=v;i.setAttribute('aria-label',s.label);
       const o=document.createElement('span');o.textContent=v;i.oninput=()=>{o.textContent=i.value;};i.onchange=()=>put(+i.value);r.append(i,o);}
@@ -191,7 +206,7 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
       if(d){const sel=document.createElement('select');sel.setAttribute('aria-label','Stick layout');for(const o of root.RabSticks.choices(d.pad)){const op=document.createElement('option');op.value=o.id;op.textContent=o.label;if(o.id===d.choice)op.selected=true;sel.appendChild(op);}
         sel.onchange=()=>{root.RabSticks.choose(d.pad,sel.value);draw();};r.appendChild(sel);}
       body.appendChild(r);
-      if(!S.some(s=>s.tab==='controls'&&s.id==='stick')){const r2=row('Stick',false,'Assign each lever and button, centre, range, dead zone, curve.'),b=document.createElement('button');b.textContent='Set up';b.onclick=()=>{shut();root.RabSticks.open();};r2.appendChild(b);body.appendChild(r2);}}
+      if(!S.some(s=>s.tab==='controls'&&s.id==='stick')){const r2=row('Stick',false,'Assign each lever and button, centre, range, dead zone, curve.'),b=document.createElement('button');b.textContent='Set up';b.onclick=()=>toPanel(()=>root.RabSticks.open());r2.appendChild(b);body.appendChild(r2);}}
     if(tab==='controls'&&root.RabInputDebug){const D=root.RabInputDebug,r=row('Input test',false,'Shows every stick, pad and key live, and what the game reads from each, in a small window over the game. Copy there puts a snapshot on the clipboard to send us.');
       r.appendChild(seg([[false,'Off'],[true,'On']],D.isOn(),v=>{if(v)D.open();else D.close();draw();}));body.appendChild(r);}
     if(tab==='controls'&&padSetup()){const r=row('Keys and buttons',false,'Change any key, controller button or on-screen button. '+KEY+' always opens this menu.');
@@ -228,9 +243,9 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
   /* a key held a little too long after it closed the menu says nothing to the game behind it */
   let heldKey='';
   for(const ev of ['keydown','keyup','keypress'])addEventListener(ev,keys,true);
-  function open(t){if(shown){if(t)show(t);return;}shown=true;said='';badge.classList.remove('away');try{if(cfg.pause)cfg.pause();}catch(e){console.error(e);}
+  function open(t){if(shown){if(t)show(t);return;}shown=true;said='';badge.classList.remove('away');hold('menu');
     if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();el.hidden=false;show(t||tab||(tabs[0]&&tabs[0][0]));q('.rab-resume').focus();}
-  function shut(){tip(null);q('.rab-mask').hidden=true;el.hidden=true;shown=false;try{if(cfg.resume)cfg.resume();}catch(e){console.error(e);}wake();}
+  function shut(){tip(null);q('.rab-mask').hidden=true;el.hidden=true;shown=false;release('menu');wake();}
   function close(){if(!shown)return;if(P.size)ask(shut,'Resume with them or without them?');else shut();}
   q('.rab-apply').onclick=apply;q('.rab-defs').onclick=defaults;q('.rab-resume').onclick=close;
   q('.rab-own').onclick=()=>{const go=()=>{shut();cfg.ownMenu();};if(P.size)ask(go,'Open the game\'s own menu with them or without them?');else go();};
@@ -240,7 +255,7 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
     for(const [l,f] of [...(s.file?[[filed?say+' again':say,()=>stuck(s,s.file()!==false)]]:[]),[filed&&!s.old?'Leave':'Leave anyway',()=>{a.hidden=true;shut();s.go();}],['Stay',()=>{a.hidden=true;}]]){const b=document.createElement('button');b.textContent=l;b.onclick=f;a.appendChild(b);}
     a.querySelector('button').focus();}
   q('.rab-leave').onclick=()=>{const go=()=>{if(typeof cfg.leave==='function'){const s=cfg.leave();if(s&&s.why)stuck(s);else shut();}else location.href='../index.html';};if(P.size)ask(go,'Leave with them or without them?');else go();};
-  return {open,close,isOpen:()=>shown,seat,badge,element:el,get waiting(){return P.size;}};}
+  const api_={open,close,isOpen:()=>shown,held:()=>holders.size>0,hold,release,swap,seat,badge,element:el,get waiting(){return P.size;}};MENUS.push(api_);return api_;}
 /* The Saves tab and leaving, for a game that keeps its saves with lib/saves.js. slots: [[slot, 'name'], ...]; store() -> its RabSaves, or null;
    can() -> may be saved now; save(slot) -> '' or what went wrong; load(slot): called with the menu closed; playing() -> a game is on.
    last: the place that leaving saves into (it is listed too). -> {tab(box), leave()} for create's saves and leave. menu() -> what create gave. */
@@ -271,6 +286,6 @@ function mark(button,size){if(!button||typeof document==='undefined')return butt
 function hideBadge(on){if(typeof document==='undefined')return false;let st=document.getElementById('rab-hidebadge');
   if(on&&!st){st=document.createElement('style');st.id='rab-hidebadge';st.textContent='.rab-badge{visibility:hidden!important}';document.head.appendChild(st);}
   else if(!on&&st)st.remove();return !!on;}
-const api={create,savesFor,pending,levelOf,realPlace,realPreset,nearest,same,mark,hideBadge,badgeSrc:n=>badgeSrc(n||'menu-badge-letter'),KEY,TABS};
+const api={hold:api_hold,release:api_release,swap:api_swap,isOpen:api_isOpen,create,savesFor,pending,levelOf,realPlace,realPreset,nearest,same,mark,hideBadge,badgeSrc:n=>badgeSrc(n||'menu-badge-letter'),KEY,TABS};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabMenu=api;
 })(typeof window!=='undefined'?window:globalThis);

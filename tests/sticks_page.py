@@ -116,6 +116,16 @@ def redbaron(b,A):
     pg.evaluate("window.__keys=[]");btn(pg,'neo',2,True);pg.wait_for_timeout(150);btn(pg,'neo',2,False);pg.wait_for_timeout(300)
     check('F3' in pg.evaluate("window.__keys"),'Red Baron: the stick\'s button 3 is View: from the cockpit (F1) to the next, F3 '+str(pg.evaluate("window.__keys")))
     pg.evaluate("rb.view='cockpit'");pg.wait_for_timeout(200)
+    # the owner's stick (044f:2800), with a setting kept from before that had lost the throttle: the lever works again, the panel shows it
+    pg.evaluate("""()=>{const d=window.__dev;d.n2=JSON.parse(JSON.stringify({id:'T.Flight Hotas NEO (Vendor: 044f Product: 2800)',index:0,connected:true,mapping:'',timestamp:0,axes:[0,0,-1,0,0,0,0,0,0,3.2857142857142856]}));
+      d.n2.buttons=d.neo.buttons.map(()=>({pressed:false,value:0}));const c=RabSticks.cfg(d.n2);c.axes.throttle=[];RabSticks.saveAs(d.n2,'x');c.own='';c.chosen=false;RabOptions.store('sticks').set('devices',JSON.stringify({[d.n2.id]:c}));RabSticks._reset();RabSticks.game({rudder:'shoulders',hat:true});}""")
+    pg.evaluate("rb.view='cockpit'");plug(pg,['n2']);pg.wait_for_timeout(800);ax(pg,'n2',2,1);pg.wait_for_timeout(1200);t1=thr();ax(pg,'n2',2,-1);pg.wait_for_timeout(1500);t2=thr()
+    check(t1<.2 and t2>.8,'Red Baron: the owner\'s stick (044f:2800) with a kept setting that had no throttle: the lever works (%.2f, %.2f)'%(t1,t2))
+    pg.evaluate("RabSticks.open()");pg.wait_for_timeout(500);x=pg.inner_text('#rabsticks .thrnow');ax(pg,'n2',2,0);pg.wait_for_timeout(400);y=pg.inner_text('#rabsticks .thrnow');pg.evaluate("RabSticks.close()")
+    check(x=='100%' and y=='50%','Red Baron: the Throttle bar shows the live lever (%s, %s)'%(x,y))
+    # a new flight: the lever where it already stands is the throttle at once, not the 80 percent a flight begins with
+    ax(pg,'n2',2,0);pg.wait_for_timeout(500);pg.evaluate("document.getElementById('again').onclick()");pg.wait_for_timeout(500);pg.wait_for_function("rb.me&&RabRBKeys.state",timeout=180000);pg.wait_for_timeout(1200)
+    check(abs(thr()-.5)<.05,'Red Baron: a flight begun again takes the lever where it stands (%.2f)'%thr())
     # the Xbox pad: right stick looks, the d-pad the fixed views, still as before
     plug(pg,['pad']);pg.wait_for_timeout(200);ax(pg,'pad',2,1);until(pg,'RabRBPit.look.yaw<-1');l=look();ax(pg,'pad',2,0)
     check(l[0]<-1,'Red Baron: the Xbox pad\'s right stick still looks about (%.2f)'%l[0])
