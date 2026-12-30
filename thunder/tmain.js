@@ -371,7 +371,7 @@ function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)
  /* objects, items and monsters stand where the map puts them; the game draws them at half size, so a picture pixel is half a
     height unit (checked against the original: Theros at the dock is 95 screen pixels tall from 1.8 squares) */
  itemSprites=[];
- for(const t of T.readThings(M.chunks,glb)){if(t.door&&t.front>0)continue;if(t.marker!==undefined){/* a marker named after a person (Theros) is where that person stands */const id=OT.byName.get(t.marker.toLowerCase()),ty=id&&OT.byId.get(id);if(!ty||!ty.pic||gone.has(mapNo+':'+Math.floor(t.x)+','+Math.floor(t.y)))continue;t.pic=ty.pic;t.person=t.marker;}let pic=t.pic;if(t.tag==='ITEM'&&picked.has(itemKey(t)))continue;if(t.tag==='ITEM'&&/^trunkclo$/i.test(pic||'')&&picked.has('open:'+itemKey(t)))pic='trunk';   /* an opened chest */if(t.tag==='MON'){if(t.name)monTypes.set(t.kind,{name:t.name,gfx:t.gfx,hp:t.hp,exp:t.exp,fight:t.fight});continue;}if(!pic)continue;
+ for(const t of T.readThings(M.chunks,glb)){if(t.door&&t.front>0)continue;if(t.marker!==undefined){/* a marker named after a person (Theros) is where that person stands */const id=OT.byName.get(t.marker.toLowerCase()),ty=id&&OT.byId.get(id);if(!ty||!ty.pic||gone.has(mapNo+':'+Math.floor(t.x)+','+Math.floor(t.y)))continue;t.pic=ty.pic;t.person=t.marker;}let pic=t.pic;if(t.tag==='ITEM'&&picked.has(itemKey(t)))continue;if(t.tag==='ITEM'&&/^trunkclo$/i.test(pic||'')&&picked.has('open:'+itemKey(t)))pic='trunk';   /* an opened chest */if(t.tag==='MON'){if(t.name)monTypes.set(t.kind,{name:t.name,gfx:t.gfx,snd:t.snd,sight:t.sight,hp:t.hp,exp:t.exp,fight:t.fight});continue;}if(!pic)continue;
   const tx=spriteTex(pic);if(!tx)continue;const sp=V.sprite(tx,{material:litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(t.x,t.y))});
   const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);sp.position.set(t.x,Y(t.z)+h/2,t.y);sp.userData.thing=t;world.add(sp);if(t.tag==='ITEM')itemSprites.push(sp);}}
 /* blocks (CUBE): lifts, steps, levers, plaques. Each is its own group so scripts can move it. */
@@ -398,7 +398,7 @@ function redrawCube(c){if(c.mesh){cubeGroup.remove(c.mesh);c.mesh.traverse(o=>{i
    pictures are learnt from all maps' monster lists). At most 50 at once, as in the game. They stand still until fights come. */
 function monPic(t){const p=monPics.get(t.gfx);if(p&&dat.get(p))return p;const g=T.MONPIC[t.name];return g&&dat.get(g+'wlk00')?g+'wlk00':null;}
 async function learnMonsters(){const g=gen;for(const n of T.MAPS){if(gen!==g&&!M)return;try{const b=await src(n+'.MAP');if(!b)continue;const C=T.readChunks(b);
-  for(const t of T.readThings(C,glb))if(t.tag==='MON'&&t.name&&!monTypes.has(t.kind))monTypes.set(t.kind,{name:t.name,gfx:t.gfx,hp:t.hp,exp:t.exp,fight:t.fight});}catch(e){}await new Promise(r=>setTimeout(r,0));}}
+  for(const t of T.readThings(C,glb))if(t.tag==='MON'&&t.name&&!monTypes.has(t.kind))monTypes.set(t.kind,{name:t.name,gfx:t.gfx,snd:t.snd,sight:t.sight,hp:t.hp,exp:t.exp,fight:t.fight});}catch(e){}await new Promise(r=>setTimeout(r,0));}}
 /* ---------- creatures that live ----------
    Frames: xxxwlk00.. hold 5 views (front, front-quarter, side, back-quarter, back) of N/5 steps each, view by view; the other three
    views are mirrored. xxxatk.. and xxxdth.. are seen from the front. A creature wakes when it sees the party within 8 squares,
@@ -409,7 +409,7 @@ function framesOf(base){if(!FRAMES.has(base)){const c=k=>{let n=0;while(dat.get(
 let foes=[];
 function makeFoe(info,x,y,z){if(!monGroup||foes.filter(f=>f.state!=='dead').length>=50)return null;const pic=monPic(info);if(!pic)return null;const base=pic.replace(/(wlk|dth|atk)\d+$/,''),fr=framesOf(base);
  const tx=spriteTex(pic);if(!tx)return null;const sp=V.sprite(tx,{material:litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(x,y))});
- const zz=floorAt(x,y,(z||P.z)+40)??z??0;const f={sp,snd:info.snd|0,name:info.name,kind:info.kind,x,y,z:zz,hp:info.hp||20,max:info.hp||20,exp:info.exp||0,fight:info.fight||(monTypes.get(info.kind)||{}).fight||null,base,fr,state:'idle',t:Math.random()*2,heading:Math.random()*6.28,frame:pic,flip:false,hurt:0};
+ const zz=floorAt(x,y,(z||P.z)+40)??z??0;const f={sp,snd:info.snd|0,sight:info.sight,name:info.name,kind:info.kind,x,y,z:zz,hp:info.hp||20,max:info.hp||20,exp:info.exp||0,fight:info.fight||(monTypes.get(info.kind)||{}).fight||null,base,fr,state:'idle',t:Math.random()*2,heading:Math.random()*6.28,frame:pic,flip:false,hurt:0};
  monGroup.add(sp);foes.push(f);f.frame=null;setFoeFrame(f,pic,false);placeFoe(f);return f;}   /* frame cleared first, or the first frame kept the sprite's default size (bees huge far off) */
 function setFoeFrame(f,name,flip){if(f.frame===name&&f.flip===flip)return;const tx=spriteTex(name);if(!tx)return;f.frame=name;f.flip=flip;f.sp.material.map=tx;f.sp.material.needsUpdate=true;
  const w=tx.userData.w/128,h=tx.userData.h/128;f.sp.scale.set(flip?-w:w,h,1);f.h=h;}
@@ -418,10 +418,10 @@ function foeView(f){/* which of the 8 views the camera sees */const a=Math.atan2
  const s=((Math.round(rel/(Math.PI/4))%8)+8)%8;return s<=4?{v:s,flip:false}:{v:8-s,flip:true};}
 function spawnMonster(type,x,y,z){const ty=monTypes.get(type);if(!ty)return null;const f=makeFoe(Object.assign({kind:type},ty),x+.5+(Math.random()-.5)*.4,y+.5+(Math.random()-.5)*.4,z);return f?ty.name:null;}
 function buildFoes(){foes=[];for(const t of T.readThings(M.chunks,glb))if(t.tag==='MON'&&t.name){const ty=monTypes.get(t.kind)||t;makeFoe(Object.assign({},t,{hp:t.hp||ty.hp,exp:t.exp||ty.exp}),t.x,t.y,t.z);}}
-/* the program measures how far off a creature is by the larger of the two square distances and checks it against a range of
-   that creature's (0x2ebc6); where that range comes from is not read yet, so (ours) 12 squares for all, up from 8, which let
-   the bees miss a party they would have seen */
-function canSee(f){const d=Math.hypot(P.x-f.x,P.y-f.y);if(Math.max(Math.abs(Math.floor(P.x)-Math.floor(f.x)),Math.abs(Math.floor(P.y)-Math.floor(f.y)))>12)return false;const n=Math.ceil(d*4);let px=Math.floor(f.x),py=Math.floor(f.y);
+/* the program measures how far off a creature is by the larger of the two square distances (its place less the party's, in
+   whole squares) and checks it against the creature's own range, +0x46 of its map record (0x44a82, 0x2ebc6): 10 squares for most,
+   5 and 6 for two steam golems, 100 for the mantises */
+function canSee(f){const d=Math.hypot(P.x-f.x,P.y-f.y);if(Math.max(Math.abs(Math.floor(P.x)-Math.floor(f.x)),Math.abs(Math.floor(P.y)-Math.floor(f.y)))>(f.sight==null?10:f.sight))return false;const n=Math.ceil(d*4);let px=Math.floor(f.x),py=Math.floor(f.y);
  for(let i=1;i<=n;i++){const x=f.x+(P.x-f.x)*i/n,y=f.y+(P.y-f.y)*i/n,qx=Math.floor(x),qy=Math.floor(y);
   const ez=f.z+(P.z-f.z)*i/n+40;   /* (ours) sight runs at eye height along the line, so a low step or kerb does not hide the party */
   if(qx!==px&&wallBetween(px,py,qx,py,ez))return false;if(qy!==py&&wallBetween(qx,py,qx,qy,ez))return false;px=qx;py=qy;}return true;}
@@ -618,14 +618,15 @@ function spellPanel(m){return new Promise(res=>{const R=RULES,B=R.combat.spell_p
   if(x>=68&&x<86&&y>=36&&y<130){/* the arrowheads on the list's left: view more spells */p.top=Math.max(0,Math.min(Math.max(0,p.names.length-rows),p.top+(y<83?-1:1)));}};});}
 /* a full-screen picture sequence over the view (spell effects): each frame drawn over the frame and window in turn */
 /* a spell's picture over the view; at = [x, y] to draw it elsewhere (the small twinkle over a portrait) */
-/* a party member's weapon swing (MAIN.EXE 0x6c579, called as the blow starts at 0x684ca, only with Weapons Anim on): frames of
-   SHAPE/ANIM over the view. The program picks frames 10-17 or 18-25 for one kind of hand weapon, 26-33 or 34-41 for another, and
-   0-9 (quicker, one tick a frame) for anything else; the others take four ticks a frame. (ours) which set a weapon gets is told by
-   its picture here (axe, mace, spear, staff; a sword and all else the first), as the program's own item-class fields are not read
-   yet, and a tick is taken as 1/70 s with at least 40 ms a frame */
-const SWING={axe:[10,18,4],mace:[18,26,4],spear:[26,34,4],staff:[34,42,4]};
-async function swing(m){if(!OPT.anim)return;const fr=hudArt&&hudArt.shp('ANIM');if(!fr||fr.length<42)return;const w=CB.hand(m,'right');if(w&&(w.ranged||w.kind!=='weapon'))return;
- const [a,b,t]=w&&SWING[w.picture]||[0,10,1];hudState.overlayClip=VIEW;for(let i=a;i<b;i++){hudState.overlay=fr[i];hudState.overlayAt=null;await wait(Math.max(40,t*1000/70));}hudState.overlay=null;hudState.overlayClip=null;}
+/* a party member's weapon swing (MAIN.EXE 0x6c579, called as the blow starts at 0x684ca; only with Weapons Anim on): frames of
+   SHAPE/ANIM over the view. The program keeps a weapon class for each item, its skill byte (GITM +0x69) put through the table at
+   0x10010 (axes and maces 2, pole arms 6, all else another class). Class 2 with cutting dice (GITM +0x41) swings frames 10-17
+   (the axe), otherwise 18-25 (the mace); class 6 with cutting or impaling dice (+0x41, +0x3f) 26-33, otherwise 34-41 (the staff);
+   these wait four timer ticks a frame. Everything else, an empty hand too, swings frames 0-9 (the sword) at one tick a frame.
+   (ours) a tick is taken as 1/70 s, with at least 40 ms a frame */
+async function swing(m){if(!OPT.anim)return;const fr=hudArt&&hudArt.shp('ANIM');if(!fr||fr.length<42)return;const w=CB.hand(m,'right'),D=w&&w.damage||{};
+ const set=!w?null:w.skill==='axe_mace'?(D.cutting?[10,18,4]:[18,26,4]):w.skill==='pole_arm'?(D.cutting||D.impaling?[26,34,4]:[34,42,4]):null;
+ const [a,b,t]=set||[0,10,1];hudState.overlayClip=VIEW;for(let i=a;i<b;i++){hudState.overlay=fr[i];hudState.overlayAt=null;await wait(Math.max(40,t*1000/70));}hudState.overlay=null;hudState.overlayClip=null;}
 async function playOverlay(name,rate,at){const fr=hudArt&&hudArt.shp(name);if(!fr||!fr.length)return;for(const f of fr){hudState.overlay=f;hudState.overlayAt=at||null;await wait(1000/(rate||15));}hudState.overlay=null;hudState.overlayAt=null;}
 /* casting, as the program does it (spells.yaml; read from MAIN.EXE's code): the power level L is the steps bought on the
    panel (from 1); the caster's strength is Cast spells / 10 x (L + 1); a creature resists a spell with its experience / 5

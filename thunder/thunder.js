@@ -51,7 +51,7 @@ function readThings(C,glb){const out=[];
       const x=u16(b,s+2),y=u16(b,s+4),z=u16(b,s+6);if(x>=4096||y>=4096||(!x&&!y))continue;
       const t={tag:tag.trim(),kind:u16(b,s),x:x/64,y:y/64,z};
       if(tag==='ITEM'){t.name=asciiz(b,s+0x19,22);t.pic=asciiz(b,s+0x2f,9);}
-      else if(tag==='MON '){t.name=asciiz(b,s+0x19,20);t.gfx=u16(b,s+0x2f);t.snd=u16(b,s+0x39);   /* +0x39: the creature's sound number n (SOUND/10000+n, 20000+n, 30000+n) */t.exp=u16(b,s+0x48);t.hp=u16(b,s+0x4c);
+      else if(tag==='MON '){t.name=asciiz(b,s+0x19,20);t.gfx=u16(b,s+0x2f);t.snd=t.gfx;   /* the creature's sounds are SOUND/10000+n, 20000+n and 30000+n with n its THUNDER.GLB entry at +0x2f (the program reads both from +0x33 of the record in memory, 0x2ecf8, 0x68b7e); +0x46 how many squares off it notices the party (+0x50 in memory, read at 0x11109, checked at 0x2ebc6) */t.sight=b[s+0x46];t.exp=u16(b,s+0x48);t.hp=u16(b,s+0x4c);
         /* Fight values, as the program copies them into its fight records (checked in the running game): two hands (attacks),
            each with d6 dice for the nine kinds of damage at +0x8e/+0x97 and signed bonuses at +0xa0/+0xa9; blows per round
            +0xb6/+0xb8; attack skill per hand +0xba/+0xbc; defence against blows +0xbe and against missiles +0xc0; speed (initiative) +0xc2; armour

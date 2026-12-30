@@ -96,15 +96,17 @@ The rules are in `thunder/triggers.js`, tested by `tests/thunder_triggers.js`.
   lay beside it). The game's own Options screen has a Rabblings button (Master Rule 1.13) under Difficulty.
 
 - Weapon swings (31 Dec, read from 0x6c579): with Weapons Anim on, each attack shows the weapon swinging over the view from
-  SHAPE/ANIM (sword 0-9, axe 10-17, mace 18-25, spear 26-33, staff 34-41; which weapon gets which set is told by its picture, ours)
+  SHAPE/ANIM, chosen as the program does (0x6c579 with the item class table at 0x10010): axes and maces with cutting dice 10-17,
+  others of that class 18-25; pole arms with cutting or impaling dice 26-33, others 34-41; every other weapon and an empty hand 0-9
   and plays the swing sound (SOUND/2, 0x6846e). A creature hit plays its own cry (30000+n); the gunshot (1001) is only for guns.
 - Chests (THUNDER.GLB item kind 14): up to eight things inside (set items, or one of a kind at random, or none) and gold. Opening
   gives them to the active character and shows the chest open (ours: the original's chest panel is still to lay beside it).
 - The pointer in the view is the game's own sword, and its grabbing hand over an item or chest within reach (SHAPE/MOUSE 0 and 9);
   a click takes or opens what is under it.
 - Messages sit in a box at the bottom left of the view (they were under the compass); a click opens the last 40 (ours).
-- Creatures notice the party within 12 squares (the larger of the two square distances, as the program measures it, 0x2ebc6);
-  each creature's own range is not read yet (ours).
+- Creatures notice the party within their own range, +0x46 of the map record (read at 0x11109 into +0x50, checked at 0x2ebc6):
+  10 squares for most, 5 and 6 for two steam golems, 100 for the mantises; distance is the larger of the two square distances.
+- Creature sounds come from the creature's THUNDER.GLB entry (+0x2f), not +0x39 as we had: 10000+n, 20000+n, 30000+n.
 
 ## Still to lay beside the original (in the playthrough)
 
