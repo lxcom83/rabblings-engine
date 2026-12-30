@@ -51,21 +51,33 @@ function asciiz(b,o,max){let s='';for(let i=o;i<o+max&&b[i]>=32&&b[i]<127;i++)s+
    numbers, u16 flags, u16 +0x2b, bytes +0x2d..+0x30 (+0x2e: how far into the square the door stands, along y when flags bit
    0x10 is set, else along x, 0x10a35), u16 +0x31, u16 +0x33, bytes +0x35, +0x36 and 9 more. Records with scripts are longer,
    which is why searching for the head alone missed most doors and mistook script names for picture-less doors (31 Dec). */
-function readDoors(b){const out=[];let o=0;const trigAt=p=>{const t={flags:u16(b,p)};const next=u32(b,p+11);p+=35;let nm='';for(let k=0;k<40&&b[p+k];k++)nm+=String.fromCharCode(b[p+k]);t.name=nm;p+=40;
-  const args=q=>{const a=[];for(let k=0;k<10;k++)a.push(u16(b,q+k*2));return a;};
-  const hc=u32(b,p);p+=4;t.conds=[];if(hc)for(;;){t.conds.push({type:u16(b,p),a:args(p+2)});const more=u32(b,p+22);p+=26;if(!more)break;}
-  const he=u32(b,p);p+=8;t.events=[];if(he)for(;;){t.events.push({type:u16(b,p),a:args(p+2)});const more=u32(b,p+22);p+=30;if(!more)break;}
-  return [t,p,next];};
+function readDoors(b){const out=[];let o=0;const trigAt1=p=>trigAt(b,p);
  while(o+0x19+0x27<=b.length){const x=u16(b,o+2),y=u16(b,o+4),t={tag:'DOOR',kind:u16(b,o),x:x/64,y:y/64,z:u16(b,o+6),door:true,trigs:[]};let p=o+0x19;
-  if(u32(b,o+0x15)){for(let n=0;n<32;n++){const [tr,q,next]=trigAt(p);t.trigs.push(tr);p=q;if(!next)break;}}
-  t.pic=asciiz(b,p+2,10);t.front=u16(b,p+12)-207;t.back=u16(b,p+14)-207;t.flags=u16(b,p+16);t.off=b[p+21];t.alongY=!!(t.flags&0x10);
+  if(u32(b,o+0x15)){for(let n=0;n<32;n++){const [tr,q,next]=trigAt1(p);t.trigs.push(tr);p=q;if(!next)break;}}
+  t.pic=asciiz(b,p+2,10);t.front=u16(b,p+12)-207;t.back=u16(b,p+14)-207;t.flags=u16(b,p+16);t.off=b[p+21];t.alongY=!!(t.flags&0x10);t.neg=b[p+20]>127;   /* +0x2d below 0: a sliding door goes the other way, a lifting one sinks (0x10a72, 0x2423a) */
   if(t.trigs.length)t.name=t.trigs[0].name;o=p+0x27;if(o<=b.length&&x<4096&&y<4096)out.push(t);}
  return out;}
+/* objects, items and creatures, read in order as MAIN.EXE does (0x106bf, 0x10be2, 0x1116c): the shared head (with a script kept
+   inline when its link at +0x15 is set, as for doors), then the record's own fields: 44 bytes for an object, 117 for an item,
+   267 for a creature, which is followed by the items it carries (one for each of the eight slots at +0x52 that is set, 0x11a26).
+   Each record is handed on as head + fields, so the field offsets below are those of a record with no script (31 Dec). */
+function readRecords(b,tag){const out=[],len={'OBJ ':44,'ITEM':117,'MON ':267}[tag];let o=0;
+  const headAt=o=>{let p=o+0x19;const trigs=[];if(u32(b,o+0x15)){for(let n=0;n<32&&p<b.length;n++){const [tr,q,next]=trigAt(b,p);trigs.push(tr);p=q;if(!next)break;}}return [p,trigs];};
+  const rec=(o,p,n)=>{const r=new Uint8Array(0x19+n);r.set(b.subarray(o,o+0x19),0);r.set(b.subarray(p,p+n),0x19);return r;};
+  while(o+0x19<=b.length){const [p,trigs]=headAt(o);let e=p+len;if(e>b.length)break;const R={rec:rec(o,p,len),trigs};
+   if(tag==='MON '){R.carry=[];for(let k=0;k<8;k++)if(u32(b,p+0x39+4*k)){const [q]=headAt(e);if(q+117>b.length)break;R.carry.push({rec:rec(e,q,117)});e=q+117;}}
+   out.push(R);o=e;}
+  return out;}
+function trigAt(b,p){const t={flags:u16(b,p)};const next=u32(b,p+11);p+=35;let nm='';for(let k=0;k<40&&b[p+k];k++)nm+=String.fromCharCode(b[p+k]);t.name=nm;p+=40;
+  const args=q=>{const a=[];for(let k=0;k<10;k++)a.push(u16(b,q+k*2));return a;};
+  const hc=u32(b,p);p+=4;t.conds=[];if(hc)for(;;){t.conds.push({type:u16(b,p),a:args(p+2)});const more=u32(b,p+22);p+=26;if(!more||p>=b.length)break;}
+  const he=u32(b,p);p+=8;t.events=[];if(he)for(;;){t.events.push({type:u16(b,p),a:args(p+2)});const more=u32(b,p+22);p+=30;if(!more||p>=b.length)break;}
+  return [t,p,next];}
 function readThings(C,glb){const out=C.DOOR?readDoors(C.DOOR.data):[];
-  for(const tag of ['OBJ ','ITEM','MON ']){const c=C[tag];if(!c)continue;const b=c.data;
-    for(let s=0;s+0x40<=b.length;s++){if(b[s+8]!==7||b[s+9]>1||b[s+10]||b[s+11]||b[s+12])continue;
-      const x=u16(b,s+2),y=u16(b,s+4),z=u16(b,s+6);if(x>=4096||y>=4096||(!x&&!y))continue;
-      const t={tag:tag.trim(),kind:u16(b,s),x:x/64,y:y/64,z};
+  for(const tag of ['OBJ ','ITEM','MON ']){const c=C[tag];if(!c)continue;
+    for(const R of readRecords(c.data,tag)){const b=R.rec,s=0;
+      const x=u16(b,s+2),y=u16(b,s+4),z=u16(b,s+6);if(x>=4096||y>=4096)continue;
+      const t={tag:tag.trim(),kind:u16(b,s),x:x/64,y:y/64,z,hflags:b[s+15]};   /* hflags: the head byte the program keeps at +0x13 (bit 0x80: a click on it counts as a person, 0x3ade6) */
       if(tag==='ITEM'){t.name=asciiz(b,s+0x19,22);t.pic=asciiz(b,s+0x2f,9);}
       else if(tag==='MON '){t.name=asciiz(b,s+0x19,20);t.gfx=u16(b,s+0x2f);t.snd=t.gfx;   /* the creature's sounds are SOUND/10000+n, 20000+n and 30000+n with n its THUNDER.GLB entry at +0x2f (the program reads both from +0x33 of the record in memory, 0x2ecf8, 0x68b7e); +0x46 how many squares off it notices the party (+0x50 in memory, read at 0x11109, checked at 0x2ebc6) */t.sight=b[s+0x46];t.exp=u16(b,s+0x48);t.hp=u16(b,s+0x4c);
         /* Fight values, as the program copies them into its fight records (checked in the running game): two hands (attacks),
@@ -78,7 +90,8 @@ function readThings(C,glb){const out=C.DOOR?readDoors(C.DOOR.data):[];
          t.fight={hands:[hand(0),hand(1)],defence:[u16(b,s+0xbe),u16(b,s+0xc0)],speed:u16(b,s+0xc2),armour:[...Array(9)].map((_,j)=>u16(b,s+0x7c+2*j)),flags:b[s+0xdb]};}}   /* +0x48 experience for beating it, +0x4a/+0x4c health now / most */   /* +0x2f: the creature's entry in THUNDER.GLB, which names its pictures */
       else if(b[s+0x1b]){t.pic=asciiz(b,s+0x1b,9);t.gi=u16(b,s+0x19);}
       else{/* no picture name: an unseen marker the scripts use (a person's standing place, a call point), named at +0x3c */t.marker=asciiz(b,s+0x3c,32);}
-      out.push(t);s+=0x20;}}
+      if(R.trigs.length){t.trigs=R.trigs;t.script=R.trigs[0].name;}if(R.carry)t.carry=R.carry.map(c=>({name:asciiz(c.rec,0x19,22),pic:asciiz(c.rec,0x2f,9),kind:u16(c.rec,0)}));
+      out.push(t);}}
   return out;}
 function readGlobals(b){const names=[];let s='';for(let i=4;i<b.length;i++){const c=b[i];if(c>=97&&c<=122||c>=48&&c<=57&&s){s+=String.fromCharCode(c);}else{if(c===0&&s.length>=4&&/^[a-z]/.test(s))names.push(s);s='';}}return names;}
 /* THUNDER.GLB object types: GOBJ holds a record per type laid out like a map object (number u16 at +0x19, picture name at +0x1b) and

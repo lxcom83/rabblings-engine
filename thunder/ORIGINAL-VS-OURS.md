@@ -127,8 +127,13 @@ The rules are in `thunder/triggers.js`, tested by `tests/thunder_triggers.js`.
 - doors (31 Dec, read from the program): the door chunk is read in order as MAIN.EXE does (0x128a0, 0x10816); records that keep a
   script are longer, and searching for the record head alone had missed most doors (we drew a few dozen of 859) and mistaken the
   script names for picture-less doors. Every door now has its own picture (the gem cave's is wall 31, Finea's wall 107), stands
-  where its flags and offset put it (0x10a35), and its script runs at its square. Which doors slide aside rather than rise is not
-  read yet: (ours) flags bit 0x100 slides aside
+  where its flags and offset put it (0x10a35), and its script runs when it is clicked. How it opens is read too (0x10a62,
+  0x24217, 0x243da): with flags bit 0x80 it slides along its own line toward the higher x or y (the lower when +0x2d is below 0),
+  the part gone into the wall unseen; without, it rises (or sinks when +0x2d is below 0)
+- objects, items and creatures (31 Dec) are read in order the same way (0x106bf, 0x10be2, 0x1116c), with the scripts kept inside
+  them and the items a creature carries. What we had taken for named markers (Theros's place and the like) were those scripts:
+  every object now has its own picture (329 of them), and a click on a thing runs its own script, as 0x3adca does. Event 92 takes
+  away the first object on its square (0x4749c)
 - the gem cave's roof just inside its door (a dark gap at the top) is still wrong
 - the dark wall round the map's edge (picture 186, made for heights of 4000): it repeats every 192 units
 

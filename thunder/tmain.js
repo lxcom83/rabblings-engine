@@ -41,7 +41,7 @@ RabLoad.create({box:$('loadbox'),game:'thunderscape',rules:['thunderscape'],how:
  ruleset:{version:RULESET_VERSION,files:['characters.yaml','spells.yaml','items.yaml','combat.yaml','party.yaml','levels.yaml','music.yaml','stores.yaml']},onStart:take});
 /* ---------- the original's screens around the adventure: films, the main menu, Create Party (front.js, gen.js) ---------- */
 const LAB=/[?&]lab=1/.test(location.search);let shapes=new Map(),tracks=new Map(),RULES=null;
-async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231zc')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
+async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231zd')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
  {const v=Math.max(...Object.values(files).map(d=>d&&+d.version||0));if(v)RULESET_VERSION=v;}   /* the game's own version, before any mod is laid over it */
  if(MODS.length){const A=RabMods.apply(files,MODS);Object.assign(files,A.rules);MODREPORT.push(...A.report);if(MODREPORT.length)toast(MODREPORT[0]);}
  for(const f of Object.keys(files)){const d=files[f],k=f.replace(/\.yaml$/,'');if(k==='characters')R.characters=d;else if(k==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);Object.defineProperty(CB,'difficulty',{get:()=>Math.max(0,Math.min(100,OPT.difficulty==null?50:OPT.difficulty|0))});return RULES=R;}
@@ -106,7 +106,7 @@ function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%2
    if(h.view){/* the rule book: left-click a creature to make it the one all attacks go to */const [cx,cy]=at(e),V=VIEW;let best=null,bd=40;const v=new THREE.Vector3();
     for(const f of foesNear(MELEE+3)){if(!f.sp)continue;v.copy(f.sp.position).project(camera);const sx=V[0]+(v.x+1)/2*V[2],sy=V[1]+(1-v.y)/2*V[3],d=Math.hypot(sx-cx,sy-cy);if(d<bd){bd=d;best=f;}}
     if(best){fight.target=best;toast('Target: '+best.name);}}return;}
-  if(h.view){if(e.button===2&&held){e.preventDefault();putBack();toast('Put back.');return;}if(DEBUG&&!busy&&renderer.domElement.requestPointerLock){renderer.domElement.requestPointerLock();return;}if(!busy&&!fight&&!held&&e.button===0){const sp=spriteAt(...at(e));if(sp&&isChest(sp.userData.thing)){openChest(sp);return;}if(sp){const it=pickUp(sp);if(it)clickOn(Math.floor(it.x),Math.floor(it.y),'item');return;}useHere();}return;}   /* free look only in Debug (the original turns, it does not look around); otherwise a click in the view uses what is ahead, as E or Space does */
+  if(h.view){if(e.button===2&&held){e.preventDefault();putBack();toast('Put back.');return;}if(DEBUG&&!busy&&renderer.domElement.requestPointerLock){renderer.domElement.requestPointerLock();return;}if(!busy&&!fight&&!held&&e.button===0){const sp=spriteAt(...at(e));if(sp&&isChest(sp.userData.thing)){openChest(sp);return;}if(sp){const it=pickUp(sp);if(it)clickOn(Math.floor(it.x),Math.floor(it.y),'item',{thing:it});return;}useHere();}return;}   /* free look only in Debug (the original turns, it does not look around); otherwise a click in the view uses what is ahead, as E or Space does */
   e.preventDefault();if(h.slot!=null){const m=party[h.slot];if(!m)return;if(e.button===2){hudState.active=h.slot;return;}openSheet(h.slot);return;}
   if(h.button){hudState.down=h.button;setTimeout(()=>{hudState.down=null;},150);hudButton(h.button);}});}
 function hudButton(b){if(b==='crouch'){hudState.on.crouch=!hudState.on.crouch;crouch=hudState.on.crouch;return;}
@@ -371,7 +371,7 @@ function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)
  /* objects, items and monsters stand where the map puts them; the game draws them at half size, so a picture pixel is half a
     height unit (checked against the original: Theros at the dock is 95 screen pixels tall from 1.8 squares) */
  itemSprites=[];
- for(const t of T.readThings(M.chunks,glb)){if(t.door&&t.front>0)continue;if(t.marker!==undefined){/* a marker named after a person (Theros) is where that person stands */const id=OT.byName.get(t.marker.toLowerCase()),ty=id&&OT.byId.get(id);if(!ty||!ty.pic||gone.has(mapNo+':'+Math.floor(t.x)+','+Math.floor(t.y)))continue;t.pic=ty.pic;t.person=t.marker;}let pic=t.pic;if(t.tag==='ITEM'&&picked.has(itemKey(t)))continue;if(t.tag==='ITEM'&&/^trunkclo$/i.test(pic||'')&&picked.has('open:'+itemKey(t)))pic='trunk';   /* an opened chest */if(t.tag==='MON'){if(t.name)monTypes.set(t.kind,{name:t.name,gfx:t.gfx,snd:t.snd,sight:t.sight,hp:t.hp,exp:t.exp,fight:t.fight});continue;}if(!pic)continue;
+ for(const t of mapThings()){if(t.door&&t.front>0)continue;if(t.marker!==undefined){/* a marker named after a person (Theros) is where that person stands */const id=OT.byName.get(t.marker.toLowerCase()),ty=id&&OT.byId.get(id);if(!ty||!ty.pic||gone.has(mapNo+':'+Math.floor(t.x)+','+Math.floor(t.y)))continue;t.pic=ty.pic;t.person=t.marker;}let pic=t.pic;if(t.tag==='ITEM'&&picked.has(itemKey(t)))continue;if(t.tag==='OBJ'&&gone.has(mapNo+':'+Math.floor(t.x)+','+Math.floor(t.y)))continue;   /* someone who has left (event 92) */if(t.tag==='ITEM'&&/^trunkclo$/i.test(pic||'')&&picked.has('open:'+itemKey(t)))pic='trunk';   /* an opened chest */if(t.tag==='MON'){if(t.name)monTypes.set(t.kind,{name:t.name,gfx:t.gfx,snd:t.snd,sight:t.sight,hp:t.hp,exp:t.exp,fight:t.fight});continue;}if(!pic)continue;
   const tx=spriteTex(pic);if(!tx)continue;const sp=V.sprite(tx,{material:litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(t.x,t.y))});
   const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);sp.position.set(t.x,Y(t.z)+h/2,t.y);sp.userData.thing=t;world.add(sp);if(t.tag==='ITEM')itemSprites.push(sp);}}
 /* blocks (CUBE): lifts, steps, levers, plaques. Each is its own group so scripts can move it. */
@@ -417,7 +417,7 @@ function placeFoe(f){f.sp.position.set(f.x,Y(f.z)+(f.h||1)/2,f.y);const l=f.sp.m
 function foeView(f){/* which of the 8 views the camera sees */const a=Math.atan2(P.x-f.x,P.y-f.y),rel=((a-f.heading)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI;
  const s=((Math.round(rel/(Math.PI/4))%8)+8)%8;return s<=4?{v:s,flip:false}:{v:8-s,flip:true};}
 function spawnMonster(type,x,y,z){const ty=monTypes.get(type);if(!ty)return null;const f=makeFoe(Object.assign({kind:type},ty),x+.5+(Math.random()-.5)*.4,y+.5+(Math.random()-.5)*.4,z);return f?ty.name:null;}
-function buildFoes(){foes=[];for(const t of T.readThings(M.chunks,glb))if(t.tag==='MON'&&t.name){const ty=monTypes.get(t.kind)||t;makeFoe(Object.assign({},t,{hp:t.hp||ty.hp,exp:t.exp||ty.exp}),t.x,t.y,t.z);}}
+function buildFoes(){foes=[];for(const t of mapThings())if(t.tag==='MON'&&t.name){const ty=monTypes.get(t.kind)||t;makeFoe(Object.assign({},t,{hp:t.hp||ty.hp,exp:t.exp||ty.exp}),t.x,t.y,t.z);}}
 /* the program measures how far off a creature is by the larger of the two square distances (its place less the party's, in
    whole squares) and checks it against the creature's own range, +0x46 of its map record (0x44a82, 0x2ebc6): 10 squares for most,
    5 and 6 for two steam golems, 100 for the mantises */
@@ -735,6 +735,8 @@ function hurtParty(n,why){for(const m of party)if(m.hp>0){m.hp=Math.max(0,m.hp-r
    the edge with floor on both sides and walls lined up beside it. (ours) Doors opened by scripts stay open (the game's "stay open" flag
    is not read yet either). */
 let doorObjs=[],doorGroup=null;
+/* the map's things, read once per map (so the scripts kept with them stay the same objects as those in the trigger list) */
+function mapThings(){if(!M._things)M._things=T.readThings(M.chunks,glb);return M._things;}
 /* (31 Dec) the stand-in for doors without pictures is gone: those were script names inside door records, misread; every door
    has its picture (readDoors in thunder.js). plainDoor stays empty. */
 const plainDoor=new Map(),plainEdge=(i,e)=>{const d=plainDoor.get(dkey(i%W,Math.floor(i/W)));return !!d&&d.edge===e;};   /* the automap still shows a door wall that became a door */
@@ -742,7 +744,7 @@ function plainDoors(){plainDoor.clear();}
 const dkey=(x,y)=>y*256+x;
 function buildDoors(){if(doorGroup){scene.remove(doorGroup);doorGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
  doorGroup=new THREE.Group();scene.add(doorGroup);doorObjs=[];const L=M.L,F=(x,y)=>x>=0&&y>=0&&x<W&&y<W&&L.fZ[id(x,y)]>0,H=(p,x,y)=>x>=0&&y>=0&&x<W&&y<W&&edgeH(p,id(x,y))>0;
- const things=T.readThings(M.chunks,glb);
+ const things=mapThings();
  for(const t of things){if(!t.door)continue;const X=Math.floor(t.x),Yq=Math.floor(t.y),tex=wallTex(t.front);if(!tex||X<0||Yq<0||X>=W||Yq>=W)continue;
   /* where it stands (MAIN.EXE 0x10a35): flags bit 0x10 puts it across the square at y + off/64 (a north-edge door), otherwise
      at x + off/64 (a west-edge door); for blocking it counts as the nearer square edge */
@@ -752,13 +754,16 @@ function buildDoors(){if(doorGroup){scene.remove(doorGroup);doorGroup.traverse(o
   /* a door slides up into the ceiling: nothing above the lower of the two ceilings beside it shows */
   const mid=o>.05&&o<.95,cz=(mid?[id(X,Yq)]:[id(ex,ey),edge==='n'?id(ex,Math.max(0,ey-1)):id(Math.max(0,ex-1),ey)]).map(i=>L.cZ[i]).filter(v=>v&&v<4000);
   {const wi=id(ex,ey),wz=L[edge+'Z'][wi];if(edgeH(edge,wi)>0&&wz>=t.z+h/2)cz.push(wz);}   /* or the wall above the doorway, in the same place as the door */
-  const clip=cz.length?[new THREE.Plane(new THREE.Vector3(0,-1,0),Y(Math.min(...cz)))]:null;
+  const slide=!!(t.flags&0x80),V3=THREE.Vector3,clip=[];if(cz.length)clip.push(new THREE.Plane(new V3(0,-1,0),Y(Math.min(...cz))));
+  if(slide){if(edge==='w')clip.push(new THREE.Plane(new V3(0,0,1),-Yq),new THREE.Plane(new V3(0,0,-1),Yq+1));else clip.push(new THREE.Plane(new V3(1,0,0),-X),new THREE.Plane(new V3(-1,0,0),X+1));}   /* the part slid into the wall is not drawn */
+  else if(t.neg)clip.push(new THREE.Plane(new V3(0,1,0),-Y(t.z)));   /* a sinking door goes below the floor */
   for(const [tx,flip] of [[tex,false],[back,true]]){let pts=[[a[0],z0,a[1]],[b[0],z0,b[1]],[b[0],z1,b[1]],[a[0],z1,a[1]]];if(flip)pts=[pts[1],pts[0],pts[3],pts[2]];
    const geo=new THREE.BufferGeometry(),pp=[],uu=[],uv=[[0,0],[1,0],[1,1],[0,1]];for(const i of [0,1,2,0,2,3]){pp.push(...pts[i]);uu.push(...uv[i]);}
    geo.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uu,2));
-   g.add(new THREE.Mesh(geo,litMat(new THREE.MeshBasicMaterial({map:tx,alphaTest:.5,clippingPlanes:clip}),cl)));}
-  /* (ours, not yet read) doors with flags bit 0x100 slide aside (the gem cave's does, in DOSBox), others rise */
-  const d={x:ex,y:ey,edge,z:t.z,h,mesh:g,p:0,flags:t.flags,key:dkey(X,Yq),slide:!!(t.flags&0x100),sx:X,sy:Yq,mid,line:edge==='n'?Yq+o:X+o};   /* sx,sy: its own square (its scripts sit there); line: where it stands */doorGroup.add(g);doorObjs.push(d);}}
+   g.add(new THREE.Mesh(geo,litMat(new THREE.MeshBasicMaterial({map:tx,alphaTest:.5,clippingPlanes:clip.length?clip:null}),cl)));}
+  /* how it opens (MAIN.EXE 0x10a62, 0x24217/0x243da): a door with flags bit 0x80 slides along its own line, toward the higher x or y,
+     or the lower when +0x2d is below 0; one without rises, or sinks when +0x2d is below 0. The part that has gone into the wall is not drawn */
+  const d={x:ex,y:ey,edge,z:t.z,h,mesh:g,p:0,flags:t.flags,key:dkey(X,Yq),slide,dir:t.neg?-1:1,t,sx:X,sy:Yq,mid,line:edge==='n'?Yq+o:X+o};   /* sx,sy: its own square (its scripts sit there); line: where it stands */doorGroup.add(g);doorObjs.push(d);}}
 const doorState=d=>doors[d.key]||(doors[d.key]={s:0});
 const doorOn=(p,x,y,any)=>doorObjs.find(d=>d.edge===p&&d.x===x&&d.y===y&&(any||!d.mid));
 /* a shut door standing inside a square (most stand half way, off 32) blocks where it really is: across the move from (x0,y0) to (x1,y1) */
@@ -766,7 +771,7 @@ function doorCrossed(x0,y0,x1,y1,pz){for(const d of doorObjs){if(!d.mid||d.p>=.7
   if(d.edge==='w'){if((x0-d.line)*(x1-d.line)<=0&&x0!==x1&&y1>d.sy-.01&&y1<d.sy+1.01)return true;}else if((y0-d.line)*(y1-d.line)<=0&&y0!==y1&&x1>d.sx-.01&&x1<d.sx+1.01)return true;}return false;}
 function partyInDoorway(d){const R=RAD+.05,lx=d.mid?d.line:d.x,ly=d.mid?d.line:d.y,ax=d.mid?d.sx:d.x,ay=d.mid?d.sy:d.y;return d.edge==='n'?Math.abs(P.y-ly)<R&&P.x>ax-R&&P.x<ax+1+R:Math.abs(P.x-lx)<R&&P.y>ay-R&&P.y<ay+1+R;}
 function stepDoors(dt){for(const d of doorObjs){const st=doorState(d),to=st.s===3?1:0;if(to===0&&d.p>0&&partyInDoorway(d))continue;   /* a closing door waits for the party to step through */
- if(d.p!==to){d.p=to>d.p?Math.min(1,d.p+dt*1.8):Math.max(0,d.p-dt*1.8);if(d.slide){const off=d.p>0?.03:0;if(d.edge==='n'){d.mesh.position.x=d.p*.96;d.mesh.position.z=off;}else{d.mesh.position.z=d.p*.96;d.mesh.position.x=off;}}   /* aside to the right, seen from the side it opens towards (the gem cave's, in DOSBox) */else d.mesh.position.y=Y(d.h*d.p);}}}
+ if(d.p!==to){d.p=to>d.p?Math.min(1,d.p+dt*1.8):Math.max(0,d.p-dt*1.8);if(d.slide){const off=d.p>0?.003:0;if(d.edge==='n'){d.mesh.position.x=d.dir*d.p;d.mesh.position.z=off;}else{d.mesh.position.z=d.dir*d.p;d.mesh.position.x=off;}}else d.mesh.position.y=d.dir*Y(d.h*d.p);   /* 64 steps of the door's own length or height (0x14d6b) */}}}
 function useDoor(d){const st=doorState(d);if(st.s===3){if(partyInDoorway(d))return;playSound(1117,atDoor(d));st.s=0;st.hand=false;log('  you shut the door at '+d.x+','+d.y);return;}
  if(st.locked){toast('The door is locked.');log('  door '+d.x+','+d.y+' is locked');return;}playSound(1117,atDoor(d));st.s=3;st.hand=true;st.at=ltick;log('  you open the door at '+d.x+','+d.y);}
 function cubeAt(x,y,c,pad){pad=pad||0;return x>=c.x-pad&&x<=c.x+c.sx+pad&&y>=c.y-pad&&y<=c.y+c.sy+pad;}
@@ -833,8 +838,8 @@ RabPad.setup({game:'thunderscape',title:'Thunderscape',menus:['#cbt','#msg','#ch
  {id:'light',label:'Change the light',key:'KeyB',pad:['b3']},{id:'log',label:'Trigger log',key:'KeyL',pad:['b11']},{id:'sound',label:'Sound on or off',key:'KeyN'}],
  look:(dx,dy)=>{if(busy)return true;P.yaw-=dx;if(DEBUG)P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy));return true;}});
 $('padbtn').onclick=()=>{RabPad.openSetup();$('padbtn').blur();};
-const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml?v=20261231zc',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
-  lamps:()=>{const L=[];if(!M||!M.chunks)return L;if(LOOKS_OF.M!==M){LOOKS_OF.M=M;LOOKS_OF.list=T.readThings(M.chunks,glb).filter(t=>t.pic&&!t.door);}LOOKS_OF.list.forEach((t,i)=>{if(Math.hypot(t.x-P.x,t.y-P.y)<22)L.push({key:mapNo+'.'+i,kind:t.pic,x:t.x,y:Y(t.z),z:t.y});});return L;}}):null;
+const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml?v=20261231zd',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
+  lamps:()=>{const L=[];if(!M||!M.chunks)return L;if(LOOKS_OF.M!==M){LOOKS_OF.M=M;LOOKS_OF.list=mapThings().filter(t=>t.pic&&!t.door);}LOOKS_OF.list.forEach((t,i)=>{if(Math.hypot(t.x-P.x,t.y-P.y)<22)L.push({key:mapNo+'.'+i,kind:t.pic,x:t.x,y:Y(t.z),z:t.y});});return L;}}):null;
 $('lightbtn').onclick=()=>{cycleLight();$('lightbtn').blur();};setLight(lightMode);
 let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
 renderer.domElement.addEventListener('touchmove',e=>{if(!drag)return;const t=[...e.touches].find(t=>t.identifier===drag[2]);if(!t)return;P.yaw-=(t.clientX-drag[0])*.005;if(DEBUG)P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-(t.clientY-drag[1])*.005));drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
@@ -843,7 +848,7 @@ async function loadMap(no,x,y,yaw,pickSpot,z){const name=T.MAPS[no-1];$('status'
  const b=await src(name+'.MAP');if(!b){toast('Map '+name+' is not on this CD.');$('status').textContent=T.MAPS[mapNo-1]+' · '+trig.length+' scripts';$('mapsel').value=mapNo;return;}
  hudState.combat=null;hudState.spell=null;hudState.onSpell=null;hudState.onSpellMove=null;if(fight)fight=null;
  rememberMap();M=T.readMap(b);trig=T.readTriggers(M.chunks.TRIG.data);plainDoors();restoreEditsFor(no);   /* door walls first, so they are not taken for changes to remember */
- const newMap=mapNo!==no||!MUS.track;mapNo=no;if(newMap){MUS.turn=0;setTimeout(musicNow,0);}trig=T.readTriggers(M.chunks.TRIG.data);for(const d of T.readThings(M.chunks,glb))if(d.door)for(const tr of d.trigs||[])trig.push(Object.assign(tr,{x:Math.floor(d.x),y:Math.floor(d.y),next:0,head:[0,0,0,0],what:[0,0,0,0],onDoor:true}));   /* scripts kept with a door (0x3599b) run at its square */
+ const newMap=mapNo!==no||!MUS.track;mapNo=no;if(newMap){MUS.turn=0;setTimeout(musicNow,0);}trig=T.readTriggers(M.chunks.TRIG.data);for(const d of mapThings())for(const tr of d.trigs||[])trig.push(Object.assign(tr,{x:Math.floor(d.x),y:Math.floor(d.y),next:0,head:[0,0,0,0],what:[0,0,0,0],owner:d}));   /* scripts kept with a door, object, item or creature (0x3599b) sit at its square; a click on it marks and runs its own (0x3adca) */
  initTriggers();texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;stopAllSound();if(monGroup){scene.remove(monGroup);monGroup.traverse(o=>{if(o.material)o.material.dispose();});}monGroup=new THREE.Group();scene.add(monGroup);spawned=0;fight=null;if($('cbt'))$('cbt').style.display='none';doors={};LG.fill(0);lgs=[];currents=new Map();slides=[];wade=0;build();buildCubes();buildDoors();buildFoes();foes.born=foes.length;restoreMap();P.fallFrom=undefined;$('mapsel').value=no;
  if(pickSpot&&!roomy(Math.floor(y)*64+Math.floor(x))){/* no floor here: start on the nearest square with one */let best=null,bd=1e9;for(let i=0;i<4096;i++)if(M.L.fZ[i]&&roomy(i)){const d=Math.hypot((i&63)+.5-x,(i>>6)+.5-y);if(d<bd){bd=d;best=i;}}if(best!==null){x=(best&63)+.5;y=(best>>6)+.5;}}
  P.x=x;P.y=y;P.yaw=yaw;P.z=z===undefined?(M.L.fZ[id(Math.floor(x)&63,Math.floor(y)&63)]||0):z;P.z=floorAt(x,y)??P.z;P.sq='';$('status').textContent=name+' · '+trig.length+' scripts';log('— '+name+' —');}
@@ -955,8 +960,8 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
     for(const m of party)if(m.hp>0){if(hp)m.hp=m.max;if(mp)m.mp=m.mmax;}toast(hp&&mp?'The party is restored.':hp?'The party is healed.':'The party feels its mana return.');log('  healing water');break;}
    case 90:{/* 90 129,skill,points: a book teaches a skill (the program's skill order) to whoever reads it */const sk=(RULES.characters.skills||[])[a[1]];const m=party[hudState.active|0]||party[0];
     if(sk&&m){m.skills[sk.id]=(m.skills[sk.id]|0)+a[2];m.weapon=CB.skill(m,CB.weaponSkill(m));toast(m.name.split(' ')[0]+' learns '+sk.name+' (+'+a[2]+').');}log('  book: '+(sk?sk.name:a[1])+' +'+a[2]);break;}
-   case 92:{/* 92 x,y: the person standing on that square leaves (Theros after joining or being refused) */const k=mapNo+':'+a[0]+','+a[1];gone.add(k);
-    if(world)for(const o of [...world.children])if(o.userData&&o.userData.thing&&o.userData.thing.person&&Math.floor(o.userData.thing.x)===a[0]&&Math.floor(o.userData.thing.y)===a[1]){world.remove(o);log('  '+o.userData.thing.person+' leaves');}break;}
+   case 92:{/* 92 x,y: the object standing on that square is taken away (MAIN.EXE 0x4749c; Theros after joining or being refused) */const k=mapNo+':'+a[0]+','+a[1];gone.add(k);
+    if(world)for(const o of [...world.children])if(o.userData&&o.userData.thing&&(o.userData.thing.person||o.userData.thing.tag==='OBJ')&&Math.floor(o.userData.thing.x)===a[0]&&Math.floor(o.userData.thing.y)===a[1]){world.remove(o);log('  '+(o.userData.thing.pic||'object')+' leaves');break;}break;}   /* the program takes away the first object on that square (0x4749c) */
    case 81:{const L=labelOf(a[0]);if(L&&depth<6){log('  runs shared script "'+L.t.name+'"');await runEvents(L.t,L.i+1,depth+1,bud);}else log('  shared script '+a[0]+' not found');break;}
    case 50:{const v=a[2]===1?(vars[a[1]]||0):a[1];if(a[0]>0&&a[0]<251){vars[a[0]]=v;log('  set '+a[0]+' = '+v);}break;}   /* 50 flag value [1 = take the value of flag "value"] */
    case 73:case 74:{const n=a[0];if(n>0&&n<251){vars[n]=((vars[n]||0)+(e.type===73?1:-1))<<16>>16;log('  flag '+n+(e.type===73?' + 1':' - 1')+' = '+vars[n]);}break;}
@@ -977,7 +982,8 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
       square (a negative number is read from that flag); the original keeps at most 41 objects (MAIN.EXE 0x4763d). (ours) the copy
       is not kept when the map is left. */
     const v=k=>{const n=a[k]|0;return n<0||n>=32768?TSTriggers.flag(n,worldView()):n;},kind=v(0);const src=world&&world.children.find(o=>o.isSprite&&o.userData.thing&&(o.userData.thing.gi===kind||o.userData.thing.marker!==undefined&&OT.byName.get(o.userData.thing.marker.toLowerCase())===kind));   /* a person standing at a named marker counts as that kind (Theros is kind 52) */
-    if(src){const sp=src.clone();sp.material=litMat(new THREE.SpriteMaterial({map:src.material.map,alphaTest:.5,fog:true}),thingLight(v(1),v(2)));const t=Object.assign({},src.userData.thing,{x:v(1)+v(4)/64,y:v(2)+v(5)/64,z:v(3)});sp.userData={thing:t};
+    if(src){const ud=src.userData;src.userData={};const sp=src.clone();src.userData=ud;   /* a thing now links to its scripts, which link back: not copied by clone */
+    sp.material=litMat(new THREE.SpriteMaterial({map:src.material.map,alphaTest:.5,fog:true}),thingLight(v(1),v(2)));const t=Object.assign({},src.userData.thing,{x:v(1)+v(4)/64,y:v(2)+v(5)/64,z:v(3)});sp.userData={thing:t};
      sp.position.set(t.x,Y(t.z)+src.scale.y/2,t.y);world.add(sp);log('  copies '+(t.pic||'object')+' to '+t.x.toFixed(2)+','+t.y.toFixed(2));}
     else log('  no object of kind '+v(0)+' to copy');break;}
    case 6:{/* 6 hurt the party by nearness (MAIN.EXE 0x5e87c): a0 who (128 all six, 129 the active one, 0..6 that place), a2 reach,
@@ -1053,14 +1059,16 @@ async function fire(t){const s=t.s;if(s.run||s.done||t.shared)return false;let r
 let sweeping=false;
 async function sweep(x,y){if(sweeping||busy||(fight&&fight.classic))return;sweeping=true;const g=gen;
  const onIt=Math.floor(P.x)===x&&Math.floor(P.y)===y;
- try{for(const t of trig){if(t.x!==x||t.y!==y||t.s.done||t.s.here)continue;if(busy||gen!==g)break;if(onIt&&(Math.floor(P.x)!==x||Math.floor(P.y)!==y))break;await fire(t);}}finally{sweeping=false;}}   /* the party moved away: the rest wait for its return */
+ try{for(const t of trig){if(t.x!==x||t.y!==y||t.s.done||t.s.here||t.owner)continue;   /* a thing's own script is not on the map grid: it runs only when the thing is clicked */if(busy||gen!==g)break;if(onIt&&(Math.floor(P.x)!==x||Math.floor(P.y)!==y))break;await fire(t);}}finally{sweeping=false;}}   /* the party moved away: the rest wait for its return */
 /* stepping off a square lets its repeatable triggers run again next time (0x36a85) */
 function leftSquare(x,y){for(const t of trig)if(t.x===x&&t.y===y)t.s.here=false;}
 /* a click on the world (0x3acd0): the clicked thing's square gets the mark for what was clicked, with the item on the pointer,
    and its triggers are tried at once */
-async function clickOn(x,y,what,o){o=o||{};const bit=TSTriggers.CLICK[what]|0;clicked.block=o.block!=null?o.block:clicked.block;
- for(const t of trig)if(t.x===x&&t.y===y&&!t.s.done){t.s.here=false;t.s.click|=bit;t.s.cx=x;t.s.cy=y;t.s.held=held?held.num:null;if(o.block!=null)t.s.block=o.block;}
- log('  you click '+what+' at '+x+','+y+(held?' holding '+held.id:''));await sweep(x,y);}
+async function clickOn(x,y,what,o){o=o||{};const bit=TSTriggers.CLICK[what]|0;clicked.block=o.block!=null?o.block:clicked.block;const only=o.thing&&o.thing.trigs&&o.thing.trigs.length?o.thing.trigs:null;
+ for(const t of trig)if((only?only.includes(t):t.x===x&&t.y===y&&!t.owner)&&!t.s.done){t.s.here=false;t.s.click|=bit;t.s.cx=x;t.s.cy=y;t.s.held=held?held.num:null;if(o.block!=null)t.s.block=o.block;}
+ log('  you click '+what+' at '+x+','+y+(held?' holding '+held.id:''));
+ if(only){if(sweeping||busy||(fight&&fight.classic))return;sweeping=true;try{for(const t of only)if(!t.s.done)await fire(t);}finally{sweeping=false;}return;}   /* MAIN.EXE 0x3ade1 runs the clicked thing's script itself */
+ await sweep(x,y);}
 /* items lying on the ground: Use picks up the nearest one in front of you; it goes into the party's pack.
    Picked items stay picked while you play (no saved games yet). */
 let itemSprites=[];const picked=new Set(),pack=[],gone=new Set();   /* gone: people who have left their place (event 92), by map:x,y */
@@ -1105,8 +1113,8 @@ function openChest(sp){const t=sp.userData.thing,key='open:'+itemKey(t);if(picke
    if(!it)continue;m.pack=m.pack||[];const s=m.pack.indexOf(null);if(s>=0)m.pack[s]=it.id;else m.pack.push(it.id);got.push(it.name);}}
  const tx=spriteTex('trunk');if(tx){sp.material.map=tx;sp.material.needsUpdate=true;sp.scale.set(tx.userData.w/128,tx.userData.h/128,1);sp.position.y=Y(t.z)+tx.userData.h/256;}
  toast(got.length?(m?m.name.split(' ')[0]+' finds ':'Found ')+got.join(', ')+'.':'The chest is empty.');log('  opens '+(t.name||'a chest')+': '+(got.join(', ')||'nothing'));drawParty();
- clickOn(Math.floor(t.x),Math.floor(t.y),'item');return true;}
-function useHere(click){if(busy)return;{const ch=chestAhead(click);if(ch){openChest(ch);return;}}const it=pickUp();if(it){clickOn(Math.floor(it.x),Math.floor(it.y),'item');return;}
+ clickOn(Math.floor(t.x),Math.floor(t.y),'item',{thing:t});return true;}
+function useHere(click){if(busy)return;{const ch=chestAhead(click);if(ch){openChest(ch);return;}}const it=pickUp();if(it){clickOn(Math.floor(it.x),Math.floor(it.y),'item',{thing:it});return;}
  const sx=Math.floor(P.x),sy=Math.floor(P.y);usedCube=null;let best=1e9;const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw),eye=P.z+EYE;
  let hit=null;for(const k of cubes){if(k.zNow>eye+40||k.zNow+k.h<P.z-4)continue;if(cubeAt(P.x,P.y,k)&&k.zNow+k.h<=P.z+STEP)continue;   /* not what you stand on */
   for(let d=.1;d<=1.4;d+=.05)if(cubeAt(P.x+dx*d,P.y+dy*d,k,.08)){if(d<best){best=d;usedCube=k.id;hit=[Math.floor(P.x+dx*d),Math.floor(P.y+dy*d)];}break;}}
@@ -1116,8 +1124,8 @@ function useHere(click){if(busy)return;{const ch=chestAhead(click);if(ch){openCh
   if(fx!==sx)dr=doorOn('w',Math.max(sx,fx),sy,1);if(!dr&&fy!==sy)dr=doorOn('n',sx,Math.max(sy,fy),1);
   if(!dr)dr=doorObjs.find(d=>d.mid&&Math.hypot(P.x-(d.edge==='w'?d.line:d.sx+.5),P.y-(d.edge==='n'?d.line:d.sy+.5))<1.3&&(d.edge==='w'?Math.sign(d.line-P.x)===Math.sign(dx):Math.sign(d.line-P.y)===Math.sign(dy)));   /* a door standing inside a square, ahead */
   if(!dr){const ox=P.x-sx,oy=P.y-sy;if(dy<-.5&&oy<.5)dr=doorOn('n',sx,sy,1);else if(dy>.5&&oy>.5)dr=doorOn('n',sx,sy+1,1);else if(dx<-.5&&ox<.5)dr=doorOn('w',sx,sy,1);else if(dx>.5&&ox>.5)dr=doorOn('w',sx+1,sy,1);}
-  if(dr){useDoor(dr);clickOn(dr.sx,dr.sy,'door');return;}}   /* the door's own square, where its scripts sit */
- const th=thingInFront();if(th){clickOn(Math.floor(th.x),Math.floor(th.y),th.person?'person':'scenery');return;}
+  if(dr){useDoor(dr);clickOn(dr.sx,dr.sy,'door',{thing:dr.t});return;}}   /* the door's own square, where its scripts sit */
+ const th=thingInFront();if(th){clickOn(Math.floor(th.x),Math.floor(th.y),th.person?'person':'scenery',{thing:th});return;}
  {/* the wall on the edge in front: an edge belongs to the square south of it (north edge) or east of it (west edge) */
   const ox=P.x-sx,oy=P.y-sy;let e=null;
   if(Math.abs(dy)>=Math.abs(dx)){if(dy<0)e=['n',sx,sy];else e=['n',sx,sy+1];}else{if(dx<0)e=['w',sx,sy];else e=['w',sx+1,sy];}
