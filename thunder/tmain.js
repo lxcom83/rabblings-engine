@@ -41,7 +41,7 @@ RabLoad.create({box:$('loadbox'),game:'thunderscape',rules:['thunderscape'],how:
  ruleset:{version:RULESET_VERSION,files:['characters.yaml','spells.yaml','items.yaml','combat.yaml','party.yaml','levels.yaml','music.yaml','stores.yaml']},onStart:take});
 /* ---------- the original's screens around the adventure: films, the main menu, Create Party (front.js, gen.js) ---------- */
 const LAB=/[?&]lab=1/.test(location.search);let shapes=new Map(),tracks=new Map(),RULES=null;
-async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
+async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231u')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
  {const v=Math.max(...Object.values(files).map(d=>d&&+d.version||0));if(v)RULESET_VERSION=v;}   /* the game's own version, before any mod is laid over it */
  if(MODS.length){const A=RabMods.apply(files,MODS);Object.assign(files,A.rules);MODREPORT.push(...A.report);if(MODREPORT.length)toast(MODREPORT[0]);}
  for(const f of Object.keys(files)){const d=files[f],k=f.replace(/\.yaml$/,'');if(k==='characters')R.characters=d;else if(k==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);Object.defineProperty(CB,'difficulty',{get:()=>Math.max(0,Math.min(100,OPT.difficulty==null?50:OPT.difficulty|0))});return RULES=R;}
@@ -180,7 +180,7 @@ function loadSlot(k){if(!SAVES)return {ok:false,error:'Choose your game files fi
 function saveSlots(){const out=[],others=SAVES?SAVES.others():[];for(let k=0;k<4;k++){const r=SAVES&&SAVES.list().some(x=>x.slot===String(k))?SAVES.load(String(k)):null;
   if(!r){const o=others.find(x=>x.slot===String(k));out.push(o?{name:(o.label||'Saved game')+' (another copy)',when:Date.parse(o.saved)||0,pic:null}:null);continue;}
   if(!r.ok){out.push({name:'(cannot be read)',when:0,pic:null});continue;}const d=r.data;out.push({name:d.name,when:d.when,pic:d.pic?Uint8Array.from(atob(d.pic),c=>c.charCodeAt(0)):null});}return out;}
-function gameState(){rememberMap();return {map:mapNo,x:P.x,y:P.y,z:P.z,yaw:P.yaw,party,vars,maps:JSON.parse(JSON.stringify(mapMem)),picked:[...picked],gone:[...gone],seen:Object.fromEntries(Object.entries(seen).map(([k,v])=>[k,[...v]])),journal,expTotal};}
+function gameState(){putBack();rememberMap();return {map:mapNo,x:P.x,y:P.y,z:P.z,yaw:P.yaw,party,vars,maps:JSON.parse(JSON.stringify(mapMem)),picked:[...picked],gone:[...gone],seen:Object.fromEntries(Object.entries(seen).map(([k,v])=>[k,[...v]])),journal,expTotal};}
 async function openSaves(){const sz=V.renderer.getSize(new THREE.Vector2()),viewPx=V.windowPx,pr=V.renderer.getPixelRatio();drawView();const pic=viewPx?TSScreens.thumb(V.canvas,[viewPx[0]*pr,(sz.y-viewPx[1]-viewPx[3])*pr,viewPx[2]*pr,viewPx[3]*pr],hudS.pal):null;
  const slots=saveSlots();
  openScreen(new TSScreens.LoadSave(hudArt,slots,async(kind,k)=>{
@@ -657,10 +657,10 @@ function stepTraps(dt){for(let i=traps.length-1;i>=0;i--){const t=traps[i];if(t.
   const nx=t.x+dx,ny=t.y+dy,hitWall=wallBetween(t.x,t.y,nx,ny,t.z)||nx<0||ny<0||nx>=W||ny>=W;t.x=nx;t.y=ny;t.age+=dt;t.sp.position.set(t.x,Y(t.z),t.y);
   const atParty=Math.hypot(t.x-P.x,t.y-P.y)<.5&&Math.abs(t.z-(P.z+EYE/2))<70;
   if(atParty){const live=party.filter(m=>m.hp>0);if(live.length){const m=live[Math.floor(Math.random()*live.length)];let d=t.bonus;for(let k=0;k<t.dice;k++)d+=1+Math.floor(Math.random()*6);
-    const arm=CB?CB.partArmour(m,Math.floor(Math.random()*4),t.kind)|0:0;d=Math.max(0,d-arm);m.hp=Math.max(0,m.hp-d);m.splat=d;m.splatUntil=performance.now()+900;drawParty();
+    const arm=CB?CB.partArmour(m,Math.floor(Math.random()*4),t.kind)|0:0;d=Math.max(0,d-arm);m.hp=Math.max(0,m.hp-d);if(m.hp<=0){m.cond={};m.condBy={};}m.splat=d;m.splatUntil=performance.now()+900;drawParty();
     say2(m.name.split(' ')[0]+' is hit for '+d+'.');if(party.every(q=>q.hp<=0))partyFalls();}}
   if(atParty||hitWall||t.age>12){world.remove(t.sp);t.sp.material.dispose();traps.splice(i,1);}}}
-function hurtParty(n,why){for(const m of party)if(m.hp>0)m.hp=Math.max(0,m.hp-roll(1,n));drawParty();say2(why);if(party.every(m=>m.hp<=0))partyFalls();}
+function hurtParty(n,why){for(const m of party)if(m.hp>0){m.hp=Math.max(0,m.hp-roll(1,n));if(m.hp<=0){m.cond={};m.condBy={};}}drawParty();say2(why);if(party.every(m=>m.hp<=0))partyFalls();}
 /* ---------- doors: panels on a square's north or west edge that slide up into the ceiling ----------
    The game's rules (from its door loop): shut, opening, open, closing; a locked door stays shut; a door the party opens shuts
    itself again after 200 ticks. (ours) Which edge a door stands on is in its flags in a way not read yet, so it is worked out from the map:
@@ -907,11 +907,13 @@ async function fire(t){const s=t.s;if(s.run||s.done||t.shared)return false;let r
  let from=r.ok?0:-1;if(!r.ok&&r.mark){const k=t.events.findIndex(e=>e.type===13&&(e.a[0]&255)===r.mark);if(k>=0)from=k+1;}
  if(from<0)return false;s.run=true;const g=gen;log('▶ '+t.name+' ('+t.x+','+t.y+')'+(from?' from mark '+r.mark:''));
  try{await runEvents(t,from,0);}finally{s.run=false;}if(gen!==g)return true;
- if(t.flags&8)s.here=true;else s.done=true;return true;}
+ /* resting only while the party still stands here: if the events moved it, the program clears the mark on its next pass (0x36a85) */
+ if(t.flags&8){if(Math.floor(P.x)===t.x&&Math.floor(P.y)===t.y)s.here=true;}else s.done=true;return true;}
 /* the triggers of one square, in order (0x36b16): those finished are skipped, and those that have run while the party stood here */
 let sweeping=false;
 async function sweep(x,y){if(sweeping||busy||(fight&&fight.classic))return;sweeping=true;const g=gen;
- try{for(const t of trig){if(t.x!==x||t.y!==y||t.s.done||t.s.here)continue;if(busy||gen!==g)break;await fire(t);}}finally{sweeping=false;}}
+ const onIt=Math.floor(P.x)===x&&Math.floor(P.y)===y;
+ try{for(const t of trig){if(t.x!==x||t.y!==y||t.s.done||t.s.here)continue;if(busy||gen!==g)break;if(onIt&&(Math.floor(P.x)!==x||Math.floor(P.y)!==y))break;await fire(t);}}finally{sweeping=false;}}   /* the party moved away: the rest wait for its return */
 /* stepping off a square lets its repeatable triggers run again next time (0x36a85) */
 function leftSquare(x,y){for(const t of trig)if(t.x===x&&t.y===y)t.s.here=false;}
 /* a click on the world (0x3acd0): the clicked thing's square gets the mark for what was clicked, with the item on the pointer,

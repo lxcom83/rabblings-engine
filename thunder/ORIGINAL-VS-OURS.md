@@ -90,3 +90,4 @@ In the code (`thunder/tmain.js`, `thunder/gen.js`, `thunder/screens.js`), marked
 - a trap missile's speed (6 squares a second) and no sound (`tmain.js`, `stepTraps`)
 - the numbering of races and sexes for conditions 21 and 22 (no map uses them)
 - a thing's trigger taken as the triggers of the square it stands on (the program keeps a link in each thing)
+- saving puts the item on the pointer back into its owner's pouches first
