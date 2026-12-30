@@ -735,41 +735,30 @@ function hurtParty(n,why){for(const m of party)if(m.hp>0){m.hp=Math.max(0,m.hp-r
    the edge with floor on both sides and walls lined up beside it. (ours) Doors opened by scripts stay open (the game's "stay open" flag
    is not read yet either). */
 let doorObjs=[],doorGroup=null;
-/* doors with no pictures of their own (Finea's shop door, the gem cave's door; seen in DOSBox 31 Dec): the original draws them in
-   the picture of the wall where they stand, and the gem cave's slides aside to open. (ours, until the program's rule is read) such a
-   door takes the picture of the map wall on its own edge, and that wall becomes the door; with no wall there, a door the scripts
-   open takes the wall picture beside it on the same line (Finea's planks). They slide sideways. Records with neither stay undrawn
-   (many are only script places). Worked out before the walls are built. */
+/* (31 Dec) the stand-in for doors without pictures is gone: those were script names inside door records, misread; every door
+   has its picture (readDoors in thunder.js). plainDoor stays empty. */
 const plainDoor=new Map(),plainEdge=(i,e)=>{const d=plainDoor.get(dkey(i%W,Math.floor(i/W)));return !!d&&d.edge===e;};   /* the automap still shows a door wall that became a door */
-function plainDoors(){plainDoor.clear();const L=M.L,F=(x,y)=>x>=0&&y>=0&&x<W&&y<W&&L.fZ[id(x,y)]>0,H=(p,x,y)=>x>=0&&y>=0&&x<W&&y<W&&edgeH(p,id(x,y))>0;
- const scripted=new Set();for(const tr of trig)for(const e of tr.events)if(e.type>=19&&e.type<=22)scripted.add(e.a[0]);
- for(const t of T.readThings(M.chunks,glb)){if(!t.door||t.front>0)continue;const X=Math.floor(t.x),Yq=Math.floor(t.y);if(X<0||Yq<0||X>=W||Yq>=W)continue;
-  const sn=(F(X,Yq-1)&&F(X,Yq)?2:0)+H('n',X-1,Yq)+H('n',X+1,Yq)+H('n',X,Yq),sw=(F(X-1,Yq)&&F(X,Yq)?2:0)+H('w',X,Yq-1)+H('w',X,Yq+1)+H('w',X,Yq);
-  const k=id(X,Yq),edge=sw>sn?'w':'n',wz=L[edge+'Z'][k];
-  const other=edge==='n'?(Yq>0?id(X,Yq-1):-1):(X>0?id(X-1,Yq):-1),open=i=>i>=0&&L.fZ[i]>0&&(L.cZ[i]===0||L.cZ[i]>L.fZ[i]);
-  if(L[edge+'A'][k]&&!scripted.has(dkey(X,Yq))&&!(open(k)&&open(other)))continue;   /* an unscripted one only where the wall stands between two open squares, so a trap place in a wall is not taken for a door */
-  if(L[edge+'A'][k]){const lintel=wz>=t.z+STEP;   /* a wall standing above the door is its lintel and stays; one standing where the door is becomes it */
-   plainDoor.set(dkey(X,Yq),{edge,front:L[edge+'A'][k],back:L[edge+'B'][k]||L[edge+'A'][k],h:lintel?wz-t.z:Math.max(32,wz+(edgeH(edge,k)||96)-t.z)});if(!lintel){L[edge+'H'][k]=0;L[edge+'A'][k]=0;L[edge+'B'][k]=0;}continue;}
-  if(!scripted.has(dkey(X,Yq)))continue;const nb=(edge==='n'?[[X-1,Yq],[X+1,Yq]]:[[X,Yq-1],[X,Yq+1]]).filter(([a,b])=>a>=0&&b>=0&&a<W&&b<W).map(([a,b])=>id(a,b)),j=nb.find(i=>L[edge+'A'][i]>0);
-  if(j!==undefined)plainDoor.set(dkey(X,Yq),{edge,front:L[edge+'A'][j],back:L[edge+'A'][j],h:edgeH(edge,j)||96});}}   /* as tall as the wall beside it */
+function plainDoors(){plainDoor.clear();}
 const dkey=(x,y)=>y*256+x;
 function buildDoors(){if(doorGroup){scene.remove(doorGroup);doorGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
  doorGroup=new THREE.Group();scene.add(doorGroup);doorObjs=[];const L=M.L,F=(x,y)=>x>=0&&y>=0&&x<W&&y<W&&L.fZ[id(x,y)]>0,H=(p,x,y)=>x>=0&&y>=0&&x<W&&y<W&&edgeH(p,id(x,y))>0;
  const things=T.readThings(M.chunks,glb);
- for(const t of things)if(t.door&&!(t.front>0)){const pd=plainDoor.get(dkey(Math.floor(t.x),Math.floor(t.y)));if(pd){t.front=pd.front;t.back=pd.back;t.edge=pd.edge;t.slide=true;t.ph=pd.h;}}
  for(const t of things){if(!t.door)continue;const X=Math.floor(t.x),Yq=Math.floor(t.y),tex=wallTex(t.front);if(!tex||X<0||Yq<0||X>=W||Yq>=W)continue;
-  const sn=(F(X,Yq-1)&&F(X,Yq)?2:0)+H('n',X-1,Yq)+H('n',X+1,Yq)+H('n',X,Yq),sw=(F(X-1,Yq)&&F(X,Yq)?2:0)+H('w',X,Yq-1)+H('w',X,Yq+1)+H('w',X,Yq);
-  const edge=t.edge||(sw>sn?'w':'n'),h=t.ph||tex.userData.h,g=new THREE.Group(),back=t.back>0&&wallTex(t.back)||tex,cl=thingLight(X+.5,Yq+.5);
-  const a=edge==='n'?[X,Yq]:[X,Yq+1],b=edge==='n'?[X+1,Yq]:[X,Yq],z0=Y(t.z),z1=Y(t.z+h);
+  /* where it stands (MAIN.EXE 0x10a35): flags bit 0x10 puts it across the square at y + off/64 (a north-edge door), otherwise
+     at x + off/64 (a west-edge door); for blocking it counts as the nearer square edge */
+  const edge=t.alongY?'n':'w',o=(t.off|0)/64,h=tex.userData.h,g=new THREE.Group(),back=t.back>0&&wallTex(t.back)||tex,cl=thingLight(X+.5,Yq+.5);
+  const ex=edge==='w'?X+(o>=.5?1:0):X,ey=edge==='n'?Yq+(o>=.5?1:0):Yq;
+  const a=edge==='n'?[X,Yq+o]:[X+o,Yq+1],b=edge==='n'?[X+1,Yq+o]:[X+o,Yq],z0=Y(t.z),z1=Y(t.z+h);
   /* a door slides up into the ceiling: nothing above the lower of the two ceilings beside it shows */
-  const cz=[id(X,Yq),edge==='n'?id(X,Math.max(0,Yq-1)):id(Math.max(0,X-1),Yq)].map(i=>L.cZ[i]).filter(v=>v&&v<4000);
-  {const wi=id(X,Yq),wz=L[edge+'Z'][wi];if(edgeH(edge,wi)>0&&wz>=t.z+h/2)cz.push(wz);}   /* or the wall above the doorway, in the same place as the door */
+  const cz=[id(ex,ey),edge==='n'?id(ex,Math.max(0,ey-1)):id(Math.max(0,ex-1),ey)].map(i=>L.cZ[i]).filter(v=>v&&v<4000);
+  {const wi=id(ex,ey),wz=L[edge+'Z'][wi];if(edgeH(edge,wi)>0&&wz>=t.z+h/2)cz.push(wz);}   /* or the wall above the doorway, in the same place as the door */
   const clip=cz.length?[new THREE.Plane(new THREE.Vector3(0,-1,0),Y(Math.min(...cz)))]:null;
   for(const [tx,flip] of [[tex,false],[back,true]]){let pts=[[a[0],z0,a[1]],[b[0],z0,b[1]],[b[0],z1,b[1]],[a[0],z1,a[1]]];if(flip)pts=[pts[1],pts[0],pts[3],pts[2]];
    const geo=new THREE.BufferGeometry(),pp=[],uu=[],uv=[[0,0],[1,0],[1,1],[0,1]];for(const i of [0,1,2,0,2,3]){pp.push(...pts[i]);uu.push(...uv[i]);}
    geo.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uu,2));
    g.add(new THREE.Mesh(geo,litMat(new THREE.MeshBasicMaterial({map:tx,alphaTest:.5,clippingPlanes:clip}),cl)));}
-  const d={x:X,y:Yq,edge,z:t.z,h,mesh:g,p:0,flags:t.flags,key:dkey(X,Yq),slide:!!t.slide};doorGroup.add(g);doorObjs.push(d);}}
+  /* (ours, not yet read) doors with flags bit 0x100 slide aside (the gem cave's does, in DOSBox), others rise */
+  const d={x:ex,y:ey,edge,z:t.z,h,mesh:g,p:0,flags:t.flags,key:dkey(X,Yq),slide:!!(t.flags&0x100)};doorGroup.add(g);doorObjs.push(d);}}
 const doorState=d=>doors[d.key]||(doors[d.key]={s:0});
 const doorOn=(p,x,y)=>doorObjs.find(d=>d.edge===p&&d.x===x&&d.y===y);
 function partyInDoorway(d){const R=RAD+.05;return d.edge==='n'?Math.abs(P.y-d.y)<R&&P.x>d.x-R&&P.x<d.x+1+R:Math.abs(P.x-d.x)<R&&P.y>d.y-R&&P.y<d.y+1+R;}
@@ -850,7 +839,8 @@ async function loadMap(no,x,y,yaw,pickSpot,z){const name=T.MAPS[no-1];$('status'
  const b=await src(name+'.MAP');if(!b){toast('Map '+name+' is not on this CD.');$('status').textContent=T.MAPS[mapNo-1]+' · '+trig.length+' scripts';$('mapsel').value=mapNo;return;}
  hudState.combat=null;hudState.spell=null;hudState.onSpell=null;hudState.onSpellMove=null;if(fight)fight=null;
  rememberMap();M=T.readMap(b);trig=T.readTriggers(M.chunks.TRIG.data);plainDoors();restoreEditsFor(no);   /* door walls first, so they are not taken for changes to remember */
- const newMap=mapNo!==no||!MUS.track;mapNo=no;if(newMap){MUS.turn=0;setTimeout(musicNow,0);}trig=T.readTriggers(M.chunks.TRIG.data);initTriggers();texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;stopAllSound();if(monGroup){scene.remove(monGroup);monGroup.traverse(o=>{if(o.material)o.material.dispose();});}monGroup=new THREE.Group();scene.add(monGroup);spawned=0;fight=null;if($('cbt'))$('cbt').style.display='none';doors={};LG.fill(0);lgs=[];currents=new Map();slides=[];wade=0;build();buildCubes();buildDoors();buildFoes();foes.born=foes.length;restoreMap();P.fallFrom=undefined;$('mapsel').value=no;
+ const newMap=mapNo!==no||!MUS.track;mapNo=no;if(newMap){MUS.turn=0;setTimeout(musicNow,0);}trig=T.readTriggers(M.chunks.TRIG.data);for(const d of T.readThings(M.chunks,glb))if(d.door)for(const tr of d.trigs||[])trig.push(Object.assign(tr,{x:Math.floor(d.x),y:Math.floor(d.y),next:0,head:[0,0,0,0],what:[0,0,0,0],onDoor:true}));   /* scripts kept with a door (0x3599b) run at its square */
+ initTriggers();texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;stopAllSound();if(monGroup){scene.remove(monGroup);monGroup.traverse(o=>{if(o.material)o.material.dispose();});}monGroup=new THREE.Group();scene.add(monGroup);spawned=0;fight=null;if($('cbt'))$('cbt').style.display='none';doors={};LG.fill(0);lgs=[];currents=new Map();slides=[];wade=0;build();buildCubes();buildDoors();buildFoes();foes.born=foes.length;restoreMap();P.fallFrom=undefined;$('mapsel').value=no;
  if(pickSpot&&!roomy(Math.floor(y)*64+Math.floor(x))){/* no floor here: start on the nearest square with one */let best=null,bd=1e9;for(let i=0;i<4096;i++)if(M.L.fZ[i]&&roomy(i)){const d=Math.hypot((i&63)+.5-x,(i>>6)+.5-y);if(d<bd){bd=d;best=i;}}if(best!==null){x=(best&63)+.5;y=(best>>6)+.5;}}
  P.x=x;P.y=y;P.yaw=yaw;P.z=z===undefined?(M.L.fZ[id(Math.floor(x)&63,Math.floor(y)&63)]||0):z;P.z=floorAt(x,y)??P.z;P.sq='';$('status').textContent=name+' · '+trig.length+' scripts';log('— '+name+' —');}
 function roomy(i){const x=i&63,y=i>>6,z=M.L.fZ[i];if(x<1||y<1||x>62||y>62)return false;

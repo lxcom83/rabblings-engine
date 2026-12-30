@@ -45,8 +45,24 @@ function readMap(b){
    then 07 00/01 00 00 00 and two in-game pointers; objects and doors carry a THUNDER.GLB index at +0x19, items and
    monsters a name at +0x19 (items also their picture name at +0x2f). Records vary in length, so they are found by that header. */
 function asciiz(b,o,max){let s='';for(let i=o;i<o+max&&b[i]>=32&&b[i]<127;i++)s+=String.fromCharCode(b[i]);return s;}
-function readThings(C,glb){const out=[];
-  for(const tag of ['OBJ ','ITEM','MON ','DOOR']){const c=C[tag];if(!c)continue;const b=c.data;
+/* doors, read in order as MAIN.EXE does (0x128a0, 0x10816): each record has the shared 0x19-byte head (0x10071: id, x, y, z,
+   kind, ..., and at +0x15 a link that is not 0 when a script is kept with the door, read inline by 0x3599b in the TRIG record
+   layout), then u16 +0x19, the picture name (10 bytes, its lump less 207 is the picture used, 0x10b0c), u16 front and back lump
+   numbers, u16 flags, u16 +0x2b, bytes +0x2d..+0x30 (+0x2e: how far into the square the door stands, along y when flags bit
+   0x10 is set, else along x, 0x10a35), u16 +0x31, u16 +0x33, bytes +0x35, +0x36 and 9 more. Records with scripts are longer,
+   which is why searching for the head alone missed most doors and mistook script names for picture-less doors (31 Dec). */
+function readDoors(b){const out=[];let o=0;const trigAt=p=>{const t={flags:u16(b,p)};const next=u32(b,p+11);p+=35;let nm='';for(let k=0;k<40&&b[p+k];k++)nm+=String.fromCharCode(b[p+k]);t.name=nm;p+=40;
+  const args=q=>{const a=[];for(let k=0;k<10;k++)a.push(u16(b,q+k*2));return a;};
+  const hc=u32(b,p);p+=4;t.conds=[];if(hc)for(;;){t.conds.push({type:u16(b,p),a:args(p+2)});const more=u32(b,p+22);p+=26;if(!more)break;}
+  const he=u32(b,p);p+=8;t.events=[];if(he)for(;;){t.events.push({type:u16(b,p),a:args(p+2)});const more=u32(b,p+22);p+=30;if(!more)break;}
+  return [t,p,next];};
+ while(o+0x19+0x27<=b.length){const x=u16(b,o+2),y=u16(b,o+4),t={tag:'DOOR',kind:u16(b,o),x:x/64,y:y/64,z:u16(b,o+6),door:true,trigs:[]};let p=o+0x19;
+  if(u32(b,o+0x15)){for(let n=0;n<32;n++){const [tr,q,next]=trigAt(p);t.trigs.push(tr);p=q;if(!next)break;}}
+  t.pic=asciiz(b,p+2,10);t.front=u16(b,p+12)-207;t.back=u16(b,p+14)-207;t.flags=u16(b,p+16);t.off=b[p+21];t.alongY=!!(t.flags&0x10);
+  if(t.trigs.length)t.name=t.trigs[0].name;o=p+0x27;if(x<4096&&y<4096)out.push(t);}
+ return out;}
+function readThings(C,glb){const out=C.DOOR?readDoors(C.DOOR.data):[];
+  for(const tag of ['OBJ ','ITEM','MON ']){const c=C[tag];if(!c)continue;const b=c.data;
     for(let s=0;s+0x40<=b.length;s++){if(b[s+8]!==7||b[s+9]>1||b[s+10]||b[s+11]||b[s+12])continue;
       const x=u16(b,s+2),y=u16(b,s+4),z=u16(b,s+6);if(x>=4096||y>=4096||(!x&&!y))continue;
       const t={tag:tag.trim(),kind:u16(b,s),x:x/64,y:y/64,z};
@@ -60,12 +76,6 @@ function readThings(C,glb){const out=[];
         {const i8=o=>{const v=b[s+o];return v>127?v-256:v;},hand=h=>({dice:[...Array(9)].map((_,j)=>b[s+0x8e+9*h+j]),bonus:[...Array(9)].map((_,j)=>i8(0xa0+9*h+j)),
           blows:b[s+0xb6+2*h],attack:u16(b,s+0xba+2*h)});
          t.fight={hands:[hand(0),hand(1)],defence:[u16(b,s+0xbe),u16(b,s+0xc0)],speed:u16(b,s+0xc2),armour:[...Array(9)].map((_,j)=>u16(b,s+0x7c+2*j)),flags:b[s+0xdb]};}}   /* +0x48 experience for beating it, +0x4a/+0x4c health now / most */   /* +0x2f: the creature's entry in THUNDER.GLB, which names its pictures */
-      else if(tag==='DOOR'&&b[s+0x1b]===119){/* doors: front picture by name (wallN) at +0x1b, front and back as picture numbers at +0x25 and +0x27
-         (lump numbers; the walls start at 207), a flags byte at +0x29. The square's corner is x, y. */
-        t.pic=asciiz(b,s+0x1b,9);t.front=u16(b,s+0x25)-207;t.back=u16(b,s+0x27)-207;t.flags=b[s+0x29];t.door=true;}
-      else if(tag==='DOOR'&&!b[s+0x1b]&&!u16(b,s+0x25)&&b[s+0x3c]>=32){/* a door with no pictures of its own, only a name at +0x3c
-         (Finea's shop door, "Locked Door"): the program still draws a door there and scripts open and shut it by its square */
-        t.name=t.marker=asciiz(b,s+0x3c,32);t.front=0;t.back=0;t.flags=b[s+0x29];t.door=true;}
       else if(b[s+0x1b]){t.pic=asciiz(b,s+0x1b,9);t.gi=u16(b,s+0x19);}
       else{/* no picture name: an unseen marker the scripts use (a person's standing place, a call point), named at +0x3c */t.marker=asciiz(b,s+0x3c,32);}
       out.push(t);s+=0x20;}}
