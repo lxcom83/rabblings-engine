@@ -232,6 +232,17 @@ $('mapsel').onchange=e=>{const n=+e.target.value,s=ENTRY[n]||[32,32,0];loadMap(n
 /* ---------- the world ---------- */
 const V=RabView3D.create({onError:e=>{console.error(e);try{toast('Something went wrong: '+(e.message||e)+'. The game carries on.');}catch(x){}},parent:$('view'),fixedCanvas:true,pixelRatio:'device',clipping:true,background:0x07060a,fog:[0x07060a,4,22],fov:70,near:0.02,far:200});
 /* the Classic / Rabblings options (ui/options.js): all Classic until the player chooses; the panel that shows them is still to be agreed */
+/* testing tools (Rabblings menu, Testing tab): God mode keeps the party at full health; Go to map starts on any map */
+let GOD=false,DEBUG=false;
+/* Debug: a corner box with the map, square, height and facing (for screenshots) and the last few problems: scripts not done yet,
+   page errors, missing files */
+const dbgIssues=[];let dbgBox=null;
+function debugNote(s){dbgIssues.push(new Date().toTimeString().slice(0,8)+' '+String(s).trim().slice(0,140));if(dbgIssues.length>6)dbgIssues.shift();}
+addEventListener('error',e=>debugNote('error: '+(e.message||e)));addEventListener('unhandledrejection',e=>debugNote('error: '+((e.reason&&e.reason.message)||e.reason)));
+function drawDebug(){if(!DEBUG){if(dbgBox)dbgBox.hidden=true;return;}if(!dbgBox){dbgBox=document.createElement('div');dbgBox.style.cssText='position:fixed;left:8px;top:8px;z-index:50;max-width:46vw;font:12px/1.35 monospace;color:#ffe9a8;background:rgba(0,0,0,.72);padding:6px 8px;border-radius:4px;pointer-events:none;white-space:pre-wrap';document.body.appendChild(dbgBox);}
+ dbgBox.hidden=false;const deg=Math.round(((P.yaw||0)*180/Math.PI%360+360)%360),dir=['N','NE','E','SE','S','SW','W','NW'][Math.round(deg/45)%8];
+ const t=(String(T.MAPS[mapNo-1]||'')).replace(/\.MAP$/i,'')+' (map '+mapNo+')  square '+Math.floor(P.x)+','+Math.floor(P.y)+'  at '+P.x.toFixed(2)+','+P.y.toFixed(2)+'  height '+Math.round(P.z)+'  facing '+dir+' '+deg+'\u00b0'+(GOD?'  GOD':'');
+ const txt=t+(dbgIssues.length?'\n'+dbgIssues.join('\n'):'');if(dbgBox.textContent!==txt)dbgBox.textContent=txt;}
 let LOOK=null;const HOW=RabOptions.game('thunder',[{k:'textures',name:'Pictures',c:'Original',r:'Sharper',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'},{k:'subtitles',name:'Subtitles',c:'Off',r:'On',why:'Spoken lines also show their words; a click or a key moves on.'},{...RabWeather.OPTION},{...RabSpace.OPTION},{...RabGameLooks.OPTION}],(s,k)=>{if(k!==undefined&&window.RabGameLooks&&RabGameLooks.current&&(k==='looks'||k===null))RabGameLooks.current.choose(s.looks==='r');if(LOOK)LOOK.show();});
 LOOK=V.lookRows(HOW,{game:'thunder',layers:RabWeather.STONE});
 const renderer=V.renderer,scene=V.scene,camera=V.camera;
@@ -677,7 +688,8 @@ async function partyDies(){fallen=true;fight=null;hudState.combat=null;busy=true
   await new Promise(r=>{let over=false;const kh=e=>{e.preventDefault();e.stopPropagation();end();};const end=()=>{if(over)return;over=true;removeEventListener('keydown',kh,true);r();};hudState.screen.go=end;addEventListener('keydown',kh,true);setTimeout(end,20000);});}
  /* back to the main menu: the party as the game starts it, everything else as a new game */
  hudState.screen=null;busy=true;fallen=false;hudOff();for(const k in vars)delete vars[k];picked.clear();gone.clear();for(const k in seen)delete seen[k];journal.length=0;expTotal=0;frontMain(true);}
-function partyFalls(){if(HUD&&!LAB){partyDies();return;}if(fallen)return;fallen=true;fight=null;$('cbt').style.display='none';say2('The party has fallen. They wake where they came in, restored.');
+function partyFalls(){if(GOD){for(const m of party){m.hp=m.max;m.cond={};}drawParty();return;}   /* testing: God mode */
+ if(HUD&&!LAB){partyDies();return;}if(fallen)return;fallen=true;fight=null;$('cbt').style.display='none';say2('The party has fallen. They wake where they came in, restored.');
  setTimeout(()=>{for(const m of party)m.hp=m.max;drawParty();const s=ENTRY[mapNo]||[32,32,0];loadMap(mapNo,s[0]+.5,s[1]+.5,angOf(s[2]),true);fallen=false;fleeUntil=performance.now()+3000;},1800);}
 function say2(t){if(HUD&&!LAB){log('  '+t);hudState.note={t,until:performance.now()+2600};return;}log('  '+t);const e=$('cbtlog');e.textContent=t;e.style.display='block';clearTimeout(say2.t);say2.t=setTimeout(()=>e.style.display='none',2600);}
 /* trap missiles (event 71): a picture that flies straight on until a wall or the party stops it */
@@ -806,7 +818,7 @@ function roomy(i){const x=i&63,y=i>>6,z=M.L.fZ[i];if(x<1||y<1||x>62||y>62)return
  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const j=(y+dy)*64+x+dx;if(!M.L.fZ[j]||Math.abs(M.L.fZ[j]-z)>40)return false;}
  return !edgeH('n',i)&&!edgeH('w',i)&&!(i+64<4096&&edgeH('n',i+64))&&!edgeH('w',i+1);}
 /* ---------- scripts ---------- */
-function log(s){const l=$('log');l.textContent+=s+'\n';if(l.textContent.length>20000)l.textContent=l.textContent.slice(-15000);l.scrollTop=l.scrollHeight;}
+function log(s){if(/not done yet|no object|error|failed|missing|can't|cannot/i.test(s))debugNote(s);const l=$('log');l.textContent+=s+'\n';if(l.textContent.length>20000)l.textContent=l.textContent.slice(-15000);l.scrollTop=l.scrollHeight;}
 function toggleLog(){const l=$('log');l.style.display=l.style.display==='block'?'none':'block';}$('logbtn').onclick=toggleLog;
 let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',3200);}
 /* a message, with answer buttons from the game's ~(n*Word) marks */
@@ -926,6 +938,17 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
     if(src){const sp=src.clone();sp.material=litMat(new THREE.SpriteMaterial({map:src.material.map,alphaTest:.5,fog:true}),thingLight(v(1),v(2)));const t=Object.assign({},src.userData.thing,{x:v(1)+v(4)/64,y:v(2)+v(5)/64,z:v(3)});sp.userData={thing:t};
      sp.position.set(t.x,Y(t.z)+src.scale.y/2,t.y);world.add(sp);log('  copies '+(t.pic||'object')+' to '+t.x.toFixed(2)+','+t.y.toFixed(2));}
     else log('  no object of kind '+v(0)+' to copy');break;}
+   case 6:{/* 6 hurt the party by nearness (MAIN.EXE 0x5e87c): a0 who (128 all six, 129 the active one, 0..6 that place), a2 reach,
+      a3 added, a5,a6 the square; d = the larger of the party's square distances from it; when reach > d, (reach-d) six-sided dice
+      plus a3 go to each one hurt (0x68a05, which plays sound 4). A negative a5/a6 is read from that flag. */
+    const fl=n=>n<0||n>=32768?TSTriggers.flag(n,worldView()):n,sx=fl(a[5]|0),sy=fl(a[6]|0),d=Math.max(Math.abs(sx-Math.floor(P.x)),Math.abs(sy-Math.floor(P.y)));
+    if(a[2]>d){const n=a[2]-d,dmg=roll(n,6)+(a[3]|0),who=a[0]===128?party:a[0]===129?[party[hudState.active|0]]:[party[a[0]]];let any=false;
+     for(const m of who)if(m&&m.hp>0&&!GOD){m.hp=Math.max(0,m.hp-dmg);if(m.hp<=0){m.cond={};m.condBy={};}any=true;}if(any)playSound(4);drawParty();log('  hurts for '+dmg);
+     if(party.every(m=>m.hp<=0))partyFalls();}break;}
+   case 38:{/* 38 change a wall's flats (0x27bdf): a0 its square (x low byte, y high), a1 low byte the edge (as event 12), high byte the
+      new setting; the program takes the wall away (0x15919) and puts it back with that setting (0x1555a). (ours) what the setting
+      changes is not read yet; the two uses are "open the wall" (RADIANT2), so a setting of 1 leaves the wall open */
+    const x=a[0]&255,y=a[0]>>8,p=(a[1]&255)===1?'n':'w';if(x<64&&y<64&&(a[1]>>8)){const k=id(x,y);M.L[p+'H'][k]=0;M.L[p+'A'][k]=0;M.L[p+'B'][k]=0;worldDirty=true;log('  wall '+x+','+y+' opened');}break;}
    case 91:break;   /* 91 does nothing in the program (its switch entry goes straight on, MAIN.EXE 0x371b0) */
    case 7:{/* 7 kind amount: every creature of that kind gains (or, below 0, loses) health, up to its most; one brought to 0 dies
       (0x46110) */const ty=a[0],n=sw16(a[1]);let k=0;for(const f of foes){if(f.kind!==ty||f.state==='dead'||f.state==='dying')continue;
@@ -1105,7 +1128,7 @@ function frame(t){const dt=Math.min(.05,(t-frame.last)/1000||0);frame.last=t;if(
  if(!busy&&!fight&&t-(frame.sweptAt||0)>1000/TPS){frame.sweptAt=t;sweep(Math.floor(P.x),Math.floor(P.y));}   /* the party's square is tried on every game tick (0x36a0e) */
  lacc+=dt*TPS;while(lacc>=1){lacc--;lightTick();gameTick();}
  if(slideRedraw&&t-slideAt>90){worldDirty=true;slideRedraw=0;slideAt=t;}   /* sliding walls redraw about 10 times a second; the last step always shows */
- stepDoors(dt);stepFoes(dt);stepTraps(dt);
+ stepDoors(dt);stepFoes(dt);stepTraps(dt);if(GOD)for(const m of party)if(m.hp<m.max){m.hp=m.max;drawParty();}drawDebug();
  if(worldDirty){worldDirty=false;build();}
  for(const k of cubes){if(k.zNow===k.zTo&&k.x===k.xTo&&k.y===k.yTo)continue;
   const on=cubeAt(P.x,P.y,k)&&Math.abs(P.z-(k.zNow+k.h))<6,st=(k.speed||90)*dt,step=(v,to,s)=>Math.abs(to-v)<=s?to:v+Math.sign(to-v)*s;
@@ -1122,6 +1145,9 @@ const SAVEPLACE={store:()=>SAVES,slots:[0,1,2,3].map(k=>[String(k),'Place '+(k+1
 const RMENU=RabMenu.create({game:'thunderscape',title:'Thunderscape',how:HOW,fade:true,cancel(){if(hudState.screen||hudState.spell)dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',cancelable:true}));},saves:KEEP.tab,leave:KEEP.leave,
  settings:[...LOOK.rows,{id:'light',tab:'how',label:'Darkness',type:'choice',def:'game',options:[['game','Original'],['smooth','Smooth'],['bright','None']],get:()=>lightMode,set:v=>setLight(v),note:'How the dark falls off: in steps square by square as the original, without steps, or not at all.'},
   {id:'snd',tab:'sound',label:'Sound',type:'toggle',def:true,get:()=>sndOn,set:v=>setSound(v)},...[['music','Music'],['sfx','Effects'],['voice','Voices']].map(([k,label])=>({id:k,tab:'sound',label,type:'toggle',def:true,get:()=>!!OPT[k],set:v=>{OPT[k]=v;saveOpt(OPT);}})),
+  {id:'debug',tab:'test',label:'Debug',type:'toggle',def:false,get:()=>DEBUG,set:v=>{DEBUG=!!v;drawDebug();},note:'Shows the map, square, height and facing in the corner, with the last few problems found.'},
+  {id:'god',tab:'test',label:'God mode',type:'toggle',def:false,get:()=>GOD,set:v=>{GOD=!!v;if(GOD){for(const m of party)if(m.hp>0)m.hp=m.max;drawParty();}},note:'For testing: the party takes no lasting harm.'},
+  {id:'goto',tab:'test',label:'Go to map',type:'choice',def:'',options:[['','(stay)'],...T.MAPS.map((n,i)=>[String(i+1),String(n).replace(/\.MAP$/i,'')])],get:()=>'',set:v=>{if(v)loadMap(+v,32.5,32.5,0,true);},note:'For testing: start on another map, at the nearest open square to its middle.'},
   {id:'vol',tab:'sound',label:'Volume',type:'choice',def:78,options:[[16,'Low'],[50,'Medium'],[78,'High']],get:()=>{const v=OPT.volume|0;return v<33?16:v<66?50:78;},set:v=>{OPT.volume=v;saveOpt(OPT);}}],
  mods:{list:()=>MODS.map(m=>m.name||m.id),report:()=>MODREPORT},
  pause(){for(const k in keys)keys[k]=false;RabClock.pause();MIX.hold(true);},resume(){for(const k in keys)keys[k]=false;RabClock.resume();MIX.hold(false);}});

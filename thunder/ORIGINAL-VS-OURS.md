@@ -80,6 +80,13 @@ The rules are in `thunder/triggers.js`, tested by `tests/thunder_triggers.js`.
 - Spell sounds: SOUND/2000+n, n the spell's place in the program's spell table (0x4caba).
 - Event 93 copies an object: the first object of kind a0 goes to square a1,a2 at height a3, a4/a5 sixty-fourths into the square
   (0x4763d; at most 41 objects). "Bert" uses it to put Theros (kind 52) on the bridge. The copy is not yet kept when the map is left.
+- Event 6 hurts the party by nearness (0x5e87c): who a0 (128 all, 129 the active one, else that place), reach a2, plus a3, square
+  a5,a6; d is the larger square distance, and when reach > d each one takes (reach-d) six-sided dice plus a3 (the swamp bounces on
+  GRAYMT_1, the troll cave pitfalls). Event 38 changes a wall's flats (0x27bdf): it takes the wall away and puts it back with a new
+  setting; what the setting does is not read yet, so (ours) a setting of 1 leaves the wall open (its two uses are "open the wall").
+  Every script event kind the 22 maps use now has a handler.
+- Testing tab in the Rabblings menu (F10): Debug (map, square, height and facing in the corner, with the last few problems), God
+  mode (no lasting harm) and Go to map.
 - Subtitles (Rabblings): spoken lines also show their words, and a click or key moves on and stops the voice. Classic keeps the CD
   version's voice with no words.
 - Creatures now look at the party from eye height, so a low step or kerb no longer hides it (ours).
