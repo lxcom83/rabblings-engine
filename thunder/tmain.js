@@ -121,7 +121,7 @@ function noteSeen(){if(!M)return;const k=mapNo,S=seen[k]||(seen[k]=new Set());co
 function openScreen(sc){if(hudState.screen)closeScreen();busy=true;for(const k in keys)keys[k]=false;if(document.exitPointerLock)document.exitPointerLock();hudState.screen=sc;
  const kh=e=>{e.preventDefault();e.stopPropagation();sc.key(e.key);};addEventListener('keydown',kh,true);sc._off=()=>{removeEventListener('keydown',kh,true);};}
 function closeScreen(){const sc=hudState.screen;if(sc&&sc._off)sc._off();hudState.screen=null;busy=false;}
-function openMap(){const ctx={map:{w:W,door:i=>!!doorAt(i),water:i=>false,wallN:i=>!!(M.L.nA[i]||M.L.nB[i]),wallW:i=>!!(M.L.wA[i]||M.L.wB[i])},seen:seen[mapNo]||new Set(),x:P.x,y:P.y,facing:P.yaw,name:T.MAPS[mapNo-1],journal};
+function openMap(){const ctx={map:{w:W,door:i=>!!doorAt(i),water:i=>false,wallN:i=>!!(M.L.nA[i]||M.L.nB[i]||plainEdge(i,'n')),wallW:i=>!!(M.L.wA[i]||M.L.wB[i]||plainEdge(i,'w'))},seen:seen[mapNo]||new Set(),x:P.x,y:P.y,facing:P.yaw,name:T.MAPS[mapNo-1],journal};
  openScreen(new TSScreens.AutoMap(hudArt,ctx,closeScreen));}
 function doorAt(i){const x=i%W,y=Math.floor(i/W);return doors&&(doors[y*256+x]!==undefined);}
 /* shops (stores.yaml): open on script event 59 */
@@ -739,7 +739,7 @@ let doorObjs=[],doorGroup=null;
    door takes the picture of the map wall on its own edge, and that wall becomes the door; with no wall there, a door the scripts
    open takes the wall picture beside it on the same line (Finea's planks). They slide sideways. Records with neither stay undrawn
    (many are only script places). Worked out before the walls are built. */
-const plainDoor=new Map();
+const plainDoor=new Map(),plainEdge=(i,e)=>{const d=plainDoor.get(dkey(i%W,Math.floor(i/W)));return !!d&&d.edge===e;};   /* the automap still shows a door wall that became a door */
 function plainDoors(){plainDoor.clear();const L=M.L,F=(x,y)=>x>=0&&y>=0&&x<W&&y<W&&L.fZ[id(x,y)]>0,H=(p,x,y)=>x>=0&&y>=0&&x<W&&y<W&&edgeH(p,id(x,y))>0;
  const scripted=new Set();for(const tr of trig)for(const e of tr.events)if(e.type>=19&&e.type<=22)scripted.add(e.a[0]);
  for(const t of T.readThings(M.chunks,glb)){if(!t.door||t.front>0)continue;const X=Math.floor(t.x),Yq=Math.floor(t.y);if(X<0||Yq<0||X>=W||Yq>=W)continue;
@@ -747,9 +747,9 @@ function plainDoors(){plainDoor.clear();const L=M.L,F=(x,y)=>x>=0&&y>=0&&x<W&&y<
   const k=id(X,Yq),edge=sw>sn?'w':'n',wz=L[edge+'Z'][k];
   const other=edge==='n'?(Yq>0?id(X,Yq-1):-1):(X>0?id(X-1,Yq):-1),open=i=>i>=0&&L.fZ[i]>0&&(L.cZ[i]===0||L.cZ[i]>L.fZ[i]);
   if(L[edge+'A'][k]&&!scripted.has(dkey(X,Yq))&&!(open(k)&&open(other)))continue;   /* an unscripted one only where the wall stands between two open squares, so a trap place in a wall is not taken for a door */
-  if(L[edge+'A'][k]){const lintel=wz>=t.z+32;   /* a wall standing above the door is its lintel and stays; one standing where the door is becomes it */
-   plainDoor.set(dkey(X,Yq),{edge,front:L[edge+'A'][k],back:L[edge+'B'][k]||L[edge+'A'][k],h:lintel?wz-t.z:(edgeH(edge,k)||96)});if(!lintel){L[edge+'H'][k]=0;L[edge+'A'][k]=0;L[edge+'B'][k]=0;}continue;}
-  if(!scripted.has(dkey(X,Yq)))continue;const nb=edge==='n'?[id(X-1,Yq),id(X+1,Yq)]:[id(X,Yq-1),id(X,Yq+1)],j=nb.find(i=>L[edge+'A'][i]>0);
+  if(L[edge+'A'][k]){const lintel=wz>=t.z+STEP;   /* a wall standing above the door is its lintel and stays; one standing where the door is becomes it */
+   plainDoor.set(dkey(X,Yq),{edge,front:L[edge+'A'][k],back:L[edge+'B'][k]||L[edge+'A'][k],h:lintel?wz-t.z:Math.max(32,wz+(edgeH(edge,k)||96)-t.z)});if(!lintel){L[edge+'H'][k]=0;L[edge+'A'][k]=0;L[edge+'B'][k]=0;}continue;}
+  if(!scripted.has(dkey(X,Yq)))continue;const nb=(edge==='n'?[[X-1,Yq],[X+1,Yq]]:[[X,Yq-1],[X,Yq+1]]).filter(([a,b])=>a>=0&&b>=0&&a<W&&b<W).map(([a,b])=>id(a,b)),j=nb.find(i=>L[edge+'A'][i]>0);
   if(j!==undefined)plainDoor.set(dkey(X,Yq),{edge,front:L[edge+'A'][j],back:L[edge+'A'][j],h:edgeH(edge,j)||96});}}   /* as tall as the wall beside it */
 const dkey=(x,y)=>y*256+x;
 function buildDoors(){if(doorGroup){scene.remove(doorGroup);doorGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
@@ -773,7 +773,7 @@ const doorState=d=>doors[d.key]||(doors[d.key]={s:0});
 const doorOn=(p,x,y)=>doorObjs.find(d=>d.edge===p&&d.x===x&&d.y===y);
 function partyInDoorway(d){const R=RAD+.05;return d.edge==='n'?Math.abs(P.y-d.y)<R&&P.x>d.x-R&&P.x<d.x+1+R:Math.abs(P.x-d.x)<R&&P.y>d.y-R&&P.y<d.y+1+R;}
 function stepDoors(dt){for(const d of doorObjs){const st=doorState(d),to=st.s===3?1:0;if(to===0&&d.p>0&&partyInDoorway(d))continue;   /* a closing door waits for the party to step through */
- if(d.p!==to){d.p=to>d.p?Math.min(1,d.p+dt*1.8):Math.max(0,d.p-dt*1.8);if(d.slide){if(d.edge==='n')d.mesh.position.x=d.p*.96;else d.mesh.position.z=d.p*.96;}   /* aside to the right, seen from the side it opens towards (the gem cave's, in DOSBox) */else d.mesh.position.y=Y(d.h*d.p);}}}
+ if(d.p!==to){d.p=to>d.p?Math.min(1,d.p+dt*1.8):Math.max(0,d.p-dt*1.8);if(d.slide){const off=d.p>0?.03:0;if(d.edge==='n'){d.mesh.position.x=d.p*.96;d.mesh.position.z=off;}else{d.mesh.position.z=d.p*.96;d.mesh.position.x=off;}}   /* aside to the right, seen from the side it opens towards (the gem cave's, in DOSBox) */else d.mesh.position.y=Y(d.h*d.p);}}}
 function useDoor(d){const st=doorState(d);if(st.s===3){if(partyInDoorway(d))return;playSound(1117,atDoor(d));st.s=0;st.hand=false;log('  you shut the door at '+d.x+','+d.y);return;}
  if(st.locked){toast('The door is locked.');log('  door '+d.x+','+d.y+' is locked');return;}playSound(1117,atDoor(d));st.s=3;st.hand=true;st.at=ltick;log('  you open the door at '+d.x+','+d.y);}
 function cubeAt(x,y,c,pad){pad=pad||0;return x>=c.x-pad&&x<=c.x+c.sx+pad&&y>=c.y-pad&&y<=c.y+c.sy+pad;}
