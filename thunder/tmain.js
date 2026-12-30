@@ -105,7 +105,7 @@ function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%2
    if(h.view){/* the rule book: left-click a creature to make it the one all attacks go to */const [cx,cy]=at(e),V=VIEW;let best=null,bd=40;const v=new THREE.Vector3();
     for(const f of foesNear(MELEE+3)){if(!f.sp)continue;v.copy(f.sp.position).project(camera);const sx=V[0]+(v.x+1)/2*V[2],sy=V[1]+(1-v.y)/2*V[3],d=Math.hypot(sx-cx,sy-cy);if(d<bd){bd=d;best=f;}}
     if(best){fight.target=best;toast('Target: '+best.name);}}return;}
-  if(h.view){if(e.button===2&&held){e.preventDefault();putBack();toast('Put back.');return;}if(DEBUG&&!busy&&renderer.domElement.requestPointerLock){renderer.domElement.requestPointerLock();return;}if(!busy&&!fight&&e.button===0)useHere();return;}   /* free look only in Debug (the original turns, it does not look around); otherwise a click in the view uses what is ahead, as E or Space does */
+  if(h.view){if(e.button===2&&held){e.preventDefault();putBack();toast('Put back.');return;}if(DEBUG&&!busy&&renderer.domElement.requestPointerLock){renderer.domElement.requestPointerLock();return;}if(!busy&&!fight&&!held&&e.button===0)useHere();return;}   /* free look only in Debug (the original turns, it does not look around); otherwise a click in the view uses what is ahead, as E or Space does */
   e.preventDefault();if(h.slot!=null){const m=party[h.slot];if(!m)return;if(e.button===2){hudState.active=h.slot;return;}openSheet(h.slot);return;}
   if(h.button){hudState.down=h.button;setTimeout(()=>{hudState.down=null;},150);hudButton(h.button);}});}
 function hudButton(b){if(b==='crouch'){hudState.on.crouch=!hudState.on.crouch;crouch=hudState.on.crouch;return;}
@@ -117,7 +117,7 @@ let crouch=false;
 /* ---------- the automap, options and load / save screens (screens.js) ---------- */
 const seen={},journal=[];   /* squares the party has seen, by map; the screen texts so far */
 function noteSeen(){if(!M)return;const k=mapNo,S=seen[k]||(seen[k]=new Set());const X=Math.floor(P.x),Y=Math.floor(P.y);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=X+dx,y=Y+dy;if(x>=0&&y>=0&&x<W&&y<W&&(M.L.fZ[id(x,y)]||M.L.cZ[id(x,y)]))S.add(id(x,y));}}
-function openScreen(sc){busy=true;for(const k in keys)keys[k]=false;if(document.exitPointerLock)document.exitPointerLock();hudState.screen=sc;
+function openScreen(sc){if(hudState.screen)closeScreen();busy=true;for(const k in keys)keys[k]=false;if(document.exitPointerLock)document.exitPointerLock();hudState.screen=sc;
  const kh=e=>{e.preventDefault();e.stopPropagation();sc.key(e.key);};addEventListener('keydown',kh,true);sc._off=()=>{removeEventListener('keydown',kh,true);};}
 function closeScreen(){const sc=hudState.screen;if(sc&&sc._off)sc._off();hudState.screen=null;busy=false;}
 function openMap(){const ctx={map:{w:W,door:i=>!!doorAt(i),water:i=>false,wallN:i=>!!(M.L.nA[i]||M.L.nB[i]),wallW:i=>!!(M.L.wA[i]||M.L.wB[i])},seen:seen[mapNo]||new Set(),x:P.x,y:P.y,facing:P.yaw,name:T.MAPS[mapNo-1],journal};
@@ -177,7 +177,8 @@ function fireMissile(){const m=party[hudState.active|0];if(!m||m.hp<=0||busy||fi
 const RABBTN=[33,162,76,18];let rabBtn=null;
 function placeRabBtn(){if(!rabBtn)return;const r=$('hud').getBoundingClientRect(),kx=r.width/320,ky=r.height/200,[x,y,w,h]=RABBTN;
  Object.assign(rabBtn.style,{left:(r.left+x*kx)+'px',top:(r.top+y*ky)+'px',width:(w*kx)+'px',height:(h*ky)+'px',fontSize:Math.max(11,7*ky)+'px'});}
-function openOptions(){const sc=new TSScreens.Options(hudArt,OPT,saveOpt,()=>{if(rabBtn){rabBtn.remove();rabBtn=null;removeEventListener('resize',placeRabBtn);}closeScreen();});openScreen(sc);
+function openOptions(){const sc=new TSScreens.Options(hudArt,OPT,saveOpt,closeScreen);openScreen(sc);
+ const off=sc._off;sc._off=()=>{if(off)off();if(rabBtn){rabBtn.remove();rabBtn=null;removeEventListener('resize',placeRabBtn);}};   /* every way the screen closes takes the button away */
  rabBtn=document.createElement('button');rabBtn.type='button';rabBtn.textContent='Rabblings';rabBtn.title='The Rabblings menu (F10)';
  rabBtn.style.cssText='position:fixed;z-index:40;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 4px;cursor:pointer;font-family:Georgia,serif;font-weight:bold;color:#d8cbb0;background:linear-gradient(#6b5a45,#3e3226);border:2px solid #2a2018;border-radius:2px;box-shadow:inset 0 1px 0 #8f7a5e;text-shadow:1px 1px 0 #000';
  if(window.RabMenu&&RabMenu.mark)RabMenu.mark(rabBtn,18);
@@ -693,7 +694,7 @@ let fallen=false;
 /* the whole party dead, as in the original: the nocturnal army (DEAD 0), then the words of the end (DEAD 1), then back to
    the start, where a saved game can be loaded */
 async function partyDies(){fallen=true;fight=null;hudState.combat=null;busy=true;if(MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}stopAllSound();
- const D=hudArt.shp('DEAD');for(const k of [0,1]){hudState.screen={draw:S=>{if(D[k])S.draw(D[k],0,0);for(let i=0;i<64000;i++)if(!S.px[i])S.px[i]=36;},move(){},down(){this.go&&this.go();},key(){this.go&&this.go();}};
+ if(hudState.screen)closeScreen();const D=hudArt.shp('DEAD');for(const k of [0,1]){hudState.screen={draw:S=>{if(D[k])S.draw(D[k],0,0);for(let i=0;i<64000;i++)if(!S.px[i])S.px[i]=36;},move(){},down(){this.go&&this.go();},key(){this.go&&this.go();}};
   await new Promise(r=>{let over=false;const kh=e=>{e.preventDefault();e.stopPropagation();end();};const end=()=>{if(over)return;over=true;removeEventListener('keydown',kh,true);r();};hudState.screen.go=end;addEventListener('keydown',kh,true);setTimeout(end,20000);});}
  /* back to the main menu: the party as the game starts it, everything else as a new game */
  hudState.screen=null;busy=true;fallen=false;hudOff();for(const k in vars)delete vars[k];picked.clear();gone.clear();for(const k in seen)delete seen[k];journal.length=0;expTotal=0;frontMain(true);}
