@@ -91,6 +91,10 @@ The rules are in `thunder/triggers.js`, tested by `tests/thunder_triggers.js`.
   version's voice with no words.
 - Creatures now look at the party from eye height, so a low step or kerb no longer hides it (ours).
 
+- Free look (the mouse looking up and down, the view following the mouse) is only in Debug now: the original turns, it does not look
+  around. Outside Debug a click in the view uses what is ahead, as E or Space does (ours: the original's click on a point is still to
+  lay beside it). The game's own Options screen has a Rabblings button (Master Rule 1.13) under Difficulty.
+
 ## Still to lay beside the original (in the playthrough)
 
 - how fast a spell's picture plays (the program shows a frame per screen update; ours plays 15 a second)
@@ -99,7 +103,8 @@ The rules are in `thunder/triggers.js`, tested by `tests/thunder_triggers.js`.
 - the shop's keeper face in each shop
 - which side of a wall counts as a north-edge or west-edge click (the maps' own walls point that way: condition 4 sits mostly on squares with a north wall, 5 on squares with a west wall)
 - a trap missile's speed and sound
-- how dark the world is with distance, and its colour. Classic follows the program's fade tables (checked 31 Dec: they darken each colour
+- how dark the world is with distance, and its colour (31 Dec, from play in DOSBox: ours is lit too evenly, so it is not as dark and
+  frightening; the user asked to leave it for now). Classic follows the program's fade tables (checked 31 Dec: they darken each colour
   almost evenly, keeping a little more red), so a difference there would be the square lights; the blue seen in play was the modern
   look's stock "night", now warm brown for Thunderscape's outdoors
 - Finea's shop door (seen in DOSBox, 31 Dec): the door record ("Locked Door", square 14,43, opened and shut by the scripts) has no
