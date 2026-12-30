@@ -41,7 +41,7 @@ RabLoad.create({box:$('loadbox'),game:'thunderscape',rules:['thunderscape'],how:
  ruleset:{version:RULESET_VERSION,files:['characters.yaml','spells.yaml','items.yaml','combat.yaml','party.yaml','levels.yaml','music.yaml','stores.yaml']},onStart:take});
 /* ---------- the original's screens around the adventure: films, the main menu, Create Party (front.js, gen.js) ---------- */
 const LAB=/[?&]lab=1/.test(location.search);let shapes=new Map(),tracks=new Map(),RULES=null;
-async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231zd')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
+async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231ze')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
  {const v=Math.max(...Object.values(files).map(d=>d&&+d.version||0));if(v)RULESET_VERSION=v;}   /* the game's own version, before any mod is laid over it */
  if(MODS.length){const A=RabMods.apply(files,MODS);Object.assign(files,A.rules);MODREPORT.push(...A.report);if(MODREPORT.length)toast(MODREPORT[0]);}
  for(const f of Object.keys(files)){const d=files[f],k=f.replace(/\.yaml$/,'');if(k==='characters')R.characters=d;else if(k==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);Object.defineProperty(CB,'difficulty',{get:()=>Math.max(0,Math.min(100,OPT.difficulty==null?50:OPT.difficulty|0))});return RULES=R;}
@@ -838,7 +838,7 @@ RabPad.setup({game:'thunderscape',title:'Thunderscape',menus:['#cbt','#msg','#ch
  {id:'light',label:'Change the light',key:'KeyB',pad:['b3']},{id:'log',label:'Trigger log',key:'KeyL',pad:['b11']},{id:'sound',label:'Sound on or off',key:'KeyN'}],
  look:(dx,dy)=>{if(busy)return true;P.yaw-=dx;if(DEBUG)P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy));return true;}});
 $('padbtn').onclick=()=>{RabPad.openSetup();$('padbtn').blur();};
-const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml?v=20261231zd',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
+const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml?v=20261231ze',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
   lamps:()=>{const L=[];if(!M||!M.chunks)return L;if(LOOKS_OF.M!==M){LOOKS_OF.M=M;LOOKS_OF.list=mapThings().filter(t=>t.pic&&!t.door);}LOOKS_OF.list.forEach((t,i)=>{if(Math.hypot(t.x-P.x,t.y-P.y)<22)L.push({key:mapNo+'.'+i,kind:t.pic,x:t.x,y:Y(t.z),z:t.y});});return L;}}):null;
 $('lightbtn').onclick=()=>{cycleLight();$('lightbtn').blur();};setLight(lightMode);
 let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
@@ -983,7 +983,7 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
       is not kept when the map is left. */
     const v=k=>{const n=a[k]|0;return n<0||n>=32768?TSTriggers.flag(n,worldView()):n;},kind=v(0);const src=world&&world.children.find(o=>o.isSprite&&o.userData.thing&&(o.userData.thing.gi===kind||o.userData.thing.marker!==undefined&&OT.byName.get(o.userData.thing.marker.toLowerCase())===kind));   /* a person standing at a named marker counts as that kind (Theros is kind 52) */
     if(src){const ud=src.userData;src.userData={};const sp=src.clone();src.userData=ud;   /* a thing now links to its scripts, which link back: not copied by clone */
-    sp.material=litMat(new THREE.SpriteMaterial({map:src.material.map,alphaTest:.5,fog:true}),thingLight(v(1),v(2)));const t=Object.assign({},src.userData.thing,{x:v(1)+v(4)/64,y:v(2)+v(5)/64,z:v(3)});sp.userData={thing:t};
+    sp.material=litMat(new THREE.SpriteMaterial({map:src.material.map,alphaTest:.5,fog:true}),thingLight(v(1),v(2)));const t=Object.assign({},src.userData.thing,{x:v(1)+v(4)/64,y:v(2)+v(5)/64,z:v(3),trigs:undefined});sp.userData={thing:t};
      sp.position.set(t.x,Y(t.z)+src.scale.y/2,t.y);world.add(sp);log('  copies '+(t.pic||'object')+' to '+t.x.toFixed(2)+','+t.y.toFixed(2));}
     else log('  no object of kind '+v(0)+' to copy');break;}
    case 6:{/* 6 hurt the party by nearness (MAIN.EXE 0x5e87c): a0 who (128 all six, 129 the active one, 0..6 that place), a2 reach,
@@ -1044,7 +1044,7 @@ function restoreMap(){const m=mapMem[mapNo];if(!m)return;Object.assign(doors,JSO
  for(const i of m.dead||[]){const f=foes[i];if(!f)continue;f.hp=0;f.state='dead';if(f.sp)f.sp.visible=false;}}
 /* each trigger's running state; the shared ones (named by event 80, kept on square 63,63) only run when another calls them */
 function initTriggers(){const mem=mapMem[mapNo]&&mapMem[mapNo].trig;trig.forEach((t,i)=>{t.s={run:false,done:false,here:false,click:0,cx:-1,cy:-1,held:null,block:null};
-  t.shared=t.events.some(e=>e.type===80)||(t.x===63&&t.y===63);if(mem&&mem[i]==='d')t.s.done=true;});}
+  t.shared=!t.owner&&(t.events.some(e=>e.type===80)||(t.x===63&&t.y===63));   /* a thing's own script runs whole when it is clicked (0x3ade1) */if(mem&&mem[i]==='d')t.s.done=true;});}
 /* one trigger (MAIN.EXE 0x368bf): its conditions in order; all met, its events from the start; one failing with an else mark,
    its events from that mark. Testing uses up the clicks it waited for. When its events end, a trigger that may fire again (file
    bit 8) rests until the party steps off its square; any other is finished for good (0x37758). */
@@ -1065,9 +1065,9 @@ function leftSquare(x,y){for(const t of trig)if(t.x===x&&t.y===y)t.s.here=false;
 /* a click on the world (0x3acd0): the clicked thing's square gets the mark for what was clicked, with the item on the pointer,
    and its triggers are tried at once */
 async function clickOn(x,y,what,o){o=o||{};const bit=TSTriggers.CLICK[what]|0;clicked.block=o.block!=null?o.block:clicked.block;const only=o.thing&&o.thing.trigs&&o.thing.trigs.length?o.thing.trigs:null;
- for(const t of trig)if((only?only.includes(t):t.x===x&&t.y===y&&!t.owner)&&!t.s.done){t.s.here=false;t.s.click|=bit;t.s.cx=x;t.s.cy=y;t.s.held=held?held.num:null;if(o.block!=null)t.s.block=o.block;}
+ for(const t of trig)if((only&&only.includes(t)||t.x===x&&t.y===y&&!t.owner)&&!t.s.done){   /* the square's own scripts get the click too */t.s.here=false;t.s.click|=bit;t.s.cx=x;t.s.cy=y;t.s.held=held?held.num:null;if(o.block!=null)t.s.block=o.block;}
  log('  you click '+what+' at '+x+','+y+(held?' holding '+held.id:''));
- if(only){if(sweeping||busy||(fight&&fight.classic))return;sweeping=true;try{for(const t of only)if(!t.s.done)await fire(t);}finally{sweeping=false;}return;}   /* MAIN.EXE 0x3ade1 runs the clicked thing's script itself */
+ if(only&&!(sweeping||busy||(fight&&fight.classic))){sweeping=true;try{for(const t of only)if(!t.s.done)await fire(t);}finally{sweeping=false;}}   /* MAIN.EXE 0x3ade1 runs the clicked thing's script itself, then the square's */
  await sweep(x,y);}
 /* items lying on the ground: Use picks up the nearest one in front of you; it goes into the party's pack.
    Picked items stay picked while you play (no saved games yet). */
