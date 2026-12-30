@@ -105,7 +105,7 @@ function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%2
    if(h.view){/* the rule book: left-click a creature to make it the one all attacks go to */const [cx,cy]=at(e),V=VIEW;let best=null,bd=40;const v=new THREE.Vector3();
     for(const f of foesNear(MELEE+3)){if(!f.sp)continue;v.copy(f.sp.position).project(camera);const sx=V[0]+(v.x+1)/2*V[2],sy=V[1]+(1-v.y)/2*V[3],d=Math.hypot(sx-cx,sy-cy);if(d<bd){bd=d;best=f;}}
     if(best){fight.target=best;toast('Target: '+best.name);}}return;}
-  if(h.view){if(!busy&&renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();return;}
+  if(h.view){if(e.button===2&&held){e.preventDefault();putBack();toast('Put back.');return;}if(!busy&&renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();return;}
   e.preventDefault();if(h.slot!=null){const m=party[h.slot];if(!m)return;if(e.button===2){hudState.active=h.slot;return;}openSheet(h.slot);return;}
   if(h.button){hudState.down=h.button;setTimeout(()=>{hudState.down=null;},150);hudButton(h.button);}});}
 function hudButton(b){if(b==='crouch'){hudState.on.crouch=!hudState.on.crouch;crouch=hudState.on.crouch;return;}
@@ -162,7 +162,7 @@ function itemText(it){const K=['impaling','crushing','cutting','fire','cold','de
  return L.join(' ');}
 /* a film (CINE/n.SMK) over the screen, with its sound; any key or click skips it */
 async function playFilm(n){if(!hudArt)return;const F=new TSFront.Front(hudArt,frontIO());$('front').hidden=false;FRQ.q.length=0;try{await F.film(n);}catch(e){console.error(e);}$('front').hidden=true;}
-function backToMenu(){closeScreen();if(MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}stopAllSound();fight=null;hudState.combat=null;hudOff();for(const q in vars)delete vars[q];picked.clear();gone.clear();for(const q in seen)delete seen[q];journal.length=0;busy=true;frontMain(true);}
+function backToMenu(){closeScreen();for(const k in mapMem)delete mapMem[k];if(M)M.L0=null;held=null;if(MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}stopAllSound();fight=null;hudState.combat=null;hudOff();for(const q in vars)delete vars[q];picked.clear();gone.clear();for(const q in seen)delete seen[q];journal.length=0;busy=true;frontMain(true);}
 /* Fire Missile on the Adventure Screen (rule book page 9): the active character shoots the readied bow or gun at the
    nearest creature ahead, before it reaches the party */
 function fireMissile(){const m=party[hudState.active|0];if(!m||m.hp<=0||busy||fight)return;const w=CB.hand(m,'right');
@@ -180,7 +180,7 @@ function loadSlot(k){if(!SAVES)return {ok:false,error:'Choose your game files fi
 function saveSlots(){const out=[],others=SAVES?SAVES.others():[];for(let k=0;k<4;k++){const r=SAVES&&SAVES.list().some(x=>x.slot===String(k))?SAVES.load(String(k)):null;
   if(!r){const o=others.find(x=>x.slot===String(k));out.push(o?{name:(o.label||'Saved game')+' (another copy)',when:Date.parse(o.saved)||0,pic:null}:null);continue;}
   if(!r.ok){out.push({name:'(cannot be read)',when:0,pic:null});continue;}const d=r.data;out.push({name:d.name,when:d.when,pic:d.pic?Uint8Array.from(atob(d.pic),c=>c.charCodeAt(0)):null});}return out;}
-function gameState(){return {map:mapNo,x:P.x,y:P.y,z:P.z,yaw:P.yaw,party,vars,picked:[...picked],gone:[...gone],seen:Object.fromEntries(Object.entries(seen).map(([k,v])=>[k,[...v]])),journal,expTotal};}
+function gameState(){rememberMap();return {map:mapNo,x:P.x,y:P.y,z:P.z,yaw:P.yaw,party,vars,maps:JSON.parse(JSON.stringify(mapMem)),picked:[...picked],gone:[...gone],seen:Object.fromEntries(Object.entries(seen).map(([k,v])=>[k,[...v]])),journal,expTotal};}
 async function openSaves(){const sz=V.renderer.getSize(new THREE.Vector2()),viewPx=V.windowPx,pr=V.renderer.getPixelRatio();drawView();const pic=viewPx?TSScreens.thumb(V.canvas,[viewPx[0]*pr,(sz.y-viewPx[1]-viewPx[3])*pr,viewPx[2]*pr,viewPx[3]*pr],hudS.pal):null;
  const slots=saveSlots();
  openScreen(new TSScreens.LoadSave(hudArt,slots,async(kind,k)=>{
@@ -188,12 +188,15 @@ async function openSaves(){const sz=V.renderer.getSize(new THREE.Vector2()),view
    if(!SAVES)return {msg:'Choose your game files first.'};const r=SAVES.save(String(k),d,d.name);if(!r.ok)return {msg:r.error};slots[k]={name:d.name,pic};return {msg:'Saved.'};}
   if(kind==='load'){const r=loadSlot(k);if(!r.ok)return {msg:r.error};await loadState(r.data);return {close:true};}
   if(kind==='dos'){backToMenu();return {};}},closeScreen));}
-async function loadState(d){party=d.party;vars=Object.assign({},d.vars||{});picked.clear();for(const k of d.picked||[])picked.add(k);gone.clear();for(const k of d.gone||[])gone.add(k);
+async function loadState(d){party=d.party;vars=Object.assign({},d.vars||{});for(const k in mapMem)delete mapMem[k];Object.assign(mapMem,d.maps||{});if(M)M.L0=null;held=null;picked.clear();for(const k of d.picked||[])picked.add(k);gone.clear();for(const k of d.gone||[])gone.add(k);
  for(const k in seen)delete seen[k];for(const [k,v] of Object.entries(d.seen||{}))seen[k]=new Set(v);journal.length=0;journal.push(...(d.journal||[]));expTotal=d.expTotal|0;fight=null;hudState.combat=null;
  hudState.active=0;await loadMap(d.map,d.x,d.y,d.yaw,false,d.z);drawParty&&drawParty();toast('Game loaded.');}
 /* a character's sheet and inventory: the same screen as Create Party (gen.js) */
 async function openSheet(i){if(!hudArt||busy)return;busy=true;document.exitPointerLock&&document.exitPointerLock();const R=await rules(),F=new TSFront.Front(hudArt,frontIO()),G=new TSGen.Gen(F,R);
- $('front').hidden=false;FRQ.q.length=0;G.onUse=(c,id)=>{const m=party.find(p=>p.name===c.name),r=useItem(m,id);if(m){c.hp=m.hp;c.mp=m.mp;}return r;};try{await G.sheet(party.map(sheetOf),i);}catch(e){console.error(e);}for(const p of party)p.weapon=CB?CB.skill(p,CB.weaponSkill(p)):p.weapon;$('front').hidden=true;busy=false;}
+ putBack();G.keepHeld=true;$('front').hidden=false;FRQ.q.length=0;G.onUse=(c,id)=>{const m=party.find(p=>p.name===c.name),r=useItem(m,id);if(m){c.hp=m.hp;c.mp=m.mp;}return r;};try{await G.sheet(party.map(sheetOf),i);}catch(e){console.error(e);}for(const p of party)p.weapon=CB?CB.skill(p,CB.weaponSkill(p)):p.weapon;$('front').hidden=true;busy=false;
+ if(G.out){const it=(RULES.items||[]).find(x=>x.id===G.out.id);held={id:G.out.id,num:itemNum(G.out.id),from:G.out.from};toast('Holding '+(it?it.name:G.out.id)+'. Use it on something, or right-click to put it back.');}}
+/* the item on the pointer goes back into its owner's pouches (right-click, as in the original) */
+function putBack(){if(!held)return;const m=party[held.from]||party[0];if(m){m.pack=m.pack||[];const k=m.pack.indexOf(null);if(k>=0)m.pack[k]=held.id;else m.pack.push(held.id);}held=null;}
 /* Use on the Items page: a potion or scroll casts the spell its record names (items.yaml spell and power, read from the
    game) on the one who uses it, costing no mana; a scroll or book with no spell is read out if a script gave it text.
    Its strength follows potionPower. (ours) the value it resists and is resisted with: the item's number. Returns true to keep the item. */
@@ -508,7 +511,8 @@ async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;hud
   for(let hd=0;hd<2&&tt;hd++){const h=A.v.hands[hd];if(!h.type&&hd===1)continue;if(h.type==='shield'&&o!=='shield_bash')continue;
    const oo=o==='shield_bash'&&h.type!=='shield'?'standard':(o==='backstab'&&!m.hidden?'standard':o);
    const n=h.blows|0;
-   for(let k=0;k<n&&tt;k++){const r=CB.strike(A,foeFighter(tt),hd,oo);
+   for(let k=0;k<n&&tt;k++){const TF=foeFighter(tt),r=CB.strike(A,TF,hd,oo);
+    if(r.hit&&h.type&&TSTriggers.practise(m,h.type,(TF.v.defence[0]|0),Math.random))log('  '+m.name+' gets better at '+h.type);   /* learning by doing (0x688fa): a blow that lands trains its weapon skill against the foe's defence */
     if(r.hit&&r.damage>0){const d=r.damage;tt.hp-=d;tt.hurt=.25;playSound(1001,tt);if(tt.cond&&tt.cond.sleep)delete tt.cond.sleep;}
     await cSay(r.text);
     if(tt.hp<=0){tt.state='dying';tt.t=0;expTotal+=tt.exp;giveExp(Math.trunc(tt.exp/party.filter(q=>q.hp>0).length));await cSay(tt.name+' dies');tt=target();}}}
@@ -529,6 +533,7 @@ async function foeAct(f,R){if(f.dazed===R)return;const cd=f.cond||{};if(['sleep'
    if(f.hp<=0){f.state='dying';f.t=0;expTotal+=f.exp;giveExp(Math.trunc(f.exp/party.filter(q=>q.hp>0).length));await cSay(f.name+' dies');return;}}
   const A=foeFighter(f),D=fighter(m);
   for(let hd=0;hd<2&&m.hp>0;hd++)for(let k=0;k<(A.v.hands[hd].blows|0)&&m.hp>0;k++){const r=CB.strike(A,D,hd,'standard');
+   if(!r.hit){const dt=D.v.defType&&D.v.defType[0];if(dt&&TSTriggers.practise(m,dt,(A.v.hands[hd].attack|0),Math.random))log('  '+m.name+' gets better at '+dt);}   /* a blow turned aside trains the defence used against the foe's attack (0x6893c) */
    if(r.hit&&r.damage>0){const n=r.damage;m.hp=Math.max(0,m.hp-n);if(m.hp<=0){m.cond={};m.condBy={};}   /* death takes every spell away (0x68c00) */
    if(n){m.splat=n;m.splatUntil=performance.now()+900;}}
    await cSay(r.text+(m.hp<=0?'. '+who+' falls!':''));}}
@@ -644,6 +649,17 @@ async function partyDies(){fallen=true;fight=null;hudState.combat=null;busy=true
 function partyFalls(){if(HUD&&!LAB){partyDies();return;}if(fallen)return;fallen=true;fight=null;$('cbt').style.display='none';say2('The party has fallen. They wake where they came in, restored.');
  setTimeout(()=>{for(const m of party)m.hp=m.max;drawParty();const s=ENTRY[mapNo]||[32,32,0];loadMap(mapNo,s[0]+.5,s[1]+.5,angOf(s[2]),true);fallen=false;fleeUntil=performance.now()+3000;},1800);}
 function say2(t){if(HUD&&!LAB){log('  '+t);hudState.note={t,until:performance.now()+2600};return;}log('  '+t);const e=$('cbtlog');e.textContent=t;e.style.display='block';clearTimeout(say2.t);say2.t=setTimeout(()=>e.style.display='none',2600);}
+/* trap missiles (event 71): a picture that flies straight on until a wall or the party stops it */
+const traps=[];
+function launchTrap(o){const tx=spriteTex(o.name);if(!tx||!world)return;const sp=V.sprite(tx,{material:new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true})});
+ const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);world.add(sp);traps.push(Object.assign(o,{sp,age:0,g:gen}));}   /* (ours) no sound until the original's is found */
+function stepTraps(dt){for(let i=traps.length-1;i>=0;i--){const t=traps[i];if(t.g!==gen){traps.splice(i,1);continue;}const sp=6*dt,dx=-Math.sin(t.yaw)*sp,dy=-Math.cos(t.yaw)*sp;
+  const nx=t.x+dx,ny=t.y+dy,hitWall=wallBetween(t.x,t.y,nx,ny,t.z)||nx<0||ny<0||nx>=W||ny>=W;t.x=nx;t.y=ny;t.age+=dt;t.sp.position.set(t.x,Y(t.z),t.y);
+  const atParty=Math.hypot(t.x-P.x,t.y-P.y)<.5&&Math.abs(t.z-(P.z+EYE/2))<70;
+  if(atParty){const live=party.filter(m=>m.hp>0);if(live.length){const m=live[Math.floor(Math.random()*live.length)];let d=t.bonus;for(let k=0;k<t.dice;k++)d+=1+Math.floor(Math.random()*6);
+    const arm=CB?CB.partArmour(m,Math.floor(Math.random()*4),t.kind)|0:0;d=Math.max(0,d-arm);m.hp=Math.max(0,m.hp-d);m.splat=d;m.splatUntil=performance.now()+900;drawParty();
+    say2(m.name.split(' ')[0]+' is hit for '+d+'.');if(party.every(q=>q.hp<=0))partyFalls();}}
+  if(atParty||hitWall||t.age>12){world.remove(t.sp);t.sp.material.dispose();traps.splice(i,1);}}}
 function hurtParty(n,why){for(const m of party)if(m.hp>0)m.hp=Math.max(0,m.hp-roll(1,n));drawParty();say2(why);if(party.every(m=>m.hp<=0))partyFalls();}
 /* ---------- doors: panels on a square's north or west edge that slide up into the ceiling ----------
    The game's rules (from its door loop): shut, opening, open, closing; a locked door stays shut; a door the party opens shuts
@@ -732,7 +748,7 @@ renderer.domElement.addEventListener('touchmove',e=>{if(!drag)return;const t=[..
 async function loadMap(no,x,y,yaw,pickSpot,z){const name=T.MAPS[no-1];$('status').textContent='Loading '+name+'...';
  const b=await src(name+'.MAP');if(!b){toast('Map '+name+' is not on this CD.');$('status').textContent=T.MAPS[mapNo-1]+' · '+trig.length+' scripts';$('mapsel').value=mapNo;return;}
  hudState.combat=null;hudState.spell=null;hudState.onSpell=null;hudState.onSpellMove=null;if(fight)fight=null;
- M=T.readMap(b);const newMap=mapNo!==no||!MUS.track;mapNo=no;if(newMap){MUS.turn=0;setTimeout(musicNow,0);}trig=T.readTriggers(M.chunks.TRIG.data);texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;stopAllSound();if(monGroup){scene.remove(monGroup);monGroup.traverse(o=>{if(o.material)o.material.dispose();});}monGroup=new THREE.Group();scene.add(monGroup);spawned=0;fight=null;if($('cbt'))$('cbt').style.display='none';doors={};LG.fill(0);lgs=[];currents=new Map();slides=[];wade=0;build();buildCubes();buildDoors();buildFoes();P.fallFrom=undefined;$('mapsel').value=no;
+ rememberMap();M=T.readMap(b);restoreEditsFor(no);const newMap=mapNo!==no||!MUS.track;mapNo=no;if(newMap){MUS.turn=0;setTimeout(musicNow,0);}trig=T.readTriggers(M.chunks.TRIG.data);initTriggers();texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;stopAllSound();if(monGroup){scene.remove(monGroup);monGroup.traverse(o=>{if(o.material)o.material.dispose();});}monGroup=new THREE.Group();scene.add(monGroup);spawned=0;fight=null;if($('cbt'))$('cbt').style.display='none';doors={};LG.fill(0);lgs=[];currents=new Map();slides=[];wade=0;build();buildCubes();buildDoors();buildFoes();foes.born=foes.length;restoreMap();P.fallFrom=undefined;$('mapsel').value=no;
  if(pickSpot&&!roomy(Math.floor(y)*64+Math.floor(x))){/* no floor here: start on the nearest square with one */let best=null,bd=1e9;for(let i=0;i<4096;i++)if(M.L.fZ[i]&&roomy(i)){const d=Math.hypot((i&63)+.5-x,(i>>6)+.5-y);if(d<bd){bd=d;best=i;}}if(best!==null){x=(best&63)+.5;y=(best>>6)+.5;}}
  P.x=x;P.y=y;P.yaw=yaw;P.z=z===undefined?(M.L.fZ[id(Math.floor(x)&63,Math.floor(y)&63)]||0):z;P.z=floorAt(x,y)??P.z;P.sq='';$('status').textContent=name+' · '+trig.length+' scripts';log('— '+name+' —');}
 function roomy(i){const x=i&63,y=i>>6,z=M.L.fZ[i];if(x<1||y<1||x>62||y>62)return false;
@@ -767,18 +783,21 @@ function say(text){if(HUD&&!LAB)return sayClassic(text);return new Promise(res=>
  const kh=e=>{const n=+e.key;const o=opts.find(o=>o.n===n)||(n>=1&&n<=opts.length?opts[n-1]:null);if(o){e.preventDefault();e.stopPropagation();bb.children[opts.indexOf(o)].click();}else if(!ans.length&&(e.code==='Space'||e.code==='Enter'||e.code==='Escape')){e.preventDefault();e.stopPropagation();bb.children[0].click();}};
  addEventListener('keydown',kh,true);m.style.display='block';});}
 const cell=v=>[v&255,v>>8];   /* squares in scripts: y * 256 + x */
-/* what the conditions mean is worked out from how the game's own maps use them; unknown ones count as not met */
-function condOk(c,how){const a=c.a,sx=Math.floor(P.x),sy=Math.floor(P.y);
- switch(c.type){
-  case 1:{const [x,y]=cell(a[0]);return x===sx&&y===sy;}
-  case 4:return how==='use';
-  case 5:case 6:return how==='enter';
-  case 28:return (vars[a[0]]||0)===a[1];
-  case 29:return (vars[a[0]]||0)<a[1];   /* flag below a value: the game sets it right after, so the scene runs once */
-  case 38:{const d=doors[a[0]]||{};return a[1]===1?!!d.locked:(d.s||0)===a[1];}   /* door on square: 0 shut, 1 locked, 3 open */
-  case 37:return how==='use'&&(a[0]===0||(usedCube!==null&&usedCube===a[0]));   /* 0: using anything here */   /* using block n: a lever, drawer or plaque */
-  case 36:return P.z>=a[0]-4&&P.z<=a[1]+4;
-  default:return null;}}
+/* the conditions and when triggers run: the program's rules, in triggers.js. This is the world they look at. */
+let held=null;   /* the item on the pointer after leaving a character's sheet: {id, num, from}; right-click or Escape puts it back */
+const facingByte=()=>((Math.round((P.yaw+Math.PI/2)/(Math.PI*2)*256)%256)+256)%256;
+const itemNum=id=>{const it=(RULES&&RULES.items||[]).find(i=>i.id===id);return it?it.num:-1;};
+const scriptSkill=n=>{const k=TSTriggers.SCRIPT_SKILL[n];const sk=(RULES.characters.skills||[])[k==null?n:k];return sk?sk.id:null;};
+function worldView(){const w={sx:Math.floor(P.x),sy:Math.floor(P.y),z:Math.round(P.z)+50,facing:facingByte(),vars,party,active:hudState.active|0,
+  held:held?held.num:null,block:clicked.block,thing:clicked.thing,rnd:Math.random,mode:fight?7:0,
+  raceNo:m=>{const L=(RULES.characters.races||[]).map(r=>r.id);return L.indexOf(m.race)+1;},sexNo:m=>m.gender==='f'?2:1,   /* (ours) race and sex numbering */
+  skillTest:(who,n,diff)=>{const id=scriptSkill(n);if(!id)return false;for(const m of TSTriggers.whoList(who,w)){const v=CB.skill(m,id);if(v<=0)continue;
+    if(TSCombat.contest(v,diff,1).r>0){if(TSTriggers.practise(m,id,diff,Math.random))log('  '+m.name+' gets better at '+id);return true;}}return false;},
+  statTest:(who,n,diff)=>{if(n<0||n>4)return false;for(const m of TSTriggers.whoList(who,w))if(m.st[n]>0&&TSCombat.contest(m.st[n],diff,1).r>0)return true;return false;},
+  carries:(who,num)=>{if(held&&held.num===num)return true;return TSTriggers.whoList(who===128?128:who,w).concat(who===128?party.filter(m=>m&&m.hp<=0):[]).some(m=>[...Object.values(m.equip||{}),...(m.pack||[])].some(id=>id&&itemNum(id)===num));},
+  doorState:(x,y)=>{const d=doors[dkey(x,y)];return d?(d.locked&&!d.s?1:d.s|0):0;},
+  alive:ty=>foes.some(f=>f.kind===ty&&f.hp>0&&f.state!=='dead')};return w;}
+const clicked={block:0,thing:0};
 /* how a script flows (worked out from the maps): 33 n shows map text n and 78 n has a character speak line n (the slug texts);
    a text with answer marks waits as a question until 94 or the next "13 n" mark, then play goes on from the mark for the chosen answer.
    14 n jumps to mark n; 80 n names a shared script that 81 n runs. */
@@ -834,7 +853,7 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 50:{const v=a[2]===1?(vars[a[1]]||0):a[1];if(a[0]>0&&a[0]<251){vars[a[0]]=v;log('  set '+a[0]+' = '+v);}break;}   /* 50 flag value [1 = take the value of flag "value"] */
    case 73:case 74:{const n=a[0];if(n>0&&n<251){vars[n]=((vars[n]||0)+(e.type===73?1:-1))<<16>>16;log('  flag '+n+(e.type===73?' + 1':' - 1')+' = '+vars[n]);}break;}
    case 25:{const x=a[0]+.5,y=a[1]+.5,map=a[3],ang=a[4];log('  move to '+a[0]+','+a[1]+(map?' on map '+map:''));
-    if(map&&map!==mapNo){await loadMap(map,x,y,angOf(ang),false,a[2]);return;}if(ang<65535)P.yaw=angOf(ang);P.x=x;P.y=y;P.z=a[2];P.z=floorAt(x,y)??a[2];P.sq=Math.floor(x)+','+Math.floor(y);break;}
+    if(map&&map!==mapNo){await loadMap(map,x,y,angOf(ang),false,a[2]);return;}if(ang<65535)P.yaw=angOf(ang);if(P.sq){const [ox,oy]=P.sq.split(',').map(Number);leftSquare(ox,oy);}P.x=x;P.y=y;P.z=a[2];P.z=floorAt(x,y)??a[2];P.sq=Math.floor(x)+','+Math.floor(y);break;}
    case 53:toast('You find '+a[0]+' gold.');log('  gold +'+a[0]);break;
    case 52:{/* 52 n: item n goes into the active character's pouches */const it=(RULES&&RULES.items||[]).find(i=>i.num===a[0]);const m=party[hudState.active|0]&&party[hudState.active|0].hp>0?party[hudState.active|0]:party.find(q=>q.hp>0);
     if(it&&m){m.pack=m.pack||[];const k=m.pack.indexOf(null);if(k>=0)m.pack[k]=it.id;else m.pack.push(it.id);toast(m.name.split(' ')[0]+' receives '+it.name+'.');}else toast('You receive an item.');log('  item #'+a[0]+(it?' '+it.name:''));break;}
@@ -846,13 +865,60 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 29:playSound(a[0]);log('  sound '+a[0]);break;   /* 29 n: play SOUND/n.MEL */
    case 86:stopSound(a[0]);log('  sound '+a[0]+' stops');break;   /* 86 n: stop a looping sound */
    case 68:break;   /* screen refresh: not needed */
+   case 91:break;   /* 91 does nothing in the program (its switch entry goes straight on, MAIN.EXE 0x371b0) */
+   case 16:{/* 16 kind: every creature of that kind leaves the map, with no experience (0x45d65) */const ty=varArg(a[0]);let k=0;
+    for(const f of foes)if(f.kind===ty&&f.state!=='dead'){f.hp=0;f.state='dead';if(f.sp)f.sp.visible=false;k++;}log('  creatures of kind '+ty+' leave ('+k+')');break;}
+   case 76:{/* 76 item: the item is taken from the pointer, or else from the first pouch holding one (0x3e797) */const num=varArg(a[0]);
+    if(held&&held.num===num){held=null;log('  item #'+num+' taken from the hand');break;}
+    let done=false;for(const m of party){if(done||!m)break;const k=(m.pack||[]).findIndex(id=>id&&itemNum(id)===num);if(k>=0){m.pack[k]=null;done=true;}}
+    log('  item #'+num+(done?' taken':' not carried'));break;}
+   case 89:{/* 89 kind picture: things showing data picture n switch to the next one (n+1), and back (0x47830) */const n=a[1],L=dat.lumps;let k=0;
+    if(world)for(const o of world.children){const t=o.userData&&o.userData.thing;if(!t||!t.pic||t.tag==='ITEM')continue;const i=L.findIndex(l=>l.name.toLowerCase()===t.pic.toLowerCase());
+     const to=i===n?n+1:i===n+1?n:-1;if(to<0||!L[to])continue;const tx=spriteTex(L[to].name);if(!tx)continue;t.pic=L[to].name;o.material.map=tx;o.material.needsUpdate=true;k++;}
+    log('  picture '+n+(k?' switched on '+k+' thing'+(k>1?'s':''):' (nothing shows it)'));break;}
+   case 71:{/* 71 x y z missile-and-heading dice-and-bonus kind: a trap shoots (0x4f6d9). Positions are 64 to a square, the
+      heading 0-255 as the party's; on reaching the party it hits one person standing for (dice)d6 + bonus of that kind, less
+      armour (0x4f619). (ours) its speed: 6 squares a second, until we measure the original */
+    const x=((a[0]&65535)+16)/64,y=((a[1]&65535)+16)/64,z=a[2],mi=a[3]&255,hd=(a[3]>>8)&255,dice=a[4]&255,bonus=(a[4]>>8)<<24>>24,kind=a[5]&255;
+    const name=['firebl1','ice1','light1','acidarr0','mgcmiss0','psndart'][mi]||'firebl1';launchTrap({x,y,z,yaw:angOf(hd),name,dice,bonus,kind});log('  a trap fires '+name+' from '+x.toFixed(1)+','+y.toFixed(1));break;}
    default:log('  (not done yet) event '+e.type+' ['+a.filter((v,i)=>v||i<2).slice(0,6).join(',')+']');}}
  if(pending&&gen===g&&depth<20){const k=await ask();if(k>=0&&gen===g)await runEvents(t,k+1,depth+1,bud);}}
-async function runScript(t,how){const ok=t.conds.map(c=>condOk(c,how));if(ok.some(v=>v===false))return false;
- if(ok.some(v=>v===null)){if(how==='enter')log('  skipped "'+t.name+'": waits on condition '+t.conds.filter((c,i)=>ok[i]===null).map(c=>c.type).join(','));return false;}
- if(!t.conds.length&&how!=='use'&&how!=='enter')return false;   /* no conditions: runs when the party steps on the square or uses it (currents, wading, pits, teleports) */
- log('▶ '+t.name+' ('+t.x+','+t.y+')');await runEvents(t,0,0);return true;}
-async function runAt(x,y,how,blocksOnly){if(busy||(fight&&fight.classic))return;const here=trig.filter(t=>t.x===x&&t.y===y&&!t.events.some(e=>e.type===80)&&(!blocksOnly||t.conds.some(c=>c.type===37&&c.a[0]))),g=gen;for(const t of here){if(busy||gen!==g)break;await runScript(t,how);}}
+/* each map keeps what happened on it while the party is away, as the original keeps a TEMP\LEVEL*.DAT for every map it has
+   visited and copies them into a saved game: finished triggers, doors, moved blocks, walls and floors changed by scripts, and the
+   creatures killed there */
+const mapMem={};
+function rememberMap(){if(!M||!mapNo||!M.L0)return;const L=M.L,E=[];for(const k in M.L0){const a=L[k],b=M.L0[k];for(let i=0;i<a.length;i++)if(a[i]!==b[i])E.push([k,i,a[i]]);}
+ const D={};for(const k in doors){const d=doors[k];D[k]={s:d.s|0,locked:!!d.locked};}
+ mapMem[mapNo]={trig:trig.map(t=>t.s&&t.s.done?'d':''),doors:D,edits:E,cubes:cubes.map(c=>[c.xTo,c.yTo,c.zTo]),dead:foes.slice(0,foes.born|0).map((f,i)=>f.hp<=0||f.state==='dead'?i:-1).filter(i=>i>=0)};}
+/* before the map is built: the changed walls and floors */
+function restoreEditsFor(no){M.L0={};for(const k in M.L)if(M.L[k]&&M.L[k].length)M.L0[k]=M.L[k].slice();const m=mapMem[no];if(!m)return;for(const [k,i,v] of m.edits||[])if(M.L[k])M.L[k][i]=v;}
+/* after it is built: doors, blocks and the dead */
+function restoreMap(){const m=mapMem[mapNo];if(!m)return;Object.assign(doors,JSON.parse(JSON.stringify(m.doors||{})));
+ (m.cubes||[]).forEach((v,i)=>{const c=cubes[i];if(!c||!v)return;c.x=c.xTo=v[0];c.y=c.yTo=v[1];c.zNow=c.zTo=v[2];if(c.mesh)c.mesh.position.set(c.x-c.x0,Y(c.zNow),c.y-c.y0);});
+ for(const i of m.dead||[]){const f=foes[i];if(!f)continue;f.hp=0;f.state='dead';if(f.fr&&f.fr.dth){setFoeFrame(f,f.base+'dth'+String(f.fr.dth-1).padStart(2,'0'),false);placeFoe(f);}else if(f.sp)f.sp.visible=false;}}
+/* each trigger's running state; the shared ones (named by event 80, kept on square 63,63) only run when another calls them */
+function initTriggers(){const mem=mapMem[mapNo]&&mapMem[mapNo].trig;trig.forEach((t,i)=>{t.s={run:false,done:false,here:false,click:0,cx:-1,cy:-1,held:null,block:null};
+  t.shared=t.events.some(e=>e.type===80)||(t.x===63&&t.y===63);if(mem&&mem[i]==='d')t.s.done=true;});}
+/* one trigger (MAIN.EXE 0x368bf): its conditions in order; all met, its events from the start; one failing with an else mark,
+   its events from that mark. Testing uses up the clicks it waited for. When its events end, a trigger that may fire again (file
+   bit 8) rests until the party steps off its square; any other is finished for good (0x37758). */
+async function fire(t){const s=t.s;if(s.run||s.done||t.shared)return false;let r={ok:true,mark:0};
+ if(t.conds.length){r=TSTriggers.check(t,worldView());s.click=0;s.held=null;}
+ let from=r.ok?0:-1;if(!r.ok&&r.mark){const k=t.events.findIndex(e=>e.type===13&&(e.a[0]&255)===r.mark);if(k>=0)from=k+1;}
+ if(from<0)return false;s.run=true;const g=gen;log('▶ '+t.name+' ('+t.x+','+t.y+')'+(from?' from mark '+r.mark:''));
+ try{await runEvents(t,from,0);}finally{s.run=false;}if(gen!==g)return true;
+ if(t.flags&8)s.here=true;else s.done=true;return true;}
+/* the triggers of one square, in order (0x36b16): those finished are skipped, and those that have run while the party stood here */
+let sweeping=false;
+async function sweep(x,y){if(sweeping||busy||(fight&&fight.classic))return;sweeping=true;const g=gen;
+ try{for(const t of trig){if(t.x!==x||t.y!==y||t.s.done||t.s.here)continue;if(busy||gen!==g)break;await fire(t);}}finally{sweeping=false;}}
+/* stepping off a square lets its repeatable triggers run again next time (0x36a85) */
+function leftSquare(x,y){for(const t of trig)if(t.x===x&&t.y===y)t.s.here=false;}
+/* a click on the world (0x3acd0): the clicked thing's square gets the mark for what was clicked, with the item on the pointer,
+   and its triggers are tried at once */
+async function clickOn(x,y,what,o){o=o||{};const bit=TSTriggers.CLICK[what]|0;clicked.block=o.block!=null?o.block:clicked.block;
+ for(const t of trig)if(t.x===x&&t.y===y&&!t.s.done){t.s.here=false;t.s.click|=bit;t.s.cx=x;t.s.cy=y;t.s.held=held?held.num:null;if(o.block!=null)t.s.block=o.block;}
+ log('  you click '+what+' at '+x+','+y+(held?' holding '+held.id:''));await sweep(x,y);}
 /* items lying on the ground: Use picks up the nearest one in front of you; it goes into the party's pack.
    Picked items stay picked while you play (no saved games yet). */
 let itemSprites=[];const picked=new Set(),pack=[],gone=new Set();   /* gone: people who have left their place (event 92), by map:x,y */
@@ -864,18 +930,30 @@ function pickUp(){const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw);let best=null,bd
  for(const sp of itemSprites){const t=sp.userData.thing;if(isChest(t))continue;const ox=t.x-P.x,oy=t.y-P.y,d=Math.hypot(ox,oy);if(d>1.35||Math.abs(t.z-P.z)>96)continue;
   if(d>.35&&(ox*dx+oy*dy)/d<.35)continue;if(d<bd){bd=d;best=sp;}}
  if(!best)return false;const t=best.userData.thing;picked.add(itemKey(t));pack.push(t.name||'something');{/* into the pouches of the active character, or the first one standing */const it=CB&&(RULES.items||[]).find(i=>i.num===t.kind);const m=party[hudState.active|0]&&party[hudState.active|0].hp>0?party[hudState.active|0]:party.find(q=>q.hp>0);if(it&&m){m.pack=m.pack||[];const k=m.pack.indexOf(null);if(k>=0)m.pack[k]=it.id;else m.pack.push(it.id);}}world.remove(best);best.material.dispose();
- itemSprites=itemSprites.filter(x=>x!==best);toast('Picked up: '+(t.name||'something')+'.');log('  picked up '+(t.name||'?'));return true;}
-function useHere(){if(pickUp())return;/* use the block you face, the square you stand on, then the one in front */const sx=Math.floor(P.x),sy=Math.floor(P.y);
- usedCube=null;let best=1e9;const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw),eye=P.z+EYE;
+ itemSprites=itemSprites.filter(x=>x!==best);toast('Picked up: '+(t.name||'something')+'.');log('  picked up '+(t.name||'?'));return t;}
+/* Use: the original clicks on what it shows; we use what is in front of the party (ours: the reach of one square). What it is decides
+   the click's mark (MAIN.EXE 0x3acd0): an item on the floor (picked up), a block, a door, a thing or person, the wall in front (its
+   square's north edge or its west edge give different marks), else the floor in front and under the party. */
+function thingInFront(){const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw);let best=null,bd=1e9;if(!world)return null;
+ for(const o of world.children){const t=o.userData&&o.userData.thing;if(!t||t.tag==='ITEM'||(t.tag!=='OBJ'&&!t.person))continue;const ox=t.x-P.x,oy=t.y-P.y,d=Math.hypot(ox,oy);
+  if(d>1.35||Math.abs(t.z-P.z)>96||(d>.35&&(ox*dx+oy*dy)/d<.5))continue;if(d<bd){bd=d;best=t;}}return best;}
+function useHere(){if(busy)return;const it=pickUp();if(it){clickOn(Math.floor(it.x),Math.floor(it.y),'item');return;}
+ const sx=Math.floor(P.x),sy=Math.floor(P.y);usedCube=null;let best=1e9;const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw),eye=P.z+EYE;
  let hit=null;for(const k of cubes){if(k.zNow>eye+40||k.zNow+k.h<P.z-4)continue;if(cubeAt(P.x,P.y,k)&&k.zNow+k.h<=P.z+STEP)continue;   /* not what you stand on */
   for(let d=.1;d<=1.4;d+=.05)if(cubeAt(P.x+dx*d,P.y+dy*d,k,.08)){if(d<best){best=d;usedCube=k.id;hit=[Math.floor(P.x+dx*d),Math.floor(P.y+dy*d)];}break;}}
- if(usedCube!==null)log('  you use block '+usedCube);
- {const fx=Math.floor(P.x+dx*.8),fy=Math.floor(P.y+dy*.8);let dr=null;   /* a door on the edge in front of you */
+ if(usedCube!==null){clickOn(hit[0],hit[1],'block',{block:usedCube});return;}
+ const fx=Math.floor(P.x+dx*.8),fy=Math.floor(P.y+dy*.8);
+ {let dr=null;   /* a door on the edge in front of you */
   if(fx!==sx)dr=doorOn('w',Math.max(sx,fx),sy);if(!dr&&fy!==sy)dr=doorOn('n',sx,Math.max(sy,fy));
   if(!dr){const ox=P.x-sx,oy=P.y-sy;if(dy<-.5&&oy<.5)dr=doorOn('n',sx,sy);else if(dy>.5&&oy>.5)dr=doorOn('n',sx,sy+1);else if(dx<-.5&&ox<.5)dr=doorOn('w',sx,sy);else if(dx>.5&&ox>.5)dr=doorOn('w',sx+1,sy);}
-  if(dr&&usedCube===null)useDoor(dr);}
- const fx=Math.floor(P.x-Math.sin(P.yaw)*.8),fy=Math.floor(P.y-Math.cos(P.yaw)*.8);const g=gen,sqs=[[sx,sy]];if(fx!==sx||fy!==sy)sqs.push([fx,fy]);if(hit&&!sqs.some(q=>q[0]===hit[0]&&q[1]===hit[1]))sqs.push(hit);
- (async()=>{for(let i=0;i<sqs.length;i++){if(gen!==g)return;await runAt(sqs[i][0],sqs[i][1],'use',i===2);}})();}
+  if(dr){useDoor(dr);clickOn(dr.x,dr.y,'door');return;}}
+ const th=thingInFront();if(th){clickOn(Math.floor(th.x),Math.floor(th.y),th.person?'person':'scenery');return;}
+ {/* the wall on the edge in front: an edge belongs to the square south of it (north edge) or east of it (west edge) */
+  const ox=P.x-sx,oy=P.y-sy;let e=null;
+  if(Math.abs(dy)>=Math.abs(dx)){if(dy<0)e=['n',sx,sy];else e=['n',sx,sy+1];}else{if(dx<0)e=['w',sx,sy];else e=['w',sx+1,sy];}
+  const near=e[0]==='n'?(dy<0?oy:1-oy):(dx<0?ox:1-ox);
+  if(e&&near<.8&&e[1]<W&&e[2]<W&&M.L[e[0]+'H'][id(e[1],e[2])]>0){clickOn(e[1],e[2],e[0]==='n'?'wall':'wall2');return;}}
+ const g=gen;(async()=>{if(fx!==sx||fy!==sy)await clickOn(fx,fy,'flat');if(gen===g)await clickOn(sx,sy,'flat');})();}
 /* ---------- sound: SOUND/<n>.MEL effects (script event 29 plays, 86 stops) and VOICE/<n>.RAW spoken lines (event 78) ----------
    .MEL: 24-byte header, then 8-bit unsigned sound. Header words: 0, rate (or -1: a random rate between the 3rd and 2nd words, so a
    repeated sound varies), the two rates, 1 (play once) or -1 (loop until stopped), a volume change. .RAW: 8-bit unsigned at 22050 a second (line lengths fit natural speech at that rate).
@@ -919,7 +997,7 @@ function setSound(on){sndOn=on;SET.set('sound',on?'on':'off');MIX.soundOn=on;MIX
 /* ---------- effects that run every game tick: currents and sliding walls ---------- */
 let currents=new Map(),slides=[],wade=0,slideRedraw=0,slideAt=0;
 const DIRS=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];   /* event 72 directions: 0 north, then round clockwise */
-const varArg=v=>v>=32768?(vars[65536-v]||0):v;   /* a negative number in a script means "the value of flag n" */
+const varArg=v=>v>=32768?TSTriggers.flag(v,worldView()):v;   /* a negative number in a script means "the value of flag n" (or a world value: triggers.js flag) */
 function gameTick(){if(!M)return;
  for(const d of doorObjs){const st=doors[d.key];if(st&&st.s===3&&st.hand&&d.p>=1&&ltick-st.at>200&&!partyInDoorway(d)){st.s=0;st.hand=false;playSound(1117,atDoor(d));}}
  /* a current pushes the party for as long as they stay on its square (the game drops it the moment they step off) */
@@ -943,10 +1021,11 @@ function frame(t){const dt=Math.min(.05,(t-frame.last)/1000||0);frame.last=t;if(
  if(!busy&&!fight){const sp=(keys.ShiftLeft?4:2.4)*dt;let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;if(keys.KeyA)s--;if(keys.KeyD)s++;
   if(keys.ArrowLeft||keys.KeyQ)P.yaw+=2.2*dt;if(keys.ArrowRight)P.yaw-=2.2*dt;
   if(f||s){const sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);tryMove((-sn*f+cs*s)*sp,(-cs*f-sn*s)*sp);}
-  const sq=Math.floor(P.x)+','+Math.floor(P.y);if(sq!==P.sq){P.sq=sq;runAt(Math.floor(P.x),Math.floor(P.y),'enter');}}
+  const sq=Math.floor(P.x)+','+Math.floor(P.y);if(sq!==P.sq){if(P.sq){const [ox,oy]=P.sq.split(',').map(Number);leftSquare(ox,oy);}P.sq=sq;}}
+ if(!busy&&!fight&&t-(frame.sweptAt||0)>1000/TPS){frame.sweptAt=t;sweep(Math.floor(P.x),Math.floor(P.y));}   /* the party's square is tried on every game tick (0x36a0e) */
  lacc+=dt*TPS;while(lacc>=1){lacc--;lightTick();gameTick();}
  if(slideRedraw&&t-slideAt>90){worldDirty=true;slideRedraw=0;slideAt=t;}   /* sliding walls redraw about 10 times a second; the last step always shows */
- stepDoors(dt);stepFoes(dt);
+ stepDoors(dt);stepFoes(dt);stepTraps(dt);
  if(worldDirty){worldDirty=false;build();}
  for(const k of cubes){if(k.zNow===k.zTo&&k.x===k.xTo&&k.y===k.yTo)continue;
   const on=cubeAt(P.x,P.y,k)&&Math.abs(P.z-(k.zNow+k.h))<6,st=(k.speed||90)*dt,step=(v,to,s)=>Math.abs(to-v)<=s?to:v+Math.sign(to-v)*s;
@@ -969,6 +1048,6 @@ const RMENU=RabMenu.create({game:'thunderscape',title:'Thunderscape',how:HOW,fad
 V.start((dt,t)=>frame(t),{selfDraw:true});   /* the shared redraw loop; frame() draws the view itself (into the classic window) */
 drawParty();
 $('sndbtn').onclick=()=>{audio();setSound(!sndOn);$('sndbtn').blur();};setSound(sndOn);
-window.tlab={get foes(){return foes;},get party(){return party;},get fight(){return fight;},act,get expTotal(){return expTotal;},get monTypes(){return monTypes;},get spawned(){return spawned;},get monGroup(){return monGroup;},playSound,stopSound,get loops(){return loops;},get voiceQ(){return voiceQ;},get voicePlaying(){return voicePlaying;},get sndOn(){return sndOn;},window_actx:()=>actx,get doorObjs(){return doorObjs;},rebuild:()=>build(),get doors(){return doors;},get currents(){return currents;},get slides(){return slides;},get wade(){return wade;},setLight,get LG(){return LG;},get lgs(){return lgs;},P,get M(){return M;},get trig(){return trig;},get texts(){return texts;},get vars(){return vars;},loadMap,take,runAt,useHere,floorAt,get busy(){return busy;},get cubes(){return cubes;},runEv:t=>runEvents(t,0,0)};
+window.tlab={get foes(){return foes;},get party(){return party;},get fight(){return fight;},act,get expTotal(){return expTotal;},get monTypes(){return monTypes;},get spawned(){return spawned;},get monGroup(){return monGroup;},playSound,stopSound,get loops(){return loops;},get voiceQ(){return voiceQ;},get voicePlaying(){return voicePlaying;},get sndOn(){return sndOn;},window_actx:()=>actx,get doorObjs(){return doorObjs;},rebuild:()=>build(),get doors(){return doors;},get currents(){return currents;},get slides(){return slides;},get wade(){return wade;},setLight,get LG(){return LG;},get lgs(){return lgs;},P,get M(){return M;},get trig(){return trig;},get texts(){return texts;},get vars(){return vars;},loadMap,take,sweep,clickOn,fire,get held(){return held;},set held(v){held=v;},useHere,floorAt,get busy(){return busy;},get cubes(){return cubes;},runEv:t=>runEvents(t,0,0)};
 
 addEventListener('error',e=>{try{toast('Something went wrong: '+(e.message||e));}catch(x){}});

@@ -119,7 +119,7 @@ class Gen{constructor(F,R){this.F=F;this.R=R;this.S=F.S;this.I=F.art.shp('GEN');
     for(;;){this.drawSheet(party[active],{party,active,gold:party.reduce((a,c)=>a+(c&&c.gold|0),0)});this.F.show();const e=await io.input();if(!e)continue;
       if(e.type==='move'){this.mx=e.x;this.my=e.y;if(this.held)continue;}
       if(e.type==='key'&&(e.key==='Escape'||e.key==='i'||e.key==='I')){this.giveBack(party[active]);return;}if(e.type!=='down')continue;
-      if(e.x>=L.exit[0]&&e.x<L.exit[0]+37&&e.y>=L.exit[1]&&e.y<L.exit[1]+15){this.giveBack(party[active]);return;}
+      if(e.x>=L.exit[0]&&e.x<L.exit[0]+37&&e.y>=L.exit[1]&&e.y<L.exit[1]+15){/* leaving with an item in the hand keeps it on the pointer, to use on the world (MAIN.EXE: the held item 0xa6bb1) */if(this.keepHeld&&this.held){this.out={id:this.held,from:active};this.held=null;return;}this.giveBack(party[active]);return;}
       const tb=L.tabs.find(([,x,y])=>e.x>=x&&e.x<x+34&&e.y>=y&&e.y<y+12);if(tb){this.tab=tb[0];this.scroll=0;continue;}
       if(this.tab==='items'&&party[active]&&this.equipClick(party[active],e))continue;
       const s=Math.floor((e.x-L.slot[0])/L.slot[2]);if(e.y>=L.slot[1]&&e.y<L.slot[1]+26&&s>=0&&s<L.slots&&party[s]){if(this.held){party[s].pack=party[s].pack||[];party[s].pack.push(this.held);this.held=null;}active=s;}}}

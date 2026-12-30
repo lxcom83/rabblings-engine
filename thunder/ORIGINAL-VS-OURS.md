@@ -44,14 +44,34 @@ Release built against: the GOG copy (game.gog, a raw image of the CD; `MAIN.EXE`
 - A potion's or scroll's number is the mana put into its spell: its strength is (number - cost) / the cost of each step more, plus one.
 - The combat icons' help and the orders' names are the program's own words.
 
+## Scripts: read from the program on 30 Dec (were worked out from the maps)
+
+The rules are in `thunder/triggers.js`, tested by `tests/thunder_triggers.js`.
+
+- All 41 kinds of condition are now the program's (the switch at MAIN.EXE 0x35f19). Before, only 10 were known and a script waiting on any other never ran. The maps use 26 kinds about 4,800 times.
+- When triggers run: those on the party's square are tried on every game tick, not only on stepping in. One that has run rests until the party steps off its square, if the map marks it as able to fire again; any other is finished for good. Before, every script ran again each time its square was entered.
+- Conditions are tested in order and the first that fails stops the test. A failing condition can name an "else" mark, and the trigger then runs from that mark. The 72 else marks in the maps all point to marks that exist.
+- Clicks: the original clicks on what it shows, and each kind of thing clicked sets its own mark. These are a wall on a square's north edge, a wall on its west edge, a floor, a door, a thing, an item on the floor, a person and a block. Conditions 4 to 9 and 23 wait for these marks, and 11 to 17 and 40 wait for the same marks made with an item held on the pointer. Use makes the mark for what is in front of the party.
+- An item can be carried out of a character's sheet on the pointer (leave with it in the hand) and used on the world; right-click puts it back.
+- Skill tests (condition 19) and tests of St, Dx, In, Wi and Hl (condition 20) are contests against the difficulty, for anyone (128), the active character (129) or one place in the party.
+- Learning by doing (0x66d4c): a passed skill test, a blow that lands (its weapon skill, against the foe's defence) and a blow turned aside (the defence used, against the foe's attack) give practice. The practice is 1 to (2 x difficulty - skill). When it passes three times the skill, the skill rises by one.
+- Flags 251 to 258 read the world: the party's square, height and facing, the clicked block, the item on the pointer, the active character and the clicked thing. Flag 300 + n gives a random number from 1 to n. Flags are 16-bit and compared signed.
+- Facing (conditions 33 and 34) is within 16 of a range. As in the program, a range round facing 0 does not reach across 0.
+- Each map keeps what happened on it while the party is away, as the original keeps a LEVEL file for each map in its TEMP folder and copies them into a saved game. That covers finished triggers, doors, moved blocks, walls and floors changed by scripts, and the creatures killed there. Saves keep them too.
+- Events now done: 16 (every creature of a kind leaves), 71 (a trap shoots a missile: its picture, heading, dice, bonus and kind of damage), 76 (an item is taken away, from the pointer first), 89 (things showing data picture n switch to n + 1 and back) and 91 (does nothing in the program).
+
 ## Still to lay beside the original (in the playthrough)
 
 - how fast a spell's picture plays (the program shows a frame per screen update; ours plays 15 a second)
 - whether a healing potion heals what its Identify text says (power to 6 x power) or what the Heal spell heals
 - the Identify details window, and its lines for other magic (a ring's skill bonus, books, stat potions), which are not read yet
 - the shop's keeper face in each shop
+- which side of a wall counts as a north-edge or west-edge click (the maps' own walls point that way: condition 4 sits mostly on squares with a north wall, 5 on squares with a west wall)
+- a trap missile's speed and sound
 
 ## Known differences
+
+- Events 7, 8, 17, 57 and 93 are not done yet (one or two uses each, nine in all): changing a kind of creature's health, removing or setting creatures, casting a spell from a script, and moving a person.
 
 - There is no copy-protection question.
 - A character short of two levels goes through the level steps twice in a row; the original was not seen doing this.
@@ -66,3 +86,7 @@ In the code (`thunder/tmain.js`, `thunder/gen.js`, `thunder/screens.js`), marked
 - the plain panel that shows Identify's details until the original's is seen
 - how things standing in a square are lit (to be compared on screen in the playthrough)
 - which edge of a square a door stands on, and doors opened by a script staying open
+- Use reaching one square in front, in place of clicking anything shown (`tmain.js`, `useHere`)
+- a trap missile's speed (6 squares a second) and no sound (`tmain.js`, `stepTraps`)
+- the numbering of races and sexes for conditions 21 and 22 (no map uses them)
+- a thing's trigger taken as the triggers of the square it stands on (the program keeps a link in each thing)
