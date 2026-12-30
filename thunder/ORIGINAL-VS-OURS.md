@@ -72,6 +72,18 @@ The rules are in `thunder/triggers.js`, tested by `tests/thunder_triggers.js`.
 - **The films** draw most scenes as a 160x100 picture in the middle of the frame; such frames are shown doubled to fill the screen, and films are scaled smoothly.
 - **Script events 7, 8, 17 and 57:** a kind of creature gains or loses health; the first creature of a kind dies; a kind of creature is put in a state (only "dying", 4, is done); a script casts a spell on the party (its picture shows; its effect is not done yet).
 
+## Read from the program on 31 Dec
+
+- Creature sounds: each creature's map record holds its sound number n at +0x39. SOUND/10000+n plays as it moves and notices the
+  party (louder when nearer, 0x2ecf8), 20000+n when it attacks (0x6733f, 0x68458), 30000+n as it dies (0x68b7e, 0x68c40). Sound 4
+  is the hit on a party member (0x68a3d). How often the moving sound repeats is ours.
+- Spell sounds: SOUND/2000+n, n the spell's place in the program's spell table (0x4caba).
+- Event 93 copies an object: the first object of kind a0 goes to square a1,a2 at height a3, a4/a5 sixty-fourths into the square
+  (0x4763d; at most 41 objects). "Bert" uses it to put Theros (kind 52) on the bridge. The copy is not yet kept when the map is left.
+- Subtitles (Rabblings): spoken lines also show their words, and a click or key moves on and stops the voice. Classic keeps the CD
+  version's voice with no words.
+- Creatures now look at the party from eye height, so a low step or kerb no longer hides it (ours).
+
 ## Still to lay beside the original (in the playthrough)
 
 - how fast a spell's picture plays (the program shows a frame per screen update; ours plays 15 a second)
@@ -80,13 +92,16 @@ The rules are in `thunder/triggers.js`, tested by `tests/thunder_triggers.js`.
 - the shop's keeper face in each shop
 - which side of a wall counts as a north-edge or west-edge click (the maps' own walls point that way: condition 4 sits mostly on squares with a north wall, 5 on squares with a west wall)
 - a trap missile's speed and sound
-- how dark the world is with distance, and its colour (the original fades to black much sooner, with a warmer brown)
-- Finea's shop door: its door record has no picture (only the words "Locked Door"), so no door is drawn there yet
+- how dark the world is with distance, and its colour. Classic follows the program's fade tables (checked 31 Dec: they darken each colour
+  almost evenly, keeping a little more red), so a difference there would be the square lights; the blue seen in play was the modern
+  look's stock "night", now warm brown for Thunderscape's outdoors
+- Finea's shop front: the map has an open doorway there (a sill 8 high, a thin lintel block above, the shop floor 8 higher than the
+  street) and no door picture; "Locked Door" is only the name of a script marker. To lay beside the original
 - the dark wall round the map's edge (picture 186, made for heights of 4000): it repeats every 192 units
 
 ## Known differences
 
-- Event 93 (Bert moving, one scene) is not done yet; event 17's states other than dying, and event 57's spell effect, are not read yet.
+- Event 17's states other than dying, and event 57's spell effect, are not read yet.
 
 - There is no copy-protection question.
 - A character short of two levels goes through the level steps twice in a row; the original was not seen doing this.
