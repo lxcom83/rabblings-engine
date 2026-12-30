@@ -108,6 +108,10 @@ The rules are in `thunder/triggers.js`, tested by `tests/thunder_triggers.js`.
   10 squares for most, 5 and 6 for two steam golems, 100 for the mantises; distance is the larger of the two square distances.
 - Creature sounds come from the creature's THUNDER.GLB entry (+0x2f), not +0x39 as we had: 10000+n, 20000+n, 30000+n.
 
+- Condition 23 is "the creature this script belongs to has died" (0x360a8 tests byte0 0x40, which 0x45b77 sets when a creature
+  dies), not a block click as we had. A dying creature drops what it carried where it stood (0x45b0b) and runs its own script:
+  the Skryptors' messages in the catacombs, the Mantis Queen's and Anthrax's flags, the Lord of Worms' message.
+
 ## Still to lay beside the original (in the playthrough)
 
 - how fast a spell's picture plays (the program shows a frame per screen update; ours plays 15 a second)
@@ -134,7 +138,8 @@ The rules are in `thunder/triggers.js`, tested by `tests/thunder_triggers.js`.
   them and the items a creature carries. What we had taken for named markers (Theros's place and the like) were those scripts:
   every object now has its own picture (329 of them), and a click on a thing runs its own script, as 0x3adca does. Event 92 takes
   away the first object on its square (0x4749c)
-- the gem cave's roof just inside its door (a dark gap at the top) is still wrong
+- the gem cave's doorway roof: fixed 31 Dec by keeping a ceiling corner level beside a square that has a ceiling height but no
+  ceiling picture (ours: the original's corner rule is still to read)
 - the dark wall round the map's edge (picture 186, made for heights of 4000): it repeats every 192 units
 
 ## Known differences

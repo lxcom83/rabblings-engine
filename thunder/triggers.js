@@ -14,9 +14,9 @@
 (function(root){
 'use strict';
 /* what each click-waiting condition waits for: one bit in the trigger's flags (MAIN.EXE 0x3aea0-0x3b2b8) */
-const CLICK={wall:0x0800,wall2:0x1000,flat:0x0400,door:0x0200,scenery:0x2000,item:0x0100,block:0x4000,person:0x80};
+const CLICK={wall:0x0800,wall2:0x1000,flat:0x0400,door:0x0200,scenery:0x2000,item:0x0100,block:0x4000,person:0x80,died:0x40};   /* died: byte0 0x40, set on a creature's own script when it dies (MAIN.EXE 0x45b77) */
 /* condition kind: the click it waits for; 4-10 with no item in hand, 11-17 with the item named in the condition */
-const WAITS={4:'wall',5:'wall2',6:'flat',7:'door',8:'scenery',9:'item',10:'person',23:'block',
+const WAITS={4:'wall',5:'wall2',6:'flat',7:'door',8:'scenery',9:'item',10:'person',23:'died',
              11:'wall',12:'wall2',13:'flat',14:'door',15:'scenery',16:'item',17:'person'};
 const lo=v=>v&255,hi=v=>(v>>8)&255,sw=v=>{v&=65535;return v>=32768?v-65536:v;};
 /* the facing test 0x4ae71: facing f (0-255) against a range widened by 16 each side; the third value only matters when the two
@@ -51,7 +51,7 @@ function test(c,t,w,out){const a=c.a,s=t.s||{};
     case 20:{const ok=w.statTest(a[0],a[1],a[2]);if(!ok)out.mark=a[3];return ok;}    /* a test of St, Dx, In, Wi or Hl */
     case 21:return a[0]>=1&&a[0]<12&&whoList(a[1],w).some(m=>w.raceNo(m)===a[0]);   /* race */
     case 22:return a[0]>0&&a[0]<3&&whoList(a[1],w).some(m=>w.sexNo(m)===a[0]);      /* sex */
-    case 23:return !!(s.click&CLICK.block);
+    case 23:return !!(s.click&CLICK.died);   /* the creature this script belongs to has died (0x360a8 tests byte0 0x40; it is not a block click) */
     case 24:return false;
     case 25:return a[0]===s.held&&w.mode===7&&!!(s.click&CLICK.door);
     case 26:return w.mode===7;
