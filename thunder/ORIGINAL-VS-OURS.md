@@ -75,7 +75,7 @@ The rules are in `thunder/triggers.js`, tested by `tests/thunder_triggers.js`.
 ## Read from the program on 31 Dec
 
 - Creature sounds: each creature's map record holds its sound number n at +0x39. SOUND/10000+n plays as it moves and notices the
-  party (louder when nearer, 0x2ecf8), 20000+n when it attacks (0x6733f, 0x68458), 30000+n as it dies (0x68b7e, 0x68c40). Sound 4
+  party (louder when nearer, 0x2ecf8), 20000+n when it attacks (0x6733f, 0x68458), 30000+n as it dies (0x68b7e, 0x68c40; ours: only within 10 squares). Sound 4
   is the hit on a party member (0x68a3d). How often the moving sound repeats is ours.
 - Spell sounds: SOUND/2000+n, n the spell's place in the program's spell table (0x4caba).
 - Event 93 copies an object: the first object of kind a0 goes to square a1,a2 at height a3, a4/a5 sixty-fourths into the square

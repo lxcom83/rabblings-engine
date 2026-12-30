@@ -408,8 +408,8 @@ function foeStep(f,dx,dy){/* move like the party moves: walls, doors, steps */co
    sound repeats */
 function foeSound(f,base){if(f&&f.snd)playSound(base+f.snd,f);}
 function stepFoes(dt){for(const f of foes){if(f.state==='dead')continue;f.t+=dt;const d=Math.hypot(P.x-f.x,P.y-f.y);
-  if(f.state!==f.was){if(f.state==='chase'&&f.was==='idle'){foeSound(f,10000);f.hum=2+Math.random()*2;}if(f.state==='dying')foeSound(f,30000);f.was=f.state;}
-  if(f.state==='chase'&&!fight&&(f.hum-=dt)<=0){f.hum=2.5+Math.random()*2.5;if(d<6)foeSound(f,10000);}
+  if(f.state!==f.was){if(f.state==='chase'&&f.was==='idle'){foeSound(f,10000);f.hum=2+Math.random()*2;}if(f.state==='dying'&&d<10)foeSound(f,30000);f.was=f.state;}
+  if(f.state==='chase'&&!fight&&!busy&&(f.hum=(f.hum||0)-dt)<=0){f.hum=2.5+Math.random()*2.5;if(d<6)foeSound(f,10000);}
   if(f.state==='dying'){const n=f.fr.dth;const k=Math.min(n-1,Math.floor(f.t*8));if(n)setFoeFrame(f,f.base+'dth'+String(k).padStart(2,'0'),false);if(k>=n-1&&f.t*8>=n+2){f.state='dead';if(f.sp)f.sp.visible=false;}placeFoe(f);continue;}   /* the body goes once its death frames have played (the owner's memory of the original; to confirm in DOSBox) */
   if(f.state==='idle'&&!busy&&fight===null&&canSee(f))f.state='chase';
   if(f.state==='chase'&&fight===null&&!busy){f.heading=Math.atan2(P.x-f.x,P.y-f.y);if(d>MELEE){const sp=1.4*dt,ux=(P.x-f.x)/d,uy=(P.y-f.y)/d;if(!foeStep(f,ux*sp,uy*sp)){foeStep(f,ux*sp,0)||foeStep(f,0,uy*sp);}}
@@ -466,7 +466,7 @@ function foesStrike(){if(!fight)return;$('cbt').style.display='none';const near=
  const one=()=>{if(!fight)return;if(i>=near.length){fight.who=-1;fight.round++;if(party.every(m=>m.hp<=0)){partyFalls();return;}nextTurn();return;}
   const f=near[i++];if(f.state!=='chase'){one();return;}const live=party.filter(m=>m.hp>0);if(!live.length){partyFalls();return;}const m=live[Math.floor(Math.random()*live.length)];
   f.attack=.6;f.heading=Math.atan2(P.x-f.x,P.y-f.y);if(f.snd)foeSound(f,20000);else playSound(1001,f);
-  if(Math.random()*100<(m.def?35:60)-Math.max(0,m.st[1]-12)*2){const n=roll(1,Math.max(2,Math.round(1+f.max/25)));m.hp=Math.max(0,m.hp-n);say2('The '+f.name+' strikes '+m.name.split(' ')[0]+' for '+n+'.'+(m.hp<=0?' '+m.name.split(' ')[0]+' falls!':''));}
+  if(Math.random()*100<(m.def?35:60)-Math.max(0,m.st[1]-12)*2){const n=roll(1,Math.max(2,Math.round(1+f.max/25)));m.hp=Math.max(0,m.hp-n);playSound(4);say2('The '+f.name+' strikes '+m.name.split(' ')[0]+' for '+n+'.'+(m.hp<=0?' '+m.name.split(' ')[0]+' falls!':''));}
   else say2('The '+f.name+' misses '+m.name.split(' ')[0]+'.');drawParty();setTimeout(one,650);};
  one();}
 function endFight(msg){fight=null;setTimeout(musicNow,0);hudState.combat=null;$('cbt').style.display='none';say2(msg);drawParty();}
@@ -543,7 +543,7 @@ async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;hud
    const n=h.blows|0;
    for(let k=0;k<n&&tt;k++){const TF=foeFighter(tt),r=CB.strike(A,TF,hd,oo);
     if(r.hit&&h.type&&TSTriggers.practise(m,h.type,(TF.v.defence[0]|0),Math.random))log('  '+m.name+' gets better at '+h.type);   /* learning by doing (0x688fa): a blow that lands trains its weapon skill against the foe's defence */
-    if(r.hit&&r.damage>0){const d=r.damage;tt.hp-=d;tt.hurt=.25;playSound(4,tt);   /* the program's damage sound (0x68a3d) */if(tt.cond&&tt.cond.sleep)delete tt.cond.sleep;}
+    if(r.hit&&r.damage>0){const d=r.damage;tt.hp-=d;tt.hurt=.25;playSound(1001,tt);if(tt.cond&&tt.cond.sleep)delete tt.cond.sleep;}
     await cSay(r.text);
     if(tt.hp<=0){tt.state='dying';tt.t=0;expTotal+=tt.exp;giveExp(Math.trunc(tt.exp/party.filter(q=>q.hp>0).length));await cSay(tt.name+' dies');tt=target();}}}
   if(o==='backstab')m.hidden=false;if(o==='shoot'||o==='missile_vitals')m.aim=0;
@@ -564,7 +564,7 @@ async function foeAct(f,R){if(f.dazed===R)return;const cd=f.cond||{};if(['sleep'
   const A=foeFighter(f),D=fighter(m);
   for(let hd=0;hd<2&&m.hp>0;hd++)for(let k=0;k<(A.v.hands[hd].blows|0)&&m.hp>0;k++){const r=CB.strike(A,D,hd,'standard');
    if(!r.hit){const dt=D.v.defType&&D.v.defType[0];if(dt&&TSTriggers.practise(m,dt,(A.v.hands[hd].attack|0),Math.random))log('  '+m.name+' gets better at '+dt);}   /* a blow turned aside trains the defence used against the foe's attack (0x6893c) */
-   if(r.hit&&r.damage>0){const n=r.damage;m.hp=Math.max(0,m.hp-n);if(m.hp<=0){m.cond={};m.condBy={};}   /* death takes every spell away (0x68c00) */
+   if(r.hit&&r.damage>0){const n=r.damage;m.hp=Math.max(0,m.hp-n);playSound(4);   /* a hit on a party member (MAIN.EXE 0x68a3d, 0x68ca6) */if(m.hp<=0){m.cond={};m.condBy={};}   /* death takes every spell away (0x68c00) */
    if(n){m.splat=n;m.splatUntil=performance.now()+900;}}
    await cSay(r.text+(m.hp<=0?'. '+who+' falls!':''));}}
 async function roundEnd(){if(!fight)return;if(party.every(m=>m.hp<=0)){hudState.combat=null;partyFalls();return;}
@@ -882,7 +882,7 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 1:await new Promise(r=>setTimeout(r,Math.min(2000,a[0]*14)));break;   /* a short wait */
    case 78:{const txt=slug(a[0]);if(HUD&&!LAB){
     /* Rabblings (Subtitles on): the words show while the line is spoken, and moving on stops the voice. Classic: the CD version speaks with no words */
-    if(txt&&HOW.get('subtitles')&&sndOn&&OPT.voice!==false){const v=sayVoice(a[0]);await say(txt);if(voicePlaying)try{voicePlaying.stop();}catch(x){}await Promise.race([v,wait(50)]);log('  speaks line '+a[0]+': '+txt);break;}
+    if(txt&&HOW.get('subtitles')&&sndOn&&OPT.voice!==false){const v=sayVoice(a[0]);await say(txt);cancelVoice(v.q);await Promise.race([v,wait(50)]);log('  speaks line '+a[0]+': '+txt);break;}
     if(txt)journal.push(txt);const heard=await heardVoice(a[0]);if(!heard&&txt)await say(txt);log('  speaks line '+a[0]+(txt?': '+txt:''));break;}sayVoice(a[0]);if(txt){await say(txt);log('  speaks line '+a[0]);}break;}
    case 94:case 13:{if(pending){const k=await ask();if(k<0||gen!==g)return;pc=k+1;}break;}
    case 14:{if(a[0]>=32768){const v=vars[65536-a[0]]||0,k=jump(v);if(k>=0)pc=k+1;break;}const k=jump(a[0]);if(k<0)return;pc=k+1;break;}   /* 14 -v: go to the mark numbered by flag v, or carry on */
@@ -916,8 +916,8 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 93:{/* 93 copy an object: the first object of kind a0 is copied to square a1,a2 at height a3, a4/a5 sixty-fourths into the
       square (a negative number is read from that flag); the original keeps at most 41 objects (MAIN.EXE 0x4763d). (ours) the copy
       is not kept when the map is left. */
-    const v=k=>{const n=a[k]|0;return n<0||n>=32768?TSTriggers.flag(n,worldView()):n;};const src=world&&world.children.find(o=>o.isSprite&&o.userData.thing&&(o.userData.thing.gi===v(0)||o.userData.thing.marker!==undefined&&OT.byName.get(o.userData.thing.marker.toLowerCase())===v(0)));   /* a person standing at a named marker counts as that kind (Theros is kind 52) */
-    if(src){const sp=src.clone();sp.material=src.material.clone();const t=Object.assign({},src.userData.thing,{x:v(1)+v(4)/64,y:v(2)+v(5)/64,z:v(3)});sp.userData={thing:t};
+    const v=k=>{const n=a[k]|0;return n<0||n>=32768?TSTriggers.flag(n,worldView()):n;},kind=v(0);const src=world&&world.children.find(o=>o.isSprite&&o.userData.thing&&(o.userData.thing.gi===kind||o.userData.thing.marker!==undefined&&OT.byName.get(o.userData.thing.marker.toLowerCase())===kind));   /* a person standing at a named marker counts as that kind (Theros is kind 52) */
+    if(src){const sp=src.clone();sp.material=litMat(new THREE.SpriteMaterial({map:src.material.map,alphaTest:.5,fog:true}),thingLight(v(1),v(2)));const t=Object.assign({},src.userData.thing,{x:v(1)+v(4)/64,y:v(2)+v(5)/64,z:v(3)});sp.userData={thing:t};
      sp.position.set(t.x,Y(t.z)+src.scale.y/2,t.y);world.add(sp);log('  copies '+(t.pic||'object')+' to '+t.x.toFixed(2)+','+t.y.toFixed(2));}
     else log('  no object of kind '+v(0)+' to copy');break;}
    case 91:break;   /* 91 does nothing in the program (its switch entry goes straight on, MAIN.EXE 0x371b0) */
@@ -1055,10 +1055,12 @@ async function playSound(id,at){if((!sndOn||!OPT.sfx)&&!loops.has(id))return;con
 function stopSound(id){const s=loops.get(id);if(s){try{s.stop();}catch(e){}loops.delete(id);}}
 function stopAllSound(){for(const id of [...loops.keys()])stopSound(id);for(const q of voiceQ.splice(0))q.res(false);if(voicePlaying){try{voicePlaying.stop();}catch(e){}voicePlaying=null;}}
 /* voice lines play one after another; each call's promise says whether its line was heard (true) or could not play (false) */
-function sayVoice(n){return new Promise(res=>{voiceQ.push({n,res});if(!voicePlaying)nextVoice();});}
+function sayVoice(n){const q={n};const p=new Promise(res=>{q.res=res;voiceQ.push(q);if(!voicePlaying)nextVoice();});p.q=q;return p;}
+/* stop one line: dropped if still waiting, cut if speaking, skipped if its file is still loading */
+function cancelVoice(q){if(!q)return;q.cancel=true;const i=voiceQ.indexOf(q);if(i>=0){voiceQ.splice(i,1);q.res(false);}if(voicePlaying&&voicePlaying.q===q)try{voicePlaying.stop();}catch(x){}}
 async function nextVoice(){const q=voiceQ.shift();if(q===undefined){voicePlaying=null;return;}audio();
- const b=sndOn&&OPT.voice&&src&&await src('VOICE/'+q.n+'.RAW');const d=b&&pcm(b,0);if(!d){voicePlaying=null;q.res(false);if(voiceQ.length)nextVoice();return;}
- const s={stop(){MIX.stopSpeech();}};voicePlaying=s;MIX.sound(d,22050,'speech').then(()=>{q.res(true);if(voicePlaying===s){voicePlaying=null;nextVoice();}});}
+ const b=sndOn&&OPT.voice&&src&&await src('VOICE/'+q.n+'.RAW');const d=!q.cancel&&b&&pcm(b,0);if(!d){voicePlaying=null;q.res(false);if(voiceQ.length)nextVoice();return;}
+ const s={q,stop(){MIX.stopSpeech();}};voicePlaying=s;MIX.sound(d,22050,'speech').then(()=>{q.res(true);if(voicePlaying===s){voicePlaying=null;nextVoice();}});}
 /* classic screen: a spoken line has no text on screen, as in the original; a click or Space cuts it short */
 function heardVoice(n){return new Promise(res=>{let over=false;const end=v=>{if(over)return;over=true;removeEventListener('keydown',kh,true);hudState.onText=null;busy=false;res(v);};
  const kh=e=>{if(e.code==='Space'||e.code==='Enter'||e.code==='Escape'){e.preventDefault();e.stopPropagation();if(voicePlaying)try{voicePlaying.stop();}catch(x){}}};
