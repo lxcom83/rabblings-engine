@@ -95,6 +95,17 @@ The rules are in `thunder/triggers.js`, tested by `tests/thunder_triggers.js`.
   around. Outside Debug a click in the view uses what is ahead, as E or Space does (ours: the original's click on a point is still to
   lay beside it). The game's own Options screen has a Rabblings button (Master Rule 1.13) under Difficulty.
 
+- Weapon swings (31 Dec, read from 0x6c579): with Weapons Anim on, each attack shows the weapon swinging over the view from
+  SHAPE/ANIM (sword 0-9, axe 10-17, mace 18-25, spear 26-33, staff 34-41; which weapon gets which set is told by its picture, ours)
+  and plays the swing sound (SOUND/2, 0x6846e). A creature hit plays its own cry (30000+n); the gunshot (1001) is only for guns.
+- Chests (THUNDER.GLB item kind 14): up to eight things inside (set items, or one of a kind at random, or none) and gold. Opening
+  gives them to the active character and shows the chest open (ours: the original's chest panel is still to lay beside it).
+- The pointer in the view is the game's own sword, and its grabbing hand over an item or chest within reach (SHAPE/MOUSE 0 and 9);
+  a click takes or opens what is under it.
+- Messages sit in a box at the bottom left of the view (they were under the compass); a click opens the last 40 (ours).
+- Creatures notice the party within 12 squares (the larger of the two square distances, as the program measures it, 0x2ebc6);
+  each creature's own range is not read yet (ours).
+
 ## Still to lay beside the original (in the playthrough)
 
 - how fast a spell's picture plays (the program shows a frame per screen update; ours plays 15 a second)
@@ -111,6 +122,9 @@ The rules are in `thunder/triggers.js`, tested by `tests/thunder_triggers.js`.
   pictures of its own, yet the original draws a plank door there. Ours lends it the pictures of the nearest door on the map that has
   them (ours); which picture the program really uses is still to read. Only picture-less records that scripts open, shut or lock are
   drawn; the many other named records (traps, "Shocker" and so on) are script places
+- doors with no pictures of their own (31 Dec): Finea's front door and the gem cave's sliding door (GRAYMT_1 25,53, "Open Gem
+  Cave") are such records; so are many trap and script places ("Shocker" on KEEP1). Only those the scripts open or shut are drawn
+  so far; the program's rule is still to read. The gem cave's roof is also wrong there (its ceilings slope into each other)
 - the dark wall round the map's edge (picture 186, made for heights of 4000): it repeats every 192 units
 
 ## Known differences
