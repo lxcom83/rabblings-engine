@@ -701,7 +701,13 @@ let doorObjs=[],doorGroup=null;
 const dkey=(x,y)=>y*256+x;
 function buildDoors(){if(doorGroup){scene.remove(doorGroup);doorGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
  doorGroup=new THREE.Group();scene.add(doorGroup);doorObjs=[];const L=M.L,F=(x,y)=>x>=0&&y>=0&&x<W&&y<W&&L.fZ[id(x,y)]>0,H=(p,x,y)=>x>=0&&y>=0&&x<W&&y<W&&edgeH(p,id(x,y))>0;
- for(const t of T.readThings(M.chunks,glb)){if(!t.door)continue;const X=Math.floor(t.x),Yq=Math.floor(t.y),tex=wallTex(t.front);if(!tex||X<0||Yq<0||X>=W||Yq>=W)continue;
+ const things=T.readThings(M.chunks,glb),pictured=things.filter(t=>t.door&&t.front>0);
+ /* (ours) a door with no pictures takes those of the nearest door on the map that has them (on GRAYMT_1 the shop's front door
+    then matches its back door). Which picture the program uses for such a door is not read yet. Other picture-less records stay
+    undrawn. */
+ const scripted=new Set();for(const tr of trig)for(const e of tr.events)if(e.type>=19&&e.type<=22)scripted.add(e.a[0]);   /* only doors that scripts open, shut or lock: the other named records are script places */
+ for(const t of things)if(t.door&&!(t.front>0)&&pictured.length&&scripted.has(dkey(Math.floor(t.x),Math.floor(t.y)))){const n=pictured.reduce((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)<=Math.hypot(b.x-t.x,b.y-t.y)?a:b);t.front=n.front;t.back=n.back;}
+ for(const t of things){if(!t.door)continue;const X=Math.floor(t.x),Yq=Math.floor(t.y),tex=wallTex(t.front);if(!tex||X<0||Yq<0||X>=W||Yq>=W)continue;
   const sn=(F(X,Yq-1)&&F(X,Yq)?2:0)+H('n',X-1,Yq)+H('n',X+1,Yq)+H('n',X,Yq),sw=(F(X-1,Yq)&&F(X,Yq)?2:0)+H('w',X,Yq-1)+H('w',X,Yq+1)+H('w',X,Yq);
   const edge=sw>sn?'w':'n',h=tex.userData.h,g=new THREE.Group(),back=t.back>0&&wallTex(t.back)||tex,cl=thingLight(X+.5,Yq+.5);
   const a=edge==='n'?[X,Yq]:[X,Yq+1],b=edge==='n'?[X+1,Yq]:[X,Yq],z0=Y(t.z),z1=Y(t.z+h);

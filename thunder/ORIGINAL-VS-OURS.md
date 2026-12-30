@@ -95,8 +95,10 @@ The rules are in `thunder/triggers.js`, tested by `tests/thunder_triggers.js`.
 - how dark the world is with distance, and its colour. Classic follows the program's fade tables (checked 31 Dec: they darken each colour
   almost evenly, keeping a little more red), so a difference there would be the square lights; the blue seen in play was the modern
   look's stock "night", now warm brown for Thunderscape's outdoors
-- Finea's shop front: the map has an open doorway there (a sill 8 high, a thin lintel block above, the shop floor 8 higher than the
-  street) and no door picture; "Locked Door" is only the name of a script marker. To lay beside the original
+- Finea's shop door (seen in DOSBox, 31 Dec): the door record ("Locked Door", square 14,43, opened and shut by the scripts) has no
+  pictures of its own, yet the original draws a plank door there. Ours lends it the pictures of the nearest door on the map that has
+  them (ours); which picture the program really uses is still to read. Only picture-less records that scripts open, shut or lock are
+  drawn; the many other named records (traps, "Shocker" and so on) are script places
 - the dark wall round the map's edge (picture 186, made for heights of 4000): it repeats every 192 units
 
 ## Known differences

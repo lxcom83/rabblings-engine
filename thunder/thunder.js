@@ -63,6 +63,9 @@ function readThings(C,glb){const out=[];
       else if(tag==='DOOR'&&b[s+0x1b]===119){/* doors: front picture by name (wallN) at +0x1b, front and back as picture numbers at +0x25 and +0x27
          (lump numbers; the walls start at 207), a flags byte at +0x29. The square's corner is x, y. */
         t.pic=asciiz(b,s+0x1b,9);t.front=u16(b,s+0x25)-207;t.back=u16(b,s+0x27)-207;t.flags=b[s+0x29];t.door=true;}
+      else if(tag==='DOOR'&&!b[s+0x1b]&&!u16(b,s+0x25)&&b[s+0x3c]>=32){/* a door with no pictures of its own, only a name at +0x3c
+         (Finea's shop door, "Locked Door"): the program still draws a door there and scripts open and shut it by its square */
+        t.name=asciiz(b,s+0x3c,32);t.front=0;t.back=0;t.flags=b[s+0x29];t.door=true;}
       else if(b[s+0x1b]){t.pic=asciiz(b,s+0x1b,9);t.gi=u16(b,s+0x19);}
       else{/* no picture name: an unseen marker the scripts use (a person's standing place, a call point), named at +0x3c */t.marker=asciiz(b,s+0x3c,32);}
       out.push(t);s+=0x20;}}
