@@ -53,7 +53,7 @@ async function rules(bare){const files=['career.yaml','realism.yaml','sea.yaml',
   for(const f of files){const r=await fetch('../rulesets/aotd/'+f+'?v=20261230y');if(!r.ok)throw new Error('The game\'s rules ('+f+') could not be fetched.');base[f]=RabYaml.parse(await r.text());}
   let out=base;if(!bare&&MODS.length&&RabMods.apply){try{const a=RabMods.apply(base,MODS);out=a.rules;MODREP.push(...a.report);}catch(e){console.warn(e);MODREP.push('The mods could not be applied: '+e.message);}}
   return {career:out['career.yaml'],realism:out['realism.yaml'],sea:out['sea.yaml'],damage:out['damage.yaml'],voice:out['voice.yaml'],training:out['training.yaml']};}
-LOADER=RabLoad.create({box:$('loadbox'),game:'aotd',discs:true,rules:['aotd'],how:{mode:()=>HOW.mode(),set:v=>HOW.all(v)},
+LOADER=RabLoad.create({box:$('loadbox'),game:'aotd',discs:true,discSkip:/^INSTALL\/(FRENCH|GERMAN|ITALIAN|SPANISH)\//i,rules:['aotd'],how:{mode:()=>HOW.mode(),set:v=>HOW.all(v)},
   about:{status:'Early test: the menus, the career, single missions and war patrols play from your own copy; the stations, the torpedo attack, escorts and aircraft are working, with some of the simulator\'s own rules still ours (listed in the game\'s notes).',
     bring:'Your Aces of the Deep folder (the DOS game: AOD.EXE, SHELL, SIM and SOUND), or the CD, or its image (.iso), zipped or not.',buy:{label:'Aces of the Deep on GOG',href:'https://www.gog.com/en/game/aces_of_the_deep'}},
   start:'Start Aces of the Deep',accept:'.dyn,.vol,.tem,.crn,.txt,.dat,.st#,.st_,.lst,.fnt,.raw,.hmp,.bnk,.sav,.sct,.rbt,.map,.zip',

@@ -22,6 +22,7 @@
                                  left out, the screen says the game has no Rabblings features yet
        together: true,           optional: the titles load together (no choosing between them); any one ready is enough
        mods: false, modsNote,    optional: this game does not read the MODS layout yet; Step 2 says so in modsNote
+       discSkip: /regex/,        optional: disc paths passed over (e.g. the install folders' other languages)
        discs: true,              optional: a CD image (.iso, .gog, .bin, .img, .nrg; a .cue is passed over for its .bin),
                                  dropped or chosen on its own or inside a zip, is opened here (import/iso.js) and read like a
                                  folder, nothing copied out of it until the game reads a file; where the disc holds the same
@@ -126,15 +127,19 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
   const DISC=/\.(iso|gog|bin|img|nrg)$/i,discs=!!cfg.discs&&!!root.RabIso,isDisc=x=>discs&&DISC.test(x.path||x.file.name),isCue=x=>discs&&/\.cue$/i.test(x.path||x.file.name);
   /* a CD image: its files handed on as Blobs that point into it (nothing is copied until the game reads one) */
   async function addDisc(file,name){progress('Reading the disc '+name,null);const d=await root.RabIso.open(file),got=[];
-    for(const p of d.files.keys()){const b=d.blob(p);if(b)got.push({file:new File([b],p.split('/').pop()),path:p,disc:true});}
+    for(const p of d.files.keys()){if(cfg.discSkip&&cfg.discSkip.test(p))continue;const b=d.blob(p);if(b)got.push({file:new File([b],p.split('/').pop()),path:p,disc:true});}
     if(!got.length)throw new Error('the disc holds no files');add(got);return got.length;}
   /* a game that arrives zipped, or several games in one zip: opened here and read like a folder. What is plainly not the game is passed over */
   /* a file cut into numbered parts (name.001, name.002 …, as rabblings.com/tools/split makes): the parts are joined back
      into one File in number order, nothing copied. A set with a part missing is left as it is and said */
-  function joinParts(list,bad){const PART=/^(.+)\.(\d{3})$/,sets=new Map(),out=[];
-    for(const x of list){const nm=x.file.name,m=PART.exec(nm);if(!m){out.push(x);continue;}const k=m[1];if(!sets.has(k))sets.set(k,[]);sets.get(k).push({n:+m[2],x});}
-    for(const [k,ps] of sets){ps.sort((a,b)=>a.n-b.n);if(ps.some((p,i)=>p.n!==i+1)){bad.push(k+': a part is missing (found '+ps.map(p=>p.n).join(', ')+').');continue;}
-      const dir=(ps[0].x.path||'').replace(/[^/]*$/,'');out.push({file:new File(ps.map(p=>p.x.file),k),path:dir+k});}
+  /* only what the splitter makes is joined: a zip or CD image's name plus .001, .002 …; a game's own numbered files
+     (RESOURCE.000, HMIDET.386, sound banks) are never touched */
+  function joinParts(list,bad){const PART=/^(.+\.(?:zip|iso|gog|bin|img|nrg|7z))\.(\d{3})$/i,sets=new Map(),out=[];
+    for(const x of list){const nm=x.file.name,m=PART.exec(nm);if(!m){out.push(x);continue;}const k=(x.path||'').replace(/[^/]*$/,'')+'\n'+m[1];if(!sets.has(k))sets.set(k,[]);sets.get(k).push({n:+m[2],x});}
+    for(const [k,ps] of sets){ps.sort((a,b)=>a.n-b.n);
+      if(ps.length<2||ps.slice(0,-1).some(p=>p.x.file.size!==ps[0].x.file.size)){out.push(...ps.map(p=>p.x));continue;}
+      if(ps.some((p,i)=>p.n!==i+1)){bad.push(k.split('\n')[1]+': a part is missing (found '+ps.map(p=>p.n).join(', ')+').');continue;}
+      const [dir,nm]=k.split('\n');out.push({file:new File(ps.map(p=>p.x.file),nm),path:dir+nm});}
     return out;}
   async function addGame(list){const joinBad=[];list=joinParts(list,joinBad);if(joinBad.length)say('.rl-msg1',joinBad.join(' '));const zips=list.filter(x=>isZip(x)),dsk=list.filter(x=>isDisc(x)),rest=list.filter(x=>!isZip(x)&&!isDisc(x)&&!isCue(x)),bad=[];
     if(rest.length||(!zips.length&&!dsk.length))add(rest);if(!zips.length&&!dsk.length)return;
@@ -188,7 +193,7 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
       if(zips.length)addZips(zips);else loadMods();}]]){
     const d=q(sel);d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over');});d.addEventListener('dragleave',()=>d.classList.remove('over'));
     d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('over');fn(e.dataTransfer);});}
-  function start(withMods){if(!chosen)return;const mods=withMods?modResult.mods:[];progress('Starting '+(chosen.name||'the game'),null);
+  function start(withMods){if(!chosen)return;const mods=withMods?modResult.mods:[];if(discs)progress('Starting '+(chosen.name||'the game'),null);
     cfg.onStart({title:chosen,ready:titles.filter(t=>state(t).every(x=>x.found)),files,byPath,all,mods,report:withMods?modResult.report:[],how:mode()});}
   q('.rl-go').onclick=()=>start(true);q('.rl-nomods').onclick=()=>start(false);
   async function memory(which){const box=q(which===1?'.rl-mem1':'.rl-mem2');if(!RB||!RB.supported()){box.innerHTML='';return;}

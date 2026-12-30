@@ -1,10 +1,10 @@
 # Aces of the Deep: how far it has come, for the progress page (docs/PROGRESS.md).
-# Checked against aotd/ORIGINAL-VS-OURS.md (round 18, 30 Dec), docs/AOTD-FORMATS.md, rulesets/aotd/ and the code, 30 December 2026.
+# Checked against aotd/ORIGINAL-VS-OURS.md (round 18, 30 Dec; the CD image loading, 30 Dec), docs/AOTD-FORMATS.md, rulesets/aotd/ and the code, 30 December 2026.
 name: "Aces of the Deep"
 group: "Theatres of War"
 listed: true
 status: "Being tested. Careers, single missions and war patrols, by the original's rules."
-tested: "DOS floppy 4.27 and CD 4.30"
+tested: "DOS floppy 4.27, CD 4.30, and the CD image (.iso, zipped or not)"
 play: "aotd/index.html"
 checks:
   files: 92        # every archive, shape, table, save and the DDA films read (the films' long codes fixed in round 13, RANK.DDA's uniform shown), floppy and CD; INTRO.DFL and the CD's RBT films not read
@@ -22,6 +22,7 @@ checks:
 parked:
   files: "the CD's films (INTRO.DFL and the manual's RBT films): later"
 notes:
+  - "Plays from the CD image itself: drop the .iso, a zip holding it, or its split parts (rabblings.com/tools/split) on the loading screen, nothing installed"
   - "Compared point by point with the original (round 18: the depth map round the boat, land and shallows, the starting course, the aircraft's homing torpedo; round 16: a whole patrol home to port, the clock, the compression, the escort home; round 15: the convoys met are the ones BdU reports, BdU's orders and answers to the boat's radio, the lookouts; round 14: BdU's radio traffic; round 13: the films, the quay, the radio page)."
   - "Waiting for the engine owner to agree the cannot-be-matched list."
   - "Controller support is new and not yet tried with a real controller."
