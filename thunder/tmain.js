@@ -41,7 +41,7 @@ RabLoad.create({box:$('loadbox'),game:'thunderscape',rules:['thunderscape'],how:
  ruleset:{version:RULESET_VERSION,files:['characters.yaml','spells.yaml','items.yaml','combat.yaml','party.yaml','levels.yaml','music.yaml','stores.yaml']},onStart:take});
 /* ---------- the original's screens around the adventure: films, the main menu, Create Party (front.js, gen.js) ---------- */
 const LAB=/[?&]lab=1/.test(location.search);let shapes=new Map(),tracks=new Map(),RULES=null;
-async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231y')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
+async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231z')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
  {const v=Math.max(...Object.values(files).map(d=>d&&+d.version||0));if(v)RULESET_VERSION=v;}   /* the game's own version, before any mod is laid over it */
  if(MODS.length){const A=RabMods.apply(files,MODS);Object.assign(files,A.rules);MODREPORT.push(...A.report);if(MODREPORT.length)toast(MODREPORT[0]);}
  for(const f of Object.keys(files)){const d=files[f],k=f.replace(/\.yaml$/,'');if(k==='characters')R.characters=d;else if(k==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);Object.defineProperty(CB,'difficulty',{get:()=>Math.max(0,Math.min(100,OPT.difficulty==null?50:OPT.difficulty|0))});return RULES=R;}
@@ -738,7 +738,10 @@ function inBlock(k,x,y){return k.zNow<P.z+EYE+8&&k.zNow+k.h>P.z+STEP&&BODY.some(
    from its bottom up to the higher of the two ceilings it stands between, or is its picture's height under open sky. Before,
    they were left out, which left holes into the rock. (ours: the program builds its walls differently; this follows the data) */
 function edgeH(p,i){const L=M.L,h=L[p+'H'][i];if(h>0)return h;if(!(L[p+'A'][i]||L[p+'B'][i]))return 0;const z=L[p+'Z'][i],x=i&63,y=i>>6;
- const j=p==='n'?(y>0?i-64:-1):(x>0?i-1:-1);let top=0;for(const k of [i,j]){if(k<0)continue;const c=L.cZ[k];if(c<4000&&c>z&&c>top)top=c;}
+ const j=p==='n'?(y>0?i-64:-1):(x>0?i-1:-1);
+ /* between two open floors (both drawn, with headroom) it is only the step from the lower floor up to the higher */
+ if(j>=0&&L.fPic[i]&&L.fPic[j]&&L.fZ[i]&&L.fZ[j]){const fl=Math.max(L.fZ[i],L.fZ[j]),cl=Math.min(L.cZ[i]||4000,L.cZ[j]||4000);if(cl-fl>=48)return Math.max(0,fl-z);}
+ let top=0;for(const k of [i,j]){if(k<0)continue;const c=L.cZ[k];if(c<4000&&c>z&&c>top)top=c;}
  if(top)return top-z;const t=wallTex((L[p+'A'][i]||L[p+'B'][i])&0x3fff);return t?t.userData.h:0;}
 function wallBetween(x0,y0,x1,y1,pz){/* a wall on the edge crossed blocks if it reaches from below the knees to above the feet */const L=M.L;let e=null;const Pz=pz===undefined?P.z:pz;
  if(x1>x0)e=['w',x1,y0];else if(x1<x0)e=['w',x0,y0];else if(y1>y0)e=['n',x0,y1];else if(y1<y0)e=['n',x0,y0];if(!e)return false;
