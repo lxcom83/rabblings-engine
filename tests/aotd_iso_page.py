@@ -4,7 +4,7 @@ that the English files are chosen over the disc's French and German copies, that
 menu, and that the On-Line Manual opens from the disc. The image is the player's own and is never kept in the
 repository.
 
-    AOTD_ISO=<the .iso or the .zip holding it> python3 tests/aotd_iso_page.py"""
+    AOTD_ISO=<the .iso or the .zip holding it, or its parts name.001:name.002 …> python3 tests/aotd_iso_page.py"""
 import functools, http.server, os, sys, threading, time
 from playwright.sync_api import sync_playwright
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));IMG=os.environ.get('AOTD_ISO')
@@ -26,7 +26,7 @@ with sync_playwright() as p:
     acc=pg.get_attribute('#loadbox input[type=file]:not([webkitdirectory])','accept') or ''
     check('.iso' in acc and '.zip' in acc,'the file picker offers .iso and .zip')
     check('CD image' in pg.inner_text('#loadbox .rl-d1'),'the drop box says a CD image can be dropped')
-    t0=time.time();pg.locator('#loadbox input[type=file]:not([webkitdirectory])').first.set_input_files(IMG)
+    t0=time.time();pg.locator('#loadbox input[type=file]:not([webkitdirectory])').first.set_input_files(IMG.split(os.pathsep))
     pg.wait_for_function("document.querySelector('#loadbox .rl-title.ready')&&!document.querySelector('#loadbox .rl-go').disabled",timeout=600000)
     secs=time.time()-t0;bar=pg.evaluate('window.__bar')
     check(any('%' in x for x in bar) or any('Reading the disc' in x for x in bar),'the bar showed while it opened (%d steps seen, e.g. %s)'%(len(bar),bar[:1]+bar[-1:]))

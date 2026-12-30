@@ -28,6 +28,7 @@
                                  name more than once (a language's copies), the one nearest the disc's top is kept
        onStart({title, files, byPath, all, mods, report, how})  how: 'c', 'r' or 'mix';  files: Map of UPPER-CASE file name -> File
      }) -> {add(files), refresh(), element, progress(text, fraction | null), done()}
+   Parts of one file cut up for carrying (name.001, name.002 …: rabblings.com/tools/split) are joined back first.
    A bar under Step 1 shows while a zip or a disc is being opened, and again from Start until the game hides this screen;
    progress() lets the game move it while it reads its files (null: busy, no fraction known).
    Mods found inside the chosen game folder (a MODS or MOD folder) are offered in Step 2 automatically. */
@@ -128,7 +129,14 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
     for(const p of d.files.keys()){const b=d.blob(p);if(b)got.push({file:new File([b],p.split('/').pop()),path:p,disc:true});}
     if(!got.length)throw new Error('the disc holds no files');add(got);return got.length;}
   /* a game that arrives zipped, or several games in one zip: opened here and read like a folder. What is plainly not the game is passed over */
-  async function addGame(list){const zips=list.filter(x=>isZip(x)),dsk=list.filter(x=>isDisc(x)),rest=list.filter(x=>!isZip(x)&&!isDisc(x)&&!isCue(x)),bad=[];
+  /* a file cut into numbered parts (name.001, name.002 …, as rabblings.com/tools/split makes): the parts are joined back
+     into one File in number order, nothing copied. A set with a part missing is left as it is and said */
+  function joinParts(list,bad){const PART=/^(.+)\.(\d{3})$/,sets=new Map(),out=[];
+    for(const x of list){const nm=x.file.name,m=PART.exec(nm);if(!m){out.push(x);continue;}const k=m[1];if(!sets.has(k))sets.set(k,[]);sets.get(k).push({n:+m[2],x});}
+    for(const [k,ps] of sets){ps.sort((a,b)=>a.n-b.n);if(ps.some((p,i)=>p.n!==i+1)){bad.push(k+': a part is missing (found '+ps.map(p=>p.n).join(', ')+').');continue;}
+      const dir=(ps[0].x.path||'').replace(/[^/]*$/,'');out.push({file:new File(ps.map(p=>p.x.file),k),path:dir+k});}
+    return out;}
+  async function addGame(list){const joinBad=[];list=joinParts(list,joinBad);if(joinBad.length)say('.rl-msg1',joinBad.join(' '));const zips=list.filter(x=>isZip(x)),dsk=list.filter(x=>isDisc(x)),rest=list.filter(x=>!isZip(x)&&!isDisc(x)&&!isCue(x)),bad=[];
     if(rest.length||(!zips.length&&!dsk.length))add(rest);if(!zips.length&&!dsk.length)return;
     unzipping++;go();
     for(const x of dsk){const name=x.file.name;try{await addDisc(x.file,name);}catch(e){bad.push(name+' could not be read as a CD: '+e.message+'.');}}
