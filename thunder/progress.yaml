@@ -22,4 +22,5 @@ checks:
 notes:
   - "The maps were not yet played beside the original from start to end (planned for the week of 4 January)."
   - "Every script event kind the maps use is handled (31 Dec); stand-ins left: what event 38's wall setting does, event 17's other states, event 57's spell effect, the picture of doors with none of their own. Creature and spell sounds, subtitles, and a Testing tab (Debug, God mode, Go to map) added."
-  - "Still to do: how things and door faces are lit, a trap's missile speed and sound, Identify for other magic items, how far creatures notice the party, the dark wall round the map's edge."
+  - "Read from the program (31 Dec, later): doors, objects, items and creatures are read in order with the scripts kept inside them (859 doors, 329 objects, each with its own picture); how doors open; creature sight ranges and sounds; weapon swing classes; condition 23 is a creature's death, which drops what it carried. Added: weapon swings, chests, the game's cursors, a message box, the Rabblings button on the Options screen, free look only in Debug."
+  - "Still to do: how things and door faces are lit, a trap's missile speed and sound, Identify for other magic items, the floor and ceiling corner rule (ours for now; a small gap above the gem cave doorway remains), the dark wall round the map's edge, how the original shows a chest's contents."

@@ -41,7 +41,7 @@ RabLoad.create({box:$('loadbox'),game:'thunderscape',rules:['thunderscape'],how:
  ruleset:{version:RULESET_VERSION,files:['characters.yaml','spells.yaml','items.yaml','combat.yaml','party.yaml','levels.yaml','music.yaml','stores.yaml']},onStart:take});
 /* ---------- the original's screens around the adventure: films, the main menu, Create Party (front.js, gen.js) ---------- */
 const LAB=/[?&]lab=1/.test(location.search);let shapes=new Map(),tracks=new Map(),RULES=null;
-async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231zf')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
+async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231zg')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
  {const v=Math.max(...Object.values(files).map(d=>d&&+d.version||0));if(v)RULESET_VERSION=v;}   /* the game's own version, before any mod is laid over it */
  if(MODS.length){const A=RabMods.apply(files,MODS);Object.assign(files,A.rules);MODREPORT.push(...A.report);if(MODREPORT.length)toast(MODREPORT[0]);}
  for(const f of Object.keys(files)){const d=files[f],k=f.replace(/\.yaml$/,'');if(k==='characters')R.characters=d;else if(k==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);Object.defineProperty(CB,'difficulty',{get:()=>Math.max(0,Math.min(100,OPT.difficulty==null?50:OPT.difficulty|0))});return RULES=R;}
@@ -163,7 +163,7 @@ function itemText(it){const K=['impaling','crushing','cutting','fire','cold','de
  return L.join(' ');}
 /* a film (CINE/n.SMK) over the screen, with its sound; any key or click skips it */
 async function playFilm(n){if(!hudArt)return;const F=new TSFront.Front(hudArt,frontIO());$('front').hidden=false;FRQ.q.length=0;try{await F.film(n);}catch(e){console.error(e);}$('front').hidden=true;}
-function backToMenu(){closeScreen();for(const k in mapMem)delete mapMem[k];if(M)M.L0=null;held=null;if(MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}stopAllSound();fight=null;hudState.combat=null;hudOff();for(const q in vars)delete vars[q];picked.clear();gone.clear();for(const q in seen)delete seen[q];journal.length=0;busy=true;frontMain(true);}
+function backToMenu(){closeScreen();for(const k in mapMem)delete mapMem[k];if(M)M.L0=null;held=null;if(MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}stopAllSound();fight=null;hudState.combat=null;hudOff();for(const q in vars)delete vars[q];drops.length=0;picked.clear();gone.clear();for(const q in seen)delete seen[q];journal.length=0;busy=true;frontMain(true);}
 /* Fire Missile on the Adventure Screen (rule book page 9): the active character shoots the readied bow or gun at the
    nearest creature ahead, before it reaches the party */
 function fireMissile(){const m=party[hudState.active|0];if(!m||m.hp<=0||busy||fight)return;const w=CB.hand(m,'right');
@@ -192,7 +192,7 @@ function loadSlot(k){if(!SAVES)return {ok:false,error:'Choose your game files fi
 function saveSlots(){const out=[],others=SAVES?SAVES.others():[];for(let k=0;k<4;k++){const r=SAVES&&SAVES.list().some(x=>x.slot===String(k))?SAVES.load(String(k)):null;
   if(!r){const o=others.find(x=>x.slot===String(k));out.push(o?{name:(o.label||'Saved game')+' (another copy)',when:Date.parse(o.saved)||0,pic:null}:null);continue;}
   if(!r.ok){out.push({name:'(cannot be read)',when:0,pic:null});continue;}const d=r.data;out.push({name:d.name,when:d.when,pic:d.pic?Uint8Array.from(atob(d.pic),c=>c.charCodeAt(0)):null});}return out;}
-function gameState(){putBack();rememberMap();return {map:mapNo,x:P.x,y:P.y,z:P.z,yaw:P.yaw,party,vars,maps:JSON.parse(JSON.stringify(mapMem)),picked:[...picked],gone:[...gone],seen:Object.fromEntries(Object.entries(seen).map(([k,v])=>[k,[...v]])),journal,expTotal};}
+function gameState(){putBack();rememberMap();return {map:mapNo,x:P.x,y:P.y,z:P.z,yaw:P.yaw,party,vars,maps:JSON.parse(JSON.stringify(mapMem)),picked:[...picked],gone:[...gone],drops:drops.slice(),seen:Object.fromEntries(Object.entries(seen).map(([k,v])=>[k,[...v]])),journal,expTotal};}
 async function openSaves(){const sz=V.renderer.getSize(new THREE.Vector2()),viewPx=V.windowPx,pr=V.renderer.getPixelRatio();drawView();const pic=viewPx?TSScreens.thumb(V.canvas,[viewPx[0]*pr,(sz.y-viewPx[1]-viewPx[3])*pr,viewPx[2]*pr,viewPx[3]*pr],hudS.pal):null;
  const slots=saveSlots();
  openScreen(new TSScreens.LoadSave(hudArt,slots,async(kind,k)=>{
@@ -200,7 +200,7 @@ async function openSaves(){const sz=V.renderer.getSize(new THREE.Vector2()),view
    if(!SAVES)return {msg:'Choose your game files first.'};const r=SAVES.save(String(k),d,d.name);if(!r.ok)return {msg:r.error};slots[k]={name:d.name,pic};return {msg:'Saved.'};}
   if(kind==='load'){const r=loadSlot(k);if(!r.ok)return {msg:r.error};await loadState(r.data);return {close:true};}
   if(kind==='dos'){backToMenu();return {};}},closeScreen));}
-async function loadState(d){party=d.party;vars=Object.assign({},d.vars||{});for(const k in mapMem)delete mapMem[k];Object.assign(mapMem,d.maps||{});if(M)M.L0=null;held=null;picked.clear();for(const k of d.picked||[])picked.add(k);gone.clear();for(const k of d.gone||[])gone.add(k);
+async function loadState(d){party=d.party;vars=Object.assign({},d.vars||{});for(const k in mapMem)delete mapMem[k];Object.assign(mapMem,d.maps||{});if(M)M.L0=null;held=null;picked.clear();for(const k of d.picked||[])picked.add(k);drops.length=0;drops.push(...(d.drops||[]));gone.clear();for(const k of d.gone||[])gone.add(k);
  for(const k in seen)delete seen[k];for(const [k,v] of Object.entries(d.seen||{}))seen[k]=new Set(v);journal.length=0;journal.push(...(d.journal||[]));expTotal=d.expTotal|0;fight=null;hudState.combat=null;
  hudState.active=0;await loadMap(d.map,d.x,d.y,d.yaw,false,d.z);drawParty&&drawParty();toast('Game loaded.');}
 /* a character's sheet and inventory: the same screen as Create Party (gen.js) */
@@ -344,10 +344,9 @@ function cornerZ(A,x,y,own){if(x>=W||y>=W)return own;const k=id(x,y),L=M&&M.L;if
  if(!v||v>=4000)return own;   /* no such layer next door: the corner stays level */
  let pn=null;for(const n in PICOF)if(L[n]===A){pn=PICOF[n];break;}
  if(!pn||L[pn][k])return Math.abs(v-own)<400?v:own;   /* the same layer, drawn */
- /* the same layer is there with no picture: a ceiling stays level (the gem cave's doorway roof sloped down into a gap where
-    the square beside it has a height but no ceiling picture, 31 Dec); a floor takes the nearest of it and the neighbour's drawn
-    layers (an eave's height) */
- if(pn==='cPic'||pn==='tPic')return own;
+ /* the same layer is there with no picture (an eave's height): the nearest of it and the neighbour's drawn layers. (Keeping
+    ceilings level here closed the gem cave's roof gap but opened 700 cracks elsewhere, 31 Dec review: the original's rule is
+    still to read) */
  let best=v;for(const n in PICOF){const z=L[n][k];if(!z||z>=4000||!L[PICOF[n]][k])continue;if(Math.abs(z-own)<Math.abs(best-own))best=z;}
  return Math.abs(best-own)<400?best:own;}
 function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
@@ -376,7 +375,8 @@ function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)
  itemSprites=[];
  for(const t of mapThings()){if(t.door&&t.front>0)continue;if(t.marker!==undefined){/* a marker named after a person (Theros) is where that person stands */const id=OT.byName.get(t.marker.toLowerCase()),ty=id&&OT.byId.get(id);if(!ty||!ty.pic||gone.has(mapNo+':'+Math.floor(t.x)+','+Math.floor(t.y)))continue;t.pic=ty.pic;t.person=t.marker;}let pic=t.pic;if(t.tag==='ITEM'&&picked.has(itemKey(t)))continue;if(t.tag==='OBJ'&&gone.has(mapNo+':'+Math.floor(t.x)+','+Math.floor(t.y)))continue;   /* someone who has left (event 92) */if(t.tag==='ITEM'&&/^trunkclo$/i.test(pic||'')&&picked.has('open:'+itemKey(t)))pic='trunk';   /* an opened chest */if(t.tag==='MON'){if(t.name)monTypes.set(t.kind,{name:t.name,gfx:t.gfx,snd:t.snd,sight:t.sight,hp:t.hp,exp:t.exp,fight:t.fight});continue;}if(!pic)continue;
   const tx=spriteTex(pic);if(!tx)continue;const sp=V.sprite(tx,{material:litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(t.x,t.y))});
-  const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);sp.position.set(t.x,Y(t.z)+h/2,t.y);sp.userData.thing=t;world.add(sp);if(t.tag==='ITEM')itemSprites.push(sp);}}
+  const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);sp.position.set(t.x,Y(t.z)+h/2,t.y);sp.userData.thing=t;world.add(sp);if(t.tag==='ITEM')itemSprites.push(sp);}
+ for(const d of drops)if(d.map===mapNo){const t=Object.assign({},d);delete t.map;if(!picked.has(itemKey(t)))dropSprite(t);}}   /* what creatures dropped here */
 /* blocks (CUBE): lifts, steps, levers, plaques. Each is its own group so scripts can move it. */
 function buildCubes(){if(cubeGroup){scene.remove(cubeGroup);cubeGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
  cubeGroup=new THREE.Group();scene.add(cubeGroup);cubes=T.readCubes(M.chunks.CUBE&&M.chunks.CUBE.data);
@@ -438,10 +438,11 @@ function foeStep(f,dx,dy){/* move like the party moves: walls, doors, steps */co
 function foeSound(f,base){if(f&&f.snd)playSound(base+f.snd,f);}
 /* a creature dies (MAIN.EXE 0x45a0d): the items it carried fall where it stood (0x45b0b), and its own script, if it has one, is
    marked as died and run (0x45b77). (ours) dropped items are not yet remembered when the map is left */
+function dropSprite(t){const tx=spriteTex(t.pic);if(!tx||!world)return;const sp=V.sprite(tx,{material:litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(t.x,t.y))});
+ const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);sp.position.set(t.x,Y(t.z)+h/2,t.y);sp.userData.thing=t;world.add(sp);itemSprites.push(sp);}
 function foeDied(f){if(f.diedDone)return;f.diedDone=true;
- for(const c of f.carry||[]){const t={tag:'ITEM',kind:c.kind,x:f.x+(Math.random()-.5)*.3,y:f.y+(Math.random()-.5)*.3,z:f.z,pic:c.pic,name:c.name,dropped:true};const tx=spriteTex(c.pic);if(!tx||!world)continue;
-  const sp=V.sprite(tx,{material:litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(t.x,t.y))});const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);sp.position.set(t.x,Y(t.z)+h/2,t.y);sp.userData.thing=t;world.add(sp);itemSprites.push(sp);}
- const own=(f.trigs||[]).filter(t=>!t.s.done);if(own.length){for(const t of own)t.s.click|=TSTriggers.CLICK.died;(async()=>{while(sweeping||busy)await wait(100);sweeping=true;try{for(const t of own)await fire(t);}finally{sweeping=false;}})();}}
+ for(const c of f.carry||[]){const t={tag:'ITEM',kind:c.kind,x:+(f.x+(Math.random()-.5)*.3).toFixed(2),y:+(f.y+(Math.random()-.5)*.3).toFixed(2),z:Math.round(f.z),pic:c.pic,name:c.name,dropped:true};drops.push(Object.assign({map:mapNo},t));dropSprite(t);}
+ const own=(f.trigs||[]).filter(t=>!t.s.done);if(own.length){const g=gen;(async()=>{while(sweeping||busy||fight){if(gen!==g)return;await wait(100);}if(gen!==g)return;sweeping=true;try{for(const t of own){if(gen!==g)break;t.s.click|=TSTriggers.CLICK.died;await fire(t);}}finally{sweeping=false;}})();}}   /* once any fight is over, on the same map */
 function stepFoes(dt){for(const f of foes){if(f.state==='dead')continue;f.t+=dt;const d=Math.hypot(P.x-f.x,P.y-f.y);
   if(f.state!==f.was){if(f.state==='chase'&&f.was==='idle'){foeSound(f,10000);f.hum=2+Math.random()*2;}if(f.state==='dying'){if(d<10)foeSound(f,30000);foeDied(f);}f.was=f.state;}
   if(f.state==='chase'&&!fight&&!busy&&(f.hum=(f.hum||0)-dt)<=0){f.hum=2.5+Math.random()*2.5;if(d<6)foeSound(f,10000);}
@@ -721,7 +722,7 @@ async function partyDies(){fallen=true;fight=null;hudState.combat=null;busy=true
  if(hudState.screen)closeScreen();const D=hudArt.shp('DEAD');for(const k of [0,1]){hudState.screen={draw:S=>{if(D[k])S.draw(D[k],0,0);for(let i=0;i<64000;i++)if(!S.px[i])S.px[i]=36;},move(){},down(){this.go&&this.go();},key(){this.go&&this.go();}};
   await new Promise(r=>{let over=false;const kh=e=>{e.preventDefault();e.stopPropagation();end();};const end=()=>{if(over)return;over=true;removeEventListener('keydown',kh,true);r();};hudState.screen.go=end;addEventListener('keydown',kh,true);setTimeout(end,20000);});}
  /* back to the main menu: the party as the game starts it, everything else as a new game */
- hudState.screen=null;busy=true;fallen=false;hudOff();for(const k in vars)delete vars[k];picked.clear();gone.clear();for(const k in seen)delete seen[k];journal.length=0;expTotal=0;frontMain(true);}
+ hudState.screen=null;busy=true;fallen=false;hudOff();for(const k in vars)delete vars[k];drops.length=0;picked.clear();gone.clear();for(const k in seen)delete seen[k];journal.length=0;expTotal=0;frontMain(true);}
 function partyFalls(){if(GOD){for(const m of party){m.hp=m.max;m.cond={};}fight=null;$('cbt').style.display='none';if(hudState.combat)hudState.combat=null;drawParty();return;}   /* testing: God mode */
  if(HUD&&!LAB){partyDies();return;}if(fallen)return;fallen=true;fight=null;$('cbt').style.display='none';say2('The party has fallen. They wake where they came in, restored.');
  setTimeout(()=>{for(const m of party)m.hp=m.max;drawParty();const s=ENTRY[mapNo]||[32,32,0];loadMap(mapNo,s[0]+.5,s[1]+.5,angOf(s[2]),true);fallen=false;fleeUntil=performance.now()+3000;},1800);}
@@ -847,7 +848,7 @@ RabPad.setup({game:'thunderscape',title:'Thunderscape',menus:['#cbt','#msg','#ch
  {id:'light',label:'Change the light',key:'KeyB',pad:['b3']},{id:'log',label:'Trigger log',key:'KeyL',pad:['b11']},{id:'sound',label:'Sound on or off',key:'KeyN'}],
  look:(dx,dy)=>{if(busy)return true;P.yaw-=dx;if(DEBUG)P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy));return true;}});
 $('padbtn').onclick=()=>{RabPad.openSetup();$('padbtn').blur();};
-const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml?v=20261231zf',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
+const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml?v=20261231zg',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
   lamps:()=>{const L=[];if(!M||!M.chunks)return L;if(LOOKS_OF.M!==M){LOOKS_OF.M=M;LOOKS_OF.list=mapThings().filter(t=>t.pic&&!t.door);}LOOKS_OF.list.forEach((t,i)=>{if(Math.hypot(t.x-P.x,t.y-P.y)<22)L.push({key:mapNo+'.'+i,kind:t.pic,x:t.x,y:Y(t.z),z:t.y});});return L;}}):null;
 $('lightbtn').onclick=()=>{cycleLight();$('lightbtn').blur();};setLight(lightMode);
 let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
@@ -1080,7 +1081,7 @@ async function clickOn(x,y,what,o){o=o||{};const bit=TSTriggers.CLICK[what]|0;cl
  await sweep(x,y);}
 /* items lying on the ground: Use picks up the nearest one in front of you; it goes into the party's pack.
    Picked items stay picked while you play (no saved games yet). */
-let itemSprites=[];const picked=new Set(),pack=[],gone=new Set();   /* gone: people who have left their place (event 92), by map:x,y */
+let itemSprites=[];const picked=new Set(),pack=[],gone=new Set(),drops=[];   /* drops: what dying creatures let fall, {map,kind,x,y,z,pic,name}, kept in saves */   /* gone: people who have left their place (event 92), by map:x,y */
 /* chests stay where they are (opening them comes later) and never take Use from doors, levers or scripts nearby;
    chest armour and chest keys are ordinary items */
 const isChest=t=>/^trunk/i.test(t.pic||'')||/^((Cheap|Basic|Weapon|Medicine|Armor|Scroll|Potion|Shield|Treasure) Chest|Chest of Gold)$/i.test(t.name||'');
