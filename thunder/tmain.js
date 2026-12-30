@@ -41,7 +41,7 @@ RabLoad.create({box:$('loadbox'),game:'thunderscape',rules:['thunderscape'],how:
  ruleset:{version:RULESET_VERSION,files:['characters.yaml','spells.yaml','items.yaml','combat.yaml','party.yaml','levels.yaml','music.yaml','stores.yaml']},onStart:take});
 /* ---------- the original's screens around the adventure: films, the main menu, Create Party (front.js, gen.js) ---------- */
 const LAB=/[?&]lab=1/.test(location.search);let shapes=new Map(),tracks=new Map(),RULES=null;
-async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231u')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
+async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231v')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
  {const v=Math.max(...Object.values(files).map(d=>d&&+d.version||0));if(v)RULESET_VERSION=v;}   /* the game's own version, before any mod is laid over it */
  if(MODS.length){const A=RabMods.apply(files,MODS);Object.assign(files,A.rules);MODREPORT.push(...A.report);if(MODREPORT.length)toast(MODREPORT[0]);}
  for(const f of Object.keys(files)){const d=files[f],k=f.replace(/\.yaml$/,'');if(k==='characters')R.characters=d;else if(k==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);Object.defineProperty(CB,'difficulty',{get:()=>Math.max(0,Math.min(100,OPT.difficulty==null?50:OPT.difficulty|0))});return RULES=R;}
@@ -308,14 +308,24 @@ function lightTick(){ltick++;for(let g=0;g<16;g++){const s=lgs[g];if(!s)continue
    else if(s.ph===3){const v=s.hi-ramp;if(s.lo>=v){s.ph=0;s.ts=ltick;LG[g]=s.lo;}else LG[g]=b8(v);}else s.ph=0;break;
   case 3:if(ltick<s.ts)break;if(s.ph===0){s.ph=2;s.ts=ltick+rnd(s.B);LG[g]=s.hi;}else if(s.ph===2){s.ph=0;s.ts=ltick+rnd(s.A);LG[g]=s.lo;}else s.ph=0;break;
   case 4:if(ltick>=s.ts){s.ts=ltick+rnd(s.B);LG[g]=b8(s.lo+rnd(s.hi-s.lo));}break;}}}
-function cornerZ(A,x,y,own){if(x>=W||y>=W)return own;const v=A[id(x,y)];return v&&Math.abs(v-own)<400?v:own;}
+const PICOF={fZ:'fPic',cZ:'cPic',uZ:'uPic',tZ:'tPic'};
+/* a corner of a floor or ceiling slopes to the neighbouring square: to the same layer there if it is drawn, else to whichever
+   of its layer heights is nearest this one's.
+   Taking the same layer only made spikes where the ground meets the eaves round the dock houses (their floor layer holds the
+   eave's height and the ground is their slab layer), while roofs still slope down to those eaves. (ours: the original's rule
+   is not read yet) */
+function cornerZ(A,x,y,own){if(x>=W||y>=W)return own;const k=id(x,y),L=M&&M.L;if(!L)return own;let best=null;
+ for(const n in PICOF)if(L[n]===A){const v=A[k];if(v&&v<4000&&L[PICOF[n]][k])return Math.abs(v-own)<400?v:own;break;}   /* the same layer, where it is drawn */
+ for(const n of ['fZ','uZ','tZ','cZ']){const v=L[n][k];if(!v||v>=4000)continue;if(best===null||Math.abs(v-own)<Math.abs(best-own))best=v;}
+ return best!==null&&Math.abs(best-own)<400?best:own;}
 function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
  world=new THREE.Group();scene.add(world);const L=M.L,groups=new Map();
  cornerLights();
- const quad=(tex,pts,uvs,sh,sq)=>{if(!tex)return;let g=groups.get(tex);if(!g){g={p:[],u:[],c:[],l:[]};groups.set(tex,g);}const [a,b,c,d]=pts,[ua,ub,uc,ud]=uvs,ls=sqL(sq),lg=sqG(sq);
+ const flatGroups=new Map();   /* floors and ceilings are seen from whichever side the eye is on, as in the original's renderer: a slab's underside can be the ground under an overhang */
+ const quad=(tex,pts,uvs,sh,sq,flat)=>{if(!tex)return;const G=flat?flatGroups:groups;let g=G.get(tex);if(!g){g={p:[],u:[],c:[],l:[]};G.set(tex,g);}const [a,b,c,d]=pts,[ua,ub,uc,ud]=uvs,ls=sqL(sq),lg=sqG(sq);
   for(const [p,u] of [[a,ua],[b,ub],[c,uc],[a,ua],[c,uc],[d,ud]]){g.p.push(...p);g.u.push(...u);g.c.push(sh,sh,sh);g.l.push(ls,lg,cornerL(p[0],p[2]));}};
  const flatQ=(pic,z,x,y,down,sh,A)=>{if(!pic)return;const k=[z,cornerZ(A,x+1,y,z),cornerZ(A,x+1,y+1,z),cornerZ(A,x,y+1,z)];
-  let p=[[x,Y(k[0]),y],[x+1,Y(k[1]),y],[x+1,Y(k[2]),y+1],[x,Y(k[3]),y+1]];if(!down)p.reverse();quad(flatTex(pic),p,down?[[0,1],[1,1],[1,0],[0,0]]:[[0,0],[1,0],[1,1],[0,1]],sh,id(x,y));};
+  let p=[[x,Y(k[0]),y],[x+1,Y(k[1]),y],[x+1,Y(k[2]),y+1],[x,Y(k[3]),y+1]];if(!down)p.reverse();quad(flatTex(pic),p,down?[[0,1],[1,1],[1,0],[0,0]]:[[0,0],[1,0],[1,1],[0,1]],sh,id(x,y),true);};
  for(let y=0;y<W;y++)for(let x=0;x<W;x++){const i=id(x,y);
   if(L.fZ[i])flatQ(L.fPic[i],L.fZ[i],x,y,false,.8,L.fZ);
   if(L.cZ[i]&&L.cZ[i]<4000)flatQ(L.cPic[i],L.cZ[i],x,y,true,.65,L.cZ);
@@ -327,8 +337,8 @@ function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)
     /* each side takes the light of the square it faces: side A this square, side B the one beyond the edge */
     const sq=flip?(p==='n'?id(x,Math.max(0,y-1)):id(Math.max(0,x-1),y)):i;
     quad(t,pts,[[0,1-v0],[1,1-v0],[1,1-v1],[0,1-v1]],sh*.9,sq);}}}
- for(const [t,g] of groups){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.c,3));geo.setAttribute('lt',new THREE.Float32BufferAttribute(g.l,3));
-  world.add(new THREE.Mesh(geo,litMat(new THREE.MeshBasicMaterial({map:t,vertexColors:true}))));}
+ for(const [G,side] of [[groups,THREE.FrontSide],[flatGroups,THREE.DoubleSide]])for(const [t,g] of G){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.c,3));geo.setAttribute('lt',new THREE.Float32BufferAttribute(g.l,3));
+  world.add(new THREE.Mesh(geo,litMat(new THREE.MeshBasicMaterial({map:t,vertexColors:true,side}))));}
  /* objects, items and monsters stand where the map puts them; the game draws them at half size, so a picture pixel is half a
     height unit (checked against the original: Theros at the dock is 95 screen pixels tall from 1.8 squares) */
  itemSprites=[];
@@ -387,7 +397,7 @@ function foeStep(f,dx,dy){/* move like the party moves: walls, doors, steps */co
  for(const o of foes)if(o!==f&&o.state!=='dead'&&Math.hypot(o.x-nx,o.y-ny)<.45&&Math.hypot(o.x-nx,o.y-ny)<Math.hypot(o.x-f.x,o.y-f.y))return false;
  f.x=nx;f.y=ny;f.z=fl;return true;}
 function stepFoes(dt){for(const f of foes){if(f.state==='dead')continue;f.t+=dt;const d=Math.hypot(P.x-f.x,P.y-f.y);
-  if(f.state==='dying'){const n=f.fr.dth;const k=Math.min(n-1,Math.floor(f.t*8));if(n)setFoeFrame(f,f.base+'dth'+String(k).padStart(2,'0'),false);if(k>=n-1){f.state='dead';}placeFoe(f);continue;}
+  if(f.state==='dying'){const n=f.fr.dth;const k=Math.min(n-1,Math.floor(f.t*8));if(n)setFoeFrame(f,f.base+'dth'+String(k).padStart(2,'0'),false);if(k>=n-1&&f.t*8>=n+2){f.state='dead';if(f.sp)f.sp.visible=false;}placeFoe(f);continue;}   /* the body goes once its death frames have played (the owner's memory of the original; to confirm in DOSBox) */
   if(f.state==='idle'&&!busy&&fight===null&&canSee(f))f.state='chase';
   if(f.state==='chase'&&fight===null&&!busy){f.heading=Math.atan2(P.x-f.x,P.y-f.y);if(d>MELEE){const sp=1.4*dt,ux=(P.x-f.x)/d,uy=(P.y-f.y)/d;if(!foeStep(f,ux*sp,uy*sp)){foeStep(f,ux*sp,0)||foeStep(f,0,uy*sp);}}
    else startFight();}
@@ -425,7 +435,7 @@ function showChar(i){const m=party[i],c=$('char');c.querySelector('h3').textCont
 function foesNear(r){return foes.filter(f=>f.state==='chase'&&Math.hypot(P.x-f.x,P.y-f.y)<=r);}
 function startFight(){if(fight||busy||fallen||performance.now()<fleeUntil)return;const near=foesNear(MELEE+.3);if(!near.length)return;
  if(HUD&&!LAB&&CB){classicFight(near);return;}
- fight={who:-1,round:1};for(const m of party)m.def=false;log('⚔ combat with '+near.map(f=>f.name).join(', '));if(document.exitPointerLock)document.exitPointerLock();for(const k in keys)keys[k]=false;nextTurn();}
+ fight={who:-1,round:1};setTimeout(musicNow,0);for(const m of party)m.def=false;log('⚔ combat with '+near.map(f=>f.name).join(', '));if(document.exitPointerLock)document.exitPointerLock();for(const k in keys)keys[k]=false;nextTurn();}
 function target(){const near=foesNear(MELEE+.5).sort((a,b)=>Math.hypot(P.x-a.x,P.y-a.y)-Math.hypot(P.x-b.x,P.y-b.y));return near[0]||null;}
 function nextTurn(){if(!fight)return;const t=target();if(!t){endFight('The way is clear.');return;}
  do{fight.who++;}while(fight.who<party.length&&party[fight.who].hp<=0);
@@ -451,7 +461,14 @@ function endFight(msg){fight=null;setTimeout(musicNow,0);hudState.combat=null;$(
    Each standing character in turn is given an order from the bar along the bottom ("<name>'s last order was : ...");
    when all have one the round is fought: the orders in party order, then each creature beside the party strikes. */
 function classicFight(near){setTimeout(musicNow,0);fight={classic:true,who:-1,round:1,menu:'main',back:[],target:null,busy:false};for(const m of party){m.order=null;m.def=false;m.hidden=false;m.aim=0;}
- log('⚔ combat with '+near.map(f=>f.name).join(', '));if(document.exitPointerLock)document.exitPointerLock();for(const k in keys)keys[k]=false;cNext();}
+ log('⚔ combat with '+near.map(f=>f.name).join(', '));if(document.exitPointerLock)document.exitPointerLock();for(const k in keys)keys[k]=false;
+ faceFoe(near).then(()=>{if(fight)cNext();});}
+/* at the start of a fight the party turns to face its nearest foe, at its turning speed, until within 10 of the 256 steps of a
+   turn (MAIN.EXE 0x6c831-0x6c8c9) */
+function faceFoe(near){const f=near.slice().sort((a,b)=>Math.hypot(P.x-a.x,P.y-a.y)-Math.hypot(P.x-b.x,P.y-b.y))[0];if(!f)return Promise.resolve();
+ const want=Math.atan2(-(f.x-P.x),-(f.y-P.y)),g=gen;return new Promise(res=>{let last=performance.now(),t0=last;
+  const step=now=>{if(gen!==g||!fight){res();return;}const dt=Math.min(.05,(now-last)/1000);last=now;let d=want-P.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));
+   if(Math.abs(d)<10/256*Math.PI*2||now-t0>2000){res();return;}const r=Math.min(Math.abs(d),2.2*dt);P.yaw+=Math.sign(d)*r;requestAnimationFrame(step);};requestAnimationFrame(step);});}
 function cNext(){if(!fight)return;if(!target()){cWon();return;}
  do{fight.who++;}while(fight.who<party.length&&party[fight.who].hp<=0);
  if(fight.who>=party.length){cRound();return;}fight.menu='main';fight.back=[];cShow();}
@@ -694,9 +711,14 @@ function cubeAt(x,y,c,pad){pad=pad||0;return x>=c.x-pad&&x<=c.x+c.sx+pad&&y>=c.y
 /* ---------- walking ---------- */
 const P={x:32.5,y:32.5,z:0,yaw:0,pitch:0,sq:''};const EYE=48,STEP=40,RAD=.22;
 function floorAt(x,y,top0){const cx=Math.floor(x),cy=Math.floor(y);if(cx<0||cy<0||cx>=W||cy>=W)return null;const L=M.L,i=id(cx,cy),z=L.fZ[i],reach=(top0===undefined?P.z:top0)+STEP;
- if(!z){let f=null;for(const k of cubes){const t=k.zNow+k.h;if(t<=reach&&cubeAt(x,y,k)&&(f===null||t>f))f=t;}return f;}
- const fx=x-cx,fy=y-cy,a=z,b=cornerZ(L.fZ,cx+1,cy,z),c=cornerZ(L.fZ,cx+1,cy+1,z),d=cornerZ(L.fZ,cx,cy+1,z);
- let f=a*(1-fx)*(1-fy)+b*fx*(1-fy)+c*fx*fy+d*(1-fx)*fy;const top=M.L.tZ[i];if(top&&top<=reach&&top>f)f=top;
+ /* what can be stood on: the drawn layers (a picture of 0 is no surface) at or below the party's reach, the highest of them;
+    the floor slopes to its neighbours' corners */
+ let f=null;const lay=(zz,pic)=>{if(zz&&pic&&zz<4000&&zz<=reach&&(f===null||zz>f))f=zz;};
+ let s=null;if(z&&L.fPic[i]){const fx=x-cx,fy=y-cy,a=z,b=cornerZ(L.fZ,cx+1,cy,z),c=cornerZ(L.fZ,cx+1,cy+1,z),d=cornerZ(L.fZ,cx,cy+1,z);
+  s=a*(1-fx)*(1-fy)+b*fx*(1-fy)+c*fx*fy+d*(1-fx)*fy;if(s<=reach+24)f=s;}
+ lay(L.uZ[i],L.uPic[i]);lay(L.tZ[i],L.tPic[i]);if(L.cZ[i]<4000)lay(L.cZ[i],L.cPic[i]);
+ if(f===null&&s!==null)f=s;   /* nothing within reach: the floor itself (the step up is then refused by the move) */
+ if(f===null){for(const k of cubes){const t=k.zNow+k.h;if(t<=reach&&cubeAt(x,y,k)&&(f===null||t>f))f=t;}return f;}
  for(const k of cubes){const t=k.zNow+k.h;if(t>f&&t<=reach&&cubeAt(x,y,k))f=t;}return f;}
 /* the body: the centre and four points round it, from the knees to the top of the head */
 const BODY=[[0,0],[RAD,0],[-RAD,0],[0,RAD],[0,-RAD]];
@@ -866,6 +888,20 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 86:stopSound(a[0]);log('  sound '+a[0]+' stops');break;   /* 86 n: stop a looping sound */
    case 68:break;   /* screen refresh: not needed */
    case 91:break;   /* 91 does nothing in the program (its switch entry goes straight on, MAIN.EXE 0x371b0) */
+   case 7:{/* 7 kind amount: every creature of that kind gains (or, below 0, loses) health, up to its most; one brought to 0 dies
+      (0x46110) */const ty=a[0],n=sw16(a[1]);let k=0;for(const f of foes){if(f.kind!==ty||f.state==='dead'||f.state==='dying')continue;
+     f.hp=Math.min(f.max,f.hp+n);if(f.hp<=0){f.hp=0;f.state='dying';f.t=0;}k++;}log('  creatures of kind '+ty+(n<0?' lose ':' gain ')+Math.abs(n)+' health ('+k+')');break;}
+   case 8:{/* 8 0 kind: the first creature of that kind (any kind for 0) dies; with anything but 0 first, nothing happens (0x4625a) */
+    if(a[0]===0){const f=foes.find(f=>(a[1]===0||f.kind===a[1])&&f.state!=='dead'&&f.state!=='dying');if(f){f.hp=0;f.state='dying';f.t=0;log('  '+f.name+' dies');}}break;}
+   case 17:{/* 17 state kind: every creature of that kind is put in that state (0x303c6); 4 is dying. (ours) the other states are
+      not read yet, so only 4 is done */const st=a[0]&255,ty=a[1]&255;let k=0;
+    for(const f of foes){if(f.kind!==ty)continue;if(f.state==='dead')break;if(st===4&&f.state!=='dying'){f.hp=0;f.state='dying';f.t=0;k++;}}log('  creatures of kind '+ty+' put in state '+st+' ('+k+')');break;}
+   case 57:{/* 57 _ spell who power: a script casts a spell on the party (0x4f8eb): its picture over each one it is cast on (128
+      everyone standing, 129 the active character, or a place in the party). (ours) the spell's effect on them is not done yet */
+    const SPN=[0,1,2,3,4,5,6,7,8,8,8,9,9,10,11,11,11,12,13,14,15,16,17,18],sp=(RULES.spells||[])[SPN[a[1]&255]];const who=a[2];
+    const list=who===128?party.map((m,i)=>i).filter(i=>party[i].hp>0):who===129?[hudState.active|0]:[who];
+    const pic=sp&&(RULES.combat.spell_pictures||{})[sp.id];log('  a script casts '+(sp?sp.name:'spell '+a[1]));
+    if(pic&&OPT.anim)for(const i of list)if(party[i])await playOverlay(pic,RULES.combat.picture_rate,pic==='SMLTWINK'?[48+35*i,163]:null);break;}
    case 16:{/* 16 kind: every creature of that kind leaves the map, with no experience (0x45d65) */const ty=varArg(a[0]);let k=0;
     for(const f of foes)if(f.kind===ty&&f.state!=='dead'){f.hp=0;f.state='dead';if(f.sp)f.sp.visible=false;k++;}log('  creatures of kind '+ty+' leave ('+k+')');break;}
    case 76:{/* 76 item: the item is taken from the pointer, or else from the first pouch holding one (0x3e797) */const num=varArg(a[0]);
@@ -895,7 +931,7 @@ function restoreEditsFor(no){M.L0={};for(const k in M.L)if(M.L[k]&&M.L[k].length
 /* after it is built: doors, blocks and the dead */
 function restoreMap(){const m=mapMem[mapNo];if(!m)return;Object.assign(doors,JSON.parse(JSON.stringify(m.doors||{})));
  (m.cubes||[]).forEach((v,i)=>{const c=cubes[i];if(!c||!v)return;c.x=c.xTo=v[0];c.y=c.yTo=v[1];c.zNow=c.zTo=v[2];if(c.mesh)c.mesh.position.set(c.x-c.x0,Y(c.zNow),c.y-c.y0);});
- for(const i of m.dead||[]){const f=foes[i];if(!f)continue;f.hp=0;f.state='dead';if(f.fr&&f.fr.dth){setFoeFrame(f,f.base+'dth'+String(f.fr.dth-1).padStart(2,'0'),false);placeFoe(f);}else if(f.sp)f.sp.visible=false;}}
+ for(const i of m.dead||[]){const f=foes[i];if(!f)continue;f.hp=0;f.state='dead';if(f.sp)f.sp.visible=false;}}
 /* each trigger's running state; the shared ones (named by event 80, kept on square 63,63) only run when another calls them */
 function initTriggers(){const mem=mapMem[mapNo]&&mapMem[mapNo].trig;trig.forEach((t,i)=>{t.s={run:false,done:false,here:false,click:0,cx:-1,cy:-1,held:null,block:null};
   t.shared=t.events.some(e=>e.type===80)||(t.x===63&&t.y===63);if(mem&&mem[i]==='d')t.s.done=true;});}
@@ -999,6 +1035,7 @@ function setSound(on){sndOn=on;SET.set('sound',on?'on':'off');MIX.soundOn=on;MIX
 /* ---------- effects that run every game tick: currents and sliding walls ---------- */
 let currents=new Map(),slides=[],wade=0,slideRedraw=0,slideAt=0;
 const DIRS=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];   /* event 72 directions: 0 north, then round clockwise */
+const sw16=v=>{v&=65535;return v>=32768?v-65536:v;};
 const varArg=v=>v>=32768?TSTriggers.flag(v,worldView()):v;   /* a negative number in a script means "the value of flag n" (or a world value: triggers.js flag) */
 function gameTick(){if(!M)return;
  for(const d of doorObjs){const st=doors[d.key];if(st&&st.s===3&&st.hand&&d.p>=1&&ltick-st.at>200&&!partyInDoorway(d)){st.s=0;st.hand=false;playSound(1117,atDoor(d));}}

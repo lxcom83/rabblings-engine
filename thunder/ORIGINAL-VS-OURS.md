@@ -60,6 +60,14 @@ The rules are in `thunder/triggers.js`, tested by `tests/thunder_triggers.js`.
 - Each map keeps what happened on it while the party is away, as the original keeps a LEVEL file for each map in its TEMP folder and copies them into a saved game. That covers finished triggers, doors, moved blocks, walls and floors changed by scripts, and the creatures killed there. Saves keep them too.
 - Events now done: 16 (every creature of a kind leaves), 71 (a trap shoots a missile: its picture, heading, dice, bonus and kind of damage), 76 (an item is taken away, from the pointer first), 89 (things showing data picture n switch to n + 1 and back) and 91 (does nothing in the program).
 
+## Fixed on 30 Dec, evening (from play)
+
+- **Holes in the ground and spikes.** A floor layer with picture 0 is not a surface; it only holds a height (the eaves round the dock houses keep the eave's height there, with the ground on the slab layer below). Before, such squares put the party up on the eaves, left the real ground undrawn (a hole) and made the neighbouring ground slope up into spikes. Now floors and ceilings are drawn from both sides, as the original's renderer shows a flat from whichever side the eye is on. The party stands on the highest drawn layer it can reach, and a corner slopes to the same layer next door where that is drawn, or else to the nearest of its heights ("(ours)" until the program's rule is read).
+- **A fight starts by turning the party to face its nearest foe,** at the party's turning speed, until within 10 of the 256 steps of a turn (MAIN.EXE 0x6c831).
+- **Fight music** also starts in the Rabblings fight view (the classic view already switched to each map's fight track).
+- **Bodies go** once their death frames have played (the owner's memory of the original; to confirm in DOSBox).
+- **Script events 7, 8, 17 and 57:** a kind of creature gains or loses health; the first creature of a kind dies; a kind of creature is put in a state (only "dying", 4, is done); a script casts a spell on the party (its picture shows; its effect is not done yet).
+
 ## Still to lay beside the original (in the playthrough)
 
 - how fast a spell's picture plays (the program shows a frame per screen update; ours plays 15 a second)
@@ -71,7 +79,7 @@ The rules are in `thunder/triggers.js`, tested by `tests/thunder_triggers.js`.
 
 ## Known differences
 
-- Events 7, 8, 17, 57 and 93 are not done yet (one or two uses each, nine in all): changing a kind of creature's health, removing or setting creatures, casting a spell from a script, and moving a person.
+- Event 93 (Bert moving, one scene) is not done yet; event 17's states other than dying, and event 57's spell effect, are not read yet.
 
 - There is no copy-protection question.
 - A character short of two levels goes through the level steps twice in a row; the original was not seen doing this.
