@@ -94,7 +94,7 @@ const MAPS=['GRAYMT_1','TROLLCAV','KEEP1','KEEP2','KEEP3','BOWELS1','BOWELS2','M
    Squares take their triggers column by column (x outer, y inner); square 63,63 keeps shared ones that others call. */
 function readTriggers(b){const grid=[];for(let i=0;i<4096;i++)grid.push(u32(b,i*4));let o=16384;const T=[];
   const args=o=>{const a=[];for(let k=0;k<10;k++)a.push(u16(b,o+k*2));return a;};
-  while(o+79<=b.length){const t={next:u32(b,o+11)};o+=19+16;let nm='';for(let k=0;k<40&&b[o+k];k++)nm+=String.fromCharCode(b[o+k]);t.name=nm;o+=40;
+  while(o+79<=b.length){const t={flags:u16(b,o),next:u32(b,o+11),head:[u32(b,o+2),u32(b,o+6),b[o+10],u32(b,o+15)],what:[u32(b,o+19),u32(b,o+23),u32(b,o+27),u32(b,o+31)]};o+=19+16;let nm='';for(let k=0;k<40&&b[o+k];k++)nm+=String.fromCharCode(b[o+k]);t.name=nm;o+=40;
     const hc=u32(b,o);o+=4;t.conds=[];if(hc)for(;;){t.conds.push({type:u16(b,o),a:args(o+2)});const more=u32(b,o+22);o+=26;if(!more)break;}
     const he=u32(b,o);o+=8;t.events=[];if(he)for(;;){t.events.push({type:u16(b,o),a:args(o+2)});const more=u32(b,o+22);o+=30;if(!more)break;}
     T.push(t);}

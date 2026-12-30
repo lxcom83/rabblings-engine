@@ -7,7 +7,7 @@ const L={top:[24,18,0],bottom:[25,0,166],left:[26,0,0],right:[27,302,0],garg:[[2
   compass:{strip:37,win:[134,3,52,9],needle:[42,158,3],e:25.5},
   slot:{x:56,y:171,dx:35,w:28,h:26},bar:{shape:38,x:86,y:171},
   /* the action buttons: four pictures each (up, lit, down, off), where they sit, and what they do (rule book page 3) */
-  buttons:[['missile',4,19,171],['spell',12,36,171],['crouch',16,28,185],['map',0,269,171],['options',8,286,171],['disk',20,278,185]]};
+  buttons:[['missile',4,19,171],['spell',12,36,171],['crouch',16,28,185],['map',0,269,171],['disk',8,286,171],['options',20,278,185]]};   /* checked in DOSBox 29 Dec: the square at the top right opens Load/Save, the round 0 below opens Options */
 class Hud{constructor(art){this.A=art.shp('ALL');this.small=art.shp('SMALLPRT');this.font=art.font('SMALL');this.CB=art.shp('COMBAT');this.SP=art.shp('SPELL');}
   /* st = {party:[{portrait, hp, maxhp}], active, facing (0-255, 0 east), hot / down (button id), on: {button id: lit}, text: [lines]} */
   draw(S,st){const A=this.A;S.px.fill(0);

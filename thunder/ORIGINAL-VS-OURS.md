@@ -17,6 +17,8 @@ Release built against: the GOG copy (game.gog, a raw image of the CD; `MAIN.EXE`
 | Creatures | Read from MAIN.EXE's memory | Their armour, dice, bonuses, blows, attack, defence, speed and flags |
 | Spells | Read from MAIN.EXE | Kind, dice, bonus, power, the resist contest, healing and damage |
 | Levels | Read from MAIN.EXE | The experience table, health and mana gains, skill points, regaining out of a fight |
+| Rising a level | Read from MAIN.EXE and played in both (29 Dec) | It happens only at the end of a won fight; the Congratulations box over the sheet matches to the pixel; the combat-points and other-points lists, the hold-to-repeat, the right click that stops at the starting value, Exit with points left (lost), and the one spell to learn (LEARN / KNOW, right click on it undoes) all behave the same |
+| Adventure buttons | Clicked in both (29 Dec) | The square at the top right opens Load/Save and the round 0 below it opens Options (ours had them the wrong way round until 29 Dec) |
 | The party and companions | Read from the game's memory | The four's real starting skills; all ten companions from the program's join routine |
 | Shops | Read from MAIN.EXE | Stock by shop, prices by the Merchant skill, stealing as a contest |
 | Quick characters | Read from MAIN.EXE | The rolls, each archetype's stat order, skill shares and spells |
@@ -31,24 +33,61 @@ Release built against: the GOG copy (game.gog, a raw image of the CD; `MAIN.EXE`
 - **Lighting.** The game's own light rules were read from its renderer, but not compared screen by screen on every map.
 - **Walking speed and timing.** Timed key presses through DOSBox are not reliable.
 
+## Read from the program on 29 Dec (were our stand-ins)
+
+- Spells working on someone never run out by time: the end time the program sets is always later than its clock (MAIN.EXE 0x4f11c, 0x4fab5). Sleep ends when struck; the rest last until dispelled or death, in a fight or out of one. Checked in DOSBox: Strength and Haste cast outside a fight were still on six minutes later.
+- Strength, Armor, Haste and Slow go on the one chosen and change that one's own numbers: Strength adds to Str, Armor to the armour against impaling, crushing and cutting, Haste adds blows to each hand that strikes (at most 8), Slow takes them away. Haste and Slow undo each other. A second casting replaces the first. Dispel is a contest against each spell's strength.
+- Magical Barrier, by a slip in the program, looks up poison instead of itself, so it adds nothing unless the one it is on is poisoned (we keep no poison amount, so it adds nothing here).
+- The Options screen's Delay, Volume and Difficulty are sliders from 0 to 100, set by where the line is clicked; the word under each shows the third it is in. Defaults 50, 78 and 50. The delay counts fiftieths of a second.
+- Each spell's picture is the program's own (its record's byte 0x37); the small twinkle goes over the portrait of the one it is cast on.
+- Shops have no names and all show the same keeper's face. They speak in the talk box with the program's own sentences, selling asks Yes or No, Identify shows an item's details for $50, and a caught thief is put out with nothing barring a return.
+- A potion's or scroll's number is the mana put into its spell: its strength is (number - cost) / the cost of each step more, plus one.
+- The combat icons' help and the orders' names are the program's own words.
+
+## Scripts: read from the program on 30 Dec (were worked out from the maps)
+
+The rules are in `thunder/triggers.js`, tested by `tests/thunder_triggers.js`.
+
+- All 41 kinds of condition are now the program's (the switch at MAIN.EXE 0x35f19). Before, only 10 were known and a script waiting on any other never ran. The maps use 26 kinds about 4,800 times.
+- When triggers run: those on the party's square are tried on every game tick, not only on stepping in. One that has run rests until the party steps off its square, if the map marks it as able to fire again; any other is finished for good. Before, every script ran again each time its square was entered.
+- Conditions are tested in order and the first that fails stops the test. A failing condition can name an "else" mark, and the trigger then runs from that mark. The 72 else marks in the maps all point to marks that exist.
+- Clicks: the original clicks on what it shows, and each kind of thing clicked sets its own mark. These are a wall on a square's north edge, a wall on its west edge, a floor, a door, a thing, an item on the floor, a person and a block. Conditions 4 to 9 and 23 wait for these marks, and 11 to 17 and 40 wait for the same marks made with an item held on the pointer. Use makes the mark for what is in front of the party.
+- An item can be carried out of a character's sheet on the pointer (leave with it in the hand) and used on the world; right-click puts it back.
+- Skill tests (condition 19) and tests of St, Dx, In, Wi and Hl (condition 20) are contests against the difficulty, for anyone (128), the active character (129) or one place in the party.
+- Learning by doing (0x66d4c): a passed skill test, a blow that lands (its weapon skill, against the foe's defence) and a blow turned aside (the defence used, against the foe's attack) give practice. The practice is 1 to (2 x difficulty - skill). When it passes three times the skill, the skill rises by one.
+- Flags 251 to 258 read the world: the party's square, height and facing, the clicked block, the item on the pointer, the active character and the clicked thing. Flag 300 + n gives a random number from 1 to n. Flags are 16-bit and compared signed.
+- Facing (conditions 33 and 34) is within 16 of a range. As in the program, a range round facing 0 does not reach across 0.
+- Each map keeps what happened on it while the party is away, as the original keeps a LEVEL file for each map in its TEMP folder and copies them into a saved game. That covers finished triggers, doors, moved blocks, walls and floors changed by scripts, and the creatures killed there. Saves keep them too.
+- Events now done: 16 (every creature of a kind leaves), 71 (a trap shoots a missile: its picture, heading, dice, bonus and kind of damage), 76 (an item is taken away, from the pointer first), 89 (things showing data picture n switch to n + 1 and back) and 91 (does nothing in the program).
+
+## Still to lay beside the original (in the playthrough)
+
+- how fast a spell's picture plays (the program shows a frame per screen update; ours plays 15 a second)
+- whether a healing potion heals what its Identify text says (power to 6 x power) or what the Heal spell heals
+- the Identify details window, and its lines for other magic (a ring's skill bonus, books, stat potions), which are not read yet
+- the shop's keeper face in each shop
+- which side of a wall counts as a north-edge or west-edge click (the maps' own walls point that way: condition 4 sits mostly on squares with a north wall, 5 on squares with a west wall)
+- a trap missile's speed and sound
+
 ## Known differences
 
+- Events 7, 8, 17, 57 and 93 are not done yet (one or two uses each, nine in all): changing a kind of creature's health, removing or setting creatures, casting a spell from a script, and moving a person.
+
 - There is no copy-protection question.
-- Spending skill points after a level-up happens by itself (each lot goes to the character's best skill of that sort) until a screen for it is made.
-- The names of the stealth, missile and talk icons are ours.
+- A character short of two levels goes through the level steps twice in a row; the original was not seen doing this.
 
 ## Our stand-ins, marked "(ours)"
 
-In the YAML files under `rulesets/thunderscape/`, where a mod can change them:
+In the code (`thunder/tmain.js`, `thunder/gen.js`, `thunder/screens.js`), marked "(ours)" where they are:
 
-- how many rounds a spell's condition lasts (`combat.yaml`, `numbers.condition_rounds`), and what Strength, Armor and Magical Barrier add in a fight (`combat.yaml`)
-- the Options screen's three difficulty steps as the program's 0-100 setting (`combat.yaml`)
-- which picture each spell shows, and how fast (`combat.yaml`, `magic:`); the `magic:` block's old dice and resist values are no longer read, because spells now follow `spells.yaml`
-- shop names, keepers' faces, and whether a caught thief may come back (`stores.yaml`)
-- spending level-up skill points automatically (`levels.yaml`)
-
-In the code (`thunder/tmain.js`), marked "(ours)" where they are:
-
-- how a potion's or scroll's power (its record's +0x41, read from the game) becomes the strength of the spell it casts: power / 20 steps. Which spell it casts is the game's own (+0x3f). The Potion of Armor's record names Strength, not Armor; we follow the record. Spell 9 in the items' numbering is not in the program's spell table, and no item uses it.
-- how things standing in a square are lit
+- where the scroll knob of the level lists runs to when the list is scrolled (`gen.js`, `pointsList`)
+- the Volume slider's 0-100 taken as a straight share of full volume
+- the value a potion's spell resists and is resisted with (the item's number)
+- the plain panel that shows Identify's details until the original's is seen
+- how things standing in a square are lit (to be compared on screen in the playthrough)
 - which edge of a square a door stands on, and doors opened by a script staying open
+- Use reaching one square in front, in place of clicking anything shown (`tmain.js`, `useHere`)
+- a trap missile's speed (6 squares a second) and no sound (`tmain.js`, `stepTraps`)
+- the numbering of races and sexes for conditions 21 and 22 (no map uses them)
+- a thing's trigger taken as the triggers of the square it stands on (the program keeps a link in each thing)
+- saving puts the item on the pointer back into its owner's pouches first

@@ -1,5 +1,5 @@
 # World of Aden: Thunderscape: how far it has come, for the progress page (docs/PROGRESS.md).
-# Checked against thunder/ORIGINAL-VS-OURS.md (23 Dec), thunder/FORMATS.md, rulesets/thunderscape/ and the code, 29 December 2026.
+# Checked against thunder/ORIGINAL-VS-OURS.md (30 Dec), thunder/FORMATS.md, rulesets/thunderscape/ and the code, 30 December 2026.
 name: "Thunderscape"
 group: "Older games"
 listed: true
@@ -8,8 +8,8 @@ tested: "GOG CD image (game.gog)"
 play: "thunder/index.html"
 checks:
   files: done      # the CD image, THUNDER.DAT, THUNDER.GLB and the maps read (FORMATS.md); tests/thunder.js
-  plays: 90        # from the dock to the ending film; skill points after a level-up are spent by themselves until a screen is made
-  compared: 40     # start-up, party making, the adventure screen and one fight compared; most maps' scripts, the automap, journal, shops and save screens not
+  plays: 92        # from the dock to the ending film; the original's level-up screens; scripts by the program's own rules (all 41 conditions); locks, lock picking and five rare script actions still to do
+  compared: 50     # start-up, party making, the adventure screen, fights, level-up and lasting spells compared in DOSBox; the scripts read from the program; the 22-map playthrough beside the original is still to do
   extras: 40       # the shared modern looks and smooth light; few improvements of the game's own yet. A guess
   yaml: done       # rulesets/thunderscape/ (eight files) with a README
   mods: done       # mods laid over the ruleset in Step 2 (tmain.js)
@@ -20,5 +20,5 @@ checks:
   screens: 20      # small screens trimmed; no layout of its own for tall screens
   controller: 70   # input/pad.js in play and on the fight, message and character screens
 notes:
-  - "Most maps' scripts were not played beside the original."
-  - "No screen yet for spending skill points."
+  - "The maps were not yet played beside the original from start to end (planned for the week of 4 January)."
+  - "Still to do: locked doors and lock picking, how things and door faces are lit, spell sounds and speeds, a trap's missile speed, Identify for other magic items, and script events 7, 8, 17, 57 and 93."

@@ -41,20 +41,22 @@ RabLoad.create({box:$('loadbox'),game:'thunderscape',rules:['thunderscape'],how:
  ruleset:{version:RULESET_VERSION,files:['characters.yaml','spells.yaml','items.yaml','combat.yaml','party.yaml','levels.yaml','music.yaml','stores.yaml']},onStart:take});
 /* ---------- the original's screens around the adventure: films, the main menu, Create Party (front.js, gen.js) ---------- */
 const LAB=/[?&]lab=1/.test(location.search);let shapes=new Map(),tracks=new Map(),RULES=null;
-async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
+async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231u')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
  {const v=Math.max(...Object.values(files).map(d=>d&&+d.version||0));if(v)RULESET_VERSION=v;}   /* the game's own version, before any mod is laid over it */
  if(MODS.length){const A=RabMods.apply(files,MODS);Object.assign(files,A.rules);MODREPORT.push(...A.report);if(MODREPORT.length)toast(MODREPORT[0]);}
- for(const f of Object.keys(files)){const d=files[f],k=f.replace(/\.yaml$/,'');if(k==='characters')R.characters=d;else if(k==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);Object.defineProperty(CB,'difficulty',{get:()=>(CB.N.difficulty||[25,50,75])[OPT.difficulty|0]});return RULES=R;}
+ for(const f of Object.keys(files)){const d=files[f],k=f.replace(/\.yaml$/,'');if(k==='characters')R.characters=d;else if(k==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);Object.defineProperty(CB,'difficulty',{get:()=>Math.max(0,Math.min(100,OPT.difficulty==null?50:OPT.difficulty|0))});return RULES=R;}
 let CB=null;   /* the Combat Menu's rules (combat.js) */
 const FRQ={q:[],w:null,hit:false};
-function frPush(e){if(e.type!=='move')FRQ.hit=true;if(FRQ.w){const w=FRQ.w;FRQ.w=null;w(e);}else{if(e.type==='move'&&FRQ.q.length&&FRQ.q[FRQ.q.length-1].type==='move')FRQ.q.pop();FRQ.q.push(e);if(FRQ.q.length>60)FRQ.q.shift();}}
+function frPush(e){if(e.type!=='move'&&e.type!=='up')FRQ.hit=true;if(FRQ.w){const w=FRQ.w;FRQ.w=null;w(e);}else{if(e.type==='move'&&FRQ.q.length&&FRQ.q[FRQ.q.length-1].type==='move')FRQ.q.pop();FRQ.q.push(e);if(FRQ.q.length>60)FRQ.q.shift();}}
 {const fc=$('front').firstElementChild,at=e=>{const r=fc.getBoundingClientRect();return {x:Math.floor((e.clientX-r.left)/r.width*320),y:Math.floor((e.clientY-r.top)/r.height*200)};};
- fc.addEventListener('pointermove',e=>frPush({type:'move',...at(e)}));fc.addEventListener('pointerdown',e=>{e.preventDefault();frPush({type:'down',button:e.button,...at(e)});});
+ fc.addEventListener('pointermove',e=>frPush({type:'move',...at(e)}));fc.addEventListener('pointerdown',e=>{e.preventDefault();frPush({type:'down',button:e.button,...at(e)});});fc.addEventListener('pointerup',e=>frPush({type:'up',button:e.button,...at(e)}));
  fc.addEventListener('contextmenu',e=>e.preventDefault());fc.addEventListener('wheel',e=>{e.preventDefault();frPush({type:'wheel',dy:e.deltaY,...at(e)});},{passive:false});
  addEventListener('keydown',e=>{if($('front').hidden)return;e.preventDefault();frPush({type:'key',key:e.key});});}
 function frontIO(){const fc=$('front').firstElementChild,g=fc.getContext('2d'),img=g.createImageData(320,200);
  return {show(S){S.rgba(img.data);g.putImageData(img,0,0);},wait:ms=>new Promise(r=>setTimeout(r,ms)),now:()=>performance.now(),
-  input(){return new Promise(r=>{if(FRQ.q.length)return r(FRQ.q.shift());FRQ.w=r;});},skip(){if(!FRQ.hit)return false;FRQ.hit=false;FRQ.q.length=0;return true;},
+  input(){return new Promise(r=>{if(FRQ.q.length)return r(FRQ.q.shift());FRQ.w=r;});},
+  /* the next input, or null after ms (a held button repeats on that) */
+  poll(ms){return new Promise(r=>{if(FRQ.q.length)return r(FRQ.q.shift());const w=e=>{clearTimeout(t);r(e);};FRQ.w=w;const t=setTimeout(()=>{if(FRQ.w===w)FRQ.w=null;r(null);},ms);});},skip(){if(!FRQ.hit)return false;FRQ.hit=false;FRQ.q.length=0;return true;},
   sound(samples,rate){audio();MIX.remove('film');MIX.add('film',samples,rate);const h=MIX.play('film',{});return h?{stop(){h.stop();}}:null;}};}
 async function frontArt(){const pal0=T.readPalette(dat.get('genpal')),cache=new Map(),fonts=new Map(),films=new Map();
  for(const [k,f] of shapes)cache.set(k,TSFront.readShp(new Uint8Array(await f.arrayBuffer())));
@@ -90,7 +92,7 @@ function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%2
  if(hudState.combat&&RULES){if(hudState.combat.resolving){/* while the round is fought the party's portraits show, and what happens is written in the 3D window */const F=HUD.font,[ox,oy]=RULES.combat.bar.order_text_at||[20,147];if(F&&hudState.combat.order){hudS.text(F,hudState.combat.order,ox+1,oy+1,{9:36,11:36});hudS.text(F,hudState.combat.order,ox,oy);}}else HUD.combat(hudS,hudState.combat,RULES.combat.bar||{});}
  if(hudState.spell&&RULES)HUD.spell(hudS,hudState.spell,RULES.combat.spell_panel);
  if(!hudState.combat&&!hudState.text&&hudState.note&&hudState.note.until>performance.now()&&HUD.font){const [ox,oy]=[20,147];hudS.text(HUD.font,hudState.note.t,ox+1,oy+1,{9:36,11:36});hudS.text(HUD.font,hudState.note.t,ox,oy);}
- if(hudState.overlay)hudS.draw(hudState.overlay,0,0);
+ if(hudState.overlay)hudS.draw(hudState.overlay,...(hudState.overlayAt||[0,0]));
  if(hudState.screen)hudState.screen.draw(hudS);
  const d=hudImg.data,P2=hudS.pal;for(let i=0;i<64000;i++){const v=hudS.px[i];if(!v){d[i*4+3]=0;continue;}d[i*4]=P2[v*3];d[i*4+1]=P2[v*3+1];d[i*4+2]=P2[v*3+2];d[i*4+3]=255;}$('hud').getContext('2d').putImageData(hudImg,0,0);}
 {const c=$('hud'),at=e=>{const r=c.getBoundingClientRect();return [Math.floor((e.clientX-r.left)/r.width*320),Math.floor((e.clientY-r.top)/r.height*200)];};
@@ -103,7 +105,7 @@ function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%2
    if(h.view){/* the rule book: left-click a creature to make it the one all attacks go to */const [cx,cy]=at(e),V=VIEW;let best=null,bd=40;const v=new THREE.Vector3();
     for(const f of foesNear(MELEE+3)){if(!f.sp)continue;v.copy(f.sp.position).project(camera);const sx=V[0]+(v.x+1)/2*V[2],sy=V[1]+(1-v.y)/2*V[3],d=Math.hypot(sx-cx,sy-cy);if(d<bd){bd=d;best=f;}}
     if(best){fight.target=best;toast('Target: '+best.name);}}return;}
-  if(h.view){if(!busy&&renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();return;}
+  if(h.view){if(e.button===2&&held){e.preventDefault();putBack();toast('Put back.');return;}if(!busy&&renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();return;}
   e.preventDefault();if(h.slot!=null){const m=party[h.slot];if(!m)return;if(e.button===2){hudState.active=h.slot;return;}openSheet(h.slot);return;}
   if(h.button){hudState.down=h.button;setTimeout(()=>{hudState.down=null;},150);hudButton(h.button);}});}
 function hudButton(b){if(b==='crouch'){hudState.on.crouch=!hudState.on.crouch;crouch=hudState.on.crouch;return;}
@@ -124,7 +126,6 @@ function doorAt(i){const x=i%W,y=Math.floor(i/W);return doors&&(doors[y*256+x]!=
 /* shops (stores.yaml): open on script event 59 */
 const watch={};   /* each shop's watchfulness against thieves (game) */
 function openStore(n){return new Promise(res=>{const R=RULES,st=(R.stores||[]).find(x=>x.number===n)||{number:n,keeper:0,stock:'creation'},P2=R.prices||{};
- if(vars['banned'+n]){toast('The shopkeeper will not let you in.');res();return;}
  const items=R.items||[];const stock=items.filter(i=>(i.shops||[]).includes(n)||(n===0&&i.creation_shop));
  /* (game) prices from the best Merchant skill among those able to trade; stealing as stores.yaml says */
  const M=Math.max(0,...party.filter(p=>p.hp>0).map(p=>CB.skill(p,'merchant')));const tr=Math.trunc;
@@ -134,17 +135,34 @@ function openStore(n){return new Promise(res=>{const R=RULES,st=(R.stores||[]).f
   price:it=>{const c=it.cost|0;let p=c+tr((((P2.buy||100)-M)*c)/100);if(tr(c/(P2.buy_floor||4))>p)p=Math.max(1,tr(c/(P2.buy_floor||4)));return p;},
   worth:it=>{const c=it.cost|0,p=c-tr((100-M)*c/(P2.sell||200));return p<1?0:p;},
   pay:n=>{for(const p of party){const t=Math.min(p.gold|0,n);p.gold=(p.gold|0)-t;n-=t;if(n<=0)break;}},earn:n=>{party[0].gold=(party[0].gold|0)+n;},
+  room:m=>{const k=(m.pack||[]).indexOf(null);return k>=0||(m.pack||[]).length<32;},   /* four pouches of eight */
   give:(m,id)=>{m.pack=m.pack||[];const k=m.pack.indexOf(null);if(k>=0)m.pack[k]=id;else m.pack.push(id);},take:(m,k)=>{m.pack[k]=null;},
   canSteal:m=>CB.skill(m,P2.steal_skill||'pick_pockets')>0,
   steal:(m,it)=>{const W=P2.steal_watch||[25,30,25];const v=Math.max(tr((it.cost|0)/W[0])+1,watch[n]);const c=TSCombat.contest(v,CB.skill(m,P2.steal_skill||'pick_pockets'),P2.steal_critical||2);
-   if(c.r<0){ctx.give(m,it.id);watch[n]+=W[2];toast(m.name+' has successfully stolen a '+it.name);return true;}
-   if(c.crit){if(P2.caught_bans)vars['banned'+n]=1;toast('Caught! The party is thrown out of the shop.');return 'out';}
-   watch[n]+=W[2];toast(m.name+' has failed to steal but was not caught');return false;},
-  hello:st.name||''};
+   if(c.r<0){ctx.give(m,it.id);watch[n]+=W[2];return true;}
+   if(c.crit)return 'out';   /* caught: the program puts the party out of the shop (0x71c66); nothing keeps them out later */
+   watch[n]+=W[2];return false;},
+  describe:it=>itemText(it),
+  };
  openScreen(new TSScreens.Store(hudArt,ctx,()=>{hudState.active=ctx.active;closeScreen();res();}));});}
+/* an item's details as the shop's Identify shows them (MAIN.EXE 0x3f8bd): its name and worth, then by kind: armour, its
+   protection against each of the nine kinds; a weapon, the skill it needs, its maximum damage and minimum strength and,
+   for each kind of damage it does, from (dice + bonus, at least 1) to (6 x dice + bonus); a shield, its defensive bonus
+   and minimum strength. A potion or scroll adds what it casts. (The lines for other magic, such as a ring's skill
+   bonus, are not read yet.) */
+function itemText(it){const K=['impaling','crushing','cutting','fire','cold','death','electricity','acid','poison'],W=['impale','blunt','cutting','fire','cold','death','electricty','acid','poison'];
+ const L=[it.name+' worth $'+(it.cost|0)+'.'];
+ if(it.kind==='armour'){const p=it.protection||{};K.forEach((k,j)=>L.push((p[k]|0)+' protection vs. '+W[j]+'.'));}
+ else if(it.kind==='weapon'){const sk=((RULES.characters&&RULES.characters.skills)||[]).find(s=>s.id===it.skill);L.push('Skill required to use: '+(sk?sk.name:it.skill)+'.');L.push('Maximum damage: '+(it.max_damage|0)+'.');L.push('Minimum strength: '+(it.strength|0)+'.');
+  const d=it.damage||{};K.forEach((k,j)=>{const v=d[k];if(!v)return;const n=v[0]|0,b=v[1]|0;if(!n&&!b)return;L.push('Does '+Math.max(1,n+b)+' to '+(6*n+b)+' of '+W[j]+' damage.');});}
+ else if(it.kind==='shield'){L.push(' Defensive bonus: '+(it.defence|0)+'.');L.push(' Minimum strength: '+(it.strength|0)+'.');}
+ if(it.spell){const sp=(RULES.spells||[]).find(x=>x.id===it.spell);if(sp){const n=potionPower(it,sp);   /* 0x3f613: by the spell's number */
+  L.push(sp.id==='heal'?'Heals user for '+n+' to '+n*6+' hitpoints.':sp.id==='strength'?'Temporarily raises strength by '+n+'.':sp.id==='aid'?'Cures user of disease, poison and heals.':
+   sp.id==='haste'?"Temporarily increses user's number of attacks.":sp.id==='cure_poison'?'Cures user of poison.':'Casts the '+sp.name+' spell.');}}
+ return L.join(' ');}
 /* a film (CINE/n.SMK) over the screen, with its sound; any key or click skips it */
 async function playFilm(n){if(!hudArt)return;const F=new TSFront.Front(hudArt,frontIO());$('front').hidden=false;FRQ.q.length=0;try{await F.film(n);}catch(e){console.error(e);}$('front').hidden=true;}
-function backToMenu(){closeScreen();if(MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}stopAllSound();fight=null;hudState.combat=null;hudOff();for(const q in vars)delete vars[q];picked.clear();gone.clear();for(const q in seen)delete seen[q];journal.length=0;busy=true;frontMain(true);}
+function backToMenu(){closeScreen();for(const k in mapMem)delete mapMem[k];if(M)M.L0=null;held=null;if(MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}stopAllSound();fight=null;hudState.combat=null;hudOff();for(const q in vars)delete vars[q];picked.clear();gone.clear();for(const q in seen)delete seen[q];journal.length=0;busy=true;frontMain(true);}
 /* Fire Missile on the Adventure Screen (rule book page 9): the active character shoots the readied bow or gun at the
    nearest creature ahead, before it reaches the party */
 function fireMissile(){const m=party[hudState.active|0];if(!m||m.hp<=0||busy||fight)return;const w=CB.hand(m,'right');
@@ -162,7 +180,7 @@ function loadSlot(k){if(!SAVES)return {ok:false,error:'Choose your game files fi
 function saveSlots(){const out=[],others=SAVES?SAVES.others():[];for(let k=0;k<4;k++){const r=SAVES&&SAVES.list().some(x=>x.slot===String(k))?SAVES.load(String(k)):null;
   if(!r){const o=others.find(x=>x.slot===String(k));out.push(o?{name:(o.label||'Saved game')+' (another copy)',when:Date.parse(o.saved)||0,pic:null}:null);continue;}
   if(!r.ok){out.push({name:'(cannot be read)',when:0,pic:null});continue;}const d=r.data;out.push({name:d.name,when:d.when,pic:d.pic?Uint8Array.from(atob(d.pic),c=>c.charCodeAt(0)):null});}return out;}
-function gameState(){return {map:mapNo,x:P.x,y:P.y,z:P.z,yaw:P.yaw,party,vars,picked:[...picked],gone:[...gone],seen:Object.fromEntries(Object.entries(seen).map(([k,v])=>[k,[...v]])),journal,expTotal};}
+function gameState(){putBack();rememberMap();return {map:mapNo,x:P.x,y:P.y,z:P.z,yaw:P.yaw,party,vars,maps:JSON.parse(JSON.stringify(mapMem)),picked:[...picked],gone:[...gone],seen:Object.fromEntries(Object.entries(seen).map(([k,v])=>[k,[...v]])),journal,expTotal};}
 async function openSaves(){const sz=V.renderer.getSize(new THREE.Vector2()),viewPx=V.windowPx,pr=V.renderer.getPixelRatio();drawView();const pic=viewPx?TSScreens.thumb(V.canvas,[viewPx[0]*pr,(sz.y-viewPx[1]-viewPx[3])*pr,viewPx[2]*pr,viewPx[3]*pr],hudS.pal):null;
  const slots=saveSlots();
  openScreen(new TSScreens.LoadSave(hudArt,slots,async(kind,k)=>{
@@ -170,21 +188,33 @@ async function openSaves(){const sz=V.renderer.getSize(new THREE.Vector2()),view
    if(!SAVES)return {msg:'Choose your game files first.'};const r=SAVES.save(String(k),d,d.name);if(!r.ok)return {msg:r.error};slots[k]={name:d.name,pic};return {msg:'Saved.'};}
   if(kind==='load'){const r=loadSlot(k);if(!r.ok)return {msg:r.error};await loadState(r.data);return {close:true};}
   if(kind==='dos'){backToMenu();return {};}},closeScreen));}
-async function loadState(d){party=d.party;vars=Object.assign({},d.vars||{});picked.clear();for(const k of d.picked||[])picked.add(k);gone.clear();for(const k of d.gone||[])gone.add(k);
+async function loadState(d){party=d.party;vars=Object.assign({},d.vars||{});for(const k in mapMem)delete mapMem[k];Object.assign(mapMem,d.maps||{});if(M)M.L0=null;held=null;picked.clear();for(const k of d.picked||[])picked.add(k);gone.clear();for(const k of d.gone||[])gone.add(k);
  for(const k in seen)delete seen[k];for(const [k,v] of Object.entries(d.seen||{}))seen[k]=new Set(v);journal.length=0;journal.push(...(d.journal||[]));expTotal=d.expTotal|0;fight=null;hudState.combat=null;
  hudState.active=0;await loadMap(d.map,d.x,d.y,d.yaw,false,d.z);drawParty&&drawParty();toast('Game loaded.');}
 /* a character's sheet and inventory: the same screen as Create Party (gen.js) */
 async function openSheet(i){if(!hudArt||busy)return;busy=true;document.exitPointerLock&&document.exitPointerLock();const R=await rules(),F=new TSFront.Front(hudArt,frontIO()),G=new TSGen.Gen(F,R);
- $('front').hidden=false;FRQ.q.length=0;G.onUse=(c,id)=>{const m=party.find(p=>p.name===c.name),r=useItem(m,id);if(m){c.hp=m.hp;c.mp=m.mp;}return r;};try{await G.sheet(party.map(sheetOf),i);}catch(e){console.error(e);}for(const p of party)p.weapon=CB?CB.skill(p,CB.weaponSkill(p)):p.weapon;$('front').hidden=true;busy=false;}
+ putBack();G.keepHeld=true;$('front').hidden=false;FRQ.q.length=0;G.onUse=(c,id)=>{const m=party.find(p=>p.name===c.name),r=useItem(m,id);if(m){c.hp=m.hp;c.mp=m.mp;}return r;};try{await G.sheet(party.map(sheetOf),i);}catch(e){console.error(e);}for(const p of party)p.weapon=CB?CB.skill(p,CB.weaponSkill(p)):p.weapon;$('front').hidden=true;busy=false;
+ if(G.out){const it=(RULES.items||[]).find(x=>x.id===G.out.id);held={id:G.out.id,num:itemNum(G.out.id),from:G.out.from};toast('Holding '+(it?it.name:G.out.id)+'. Use it on something, or right-click to put it back.');}}
+/* the item on the pointer goes back into its owner's pouches (right-click, as in the original) */
+function putBack(){if(!held)return;const m=party[held.from]||party[0];if(m){m.pack=m.pack||[];const k=m.pack.indexOf(null);if(k>=0)m.pack[k]=held.id;else m.pack.push(held.id);}held=null;}
 /* Use on the Items page: a potion or scroll casts the spell its record names (items.yaml spell and power, read from the
    game) on the one who uses it, costing no mana; a scroll or book with no spell is read out if a script gave it text.
-   (ours) how the record's power becomes the spell's strength: power / 20 steps, at least one. Returns true to keep the item. */
+   Its strength follows potionPower. (ours) the value it resists and is resisted with: the item's number. Returns true to keep the item. */
+/* a potion's or scroll's number is the mana put into its spell (MAIN.EXE 0x3f67e, the routine 0x4f04c): its strength
+   is (number - cost) / cost for each step more, plus one */
+function potionPower(it,sp){return Math.max(1,Math.trunc(((it.power|0)-(sp.cost|0))/Math.max(1,sp.cost_more|0))+1);}
 function useItem(m,id){const it=(RULES.items||[]).find(i=>i.id===id);if(!m||!it)return true;
  if(it.kind==='potion'&&it.spell){const sp=(RULES.spells||[]).find(s=>s.id===it.spell);if(!sp){toast(it.name+' does nothing.');return false;}
-  castSpell(m,{id:sp.id,cost:0,power:Math.max(1,Math.round((it.power|0)/20)),on:m,value:it.power|0,item:it.name}).catch(e=>console.error(e));return false;}
+  castSpell(m,{id:sp.id,cost:0,power:potionPower(it,sp),on:m,value:it.power|0,item:it.name}).catch(e=>console.error(e));return false;}
  if(it.kind==='potion'){toast(m.name+' uses the '+it.name+'.');log('  '+m.name+' uses the '+it.name+'.');return false;}
  toast("That can't be used here.");return true;}
-function sheetOf(m){const [str,dex,int,will,hlt]=m.st;return {name:m.name,race:m.race,gender:m.gender||'m',archetype:m.cls,str,dex,int,will,hlt,hp:m.hp,maxhp:m.max,mp:m.mp,maxmp:m.mmax,level:m.level||1,exp:m.exp|0,gold:m.gold|0,portrait:m.portrait,skills:m.skills||{},spells:m.spells||[],status:m.status||[],items:[...Object.values(m.equip||{}),...(m.pack||[])].filter(Boolean),equip:m.equip,pack:m.pack,made:true};}
+/* the Status page's words, in the program's order of conditions (MAIN.EXE strings at 0xa7f..: Poisoned, Diseased, Asleep,
+   Paralyzed, Slowed, Blind, Acid burning, Strengthened, Armored, Charmed, Hasted, Magical barrier) */
+function statusWords(m){const st=m.status||[],c=m.cond||{},W=[];
+ for(const [k,w] of [['poisoned','Poisoned'],['diseased','Diseased']])if(st.includes(k))W.push(w);
+ for(const [k,w] of [['slowed','Slowed'],['strengthened','Strengthened'],['armored','Armored'],['hasted','Hasted'],['barrier','Magical barrier']])if(c[k])W.push(w);
+ for(const x of st)if(!['poisoned','diseased'].includes(x))W.push(x);return W;}
+function sheetOf(m){const [str,dex,int,will,hlt]=m.st;return {name:m.name,race:m.race,gender:m.gender||'m',archetype:m.cls,str,dex,int,will,hlt,hp:m.hp,maxhp:m.max,mp:m.mp,maxmp:m.mmax,level:m.level||1,exp:m.exp|0,gold:m.gold|0,portrait:m.portrait,skills:m.skills||{},spells:m.spells||[],status:statusWords(m),items:[...Object.values(m.equip||{}),...(m.pack||[])].filter(Boolean),equip:m.equip,pack:m.pack,made:true};}
 /* the party: characters made on Create Party, or the game's own four (party.yaml); each carries its skills, the items on
    its body (equip) and in its pack */
 function member(c){const e=TSCombat.equipFrom(c.items||[],CB.byId);const st=[c.str,c.dex,c.int,c.will,c.hlt];
@@ -438,7 +468,7 @@ async function cPick(i){if(!fight||fight.busy||fight.panel||fight.who<0||fight.w
  cGive(m,ic.id==='repeat'?(m.lastOrder||'none'):ic.id);}
 function cGive(m,order){m.order=order;m.lastOrder=order;log('  '+m.name+': '+CB.orderName(order));cNext();}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function cSay(t){log('  '+t);if(hudState.combat){hudState.combat.order=t;hudState.combat.tip='';}else say2(t);await wait([550,900,1500][OPT.delay|0]);}
+async function cSay(t){log('  '+t);if(hudState.combat){hudState.combat.order=t;hudState.combat.tip='';}else say2(t);await wait((OPT.delay|0)*20);}   /* the delay slider in fiftieths of a second, the program's timer (MAIN.EXE 0x56282: 50 a second; 0x31d65) */
 async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;hudState.combat.resolving=true;hudState.combat.icons=hudState.combat.icons.map(x=>x&&Object.assign({},x,{ok:false}));
  /* (game) everyone acts in order of initiative, highest first: a character Dexterity / 2 plus a roll under Dexterity, less
     the weight carried / (Strength x 10) (feinting or fleeing goes first); a creature its speed / 2 plus a roll under it */
@@ -480,9 +510,10 @@ async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;hud
   const A=fighter(m);let tt=t;t.heading=Math.atan2(P.x-t.x,P.y-t.y);
   for(let hd=0;hd<2&&tt;hd++){const h=A.v.hands[hd];if(!h.type&&hd===1)continue;if(h.type==='shield'&&o!=='shield_bash')continue;
    const oo=o==='shield_bash'&&h.type!=='shield'?'standard':(o==='backstab'&&!m.hidden?'standard':o);
-   const n=(h.blows|0)+((fight.buff&&fight.buff.haste&&h.blows)?1:0);
-   for(let k=0;k<n&&tt;k++){const r=CB.strike(A,foeFighter(tt),hd,oo);
-    if(r.hit&&r.damage>0){const d=r.damage+((fight.buff&&fight.buff.strength)|0);tt.hp-=d;tt.hurt=.25;playSound(1001,tt);if(tt.cond&&tt.cond.sleep!=null)tt.cond.sleep=null;}
+   const n=h.blows|0;
+   for(let k=0;k<n&&tt;k++){const TF=foeFighter(tt),r=CB.strike(A,TF,hd,oo);
+    if(r.hit&&h.type&&TSTriggers.practise(m,h.type,(TF.v.defence[0]|0),Math.random))log('  '+m.name+' gets better at '+h.type);   /* learning by doing (0x688fa): a blow that lands trains its weapon skill against the foe's defence */
+    if(r.hit&&r.damage>0){const d=r.damage;tt.hp-=d;tt.hurt=.25;playSound(1001,tt);if(tt.cond&&tt.cond.sleep)delete tt.cond.sleep;}
     await cSay(r.text);
     if(tt.hp<=0){tt.state='dying';tt.t=0;expTotal+=tt.exp;giveExp(Math.trunc(tt.exp/party.filter(q=>q.hp>0).length));await cSay(tt.name+' dies');tt=target();}}}
   if(o==='backstab')m.hidden=false;if(o==='shoot'||o==='missile_vitals')m.aim=0;
@@ -490,19 +521,21 @@ async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;hud
  await roundEnd();}
 /* the two sides of a blow, for the fight rules (combat.js) */
 function fighter(m){return {name:m.name,m,v:CB.values(m),order:m.order,pronoun:m.gender==='f'?'her':'his'};}
-function foeFighter(f){if(!f.fv)f.fv=CB.monValues(f);const cd=f.cond||{},R=fight?fight.round:0,on=k=>cd[k]!=null&&cd[k]>=R;let v=f.fv;
+function foeFighter(f){if(!f.fv){f.fv=CB.monValues(f);TSCombat.speeds(f.fv.hands,f.cond);}const cd=f.cond||{},on=k=>!!cd[k];let v=f.fv;
  /* (game) blinded: attack a tenth; asleep or held: defence 1 */
  if(on('blind')||on('sleep')||on('paralyse')){v=JSON.parse(JSON.stringify(v));if(on('blind'))v.hands.forEach(h=>h.attack=Math.trunc(h.attack/10));if(on('sleep')||on('paralyse'))v.defence=[1,1];}
  return {name:f.name,f,v,order:'standard',pronoun:'its'};}
 /* one creature's turn: it picks a standing character and deals each hand's blows (a braced character counters first) */
-async function foeAct(f,R){if(f.dazed===R)return;const cd=f.cond||{};if(['sleep','paralyse','charm'].some(k=>cd[k]!=null&&cd[k]>=R))return;const live=party.filter(m=>m.hp>0);if(!live.length)return;
+async function foeAct(f,R){if(f.dazed===R)return;const cd=f.cond||{};if(['sleep','paralyse','charm'].some(k=>cd[k]))return;const live=party.filter(m=>m.hp>0);if(!live.length)return;
   const m=live[Math.floor(Math.random()*live.length)],who=m.name.split(' ')[0];f.attack=.6;f.heading=Math.atan2(P.x-f.x,P.y-f.y);playSound(1001,f);
   if(m.braced===R){m.braced=null;const B=fighter(m),F=foeFighter(f);for(let hd=0;hd<2&&f.hp>0;hd++){const h=B.v.hands[hd];if(!h.type&&hd)continue;if(h.type==='shield')continue;
     for(let k=0;k<(h.blows|0)&&f.hp>0;k++){const r=CB.strike(B,F,hd,'stop_thrust');if(r.hit&&r.damage>0){f.hp-=r.damage;f.hurt=.25;}await cSay(r.text);}}
    if(f.hp<=0){f.state='dying';f.t=0;expTotal+=f.exp;giveExp(Math.trunc(f.exp/party.filter(q=>q.hp>0).length));await cSay(f.name+' dies');return;}}
   const A=foeFighter(f),D=fighter(m);
   for(let hd=0;hd<2&&m.hp>0;hd++)for(let k=0;k<(A.v.hands[hd].blows|0)&&m.hp>0;k++){const r=CB.strike(A,D,hd,'standard');
-   if(r.hit&&r.damage>0){const n=Math.max(0,r.damage-((fight.buff&&fight.buff.guard)|0));m.hp=Math.max(0,m.hp-n);if(n){m.splat=n;m.splatUntil=performance.now()+900;}}
+   if(!r.hit){const dt=D.v.defType&&D.v.defType[0];if(dt&&TSTriggers.practise(m,dt,(A.v.hands[hd].attack|0),Math.random))log('  '+m.name+' gets better at '+dt);}   /* a blow turned aside trains the defence used against the foe's attack (0x6893c) */
+   if(r.hit&&r.damage>0){const n=r.damage;m.hp=Math.max(0,m.hp-n);if(m.hp<=0){m.cond={};m.condBy={};}   /* death takes every spell away (0x68c00) */
+   if(n){m.splat=n;m.splatUntil=performance.now()+900;}}
    await cSay(r.text+(m.hp<=0?'. '+who+' falls!':''));}}
 async function roundEnd(){if(!fight)return;if(party.every(m=>m.hp<=0)){hudState.combat=null;partyFalls();return;}
  fight.round++;fight.who=-1;fight.busy=false;if(hudState.combat)hudState.combat.resolving=false;for(const m of party)m.order=null;cNext();}
@@ -527,7 +560,8 @@ function spellPanel(m){return new Promise(res=>{const R=RULES,B=R.combat.spell_p
   if(typeof h==='number'){p.sel=h;p.power=1;cost();return;}
   if(x>=68&&x<86&&y>=36&&y<130){/* the arrowheads on the list's left: view more spells */p.top=Math.max(0,Math.min(Math.max(0,p.names.length-rows),p.top+(y<83?-1:1)));}};});}
 /* a full-screen picture sequence over the view (spell effects): each frame drawn over the frame and window in turn */
-async function playOverlay(name,rate){const fr=hudArt&&hudArt.shp(name);if(!fr||!fr.length)return;for(const f of fr){hudState.overlay=f;await wait(1000/(rate||15));}hudState.overlay=null;}
+/* a spell's picture over the view; at = [x, y] to draw it elsewhere (the small twinkle over a portrait) */
+async function playOverlay(name,rate,at){const fr=hudArt&&hudArt.shp(name);if(!fr||!fr.length)return;for(const f of fr){hudState.overlay=f;hudState.overlayAt=at||null;await wait(1000/(rate||15));}hudState.overlay=null;hudState.overlayAt=null;}
 /* casting, as the program does it (spells.yaml; read from MAIN.EXE's code): the power level L is the steps bought on the
    panel (from 1); the caster's strength is Cast spells / 10 x (L + 1); a creature resists a spell with its experience / 5
    (a character with Will x level) in a contest against that strength. Damage always lands: each kind's dice x L plus its
@@ -535,7 +569,10 @@ async function playOverlay(name,rate){const fr=hudArt&&hudArt.shp(name);if(!fr||
    Armor, Barrier and Haste add, follow the program's numbers where read, else ours (marked) */
 async function castSpell(m,c){const who=m.name,R=RULES,sp=(R.spells||[]).find(x=>x.id===c.id),fx=(R.combat.magic||{})[c.id]||{};if(!sp)return;
  if(m.mp<c.cost){await cSay(m.name+' has insufficient mana to cast spells');return;}m.mp-=c.cost;
- {const pic=(R.combat.spell_pictures||{})[c.id];if(pic&&OPT.anim)await playOverlay(pic,R.combat.picture_rate);}
+ /* the spell's picture (MAIN.EXE: the record's byte 0x37 picks a name from the table at 0xa6e32; picture 12, the small
+    twinkle, is drawn over the portrait of the one it is cast on, 8 up and 8 left, 0x4cb27) */
+ {const pic=(R.combat.spell_pictures||{})[c.id];const tg=pic==='SMLTWINK'&&sp.target==='one_ally'&&c.on?party.indexOf(c.on):-1;
+  if(pic&&OPT.anim)await playOverlay(pic,R.combat.picture_rate,pic==='SMLTWINK'?[48+35*Math.max(0,tg<0?party.indexOf(m):tg),163]:null);}
  const L=Math.max(1,c.power|0),dice=sp.dice||Array(9).fill(0),bonus=sp.bonus||Array(9).fill(0),d6=n=>{let t=0;for(let i=0;i<n;i++)t+=roll(1,6);return t;};
  const value=c.value!=null?c.value:Math.trunc(CB.skill(m,'cast_spells')/10)*(L+1);
  let mult=value<=(sp.min_skill|0)?1:Math.trunc((value-(sp.min_skill|0))/Math.max(1,sp.bonus_every||50))+1;mult+=Math.trunc(L/(c.id==='haste'?10:5));mult=Math.min(10,mult);
@@ -558,39 +595,48 @@ async function castSpell(m,c){const who=m.name,R=RULES,sp=(R.spells||[]).find(x=
    const F=f.fight||{};if(F.flags&2)tot=0;else if(F.flags&1)tot=Math.trunc(tot/2);
    f.hp-=tot;f.hurt=.25;await cSay(f.name+' takes '+tot+' damage!');if(f.hp<=0)await killed(f);}return;}
  if(sp.kind==='destroy'||sp.kind==='banish'){for(const f of foeList){if(resists(f)){await cSay(f.name+' is unaffected.');continue;}await cSay(f.name+(sp.kind==='banish'?' is banished.':' is destroyed'));f.hp=0;await killed(f);}return;}
+ /* conditions on foes (MAIN.EXE 0x4fffa, read 29 Dec): none of them runs out, because the end time the program sets is always
+    later than its clock (0x4f11c adds the clock, 0x4fab5 adds it again); sleep ends when struck, the rest last while the foe
+    does. Haste and Slow undo each other: Slow on one who is hasted only takes the haste away (0x4ebd0). */
  if(['sleep','paralyse','blind','charm'].includes(sp.kind)||c.id==='slow'){const word={sleep:'and is put to sleep.',paralyse:'is paralyzed.',blind:'is blinded.',charm:'is charmed.'}[sp.kind]||'is slowed.';
   for(const f of foeList){if(resists(f)){await cSay(f.name+' resists and is unaffected.');continue;}
-   /* (ours) how long: the rest of the fight for blindness and slowing, three rounds for the others, sleep ends when struck */
-   /* how long a condition lasts: (ours) the program's durations are not read yet; combat.yaml numbers.condition_rounds */
-   f.cond=f.cond||{};const CR=(CB.N&&CB.N.condition_rounds)||{short:3,long:99};f.cond[sp.kind==='speed'?'slow':sp.kind]=(fight?fight.round:0)+(sp.kind==='blind'||sp.kind==='speed'?CR.long:CR.short);if(sp.kind==='speed')f.fv=null;
+   f.cond=f.cond||{};if(c.id==='slow'){if(f.cond.hasted)delete f.cond.hasted;else f.cond.slowed=mult;f.fv=null;}else f.cond[sp.kind]=true;
    await cSay(f.name+' fails to resist and '+word);}return;}
- if(sp.kind==='enhance'||sp.kind==='speed'||sp.kind==='dispel'){if(!fight){await cSay(who+' casts '+sp.name+'; it lasts only in a fight.');return;}
-  fight.buff=fight.buff||{};const key={strength:'strength',armor:'guard',magical_barrier:'guard',haste:'haste'}[c.id];
-  if(key){fight.buff[key]=(fight.buff[key]||0)+(key==='haste'?Math.min(8,mult):mult*(fx.amount||1));}   /* (ours) what the amount does */
-  if(sp.kind==='dispel'){for(const f of foeList)f.cond={};}
-  return;}
+ /* Strength, Armor, Magical Barrier and Haste go on the one chosen (0x4eb3b): the amount is kept on them, a second casting
+    takes the place of the first, and it stays until dispelled or death, in a fight or out of one (combat.js speeds) */
+ if(sp.kind==='enhance'||sp.kind==='speed'){const t=allyList[0];if(!t)return;t.cond=t.cond||{};const K={strength:'strengthened',armor:'armored',magical_barrier:'barrier',haste:'hasted'}[c.id];
+  if(c.id==='haste'){if(t.cond.slowed)delete t.cond.slowed;else t.cond.hasted=mult;}else if(K)t.cond[K]=mult;
+  (t.condBy=t.condBy||{})[K]=value;return;}
+ /* Dispel (0x4ec71): each spell on the one chosen is a contest of the dispeller's value against the value it was cast with */
+ if(sp.kind==='dispel'){const t=allyList[0];if(!t||!t.cond)return;for(const k of Object.keys(t.cond)){if(TSCombat.contest(value,(t.condBy&&t.condBy[k])|0,1).r>0){delete t.cond[k];if(t.condBy)delete t.condBy[k];}}return;}
  await cSay(who+' casts '+sp.name+'.');}
 /* ---------- CD music (music.yaml: three tracks per map; the GOG version has them as MUSIC/TrackNN.ogg) ---------- */
 const MUS={el:null,track:0,want:0,map:0,fightOn:false,turn:0};
 function musicRow(){const R=RULES&&RULES.music;return R&&R.find(r=>r.map===T.MAPS[mapNo-1]);}
 function playTrack(n){if(MUS.track===n&&MUS.el&&!MUS.el.paused)return;const f=tracks.get(n);if(MUS.el){MUS.el.pause();MUS.el=null;}MUS.track=n;if(!f||!sndOn||!OPT.music)return;
  /* the CD track, decoded and played by the shared mixer */
- const a=MIX.file(f,{vol:[.3,.6,.9][OPT.volume|0],onend:()=>{if(MUS.el!==a)return;MUS.turn^=1;MUS.track=0;musicNow();}});a.pause=()=>a.stop();MUS.el=a;}
+ const a=MIX.file(f,{vol:vol01(),onend:()=>{if(MUS.el!==a)return;MUS.turn^=1;MUS.track=0;musicNow();}});a.pause=()=>a.stop();MUS.el=a;}
 function musicNow(){const r=musicRow();if(!r)return;playTrack(fight?r.fight:(MUS.turn?r.explore_next:r.explore));}
 /* ---------- experience and levels (levels.yaml) ---------- */
 function expFor(n){const L=RULES&&RULES.levels;if(!L)return Infinity;const t=L.experience;return n<t.length?t[n]:t[t.length-1]+(n-t.length+1)*(L.after_table||160000);}
-function giveExp(n,list){const who=list||party.filter(q=>q.hp>0);for(const p of who){p.exp=(p.exp|0)+n;levelUp(p);}}
-/* rising a level, as the program does it (levels.yaml): more than the table's number for the present level */
-function levelUp(p){const L=RULES&&RULES.levels;if(!L)return;p.level=p.level||1;const S={str:0,dex:1,int:2,will:3,hlt:4};
+function giveExp(n,list){const who=list||party.filter(q=>q.hp>0);for(const p of who)p.exp=(p.exp|0)+n;}
+/* rising a level, as the program does it (levels.yaml): experience above the table's number for the present level. The
+   original looks for this only at the end of a won fight (MAIN.EXE 0x6d547, its one caller): then the level sound (1139)
+   and the character screen's level steps, one member after another (gen.js levelUp). Health and mana rise by the rolls of
+   levels.yaml; the skill points are the best of three rolls of 1 to Dex (combat skills) and of 1 to Int (the others), at
+   least Dex/4 for both, as the program has it. A member short of two levels goes through the steps twice (ours: unchecked). */
+function needsLevel(p){return (p.exp|0)>expFor(p.level||1);}
+function riseLevel(p){const L=RULES.levels,S={str:0,dex:1,int:2,will:3,hlt:4};p.level=(p.level||1)+1;
  const gain=([st,fl])=>{const v=p.st[S[st]]|0;return Math.max(roll(1,Math.max(1,v)),Math.trunc(v/(fl||4)));};
- while((p.exp|0)>expFor(p.level)){p.level++;const hp=gain(L.health);p.max+=hp;p.hp+=hp;const mp=gain(L.mana);p.mmax=(p.mmax|0)+mp;p.mp=(p.mp|0)+mp;
-  if(Array.isArray(L.skill_points)){const [cs,os,n,fl]=L.skill_points,best=v=>{let b=0;for(let i=0;i<n;i++)b=Math.max(b,roll(1,Math.max(1,v)));return Math.max(b,Math.trunc(p.st[1]/(fl||4)));};
-   const COMBAT=(RULES.characters&&RULES.characters.skills||[]).filter(k=>k.combat).map(k=>k.id);
-   for(const [stat,combat] of [[cs,true],[os,false]]){const pts=best(p.st[S[stat]]|0);p.skillPoints=(p.skillPoints|0)+pts;
-    if(L.skill_auto){const pick=Object.entries(p.skills||{}).filter(([k])=>COMBAT.includes(k)===combat).sort((a,b)=>b[1]-a[1])[0];if(pick){p.skills[pick[0]]+=pts;p.skillPoints-=pts;}}}}
-  if(L.spells_by_level&&CB.skill(p,'cast_spells')){const can=Math.floor(p.st[2]/5),k=CB.skill(p,'cast_spells');for(const sp of (RULES.spells||[]).filter(x=>(x.min_skill|0)<=k).sort((a,b)=>(a.min_skill|0)-(b.min_skill|0))){if(p.spells.length>=can)break;if(!p.spells.includes(sp.id))p.spells.push(sp.id);}}
-  toast('Congratulations! '+p.name+' has made level '+p.level);log('  '+p.name+' reaches level '+p.level+' (+'+hp+' health, +'+mp+' mana)');}}
-function cWon(){if(!fight)return;const msg='The way is clear.';fight=null;setTimeout(musicNow,0);hudState.combat=null;say2(msg);toast(msg);}
+ const hp=gain(L.health);p.max+=hp;p.hp+=hp;const mp=gain(L.mana);p.mmax=(p.mmax|0)+mp;p.mp=(p.mp|0)+mp;
+ const [cs,os,n,fl]=Array.isArray(L.skill_points)?L.skill_points:['dex','int',3,4],best=v=>{let b=0;for(let i=0;i<n;i++)b=Math.max(b,roll(1,Math.max(1,v)));return Math.max(b,Math.trunc(p.st[1]/(fl||4)));};
+ log('  '+p.name+' reaches level '+p.level+' (+'+hp+' health, +'+mp+' mana)');
+ return {level:p.level,combat:best(p.st[S[cs]]|0),other:best(p.st[S[os]]|0),cast:CB?CB.skill(p,'cast_spells'):(p.skills&&p.skills.cast_spells|0)};}
+async function levelUps(){if(!RULES||!RULES.levels||!party.some(needsLevel)||!hudArt)return;playSound(1139);
+ const R=await rules();busy=true;document.exitPointerLock&&document.exitPointerLock();const F=new TSFront.Front(hudArt,frontIO()),G=new TSGen.Gen(F,R);$('front').hidden=false;FRQ.q.length=0;
+ try{for(let i=0;i<party.length;i++)while(needsLevel(party[i])){const up=riseLevel(party[i]),sh=party.map(sheetOf);await G.levelUp(sh,i,up);}}catch(e){console.error(e);}
+ for(const p of party)p.weapon=CB?CB.skill(p,CB.weaponSkill(p)):p.weapon;$('front').hidden=true;busy=false;drawParty&&drawParty();}
+function cWon(){if(!fight)return;const msg='The way is clear.';fight=null;setTimeout(musicNow,0);hudState.combat=null;say2(msg);toast(msg);levelUps();}
 
 let fallen=false;
 /* the whole party dead, as in the original: the nocturnal army (DEAD 0), then the words of the end (DEAD 1), then back to
@@ -603,7 +649,18 @@ async function partyDies(){fallen=true;fight=null;hudState.combat=null;busy=true
 function partyFalls(){if(HUD&&!LAB){partyDies();return;}if(fallen)return;fallen=true;fight=null;$('cbt').style.display='none';say2('The party has fallen. They wake where they came in, restored.');
  setTimeout(()=>{for(const m of party)m.hp=m.max;drawParty();const s=ENTRY[mapNo]||[32,32,0];loadMap(mapNo,s[0]+.5,s[1]+.5,angOf(s[2]),true);fallen=false;fleeUntil=performance.now()+3000;},1800);}
 function say2(t){if(HUD&&!LAB){log('  '+t);hudState.note={t,until:performance.now()+2600};return;}log('  '+t);const e=$('cbtlog');e.textContent=t;e.style.display='block';clearTimeout(say2.t);say2.t=setTimeout(()=>e.style.display='none',2600);}
-function hurtParty(n,why){for(const m of party)if(m.hp>0)m.hp=Math.max(0,m.hp-roll(1,n));drawParty();say2(why);if(party.every(m=>m.hp<=0))partyFalls();}
+/* trap missiles (event 71): a picture that flies straight on until a wall or the party stops it */
+const traps=[];
+function launchTrap(o){const tx=spriteTex(o.name);if(!tx||!world)return;const sp=V.sprite(tx,{material:new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true})});
+ const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);world.add(sp);traps.push(Object.assign(o,{sp,age:0,g:gen}));}   /* (ours) no sound until the original's is found */
+function stepTraps(dt){for(let i=traps.length-1;i>=0;i--){const t=traps[i];if(t.g!==gen){traps.splice(i,1);continue;}const sp=6*dt,dx=-Math.sin(t.yaw)*sp,dy=-Math.cos(t.yaw)*sp;
+  const nx=t.x+dx,ny=t.y+dy,hitWall=wallBetween(t.x,t.y,nx,ny,t.z)||nx<0||ny<0||nx>=W||ny>=W;t.x=nx;t.y=ny;t.age+=dt;t.sp.position.set(t.x,Y(t.z),t.y);
+  const atParty=Math.hypot(t.x-P.x,t.y-P.y)<.5&&Math.abs(t.z-(P.z+EYE/2))<70;
+  if(atParty){const live=party.filter(m=>m.hp>0);if(live.length){const m=live[Math.floor(Math.random()*live.length)];let d=t.bonus;for(let k=0;k<t.dice;k++)d+=1+Math.floor(Math.random()*6);
+    const arm=CB?CB.partArmour(m,Math.floor(Math.random()*4),t.kind)|0:0;d=Math.max(0,d-arm);m.hp=Math.max(0,m.hp-d);if(m.hp<=0){m.cond={};m.condBy={};}m.splat=d;m.splatUntil=performance.now()+900;drawParty();
+    say2(m.name.split(' ')[0]+' is hit for '+d+'.');if(party.every(q=>q.hp<=0))partyFalls();}}
+  if(atParty||hitWall||t.age>12){world.remove(t.sp);t.sp.material.dispose();traps.splice(i,1);}}}
+function hurtParty(n,why){for(const m of party)if(m.hp>0){m.hp=Math.max(0,m.hp-roll(1,n));if(m.hp<=0){m.cond={};m.condBy={};}}drawParty();say2(why);if(party.every(m=>m.hp<=0))partyFalls();}
 /* ---------- doors: panels on a square's north or west edge that slide up into the ceiling ----------
    The game's rules (from its door loop): shut, opening, open, closing; a locked door stays shut; a door the party opens shuts
    itself again after 200 ticks. (ours) Which edge a door stands on is in its flags in a way not read yet, so it is worked out from the map:
@@ -691,7 +748,7 @@ renderer.domElement.addEventListener('touchmove',e=>{if(!drag)return;const t=[..
 async function loadMap(no,x,y,yaw,pickSpot,z){const name=T.MAPS[no-1];$('status').textContent='Loading '+name+'...';
  const b=await src(name+'.MAP');if(!b){toast('Map '+name+' is not on this CD.');$('status').textContent=T.MAPS[mapNo-1]+' · '+trig.length+' scripts';$('mapsel').value=mapNo;return;}
  hudState.combat=null;hudState.spell=null;hudState.onSpell=null;hudState.onSpellMove=null;if(fight)fight=null;
- M=T.readMap(b);const newMap=mapNo!==no||!MUS.track;mapNo=no;if(newMap){MUS.turn=0;setTimeout(musicNow,0);}trig=T.readTriggers(M.chunks.TRIG.data);texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;stopAllSound();if(monGroup){scene.remove(monGroup);monGroup.traverse(o=>{if(o.material)o.material.dispose();});}monGroup=new THREE.Group();scene.add(monGroup);spawned=0;fight=null;if($('cbt'))$('cbt').style.display='none';doors={};LG.fill(0);lgs=[];currents=new Map();slides=[];wade=0;build();buildCubes();buildDoors();buildFoes();P.fallFrom=undefined;$('mapsel').value=no;
+ rememberMap();M=T.readMap(b);restoreEditsFor(no);const newMap=mapNo!==no||!MUS.track;mapNo=no;if(newMap){MUS.turn=0;setTimeout(musicNow,0);}trig=T.readTriggers(M.chunks.TRIG.data);initTriggers();texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;stopAllSound();if(monGroup){scene.remove(monGroup);monGroup.traverse(o=>{if(o.material)o.material.dispose();});}monGroup=new THREE.Group();scene.add(monGroup);spawned=0;fight=null;if($('cbt'))$('cbt').style.display='none';doors={};LG.fill(0);lgs=[];currents=new Map();slides=[];wade=0;build();buildCubes();buildDoors();buildFoes();foes.born=foes.length;restoreMap();P.fallFrom=undefined;$('mapsel').value=no;
  if(pickSpot&&!roomy(Math.floor(y)*64+Math.floor(x))){/* no floor here: start on the nearest square with one */let best=null,bd=1e9;for(let i=0;i<4096;i++)if(M.L.fZ[i]&&roomy(i)){const d=Math.hypot((i&63)+.5-x,(i>>6)+.5-y);if(d<bd){bd=d;best=i;}}if(best!==null){x=(best&63)+.5;y=(best>>6)+.5;}}
  P.x=x;P.y=y;P.yaw=yaw;P.z=z===undefined?(M.L.fZ[id(Math.floor(x)&63,Math.floor(y)&63)]||0):z;P.z=floorAt(x,y)??P.z;P.sq='';$('status').textContent=name+' · '+trig.length+' scripts';log('— '+name+' —');}
 function roomy(i){const x=i&63,y=i>>6,z=M.L.fZ[i];if(x<1||y<1||x>62||y>62)return false;
@@ -726,18 +783,21 @@ function say(text){if(HUD&&!LAB)return sayClassic(text);return new Promise(res=>
  const kh=e=>{const n=+e.key;const o=opts.find(o=>o.n===n)||(n>=1&&n<=opts.length?opts[n-1]:null);if(o){e.preventDefault();e.stopPropagation();bb.children[opts.indexOf(o)].click();}else if(!ans.length&&(e.code==='Space'||e.code==='Enter'||e.code==='Escape')){e.preventDefault();e.stopPropagation();bb.children[0].click();}};
  addEventListener('keydown',kh,true);m.style.display='block';});}
 const cell=v=>[v&255,v>>8];   /* squares in scripts: y * 256 + x */
-/* what the conditions mean is worked out from how the game's own maps use them; unknown ones count as not met */
-function condOk(c,how){const a=c.a,sx=Math.floor(P.x),sy=Math.floor(P.y);
- switch(c.type){
-  case 1:{const [x,y]=cell(a[0]);return x===sx&&y===sy;}
-  case 4:return how==='use';
-  case 5:case 6:return how==='enter';
-  case 28:return (vars[a[0]]||0)===a[1];
-  case 29:return (vars[a[0]]||0)<a[1];   /* flag below a value: the game sets it right after, so the scene runs once */
-  case 38:{const d=doors[a[0]]||{};return a[1]===1?!!d.locked:(d.s||0)===a[1];}   /* door on square: 0 shut, 1 locked, 3 open */
-  case 37:return how==='use'&&(a[0]===0||(usedCube!==null&&usedCube===a[0]));   /* 0: using anything here */   /* using block n: a lever, drawer or plaque */
-  case 36:return P.z>=a[0]-4&&P.z<=a[1]+4;
-  default:return null;}}
+/* the conditions and when triggers run: the program's rules, in triggers.js. This is the world they look at. */
+let held=null;   /* the item on the pointer after leaving a character's sheet: {id, num, from}; right-click or Escape puts it back */
+const facingByte=()=>((Math.round((P.yaw+Math.PI/2)/(Math.PI*2)*256)%256)+256)%256;
+const itemNum=id=>{const it=(RULES&&RULES.items||[]).find(i=>i.id===id);return it?it.num:-1;};
+const scriptSkill=n=>{const k=TSTriggers.SCRIPT_SKILL[n];const sk=(RULES.characters.skills||[])[k==null?n:k];return sk?sk.id:null;};
+function worldView(){const w={sx:Math.floor(P.x),sy:Math.floor(P.y),z:Math.round(P.z)+50,facing:facingByte(),vars,party,active:hudState.active|0,
+  held:held?held.num:null,block:clicked.block,thing:clicked.thing,rnd:Math.random,mode:fight?7:0,
+  raceNo:m=>{const L=(RULES.characters.races||[]).map(r=>r.id);return L.indexOf(m.race)+1;},sexNo:m=>m.gender==='f'?2:1,   /* (ours) race and sex numbering */
+  skillTest:(who,n,diff)=>{const id=scriptSkill(n);if(!id)return false;for(const m of TSTriggers.whoList(who,w)){const v=CB.skill(m,id);if(v<=0)continue;
+    if(TSCombat.contest(v,diff,1).r>0){if(TSTriggers.practise(m,id,diff,Math.random))log('  '+m.name+' gets better at '+id);return true;}}return false;},
+  statTest:(who,n,diff)=>{if(n<0||n>4)return false;for(const m of TSTriggers.whoList(who,w))if(m.st[n]>0&&TSCombat.contest(m.st[n],diff,1).r>0)return true;return false;},
+  carries:(who,num)=>{if(held&&held.num===num)return true;return TSTriggers.whoList(who===128?128:who,w).concat(who===128?party.filter(m=>m&&m.hp<=0):[]).some(m=>[...Object.values(m.equip||{}),...(m.pack||[])].some(id=>id&&itemNum(id)===num));},
+  doorState:(x,y)=>{const d=doors[dkey(x,y)];return d?(d.locked&&!d.s?1:d.s|0):0;},
+  alive:ty=>foes.some(f=>f.kind===ty&&f.hp>0&&f.state!=='dead')};return w;}
+const clicked={block:0,thing:0};
 /* how a script flows (worked out from the maps): 33 n shows map text n and 78 n has a character speak line n (the slug texts);
    a text with answer marks waits as a question until 94 or the next "13 n" mark, then play goes on from the mark for the chosen answer.
    14 n jumps to mark n; 80 n names a shared script that 81 n runs. */
@@ -793,7 +853,7 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 50:{const v=a[2]===1?(vars[a[1]]||0):a[1];if(a[0]>0&&a[0]<251){vars[a[0]]=v;log('  set '+a[0]+' = '+v);}break;}   /* 50 flag value [1 = take the value of flag "value"] */
    case 73:case 74:{const n=a[0];if(n>0&&n<251){vars[n]=((vars[n]||0)+(e.type===73?1:-1))<<16>>16;log('  flag '+n+(e.type===73?' + 1':' - 1')+' = '+vars[n]);}break;}
    case 25:{const x=a[0]+.5,y=a[1]+.5,map=a[3],ang=a[4];log('  move to '+a[0]+','+a[1]+(map?' on map '+map:''));
-    if(map&&map!==mapNo){await loadMap(map,x,y,angOf(ang),false,a[2]);return;}if(ang<65535)P.yaw=angOf(ang);P.x=x;P.y=y;P.z=a[2];P.z=floorAt(x,y)??a[2];P.sq=Math.floor(x)+','+Math.floor(y);break;}
+    if(map&&map!==mapNo){await loadMap(map,x,y,angOf(ang),false,a[2]);return;}if(ang<65535)P.yaw=angOf(ang);if(P.sq){const [ox,oy]=P.sq.split(',').map(Number);leftSquare(ox,oy);}P.x=x;P.y=y;P.z=a[2];P.z=floorAt(x,y)??a[2];P.sq=Math.floor(x)+','+Math.floor(y);break;}
    case 53:toast('You find '+a[0]+' gold.');log('  gold +'+a[0]);break;
    case 52:{/* 52 n: item n goes into the active character's pouches */const it=(RULES&&RULES.items||[]).find(i=>i.num===a[0]);const m=party[hudState.active|0]&&party[hudState.active|0].hp>0?party[hudState.active|0]:party.find(q=>q.hp>0);
     if(it&&m){m.pack=m.pack||[];const k=m.pack.indexOf(null);if(k>=0)m.pack[k]=it.id;else m.pack.push(it.id);toast(m.name.split(' ')[0]+' receives '+it.name+'.');}else toast('You receive an item.');log('  item #'+a[0]+(it?' '+it.name:''));break;}
@@ -805,13 +865,62 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 29:playSound(a[0]);log('  sound '+a[0]);break;   /* 29 n: play SOUND/n.MEL */
    case 86:stopSound(a[0]);log('  sound '+a[0]+' stops');break;   /* 86 n: stop a looping sound */
    case 68:break;   /* screen refresh: not needed */
+   case 91:break;   /* 91 does nothing in the program (its switch entry goes straight on, MAIN.EXE 0x371b0) */
+   case 16:{/* 16 kind: every creature of that kind leaves the map, with no experience (0x45d65) */const ty=varArg(a[0]);let k=0;
+    for(const f of foes)if(f.kind===ty&&f.state!=='dead'){f.hp=0;f.state='dead';if(f.sp)f.sp.visible=false;k++;}log('  creatures of kind '+ty+' leave ('+k+')');break;}
+   case 76:{/* 76 item: the item is taken from the pointer, or else from the first pouch holding one (0x3e797) */const num=varArg(a[0]);
+    if(held&&held.num===num){held=null;log('  item #'+num+' taken from the hand');break;}
+    let done=false;for(const m of party){if(done||!m)break;const k=(m.pack||[]).findIndex(id=>id&&itemNum(id)===num);if(k>=0){m.pack[k]=null;done=true;}}
+    log('  item #'+num+(done?' taken':' not carried'));break;}
+   case 89:{/* 89 kind picture: things showing data picture n switch to the next one (n+1), and back (0x47830) */const n=a[1],L=dat.lumps;let k=0;
+    if(world)for(const o of world.children){const t=o.userData&&o.userData.thing;if(!t||!t.pic||t.tag==='ITEM')continue;const i=L.findIndex(l=>l.name.toLowerCase()===t.pic.toLowerCase());
+     const to=i===n?n+1:i===n+1?n:-1;if(to<0||!L[to])continue;const tx=spriteTex(L[to].name);if(!tx)continue;t.pic=L[to].name;o.material.map=tx;o.material.needsUpdate=true;k++;}
+    log('  picture '+n+(k?' switched on '+k+' thing'+(k>1?'s':''):' (nothing shows it)'));break;}
+   case 71:{/* 71 x y z missile-and-heading dice-and-bonus kind: a trap shoots (0x4f6d9). Positions are 64 to a square, the
+      heading 0-255 as the party's; on reaching the party it hits one person standing for (dice)d6 + bonus of that kind, less
+      armour (0x4f619). (ours) its speed: 6 squares a second, until we measure the original */
+    const x=((a[0]&65535)+16)/64,y=((a[1]&65535)+16)/64,z=a[2],mi=a[3]&255,hd=(a[3]>>8)&255,dice=a[4]&255,bonus=(a[4]>>8)<<24>>24,kind=a[5]&255;
+    const name=['firebl1','ice1','light1','acidarr0','mgcmiss0','psndart'][mi]||'firebl1';launchTrap({x,y,z,yaw:angOf(hd),name,dice,bonus,kind});log('  a trap fires '+name+' from '+x.toFixed(1)+','+y.toFixed(1));break;}
    default:log('  (not done yet) event '+e.type+' ['+a.filter((v,i)=>v||i<2).slice(0,6).join(',')+']');}}
  if(pending&&gen===g&&depth<20){const k=await ask();if(k>=0&&gen===g)await runEvents(t,k+1,depth+1,bud);}}
-async function runScript(t,how){const ok=t.conds.map(c=>condOk(c,how));if(ok.some(v=>v===false))return false;
- if(ok.some(v=>v===null)){if(how==='enter')log('  skipped "'+t.name+'": waits on condition '+t.conds.filter((c,i)=>ok[i]===null).map(c=>c.type).join(','));return false;}
- if(!t.conds.length&&how!=='use'&&how!=='enter')return false;   /* no conditions: runs when the party steps on the square or uses it (currents, wading, pits, teleports) */
- log('▶ '+t.name+' ('+t.x+','+t.y+')');await runEvents(t,0,0);return true;}
-async function runAt(x,y,how,blocksOnly){if(busy||(fight&&fight.classic))return;const here=trig.filter(t=>t.x===x&&t.y===y&&!t.events.some(e=>e.type===80)&&(!blocksOnly||t.conds.some(c=>c.type===37&&c.a[0]))),g=gen;for(const t of here){if(busy||gen!==g)break;await runScript(t,how);}}
+/* each map keeps what happened on it while the party is away, as the original keeps a TEMP\LEVEL*.DAT for every map it has
+   visited and copies them into a saved game: finished triggers, doors, moved blocks, walls and floors changed by scripts, and the
+   creatures killed there */
+const mapMem={};
+function rememberMap(){if(!M||!mapNo||!M.L0)return;const L=M.L,E=[];for(const k in M.L0){const a=L[k],b=M.L0[k];for(let i=0;i<a.length;i++)if(a[i]!==b[i])E.push([k,i,a[i]]);}
+ const D={};for(const k in doors){const d=doors[k];D[k]={s:d.s|0,locked:!!d.locked};}
+ mapMem[mapNo]={trig:trig.map(t=>t.s&&t.s.done?'d':''),doors:D,edits:E,cubes:cubes.map(c=>[c.xTo,c.yTo,c.zTo]),dead:foes.slice(0,foes.born|0).map((f,i)=>f.hp<=0||f.state==='dead'?i:-1).filter(i=>i>=0)};}
+/* before the map is built: the changed walls and floors */
+function restoreEditsFor(no){M.L0={};for(const k in M.L)if(M.L[k]&&M.L[k].length)M.L0[k]=M.L[k].slice();const m=mapMem[no];if(!m)return;for(const [k,i,v] of m.edits||[])if(M.L[k])M.L[k][i]=v;}
+/* after it is built: doors, blocks and the dead */
+function restoreMap(){const m=mapMem[mapNo];if(!m)return;Object.assign(doors,JSON.parse(JSON.stringify(m.doors||{})));
+ (m.cubes||[]).forEach((v,i)=>{const c=cubes[i];if(!c||!v)return;c.x=c.xTo=v[0];c.y=c.yTo=v[1];c.zNow=c.zTo=v[2];if(c.mesh)c.mesh.position.set(c.x-c.x0,Y(c.zNow),c.y-c.y0);});
+ for(const i of m.dead||[]){const f=foes[i];if(!f)continue;f.hp=0;f.state='dead';if(f.fr&&f.fr.dth){setFoeFrame(f,f.base+'dth'+String(f.fr.dth-1).padStart(2,'0'),false);placeFoe(f);}else if(f.sp)f.sp.visible=false;}}
+/* each trigger's running state; the shared ones (named by event 80, kept on square 63,63) only run when another calls them */
+function initTriggers(){const mem=mapMem[mapNo]&&mapMem[mapNo].trig;trig.forEach((t,i)=>{t.s={run:false,done:false,here:false,click:0,cx:-1,cy:-1,held:null,block:null};
+  t.shared=t.events.some(e=>e.type===80)||(t.x===63&&t.y===63);if(mem&&mem[i]==='d')t.s.done=true;});}
+/* one trigger (MAIN.EXE 0x368bf): its conditions in order; all met, its events from the start; one failing with an else mark,
+   its events from that mark. Testing uses up the clicks it waited for. When its events end, a trigger that may fire again (file
+   bit 8) rests until the party steps off its square; any other is finished for good (0x37758). */
+async function fire(t){const s=t.s;if(s.run||s.done||t.shared)return false;let r={ok:true,mark:0};
+ if(t.conds.length){r=TSTriggers.check(t,worldView());s.click=0;s.held=null;}
+ let from=r.ok?0:-1;if(!r.ok&&r.mark){const k=t.events.findIndex(e=>e.type===13&&(e.a[0]&255)===r.mark);if(k>=0)from=k+1;}
+ if(from<0)return false;s.run=true;const g=gen;log('▶ '+t.name+' ('+t.x+','+t.y+')'+(from?' from mark '+r.mark:''));
+ try{await runEvents(t,from,0);}finally{s.run=false;}if(gen!==g)return true;
+ /* resting only while the party still stands here: if the events moved it, the program clears the mark on its next pass (0x36a85) */
+ if(t.flags&8){if(Math.floor(P.x)===t.x&&Math.floor(P.y)===t.y)s.here=true;}else s.done=true;return true;}
+/* the triggers of one square, in order (0x36b16): those finished are skipped, and those that have run while the party stood here */
+let sweeping=false;
+async function sweep(x,y){if(sweeping||busy||(fight&&fight.classic))return;sweeping=true;const g=gen;
+ const onIt=Math.floor(P.x)===x&&Math.floor(P.y)===y;
+ try{for(const t of trig){if(t.x!==x||t.y!==y||t.s.done||t.s.here)continue;if(busy||gen!==g)break;if(onIt&&(Math.floor(P.x)!==x||Math.floor(P.y)!==y))break;await fire(t);}}finally{sweeping=false;}}   /* the party moved away: the rest wait for its return */
+/* stepping off a square lets its repeatable triggers run again next time (0x36a85) */
+function leftSquare(x,y){for(const t of trig)if(t.x===x&&t.y===y)t.s.here=false;}
+/* a click on the world (0x3acd0): the clicked thing's square gets the mark for what was clicked, with the item on the pointer,
+   and its triggers are tried at once */
+async function clickOn(x,y,what,o){o=o||{};const bit=TSTriggers.CLICK[what]|0;clicked.block=o.block!=null?o.block:clicked.block;
+ for(const t of trig)if(t.x===x&&t.y===y&&!t.s.done){t.s.here=false;t.s.click|=bit;t.s.cx=x;t.s.cy=y;t.s.held=held?held.num:null;if(o.block!=null)t.s.block=o.block;}
+ log('  you click '+what+' at '+x+','+y+(held?' holding '+held.id:''));await sweep(x,y);}
 /* items lying on the ground: Use picks up the nearest one in front of you; it goes into the party's pack.
    Picked items stay picked while you play (no saved games yet). */
 let itemSprites=[];const picked=new Set(),pack=[],gone=new Set();   /* gone: people who have left their place (event 92), by map:x,y */
@@ -823,25 +932,40 @@ function pickUp(){const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw);let best=null,bd
  for(const sp of itemSprites){const t=sp.userData.thing;if(isChest(t))continue;const ox=t.x-P.x,oy=t.y-P.y,d=Math.hypot(ox,oy);if(d>1.35||Math.abs(t.z-P.z)>96)continue;
   if(d>.35&&(ox*dx+oy*dy)/d<.35)continue;if(d<bd){bd=d;best=sp;}}
  if(!best)return false;const t=best.userData.thing;picked.add(itemKey(t));pack.push(t.name||'something');{/* into the pouches of the active character, or the first one standing */const it=CB&&(RULES.items||[]).find(i=>i.num===t.kind);const m=party[hudState.active|0]&&party[hudState.active|0].hp>0?party[hudState.active|0]:party.find(q=>q.hp>0);if(it&&m){m.pack=m.pack||[];const k=m.pack.indexOf(null);if(k>=0)m.pack[k]=it.id;else m.pack.push(it.id);}}world.remove(best);best.material.dispose();
- itemSprites=itemSprites.filter(x=>x!==best);toast('Picked up: '+(t.name||'something')+'.');log('  picked up '+(t.name||'?'));return true;}
-function useHere(){if(pickUp())return;/* use the block you face, the square you stand on, then the one in front */const sx=Math.floor(P.x),sy=Math.floor(P.y);
- usedCube=null;let best=1e9;const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw),eye=P.z+EYE;
+ itemSprites=itemSprites.filter(x=>x!==best);toast('Picked up: '+(t.name||'something')+'.');log('  picked up '+(t.name||'?'));return t;}
+/* Use: the original clicks on what it shows; we use what is in front of the party (ours: the reach of one square). What it is decides
+   the click's mark (MAIN.EXE 0x3acd0): an item on the floor (picked up), a block, a door, a thing or person, the wall in front (its
+   square's north edge or its west edge give different marks), else the floor in front and under the party. */
+function thingInFront(){const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw);let best=null,bd=1e9;if(!world)return null;
+ for(const o of world.children){const t=o.userData&&o.userData.thing;if(!t||t.tag==='ITEM'||(t.tag!=='OBJ'&&!t.person))continue;const ox=t.x-P.x,oy=t.y-P.y,d=Math.hypot(ox,oy);
+  if(d>1.35||Math.abs(t.z-P.z)>96||(d>.35&&(ox*dx+oy*dy)/d<.5))continue;if(d<bd){bd=d;best=t;}}return best;}
+function useHere(){if(busy)return;const it=pickUp();if(it){clickOn(Math.floor(it.x),Math.floor(it.y),'item');return;}
+ const sx=Math.floor(P.x),sy=Math.floor(P.y);usedCube=null;let best=1e9;const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw),eye=P.z+EYE;
  let hit=null;for(const k of cubes){if(k.zNow>eye+40||k.zNow+k.h<P.z-4)continue;if(cubeAt(P.x,P.y,k)&&k.zNow+k.h<=P.z+STEP)continue;   /* not what you stand on */
   for(let d=.1;d<=1.4;d+=.05)if(cubeAt(P.x+dx*d,P.y+dy*d,k,.08)){if(d<best){best=d;usedCube=k.id;hit=[Math.floor(P.x+dx*d),Math.floor(P.y+dy*d)];}break;}}
- if(usedCube!==null)log('  you use block '+usedCube);
- {const fx=Math.floor(P.x+dx*.8),fy=Math.floor(P.y+dy*.8);let dr=null;   /* a door on the edge in front of you */
+ if(usedCube!==null){clickOn(hit[0],hit[1],'block',{block:usedCube});return;}
+ const fx=Math.floor(P.x+dx*.8),fy=Math.floor(P.y+dy*.8);
+ {let dr=null;   /* a door on the edge in front of you */
   if(fx!==sx)dr=doorOn('w',Math.max(sx,fx),sy);if(!dr&&fy!==sy)dr=doorOn('n',sx,Math.max(sy,fy));
   if(!dr){const ox=P.x-sx,oy=P.y-sy;if(dy<-.5&&oy<.5)dr=doorOn('n',sx,sy);else if(dy>.5&&oy>.5)dr=doorOn('n',sx,sy+1);else if(dx<-.5&&ox<.5)dr=doorOn('w',sx,sy);else if(dx>.5&&ox>.5)dr=doorOn('w',sx+1,sy);}
-  if(dr&&usedCube===null)useDoor(dr);}
- const fx=Math.floor(P.x-Math.sin(P.yaw)*.8),fy=Math.floor(P.y-Math.cos(P.yaw)*.8);const g=gen,sqs=[[sx,sy]];if(fx!==sx||fy!==sy)sqs.push([fx,fy]);if(hit&&!sqs.some(q=>q[0]===hit[0]&&q[1]===hit[1]))sqs.push(hit);
- (async()=>{for(let i=0;i<sqs.length;i++){if(gen!==g)return;await runAt(sqs[i][0],sqs[i][1],'use',i===2);}})();}
+  if(dr){useDoor(dr);clickOn(dr.x,dr.y,'door');return;}}
+ const th=thingInFront();if(th){clickOn(Math.floor(th.x),Math.floor(th.y),th.person?'person':'scenery');return;}
+ {/* the wall on the edge in front: an edge belongs to the square south of it (north edge) or east of it (west edge) */
+  const ox=P.x-sx,oy=P.y-sy;let e=null;
+  if(Math.abs(dy)>=Math.abs(dx)){if(dy<0)e=['n',sx,sy];else e=['n',sx,sy+1];}else{if(dx<0)e=['w',sx,sy];else e=['w',sx+1,sy];}
+  const near=e[0]==='n'?(dy<0?oy:1-oy):(dx<0?ox:1-ox);
+  if(e&&near<.8&&e[1]<W&&e[2]<W&&M.L[e[0]+'H'][id(e[1],e[2])]>0){clickOn(e[1],e[2],e[0]==='n'?'wall':'wall2');return;}}
+ const g=gen;(async()=>{if(fx!==sx||fy!==sy)await clickOn(fx,fy,'flat');if(gen===g)await clickOn(sx,sy,'flat');})();}
 /* ---------- sound: SOUND/<n>.MEL effects (script event 29 plays, 86 stops) and VOICE/<n>.RAW spoken lines (event 78) ----------
    .MEL: 24-byte header, then 8-bit unsigned sound. Header words: 0, rate (or -1: a random rate between the 3rd and 2nd words, so a
    repeated sound varies), the two rates, 1 (play once) or -1 (loop until stopped), a volume change. .RAW: 8-bit unsigned at 22050 a second (line lengths fit natural speech at that rate).
    Spoken lines queue up and play one after another, as in the game. */
 /* the Options screen's settings (kept in this browser) */
-const OPT=Object.assign({music:true,voice:true,sfx:true,help:true,anim:true,volume:1,difficulty:1,delay:1},(()=>{const v=SET.get('options',{});return v&&typeof v==='object'?v:{};})());
-function saveOpt(o){SET.set('options',o);MIX.setVolume(sndOn?[.35,.8,1][o.volume|0]:0);if(MUS.el)MUS.el.volume=[.3,.6,.9][o.volume|0];if(!o.music&&MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}else if(o.music&&M)musicNow();}
+const OPT=Object.assign({music:true,voice:true,sfx:true,help:true,anim:true,volume:78,difficulty:50,delay:50},(()=>{const v=SET.get('options',{});return v&&typeof v==='object'?v:{};})());
+/* the sliders were three steps before 29 Dec: an old setting of 0-2 becomes the middle of its range */
+for(const k of ['volume','difficulty','delay'])if(OPT[k]!=null&&OPT[k]<=2&&OPT[k]===Math.trunc(OPT[k])&&!OPT.sliders100)OPT[k]=[16,50,83][OPT[k]];OPT.sliders100=true;
+const vol01=()=>Math.max(0,Math.min(100,OPT.volume|0))/100;   /* (ours) the slider's 0-100 as a straight share of full volume */
+function saveOpt(o){SET.set('options',o);MIX.setVolume(sndOn?vol01():0);if(MUS.el)MUS.el.volume=vol01();if(!o.music&&MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}else if(o.music&&M)musicNow();}
 /* sound: the game's .MEL effects and .RAW voices through the engine's shared mixer (audio/mixer.js) */
 const MIX=RabMixer.create({});let sndOn=(()=>{const v=SET.get('sound','on');return v!=='off'&&v!==false;})();
 const sndCache=new Map(),loops=new Map(),voiceQ=[];let voicePlaying=null;
@@ -871,11 +995,11 @@ function heardVoice(n){return new Promise(res=>{let over=false;const end=v=>{if(
  const kh=e=>{if(e.code==='Space'||e.code==='Enter'||e.code==='Escape'){e.preventDefault();e.stopPropagation();if(voicePlaying)try{voicePlaying.stop();}catch(x){}}};
  busy=true;for(const k in keys)keys[k]=false;addEventListener('keydown',kh,true);hudState.onText=()=>{if(voicePlaying)try{voicePlaying.stop();}catch(x){}};
  sayVoice(n).then(end);});}
-function setSound(on){sndOn=on;SET.set('sound',on?'on':'off');MIX.soundOn=on;MIX.setVolume(on?[.35,.8,1][OPT.volume|0]:0);$('sndbtn').textContent='Sound: '+(on?'on':'off');if(!on&&MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}else if(on&&typeof musicNow==='function'&&M)musicNow();if(!on){for(const q of voiceQ.splice(0))q.res(false);}}
+function setSound(on){sndOn=on;SET.set('sound',on?'on':'off');MIX.soundOn=on;MIX.setVolume(on?vol01():0);$('sndbtn').textContent='Sound: '+(on?'on':'off');if(!on&&MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}else if(on&&typeof musicNow==='function'&&M)musicNow();if(!on){for(const q of voiceQ.splice(0))q.res(false);}}
 /* ---------- effects that run every game tick: currents and sliding walls ---------- */
 let currents=new Map(),slides=[],wade=0,slideRedraw=0,slideAt=0;
 const DIRS=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];   /* event 72 directions: 0 north, then round clockwise */
-const varArg=v=>v>=32768?(vars[65536-v]||0):v;   /* a negative number in a script means "the value of flag n" */
+const varArg=v=>v>=32768?TSTriggers.flag(v,worldView()):v;   /* a negative number in a script means "the value of flag n" (or a world value: triggers.js flag) */
 function gameTick(){if(!M)return;
  for(const d of doorObjs){const st=doors[d.key];if(st&&st.s===3&&st.hand&&d.p>=1&&ltick-st.at>200&&!partyInDoorway(d)){st.s=0;st.hand=false;playSound(1117,atDoor(d));}}
  /* a current pushes the party for as long as they stay on its square (the game drops it the moment they step off) */
@@ -899,10 +1023,11 @@ function frame(t){const dt=Math.min(.05,(t-frame.last)/1000||0);frame.last=t;if(
  if(!busy&&!fight){const sp=(keys.ShiftLeft?4:2.4)*dt;let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;if(keys.KeyA)s--;if(keys.KeyD)s++;
   if(keys.ArrowLeft||keys.KeyQ)P.yaw+=2.2*dt;if(keys.ArrowRight)P.yaw-=2.2*dt;
   if(f||s){const sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);tryMove((-sn*f+cs*s)*sp,(-cs*f-sn*s)*sp);}
-  const sq=Math.floor(P.x)+','+Math.floor(P.y);if(sq!==P.sq){P.sq=sq;runAt(Math.floor(P.x),Math.floor(P.y),'enter');}}
+  const sq=Math.floor(P.x)+','+Math.floor(P.y);if(sq!==P.sq){if(P.sq){const [ox,oy]=P.sq.split(',').map(Number);leftSquare(ox,oy);}P.sq=sq;}}
+ if(!busy&&!fight&&t-(frame.sweptAt||0)>1000/TPS){frame.sweptAt=t;sweep(Math.floor(P.x),Math.floor(P.y));}   /* the party's square is tried on every game tick (0x36a0e) */
  lacc+=dt*TPS;while(lacc>=1){lacc--;lightTick();gameTick();}
  if(slideRedraw&&t-slideAt>90){worldDirty=true;slideRedraw=0;slideAt=t;}   /* sliding walls redraw about 10 times a second; the last step always shows */
- stepDoors(dt);stepFoes(dt);
+ stepDoors(dt);stepFoes(dt);stepTraps(dt);
  if(worldDirty){worldDirty=false;build();}
  for(const k of cubes){if(k.zNow===k.zTo&&k.x===k.xTo&&k.y===k.yTo)continue;
   const on=cubeAt(P.x,P.y,k)&&Math.abs(P.z-(k.zNow+k.h))<6,st=(k.speed||90)*dt,step=(v,to,s)=>Math.abs(to-v)<=s?to:v+Math.sign(to-v)*s;
@@ -919,12 +1044,12 @@ const SAVEPLACE={store:()=>SAVES,slots:[0,1,2,3].map(k=>[String(k),'Place '+(k+1
 const RMENU=RabMenu.create({game:'thunderscape',title:'Thunderscape',how:HOW,fade:true,cancel(){if(hudState.screen||hudState.spell)dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',cancelable:true}));},saves:KEEP.tab,leave:KEEP.leave,
  settings:[...LOOK.rows,{id:'light',tab:'how',label:'Darkness',type:'choice',def:'game',options:[['game','Original'],['smooth','Smooth'],['bright','None']],get:()=>lightMode,set:v=>setLight(v),note:'How the dark falls off: in steps square by square as the original, without steps, or not at all.'},
   {id:'snd',tab:'sound',label:'Sound',type:'toggle',def:true,get:()=>sndOn,set:v=>setSound(v)},...[['music','Music'],['sfx','Effects'],['voice','Voices']].map(([k,label])=>({id:k,tab:'sound',label,type:'toggle',def:true,get:()=>!!OPT[k],set:v=>{OPT[k]=v;saveOpt(OPT);}})),
-  {id:'vol',tab:'sound',label:'Volume',type:'choice',def:1,options:[[0,'Low'],[1,'Medium'],[2,'High']],get:()=>OPT.volume|0,set:v=>{OPT.volume=v;saveOpt(OPT);}}],
+  {id:'vol',tab:'sound',label:'Volume',type:'choice',def:78,options:[[16,'Low'],[50,'Medium'],[78,'High']],get:()=>{const v=OPT.volume|0;return v<33?16:v<66?50:78;},set:v=>{OPT.volume=v;saveOpt(OPT);}}],
  mods:{list:()=>MODS.map(m=>m.name||m.id),report:()=>MODREPORT},
  pause(){for(const k in keys)keys[k]=false;RabClock.pause();MIX.hold(true);},resume(){for(const k in keys)keys[k]=false;RabClock.resume();MIX.hold(false);}});
 V.start((dt,t)=>frame(t),{selfDraw:true});   /* the shared redraw loop; frame() draws the view itself (into the classic window) */
 drawParty();
 $('sndbtn').onclick=()=>{audio();setSound(!sndOn);$('sndbtn').blur();};setSound(sndOn);
-window.tlab={get foes(){return foes;},get party(){return party;},get fight(){return fight;},act,get expTotal(){return expTotal;},get monTypes(){return monTypes;},get spawned(){return spawned;},get monGroup(){return monGroup;},playSound,stopSound,get loops(){return loops;},get voiceQ(){return voiceQ;},get voicePlaying(){return voicePlaying;},get sndOn(){return sndOn;},window_actx:()=>actx,get doorObjs(){return doorObjs;},rebuild:()=>build(),get doors(){return doors;},get currents(){return currents;},get slides(){return slides;},get wade(){return wade;},setLight,get LG(){return LG;},get lgs(){return lgs;},P,get M(){return M;},get trig(){return trig;},get texts(){return texts;},get vars(){return vars;},loadMap,take,runAt,useHere,floorAt,get busy(){return busy;},get cubes(){return cubes;},runEv:t=>runEvents(t,0,0)};
+window.tlab={get foes(){return foes;},get party(){return party;},get fight(){return fight;},act,get expTotal(){return expTotal;},get monTypes(){return monTypes;},get spawned(){return spawned;},get monGroup(){return monGroup;},playSound,stopSound,get loops(){return loops;},get voiceQ(){return voiceQ;},get voicePlaying(){return voicePlaying;},get sndOn(){return sndOn;},window_actx:()=>actx,get doorObjs(){return doorObjs;},rebuild:()=>build(),get doors(){return doors;},get currents(){return currents;},get slides(){return slides;},get wade(){return wade;},setLight,get LG(){return LG;},get lgs(){return lgs;},P,get M(){return M;},get trig(){return trig;},get texts(){return texts;},get vars(){return vars;},loadMap,take,sweep,clickOn,fire,get held(){return held;},set held(v){held=v;},useHere,floorAt,get busy(){return busy;},get cubes(){return cubes;},runEv:t=>runEvents(t,0,0)};
 
 addEventListener('error',e=>{try{toast('Something went wrong: '+(e.message||e));}catch(x){}});
