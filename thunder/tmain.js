@@ -41,7 +41,7 @@ RabLoad.create({box:$('loadbox'),game:'thunderscape',rules:['thunderscape'],how:
  ruleset:{version:RULESET_VERSION,files:['characters.yaml','spells.yaml','items.yaml','combat.yaml','party.yaml','levels.yaml','music.yaml','stores.yaml']},onStart:take});
 /* ---------- the original's screens around the adventure: films, the main menu, Create Party (front.js, gen.js) ---------- */
 const LAB=/[?&]lab=1/.test(location.search);let shapes=new Map(),tracks=new Map(),RULES=null;
-async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231zb')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
+async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231zc')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
  {const v=Math.max(...Object.values(files).map(d=>d&&+d.version||0));if(v)RULESET_VERSION=v;}   /* the game's own version, before any mod is laid over it */
  if(MODS.length){const A=RabMods.apply(files,MODS);Object.assign(files,A.rules);MODREPORT.push(...A.report);if(MODREPORT.length)toast(MODREPORT[0]);}
  for(const f of Object.keys(files)){const d=files[f],k=f.replace(/\.yaml$/,'');if(k==='characters')R.characters=d;else if(k==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);Object.defineProperty(CB,'difficulty',{get:()=>Math.max(0,Math.min(100,OPT.difficulty==null?50:OPT.difficulty|0))});return RULES=R;}
@@ -169,7 +169,7 @@ function backToMenu(){closeScreen();for(const k in mapMem)delete mapMem[k];if(M)
 function fireMissile(){const m=party[hudState.active|0];if(!m||m.hp<=0||busy||fight)return;const w=CB.hand(m,'right');
  if(!(w&&w.ranged)){toast(m.name.split(' ')[0]+' has no missile weapon ready.');return;}
  const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw);let best=null,bd=1e9;for(const f of foes){if(f.hp<=0||f.state==='dying'||f.state==='dead')continue;const ox=f.x-P.x,oy=f.y-P.y,d=Math.hypot(ox,oy);
-  if(d>10||d<.3||(ox*dx+oy*dy)/d<.85)continue;if(typeof canSee==='function'&&!canSee(f))continue;if(d<bd){bd=d;best=f;}}
+  if(d>10||d<.3||(ox*dx+oy*dy)/d<.85)continue;if(typeof canSee==='function'&&!canSee(f,10))continue;   /* the party's own line of fire, not the creature's sight */if(d<bd){bd=d;best=f;}}
  playSound(w.skill==='firearms'?1001:2);   /* the shot for a gun, the swish for a bow (ours) */
  if(!best){toast(m.name.split(' ')[0]+' shoots at nothing.');return;}best.state='chase';
  {const r=CB.strike(fighter(m),foeFighter(best),0,'shoot');if(r.hit&&r.damage>0){best.hp-=r.damage;best.hurt=.25;}say2(r.text);
@@ -421,7 +421,7 @@ function buildFoes(){foes=[];for(const t of T.readThings(M.chunks,glb))if(t.tag=
 /* the program measures how far off a creature is by the larger of the two square distances (its place less the party's, in
    whole squares) and checks it against the creature's own range, +0x46 of its map record (0x44a82, 0x2ebc6): 10 squares for most,
    5 and 6 for two steam golems, 100 for the mantises */
-function canSee(f){const d=Math.hypot(P.x-f.x,P.y-f.y);if(Math.max(Math.abs(Math.floor(P.x)-Math.floor(f.x)),Math.abs(Math.floor(P.y)-Math.floor(f.y)))>(f.sight==null?10:f.sight))return false;const n=Math.ceil(d*4);let px=Math.floor(f.x),py=Math.floor(f.y);
+function canSee(f,range){const d=Math.hypot(P.x-f.x,P.y-f.y);if(Math.max(Math.abs(Math.floor(P.x)-Math.floor(f.x)),Math.abs(Math.floor(P.y)-Math.floor(f.y)))>(range!=null?range:f.sight==null?10:f.sight))return false;const n=Math.ceil(d*4);let px=Math.floor(f.x),py=Math.floor(f.y);
  for(let i=1;i<=n;i++){const x=f.x+(P.x-f.x)*i/n,y=f.y+(P.y-f.y)*i/n,qx=Math.floor(x),qy=Math.floor(y);
   const ez=f.z+(P.z-f.z)*i/n+40;   /* (ours) sight runs at eye height along the line, so a low step or kerb does not hide the party */
   if(qx!==px&&wallBetween(px,py,qx,py,ez))return false;if(qy!==py&&wallBetween(qx,py,qx,qy,ez))return false;px=qx;py=qy;}return true;}
@@ -840,7 +840,7 @@ RabPad.setup({game:'thunderscape',title:'Thunderscape',menus:['#cbt','#msg','#ch
  {id:'light',label:'Change the light',key:'KeyB',pad:['b3']},{id:'log',label:'Trigger log',key:'KeyL',pad:['b11']},{id:'sound',label:'Sound on or off',key:'KeyN'}],
  look:(dx,dy)=>{if(busy)return true;P.yaw-=dx;if(DEBUG)P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy));return true;}});
 $('padbtn').onclick=()=>{RabPad.openSetup();$('padbtn').blur();};
-const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml?v=20261231zb',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
+const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml?v=20261231zc',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
   lamps:()=>{const L=[];if(!M||!M.chunks)return L;if(LOOKS_OF.M!==M){LOOKS_OF.M=M;LOOKS_OF.list=T.readThings(M.chunks,glb).filter(t=>t.pic&&!t.door);}LOOKS_OF.list.forEach((t,i)=>{if(Math.hypot(t.x-P.x,t.y-P.y)<22)L.push({key:mapNo+'.'+i,kind:t.pic,x:t.x,y:Y(t.z),z:t.y});});return L;}}):null;
 $('lightbtn').onclick=()=>{cycleLight();$('lightbtn').blur();};setLight(lightMode);
 let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
