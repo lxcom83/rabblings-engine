@@ -1128,7 +1128,7 @@ function frame(t){const dt=Math.min(.05,(t-frame.last)/1000||0);frame.last=t;if(
  if(!busy&&!fight&&t-(frame.sweptAt||0)>1000/TPS){frame.sweptAt=t;sweep(Math.floor(P.x),Math.floor(P.y));}   /* the party's square is tried on every game tick (0x36a0e) */
  lacc+=dt*TPS;while(lacc>=1){lacc--;lightTick();gameTick();}
  if(slideRedraw&&t-slideAt>90){worldDirty=true;slideRedraw=0;slideAt=t;}   /* sliding walls redraw about 10 times a second; the last step always shows */
- stepDoors(dt);stepFoes(dt);stepTraps(dt);if(GOD)for(const m of party)if(m.hp>0&&m.hp<m.max){m.hp=m.max;drawParty();}drawDebug();
+ stepDoors(dt);stepFoes(dt);stepTraps(dt);if(GOD)for(const m of party)if(m.hp<m.max){m.hp=m.max;drawParty();}   /* God mode: the fallen get up too */drawDebug();
  if(worldDirty){worldDirty=false;build();}
  for(const k of cubes){if(k.zNow===k.zTo&&k.x===k.xTo&&k.y===k.yTo)continue;
   const on=cubeAt(P.x,P.y,k)&&Math.abs(P.z-(k.zNow+k.h))<6,st=(k.speed||90)*dt,step=(v,to,s)=>Math.abs(to-v)<=s?to:v+Math.sign(to-v)*s;
@@ -1146,7 +1146,7 @@ const RMENU=RabMenu.create({game:'thunderscape',title:'Thunderscape',how:HOW,fad
  settings:[...LOOK.rows,{id:'light',tab:'how',label:'Darkness',type:'choice',def:'game',options:[['game','Original'],['smooth','Smooth'],['bright','None']],get:()=>lightMode,set:v=>setLight(v),note:'How the dark falls off: in steps square by square as the original, without steps, or not at all.'},
   {id:'snd',tab:'sound',label:'Sound',type:'toggle',def:true,get:()=>sndOn,set:v=>setSound(v)},...[['music','Music'],['sfx','Effects'],['voice','Voices']].map(([k,label])=>({id:k,tab:'sound',label,type:'toggle',def:true,get:()=>!!OPT[k],set:v=>{OPT[k]=v;saveOpt(OPT);}})),
   {id:'debug',tab:'test',label:'Debug',type:'toggle',def:false,get:()=>DEBUG,set:v=>{DEBUG=!!v;drawDebug();},note:'Shows the map, square, height and facing in the corner, with the last few problems found.'},
-  {id:'god',tab:'test',label:'God mode',type:'toggle',def:false,get:()=>GOD,set:v=>{GOD=!!v;if(GOD){for(const m of party)if(m.hp>0)m.hp=m.max;drawParty();}},note:'For testing: the party takes no lasting harm.'},
+  {id:'god',tab:'test',label:'God mode',type:'toggle',def:false,get:()=>GOD,set:v=>{GOD=!!v;if(GOD){for(const m of party)m.hp=m.max;drawParty();}},note:'For testing: the party takes no lasting harm.'},
   {id:'goto',tab:'test',label:'Go to map',type:'choice',def:'',options:[['','(stay)'],...T.MAPS.map((n,i)=>[String(i+1),String(n).replace(/\.MAP$/i,'')])],get:()=>'',set:v=>{if(!v)return;const s=ENTRY[+v]||[32,32,0];loadMap(+v,s[0]+.5,s[1]+.5,angOf(s[2]),true);},note:'For testing: start on another map, where the game enters it.'},
   {id:'vol',tab:'sound',label:'Volume',type:'choice',def:78,options:[[16,'Low'],[50,'Medium'],[78,'High']],get:()=>{const v=OPT.volume|0;return v<33?16:v<66?50:78;},set:v=>{OPT.volume=v;saveOpt(OPT);}}],
  mods:{list:()=>MODS.map(m=>m.name||m.id),report:()=>MODREPORT},
