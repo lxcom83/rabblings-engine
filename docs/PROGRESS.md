@@ -15,6 +15,7 @@ updated with every release"). `node tests/progress.js` checks every one.
 | `tested` | listed games | The release it was tested with: GOG release and number, CD or floppy and version, or "Our own game: no original" |
 | `play` | listed games | The game's page, from the engine's top folder (`redbaron/index.html`) |
 | `checks` | always | The twelve checks below, each one value |
+| `parked` | optional | What the engine owner has put off on purpose, one line for each check it holds back (below) |
 | `notes` | optional | A short list of lines for the game's row: what someone would want to know beyond the checks |
 
 ## The checks
@@ -40,13 +41,27 @@ say why in a comment on the same line, and write a guess as one.
 
 For our own games, `files`, `compared`, `extras` and `origsaves` are `n/a`: there is no original.
 
+## Parked for later
+
+`parked` names, by check, what the engine owner has put off on purpose:
+
+```
+parked:
+  files: "the intro film (Indeo video): later"
+```
+
+Only the engine owner parks something. Name a check only when **all** that is left of it is parked: it then counts as
+done for working out the stage. Its figure, pie and place in Overall stay as they are, with a small "parked" mark and the
+line given here. A check that is `done` or `n/a` cannot be parked. Take the line out when the work is taken up again.
+
 ## What the page works out
 
 - **Overall:** the mean of the checks that apply, with `done` 100 and `none` 0.
 - **The four stages:** 1 reads the files (`files`); 2 plays like the original (`plays`, `compared`); 3 Rabblings extras, mods
   and saves (`extras`, `yaml`, `mods`, `saves`, `origsaves`); 4 menus, touch, screens and controllers (`menu`, `touch`,
   `screens`, `controller`). Each stage is the mean of its checks that apply.
-- **"Stage N of 4"** under a game's name: the first stage not finished.
+- **"Stage N of 4"** under a game's name: the first stage not finished (parked checks count as finished), with a thin bar of the
+  Overall figure under it.
 - **Still to do:** every check that applies and is not `done`.
 
 ## Every release

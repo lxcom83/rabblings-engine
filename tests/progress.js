@@ -23,5 +23,12 @@ const good=all.quarantine,bad=[[{...good,checks:{...good.checks,touch:'half'}},'
  [{...good,checks:Object.fromEntries(Object.entries(good.checks).filter(([k])=>k!=='menu'))},'a missing check'],[{...good,notes:'one line'},'notes that are not a list']];
 for(const [d,why] of bad)ok(P.check(d,'x').length>0,'refused: '+why);
 ok(P.sum({checks:{files:'done',plays:50,compared:'none',extras:'n/a'}}).score===50,'overall: the mean of the checks that apply');
+/* parked: does not hold the stage back, keeps its figure */
+const park={checks:{files:90,plays:50},parked:{files:'a film: later'}},ps=P.sum(park);
+ok(P.sum({checks:park.checks}).stage===1&&ps.stage===2,'a parked check does not hold its stage back');
+ok(ps.score===70&&ps.stages[0].score===90&&ps.stages[0].parked&&ps.todo[0].value===90&&ps.todo[0].parked==='a film: later'&&ps.todo[1].parked==='','a parked check keeps its figure and says why');
+for(const [pk,why] of [[{films:'x'},'parked under no such check'],[{files:''},'parked with no words'],[{yaml:'x'},'a done check parked'],['the film','parked that names no check']])
+ ok(P.check({...all.redbaron,parked:pk},'x').length>0,'refused: '+why);
+for(const g of ['redbaron','aotd'])ok(P.parked(all[g],'files')&&P.sum(all[g]).stage===2,g+': its films are parked, stage 2');
 ok(P.word('done')==='Done'&&P.word('none')==='Not started'&&P.word(40)==='About 40% done'&&P.word('n/a')==='Doesn\u2019t apply','the words for each value');
 console.log('progress: '+n+' passed');

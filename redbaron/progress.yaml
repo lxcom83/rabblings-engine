@@ -19,6 +19,8 @@ checks:
   touch: 85      # stick, throttle, Fire, Pause, Menu and a Keys pad with every key; the Rabblings screens laid out for a phone upright and on its side and tried by page test (rbtouch_page.py); the planner's map and flight pages are only scaled; not tried on a real phone
   screens: 75      # on the Rabblings side the books, boards and in-flight panels re-laid for tall and wide phone screens (rblayout.js); Classic keeps the original's shape; the planner's map pages are not re-laid
   controller: 85      # ui/sticks.js layouts in the air; every room, book, board, debrief and menu by gamepad or stick (input/pad.js menu mode: letters on screen for names, a cross for the map); the load screen's file chooser needs a click; tried with made-up devices only, not a real stick
+parked:
+  files: "the intro film (Indeo video): later"
 notes:
   - "30 Dec: the career's missions are made by the game's own mission generator (flight, pilots, take-off time, waypoints, counterpart); the debrief's map, board and pictures as the game's; the squadron's pilots fly with you; the original's own pilot files come in and go back. Then: the intelligence room, medal case, transfer form, the newspapers and the flat cockpit ahead. Still to do: duels, the other dispatch pages, the French dashboard's three wrong dials."
   - "30 Dec: autumn and winter now have their own countryside and front (they were drawn as summer, and winter had no living front); summer's railway has lost its broad brown verge; the front is browner, and is built a little at a time as you fly."

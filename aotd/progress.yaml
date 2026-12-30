@@ -19,6 +19,8 @@ checks:
   touch: 80        # every station and order a button, chart, map and dials by finger; checked at phone sizes in a browser, not on a real phone
   screens: 70      # its own layout for tall and wide screens at sea (Gemini art not yet in); the menus and Library are the original's shape
   controller: 75   # as before, plus a cross to point on the charts and dials; made-up devices only, not a real controller. A guess
+parked:
+  files: "the CD's films (INTRO.DFL and the manual's RBT films): later"
 notes:
   - "Compared point by point with the original (round 18: the depth map round the boat, land and shallows, the starting course, the aircraft's homing torpedo; round 16: a whole patrol home to port, the clock, the compression, the escort home; round 15: the convoys met are the ones BdU reports, BdU's orders and answers to the boat's radio, the lookouts; round 14: BdU's radio traffic; round 13: the films, the quay, the radio page)."
   - "Waiting for the engine owner to agree the cannot-be-matched list."
