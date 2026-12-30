@@ -23,7 +23,11 @@
                                       px holds the chart's own codes (RabAotd.CHART_SEA deepest first, CHART_LAND lowest first,
                                       CHART_ICE, CHART_RIVER): the colours to paint them are ours to choose
      RabAotd.depthMap(bytes)       -> {w, h, px}   DEPTHMAP.DAT: 0 land, 1 the shelf, 2 deep water, on the chart's own squares
-     RabAotd.project(lat, lon)     -> [x, y] on the chart; RabAotd.unproject(x, y) -> {lat, lon}   (Mercator, fitted: RabAotd.CHART)
+     RabAotd.project(lat, lon)     -> [x, y] on the chart; RabAotd.unproject(x, y) -> {lat, lon}   (the simulator's own once
+                                      RabAotd.useMeripar(RabAotd.meripar(MERIPAR.DAT)) is called; else Mercator, fitted: RabAotd.CHART)
+     RabAotd.chartCell(lat, lon)   -> [x, y] the chart square, as the simulator rounds it
+     RabAotd.seaDepth(map, lat, lon) -> cm   the sea's depth from DEPTHMAP.DAT round a place (-1 on land), as the simulator works it
+     RabAotd.underKeel(cm, depth)  -> m or null (past 400 m)   the status line's DUK
      RabAotd.stars(bytes)          -> [{ra, dec (degrees), faint}]   STARS.DAT: the 480 stars of the night sky
      RabAotd.strings(bytes)        -> [text]   a .ST# list of words
      RabAotd.articles(bytes)       -> [{title, text}]   a .LST (VEHICLE.LST, TOP_COMM.LST, HISTORIC.LST)
@@ -132,7 +136,10 @@ function table(bytes){const b=asBytes(bytes);if(b.length<100)throw new Error('Th
 const deg=(r,o)=>I16(r,o)+I16(r,o+2)/60;
 function ports(bytes){return table(bytes).rows.map(r=>({id:U16(r,0),flags:U16(r,2),lat:deg(r,4),lon:deg(r,8),outLat:deg(r,12),outLon:deg(r,16),name:text(r,20,20)}));}
 function airbases(bytes){return table(bytes).rows.map(r=>({id:U16(r,0),lat:deg(r,2),lon:deg(r,6),range:U16(r,12),planes:[U16(r,14),U16(r,18),U16(r,22),U16(r,26)],name:text(r,30,20)}));}
-function gridSquares(bytes){return table(bytes).rows.map(r=>({name:text(r,0,3),lat:deg(r,7),lon:deg(r,11),lat2:deg(r,15),lon2:deg(r,19)}));}
+/* GRID.DAT's row (23 bytes): the square's name (up to 4 letters and figures, "AL", "BF31"), u16 at 5 how it is cut (0 to 16, the
+   simulator's 0x3B648), then its top-left and bottom-right corners; top/west/bottom/east are the corners in whole minutes */
+const mins=(r,o)=>I16(r,o)*60+I16(r,o+2);
+function gridSquares(bytes){return table(bytes).rows.map(r=>({name:text(r,0,3),code:text(r,0,5),layout:I16(r,5),lat:deg(r,7),lon:deg(r,11),lat2:deg(r,15),lon2:deg(r,19),top:mins(r,7),west:mins(r,11),bottom:mins(r,15),east:mins(r,19)}));}
 
 /* ---------- the chart ---------- */
 /* MAP00.BMP to MAP66.BMP in AOD.DYN: 49 pieces of 320 by 200, MAPrc for row r and column c, one chart of 2240 by 1400.
@@ -145,8 +152,37 @@ const CHART={w:2240,h:1400,cols:7,rows:7,
      equator at the foot, 72 N at the top. */
   KX:15.885,X0:1581.9,KY:13.149,Y0:1392.2};
 const merc=lat=>Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))*180/Math.PI;
-function project(lat,lon){return [CHART.X0+CHART.KX*lon,CHART.Y0-CHART.KY*merc(lat)];}
-function unproject(x,y){return {lat:(2*Math.atan(Math.exp((CHART.Y0-y)/CHART.KY*Math.PI/180))-Math.PI/2)*180/Math.PI,lon:(x-CHART.X0)/CHART.KX};}
+/* The simulator's own projection (0x34064), once MERIPAR.DAT is read (meripar): a place is held as whole minutes times 2048,
+   the longitude from 100 W (0x310F4), x = longitude * 2239 / 0x1085FFF; the latitude's 8-minute step indexes MERIPAR's
+   meridional parts (556 of them, after 50 words of head; the 540th, 72 N, the chart's top), shared out linearly between
+   two, then y = 1400 down to 1 over 0 to the top (0x4F70C: a share with the rounding the program gives it). The fit above
+   lies some 6 pixels west of it; with the table loaded the fit is not used. */
+let MERI=null;
+const share=(v,a0,a1,b0,b1)=>{const n=a1-a0;let r=Math.abs(n)-1;if(b1-b0<0)r=-r;return b0+Math.trunc(((v-a0)*(b1-b0)+r)/n);};   /* 0x4F70C: the quotient truncated (idiv), then the start added */
+function meripar(bytes){const b=asBytes(bytes);if(b.length<100+556*2)throw new Error('MERIPAR.DAT is too short.');const t=new Int16Array(556);
+  for(let i=0;i<556;i++)t[i]=b[100+i*2]|b[101+i*2]<<8;return t;}
+function useMeripar(t){MERI=t&&t.length>540&&t[540]>0?t:null;return !!MERI;}
+const LONX=2239/0x1085fff*2048*60;   /* chart pixels a degree of longitude */
+function meriY(lat){const la=lat*60*2048,i=Math.max(0,Math.min(539,Math.floor(la/16384)));const si=MERI[i]+(la-i*16384)*(MERI[i+1]-MERI[i])/16384;return 1400-si*1399/MERI[540];}
+function project(lat,lon){if(MERI)return [(lon+100)*LONX,meriY(lat)];return [CHART.X0+CHART.KX*lon,CHART.Y0-CHART.KY*merc(lat)];}
+function unproject(x,y){if(MERI){const si=(1400-y)*MERI[540]/1399;let i=0;while(i<539&&MERI[i+1]<si)i++;const lat=(i*16384+(si-MERI[i])*16384/((MERI[i+1]-MERI[i])||1))/2048/60;return {lat,lon:x/LONX-100};}
+  return {lat:(2*Math.atan(Math.exp((CHART.Y0-y)/CHART.KY*Math.PI/180))-Math.PI/2)*180/Math.PI,lon:(x-CHART.X0)/CHART.KX};}
+/* the chart square a place lies in, in whole numbers as the simulator takes it (0x34064, its divisions truncated) */
+function chartCell(lat,lon){if(!MERI){const [x,y]=project(lat,lon);return [Math.floor(x),Math.floor(y)];}
+  const lo=Math.round((lon*60+6000)*2048),la=Math.round(lat*60*2048),x=Math.trunc(lo*2239/0x1085fff),i=la>>14,T=MERI;
+  const si=i===540?T[540]:share(la-(i<<14),0,0x4000,T[Math.max(0,Math.min(554,i))],T[Math.max(1,Math.min(555,i+1))]);
+  return [x,share(si,0,T[540],1400,1)];}
+/* The sea's depth at a place, in centimetres, as the simulator works it from the depth map round the boat (0x112D0 copies
+   35 by 23 squares of DEPTHMAP.DAT about her square; 0x113B4 weighs the 23 by 23 nearest, 23 - |dx| - |dy| each):
+   on a land square -1; on deep water (2) 600 m less 16 cm for each weight of a square not deep, 200 m at least; on the
+   shelf (1) from the weight of the land squares s: 0 from 4500, 4500 - s from 2289, below that 226 m - 9 s cm (20 m at
+   least, and over 200 m: 200 m - s). The boat's bottom (+0x372) is this less 5 m; the depth under the keel the status
+   line prints (0x3B024) is that less her depth, in whole metres, 999 past 400. Squares off the map are taken as deep. */
+function seaDepth(map,lat,lon){if(!map||!map.px)return null;const [x,y]=chartCell(lat,lon),W=map.w,H=map.h;
+  const g=(dx,dy)=>{const X=x+dx,Y=y+dy;return X<0||Y<0||X>=W||Y>=H?2:map.px[Y*W+X];},own=g(0,0);if(own===0)return -1;let s=0;
+  for(let dy=-11;dy<=11;dy++)for(let dx=-11;dx<=11;dx++){const c=g(dx,dy);if(own===2?c!==2:c===0)s+=23-Math.abs(dx)-Math.abs(dy);}
+  if(own===2)return Math.max(20000,60000-16*s);if(s>=4500)return 0;if(s>=2289)return 4500-s;const v=22600-9*s;return v<2000?2000:v>20000?20000-s:v;}
+function underKeel(seaCm,depthM){if(seaCm===null||seaCm===undefined)return null;const m=Math.trunc((seaCm-500-Math.round(depthM*100))/100);return m>400?null:m;}
 function chart(get){const {w,h}=CHART,px=new Uint8Array(w*h);let found=0;
   for(let r=0;r<7;r++)for(let c=0;c<7;c++){const d=get('map'+r+c+'.bmp');if(!d)continue;const p=A.pictures(d)[0];if(!p||p.w!==320||p.h!==200)continue;found++;const add=p.ox-18;
     for(let y=0;y<200;y++){const o=(r*200+y)*w+c*320;for(let x=0;x<320;x++){const v=p.px[y*320+x];px[o+x]=v===255?0:v+add;}}}
@@ -192,6 +228,61 @@ function template(bytes){const b=asBytes(bytes);if(b.length<32)throw new Error('
     else if(it.type===6){it.colour=q+2<=e?U16(b,q):0;}
     items.push(it);}
   return {id:U32(b,0),name:text(b,4,20),items};}
+/* .DDA, the menus' films (read in round 10, drawn as the original's boxes show them in DOSBox): u16 frames, u16 the rate (frames a
+   second, reading), u32, u32, u32 the longest frame; the first frame after u16 (0x0101) and u32 its length, each other after a u32
+   length. A frame is drawn over the last on a screen 320 across: 1 to 0x7F that many colours, 00 n c a run of n, 0x81 to 0xFF a
+   short skip, 0x80 u16 k: k 0 the frame's end, top bit clear a skip of k, top bits 10 a copy of the next k & 0x3FFF colours, 11 a
+   run of k & 0x3FFF of the next colour (round 13: RANK.DDA's first frame is four long runs filling the screen, which the old
+   reading took as skips; the medal films use long runs and copies too). Returns the frames cut to where they draw: {w, h, x0, y0, rate, bg (the first frame's corner: the screen round the box), frames:[Uint8Array]} */
+function dda(bytes){const b=asBytes(bytes);if(b.length<22)throw new Error('This is not a film.');const n=U16(b,0),rate=U16(b,2)||10,cv=new Uint8Array(320*400),seen=new Uint8Array(320*400);let o=0x12,L=U32(b,o);o+=4;const frames=[];
+  let x0=320,y0=400,x1=-1,y1=-1;
+  const play=(q,end,first)=>{let i=0;while(q<end){const c=b[q];
+      if(c===0x80){if(q+2>=end)break;const k=b[q+1]|b[q+2]<<8;q+=3;if(!k)break;
+        if(!(k&0x8000))i+=k;   /* a long skip */
+        else if(!(k&0x4000)){const m=k&0x3FFF;for(let j=0;j<m&&q+j<end;j++,i++)if(i<cv.length){cv[i]=b[q+j];if(!first)seen[i]=1;}q+=m;}   /* a long copy */
+        else{const m=k&0x3FFF,v=b[q];q++;for(let j=0;j<m;j++,i++)if(i<cv.length){cv[i]=v;if(!first)seen[i]=1;}}}   /* a long run */
+      else if(c>0x80){i+=c-0x80;q++;}
+      else if(c===0){if(q+2>=end)break;const k=b[q+1],v=b[q+2];for(let j=0;j<k;j++,i++)if(i<cv.length){cv[i]=v;if(!first)seen[i]=1;}q+=3;}
+      else{for(let j=0;j<c&&q+1+j<end;j++,i++)if(i<cv.length){const v=b[q+1+j];cv[i]=v;if(!first)seen[i]=1;}q+=1+c;}}};
+  let bg=0;for(let f=0;f<n&&o+L<=b.length;f++){play(o,o+L,f===0);if(!f)bg=cv[0];frames.push(cv.slice());o+=L;if(o+4>b.length)break;L=U32(b,o);o+=4;}
+  for(let i=0;i<seen.length;i++)if(seen[i]){const x=i%320,y=(i/320)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+  if(x1<0)return {w:0,h:0,rate,bg,frames:[]};const w=x1-x0+1,h=y1-y0+1;
+  return {w,h,x0,y0,rate,bg,frames:frames.map(F=>{const o2=new Uint8Array(w*h);for(let y=0;y<h;y++)o2.set(F.subarray((y+y0)*320+x0,(y+y0)*320+x0+w),y*w);return o2;})};}
+/* the nightclub's rumours (SHELL\SW RUMORLOG.DAT): u16 count, then LZHUF (RabDyn kind 3) to the end; each: u16 year (39 for 1939), month,
+   day, u16 (15), u8, u16 length, the words (ending in a newline) */
+function rumors(bytes,unpack){const b=asBytes(bytes),n=U16(b,0),o=unpack(3,b.subarray(2),Math.max(4096,b.length*4)),out=[];let p=0;
+  for(let i=0;i<n&&p+11<=o.length;i++){const y=U16(o,p),m=U16(o,p+2),d=U16(o,p+4),len=U16(o,p+9);if(p+11+len>o.length)break;out.push({y:1900+y,m,d,text:text(o,p+11,len).replace(/\s+$/,'')});p+=11+len;}
+  return out;}
+/* the radio log (SIM\RADIOLOG.DAT, round 10): u16 the simulator's count (below), then LZHUF (RabDyn kind 3); each message u16 year (39), month, day, u8 hour,
+   u8 minute, u16 its length (high byte first), the words; a message beginning "!" is an important one, others go on from it */
+function radioLog(bytes,unpack){const b=asBytes(bytes),o=unpack(3,b.subarray(2),Math.max(4096,b.length*6)),out=[];let p=0;
+  while(p+10<=o.length){const y=U16(o,p),m=U16(o,p+2),d=U16(o,p+4),h=o[p+6],mi=o[p+7],len=(o[p+8]<<8)|o[p+9];if(y<39||y>45||m<1||m>12||d<1||d>31||h>23||mi>59||p+10+len>o.length)break;
+    const t=text(o,p+10,len).replace(/\s+$/,'');out.push({y:1900+y,m,d,h,mi,important:t[0]==='!',text:t.replace(/^!/,'')});p+=10+len;}
+  out.count=U16(b,0);return out;}   /* count: the u16 at its head, which the simulator reads before unpacking (0x35F74) and takes that many
+   messages (0x35F97): 0 in the English floppy and CD (so the original shows none of them, seen in DOSBox in round 13), 455 in the French and German */
+/* a career saved by the shell (SHELL\SW GAME00.SAV to GAME09.SAV, PS.EXE ".SAV"; read from saves made in DOSBox): its title (40 bytes,
+   "Kretz in port 10/1/39"), then the career as the hall of fame's record: +2 u16 the day (days from 1 January 1900), +4 u16 the
+   career's first day, +6 u16 the flotilla (reading), +10 the name (20 bytes), +0x20 u8 the rank, +0x23 u8 the base, +0x24 the
+   grid (5 bytes), +0x2F u32 tonnage, +0x33 u32 score, +0x39 u16 ships sunk, +0x3F u16 the boat's number, +0x41 u8 her type, then
+   the ships sunk (10 bytes each) */
+function careerSave(bytes){const b=asBytes(bytes);if(b.length<0x28+0x6F)throw new Error('This is not a saved career.');const o=0x28,ships=U16(b,o+0x39),list=[];
+  for(let k=0;k<ships&&o+0x6F+k*10+10<=b.length;k++){const q=o+0x6F+k*10;list.push({day:U16(b,q),kind:U16(b,q+2),cls:U16(b,q+4),tons:U32(b,q+6)});}
+  return {title:text(b,0,40),day:U16(b,o+2),startDay:U16(b,o+4),flotilla:U16(b,o+6),name:text(b,o+10,20),rank:b[o+0x20],base:b[o+0x23],grid:text(b,o+0x24,5),
+    tons:U32(b,o+0x2F),score:U32(b,o+0x33),portDays:U16(b,o+0x37),sunk:list,number:U16(b,o+0x3F),type:b[o+0x41],boatPatrols:b[o+0x42]};}
+/* a career written back over the player's own save it came from (its other bytes kept as they were): the title, the day, the name,
+   rank, base, tonnage, score, the ships sunk, the boat's number and type */
+function careerSaveWrite(orig,c,title){const b0=asBytes(orig),o=0x28,n=(c.sunk||[]).length,b=new Uint8Array(o+0x6F+n*10);b.set(b0.subarray(0,Math.min(b0.length,o+0x6F)));
+  const w16=(a,v)=>{b[a]=v&255;b[a+1]=(v>>8)&255;},w32=(a,v)=>{w16(a,v&0xffff);w16(a+2,(v>>>16)&0xffff);},str=(a,t,len)=>{for(let k=0;k<len;k++)b[a+k]=k<t.length?t.charCodeAt(k)&255:0;};
+  str(0,String(title).slice(0,39),40);w16(o+2,c.day|0);str(o+10,String(c.name).slice(0,19),20);b[o+0x20]=c.rank|0;b[o+0x23]=c.base|0;w32(o+0x2F,c.tons|0);w32(o+0x33,c.score|0);w16(o+0x39,n);w16(o+0x3F,c.number|0);b[o+0x41]=c.type|0;if(c.portDays!==undefined)w16(o+0x37,c.portDays|0);if(c.boatPatrols!==undefined)b[o+0x42]=Math.min(255,c.boatPatrols|0);
+  (c.sunk||[]).forEach((q,k)=>{const a=o+0x6F+k*10;w16(a,q.day|0);w16(a+2,q.kind==='escort'?10:q.kind==='warship'?11:6);w16(a+4,q.clsN!==undefined?q.clsN:q.cls==='tanker'?1:q.cls==='troopship'?2:0);w32(a+6,q.tons|0);});return b;}
+/* the hall of fame (SHELL\SW TOP_MISS.DAT, TOP_CAR.DAT, the player's own; as read, checked on the original's screens in DOSBox):
+   u16 count, then each record: 0x6F bytes (+10 the name, 20 bytes; +0x2F u32 tonnage; +0x33 u32 score; +0x39 u16 ships sunk),
+   then 10 bytes for each ship sunk (u16 day, u16 kind, u16, u32 tons) */
+function hallOfFame(bytes){const b=asBytes(bytes),out=[];if(b.length<2)return out;const n=U16(b,0);let o=2;
+  for(let i=0;i<n&&o+0x6F<=b.length;i++){const ships=U16(b,o+0x39),rec={name:text(b,o+10,20),tons:U32(b,o+0x2F),score:U32(b,o+0x33),sunk:ships,list:[]};
+    for(let k=0;k<ships&&o+0x6F+k*10+10<=b.length;k++){const q=o+0x6F+k*10;rec.list.push({day:U16(b,q),kind:U16(b,q+2),cls:U16(b,q+4),tons:U32(b,q+6)});}
+    out.push(rec);o+=0x6F+ships*10;}
+  return out;}
 /* .FNT: 'FNT:' u32 size; u8 kind (0xff one bit a pixel, 0xfd a byte a pixel of colours 0 to 3, 0xfe not read), u8 widest,
    u8 height, u8 baseline, u8 first letter, u8 letters (0: 256), u16 unpacked length, then a packed part (RabDyn.packed: u8
    packing, u32 length): u16 offset of each letter, a width for each, then the letters' rows (one bit: rows of whole bytes) */
@@ -260,11 +351,20 @@ function histSave(bytes){const b=asBytes(bytes),u16=o=>b[o]|b[o+1]<<8,i32=o=>b[o
   for(const T of cands){const sc=M.filter(q=>row(q.ptr,T,0x426,34,11)>=0).length*2+E.filter(q=>row(q.ptr,T,0x215,48,10)>=0).length+WS.filter(q=>row(q.ptr,T,0x59d,39,11)>=0).length*2+(T%4===0?.5:0);if(!best||sc>best.sc)best={T,sc};}
   const T=best?best.T:0,cm=v=>v/100;
   for(const q of objs){const p={x:cm(q.x),z:cm(q.z),depth:-cm(q.y)};
-    if(q.kind===1){if(!H.boat)H.boat=Object.assign(p,{type:b[q.o+0x195]});}
+    if(q.kind===1){if(!H.boat){const i16=o=>u16(o)<<16>>16;   /* her heading (+0x10: a turn is 65536, anticlockwise from north, so turned here to a compass bearing in radians) and speed (+0x11C, hundredths of a knot) */
+      H.boat=Object.assign(p,{type:b[q.o+0x195],heading:((65536-u16(q.o+0x10))%65536)/65536*2*Math.PI,kn:i16(q.o+0x11c)/100});}}
     else if(q.kind===6)H.merchants.push(Object.assign(p,{row:row(q.ptr,T,0x426,34,11)}));
     else if(q.kind===11)H.warships.push(Object.assign(p,{row:row(q.ptr,T,0x59d,39,11)}));
     else{const r=row(q.ptr,T,0x215,48,10);if(r>=0)H.escorts.push(Object.assign(p,{row:r}));}}
-  for(let i=100;i+0x340<b.length;i++){if(b[i]!==0xf5||b[i+1]||b[i+2]||b[i+3])continue;const g=i+4,n=b[g+0x25],kn=u16(g+0x30);if(n<=20&&kn>=100&&kn<=3000){H.convoy={escorts:n,kn:kn/100};break;}}
+  for(let i=100;i+0x340<b.length;i++){if(b[i]!==0xf5||b[i+1]||b[i+2]||b[i+3])continue;const g=i+4,n=b[g+0x25],kn=u16(g+0x30);if(n<=20&&kn>=100&&kn<=3000){H.convoy={escorts:n,kn:kn/100};
+      /* its route and course (round 18): +0x30F its place (as the boat's: i32 longitude from 100 W and latitude, whole minutes times
+         2048), +0x2B5 up to eleven route places of four i16 (latitude degrees and minutes, longitude degrees and minutes, the
+         minutes signed as the degrees), +0x2A7 the next one, +0x30D how many; +0x34 the base course it takes past the last
+         (u16, 65536 a turn anticlockwise, as the boat's heading); +0x32 its course now (0 in the saves) */
+      const i16=o=>u16(o)<<16>>16,cnt=i16(g+0x30d),leg=i16(g+0x2a7),route=[];
+      if(g+0x317<=b.length&&cnt>0&&cnt<=11){for(let k=0;k<cnt;k++){const o=g+0x2b5+8*k;route.push([i16(o)+i16(o+2)/60,i16(o+4)+i16(o+6)/60]);}
+        Object.assign(H.convoy,{lon:i32(g+0x30f)/2048/60-100,lat:i32(g+0x313)/2048/60,route,leg:leg>=0&&leg<=cnt?leg:0,base:((65536-u16(g+0x34))%65536)/65536*2*Math.PI});}
+      break;}}
   return H;}
 function version(lines,names){const L=(lines||[]).find(l=>/^Version [\d.]+ sim, [\d.]+ shell/.test(l))||'',m=/^Version ([\d.]+) sim, ([\d.]+) shell/.exec(L);
   const has=n=>!!(names&&(names.has?names.has(n):names.includes(n)));
@@ -272,6 +372,6 @@ function version(lines,names){const L=(lines||[]).find(l=>/^Version [\d.]+ sim, 
   return {sim:m?m[1]:null,shell:m?m[2]:null,cd:!!cd,olm:!!olm,name:cd?'CD':'floppy'};}
 /* the CD's file names: its file system has no # (SUBTYPE.ST_, CST_EDIT.TEM, 2_BUTT.DEF for the floppy's SUBTYPE.ST#, ...) */
 const alias=n=>{n=String(n).toLowerCase();if(/\.st_$/.test(n))return n.slice(0,-1)+'#';if(n==='cst_edit.tem'||n==='cst_edit.crn')return n.replace('_','#');if(n==='2_butt.def')return '2-butt.def';return n;};
-const api={version,alias,histSave,dyn:A.dyn,layers:A.layers,palette:A.palette,screen:A.screen,pictures:A.pictures,vol,shape,drawOrder,ramps,table,ports,airbases,gridSquares,CHART,CHART_SEA,CHART_LAND,CHART_ICE,CHART_RIVER,project,unproject,chart,depthMap,stars,strings,articles,template,edges,font,look,screenFile,sound,music,UNIT};
+const api={radioLog,dda,rumors,careerSaveWrite,careerSave,hallOfFame,version,alias,histSave,dyn:A.dyn,layers:A.layers,palette:A.palette,screen:A.screen,pictures:A.pictures,vol,shape,drawOrder,ramps,table,ports,airbases,gridSquares,CHART,CHART_SEA,CHART_LAND,CHART_ICE,CHART_RIVER,project,unproject,chartCell,meripar,useMeripar,seaDepth,underKeel,chart,depthMap,stars,strings,articles,template,edges,font,look,screenFile,sound,music,UNIT};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotd=api;
 })(typeof window!=='undefined'?window:globalThis);

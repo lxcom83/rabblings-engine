@@ -13,8 +13,9 @@
      RabRBKeys.scale()             time compression: 1, 2, 4, 8 or 16
      RabRBKeys.camera(view, o)     the external views (F3 to F8) and the camera keys (F9 to F12, Z, X): true when it set the camera
      RabRBKeys.frame(dt)           once a frame in the air: messages, the time and wing indicators, the map, a crash's menu
-     the screen in the air: no buttons of ours, as the game's. Escape is the game's End Flight menu; on the Rabblings side it
-                                   carries our Rabblings bar (#flybar) in a box of its own. Touch: #rbmenub (End Flight; held, the
+     the screen in the air: no buttons of ours, as the game's. Escape is the game's End Flight menu, with one more button
+                                   in its own style, Rabblings (the letter badge on it), in Classic and Rabblings alike: env.rabMenu() opens
+                                   the Rabblings menu (redbaron/rbmenu.js); env.rabOpen() says it is open, when the keys are its. Touch: #rbmenub (End Flight; held, the
                                    in-flight preferences) and #rbkeysb (the Keys pad)
      RabRBKeys.state               for checks: {tc, ap, rudder, engine, target, view, menu, map, fps, wing, see}
    env: {THREE, camera, me(), fight(), mission(), world(), files(), view() / setView(v), paused() / setPaused(v), thr() / setThr(v),
@@ -28,17 +29,17 @@ const KEYS=[
   ['extslew','F3','Ext. slew','External slewable view: the camera on your plane, facing its focus','view'],['extcam','F4','Camera','External camera: move it with F9 to F12, Z and X, or drag','view'],
   ['chase','F5','Chase','Chase plane view: fixed behind your plane','view'],['delayed','F6','Delayed','Delayed chase plane view','view'],
   ['flyby','F7','Fly-by','Fly-by view: the camera in your path, your plane flies past','view'],['targetview','F8','Target','Target view: your target in the foreground, looking at your plane','view'],
-  ['camleft','F9','Cam left','Turn the camera left (hold)','cam'],['camup','F10','Cam up','Turn the camera up (hold)','cam'],['camdown','F11','Cam down','Turn the camera down (hold)','cam'],['camright','F12','Cam right','Turn the camera right (hold)','cam'],
+  ['camleft','F9','Cam left','Turn the camera left (hold)','cam'],['camup','Ins','Cam up','Turn the camera up (hold). The game\'s own key is F10, which opens the Rabblings menu in every game','cam'],['camdown','F11','Cam down','Turn the camera down (hold)','cam'],['camright','F12','Cam right','Turn the camera right (hold)','cam'],
   ['zoomin','Z','Zoom in','Camera nearer (hold)','cam'],['zoomout','X','Zoom out','Camera further (hold)','cam'],
   ['map','KP0','Map','The kneeboard map on or off','view'],['pageb','Home','Map -','The kneeboard map\'s page before (nearer)','view'],['pagef','End','Map +','The kneeboard map\'s next page (further)','view'],
   ['tgtenemy','E','Enemy','Target the nearest enemy plane; again for the next','target'],['tgtfriend','F','Friend','Target the nearest friendly plane; again for the next','target'],
   ['tgtform','M','Formation','Target the nearest plane of your formation; again for the next','target'],['tgtany','N','Nearest','Target the nearest plane of any side, further off; again for the next','target'],
-  ['tgtengage','D','Engage','The enemy plane you should engage','target'],['tgtthreat','T','Threat','The enemy plane that is the greatest threat to you','target'],
-  ['tgtland','L','Landmark','Target the nearest landmark; again for the next','target'],['tgtground','O','Ground','Target the ground object in your cone of fire','target'],
+  ['tgtengage','D','Engage','The enemy plane you should engage','target'],['tgtthreat','T','Threat','The enemy most dangerous to you now','target'],
+  ['tgtland','L','Landmark','Target the nearest landmark; again for the next','target'],['tgtground','O','Ground','Pick the ground target ahead of your guns','target'],
   ['engine','Tab','Engine','The engine on or off','plane'],['thrup','+','Throttle +','Throttle up a notch','plane'],['thrdown','-','Throttle -','Throttle down a notch','plane'],
   ['rudl',',','Rudder L','Left rudder: it stays where you leave it','plane'],['rudc','.','Rudder 0','Centre the rudder','plane'],['rudr','/','Rudder R','Right rudder: it stays where you leave it','plane'],
   ['bombs','B','Bombs','Drop bombs (if your plane carries them)','plane'],['rockets','R','Rockets','Fire rockets (if your plane carries them)','plane'],['unjam','U','Unjam','Clear a jammed gun','plane'],
-  ['apfull','Ctrl+A','Full auto','Full autopilot: the game flies and fights for you','auto'],['aplevel','Shift+A','Level','Level autopilot: straight and level at about 70% throttle','auto'],
+  ['apfull','Ctrl+A','Full auto','Full autopilot: the game flies and fights for you','auto'],['aplevel','Shift+A','Level','Level autopilot: holds her level and straight, throttle near 70%','auto'],
   ['apnav','Alt+A','Navigate','Navigation autopilot: on to each waypoint of your flight plan','auto'],['apoff','A','Auto off','Any autopilot off','auto'],
   ['tcdown','[','Time /2','Time compression halved','auto'],['tcup',']','Time x2','Time compression doubled, to 16 times','auto'],['tcoff','\\','Time x1','Time compression off','auto'],
   ['transp','Alt+T','See-through','Your plane see-through, to see the field when landing','other'],['fps','Alt+F','Frame rate','The frame rate counter on or off','other'],
@@ -48,7 +49,7 @@ const BY_CODE={F1:'cockpit',F2:'slew',F3:'extslew',F4:'extcam',F5:'chase',F6:'de
   KeyE:'tgtenemy',KeyF:'tgtfriend',KeyM:'tgtform',KeyN:'tgtany',KeyD:'tgtengage',KeyT:'tgtthreat',KeyL:'tgtland',KeyO:'tgtground',Tab:'engine',
   Equal:'thrup',NumpadAdd:'thrup',Minus:'thrdown',NumpadSubtract:'thrdown',Comma:'rudl',Period:'rudc',Slash:'rudr',KeyB:'bombs',KeyR:'rockets',KeyU:'unjam',
   BracketLeft:'tcdown',BracketRight:'tcup',Backslash:'tcoff',KeyP:'pause',Pause:'pause',Escape:'menu'};
-const HOLD={F9:'camleft',F10:'camup',F11:'camdown',F12:'camright',KeyZ:'zoomin',KeyX:'zoomout'};
+const HOLD={F9:'camleft',Insert:'camup',F11:'camdown',F12:'camright',KeyZ:'zoomin',KeyX:'zoomout'};   /* (ours) Cam up on Insert (Page Up is the cockpit's look up, rbpit.js): F10, the game's, opens the Rabblings menu in every game (Master Rules) */
 /* the messages: rmsim.dat's numbers (rb.vol), with the same words where the file is not to hand */
 const MSG={paused:0,jammed:6,unjammed:7,noammo:8,land:13,takeoff:14,apoff:22,aplevel:23,apnav:24,apfull:25};
 const MSG_EN=['Paused','Oil Pressure Dropping','You have a fuel leak','Fuel is low','Engine is overheating','You\'ve been wounded','Gun has jammed','Gun is unjammed','Out of ammo','Reloading','You\'re too high, not enough oxygen','Waypoint reached','Objective completed','You are cleared to land','You can take off now','','','','','','','','Autopilot disabled','Fly level enabled','Waypoint navigation enabled','Full autopilot enabled'];
@@ -75,7 +76,7 @@ function style(){if(doc.getElementById('rbkeys-style'))return;const s=el('style'
   '.rbsim fieldset{border:1px solid #000;margin:6px 0;padding:4px 8px 6px;min-width:120px}.rbsim legend{padding:0 3px}.rbsim label{display:flex;align-items:center;gap:6px;font-weight:bold;margin:3px 0;cursor:pointer}'+
   '.rbsim input[type=range]{width:120px;accent-color:#333}.rbsim .side{display:flex;flex-direction:column;justify-content:flex-start;min-width:136px}'+
   '.rbsim.tight button{margin:2px 0;min-height:33px}.rbsim.tight{padding:4px 8px}'+
-  '.rbours{position:fixed;left:50%;transform:translateX(-50%);z-index:30;padding:6px 8px 8px;background:#0b0d10ee;border:1px solid #d8b25a;border-radius:8px;width:340px;max-width:96vw;box-sizing:border-box}.rbours-h{font:bold 12px system-ui,sans-serif;color:#d8b25a;text-align:center;margin:0 0 5px;letter-spacing:.06em}'+
+  '.rbsim button.rab-in{display:flex;align-items:center;justify-content:center}'+
   '#rbmsg{position:fixed;left:0;right:0;top:2px;text-align:center;z-index:8;pointer-events:none;font:14px system-ui,Arial,sans-serif;color:#7a1010;text-shadow:0 0 2px #fff8}#rbmsg div{margin:1px 0}'+
   '#rbtc{position:fixed;right:64px;top:8px;z-index:8;pointer-events:none;font:bold 16px system-ui,Arial,sans-serif;color:#7a1010;text-shadow:0 0 2px #fff8}#rbfps{position:fixed;left:8px;top:8px;z-index:8;pointer-events:none;font:13px monospace;color:#ff0;text-shadow:0 0 2px #000}'+
   '#rbwing{position:fixed;right:64px;top:34px;z-index:8;pointer-events:none}#rbmap{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;max-width:94vw;max-height:84vh;border:2px solid #5a3a1a;box-shadow:0 4px 18px #000a;touch-action:none}'+
@@ -97,29 +98,28 @@ function draw(){if(!ui)return;const now=performance.now();S.msgs=S.msgs.filter(m
   const want=lines.join('\n');if(ui.msg.dataset.t!==want){ui.msg.dataset.t=want;ui.msg.innerHTML='';for(const l of lines)ui.msg.append(el('div',{textContent:l}));}}
 
 /* ---------- the menus: End Flight (Escape), the in-flight preferences (a right-click), and their panels ---------- */
-function closeBox(){home();if(ui&&ui.box){ui.box.remove();ui.box=null;}if(S.menu){const was=S.menu;S.menu=null;if(was.paused===false&&E)E.setPaused(false);}}
+function closeBox(){if(ui&&ui.box){ui.box.remove();ui.box=null;}if(S.menu){const was=S.menu;S.menu=null;if(was.paused===false&&E)E.setPaused(false);}}
 function box(kind,o={}){build();closeBox();ui.pad.hidden=true;   /* a menu over the Keys pad: the pad put away */const b=el('div',{className:'rbsim'});b.dataset.id=kind;if(o.title)b.append(el('h4',{textContent:o.title}));if(o.msg)b.append(el('div',{className:'msg',textContent:o.msg}));
   doc.body.append(b);ui.box=b;const wasPaused=E.paused();if(!o.keepRunning)E.setPaused(true);S.menu={kind,paused:o.keepRunning?null:wasPaused};return b;}
 function button(into,id,text,tip,fn,def){const b=el('button',{type:'button',textContent:text,title:tip||''});b.dataset.id=id;if(def)b.classList.add('def');b.onclick=e=>{e.stopPropagation();fn();};into.append(b);return b;}
-/* our buttons (#flybar of index.html: Hangar, Theatres, Hide, View, Pause, Keys, Options, and those the other parts add: Look,
-   Quality, Sound, Sky, Stick, Bomb, End) are never on the screen in the air, as the game has none: on the Rabblings side they
-   are the Rabblings bar of the Escape menu, under the game's four. A press puts the menu away, then does what it does */
-function ourBar(b){const fb=doc.getElementById('flybar');if(!fb||!(E.ours&&E.ours()))return;const sec=el('div',{className:'rbours'});sec.dataset.id='rabblings';
-  sec.append(el('div',{className:'rbours-h',textContent:'Rabblings'}));sec.append(fb);fb.hidden=false;
-  sec.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('button');if(t&&fb.contains(t))closeBox();},true);
-  doc.body.append(sec);ui.ours=sec;place(b,sec);}
-/* its own box under the game's, which keeps the game's size and place; on a short screen beside it, on the right */
-function place(b,sec){const r=b.getBoundingClientRect(),W=innerWidth,H=innerHeight;if(r.bottom+8+sec.offsetHeight<=H-4){sec.style.top=Math.round(r.bottom+8)+'px';return;}
-  const w=Math.min(340,W-r.right-16);if(w<180){sec.style.top=Math.max(4,H-sec.offsetHeight-4)+'px';return;}
-  Object.assign(sec.style,{transform:'none',left:Math.round(r.right+8)+'px',width:w+'px'});sec.style.top=Math.round(Math.max(4,Math.min(r.top+r.height/2-sec.offsetHeight/2,H-sec.offsetHeight-4)))+'px';}
-function home(){const fb=doc&&doc.getElementById('flybar');if(fb&&fb.parentNode!==doc.body){fb.hidden=true;doc.body.append(fb);}if(ui&&ui.ours){ui.ours.remove();ui.ours=null;}}
-/* End Flight: End Mission, Abort Mission, Restart Mission, Return To Sim (the game's own four); after a crash the same less Return To Sim */
-function endMenu(why){const over=!!why,b=box('endflight',{msg:why||''});
+/* End Flight: End Mission, Abort Mission, Restart Mission, Return To Sim (the game's own four); after a crash the same less Return To Sim.
+   Under them, in Classic and in Rabblings alike, one button of ours in the game's own style: Rabblings, with the letter badge,
+   which opens the one Rabblings menu (redbaron/rbmenu.js, ui/menu.js; Master Rules, "The Rabblings badge and menu", 29 December 2026) */
+/* (game) why the flight may end, in the program's own words (its End Flight boxes): landed, killed, or the plane too badly
+   hurt to fly; ours where the program is not among the files */
+function endWhy(k){const W=E&&E.endWords&&E.endWords();return W&&W[k]&&W[k].length?W[k].join(' '):null;}
+function why0(){const me=E.me(),F=E.fight(),e0=F&&F.planes[0];if(!me||!e0)return '';
+  if(me.onGround&&!me.crashed&&(me.speed||0)<3&&(E.mission()&&E.mission().time>30))return endWhy('landed')||'Down on the field. End the mission?';
+  if(e0.hp0&&e0.hp<e0.hp0*.5)return endWhy('damaged')||'Your machine is badly shot about. End the mission?';   /* (ours) from half its strength gone */
+  return '';}
+function endMenu(why){const over=!!why;if(why==null)why=why0()||null;const b=box('endflight',{msg:why||''});
   button(b,'fm-end','End Mission','End the mission now: it counts as flown',()=>{closeBox();E.endMission();});
   button(b,'fm-abort','Abort Mission','Cancel the mission: nothing of it is kept',()=>{closeBox();E.abort();});
   button(b,'fm-restart','Restart Mission','Start the mission again from the beginning',()=>{closeBox();E.restart();});
   if(!over)button(b,'fm-return','Return To Sim','Back to the flight (Escape)',()=>{closeBox();},true);
-  ourBar(b);focusIn(b);}
+  const rab=button(b,'fm-rabblings','Rabblings','The Rabblings menu: how it plays, controls, sound and screen (F10)',()=>{closeBox();if(E.rabMenu)E.rabMenu();});
+  if(root.RabMenu&&root.RabMenu.mark)root.RabMenu.mark(rab,28);focusIn(b);}
+
 /* the in-flight preferences (the game's right-click menu): Sounds, Terrain, Object, Screen, Cancel */
 function prefsMenu(){const b=box('prefs');b.classList.add('tight');   /* the game's five sit closer than End Flight's four */
   button(b,'fp-sounds','Sounds...','Sound Preferences',soundPanel);button(b,'fp-terrain','Terrain...','Terrain Preferences',terrainPanel);
@@ -197,6 +197,10 @@ function steer(me,dir,alt,thr){const T=E.THREE,q=me.quat,inv=q.clone().invert(),
   const yawErr=Math.atan2(l.x,-l.z),want=clamp(yawErr*1.4,-1.05,1.05),bank=-Math.atan2(r.y,u.y),vs=f.y*(me.speed||0),vsWant=clamp((alt-me.pos.y)*.06,-7,7);
   const roll=clamp((want-bank)*1.8,-1,1),pitch=clamp((vsWant-vs)*.07+Math.abs(want)*.22,-.8,.9);return {pitch,roll,yaw:0,throttle:thr};}
 function autopilot(me){const T=E.THREE,M=E.mission(),F=E.fight();if(!me)return null;const f=new T.Vector3(0,0,-1).applyQuaternion(me.quat);
+  /* (ours) on the field it waits for the machines ahead of him in his flight to be off the ground before it rolls */
+  if(me.onGround&&M&&M.flights){const r=M.flights.find(x=>x.mine),mine=F&&F.planes[0];if(r&&mine){const my=r.planes.indexOf(mine);if(r.planes.some((e,i)=>i<my&&e!==mine&&!e.dead&&e.p&&e.p.onGround!==false&&(e.p.pos.distanceTo(me.pos)<400)))return {pitch:0,roll:0,yaw:0,throttle:0};}}
+  /* (ours) a take-off: the tail kept down and the wings level at full throttle until the speed is safely over the stall, then away */
+  {const gh=E.world().t.heightAt(me.pos.x,me.pos.z),above=me.pos.y-gh,vs=me.vstall||me.vs||25;if(above<60&&(me.speed||0)<vs*1.6){const bank=-Math.atan2(new T.Vector3(1,0,0).applyQuaternion(me.quat).y,new T.Vector3(0,1,0).applyQuaternion(me.quat).y);return {pitch:me.onGround?0:.15,roll:clamp(-bank*1.5,-1,1),yaw:0,throttle:1};}}
   if(S.ap==='full'&&F){const foes=planesBy('tgtengage');const q=foes[0];if(q&&q.p.pos.distanceTo(me.pos)<2500){const lead=q.p.pos.clone().addScaledVector(new T.Vector3(0,0,-1).applyQuaternion(q.p.quat),(q.p.speed||40)*q.p.pos.distanceTo(me.pos)/820);
       const d=lead.clone().sub(me.pos),dist=d.length();d.normalize();const i=steer(me,d,lead.y,1);i.fire=dist<380&&f.dot(d)>Math.cos(.05);return i;}}
   if((S.ap==='nav'||S.ap==='full')&&M&&M.wps&&M.wps.length){if(S.navAt<(M.myLeg|0))S.navAt=M.myLeg|0;let w=M.wps[Math.min(S.navAt,M.wps.length-1)];
@@ -240,7 +244,7 @@ function seeThrough(on){const g=E.pit&&E.pit();const m=E.model&&E.model();for(co
 
 /* ---------- the keyboard ---------- */
 function typing(e){return /INPUT|SELECT|TEXTAREA/.test((e.target&&e.target.tagName)||'');}
-function onKey(e){if(!E||!E.flying()||typing(e))return;if(E.free()&&!S.menu&&e.code!=='Escape')return;   /* Free move (ours): its own keys, and Escape's menu */
+function onKey(e){if(!E||!E.flying()||typing(e)||(E.rabOpen&&E.rabOpen()))return;   /* the Rabblings menu open: the keys are its own */if(E.free()&&!S.menu&&e.code!=='Escape')return;   /* Free move (ours): its own keys, and Escape's menu */
   if(E.free()&&!S.menu){e.preventDefault();e.stopImmediatePropagation();endMenu();return;}
   if(ui&&!ui.pad.hidden&&e.code==='Escape'){ui.pad.hidden=true;e.preventDefault();return;}
   if(S.menu){if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!(S.menu.kind==='endflight'&&S.crashSeen))closeBox();}return;}
@@ -279,8 +283,11 @@ function frame(dt){if(!ui||!E)return;const flying=E.flying()&&!E.free();if(flyin
   /* a crash, or shot down: the end flight menu without Return To Sim, as the game shows it */
   const down=me&&(me.crashed||(F&&F.planes[0]&&F.planes[0].dead));const M=E.mission();
   if(down&&!S.crashSeen){S.crashSeen=true;S.crashAt=now;S.ap=null;S.tc=1;}
-  if(S.crashSeen&&!S.menu&&now-S.crashAt>2200&&!(M&&M.over)){endMenu(F&&F.planes[0]&&F.planes[0].bailed?'You bailed out.':me&&me.crashed&&!(F&&F.planes[0]&&F.planes[0].lastBy)?'You have crashed.':'You have died in combat.');}
-  if(M&&M.over&&S.menu&&S.menu.kind==='endflight'&&S.crashSeen)closeBox();
+  /* from the game's rooms the mission's end goes the game's way, by this menu to the debrief's map and board; elsewhere our debrief box has it */
+  const ours=M&&M.over&&!(E.rooms&&E.rooms());
+  if(M&&M.over&&!ours&&!S.crashSeen&&S.overSaid!==M){S.overSaid=M;message('Mission over: End Mission in the menu (Escape) for the debrief.',8);}
+  if(S.crashSeen&&!S.menu&&now-S.crashAt>2200&&!ours&&!(E.rabOpen&&E.rabOpen())){endMenu(F&&F.planes[0]&&F.planes[0].bailed?'You bailed out.':me&&me.crashed&&!(F&&F.planes[0]&&F.planes[0].lastBy)?'You have crashed.':endWhy('died')||'Killed in action. End the mission?');}
+  if(ours&&S.menu&&S.menu.kind==='endflight'&&S.crashSeen)closeBox();
   if(me&&F&&F.planes[0]){const e0=F.planes[0];const j=!!e0.jammed;if(j&&!S.wasJam)message(say('jammed'));S.wasJam=j;}
   ui.wing.hidden=!S.wing;if(S.wing&&me)drawWing(me);
   ui.map.hidden=!S.map;if(S.map)drawMap();
@@ -302,7 +309,8 @@ function drawMap(){const W=E.world(),me=E.me(),c=ui.map.getContext('2d'),N=560;i
 /* ---------- the stick as flown ---------- */
 /* (game) with Enter held, or the joystick's button 2, the stick moves the camera outside (F3 to F8) or the slewable view in
    the cockpit instead of the plane's controls; the controls are left where they are. A gamepad's second button is ours */
-const padButton2=()=>{const ps=typeof navigator!=='undefined'&&navigator.getGamepads?navigator.getGamepads():[];for(const p of ps)if(p&&p.buttons[1]&&p.buttons[1].pressed)return true;return false;};
+const padButton2=()=>{if(root.RabSticks){const J=root.RabSticks.read();return !!(J.pad&&J.held&&J.held.slew);}   /* the Stick setup's Look button: a stick's button 2, a gamepad's B (ui/sticks.js) */
+  const ps=typeof navigator!=='undefined'&&navigator.getGamepads?navigator.getGamepads():[];for(const p of ps)if(p&&p.mapping==='standard'&&p.buttons[1]&&p.buttons[1].pressed)return true;return false;};
 function stickCam(inp,dt){const v=E.view(),x=inp.roll||0,y=inp.pitch||0;S.stickcam=true;
   if(v==='cockpit'){const L=root.RabRBPit&&root.RabRBPit.look;if(L){L.quick=null;L.ty=clamp(L.ty-x*2.2*dt,-Math.PI,Math.PI);L.tp=clamp(L.tp+y*1.4*dt,-.7,1.4);}S.slew=true;}
   else{S.cam.yaw-=x*1.4*dt;S.cam.pitch=clamp(S.cam.pitch+y*1.2*dt,-1.4,1.4);}

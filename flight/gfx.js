@@ -52,7 +52,8 @@ float gHedge(vec2 p,vec4 R,vec4 F,float pw){float w=3.+2.2*gN(p/6.);float t=smoo
   float h=F.w*(1.-smoothstep(w-pw,w+pw,F.y))*t;return h*min(1.,w/pw);}
 vec2 rabFurrow(vec2 p){vec4 R=gRegion(p);vec4 F=gField(p,R);float a=R.w+(F.x>.5?1.5708:0.);return (gR(a)*p)/11.;}
 float gAllow(vec2 p){vec2 cu=vec2(p.x,-p.y)*uKindM.x;return texture2D(uKind,(floor(cu)+.5)/uKindM.yz).r*uKindM.w;}
-vec3 rabMud(vec2 p){if(gAllow(p)>.01)return texture2D(uArtMud,rabFurrow(p)).rgb;vec2 cu=vec2(p.x,-p.y)*uKindM.x;if(texture2D(uKind,(floor(cu)+.5)/uKindM.yz).g>.5)return texture2D(uArtMud0,p/90.).rgb*vec3(.76,.7,.64);return uMMud;}   /* the front's churned earth is not ploughed: the shared mud there */
+vec3 rabMud(vec2 p){vec2 cu=vec2(p.x,-p.y)*uKindM.x;if(texture2D(uKind,(floor(cu)+.5)/uKindM.yz).b>.5)return uMMud;   /* a railway's bed is not ploughed either */
+  if(gAllow(p)>.01)return texture2D(uArtMud,rabFurrow(p)).rgb;if(texture2D(uKind,(floor(cu)+.5)/uKindM.yz).g>.5)return texture2D(uArtMud0,p/90.).rgb*vec3(.76,.7,.64);return uMMud;}   /* the front's churned earth is not ploughed: the shared mud there */
 vec3 rabFields(vec3 col,vec2 p,float dist){
   float allow=gAllow(p);
   float fade=1.-smoothstep(4500.,11000.,dist);if(allow<.01||fade<.01)return col;
@@ -83,7 +84,7 @@ vec3 rabFields(vec3 col,vec2 p,float dist){
   return c;}`;
 
 function kinds(THREE,G,kindOf){const n=G.n,nd=G.nd,px=new Uint8Array(n*nd*4);const VAL={open:255,fields:255,scarred:255,road:255,rail:255};   /* rivers, woods, lakes and hills stay the game's own: their light speckle is not open grass */
-  const memo=new Map(),FRONT={trench:256,wrecked:256,scarred:256};for(let y=0;y<nd;y++)for(let x=0;x<n;x++){const s=G.square(x,y),key=s&&s.key;let v=memo.get(key);if(v===undefined){{const k=kindOf(key);v=(VAL[k]||0)|(FRONT[k]||0);}memo.set(key,v);}const i=(y*n+x)*4;px[i]=v&255;px[i+1]=v>>8?255:0;px[i+3]=255;}
+  const memo=new Map(),FRONT={trench:256,wrecked:256,scarred:256};for(let y=0;y<nd;y++)for(let x=0;x<n;x++){const s=G.square(x,y),key=s&&s.key;let v=memo.get(key);if(v===undefined){{const k=kindOf(key);v=(VAL[k]||0)|(FRONT[k]||0)|(k==='rail'?1<<16:0);}memo.set(key,v);}const i=(y*n+x)*4;px[i]=v&255;px[i+1]=v&256?255:0;px[i+2]=v>>16?255:0;px[i+3]=255;}
   const t=new THREE.DataTexture(px,n,nd,THREE.RGBAFormat);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;return t;}
 
 /* ---------- the grade: a filmic curve (ACES, fitted) eased with the plain picture, a touch more colour and warmth ---------- */

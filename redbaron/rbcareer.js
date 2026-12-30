@@ -127,6 +127,41 @@ function log(W,p,s){p.log.push({day:p.day,text:s});const keep=W.rules.days.log;i
 function migrate(W,p){if(p.v>=2)return p;if(p.conduct==null)p.conduct=+p.rep||0;delete p.rep;if(p.hours==null)p.hours=0;if(p.last==null)p.last=p.victories?p.victories.length:0;
   if(p.weather==null)p.weather=W.rules.days.start_weather;if(p.hour==null)p.hour=season(W,p.day).sunrise;if(!p.born)p.born=p.nation;p.v=2;return p;}
 
+
+/* ---------- the squadron's other pilots ---------- */
+/* (game) the program keeps every pilot of his squadron in his file (campaign\campgnNN.dat, read under Wine): the aces of
+   PILOTS.DAT posted there, and pilots of its own with the names of fnamesN.txt and lnamesN.txt, each with his rank,
+   victories, medals and photograph; those lost are replaced. How many, their ranks and how their days go when he is not
+   with them was not followed: the ruleset's roster figures are (ours). */
+const lines=b=>b?text(b).split('\n').map(x=>x.trim()).filter(Boolean):[];
+function postedOn(pl,d){let q=null;for(const x of pl.postings||[])if(x.day<=d&&(!q||x.day>=q.day))q=x;return q&&q.squadron;}
+function aceRank(pl,d){let r=null;for(const x of pl.ranks||[])if(x.day<=d&&(!r||x.day>=r.day))r=x;return r?r.rank%100:2;}
+function recruit(W,p,rnd,rank){const R=W.rules.roster,n=Math.max(0,NATIONS.indexOf(service(W,p.nation,p.day)));
+  const F=lines(W.shell('fnames'+n+'.txt')),L=lines(W.shell('lnames'+n+'.txt')),pick=a=>a.length?a[Math.floor(rnd()*a.length)]:'';
+  p.rosterNo=(p.rosterNo|0)+1;const r=rank!=null?rank:(()=>{let x=rnd()*R.ranks.reduce((a,b)=>a+b,0);for(let i=0;i<R.ranks.length;i++){x-=R.ranks[i];if(x<0)return i;}return 0;})();
+  const nm=(pick(F)+' '+(pick(L)||'Smith')).trim();
+  return {no:p.rosterNo,name:nm,rank:r,kills:0,victories:[],missions:0,status:'active',joined:p.day,photo:Math.floor(rnd()*R.photos)};}
+function roster(W,p,rnd){rnd=rnd||Math.random;const R=W.rules.roster;if(!R)return [];if(p.roster&&p.roster.squadron===p.squadron)return p.roster.pilots;
+  const sq=W.sq.get(p.squadron),out=[];
+  for(const pl of W.pilots||[])if(sq&&postedOn(pl,p.day)===sq.id&&out.length<R.size)out.push({no:'a'+pl.no,ace:{no:pl.no},name:pl.name,rank:aceRank(pl,p.day),kills:(pl.kills||[]).filter(k=>k.day<=p.day).length,victories:[],missions:0,status:'active',joined:p.day});
+  while(out.length<R.size)out.push(recruit(W,p,rnd));
+  p.roster={squadron:p.squadron,pilots:out};return out;}
+/* after a mission: what became of those who flew with him (the flight tells), the squadron's other days (ours), and new
+   pilots for those lost; the losses are the Squadron Ops room's news */
+function rosterAfter(W,p,o,rnd){const R=W.rules.roster;if(!R||!p.roster)return [];const L=p.roster.pilots,news=[];
+  for(const c of o.crew||[]){const x=L.find(y=>String(y.no)===String(c.no));if(!x)continue;x.missions++;
+    for(const k of c.kills||[]){x.kills++;x.victories.push({day:p.day,plane:k});}
+    if(c.dead){x.status='killed';x.lost=p.day;news.push({kind:'death',name:x.name,rank:x.rank,day:p.day,ace:x.ace||null});}
+    else if(c.down&&rnd()<R.down_lost){x.status='missing';x.lost=p.day;news.push({kind:'missing',name:x.name,rank:x.rank,day:p.day});}}
+  const flew=new Set((o.crew||[]).map(c=>String(c.no)));
+  for(const x of L){if(x.status!=='active'||flew.has(String(x.no)))continue;x.missions++;
+    if(rnd()<R.kill_chance*(1+x.rank*R.kill_rank)){x.kills++;x.victories.push({day:p.day,plane:null});}
+    if(rnd()<R.loss_chance){x.status='killed';x.lost=p.day;news.push({kind:'death',name:x.name,rank:x.rank,day:p.day,ace:x.ace||null});}}
+  for(const x of L)if(x.status==='active'&&!x.ace&&x.rank<R.ranks.length-1&&x.kills>=R.promote_kills[x.rank])x.rank++;
+  const live=L.filter(x=>x.status==='active').length;for(let i=live;i<R.size;i++){const n=recruit(W,p,rnd,0);L.push(n);news.push({kind:'new',name:n.name,rank:0,day:p.day});}
+  if(L.length>R.keep){const gone=L.filter(x=>x.status!=='active');for(const g of gone.slice(0,L.length-R.keep))L.splice(L.indexOf(g),1);}
+  return news;}
+
 /* ---------- the days ---------- */
 function season(W,day){const t=C.dateOf(day),S=W.rules.days.seasons;for(const s of S)if(t.m<s.to[0]||(t.m===s.to[0]&&t.d<s.to[1]))return s;return S[S.length-1];}
 const pickNext=(row,r)=>{for(const [under,w] of row.next)if(r<=under)return w;return row.next[row.next.length-1][1];};
@@ -176,7 +211,9 @@ function score(W,p,o,res){const S=W.rules.score,own=o.plane,q=clampQ(o.quality),
   air-=killValue(W,own,own,S.own_quality)*Math.max(0,Math.min(1,+o.hurt||0));      /* his own plane hit: its points, by the share of it lost */
   for(const g of o.ground||[]){const pts=W.target.get(String(g.id));if(pts!=null)ground+=pts*(g.n||1)*Math.max(0,Math.min(1,g.share==null?1:+g.share));}
   const lead=o.leader===false?1:S.leader,mod=modifier(W,o.realism),part=res*S.result_step*lead;
-  return {air,ground,kills:credit,result:part,modifier:mod,total:(air+ground+credit+part)*mod};}
+  /* (game, 0x467da8) the debrief's Mission Score is the same sum times the realism page's own whole figure (the modifier
+     as a percentage), not divided again: a hundred times the points for a mission flown at full realism */
+  return {air,ground,kills:credit,result:part,modifier:mod,total:(air+ground+credit+part)*mod,shown:Math.round((air+ground+credit+part)*Math.round(mod*100))};}
 
 /* ---------- promotion and medals ---------- */
 /* promotion (0x4e6490): his points at or over his rank's figure take him up one rank and the figure is taken off; once a
@@ -201,7 +238,7 @@ function medalDue(W,p,rnd){rnd=rnd||Math.random;const now=p.victories.length,las
   p.last=now;return due;}
 
 /* ---------- transfers ---------- */
-function moveTo(p,id){p.squadron=id;p.offer=null;p.pending=null;}
+function moveTo(p,id){p.squadron=id;p.offer=null;p.pending=null;p.roster=null;}
 /* the squadron HQ orders him to (0x50c410): of his service, fighters, on his own front, the first the game's list holds
    of: 'good' the least better than his own; 'poor' the best poorer one; 'gone' the best not better (stopping at an equal).
    The last two never take a squadron at or under the ruleset's floor. (reading: the list's order is SQUADRON.DAT's) */
@@ -257,6 +294,7 @@ function debrief(W,p,o,rnd){rnd=rnd||Math.random;o=o||{};const R=W.rules,ev=[],s
   for(const k of o.kills||[])p.victories.push({day:p.day,plane:k});
   if((o.kills||[]).length)say('victory',(o.kills.length===1?'One victory':o.kills.length+' victories')+' confirmed: '+p.victories.length+' in all.');
   p.points+=S.total;
+  {const nw=rosterAfter(W,p,o,rnd);if(nw.length){p.news=(p.news||[]).concat(nw).slice(-W.rules.roster.news);p.unread=Object.assign({},p.unread,{squadron:true});}}
   say('points','Mission '+p.missions+', '+['failed','ineffective','successful','excellent'][res+1]+': '+(S.total>=0?'+':'')+Math.round(S.total)+' points.',{points:S.total,result:res,score:S});
   /* ----- killed, taken, wounded (0x50d2d0) ----- */
   let hosp=0,gone=0;
@@ -310,6 +348,6 @@ function debrief(W,p,o,rnd){rnd=rnd||Math.random;o=o||{};const R=W.rules,ev=[],s
 function letter(W,p,e){if(!e||!e.letter)return null;const t=W.text(e.letter);if(!t)return null;const date=C.dateText(e.day),sq=sqName(W.sq.get(p.squadron));
   if(/^medal/.test(e.letter)){return t.replace('%s %s',ranks(W,p.nation)[p.rank]+' '+p.name).replace(/%s/g,date).trim();}
   const vals=[date,abbr(W,p.nation,p.rank),p.name,sq,ranks(W,p.nation)[p.rank]];let i=0;return t.replace(/%s/g,()=>vals[i++]||'').trim();}
-const api={NATIONS,check,realismOf,world,thresholds,ranks,abbr,medalName,sqName,squadrons,enlistDates,dossier,service,create,migrate,next,season,weatherStep,debrief,result,lossShare,modifier,score,killValue,promote,medalDue,ordered,requestTransfer,accept,decline,letter,baseOf,planesOf};
+const api={roster,rosterAfter,NATIONS,check,realismOf,world,thresholds,ranks,abbr,medalName,sqName,squadrons,enlistDates,dossier,service,create,migrate,next,season,weatherStep,debrief,result,lossShare,modifier,score,killValue,promote,medalDue,ordered,requestTransfer,accept,decline,letter,baseOf,planesOf};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBCareer=api;
 })(typeof window!=='undefined'?window:globalThis);

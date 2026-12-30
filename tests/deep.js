@@ -139,5 +139,24 @@ const V=BT.VIIC;
    ['ship-destroyer',['hull','rudder','prop_l','prop_r','rangefinder','gun_1','gun_4']],['ship-trawler-armed',['hull','rudder','prop','gun_1']]]){
    let ok=true,miss=[];for(const k of ['','_lod1','_damaged']){let n=[];try{n=nodes(slug+k+'.glb');}catch(e){ok=false;miss.push(slug+k+'.glb');continue;}for(const w of want)if(!n.includes(w)){ok=false;miss.push(k+':'+w);}}
    check(ok,'the '+slug+' model, its far copy and its damaged copy, with '+want.join(', ')+(miss.length?' (missing '+miss.join(' ')+')':''));}}
+/* ---- the Target models (tools/rabblings_ship_hd.py, docs/MODEL-QUALITY.md): within their kind's ceiling, three detail levels, their
+   pictures (base colour, normal, ORM) packed inside, a collision node that is never drawn, the decks and ladders marked */
+{const fs=require('fs'),path=require('path'),D=path.join(__dirname,'../deep/models/'),lods=JSON.parse(fs.readFileSync(D+'lods.json','utf8'));
+ const read=f=>{const b=fs.readFileSync(D+f),len=b.readUInt32LE(12);return JSON.parse(b.slice(20,20+len).toString());};
+ const tris=(j,skip)=>{let t=0;for(const nd of j.nodes){if(nd.mesh===undefined||skip.includes(nd.name))continue;for(const p of j.meshes[nd.mesh].primitives)t+=(p.indices!==undefined?j.accessors[p.indices].count:j.accessors[p.attributes.POSITION].count)/3;}return t;};
+ for(const [slug,ceil,lo,want] of [['uboat-type-viic',30000,15000,['rudder','rudder2','prop_l','prop_r','planes_bow','planes_stern','gun_1','gun_2']],['ship-corvette-flower',30000,12000,['rudder','prop','radar','gun_1','gun_2']],['ship-freighter',20000,6000,['rudder','prop','gun_1']]]){
+   const j0=read(slug+'.glb'),j1=read(slug+'_lod1.glb'),j2=read(slug+'_lod2.glb'),n0=tris(j0,['collision','walk']),n1=tris(j1,['collision','walk']),n2=tris(j2,['collision','walk']);
+   check(n0>=lo&&n0<=ceil&&n1<n0*.35&&n1>n0*.15&&n2<=1000&&lods.lod2.includes(slug)&&lods.lod1.includes(slug),slug+': '+n0+' triangles (Minimum '+lo+', ceiling '+ceil+'), _lod1 '+n1+', _lod2 '+n2+', both listed in lods.json');
+   const names=j0.nodes.map(x=>x.name),miss=want.filter(w=>!names.includes(w)||!j1.nodes.some(x=>x.name===w));
+   check(!miss.length&&names.includes('walk')&&names.some(x=>/^ladder_\d+$/.test(x)),slug+': its moving parts by their own names in LOD0 and _lod1, its walk and ladder marks'+(miss.length?' (missing '+miss+')':''));
+   const mats=j0.materials.filter(m=>m.name!=='collision'),full=mats.every(m=>m.normalTexture&&m.occlusionTexture&&m.pbrMetallicRoughness&&m.pbrMetallicRoughness.baseColorTexture&&m.pbrMetallicRoughness.metallicRoughnessTexture&&m.occlusionTexture.index===m.pbrMetallicRoughness.metallicRoughnessTexture.index);
+   check(full&&!j0.images.some(i=>i.uri)&&!(j0.extensionsUsed||[]).includes('KHR_draco_mesh_compression'),slug+': every material has base colour, normal and one ORM picture, all packed in the file, no Draco');
+   const col=j0.nodes.find(x=>x.name==='collision'),cm=col&&j0.materials[j0.meshes[col.mesh].primitives[0].material];let ct=0;if(col)for(const p of j0.meshes[col.mesh].primitives)ct+=j0.accessors[p.indices].count/3;
+   check(col&&ct<=200&&cm.alphaMode==='MASK'&&cm.pbrMetallicRoughness.baseColorFactor[3]===0,slug+': a collision node of '+ct+' triangles, its material cut away (never drawn)');}
+ {const j=read('uboat-type-viic.glb'),E={};for(const nd of j.nodes)if(/^eye_/.test(nd.name))E[nd.name]=nd.translation||[0,0,0];
+  check(E.eye_bridge&&E.eye_uzo&&E.eye_periscope&&Math.abs(E.eye_bridge[1]-(5.55+1.6))<.15&&E.eye_uzo[1]>6.9,'the VIIC carries its eyes: eye_bridge 1.6 m over the bridge floor ('+(E.eye_bridge&&E.eye_bridge[1].toFixed(2))+' m), eye_uzo at the UZO over the coaming, eye_periscope');}
+ const dp=fs.readFileSync(path.join(__dirname,'../deep/dpmain.js'),'utf8');
+ check(/\^eye_\//.test(dp)&&/eye_uzo/.test(dp)&&/eye_periscope/.test(dp),'Sea places its bridge, UZO and periscope views by the model\'s eye_ nodes');
+ check(/HIDDEN=\/\^\(collision\|walk\)\$\//.test(dp)&&/rudder2\?/.test(dp),'Sea hides the collision and walk shapes by name and turns a second rudder');}
 console.log(bad?'deep: '+bad+' of '+n+' checks FAILED':'deep: all '+n+' checks passed');
 process.exit(bad?1:0);

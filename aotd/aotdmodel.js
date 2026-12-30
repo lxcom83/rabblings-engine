@@ -47,7 +47,7 @@ function build(THREE,shape,o){o=o||{};const pal=o.pal,ramps=o.ramps||null,L=shap
       const up=(M.order*40+(order++))*.0005;
       [1,-1].forEach((dir,si)=>{const S=sides[si];if(S.hidden)return;const sn=[fn[0]*dir,fn[1]*dir,fn[2]*dir];
         /* the light on this side, in the game's axes: our (x, y, z) normal is the game's (x, -z, y) */
-        const lit=.5+.5*(sn[0]*SUN[0]-sn[2]*SUN[1]+sn[1]*SUN[2])/Math.hypot(...SUN),col=colour(pal,ramps,S,o.baked?lit:.75);
+        const lit=.5+.5*(sn[0]*SUN[0]-sn[2]*SUN[1]+sn[1]*SUN[2])/Math.hypot(...SUN),col=colour(pal,ramps,S,o.baked?(o.bright?lit:.1+.35*lit):.75);   /* the ramp's lower half, as the original's shapes are shaded on its screens (seen in DOSBox: the deck from the bridge in its 81 to 121 greys) */
         const at2=i=>{const q=at(i);return [q[0]+sn[0]*up,q[1]+sn[1]*up,q[2]+sn[2]*up];};
         for(let k=1;k+1<v.length;k++){let i1=k,i2=k+1;const b=at(v[i1]),c=at(v[i2]);
           const cx=(b[1]-a0[1])*(c[2]-a0[2])-(b[2]-a0[2])*(c[1]-a0[1]),cy=(b[2]-a0[2])*(c[0]-a0[0])-(b[0]-a0[0])*(c[2]-a0[2]),cz=(b[0]-a0[0])*(c[1]-a0[1])-(b[1]-a0[1])*(c[0]-a0[0]);

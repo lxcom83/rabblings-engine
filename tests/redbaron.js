@@ -65,6 +65,7 @@ let n=0,bad=0;const check=(ok,what)=>{n++;if(!ok){bad++;console.log('FAIL  '+wha
  cam.position.set(100000,300,100000);L.update(cam,9000);check(L.stats().pieces===0,'pieces far behind are dropped');}
 /* the cockpit's dials: where the needles point, read from the dials' own numbers */
 check(Pit.angle(3,100)===180&&Pit.angle(3,160)===358&&Pit.angle(4,1600,'a')===0&&Pit.angle(4,1000,'g')===185&&Pit.angle(6,0)===270&&Pit.angle(1,3000)===90,'the dials: 100 mph at six, 1600 rpm at twelve, level flight at nine, 3000 feet at three');
+check(Math.abs(Pit.angle(1,3280.84,'f')-90)<.1&&Math.abs(Pit.angle(3,62.137,'g')-90)<.1&&Pit.angle(6,0,'f')===270&&Pit.pictures('f',1)[0]==='flm-altm'&&Pit.pictures('a',1)[0]==='alf-altm','the French and German dials are metric: 1 km at three, 100 km/h at three; the British and American stay in feet');
 check(Pit.which(13).nation==='g'&&Pit.which(13).name==='climb'&&Pit.which(40).name==='climb'&&Pit.which(12).nation==='f'&&Pit.which(105).name==='clamp','instrument numbers: French 2k, German 2k+1, Allied 34+k');
 /* missions without the game's files: a flat world of our own with a front, and each mission flown by a script */
 const Sh=require('../redbaron/rbshell.js'),FLI=require('../lib/fli.js'),A=require('../lib/avi.js'),FT=require('./films.js');check(FT.bad===0,'the shared film readers on films made here (tests/films.js, '+FT.n+' checks)');
@@ -84,7 +85,7 @@ for(const kind of Mi.KINDS.map(k=>k.id))for(const [plane,side] of [[10,'german']
    picture laid with the water there and nowhere else, and the true-colour picture the ground's reader takes */
 {const Gd=require('../redbaron/rbground.js');
  check(Gd.kindOf('rivera2.bmp')==='river'&&Gd.kindOf('road5.bmp')==='road'&&Gd.kindOf('village9.bmp')==='village'&&Gd.kindOf('villag11.bmp')==='village'&&Gd.kindOf('srail3.bmp')==='rail'&&Gd.kindOf('trench8.bmp')==='trench'&&Gd.kindOf('nomansla.bmp')==='wrecked'
-   &&Gd.kindOf('generic1.bmp')==='open'&&Gd.kindOf('farm1.bmp')==='fields'&&Gd.kindOf('forest9.bmp')==='woods'&&Gd.kindOf('river5.bmp')==='lake'&&Gd.kindOf('lake2.bmp')==='lake'&&Gd.kindOf('mtn03.bmp')==='hills'&&Gd.kindOf('saero.bmp')==='aero'&&Gd.kindOf('saero4.bmp')==='aero'&&Gd.kindOf('sdevas1.bmp')==='scarred'&&Gd.kindOf('sdevas4.bmp')==='wrecked'&&Gd.kindOf('snow3.bmp')===null,
+   &&Gd.kindOf('generic1.bmp')==='open'&&Gd.kindOf('farm1.bmp')==='fields'&&Gd.kindOf('forest9.bmp')==='woods'&&Gd.kindOf('river5.bmp')==='lake'&&Gd.kindOf('lake2.bmp')==='lake'&&Gd.kindOf('mtn03.bmp')==='hills'&&Gd.kindOf('saero.bmp')==='aero'&&Gd.kindOf('saero4.bmp')==='aero'&&Gd.kindOf('sdevas1.bmp')==='scarred'&&Gd.kindOf('sdevas4.bmp')==='wrecked'&&Gd.kindOf('cloud1.bmp')===null&&Gd.kindOf('snow3.bmp')==='open'&&Gd.kindOf('strench2.bmp')==='trench'&&Gd.kindOf('arail1.bmp')==='rail'&&Gd.kindOf('snomansl.bmp')==='wrecked'&&Gd.kindOf('svillg01.bmp')==='village'&&Gd.kindOf('snriver2.bmp')==='river',
    'our ground: the kind of every one of the game\'s summer pictures, the open land, fields, woods, lakes, hills, aerodromes and the partly wrecked land too');
  check(Object.keys(Gd.SETS).length===13&&Object.values(Gd.SETS).every(s=>s.join()==='fall,winter,spring'),'our ground: every kind in autumn, winter and spring');
  {const w=16,h=16,px=new Uint8Array(w*h*4);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,c=x<6?[46,68,31]:x<11?[105,135,69]:[40,70,150];px[i]=c[0];px[i+1]=c[1];px[i+2]=c[2];px[i+3]=255;}
@@ -120,10 +121,26 @@ else (async()=>{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'
   const d=[...Array(15)].map((_,i)=>R.shape(rb.get('0b0b80'+(i+1).toString(16).padStart(2,'0')+'.dts')));check(d.every(s=>s.old&&s.meshes.length&&s.radius>10&&s.radius<100),'the fifteen pieces of wreckage (0b0b8001 to 0b0b800f), in the older form, read');}
  let lists=0,ok=0;for(const name of rb.names().filter(x=>x.endsWith('.dml'))){lists++;const b=rb.get(name),m=R.materials(b);if(m.length===(b[8]|b[9]<<8))ok++;}
  check(ok===lists,'every material list gives as many materials as it says ('+lists+')');
+ /* the colours: kind 1 a palette colour (the struts, booms, wires and fittings of every plane), kind 2 a colour of its own */
+ {const dh=R.materials(rb.get('031e9000.dml')),far=R.materials(rb.get('03209300.dml')),M=require('../redbaron/rbmodel.js');
+  check(dh.some(m=>m.kind==='colour'&&m.index===218)&&far.some(m=>m.kind==='colour'&&m.index==null&&m.rgb.join()!=='0,0,0'),'material lists: palette colours (kind 1) and colours of their own (kind 2) read');
+  const L=R.layers([rb,p3]),pal=R.palette(rb.get('summer.pal')),Mo=M.create(THREE,L,{pal});
+  for(const k of [0x1e,0x1f]){const r=Mo.plane(k,{detail:0});let col=0,ext=-1e9;r.group.traverse(m=>{if(m.isMesh&&!m.material.map){col++;}});
+   const box=new THREE.Box3();r.group.traverse(m=>{if(m.isMesh&&!m.material.map){m.geometry.computeBoundingBox();box.union(m.geometry.boundingBox);}});
+   check(col>=4&&box.max.z>r.info.radius*.7&&r.animations.length===1&&r.animations[0].frames.length===20,'the '+(k===0x1e?'D.H.2':'F.E.2b')+'\'s struts and tail booms are drawn (colour meshes reaching back to the tail), and its propeller alone turns');}
+  const ab=Mo.plane(0x06,{detail:2});let bright=0;ab.group.traverse(m=>{if(m.isMesh&&!m.material.map){const c=m.material.color;if(c.g>.45&&c.r<.1&&c.b<.1)bright++;}});
+  check(bright===0,'the far shapes\' paint colours (palette 1 to 9) are taken from the paint, not the palette\'s placeholders');}
  const names=R.planeNames(rb.get('pnames.dat'));check(names[0]==='Fokker E.III'&&names[10]==='Fokker Dr.I'&&names[36]==='Sopwith Camel','plane names come in the game\'s order');
  const pic=R.bitmap(rb.get('030a0010.bmp'));check(pic.w===253&&pic.h===85&&pic.px.length===253*85,'a picture with a padded width reads row by row');
  check(R.palette(rb.get('summer.pal')).length===1024,'the summer palette reads');
  const specs=F.specs(D('Acspecs.dat'));check(specs.length===48&&specs[10].top===115&&specs[36].climb===1181,'Acspecs.dat: the Dr.I\'s top speed and the Camel\'s climb');
+ /* each block's own material list (rails in srails), and the front the map draws (rbfront.js), with its works */
+ {const RF=require('../redbaron/rbfront.js'),Gd=require('../redbaron/rbground.js'),C=require('../world/country.js'),all=R.layers([rb,p3]),pal=R.palette(rb.get('summer.pal'));
+  for(const k of [0,1,2,3]){if(!fs.existsSync(path.join(dir,'BARON'+k+'.TED')))continue;const m=T.read(D('BARON'+k+'.TED')),G=F.ground(all,m,{pal});let rail=0,trench=0,far=0;
+    for(let y=0;y<G.nd;y++)for(let x=0;x<G.n;x++){const key=G.square(x,y).key;if(/^srail/.test(key))rail++;else if(/^trench/.test(key)){trench++;if(!/^(trench|nomans|sdevas)/.test(G.square(x,Math.min(G.nd-1,y+6)).key)&&!/^(trench|nomans|sdevas)/.test(G.square(x,Math.max(0,y-6)).key)&&!/^(trench|nomans|sdevas)/.test(G.square(Math.min(G.n-1,x+6),y).key))far++;}}
+    check(m.mapList===(k===1?'scoast':'sbaron')&&rail>1900&&trench>1000&&far<trench*.03,'map '+k+': the railway blocks take srails (rails '+rail+', trench pictures '+trench+', '+far+' away from the front)');
+    const W=RF.read(G,Gd.kindOf),w=W&&C.frontLine(W.lines[0].points,{rules:RF.RULES,ok:(x,y)=>!W.wet(x,y)}),one=w&&w.stretch(3),two=w&&w.stretch(3);
+    check(!!W&&W.lines.reduce((a,l)=>a+l.points.length,0)>100&&one.trenches.some(t=>t.line==='front')&&one.trenches.some(t=>t.line==='communication')&&one.wire.length>0&&JSON.stringify(one)===JSON.stringify(two),'map '+k+': a front along the map\'s own band ('+(w?Math.round(W.lines.length):0)+' lines), its works the same every time');}}
  for(const f of ['BARON0.TED','BARON1.TED','BARON2.TED','BARON3.TED','BARON4.TED']){if(!fs.existsSync(path.join(dir,f)))continue;const m=T.read(D(f)),g=m.grid(4),g3=m.grid(3);
    let none=0;for(const v of g3.m)if(v===255)none++;let jump=0;for(let y=1;y<g.nd;y++)for(let x=1;x<g.n;x++){const W=g.n+1;if(Math.abs(g.h[y*W+x]-g.h[y*W+x-1])>60)jump++;}
    check(none===0&&jump<g.n*g.nd*(m.blocks<16?.002:.0002),f+': every coarse cell has ground, and the heights run on across the blocks ('+m.blocks+' by '+m.rows+')');

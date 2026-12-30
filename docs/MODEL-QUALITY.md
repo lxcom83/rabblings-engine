@@ -89,7 +89,7 @@ These replace the single "Cost" line in `docs/MODEL-FORMAT.md`; that page now po
 
 | Kind | Minimum | Target | Ceiling, per picture |
 |---|---|---|---|
-| Aircraft, cockpits, submarines | 1024 | 2048 | 2048 |
+| Aircraft, cockpits, submarines (the player's own craft may use two sets, such as hull and tower) | 1024 | 2048 | 2048, at most 2 sets |
 | Ships (large ships may split into a hull picture and a superstructure picture) | 1024 | 2048 | 2048, at most 3 sets |
 | Tanks and armoured cars | 1024 | 2048 | 2048 |
 | Lorries, guns, trains | 512 | 1024 | 2048 |
@@ -97,7 +97,18 @@ These replace the single "Cost" line in `docs/MODEL-FORMAT.md`; that page now po
 | Buildings (shared sets: brick, plaster, timber, slate) | 512 | 1024 | 2048 |
 | Trees and props (shared sheets) | 256 | 512 to 1024 | 1024 |
 
-`_lod1` and `_lod2` use the same pictures as LOD0 or a half-size copy, never larger ones.
+`_lod1` and `_lod2` use the same pictures as LOD0 or a half-size copy, never larger ones. `_lod2` uses one material and one picture set, so it is one draw. A damaged copy shares its model's pictures rather than carrying its own.
+
+### Picture memory, per model
+
+Pictures cost far more than triangles: three 2048 maps take about 60 MB on the graphics card once unpacked. So each model also has a memory ceiling, counted for LOD0 with all its sets:
+
+| Model | Ceiling |
+|---|---|
+| The player's own craft, or a hero model | 128 MB |
+| Any other model | 32 MB, and its far copies a quarter of that |
+
+On the Low quality setting the engine loads pictures at half size. Compressed GPU pictures (KTX2) are a later engine step that will cut these figures by about four times.
 
 ### Sharpness on the model (texel density)
 
@@ -110,7 +121,7 @@ A big picture spread over a big ship can still be blurry, so each kind has a den
 | Cockpit panels and dials | 1,024 (dial faces are drawn by the game) |
 | Aircraft, tanks, guns, vehicles | 200 to 300 |
 | Submarine deck and tower | 150 to 250 |
-| Large ships | 60 to 120, with a shared tiling detail picture for decks and plating |
+| Large ships | 60 to 120 on decks, plating and fittings close to the player, from a shared tiling detail picture; the hull's own picture may be as low as 30 |
 | Buildings | 128 to 256 (tiling sets) |
 
 ## Terrain
@@ -144,6 +155,8 @@ Rules for terrain:
 So no model is made twice:
 
 - **A collision copy:** a node named `collision`, made of a few boxes or simple closed shapes (at most 200 triangles),
+- **Hidden nodes are hidden by name.** Every loader leaves `collision` and `walk` undrawn. They carry no picture of their own.
+- **Eye places in the file:** a craft the player sees from inside or on deck carries empty nodes for its views, such as `eye_bridge`, `eye_uzo`, `eye_periscope` or `eye_pilot`, so each model sets its own eye heights instead of the game's code.
   never drawn. Buildings, walls, vehicles, ships and trees all carry one. A building that may later be entered keeps its
   doors and windows as gaps in it.
 - **Hit areas for damage by part** follow `docs/DAMAGE-FORMAT.md`: each part that can be shot away is its own node.
@@ -186,8 +199,9 @@ Engine work done: `render/detail.js` (RabDetail) picks every level by size on th
 budget above, for the scenery, the traffic, Sea's ships and Skies' planes. It loads `_lod2` where there is one (a scenery
 or traffic pack's `<kind>_lod2` mesh; a model folder's `lods.json` lists the files). The scenery and traffic are crowds:
 they go by screen size and the budget, not hero slots, and at the normal view switch where they did before. Still to do:
-impostor cards (below 8 pixels the lowest copy is drawn, or the game's own dot), `_lod2` files for the models, and the land,
-which keeps its own chunk detail.
+impostor cards (below 8 pixels the lowest copy is drawn, or the game's own dot), `_lod2` files for most models, the land,
+which keeps its own chunk detail, a tiling detail layer on the standard material (Three.js r128 has none), compressed
+pictures (KTX2), half-size pictures on Low, and reading each model's `eye_` nodes.
 
 ## Accuracy: historical machines are modelled from the real thing
 

@@ -236,7 +236,7 @@ function create(table,o){o=o||{};const T=table&&table.parts&&table.parts[0]&&tab
     D.disabled=engines.every(E=>E.output<=0);D.hurt=!!D.lost||D.disabled||D.share>=R.hurt.share||F.power<R.hurt.power||!!D.fire||w==='serious'||F.liftL<.8||F.liftR<.8||F.elev<.55;}
   function lose(why,list,part){if(D.lost)return;D.lost=why;ev(list,'lost',part,why==='pilot'?'Pilot killed':why==='wing'?'A wing has gone':why==='tail'?'The tail has gone':why==='fire'?'Burning':'The fuselage has broken');}
   function destroy(p,list,quiet){if(p.gone)return;p.gone=true;p.damage=Math.max(p.damage,p.strength);p.share=1;
-    for(const l of p.links)sys[l.system]=Math.min(1,sys[l.system]+Math.max(0,l.gone-l.share*p.linked));p.linked=1;
+    for(const l of p.links)sys[l.system]=Math.min(1,sys[l.system]+Math.max(0,l.gone-l.share*(p.linked||0)));p.linked=1;   /* (a part taken off with another, never hit itself, has no linked share yet) */
     if(!quiet)ev(list,'gone',p,p.kind==='tank'?'Fuel leak':p.kind==='radiator'?'Radiator holed':p.kind==='engine'?p.name+' dead':p.kind==='propeller'?p.name+' gone':p.kind==='gear'?p.name+' shot away':p.name+' gone');
     if(p.kind==='tank'){const t=tanks.find(t=>t.part===p);if(t&&!t.leak){t.leak=1/between(R.leak.empty);D.leak=true;}}
     if(p.kind==='radiator'){const E=engines[p.engine-1];if(E&&!E.seize)E.seize=between(R.radiator.seize);}

@@ -90,6 +90,15 @@ else{
   {const A=R.articles(rd(C,'historic.lst')),k=A.findIndex(a=>a.title==='Hunting Cat'),h=GM.historic(A[k].text);
    const P=SEA.create({G,mission:{kind:'historic',choices:{mission:k,sub:h.sub,period:1,bearing:h.bearing,course:h.course}},rules:RU,realism:{boxes:{}},seed:5}),W=P.world,B=W.boat,Cv=W.convoy;
    const brg=(Math.atan2(Cv.x-B.x,-(Cv.z-B.z))*180/Math.PI+360)%360;check(Math.abs(brg-90)<2&&Math.abs(Cv.base*180/Math.PI-285)<1&&P.type===2,'Hunting Cat: a Type VII B, the convoy due east ('+Math.round(brg)+'), heading 285');}
+  /* the saved set-up's own course and speed of the boat (the floppy's HIST00-09 are on its install disk 3; the CD's, loose, are what a
+     floppy sim plays too: seen in DOSBox, round 17); without one the player is told */
+  {const s0=R.histSave(rd(C,'hist00.sav')),P=SEA.create({G,mission:{kind:'historic',save:s0,choices:{mission:0,sub:s0.boat.type,period:s0.period}},rules:RU,realism:{boxes:{}},seed:4});
+   const deg=P.world.boat.heading*180/Math.PI;check(Math.abs(deg-254.5)<1.5&&Math.abs(P.world.boat.kn-12)<.1,'the Tutorial starts on the save\'s course and speed ('+Math.round(deg)+' at 12 kn; the original\'s chart read 255)');
+   /* round 18: the convoy's own route in the save (+0x2B5, +0x2A7 of +0x30D) gives its course: HIST00 heads for 61 38 N 29 49 W */
+   {const cv=s0.convoy,want=GM.bearing(cv.lat,cv.lon,cv.route[0][0],cv.route[0][1])*180/Math.PI,got=P.world.convoy.base*180/Math.PI;
+    check(cv.route.length===4&&Math.abs(cv.route[0][0]-61.633)<.01&&Math.abs(cv.route[0][1]+29.817)<.01&&cv.leg===0&&Math.abs(got-want)<.5&&want>30&&want<50,'a historic convoy sails its saved route: HIST00\'s for 61 38 N 29 49 W, course '+Math.round(got));
+    const all=[];for(let k=0;k<16;k++){const h=R.histSave(rd(C,'hist'+String(k).padStart(2,'0')+'.sav'));if(h.convoy&&h.convoy.route&&h.convoy.route.length>=4)all.push(k);}check(all.length===16,'every historic save holds its convoy\'s route ('+all.length+')');}
+   const Q=SEA.create({G,mission:{kind:'historic',choices:{mission:0,sub:2,period:1}},rules:RU,realism:{boxes:{}},seed:4});check(Q.log.some(l=>/SIM\/SAVE\/HIST/.test(l.text)),'and without the save the player is told what is missing');}
   /* a mission at sea on the CD's own tables */
   const P=SEA.create({G,mission:{kind:'convoy',choices:{sub:3,crew:1,convoy:0,escort:1,time:1,weather:0,period:2}},rules:RU,realism:{boxes:{}},seed:3});
   for(let i=0;i<120;i++)P.step(1);check(P.world.convoy&&P.world.convoy.merchants.length>0&&!P.over,'a convoy encounter plays on the CD\'s tables');

@@ -13,7 +13,7 @@
      RabRB.volNames(bytes)           -> [names]   the names in an archive's index, from those first bytes alone
      RabRB.palette(bytes)            -> Uint8Array(1024) RGBA   a PPAL palette (.pal) or a RIFF PAL
      RabRB.bitmap(bytes)             -> {w, h, px: Uint8Array of palette indexes}   a PBMP picture or a Windows 8-bit BMP
-     RabRB.materials(bytes)          -> [{kind: 'colour'|'bitmap'|'none', index, rgb, file, flags}]   a .dml material list
+     RabRB.materials(bytes)          -> [{kind: 'colour'|'bitmap'|'none', index (palette) or rgb, file, flags}]   a .dml material list
      RabRB.shape(bytes)              -> {radius, centre, meshes: [...], nodes: [...]}   a 3Space 2.5 shape (.dts)
      RabRB.planeNames(bytes)         -> ['Fokker E.III', ...]   pnames.dat
      RabRB.PARTS                     -> the paint parts a plane's picture names stand for (from the game's own table)
@@ -89,10 +89,12 @@ function bitmap(bytes){const b=asBytes(bytes);
 /* ---------- material lists ---------- */
 function materials(bytes){const b=asBytes(bytes);if(U16(b,0)!==30||U16(b,2)!==20)throw new Error('This material list could not be read.');
   const n=U32(b,8),out=[];let p=16;
-  /* each record is [31, 20, size] and that many bytes, kept to two-byte alignment: u32 kind (2 colour, 3 bitmap), u32,
-     u32 flags, three u32, u32 index, u32 name length, the name */
+  /* each record is [31, 20, size] and that many bytes, kept to two-byte alignment: u32 kind (1 a palette colour, 2 a colour
+     of its own, 3 bitmap), u32, u32 flags, then for 1 a u32 palette index at 16, for 2 red, green, blue at 20 to 22; for 3
+     three u32, u32 index, u32 name length, the name. Every plane's struts, booms, wires and fittings are of kind 1 */
   for(let i=0;i<n&&p+8<=b.length;i++){if(U16(b,p)!==31||U16(b,p+2)!==20)break;const s=U32(b,p+4),q=p+8,kind=U32(b,q);let m={kind:'none'};
-    if(kind===2)m={kind:'colour',index:b[q+4],rgb:[b[q+4],b[q+5],b[q+6]],flags:b[q+7]};
+    if(kind===1&&s>=20)m={kind:'colour',index:b[q+16],rgb:null,flags:U32(b,q+8)};
+    else if(kind===2&&s>=23)m={kind:'colour',index:null,rgb:[b[q+20],b[q+21],b[q+22]],flags:U32(b,q+8)};
     else if(kind===3){const nl=Math.min(U32(b,q+28),s-32);m={kind:'bitmap',file:String.fromCharCode(...b.subarray(q+32,q+32+nl)).replace(/\0[\s\S]*$/,'').toLowerCase(),flags:U32(b,q+8),index:U32(b,q+24)};}
     out.push(m);p=q+s+(s&1);}
   return out;}
@@ -153,6 +155,16 @@ function landmarks(bytes){return table(bytes).map(r=>({id:U32(r,0),kind:LANDMARK
 function layout(bytes){return table(bytes).filter(r=>r.length>=19).map(r=>({cls:r[0],no:r[1],x:F32(r,3),y:F32(r,7),z:F32(r,11),heading:F32(r,15)}));}
 const PARTS={fus:0,uwt:1,uwb:2,mwt:3,mwb:4,lwt:5,lwb:6,rud:7,wel:8,elt:9,elb:10};
 
-const api={vol,loose,volHead,volNames,lzh,layers,palette,bitmap,materials,shape,planeNames,landmarks,layout,table,PARTS};
+/* the program's own dialog words (Baron.exe's resources, type 5, by number): the sentences in a dialog, in its order (the
+   End Flight boxes 148 to 150 say why the flight may end); none when the program is not among the files */
+function dialogWords(bytes,id){try{const b=asBytes(bytes),v=new DataView(b.buffer,b.byteOffset,b.byteLength),U=o=>v.getUint32(o,true),H=o=>v.getUint16(o,true);
+  const pe=U(0x3c);if(U(pe)!==0x4550)return [];const ns=H(pe+6),opt=pe+24,so=opt+H(pe+20),rva=U(opt+(H(opt)===0x20b?112:96)+16);
+  let sec=null;for(let i=0;i<ns;i++){const o=so+40*i,va=U(o+12),sz=Math.max(U(o+8),U(o+16));if(rva>=va&&rva<va+sz){sec={va,raw:U(o+20)};break;}}if(!sec)return [];
+  const at=r=>r-sec.va+sec.raw,base=at(rva),dir=(o,want)=>{const n=H(o+12)+H(o+14);for(let i=0;i<n;i++){const e=o+16+8*i,nm=U(e),off=U(e+4);if(want==null||(!(nm&0x80000000)&&nm===want))return off;}return null;};
+  let d=dir(base,5);if(d==null)return [];d=dir(base+(d&0x7fffffff),id);if(d==null)return [];d=dir(base+(d&0x7fffffff),null);if(d==null)return [];
+  const de=base+d,o=at(U(de)),n=U(de+4),out=[];let cur='';
+  for(let i=o;i+1<o+n;i+=2){const c=H(i);if(c>=32&&c<127)cur+=String.fromCharCode(c);else{if(cur.length>3&&/ /.test(cur)&&/[.?!]$/.test(cur))out.push(cur);cur='';}}
+  return out;}catch(e){return [];}}
+const api={dialogWords,vol,loose,volHead,volNames,lzh,layers,palette,bitmap,materials,shape,planeNames,landmarks,layout,table,PARTS};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRB=api;
 })(typeof window!=='undefined'?window:globalThis);

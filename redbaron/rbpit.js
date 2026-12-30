@@ -7,6 +7,7 @@
      RabRBPit.angle(kind, value, nation) -> where a needle points, degrees clockwise from twelve (our reading of the dials)
      RabRBPit.fly({...}), .frame(dt, state), .hide()   the page's hooks (rbmain.js): build, draw each frame, put away
      RabRBPit.faces             what the panel last drew: [{kind, ours: our face's name, or null for the game's own}]
+     RabRBPit.canvas, .dd, .wing  the panel's picture, the dashboard's place on the game's screen, the wings' width each side
      RabRBPit.board             our own panel board as last drawn (Rabblings side): {material, holes: [{kind, x, y, w, h}], canvas}
    On the Rabblings side of the look's Dials option our own faces and needles stand in for the game's (see "our own dial
    faces" below), on our own panel board with each dial's hole cut where the game puts it (see "our own panel board");
@@ -45,17 +46,25 @@ function cockpits(bytes){const b=bytes,n=U16(b,20),size=U16(b,22),out=new Map();
       sights:[[I32(b,o+116),I32(b,o+120)],[I32(b,o+124),I32(b,o+128)]].filter(p=>p[0]||p[1]),dol:pic(o+132),dor:pic(o+152),
       wingDown:I32(b,o+176),winm:pic(o+180)});}
   return out;}
-/* the pictures of an instrument, large panel, in feet and mph (the game also has metric dials: glm-altm and so on).
+/* the pictures of an instrument, large panel: the French and German dashboards' height, speed and climb dials are the
+   metric ones (flm-, glm-: kilometres, tens of km/h, metres a second), the British and American in feet and mph
+   (a British pilot's Nieuport 17 shows them so in the original, run under Wine).
    The German tachometers swap names with the others' (gl-rpm2 is the big one), as the game's own list of names does. */
-function pictures(n,k){if(k>=100)return [EXTRA_PIC[k]];const l=n+'l';
-  switch(k){case 0:return [l+'-clck'];case 1:return [l+'f-altm'];case 2:return n==='f'?['flf-altm']:[l+'-salt'];case 3:return [l+'f-arsp'];
-    case 4:return [n==='g'?'gl-rpm2':l+'-rpm'];case 5:return [n==='g'?'gl-rpm':l+'-rpm2'];case 6:return [l+'f-vrsp'];case 7:return [l+'-temp'];case 8:return [l+'-fuel'];
+function pictures(n,k){if(k>=100)return [EXTRA_PIC[k]];const l=n+'l',u=metric(n)?'m':'f';
+  switch(k){case 0:return [l+'-clck'];case 1:return [l+u+'-altm'];case 2:return n==='f'?['flf-altm']:[l+'-salt'];case 3:return [l+u+'-arsp'];
+    case 4:return [n==='g'?'gl-rpm2':l+'-rpm'];case 5:return [n==='g'?'gl-rpm':l+'-rpm2'];case 6:return [l+u+'-vrsp'];case 7:return [l+'-temp'];case 8:return [l+'-fuel'];
     case 9:return [l+'-slip','ball'];case 10:return [l+'-slp2','ball2'];case 11:case 12:return [l+'-cmpfc','compas2'];case 13:return [l+'-gyro',l+'-gyfac'];
     case 14:return n==='f'?['al-hztrm','al-hzinr']:[l+'-hztrm',l+'-hzinr'];case 15:return [l+'-oil'];case 16:return [l+'-gmtr'];}return [];}
-/* where a needle points, in degrees clockwise from twelve, read from the dials' own numbers */
+const metric=n=>n==='f'||n==='g';
+/* where a needle points, in degrees clockwise from twelve, read from the dials' own numbers; values in feet, mph and
+   feet a minute whichever the dial */
 const lerpT=(t,v)=>{if(v<=t[0][0])return t[0][1];for(let i=1;i<t.length;i++)if(v<=t[i][0]){const a=t[i-1],b=t[i];return a[1]+(b[1]-a[1])*(v-a[0])/(b[0]-a[0]);}return t[t.length-1][1];};
 const TEMP=[[0,180],[30,215],[40,240],[50,270],[60,300],[70,325],[80,350],[90,390],[100,450],[110,490],[115,510]];
 function angle(k,v,n){const c=(x,a,b)=>Math.max(a,Math.min(b,x));
+  if(metric(n))switch(k){
+    case 1:return 30+c(v*.0003048,0,5.5)*60;                            /* Height: 0 at one o'clock, a kilometre a sixth of a turn */
+    case 3:{const s=v*1.609344;return s<80?c(s,0,80)*45/80:Math.min(375,45+(s-80)*2.25);}   /* 80 km/h ("8") at half past one, 20 an eighth of a turn */
+    case 6:return 270+c(v*.00508*18,-145,145);}                         /* climb: level at nine o'clock, 5 m/s at twelve */
   switch(k){
     case 1:return c(v,0,15500)/1000*30;                                  /* Height: a thousand feet a twelfth of a turn, on to 15 */
     case 2:return (c(v,0,99999)%1000)/1000*360;                          /* sensitive: one turn a thousand feet (the short hand below) */
@@ -78,9 +87,12 @@ function pitFor(id,side,files){const hx=n=>'03'+n.toString(16).padStart(2,'0'),o
 /* ---------------- the page's part: drawing and looking ---------------- */
 const S=2;   /* the canvas is drawn at twice the game's 640 by 480 */
 let T=null,st=null;const look={yaw:0,pitch:0,ty:0,tp:0,quick:null,drag:null,pad:false};const held={};
-const api={get active(){return !!(st&&st.active);},get faces(){return st&&st.faces?st.faces.slice():null;},get board(){return st&&st.board?{material:st.board.material,holes:st.board.holes.slice(),canvas:st.board.canvas}:null;},get canvas(){return st?st.canvas:null;},get ours(){return OURS;},fit:1.05,pitFor,panel,cockpits,pictures,angle,KINDS,which,rudder:0,twoFinger:false,look,level:'E',fly,frame,hide};
-function img(files,by,pal,name){const R=root.RabRB,b=files.get(name+'.bmp');if(!b)return null;let p;try{p=R.bitmap(b);}catch(e){return null;}
-  const P=p.pal||pal,c=document.createElement('canvas');c.width=p.w;c.height=p.h;const g=c.getContext('2d'),d=g.createImageData(p.w,p.h);
+const api={get active(){return !!(st&&st.active);},get front(){return st&&st.front?{on:st.front.mesh.visible,pictures:st.front.pictures.slice(),canvas:st.front.canvas}:null;},get faces(){return st&&st.faces?st.faces.slice():null;},get board(){return st&&st.board?{material:st.board.material,holes:st.board.holes.slice(),canvas:st.board.canvas}:null;},get canvas(){return st?st.canvas:null;},get dd(){return st?st.dd:null;},get wing(){return WING;},get ours(){return OURS;},fit:1.05,pitFor,panel,cockpits,pictures,angle,KINDS,which,rudder:0,twoFinger:false,look,level:null,fly,frame,hide};
+/* which set of instruments: the one the player picked; else the game's own dials open on the middle set, as the original
+   does (its own screen), and our own faces (the Dials option) on all of them */
+const level=()=>{if(api.level)return api.level;const L=root.RabRBLook;return L&&L.on&&L.on('dials')?'E':'B';};
+function img(files,by,pal,name,own){const R=root.RabRB,b=files.get(name+'.bmp');if(!b)return null;let p;try{p=R.bitmap(b);}catch(e){return null;}
+  const P=p.pal||own||pal,c=document.createElement('canvas');c.width=p.w;c.height=p.h;const g=c.getContext('2d'),d=g.createImageData(p.w,p.h);
   let sum=0,cnt=0;const cx=p.w/2,cy=p.h/2,r=Math.min(p.w,p.h)*.3;
   for(let i=0;i<p.w*p.h;i++){const k=p.px[i];if(!k)continue;if(p.rgba){d.data[i*4]=p.rgba[i*4];d.data[i*4+1]=p.rgba[i*4+1];d.data[i*4+2]=p.rgba[i*4+2];}else{d.data[i*4]=P[k*4];d.data[i*4+1]=P[k*4+1];d.data[i*4+2]=P[k*4+2];}d.data[i*4+3]=255;
     const x=i%p.w,y=(i/p.w)|0,dd=Math.hypot(x-cx,y-cy);if(dd>r*.4&&dd<r){sum+=d.data[i*4]+d.data[i*4+1]+d.data[i*4+2];cnt++;}}
@@ -96,23 +108,42 @@ async function fly(o){T=o.THREE;hide();api.setThr=o.setThr;lastFly=o;const files
   const cp=files.get('cockpit.dat')?cockpits(files.get('cockpit.dat')).get(id):null;
   const letter=cp?cp.panel.slice(-1).toUpperCase():side==='german'?'G':'A';   /* PanelG, Panela, PanelF: the panel files are PANEL G|A|F then A|B|E */
   const nation=letter==='G'?'g':letter==='F'?'f':'a',dd=cp&&cp.dd?cp.dd:{name:nation+'dd',x:0,y:nation==='g'?283:273};
-  let list=null;const pf=by&&by.get?by.get('PANEL'+letter+api.level+'.DAT'):null;
+  let list=null;const pf=by&&by.get?by.get('PANEL'+letter+level()+'.DAT'):null;
   if(pf){try{list=panel(new Uint8Array(await pf.arrayBuffer()));}catch(e){list=null;}}
   if(!list||!list.length)list=OWN.map(([k,x,y])=>({id:-1,nation,kind:k,name:KINDS[k],x,y,own:true}));   /* our own places: the game's panel files were not given */
   const P=name=>{if(!st.pics.has(name))st.pics.set(name,img(files,by,pal,name));return st.pics.get(name);};
   st={id,nation,cp,dd,list,pics:new Map(),letter,t:0,fuel:1,vs:0,gl:1,slip:0,temp:72,oil:100,last:null,lastV:null,comp:null,compV:0,clock:10*3600+(Math.random()*7200|0)};
   st.dash=P(dd.name);for(const it of list){it.pics=pictures(it.nation,it.kind).map(P);if(!it.pics[0])it.pics[0]=ownDial(it.kind===0?68:86,it.kind===0?68:86,(KINDS[it.kind]||'').split(' ').pop().slice(0,5).toUpperCase());}
-  st.canvas=document.createElement('canvas');st.canvas.width=640*S;st.canvas.height=Math.max(310,(st.dash?st.dash.height:310))*S;st.g=st.canvas.getContext('2d');
+  st.camera=o.camera;st.canvas=document.createElement('canvas');st.canvas.width=(640+2*WING)*S;st.canvas.height=Math.max(310,(st.dash?st.dash.height:310))*S;st.g=st.canvas.getContext('2d');
   const tex=new T.CanvasTexture(st.canvas);tex.minFilter=T.LinearFilter;tex.generateMipmaps=false;if(T.sRGBEncoding)tex.encoding=T.sRGBEncoding;
   /* the panel in the camera's frame, half a metre ahead, sized as the game's 640 by 480 screen would be at 55 degrees */
-  const D=.5,H=2*D*Math.tan(o.camera.fov/2*Math.PI/180)*api.fit,ph=st.canvas.height/S/480*H,pw=640/480*H;
+  const D=.5,H=2*D*Math.tan(o.camera.fov/2*Math.PI/180)*api.fit,ph=st.canvas.height/S/480*H,pw=(640+2*WING)/480*H;
   const mesh=new T.Mesh(new T.PlaneGeometry(pw,ph),new T.MeshBasicMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false}));mesh.renderOrder=999;
   mesh.position.set(0,H/2/api.fit-(dd.y+st.canvas.height/S/2)/480*H,-D);   /* scaled about the screen's top: the game's 2D panel then lies on its 3D cockpit's rim */
   st.holder=new T.Group();st.holder.add(mesh);st.tex=tex;st.mesh=mesh;o.camera.add(st.holder);st.holder.visible=false;
+  front(T,o,H,D);
   look.yaw=look.pitch=look.ty=look.tp=0;look.quick=null;ui();}
+/* (game) the view straight ahead as the original draws it: flat pictures over the world, each at its place on the 640 by 480
+   screen, under the dashboard: cockpit.dat's lower wing, top wing, windscreen and guns, and the struts and wires
+   (strt PP SS.bmp by plane and paint, set down at cockpit.dat's number: matched with the original's screen to the line, the
+   Nieuport 17). Drawn once. Looking about, they give way to the 3D cockpit. Classic only; planes with no flat wing or
+   windscreen (the D.H.2) keep the 3D cockpit. cockpit.dat's left and right side pictures belong to the side views and are
+   not drawn. On a screen wider than the game's the top and lower wing are carried on, mirrored (ours). */
+const FRONT=['winm','wing','strt','wnd','gun2','gun'];
+function front(T3,o,H,D){const cp=st.cp;if(!cp||!cp.wing&&!cp.wnd)return;const R=root.RabRB,hx=n=>n.toString(16).padStart(2,'0'),pf=o.files.get('03'+hx(o.id)+'45'+(o.scheme||'00')+'.pal')||o.files.get('03'+hx(o.id)+'4500.pal');let own=null;try{own=pf?R.palette(pf):null;}catch(e){}   /* (game) the cockpit's own palette, by plane and paint */
+  const got=[];for(const k of FRONT){
+    const p=k==='strt'?(cp.wingDown>0?[o.scheme||'00','00'].map(q=>({name:'strt'+hx(o.id)+q,x:0,y:cp.wingDown})).find(q=>o.files.get(q.name+'.bmp')):null):cp[k],im=p&&img(o.files,o.by,o.pal,p.name,own);if(im)got.push([k,p,im]);}
+  if(!got.length)return;const c=document.createElement('canvas');c.width=640+2*WING;c.height=480;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+  for(const [k,p,im] of got){const x=WING+p.x;g.drawImage(im,x,p.y);
+    if((k==='wing'||k==='winm')&&im.width>=640)for(const dir of [-1,1])for(let n=0;n*im.width<WING;n++){const left=x+dir*(n+1)*im.width;g.save();   /* every other copy turned over, so the edges meet */
+      if(n%2===0){g.translate(left+im.width,p.y);g.scale(-1,1);}else g.translate(left,p.y);g.drawImage(im,0,0);g.restore();}}
+  const tex=new T3.CanvasTexture(c);tex.magFilter=T3.LinearFilter;tex.minFilter=T3.LinearFilter;tex.generateMipmaps=false;if(T3.sRGBEncoding)tex.encoding=T3.sRGBEncoding;
+  const mesh=new T3.Mesh(new T3.PlaneGeometry((640+2*WING)/480*H,H),new T3.MeshBasicMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false}));mesh.renderOrder=998;
+  mesh.position.set(0,H/2/api.fit-H/2,-D);mesh.visible=false;st.holder.add(mesh);st.front={mesh,tex,canvas:c,pictures:got.map(q=>q[0])};}
+const classicLook=()=>!!(root.RabRBLook&&root.RabRBLook.how&&root.RabRBLook.how.mode()==='c');
 /* our own places, for a page given only the archives: six dials across the dashboard */
 const OWN=[[0,80,120],[1,165,80],[3,390,80],[4,470,115],[11,278,40],[6,240,200]];
-function hide(){if(st&&st.holder){if(st.holder.parent)st.holder.parent.remove(st.holder);st.mesh.geometry.dispose();st.mesh.material.dispose();st.tex.dispose();}st=null;showUI(false);}
+function hide(){if(st&&st.holder){if(st.holder.parent)st.holder.parent.remove(st.holder);st.mesh.geometry.dispose();st.mesh.material.dispose();st.tex.dispose();if(st.front){st.front.mesh.geometry.dispose();st.front.mesh.material.dispose();st.front.tex.dispose();}}st=null;showUI(false);}
 /* ---------- each frame ---------- */
 const v3=()=>new T.Vector3();let tmpQ=null,tmpE=null;
 function frame(dt,s){if(!st||!T)return;const me=s.me;if(!me)return;api.thr=me.throttle;tmpQ=tmpQ||new T.Quaternion();tmpE=tmpE||new T.Euler();
@@ -123,6 +154,7 @@ function frame(dt,s){if(!st||!T)return;const me=s.me;if(!me)return;api.thr=me.th
     tmpE.set(look.pitch,look.yaw,0,'YXZ');tmpQ.setFromEuler(tmpE);s.camera.quaternion.copy(me.quat).multiply(tmpQ);
     const inv=tmpQ.clone().invert?tmpQ.clone().invert():tmpQ.clone().inverse();st.holder.quaternion.copy(inv);
     if(s.pit){s.pit.position.set(0,s.pitY,0).applyQuaternion(inv);s.pit.quaternion.copy(inv);}
+    if(st.front){const on=classicLook()&&api.showPanel!==false&&Math.abs(look.yaw)<.03&&Math.abs(look.pitch)<.03;st.front.mesh.visible=on;if(on&&s.pit)s.pit.visible=false;}
     st.t+=dt;if(st.t>1/30||!st.drawn){st.t=0;draw();st.tex.needsUpdate=true;st.drawn=true;}}
   else if(s.pit){s.pit.quaternion.set(0,0,0,1);}}
 /* what the instruments read: speed, height, climb, heading, engine; the engine's figures are ours */
@@ -142,8 +174,12 @@ function gauges(dt,s){const me=s.me,q=me.quat,fwd=v3().set(0,0,-1).applyQuaterni
 function needle(g,x,y,a,len,light,w){const r=(a-90)*Math.PI/180,c=Math.cos(r),s=Math.sin(r);g.save();g.translate(x,y);g.rotate(r);
   g.fillStyle=light?'#141414':'#e8e2c4';g.strokeStyle=light?'#000':'#6b6650';g.lineWidth=.6;g.beginPath();g.moveTo(-len*.18,-w*.8);g.lineTo(len,0);g.lineTo(-len*.18,w*.8);g.closePath();g.fill();
   g.beginPath();g.arc(0,0,w*1.2,0,7);g.fill();g.restore();void c;void s;}
-function draw(){const g=st.g,W=st.canvas.width,Hh=st.canvas.height;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,Hh);g.setTransform(S,0,0,S,0,0);g.imageSmoothingEnabled=true;
-  const mine=dialsOn(),B=mine?ourBoard():null;if(B)g.drawImage(B.canvas,st.dd.x||0,0);else if(st.dash)g.drawImage(st.dash,st.dd.x||0,0);
+function draw(){const g=st.g,W=st.canvas.width,Hh=st.canvas.height;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,Hh);g.setTransform(S,0,0,S,WING*S,0);g.imageSmoothingEnabled=true;
+  const mine=dialsOn(),B=mine?ourBoard():null,base=B?B.canvas:st.dash;
+  if(base){const x0=st.dd.x||0;g.drawImage(base,x0,0);
+    /* past the picture's ends on a screen wider than the game's: the rim and the sides carried on, solid (wings below) */
+    const wg=wings(base),need=Math.min(WING,Math.max(0,Math.ceil((st.camera?st.camera.aspect:4/3)*480/api.fit/2-320+8)));
+    if(wg&&need>0){g.drawImage(wg.l,WING-need,0,need,wg.l.height,x0-need,0,need,wg.l.height);g.drawImage(wg.r,0,0,need,wg.r.height,x0+base.width,0,need,wg.r.height);}}
   st.faces=[];
   for(const it of st.list){const p=it.pics[0];if(!p)continue;const x=it.x,y=it.y,w=p.width,h=p.height,cx=x+w/2,cy=y+h/2,k=it.kind,R=Math.min(w,h)*.5;
     if(mine&&ourDial(g,it,p)){st.faces.push({kind:k,ours:faceOf(it)});continue;}st.faces.push({kind:k,ours:null});
@@ -162,9 +198,33 @@ function draw(){const g=st.g,W=st.canvas.width,Hh=st.canvas.height;g.setTransfor
     const val={1:st.alt,2:st.alt,3:st.mph,4:st.rpm,5:st.rpm,6:st.vs,7:st.temp,8:st.fuel,15:st.oil,16:st.gl}[k];if(val===undefined)continue;
     needle(g,cx,cy,angle(k===2?1:k,val,it.nation),len,L,1.6);}   /* the French fit their ordinary altimeter for the sensitive one */
   throttleLever(g);
-  /* soften the picture's square edges into the 3D cockpit around it */
-  g.globalCompositeOperation='destination-out';const E=34,hh=Hh/S;for(const [x0,x1] of [[0,E],[640,640-E]]){const gr=g.createLinearGradient(x0,0,x1,0);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(Math.min(x0,x1),0,E,hh);}
-  {const gr=g.createLinearGradient(0,hh,0,hh-14);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,hh-14,640,14);}g.globalCompositeOperation='source-over';}
+  /* soften only the picture's bottom edge (below the screen but when looking down) into the 3D cockpit; its ends stay
+     solid: the game's dashboard is solid out to the screen's edges, so ours is too, wings and all */
+  g.globalCompositeOperation='destination-out';const hh=Hh/S;
+  {const gr=g.createLinearGradient(0,hh,0,hh-14);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(-WING,hh-14,640+2*WING,14);}g.globalCompositeOperation='source-over';}
+/* ---------- the wings: the game's 2D dashboard is 640 wide, as its screen was; on a wider screen the panel would end short
+   of the screen's edges and the ground show past it. Each wing carries the picture on outward: its outer columns mirrored
+   (from a few in, past any odd edge column), each moved down so the rim's top follows on along its own curve. Built once
+   for each picture (the game's dashboard, or our board); drawn only as wide as the screen needs. */
+const WING=300,WK=6,WN=40;
+function wings(c){if(c.wings!==undefined)return c.wings;c.wings=null;const w=c.width,h=c.height;if(w<WK+WN*2||!h)return null;
+  let d;try{d=c.getContext('2d').getImageData(0,0,w,h).data;}catch(e){return null;}
+  const top=new Float32Array(w);for(let x=0;x<w;x++){let y=0;while(y<h&&d[(y*w+x)*4+3]<128)y++;top[x]=y;}
+  /* the rim's fall at each end, measured; both wings then follow the gentler of the two, and fall no further than a
+     third of the picture's height, so each side keeps solid panel under its rim out to the screen's edge (a dashboard
+     whose rim drops steeply at one end, the British one, showed the ground through on that side) */
+  const fall=dir=>{const col=k=>dir<0?k:w-1-k,T=k=>top[col(k)];if(T(WK)>=h)return null;const s1=(T(WK)-T(WK+16))/16,s2=(T(WK+16)-T(WK+32))/16;return {slope:Math.max(0,s1),curve:Math.max(0,Math.min(.01,(s1-s2)/16))};};
+  const fl=fall(-1),fr=fall(1),F=fl&&fr?{slope:Math.min(fl.slope,fr.slope),curve:Math.min(fl.curve,fr.curve)}:fl||fr;if(!F)return null;
+  const one=(dir)=>{const col=k=>dir<0?k:w-1-k,T=k=>top[col(k)];if(T(WK)>=h)return null;
+    const slope=F.slope,curve=F.curve,most=Math.max(0,Math.min(h*.35,h-T(WK)-h*.4));
+    const o=document.createElement('canvas');o.width=WING;o.height=h;const og=o.getContext('2d'),od=og.createImageData(WING,h),q=od.data;
+    for(let dd=1;dd<=WING;dd++){const j=dir<0?WING-dd:dd-1,m=(dd-1)%(2*WN),k=WK+(m<WN?m:2*WN-1-m),sx=col(k);
+      const e=dd+WK,t=T(WK)+Math.min(most,slope*e+curve*e*e/2),dy=Math.max(0,Math.round(t-T(k)));
+      for(let y=dy;y<h;y++){const si=((y-dy)*w+sx)*4,di=(y*WING+j)*4;q[di]=d[si];q[di+1]=d[si+1];q[di+2]=d[si+2];q[di+3]=d[si+3];}}
+    og.putImageData(od,0,0);return o;};
+  /* an end with nothing at its edge (see-through columns) takes the other wing, mirrored */
+  const flip=src=>{if(!src)return null;const o=document.createElement('canvas');o.width=src.width;o.height=src.height;const og=o.getContext('2d');og.translate(o.width,0);og.scale(-1,1);og.drawImage(src,0,0);return o;};
+  let l=one(-1),r=one(1);if(!l)l=flip(r);if(!r)r=flip(l);if(l&&r)c.wings={l,r};return c.wings;}
 /* ---------- our own dial faces (the look's Dials option, Rabblings side): art/redbaron's faces, drawn by
    tools/rabblings_insignia.py, at redbaron/art/gauge-*.png, with our needles (needle-*.png); art/gauges.json gives each
    face's needle angle at its lowest and highest mark. Each is drawn where the game's own dial is and at its size; a dial we
@@ -249,9 +309,14 @@ const QUICK={left:[Math.PI/2,0],right:[-Math.PI/2,0],back:[Math.PI,.15],up:[0,1.
 const KEYS={Numpad8:'panel',Numpad5:'up',Numpad2:'back',Numpad7:'fl',Numpad4:'left',Numpad1:'bl',Numpad9:'fr',Numpad6:'right',Numpad3:'br',PageUp:'fup',PageDown:'panel',NumpadDivide:'ahead'};
 const UP45=.785;let ctrlUp=false;
 function steer(dt,s){let ty=look.ty,tp=look.tp;const hk=Object.keys(held).filter(k=>held[k]).pop();look.pad=false;
-  const pads=navigator.getGamepads?navigator.getGamepads():[];let hat=null;for(const p of pads){if(!p)continue;if(p.axes.length>=4){const ax=p.axes[2],ay=p.axes[3];if(Math.hypot(ax,ay)>.2){ty=-ax*2.6;tp=-ay*1.1;look.pad=true;}}
-    /* (game) the joystick's hat: its eight ways are the eight fixed views round the plane (a gamepad's cross, buttons 12 to 15
-       in the standard layout); with Ctrl each 45 degrees up */
+  /* looking with a controller (ui/sticks.js): a gamepad's right stick, unless the Stick setup gave it a job; the hat (a flight
+     stick's hat switch, a gamepad's cross) is the eight fixed views round the plane (game), with Ctrl each 45 degrees up. A flight
+     stick's levers are never read here: its throttle is not a look stick (docs/CONTROLLERS.md) */
+  let hat=null;const J=root.RabSticks?root.RabSticks.read():null;
+  if(J&&J.pad){if(J.look&&Math.hypot(J.look.x,J.look.y)>.2){ty=-J.look.x*2.6;tp=-J.look.y*1.1;look.pad=true;}
+    const h=J.hat;if(h)hat=h.y<0?(h.x<0?'fl':h.x>0?'fr':'ahead'):h.y>0?(h.x<0?'bl':h.x>0?'br':'back'):h.x<0?'left':'right';}
+  else if(!J)for(const p of navigator.getGamepads?navigator.getGamepads():[]){if(!p||p.mapping!=='standard')continue;   /* without the Stick setup: a standard gamepad only */
+    if(p.axes.length>=4){const ax=p.axes[2],ay=p.axes[3];if(Math.hypot(ax,ay)>.2){ty=-ax*2.6;tp=-ay*1.1;look.pad=true;}}
     const b=i=>!!(p.buttons[i]&&p.buttons[i].pressed),u=b(12),d=b(13),l=b(14),r=b(15);if(u||d||l||r)hat=u?(l?'fl':r?'fr':'ahead'):d?(l?'bl':r?'br':'back'):l?'left':'right';}
   look.hat=hat;if(hat)held.__hat=true;else delete held.__hat;
   const hk2=look.hat||hk;const lock=!hk2&&!look.pad&&!look.drag&&api.padlock&&s.me?api.padlock():null;   /* a target chosen (E, F, M, N, D, T, L, O): the view follows it (rbkeys.js) */
@@ -289,8 +354,8 @@ body.bare #pitui,body.bare #pitthr,body.bare #pitrud{display:none!important}#pit
   uiEl=document.createElement('div');uiEl.id='pitui';uiEl.hidden=true;
   for(const [q,label,tip] of [['left','Left','Look left (hold 4 on the keypad; tap again to look ahead)'],['up','Up','Look up (hold 5 on the keypad)'],['back','Back','Look behind (hold 2 on the keypad)'],['right','Right','Look right (hold 6 on the keypad)'],['panel','Panel','Look down at the instruments (hold 8 on the keypad, or Page Down)'],['ahead','Ahead','Look ahead again. Drag the mouse, the right stick or two fingers to look about.']]){
     const b=document.createElement('button');b.textContent=label;b.title=tip;b.dataset.q=q;b.onclick=()=>setQuick(q);uiEl.append(b);}
-  const gb=document.createElement('button');gb.id='pitgauge';const lv={A:'Few gauges',B:'Some gauges',E:'All gauges'};gb.textContent=lv[api.level];
-  gb.title='Which of the game\'s three panels: few, some or all of the instruments ';gb.onclick=()=>{api.level=api.level==='E'?'A':api.level==='A'?'B':'E';gb.textContent=lv[api.level];if(st&&lastFly){const L={...look};fly(lastFly).then(()=>Object.assign(look,L));}};uiEl.append(gb);
+  const gb=document.createElement('button');gb.id='pitgauge';const lv={A:'Few gauges',B:'Some gauges',E:'All gauges'};gb.textContent=lv[level()];
+  gb.title='Which of the game\'s three panels: few, some or all of the instruments ';gb.onclick=()=>{api.level=level()==='E'?'A':level()==='A'?'B':'E';gb.textContent=lv[level()];if(st&&lastFly){const L={...look};fly(lastFly).then(()=>Object.assign(look,L));}};uiEl.append(gb);
   document.body.append(uiEl);
   thrEl=document.createElement('div');thrEl.id='pitthr';thrEl.title='Throttle: drag up or down (keys + and -, or 1 to 0)';thrEl.innerHTML='<i></i><b>Throttle</b>';thrEl.hidden=true;document.body.append(thrEl);
   const setT=e=>{const r=thrEl.getBoundingClientRect(),t=Math.max(0,Math.min(1,(r.bottom-e.clientY)/r.height));if(api.setThr)api.setThr(t);};

@@ -26,20 +26,24 @@ const HK=.3048/13.96,heightOf=h=>h*h*HK;
    A material's picture covers the whole cell of the level that names it (level 3 for most ground, 626 m; level 4 for
    roads, rails, trenches and aerodromes; level 5 here and there), and finer cells under it show their part of it. */
 function ground(files,map,o){const R=root.RabRB||require('./rbfiles.js');const L=4,g=map.grid(L),g3=map.grid(3),cell=g.cell/UNIT,HT=map.heights;
-  const season=o.season||'s',ok=map.lists.filter(n=>files.has(n+'.dml')&&!/rails/.test(n)),base=ok.find(n=>n[0]===season)||(ok[0]&&files.has(season+ok[0].slice(1)+'.dml')?season+ok[0].slice(1):null)||ok[0]||'sbaron';   /* the maps name only the summer list (sbaron): the season's is the same name with its own letter (fbaron, wbaron) */   /* the island names a list the game does not have (multi2) */
-  const list=files.has(base+'.dml')?R.materials(files.get(base+'.dml')):[];
+  /* each block names its own list (rbted.js listAt): the season's is the same name with its own letter (fbaron, wrails) */
+  const season=o.season||'s',lists=new Map();
+  const listNamed=n=>{let v=lists.get(n);if(v)return v;const s=season+n.slice(1),base=files.has(s+'.dml')?s:files.has(n+'.dml')?n:'sbaron';   /* the island names a list the game does not have (multi2) */
+    v={base,list:files.has(base+'.dml')?R.materials(files.get(base+'.dml')):[]};lists.set(n,v);return v;};
+  const names=[...new Set([map.mapList||map.lists[0]||'sbaron',...map.lists])],base=listNamed(names[0]).base,all=names.filter(n=>files.has(n+'.dml')||files.has(season+n.slice(1)+'.dml')).map(n=>listNamed(n).list);
+  const listOf=map.listAt?(x,y)=>listNamed(map.listAt(x,y)).list:()=>listNamed(names[0]).list;   /* (x, y): a level 4 cell */
   const W=g.n+1,H=HT?(x,y)=>HT[g.h[y*W+x]]/UNIT:(x,y)=>heightOf(g.h[y*W+x]);
   const ROT=[[0,0,1,0,1,1,0,1],[1,0,1,1,0,1,0,0],[1,1,0,1,0,0,1,0],[0,1,0,0,1,0,1,1]];   /* tl tr br bl, turned */
   const UVS=ROT.map(q=>[[q[0],1-q[1]],[q[2],1-q[3]],[q[4],1-q[5]],[q[6],1-q[7]]]);   /* the picture's rows run the other way to the map's: measured by how well neighbours meet at their edges */
-  const fileOf=mi=>{const md=list[mi];return md&&md.kind==='bitmap'?md.file:'generic1.bmp';},whole=mi=>({key:fileOf(mi),uv:UVS[mi&3]});
+  const fileOf=(mi,x,y)=>{const md=listOf(x,y)[mi];return md&&md.kind==='bitmap'?md.file:'generic1.bmp';},whole=(mi,x,y)=>({key:fileOf(mi,x,y),uv:UVS[mi&3]});
   const SUB=root.RabFlyLand||require('../flight/land.js');
-  function square(x,y){const mi=g.m[y*g.n+x];if(mi!==255)return whole(mi);
-    const s=whole(g3.m[(y>>1)*g3.n+(x>>1)]);return {key:s.key,uv:SUB.sub(s.uv,(x&1)/2,(y&1)/2,.5)};}   /* a quarter of the coarser cell's picture */
-  const square2=(X,Y)=>whole(g3.m[Y*g3.n+X]);
+  function square(x,y){const mi=g.m[y*g.n+x];if(mi!==255)return whole(mi,x,y);
+    const s=whole(g3.m[(y>>1)*g3.n+(x>>1)],x,y);return {key:s.key,uv:SUB.sub(s.uv,(x&1)/2,(y&1)/2,.5)};}   /* a quarter of the coarser cell's picture */
+  const square2=(X,Y)=>whole(g3.m[Y*g3.n+X],X*2,Y*2);
   const fc=new Map();
   function fine(x,y){const F=map.fine(x,y);if(!F)return null;const k=y*g.n+x;let r=fc.get(k);if(r)return r;const h=new Float32Array(25);for(let i=0;i<25;i++)h[i]=F.h[i]/UNIT;
-    r={h,split:F.split,pic:F.m.some(m=>m!==255)?F.m.map(m=>m===255?null:whole(m)):null};if(fc.size>60000)fc.clear();fc.set(k,r);return r;}
-  const keys=[...new Set(['generic1.bmp',...list.filter(m=>m&&m.kind==='bitmap'&&files.has(m.file)).map(m=>m.file)])];
+    r={h,split:F.split,pic:F.m.some(m=>m!==255)?F.m.map(m=>m===255?null:whole(m,x,y)):null};if(fc.size>60000)fc.clear();fc.set(k,r);return r;}
+  const keys=[...new Set(['generic1.bmp',...all.flat().filter(m=>m&&m.kind==='bitmap'&&files.has(m.file)).map(m=>m.file)])];
   function picture(name){const b=files.get(name);if(!b)return null;const bm=R.bitmap(b);if(bm.rgba)return {w:bm.w,h:bm.h,rgba:new Uint8Array(bm.rgba)};const P=bm.pal||o.pal,img=new Uint8Array(bm.w*bm.h*4);for(let i=0;i<bm.w*bm.h;i++){const c=bm.px[i];img[i*4]=P[c*4];img[i*4+1]=P[c*4+1];img[i*4+2]=P[c*4+2];img[i*4+3]=255;}return {w:bm.w,h:bm.h,rgba:img};}
   return {n:g.n,nd:g.nd,cell,height:H,square,square2,fine:map.fine?fine:null,keys,picture,season:base};}
 function terrain(THREE,files,map,o){const G=ground(files,map,o),LAND=root.RabFlyLand||require('../flight/land.js'),built=LAND.build(THREE,G),{group,heightAt,size}=built,_g=(built.ground=G),cell=G.cell,base=G.season;
@@ -53,7 +57,7 @@ function terrain(THREE,files,map,o){const G=ground(files,map,o),LAND=root.RabFly
    is the globe's own at the map's middle latitude, and only the corner is unknown. It is found by putting the most
    aerodromes on the map's own aerodrome ground (pictures whose names hold 'aero'), to within 2.5 cells. */
 function fitGeo(map,files,marks){const R=root.RabRB||require('./rbfiles.js');const g=map.grid(4),g3=map.grid(3),cellM=g.cell/UNIT;
-  const list=map.lists.filter(n=>!/rails/.test(n)&&files.has(n+'.dml')).map(n=>R.materials(files.get(n+'.dml')))[0]||[];
+  const first=[map.mapList,...map.lists].find(n=>n&&files.has(n+'.dml')),list=first?R.materials(files.get(first+'.dml')):[];   /* the aerodromes' numbers are the same in every list */
   const aero=new Uint8Array(g.n*g.nd);let count=0;for(let y=0;y<g.nd;y++)for(let x=0;x<g.n;x++){let mi=g.m[y*g.n+x];if(mi===255)mi=g3.m[(y>>1)*g3.n+(x>>1)];const md=list[mi];if(md&&md.file&&/aero/.test(md.file)){aero[y*g.n+x]=1;count++;}}
   /* what stands on aerodrome ground: the aerodromes (kind 0) and the supply dumps (kind 2), which the game also sets on
      its aerodrome pictures (14 of 14 on the Marne) */
@@ -115,6 +119,16 @@ function flight(bytes){const b=bytes,dv=new DataView(b.buffer,b.byteOffset,b.len
 /* What the shared plane needs of each aircraft: Acspecs' top speed, cruise and climb, and from the flight model's file
    the weight, wing, span, power, the stall (the wing section's most lift, less the model's own factor), the rotary
    engine's gyroscope and twist, and how fast it rolls, pitches and yaws. foils: name -> the section's bytes (rb.vol). */
+/* (game) the plane's twist at full power, hands off, follows FMPARAM3's field 56 (negative: a roll to the left; the D.H.2
+   pusher's is positive and it rolls right), not field 188: measured beside the original under Wine (29 December 2026,
+   Fly Now, Authentic, Torque on, full throttle, stick and rudder centred, 10 s; redbaron/ORIGINAL-VS-OURS.md "Torque"):
+   the bank the original reaches is close to 8.7 degrees a second for each unit of field 56. TWIST turns field 56 into
+   the shared plane's torque figure (flight/plane.js), which rolls about 1.72 degrees a second for each unit */
+const TWIST=5.06;
+/* the planes measured in the original: the bank each reaches in those 10 s, in degrees (+ left); ours rolls about 17.2 degrees
+   in 10 s for each unit of the torque figure (a little more in a steep bank). The others follow field 56 by TWIST */
+const SEEN={5:16.4,10:41.7,23:5,30:-32.8,36:47.3};   /* the original's bank after 10 s (Halberstadt D.II, Dr.I, Spad VII, D.H.2, Camel) */
+const TWIST_SET={5:.94,10:2.27,23:.29,30:-1.79,36:2.51},twistOf=(i,m)=>i in TWIST_SET?TWIST_SET[i]:-m.engine.slipstream*TWIST;   /* set so that ours reaches SEEN (a steep bank rolls on a little faster: fitted, not divided) */
 function flightSpecs(acBytes,fmBytes,foils){const S=specs(acBytes),FM=fmBytes?flight(fmBytes):[],cache=new Map();
   const foil=i=>{const n=FOILS[i];if(!n||!foils)return null;if(!cache.has(n)){const y=foils.get?foils.get(n):foils[n];cache.set(n,y?airfoil(y):null);}return cache.get(n);};
   const med=a=>{const s=a.filter(x=>x>0).sort((x,y)=>x-y);return s.length?s[s.length>>1]:1;};
@@ -124,7 +138,7 @@ function flightSpecs(acBytes,fmBytes,foils){const S=specs(acBytes),FM=fmBytes?fl
     /* rolling: the ailerons' turning of the outer wing against the whole wing's resistance to rolling, at cruising speed */
     const helix=(w.aileron[0]+w.aileron[1])/2*Math.PI/180*w.areaOuter*w.armOuter/(w.areaOuter*w.armOuter*w.armOuter+w.areaInner*w.armInner*w.armInner);
     return Object.assign(x,{weight:m.weight,wingArea:area,span:w.span,power:m.power,clmax:(f?f.clmax:1.5)*(w.lift>0?w.lift:1),stallAngle:f?Math.min(22,f.clmaxAt-f.zero):16,
-      dihedral:w.dihedral,gyro:m.authentic?m.engine.gyro*.3:0,torque:m.authentic?m.engine.torque:0,
+      dihedral:w.dihedral,gyro:m.authentic?m.engine.gyro*.3:0,torque:m.authentic?twistOf(i,m):0,   /* the twist at full power: field 56, signed (see TWIST) */
       roll:Math.max(.4,Math.min(1.6,helix*x.cruise*1.4667/1.6)),pitch:Math.max(.6,Math.min(1.5,Math.sqrt(el(m)/mel))),yaw:Math.max(.5,Math.min(2,ru(m)/mru)),authentic:m.authentic});});}
 const api={terrain,ground,fitGeo,specs,flight,flightSpecs,airfoil,FOILS,plane,UNIT,STEP,heightOf};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBFly=api;

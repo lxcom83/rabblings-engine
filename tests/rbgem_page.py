@@ -2,7 +2,11 @@
 and the game's own on Classic (Master Rules, "New art replaces the old on the Rabblings side").
      python3 tests/rbgem_page.py <the game's folder (the one holding Data, Shellsnd and Single)> [--shots DIR] [-v]
    Needs playwright with chromium. Checks:
-     Opening  our four opening paintings before the title, one after another; a key, a tap or a click ends them
+     Opening  our four opening paintings, one after another, then our painted title in place of the game's; a key, a tap
+              or a click ends them. Followed frame by frame from Open the hangar to the main menu: nothing of ours (the
+              hangar, the menu's plates) shows before the game's start, Classic shows the game's own title alone and
+              never ours, the Rabblings side ours alone and never the game's; the look changed while a title is up
+              shows the other side's title in its place
      Rooms    our backdrops behind Single Mission, Preferences, Fly Now, Realism Options and Ace Preview, the game's boards of
               words kept over the two that carry them, our medal case, our brass groove and knob on the realism slider
      Cockpit  our own panel board, of the material each plane has, with a hole wherever the game's panel file puts a dial
@@ -27,7 +31,7 @@ def ci(folder, name):
     return None
 files = [D + '/rb.vol', D + '/3dpatch/3dpatch.vol', D + '/Acspecs.dat', D + '/FMPARAMS.DAT', D + '/FMPARAM3.DAT', D + '/ACSPECS3.DAT', D + '/rbshell.vol', D + '/OBJDAT.DAT',
          D + '/squadron.dat', D + '/Pilots.dat'] + sorted(glob.glob(D + '/BARON?.TED')) + sorted(glob.glob(D + '/PANEL*.DAT'))
-files += [f for f in [ci(D + '/Video', n) for n in ['RMMAIN.FLC', 'RMSINGLE.FLC', 'RMPREF.FLC', 'RMKILL.FLC']] if f]
+files += [f for f in [ci(D + '/Video', n) for n in ['SIERRA.AVI', 'RMMAIN.FLC', 'RMSINGLE.FLC', 'RMPREF.FLC', 'RMKILL.FLC']] if f]
 n = 0; bad = 0
 def check(ok, what):
     global n, bad; n += 1
@@ -40,11 +44,22 @@ PANELS = json.loads(subprocess.run(['node', '-e', """const P=require(process.arg
 def load(b, look, films=True):
     ctx = b.new_context(viewport={'width': 1100, 'height': 800}); pg = ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)[:300])); pg.on('console', lambda m: m.type == 'error' and errs.append(m.text[:300]))
+    pg.add_init_script(SEQ)
     pg.add_init_script("try{localStorage.setItem('rb3d.films','%s');localStorage.setItem('rb3d.music','off');localStorage.setItem('rb3d.sound','off');}catch(e){}" % ('on' if films else 'off'))
     pg.goto('http://127.0.0.1:%d/redbaron/index.html%s' % (srv.server_port, '?look=' + look if look else '')); pg.wait_for_timeout(600)
     pg.locator('#loadbox input[type=file]:not([webkitdirectory])').first.set_input_files(files); pg.wait_for_timeout(800)
     pg.locator('#loadbox button:has-text("Open the hangar")').click()
     return ctx, pg, errs
+# every frame from the page's start: what is on the screen, run together ('load', 'cover', 'hangar', 'film', 'title:game',
+# 'title:opening', 'title:ours', 'menu'), and every picture of ours that was ever shown in the shell
+SEQ = """(()=>{const seq=window.__seq=[],art=window.__art=new Set();const tick=()=>{const S=document.getElementById('rbshell'),C=document.getElementById('rbcover'),ld=document.getElementById('load');let k;
+  if(S&&!S.hidden){k=S.dataset.title?'title:'+S.dataset.title:[...S.querySelectorAll('button.plate')].some(b=>b.offsetParent)?'menu':'film';
+    for(const im of S.querySelectorAll('img'))if(/\\/art\\//.test(im.src)&&im.style.opacity!=='0')art.add(im.src.split('/').pop());}
+  else if(C)k='cover';else if(!ld||ld.style.display!=='none')k='load';else k='hangar';
+  if(seq[seq.length-1]!==k)seq.push(k);if(k!=='menu'||seq.length<3)requestAnimationFrame(tick);};requestAnimationFrame(tick);})()"""
+def start_seq(pg):
+    pg.wait_for_function("window.__seq&&__seq[__seq.length-1]==='menu'", timeout=180000)
+    return pg.evaluate("[__seq.slice(),[...__art]]")
 def shot(pg, what):
     if SHOTS: pg.wait_for_timeout(400); pg.screenshot(path='%s/%s.png' % (SHOTS, what))
 plate = lambda pg, i: pg.locator('#rbshell button.plate[data-id=%s]:visible' % i).first
@@ -68,6 +83,10 @@ with sync_playwright() as p:
         if pg.locator('#rbshell button.plate[data-id=single]:visible').count(): break
         pg.keyboard.press('Space'); pg.wait_for_timeout(500)
     plate(pg, 'single').wait_for(state='visible', timeout=30000)
+    seq, art = start_seq(pg)
+    check(seq[:2] == ['load', 'cover'] and seq[2] in ('film', 'title:opening') and seq[-1] == 'menu' and 'hangar' not in seq and seq.count('menu') == 1, 'Rabblings: the start goes from the loading screen to black, the game\'s film and the title, with no hangar or menu between ' + str(seq))
+    titles = [x for x in seq if x.startswith('title:')]
+    check(titles == ['title:opening', 'title:ours'], 'Rabblings: our paintings and then our title, never the game\'s title as well ' + str(titles))
     # ---- the rooms ----
     plate(pg, 'single').click(); pg.wait_for_function("rb.shell.room==='single'")
     check(bd(pg).endswith('/art/room-single.jpg'), 'Rabblings: our tent behind Single Mission ' + bd(pg)[-30:]); shot(pg, 'room-single')
@@ -135,6 +154,10 @@ with sync_playwright() as p:
     # ================= Classic =================
     ctx, pg, errs = load(b, 'c')
     plate(pg, 'single').wait_for(state='visible', timeout=180000)
+    seq, art = start_seq(pg)
+    check(seq[:2] == ['load', 'cover'] and seq[-1] == 'menu' and 'hangar' not in seq and seq.count('menu') == 1, 'Classic: the start goes from the loading screen to black, the game\'s film and its title, with no hangar or menu between ' + str(seq))
+    check([x for x in seq if x.startswith('title:')] == ['title:game'] and 'film' in seq, 'Classic: the Sierra film, then the game\'s own title alone ' + str(seq))
+    check(not art, 'Classic: none of our pictures in the start ' + str(art))
     check(pg.locator('#rbshell img[data-id=opening]').count() == 0, 'Classic: no opening paintings')
     plate(pg, 'single').click(); pg.wait_for_function("rb.shell.room==='single'"); check(bd(pg) == '', 'Classic: the game\'s own Single Mission room')
     pg.keyboard.press('Escape'); pg.wait_for_function("!rb.shell.room"); plate(pg, 'options').click(); pg.wait_for_function("rb.shell.room==='prefs'"); plate(pg, 'realism').click(); pg.wait_for_selector('#rbshell [data-id=realism-panel]')
@@ -144,5 +167,17 @@ with sync_playwright() as p:
     pg.locator('#fly').click(); pg.wait_for_function("window.rb&&rb.me", timeout=180000); pg.evaluate("rb.view='cockpit'"); pg.wait_for_function("RabRBPit.faces&&RabRBPit.faces.length>0", timeout=30000); pg.wait_for_timeout(800)
     check(pg.evaluate("RabRBPit.board") is None, 'Classic: the game\'s own dashboard, no board of ours'); pg.evaluate("rb.view='chase'"); pg.evaluate("rb.back()")
     check(not errs, 'Classic: no page errors ' + str(errs[:3])); ctx.close()
+    # ================= the look changed while a title is up =================
+    ctx, pg, errs = load(b, 'r')
+    pg.wait_for_function("document.querySelector('#rbshell')&&document.querySelector('#rbshell').dataset.title==='opening'", timeout=180000)
+    pg.evaluate("RabRBLook.how.all('c')"); pg.wait_for_timeout(500)
+    check(pg.evaluate("[document.querySelector('#rbshell').dataset.title,document.querySelectorAll('#rbshell img[data-id=opening]').length]") == ['game', 0], 'Slider to Classic in our opening: the game\'s title at once, our paintings gone'); shot(pg, 'swap-to-classic')
+    pg.evaluate("RabRBLook.how.all('r')"); pg.wait_for_timeout(500)
+    check(pg.evaluate("document.querySelector('#rbshell').dataset.title") == 'ours', 'Slider back to Rabblings on the game\'s title: our painted title in its place'); shot(pg, 'swap-to-ours')
+    pg.evaluate("RabRBLook.how.all('c')"); pg.wait_for_timeout(500)
+    check(pg.evaluate("[document.querySelector('#rbshell').dataset.title,document.querySelectorAll('#rbshell img[data-id=title]').length]") == ['game', 0], 'And to Classic on our title: the game\'s again, ours gone')
+    seq, art = start_seq(pg)
+    check(seq.count('menu') == 1 and 'hangar' not in seq and seq[-2] == 'title:game', 'Each change shows one title in place of the other, then the menu ' + str(seq))
+    check(not errs, 'Slider: no page errors ' + str(errs[:3])); ctx.close()
     b.close()
 print(('FAILED ' if bad else '') + '%d of %d checks passed (rbgem_page)' % (n - bad, n)); sys.exit(1 if bad else 0)

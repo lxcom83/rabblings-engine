@@ -1,0 +1,24 @@
+# Ultima Underworld I and II: how far it has come, for the progress page (docs/PROGRESS.md).
+# Checked against underworld/ORIGINAL-VS-OURS.md (23 Dec), underworld/FORMATS.md, rulesets/underworld/ and the code, 29 December 2026.
+name: "Ultima Underworld I and II"
+group: "Older games"
+listed: true
+status: "Both games, from the opening to the first game's ending."
+tested: "GOG CD image (game.gog, both games)"
+play: "underworld/index.html"
+checks:
+  files: done      # both games' files read from the CD image; tests/underworld.js
+  plays: 90        # the first game to its ending and credits, the second through its worlds; its ending film is not called yet, its night palette effect is missing
+  compared: 50     # start-up, character creation, every level's opening views, light, music, talking and fights compared with DOSBox; no whole playthrough, not every conversation or puzzle, not the new fixed list of points
+  extras: 40       # the shared modern looks (view.js); few improvements of the game's own yet. A guess
+  yaml: done       # rulesets/underworld/uw1 and uw2 with a README
+  mods: done       # a MODS folder loaded in Step 2 and laid over the ruleset (page.js)
+  saves: done      # lib/saves.js with .rabsave export and import from the Rabblings menu
+  origsaves: none  # the original's own saved games are not read
+  menu: 60         # the badge and shared menu work; the Rabblings button in the game's own menu (rule 1.13) still to add
+  touch: 40        # on-screen buttons for moving and acting; the panels and screens not made for a finger
+  screens: 20      # small screens trimmed; no layout of its own for tall screens
+  controller: 70   # input/pad.js in play and on the title, bag, map and talk screens
+notes:
+  - "The second game's ending film and night effect are still to do."
+  - "Original saved games are not read yet."

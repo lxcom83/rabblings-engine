@@ -26,6 +26,13 @@
      RabFlyRealism.panel(host, o)        the Realism panel: the slider, every setting, the score factor; changes kept and
                                          put into effect at once (o: {game, places, keep, start, table, settings, onChange(s), close})
      RabFlyRealism.button(row, o)        a Realism button on a game's start screen that opens the panel
+     RabFlyRealism.menu(o)               -> the Realism tab of the shared Rabblings menu (ui/menu.js cfg.realism): the slider
+                                         and every setting on its own, applied together on Apply (mid-flight too). o: {game,
+                                         places, keep, start (each a value or a function, for rules read later), table, extra:
+                                         [settings of the game's own, e.g. Red Baron's Start], get(), set(s), apply(s), off(id, s)}.
+                                         Without get / set it loads and saves this game's settings; apply(s) then puts them
+                                         into effect (a flight under way: fight.realism = s)
+     RabFlyRealism.SKILLS                the Enemy skill's five steps, Novice to Elite, as the panel and the menu show them
 
    flight/fight.js takes the settings (create(..., {realism})) and does the rest: limited rounds and jams on the player's
    guns, his fuel, his body under load, whether he can be hurt, whether planes collide, his plane's flight model and
@@ -172,6 +179,19 @@ function panel(host,o){o=o||{};const doc=(host&&host.ownerDocument)||root.docume
 function button(row,o){if(!row)return null;const doc=row.ownerDocument||root.document,b=doc.createElement('button');b.type='button';b.textContent='Realism';b.title='Realism: how the planes fly and fight, from Low to High';b.className=o&&o.className||'';b.dataset.realism='open';
   b.onclick=e=>{e.preventDefault();panel(doc.body,o);};row.append(b);return b;}
 
-const api={SETTINGS,PLACES,START,OURS,BODY,JAM,GLARE,normal,preset,placeOf,factor,load,save,plane,skill,pilot,jamStep,glare,inSun,overlay,panel,button};
+/* the shared menu's Realism tab (ui/menu.js): every setting with its choices (Enemy skill on its five steps) */
+const SKILLS=[[0,'Novice'],[.25,'Junior'],[.5,'Veteran'],[.75,'Ace'],[1,'Elite']];
+const val=x=>typeof x==='function'?x():x;
+function menu(o){o=o||{};const places=()=>val(o.places)||PLACES,keep=()=>val(o.keep)||null,startAt=()=>{const v=val(o.start);return v==null?START:v;},extra=o.extra||[];
+  const list=SETTINGS.map(S=>({id:S.id,name:S.name,tip:S.tip,values:S.range?SKILLS.map(([v,w])=>[v,w,S.tip+': '+w]):S.values.map(v=>v.slice())})).concat(extra);
+  const get=o.get||(()=>{const s=load(o.game,{places:places(),start:startAt()});for(const x of extra)s[x.id]=x.get?x.get():x.def;return s;});
+  const set=o.set||(s=>{const n=normal(s);save(o.game,n);for(const x of extra)if(x.set&&x.id in s)x.set(s[x.id]);if(o.apply)return o.apply(n,s);});
+  return {settings:list,get places(){return places();},get start(){return startAt();},get,set,off:o.off||null,
+    tip:'Your own difficulty: how the planes fly and fight. Low to High sets every setting at once; then change any one below. It never changes the look.',
+    placeOf:s=>placeOf(s,places(),keep()),
+    preset:(i,cur)=>Object.assign({},cur,preset(i,places(),cur,keep())),   /* a setting the places do not hold (a game's own, Start) kept as it is */
+    score:s=>'Score '+Math.round(factor(s,val(o.table)||OURS)*100)+'%.'};}
+
+const api={SKILLS,menu,SETTINGS,PLACES,START,OURS,BODY,JAM,GLARE,normal,preset,placeOf,factor,load,save,plane,skill,pilot,jamStep,glare,inSun,overlay,panel,button};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlyRealism=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -72,7 +72,10 @@ function create(o){if(typeof document==='undefined')return null;
         btn('Delete','Delete this pilot',()=>ask('Delete '+(p?p.name:r.slot)+' for good?','Delete',()=>{s.remove(r.slot);open();})));
       if(!p)row.querySelector('button').disabled=true;box.append(row);}
     const f=el('input');f.type='file';f.accept='.rabsave,.json';f.hidden=true;f.onchange=async()=>{if(!f.files[0]||!s)return;const r=await s.importFile(f.files[0],freeSlot());said=r.ok?'Pilot added.':r.error;open();};box.append(f);
-    bar(btn('New pilot','Make a new pilot: his service, date of enlistment, squadron and rank',newPilot,'go'),btn('Open a file','Add a pilot from a .rabsave file',()=>f.click()),btn('Close','Back to the hangar',()=>{box.hidden=true;}));
+    /* (game) the original's own pilot files (campaign\campgnNN.dat): brought in, and written back later for the original */
+    const g=el('input');g.type='file';g.accept='.dat';g.hidden=true;g.onchange=async()=>{const G=root.RabRBCampgn;if(!g.files[0]||!s||!G)return;const fr=G.read(new Uint8Array(await g.files[0].arrayBuffer())),p=fr&&G.toCareer(W,fr,K);
+      if(!p){said='That is not one of the original game\'s pilot files (campaign, campgnNN.dat).';open();return;}p.original.name=g.files[0].name;slot=freeSlot();P=p;said=save()||'Pilot brought in from the original game.';open();};box.append(g);
+    bar(btn('New pilot','Make a new pilot: his service, date of enlistment, squadron and rank',newPilot,'go'),btn('Open a file','Add a pilot from a .rabsave file',()=>f.click()),btn('Original','Bring in a pilot of the original game (its campaign folder, campgnNN.dat)',()=>g.click()),btn('Close','Back to the hangar',()=>{box.hidden=true;}));
     if(s&&s.temporary)add('p','This browser keeps nothing: put your pilot in a file before you leave.','note');}
   function freeSlot(){const s=S(),have=new Set(s?s.list().map(r=>r.slot):[]);let i=1;while(have.has('pilot-'+i))i++;return 'pilot-'+i;}
   function ask(q,yes,go){const n=el('p',q+' ');n.className='note';n.append(btn(yes,yes,go),btn('No','Leave it',()=>n.remove()));box.append(n);n.scrollIntoView({block:'nearest'});}
@@ -111,7 +114,7 @@ function create(o){if(typeof document==='undefined')return null;
       box.append(table([['Mission',k[0]+(nx.kind==='ground'?': '+TARGET[nx.target]:''),k[1]],['Date',C.dateText(nx.day)],['Plane',pname(nx.plane)],['From',nx.aerodromeName+', '+MAPS[nx.map]],...(nx.offensive?[['Offensive',(nx.offensive.ours?'Ours':'The enemy\'s')+', on this front']]:[])]));}
     else if(p.status==='active')add('p','No mission can be flown from here today.','note');
     bar(...(nx?[btn('Fly','Fly the next mission (the brief comes first)',()=>{box.hidden=true;o.fly(nx,p);},'go')]:[]),btn('Record','Victories, medals and the pilot\'s log',record),
-      ...(p.status==='active'?[btn('Transfer','Ask HQ for a transfer to another squadron',transfer)]:[]),btn('To file','Save this pilot to a file you keep (.rabsave)',()=>{const r=S().download(slot);if(!r.ok){said=r.error;squadron();}}),btn('Pilots','Back to the list of pilots',open));}
+      ...(p.status==='active'?[btn('Transfer','Ask HQ for a transfer to another squadron',transfer)]:[]),btn('To file','Save this pilot to a file you keep (.rabsave)',()=>{const r=S().download(slot);if(!r.ok){said=r.error;squadron();}}),...(p.original&&root.RabRBCampgn?[btn('For original','Write this pilot back as the original game\'s own file, for its campaign folder',()=>{const b=root.RabRBCampgn.write(p);if(!b){said='This pilot cannot be written for the original.';squadron();return;}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([b]));a.download=p.original.name||'campgn00.dat';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);})]:[]),btn('Pilots','Back to the list of pilots',open));}
   function medalRow(p){const d=el('div');d.className='medals';const seen=new Set();for(const m of p.medals){if(seen.has(m.medal))continue;seen.add(m.medal);const n=p.medals.filter(x=>x.medal===m.medal).length;const s=medalEl(m.medal);if(n>1)s.append(document.createTextNode(' x'+n));d.append(s);}return d;}
   function record(){const p=P;head('Record: '+title(p));box.append(el('h4','Victories ('+p.victories.length+')'));
     if(!p.victories.length)add('p','None yet.','dim');else box.append(table(p.victories.map((v,i)=>[String(i+1),C.dateText(v.day)+'  '+pname(v.plane)])));
@@ -121,9 +124,29 @@ function create(o){if(typeof document==='undefined')return null;
     const sel=el('select');sel.title='The fighter squadrons of your service at the front today. HQ never approves a move to a better squadron; to an equal or a poorer one, the better your conduct the likelier';for(const s of list){const op=el('option',s.name+', '+QUALITY[s.quality]+', '+s.aerodrome+' ('+MAPS[s.map]+')');op.value=s.id;op.title=s.planes.map(pname).join(', ');sel.append(op);}
     const r=el('div');r.className='row';r.append(el('b','To'),sel);box.append(r);add('p','HQ decides after your next mission.','dim');
     bar(btn('Ask','Send the request to HQ',()=>{K.requestTransfer(W,p,+sel.value);said=save();squadron();},'go'),btn('Back','Back to the squadron',squadron));}
+  /* ---------- what became of him, as the game shows it after the board (0x4f5710, 0x4f5ab0): its picture, its film and
+     its words (debrfstr.dat) ---------- */
+  function fateScreens(ev,p){const has=k=>ev.some(e=>e.kind===k),Wd=k=>W.words.get(k)||'',ally=p.side!=='german',who=K.ranks(W,p.nation)[p.rank]+' '+p.name,out=[];
+    const back=ev.find(e=>e.kind==='back'),date=back?(()=>{const t=C2().dateOf(p.day);return (W.strings.get(1000+t.m-1)||'')+' '+t.d+', '+t.y;})():'',hurt=has('wounded')||has('maimed'),cap=has('pow')||has('escaped'),down=ev.find(e=>e.kind==='down'),crashed=cap||down&&!/away/.test(down.text)||has('killed');
+    const rejoin=back?[Wd(59)+' '+date]:[];
+    if(crashed){const f=cap?(ally?(hurt?'ahospg':'alyjail'):(hurt?'ghospa':'gerjail')):(ally?(hurt?'ahospa':'acrsha'):(hurt?'ghospg':'gcrshg'));
+      out.push({bmp:(cap?!ally:ally)?'alycrash.bmp':'gercrash.bmp',flc:f+'.flc',lines:[who+' '+Wd(45)+(cap?' '+Wd(48):hurt?' '+Wd(47):has('killed')?'':'')+'.'].concat(cap||has('killed')||has('maimed')?[]:rejoin)});}
+    else if(down&&/away/.test(down.text)){out.push({bmp:ally?'alyland.bmp':'gerland.bmp',flc:(ally?'aly':'ger')+(hurt?'landi':'evade')+'.flc',lines:[who+' '+Wd(44),Wd(66)+'.'].concat(rejoin)});}
+    else if(hurt&&!has('killed')){out.push({bmp:ally?'alyhosp.bmp':'gerhosp.bmp',flc:(ally?'aly':'ger')+'hosp.flc',lines:[who+' '+Wd(47).replace(/^and /,'')+'.'].concat(has('maimed')?[]:rejoin)});}
+    if(has('pow'))out.push({bmp:'prison.bmp',flc:(ally?'aly':'ger')+'prisn.flc',lines:[who+' '+Wd(52)+'.']});
+    if(has('escaped')){const e=ev.find(x=>x.kind==='escaped'),m=Math.max(1,Math.round(((p.day-(e.day||p.day))||30)/30));out.push({bmp:'prison.bmp',flc:'escape.flc',lines:['After '+(m===1?Wd(56):m+' '+Wd(57))+', '+who+' '+Wd(58)+'.'].concat(rejoin)});}
+    if(has('maimed'))out.push({bmp:ally?'alydisab.bmp':'gerdisab.bmp',flc:(ally?'aly':'ger')+'hosp.flc',lines:[who+' '+Wd(50)+'.',Wd(51)+'.']});
+    if(has('killed'))out.push({bmp:ally?'alydeath.bmp':'gerdeath.bmp',flc:p.nation==='american'?'usdeath.flc':(ally?'aly':'ger')+'death.flc',lines:[who+' '+(Wd(46)||'was killed')+'.']});
+    return out.filter(s=>s.lines.every(Boolean));}
+  const C2=()=>root.RabRBCampaign||(typeof require!=='undefined'?require('./rbcampaign.js'):null);
   /* ---------- after a mission ---------- */
   function debrief(M){if(!P||!M||!M.result||M.careerDone)return;M.careerDone=true;const p=P,o2=M.outcome||M.result.outcome||{grade:M.result.grade,kills:[]};
     if(o.settings&&!o2.realism)o2.realism=o.settings();const ev=K.debrief(W,p,o2);const err=save();
+    /* the board's line for him says what the career made of it: Wounded, Maimed, Captured (escaped or not), Killed (debrfstr.dat 700 to 704) */
+    {const B=root.RabRBBoard,me=B&&B.LOG.last&&B.LOG.last.crew&&(B.LOG.last.crew.find(c=>c.me)||B.LOG.last.crew[0]),has=(...k)=>ev.some(e=>k.includes(e.kind));if(me)me.status=has('killed')?4:has('pow','escaped')?3:has('maimed')?2:has('wounded')?1:0;
+      /* (game) and its score and result are the career's: the points he was given, the verdict by the game's rating tables */
+      const pt=ev.find(e=>e.kind==='points');if(B&&B.LOG.last&&pt){B.LOG.last.score=pt.score&&pt.score.shown!=null?pt.score.shown:Math.round(pt.points);const w=pt.result!=null&&W.words.get(401+pt.result);if(w&&!B.LOG.last.plan)B.LOG.last.result=w[0].toUpperCase()+w.slice(1)+'.';}
+      if(B&&B.LOG.last)B.LOG.last.fate=fateScreens(ev,p);}
     /* the picture behind it: how he came down, if he came down and lived (the hospital first, then helped home, then a rough landing) */
     let pic='office';for(const k of ['wounded','maimed','escaped','down']){const e=ev.find(x=>x.kind===k);if(e){pic=AFTER[k]||(/away/.test(e.text)?'after-helped-home':'after-rough-landing');break;}}
     head('Debrief: '+(KIND[M.kind]||[M.label])[0]+(M.date?', '+M.date:''),pic);
@@ -138,7 +161,7 @@ function create(o){if(typeof document==='undefined')return null;
   /* the rooms (rbrooms.js) show these screens inside their own pictures: mount(el) puts the box there, mount(null) back */
   function mount(at){if(at){at.append(box);box.classList.add('inroom');}else{if(box.parentNode!==document.body)document.body.append(box);box.classList.remove('inroom');box.hidden=true;}}
   function flyNext(){const p=P;if(p&&p.status==='active'&&p.next){box.hidden=true;o.fly(p.next,p);return true;}return false;}
-  return {open,debrief,mount,flyNext,medalPic:n=>{const u=medalPic(n);return u&&!/^(https?:|data:|\/)/.test(u)&&typeof location!=='undefined'?new URL(u,location.href).href:u;},squadron:()=>P?squadron():open(),record:()=>P?record():open(),transfer:()=>P?transfer():open(),newPilot:async()=>{await world();if(W)newPilot();else open();},world,get pilot(){return P;},get box(){return box;},get room(){return room.hidden?null:roomPic;},
+  return {save,open,debrief,mount,flyNext,medalPic:n=>{const u=medalPic(n);return u&&!/^(https?:|data:|\/)/.test(u)&&typeof location!=='undefined'?new URL(u,location.href).href:u;},squadron:()=>P?squadron():open(),record:()=>P?record():open(),transfer:()=>P?transfer():open(),newPilot:async()=>{await world();if(W)newPilot();else open();},world,get pilot(){return P;},get box(){return box;},get room(){return room.hidden?null:roomPic;},
     /* for the game's own books (rbbooks.js): the kept pilots, one chosen, a new one enlisted, one deleted */
     pilots(){const s=S();if(!s)return [];return s.list().filter(r=>/^pilot-/.test(r.slot)).map(r=>{const L=s.load(r.slot);return {slot:r.slot,pilot:L.ok?L.data:null};}).filter(r=>r.pilot).sort((a,b)=>a.slot.localeCompare(b.slot,undefined,{numeric:true}));},
     choose(sl){const s=S(),L=s&&s.load(sl);if(!L||!L.ok)return false;slot=sl;P=K.migrate(W,L.data);if(P.status==='active'&&!P.next)P.next=K.next(W,P);save();return true;},

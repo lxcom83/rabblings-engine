@@ -85,16 +85,24 @@ def run(b,name,phone,look):
     # End Flight: Escape (or the Menu's End flight), the game's four, paused; Return To Sim back
     if phone: tap(pg.locator('#rbmenub'))
     else: key('Escape')
-    ids=pg.evaluate("[...document.querySelectorAll('.rbsim[data-id=endflight] button')].map(b=>b.textContent)");check(ids==['End Mission','Abort Mission','Restart Mission','Return To Sim'] and pg.evaluate("rb.paused"),name+': End Flight: the game\'s four, the game paused '+str(ids));shot('endflight')
-    OURS=['back','toskiesb','hideb','viewb','pauseb2','flykeysb','flyprefsb']
-    def bar(): return pg.evaluate("[...document.querySelectorAll('.rbours #flybar>button')].filter(b=>b.offsetParent).map(b=>[b.id,b.textContent,!!b.title])")
-    if look=='c':
-        check(pg.locator('.rbours').count()==0,name+': Classic: the End Flight menu is the game\'s four and nothing of ours')
-        pg.evaluate("RabRBKeys.closeMenu();RabRBLook.how.all('r')");pg.wait_for_timeout(400);key('Escape')
-    ob=bar();check(all(i in [x[0] for x in ob] for i in OURS) and all(len(x[1].split())<=2 and x[2] for x in ob),name+': Rabblings: the End Flight menu carries the Rabblings bar, each a word or two with a hover popup '+str([x[0] for x in ob]))
-    r1=pg.locator('.rbsim[data-id=endflight]').bounding_box();r2=pg.locator('.rbours').bounding_box();check(r2['y']>=r1['y']+r1['height']-1 or r2['x']>=r1['x']+r1['width']-1,name+': the Rabblings bar keeps clear of the game\'s menu '+str([r1,r2]));shot('endflight-rabblings')
-    v0=St()['view'];tap(pg.locator('.rbours #viewb'));pg.wait_for_timeout(200);check(St()['menu'] is None and St()['view']!=v0 and pg.locator('.rbours').count()==0,name+': its View puts the menu away and changes the view')
-    if look=='c': pg.evaluate("RabRBLook.how.all('c')");pg.wait_for_timeout(400)
+    ids=pg.evaluate("[...document.querySelectorAll('.rbsim[data-id=endflight] button')].map(b=>b.textContent.trim())");check(ids==['End Mission','Abort Mission','Restart Mission','Return To Sim','Rabblings'] and pg.evaluate("rb.paused"),name+': End Flight: the game\'s four and the Rabblings button under them, the game paused '+str(ids));shot('endflight')
+    rab=pg.locator('.rbsim[data-id=endflight] [data-id=fm-rabblings]')
+    check(pg.evaluate("(()=>{const b=document.querySelector('.rbsim [data-id=fm-rabblings]'),i=b&&b.querySelector('img.rab-inbadge'),o=document.querySelector('.rbsim [data-id=fm-end]');return !!(i&&/menu-badge-letter/.test(i.src)&&i.getBoundingClientRect().width>=28&&getComputedStyle(b).backgroundColor===getComputedStyle(o).backgroundColor&&getComputedStyle(b).fontFamily===getComputedStyle(o).fontFamily);})()"),name+': the Rabblings button: the letter badge on it, in the game\'s own button style')
+    check(pg.locator('.rbours').count()==0 and not pg.locator('#flybar').is_visible(),name+': no bar of ours under the game\'s menu')
+    tap(rab);pg.wait_for_timeout(300)
+    check(pg.locator('.rab-menu').is_visible() and St()['menu'] is None and pg.evaluate("rb.paused"),name+': the Rabblings button opens the Rabblings menu, the game held still')
+    check(pg.locator('.rab-mbody .rab-ends').count()==1 and pg.locator('.rab-mbody [data-look=slider]').count()==1,name+': its first tab has the Classic / Rabblings slider')
+    shot('rabmenu')
+    tap(pg.locator('.rab-mtabs button[data-t=controls]'));v0=St()['view'];tap(pg.locator('.rab-mbody [data-act=view]'));pg.wait_for_timeout(200)
+    check(not pg.locator('.rab-menu').is_visible() and St()['view']!=v0 and not pg.evaluate("rb.paused"),name+': its View puts the menu away and changes the view')
+    if phone: tap(pg.locator('#rbmenub'))
+    else: key('Escape')
+    tap(pg.locator('.rbsim [data-id=fm-rabblings]'));pg.wait_for_timeout(200);tap(pg.locator('.rab-mbar .rab-own'));pg.wait_for_timeout(200)
+    check(St()['menu']=='endflight' and not pg.locator('.rab-menu').is_visible(),name+': The game\'s own menu: back to End Flight')
+    tap(pg.locator('[data-id=fm-rabblings]'));pg.wait_for_timeout(200);tap(pg.locator('.rab-mbar .rab-resume'));pg.wait_for_timeout(200)
+    check(not pg.locator('.rab-menu').is_visible() and not pg.evaluate("rb.paused") and St()['menu'] is None,name+': Resume: back to the flight')
+    if not phone:
+        key('F10');check(pg.locator('.rab-menu').is_visible(),name+': F10 opens the Rabblings menu in the air');key('F10');check(not pg.locator('.rab-menu').is_visible(),name+': and F10 puts it away')
     act('cockpit')
     if phone: tap(pg.locator('#rbmenub'))
     else: key('Escape')
@@ -115,6 +123,7 @@ def run(b,name,phone,look):
         act(id);check(St()['view']==v,name+': '+id+' gives the '+v+' view')
     act('chase');pg.wait_for_timeout(200);shot('chase')
     if not phone:
+        p0=St()['cam']['pitch'];pg.keyboard.down('Insert');pg.wait_for_timeout(500);pg.keyboard.up('Insert');check(St()['cam']['pitch']>p0,name+': Insert turns the camera up (F10, the game\'s, is the Rabblings menu)')
         y0=St()['cam']['yaw'];pg.keyboard.down('F9');pg.wait_for_timeout(500);pg.keyboard.up('F9');check(St()['cam']['yaw']>y0,name+': F9 turns the camera round')
         d0=St()['cam']['dist'];pg.keyboard.down('KeyX');pg.wait_for_timeout(500);pg.keyboard.up('KeyX');check(St()['cam']['dist']>d0,name+': X draws it back')
     # targets
@@ -170,9 +179,11 @@ def run(b,name,phone,look):
     else: key('Escape')
     tap(pg.locator('[data-id=fm-restart]'));pg.wait_for_function("rb.fight&&rb.fight!==window.__f&&rb.me",timeout=120000);pg.wait_for_timeout(800);check(St()['view']=='cockpit',name+': Restart Mission: the flight from the beginning')
     # J three times: bailed out; the End Flight menu without Return To Sim
-    for i in range(3): act('bail')
-    pg.wait_for_selector('.rbsim[data-id=endflight]',timeout=20000);ids=pg.evaluate("[...document.querySelectorAll('.rbsim[data-id=endflight] button')].map(b=>b.textContent)")
-    check('Return To Sim' not in ids and 'bailed' in pg.inner_text('.rbsim[data-id=endflight]'),name+': J three times: bailed out, the End Flight menu without Return To Sim '+str(ids));shot('bailed')
+    act('bail')
+    if phone: pg.evaluate("for(let i=0;i<2;i++)document.querySelector('#rbkeypad [data-id=kp-bail]').click()")   # the three must come within 10 s: one tapped, two at once, or a busy machine spreads them
+    else: act('bail');act('bail')
+    pg.wait_for_selector('.rbsim[data-id=endflight]',timeout=20000);ids=pg.evaluate("[...document.querySelectorAll('.rbsim[data-id=endflight] button')].map(b=>b.textContent.trim())")
+    check('Return To Sim' not in ids and ids[-1:]==['Rabblings'] and 'bailed' in pg.inner_text('.rbsim[data-id=endflight]'),name+': J three times: bailed out, the End Flight menu without Return To Sim '+str(ids));shot('bailed')
     tap(pg.locator('[data-id=fm-abort]'));pg.wait_for_function("rb.shell.shown",timeout=30000);check(True,name+': Abort Mission: back to the menus')
     check(not errs,name+': no page errors '+str(errs[:3]))
     ctx.close()

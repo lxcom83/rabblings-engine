@@ -324,10 +324,10 @@ const quiet={grade:3,kills:[],plane:6,where:{home:true}};                       
  const p=pilot({first:'Hans',squadron:1});K.debrief(W,p,quiet,fixed(.2));const S1=store(),saved=S1.save('pilot-1',p,p.name),L=S1.load('pilot-1');check(saved.ok&&!saved.notPlain&&L.ok&&same(L.data,p),'a pilot is saved and loads back exactly');}
 
 /* ---------- the code holds no figure of the game's ---------- */
-{const src=fs.readFileSync(path.join(__dirname,'../redbaron/rbcareer.js'),'utf8').replace(/\/\*[\s\S]*?\*\//g,'').replace(/'[^'\n]*'/g,"''");
- const ok=new Set([400,1100,100,3600,101,9973]);   /* the numbers that name the rank and medal strings, seconds in an hour, a throw of 0 to 100, and our own seed */
+for(const SRC of ['rbcareer.js','rbplan.js']){const src=fs.readFileSync(path.join(__dirname,'../redbaron/'+SRC),'utf8').replace(/\/\*[\s\S]*?\*\//g,'').replace(/'[^'\n]*'/g,"''");
+ const ok=new Set(SRC==='rbplan.js'?[5280,1000,60,3600000,60000,191]:[400,1100,100,3600,101,9973]);   /* rbplan.js: feet in a mile, the clock's thousandths, seconds and minutes, the files' number for the player's seat */   /* the numbers that name the rank and medal strings, seconds in an hour, a throw of 0 to 100, and our own seed */
  const big=(src.match(/\b\d+(\.\d+)?\b/g)||[]).map(Number).filter(x=>(x>=28||(x>4&&x%1!==0))&&!ok.has(x)&&x!==1e18&&x!==1e6);
- check(big.length===0,'rbcareer.js holds no figure but small counts and the files\' own numbering '+JSON.stringify(big));
+ check(big.length===0,SRC+' holds no figure but small counts and the files\' own numbering '+JSON.stringify(big));
  const frac=(src.match(/(?<![\w.])\.\d+|\b0\.\d+/g)||[]).filter(x=>x!=='.5');check(frac.length===0,'and no chance or factor but a plain half (a plane half lost counts half) '+JSON.stringify(frac));}
 
 /* ---------- the real ruleset ---------- */
@@ -420,6 +420,38 @@ async function withGame(){const Rb=require('../redbaron/rbfiles.js'),T=require('
   if(other>PLACES.length/4)console.log('(this Baron.exe is another release than the one the places were read from: the ruleset was not compared with it)');
   else{check(other===0,'every place this test knows holds its instruction in the player\'s Baron.exe ('+other+' do not)');
    check(wrong.length===0,PLACES.length+' figures of the ruleset are the player\'s own program\'s: promotion, the record that moves a pilot, conduct, the score, capture and wounds, the days, the score modifier, losses, the war\'s end, medals '+JSON.stringify(wrong));}
+  /* the mission generator's tables and figures (career.yaml planner, redbaron/rbplan.js) against the program's own: the
+     weights of the kinds of mission (0x582a50), the templates (0x582648, records of 25 bytes up to a kind over 10), the
+     holds (0x582598), the leg times (0x50faf0), the route's reach and thinning (0x50ea60, 0x50fd20) and the heights */
+  {const Pn=real.planner,f=va=>v.getFloat32(at(va),true),u=va=>v.getUint32(at(va),true),near=(a,b2)=>Math.abs(a-b2)<=1e-4*Math.max(1,Math.abs(a)),bad2=[];
+   for(let t=0;t<14;t++){const w=Pn.weights.find(x=>x.type===t);if(!w||!near(w.w[0],f(0x582a50+8*t))||!near(w.w[1],f(0x582a54+8*t)))bad2.push('weight '+t);}
+   const T=[];for(let a=0x582648;b[at(a)]<=10;a+=25){const o=at(a);T.push({kind:b[o],mode:v.getUint32(o+1,true),type:v.getUint32(o+5,true),need:v.getUint32(o+9,true),weight:Math.round(v.getFloat32(o+13,true)*1e3)/1e3,min:v.getUint32(o+17,true),max:v.getUint32(o+21,true)});}
+   if(!same(T,Pn.templates))bad2.push('templates');
+   for(let i=0;i<8;i++){const o=0x582598+12*i;if(!Pn.holds.types.includes(u(o))||u(o+4)!==Pn.holds.min_min||u(o+8)!==Pn.holds.max_min)bad2.push('hold '+i);}
+   const Tm=Pn.times;[[0x56b830,Tm.climb_s_per_ft],[0x56b834,Tm.climb_s_per_ft_along],[0x56b838,-Tm.climb_ft_per_s],[0x56b83c,Tm.cruise_s_per_ft],[0x56b840,-Tm.descend_s_per_ft],[0x56b844,Tm.descend_s_per_ft_along],[0x56b848,-Tm.descend_ft_per_s],
+     [0x56b7dc,Pn.route.neighbour_miles*42240],[0x56b858,Pn.route.keep_miles*42240],[0x56b810,Pn.heights.climb_over],[0x56b894,Pn.heights.shown_over],[0x56b8a0,Pn.heights.round],[0x566890,Tm.start_window_min]].forEach(([a,w],i)=>{if(!near(f(a),w))bad2.push('figure '+i);});
+   if(f(0x56b85c)!==Pn.route.keep_short_miles*42240)bad2.push('keep_short');
+   if(v.getUint32(at(0x43a3f4),true)!==Pn.counterpart_max_s*1000||v.getUint32(at(0x43a3f9),true)!==Pn.counterpart_min_s*1000)bad2.push('counterpart times');
+   check(bad2.length===0,'the mission generator\'s weights, templates, holds, leg times, reach and heights are the player\'s own program\'s '+JSON.stringify(bad2));}
+  /* a career's mission orders made over the game's own map (rbplan.js): his squadron's aerodrome, a climb over it, the
+     places on the way kept by the program's rule, the target, home the same way and a landing; every leg as long as the
+     rule makes it; a flight as large as its template; the counterpart at the target a few minutes before or after */
+  {const PL=require('../redbaron/rbplan.js'),Pn=real.planner,k=1,mm=T.read(Df('BARON'+k+'.TED')),L=Rb.landmarks(rb.get('lndmrks'+k+'.dat')),geo=F.fitGeo(mm,rb,L);
+   const dvs=C.divisions(rb.has('brigade'+k+'.dat')?rb.get('brigade'+k+'.dat'):Df('brigade'+k+'.dat')),S=PL.sites({marks:L,divisions:dvs,geo,cell:mm.grid(4).cell});
+   const day=C.day(1917,5,3),here=data.squadrons.map(sq=>({sq,aero:C.baseOn(sq,day),planes:C.planesOn(sq,day)})).filter(x=>x.aero!=null&&x.planes.length&&L.some(l=>l.id===x.aero&&l.kindNo===0));
+   const mine=here.find(x=>x.sq.role==='fighter'&&x.sq.side==='allied');const errs=[];let n2=0,cp=0;
+   for(let sd=1;sd<=30;sd++){const rnd=seeded(sd),ros=[...Array(11)].map((_,i)=>({no:i+1,name:'P '+i,rank:i%4,status:'active'}));
+     const pl=PL.make({rules:Pn,squadrons:here,sites:S,me:{squadron:mine.sq.id,side:'allied',plane:mine.planes[0],roster:ros,seat:{rank:0,player:true}},day,map:k,hour:14,rnd});if(!pl){errs.push(sd+' none');continue;}n2++;
+     const me=pl.flights[pl.player.flight],W2=me.waypoints;
+     if(W2[0].action!==Pn.actions.takeoff||W2[W2.length-1].action!==Pn.actions.land&&me.escort==null)errs.push(sd+' ends');
+     if(W2[1].place!==W2[0].place||W2[1].alt-W2[0].ground!==Pn.heights.climb_over)errs.push(sd+' climb');
+     for(let i=1;i<W2.length;i++)if(W2[i].ms<W2[i-1].ms+(W2[i-1].hold||0))errs.push(sd+' time '+i);
+     const tw=W2.find(w=>w.place===pl.target.place);if(!tw)errs.push(sd+' target');else if(tw.hold&&(tw.hold<Pn.holds.min_min*60000||tw.hold>Pn.holds.max_min*60000))errs.push(sd+' hold');
+     const t=Pn.templates.filter(x=>x.type===pl.type);if(me.count<2||me.count>Math.max(...t.map(x=>x.max),2))errs.push(sd+' size');
+     if(pl.player.position<0||pl.player.position>=me.count)errs.push(sd+' seat');
+     if(Math.abs(W2[0].ms-14*36e5)>Pn.times.start_window_min*60000+1)errs.push(sd+' start');
+     const c=pl.flights.find(f=>f.counterpart);if(c){cp++;const a=c.waypoints.find(w=>w.place===pl.target.place),d=Math.abs(a.ms-tw.ms)/1000;if(d<Pn.counterpart_min_s-1||d>Pn.counterpart_max_s+1)errs.push(sd+' counterpart '+d);}}
+   check(n2>=25&&errs.length===0,'thirty mission orders for a British fighter squadron over Flanders on 3 May 1917 are made by the generator\'s rules ('+n2+' made, '+cp+' with a counterpart) '+JSON.stringify(errs.slice(0,6)));}
   /* the realism slider's five places (realism.yaml) against the program's own routine that sets them: read its settings
      instruction by instruction (a push of a figure, a setting chosen, a value, the call that writes it) */
   {const RY=Y.parse(fs.readFileSync(path.join(__dirname,'..','rulesets','redbaron','realism.yaml'),'utf8')),RLs=require('../flight/realism.js'),f32=x=>{const d=new DataView(new ArrayBuffer(4));d.setUint32(0,x>>>0,true);return d.getFloat32(0,true);};

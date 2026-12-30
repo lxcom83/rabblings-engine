@@ -1,7 +1,7 @@
 /* Rabblings Engine: Aces of the Deep, the original's Nazi symbols left off. Our own code. The engine owner's rule (26
    December 2026): in the WW2 games no swastika, eagle-and-swastika, SS runes or Nazi flag is shown anywhere, on either
-   side of the Classic / Rabblings slider, screenshots included. Historical markings may come back later only as an
-   opt-in the engine owner switches on (RabAotdMask.optIn, off and not offered).
+   side of the Classic / Rabblings slider, screenshots included. Historical markings are the player's own opt-in
+   (the Rabblings menu's Markings: Plain / Historical, off by default and never moved by the slider: RabAotdMask.optIn).
    Each place below was found by looking over every picture of the player's copy (aotd/ORIGINAL-VS-OURS.md lists them).
    A masked part is filled from the colours around its edge (each pixel takes the nearest edge pixel's colour, softened),
    so the picture still reads as itself with the symbol gone. A flag that is nothing but the symbol is not drawn at all.
@@ -25,9 +25,9 @@ const LIST={
   /* the historic aces' portraits (SUBACES.BMP): each cap's eagle and the cross at the neck; the admiral's portrait
      (DOENITZ.BMP): the same; the collar's Knight's Cross (RANKPART.BMP 15 to 17); the crew's caps at the stations
      (FACES.BMP 4, 5, 14, 15); the newspaper's photograph of officers (INSERTS.BMP 3, INNERPIC.BMP 3): their caps */
-  'subaces.bmp':{0:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],1:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],2:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],3:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],4:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],5:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],6:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],7:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],8:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],9:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],10:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],11:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],12:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],13:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],14:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],15:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],16:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],17:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],18:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],19:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']]},
+  'subaces.bmp':{0:[[0.38,0.01,0.21,0.32,'flat'],[0.44,0.92,0.14,0.08,'flat']],1:[[0.31,0.01,0.22,0.27,'flat'],[0.42,0.85,0.15,0.15,'flat']],2:[[0.39,0.01,0.22,0.25,'flat'],[0.12,0.86,0.16,0.14,'flat']],3:[[0.45,0.01,0.20,0.31,'flat'],[0.48,0.90,0.14,0.10,'flat']],4:[[0.50,0.88,0.15,0.12,'flat']],5:[[0.27,0.01,0.22,0.30,'flat'],[0.24,0.86,0.16,0.14,'flat']],6:[[0.33,0.01,0.22,0.29,'flat'],[0.58,0.88,0.15,0.12,'flat']],7:[[0.55,0.01,0.22,0.31,'flat'],[0.60,0.88,0.15,0.12,'flat']],8:[[0.41,0.90,0.15,0.10,'flat']],9:[[0.39,0.01,0.22,0.31,'flat'],[0.43,0.88,0.15,0.12,'flat']],10:[[0.37,0.01,0.22,0.30,'flat'],[0.45,0.88,0.15,0.12,'flat']],11:[[0.38,0.01,0.24,0.25,'flat']],12:[[0.47,0.90,0.15,0.10,'flat']],13:[[0.27,0.01,0.22,0.28,'flat'],[0.37,0.88,0.15,0.12,'flat']],14:[[0.15,0.01,0.22,0.37,'flat'],[0.45,0.88,0.15,0.12,'flat']],15:[[0.54,0.88,0.15,0.12,'flat']],16:[[0.13,0.01,0.34,0.30,'flat'],[0.39,0.86,0.15,0.14,'flat']],17:[[0.25,0.01,0.22,0.30,'flat'],[0.35,0.86,0.15,0.14,'flat']],18:[[0.37,0.01,0.22,0.33,'flat'],[0.43,0.90,0.15,0.10,'flat']],19:[[0.38,0.01,0.24,0.25,'flat']]},   /* each commander's cap badge and collar cross, placed on each picture (round 10) */
   'doenitz.bmp':{0:[[.3,.08,.3,.16,'flat'],[.35,.82,.3,.18,'flat']],1:[[.3,.08,.3,.16,'flat'],[.35,.82,.3,.18,'flat']],2:[[.3,.08,.3,.16,'flat'],[.35,.82,.3,.18,'flat']]},
-  'rankpart.bmp':{15:[[.4,.4,.5,.5,'flat']],16:[[.4,.35,.5,.5,'flat']],17:[[.4,.4,.55,.5,'flat']]},
+  'rankpart.bmp':{15:[[.65,.48,.16,.17,'flat']],16:[[.64,.45,.16,.17,'flat']],17:[[.66,.49,.15,.16,'flat']]},   /* the collar's cross: its middle only (round 13, placed on the uniform as now read) */
   'faces.bmp':{4:[[.45,0,.4,.3,'flat']],5:[[.45,0,.4,.3,'flat']],14:[[.3,0,.4,.32,'flat']],15:[[.3,0,.4,.32,'flat']]},
   'inserts.bmp':{3:[[.14,.12,.72,.18,'flat']]},'innerpic.bmp':{3:[[.05,.05,.9,.35,'flat']]},
   'germflag.bmp':'hide','bflag.bmp':'hide'};
@@ -98,6 +98,24 @@ function rgbaFill(P,x0,y0,w,h){const W=P.w,H=P.h,d=P.rgba;x0=Math.max(0,x0);y0=M
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const l=x-x0+1,r=x1-x+1,t=y-y0+1,b=y1-y+1,wl=1/l,wr=1/r,wt=1/t,wb=1/b,s=wl+wr+wt+wb;
     for(let c=0;c<3;c++)d[(y*W+x)*4+c]=(at(x0-1,y,c)*wl+at(x1+1,y,c)*wr+at(x,y0-1,c)*wt+at(x,y1+1,c)*wb)/s;d[(y*W+x)*4+3]=255;}
   for(let pass=0;pass<2;pass++)for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)for(let c=0;c<3;c++){let s=0,n=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const X=x+i,Y=y+j;if(X<0||Y<0||X>=W||Y>=H)continue;s+=d[(Y*W+X)*4+c];n++;}d[(y*W+x)*4+c]=s/n;}}
-const api={screen,picture,fill,LIST,photo,OLM,OLM_CHECKED,OLM_SCREENS,olmScreen,optIn:false};
+let api_setPal;
+/* the ceremonies' films (round 10): the crosses' centres (each frame: the box round the brightest part of the film's lower part,
+   its middle quarter filled with the frame's own darkest colour), the rank film's breast eagle and collar cross (fixed boxes) */
+const FILM_CROSS={'medal.dda':.45,'cross2.dda':.57,'clover2.dda':.57,'swords2.dda':.57,'diamond.dda':.57};
+const FILM_BOX={'rank.dda':[[84,107,59,26],[176,41,14,16]]};   /* round 13, on the film as now read (x from its box's left, 22 on the screen): the
+   breast eagle whole, the collar cross's middle only (as the medals' crosses) */
+function film(name,D){name=String(name).toLowerCase();if(api.optIn||!D||!D.frames)return D;const W=D.w,H=D.h;
+  const dark=f=>{const c=new Map();for(const v of f)c.set(v,(c.get(v)||0)+1);let best=f[0],n=-1;for(const [v,k] of c)if(k>n){n=k;best=v;}return best;};
+  if(FILM_BOX[name])for(const f of D.frames){const d=dark(f);for(const [x,y,w,h] of FILM_BOX[name]){const at=(i,j)=>i>=0&&j>=0&&i<W&&j<H?f[j*W+i]:d,o=f.slice();
+      for(let j=y;j<Math.min(H,y+h);j++)for(let i=x;i<Math.min(W,x+w);i++){const l=i-x+1,r=x+w-i,t=j-y+1,b=y+h-j,m=Math.min(l,r,t,b);   /* each pixel takes the colour just outside the box's nearest edge */
+        f[j*W+i]=m===l?o[j*W+x-1]!==undefined&&x>0?o[j*W+x-1]:d:m===r?at(x+w,j):m===t?at(i,y-1):at(i,y+h);}}}
+  if(FILM_CROSS[name]!==undefined){const y0=Math.floor(H*FILM_CROSS[name]);for(const f of D.frames){const d=dark(f);
+      let x0=W,x1=-1,ya=H,yb=-1,n=0;for(let y=y0;y<H;y++)for(let x=0;x<W;x++){const v=f[y*W+x];if(v&&v!==d&&lum(v)>LUM_T){n++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<ya)ya=y;if(y>yb)yb=y;}}
+      if(n<8)continue;const cx=(x0+x1)>>1,cy=(ya+yb)>>1,r=Math.max(3,Math.round(Math.min(x1-x0,yb-ya)*.13));
+      for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++)if(x>=0&&y>=0&&x<W&&y<H)f[y*W+x]=d;}}
+  return D;}
+let LUMS=null,LUM_T=1e9;const lum=v=>LUMS?LUMS[v]:0;
+api_setPal=pal=>{LUMS=new Float32Array(256);let mx=0;for(let i=0;i<256;i++){LUMS[i]=pal[i*4]*.3+pal[i*4+1]*.59+pal[i*4+2]*.11;mx=Math.max(mx,LUMS[i]);}LUM_T=mx*.45;};
+const api={screen,picture,fill,LIST,photo,OLM,OLM_CHECKED,OLM_SCREENS,olmScreen,film,filmPal:p=>api_setPal(p),optIn:false};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdMask=api;
 })(typeof window!=='undefined'?window:globalThis);

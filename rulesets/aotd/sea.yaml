@@ -186,6 +186,8 @@ aircraft_attack:                   # (game: SUBSIM.EXE 0x3FFBC, 0x409F0) an airc
   release_m: 1000                  # (game: 0x40249, 0x186A0) the release is timed from here
   release_early_s: 10              # (game: 0x40460, 0x1555 clock ticks) the release set for the intercept's time less this
   release_throw_s: 5                # (game: 0x40485, 0xAAA) plus a throw of up to this
+  aim: seen                         # (seen in DOSBox) the stick falls across the boat, its middle on the intercept point; 'read' flies the release as read above (100 to 400 m short)
+  aim_spread_s: 1                   # (ours) give or take this at the release
   sink_ms: 3                        # (game: 0x1E19A, -18000 cm a minute) a depth bomb's sinking; it falls from the plane under 9.8 m/s/s (0x1DB6C) carrying her speed, and stops on the water (0x1E0B2)
   stick: 4                         # (game: 0x40A27) depth charges at most in a stick
   spacing_m: 50                    # (game: 0x40A62, 0x1388) along the track between them
@@ -227,3 +229,42 @@ bold:                              # (game: SUBSIM.EXE 0xBF50, 0x38CD4, 0x38D98,
   count: 12                        # (game: 0x42BE8) decoys carried ...
   by_period: [0, 0, 0, 400, 800, 900, 1000, 1000]   # (game: 0x79440) ... when a throw of 0 to 1023 is under this for the part of the war
   below_m: 4.5                     # (game: 0xBF63) released only under water
+bdu:                               # (game: SUBSIM.EXE 0x2C8FC, 0x2C9BC, 0x6F20, 0x6E58, 0x6EDC, 0x1AE3C, 0x1AF5C, 0x1B04C, 0x18451) BdU's radio traffic on a war patrol (aotd/aotdbdu.js); times in the program's clock (32768 a minute)
+  first_back: 10080                # (game: 0x2C92D) at the patrol's start each PORTPAIR's convoy has sailed a throw (0..32767) x this ticks already
+  every: [283115520, 2880]         # (game: 0x2C9A4) a pair's next convoy: 0x10E00000 + a throw x 0xB40 ticks (6 to 8 days)
+  slow_kn100: [500, 800]           # (game: 0x2CB4D, 0x2EF0C) CONGEN +0x10 = 1: 5.00 to 7.99 knots, else ...
+  fast_kn100: [800, 1200]          # ... 8.00 to 11.99 knots
+  first_report_nm: 290             # (game: 0x2CC86: 0x1A8CE0 / the speed) the report's time: the time to sail 290 nm ...
+  report_by_period: [133, 266, 205, 102, 307, 512, 205, 205]   # (game: 0x791FC) a convoy is reported when a throw & 1023 is not over this
+  report_kind_by_period: [-1, -1, 1, -2, -2, -2, 2, 2]          # (game: 0x79174) >= 0: a U-boat's report; -1, -2: the pair below at 0x79228
+  report_kind_pairs: [[424, 124], [400, 600]]                   # (game: 0x79228) throw & 1023 under the first: a U-boat's; then under first + second: BdU's; else both
+  second_report: [1966080, 1440]   # (game: 0x2CD09, 0x32E24) "both": the U-boat's an hour and a throw x 0x5A0 ticks after BdU's
+  boat_numbers: [60, 200, 400, 800, 1600, 2400, 3200, 4096]     # (game: 0x10494) a reporting boat's number: (throw & 0xFFF) % this; 0 sends nothing
+  track_nm: 360                    # (game: 0x1B2C2) a report within this of the boat is kept on her chart ...
+  track_periods: [0, 0, 2, 0, 4, 4, 0, 0]                       # (game: 0x79278) ... on a war patrol only in these parts of the war ...
+  track_zones: [3, 6]              # (game: 0x2ABC0) ... and with the convoy in PATROLS.DAT's areas 3 to 6
+  shadow_every: 1966080            # (game: 0x18508) a shadowing boat's report each hour while she sees the convoy
+  shadow_light: 80                 # (game: 0x1858A) in daylight over 0x50 (of 0x7F) she goes in to attack and reports no more
+  # ---- round 15: the convoy's make-up, its smoke, its ships made near the boat, BdU's orders and answers
+  size_by_period: [[500, 524], [400, 524], [350, 474], [300, 424], [250, 374], [200, 374], [150, 374], [100, 324]]   # (game: 0x7644C) small, medium, else large by a throw & 1023
+  escort_by_period: [[20, 350, 674], [0, 350, 574], [0, 250, 574], [0, 200, 600], [0, 100, 500], [0, 50, 450], [0, 0, 450], [0, 0, 300]]   # (game: 0x7648C) the escort's strength 0 to 3
+  merchants: [[5, 15], [20, 35], [40, 60]]   # (game: 0x6916) merchants by the size (from, under)
+  escorts: [[0, 0], [2, 3], [4, 6], [7, 10]] # (game: 0x694E) escorts by the strength
+  carrier_by_period: [0, 0, 100, 0, 0, 400, 250, 250]     # (game: 0x764EC) an escort carrier (+0x26) when its share (x the Combat Level's, 0x794B0) >= a throw & 1023; two escorts more
+  battleship_by_period: [100, 100, 100, 0, 0, 0, 0, 0]    # (game: 0x7652C) a battleship (+0x27, WARSHIP class 2, 0x19C74); four escorts more
+  group_by_period: [100, 100, 100, 100, 100, 100, 100, 100]   # (game: 0x7650C) a carrier group (+0x2B); thrown, not yet played with a war patrol's convoys
+  other_by_period: [300, 200, 100, 100, 100, 100, 100, 100]   # (game: 0x7654C) +0x2A, thrown, its use not read
+  level_share: [717, 819, 921, 1024]                     # (game: 0x794B0) the Combat Level's share, Easy to Expert
+  smoke_size: [102, 34, 151, 105, 224, 176, 331, 246, 491, 317, 727, 388, 1077, 458, 1596, 529, 2365, 600, 3503, 670, 5190, 741, 7689, 812, 11391, 883, 16875, 953, 25000, 1024]   # (game: 0x76F80) a height and its share of the visibility
+  smoke_height: [25000, 12500, 6250, 50]   # (game: 0x60CC) with merchants 25000 (else 12500) less 6250, times the ships over 50, plus 6250
+  made_within: 0.75                # (game: 0xBCA7) the ships are made when the distance less a quarter is under the smoke's reach
+  given_up_cm: 6000000             # (game: 0x19436) and given up when every one is 60 km off
+  intercept_nm: 400                # (game: 0x1AF07) BdU's order to intercept a reported convoy within 400 nm, the nearest to her
+  order_every: 1966080             # (game: 0x12861) at most once an hour
+  reply_soon: [32768, 30]          # (game: 0x1AA86) an answer a minute and a throw x 30 ticks on
+  reply_later: [983040, 120]       # (game: 0x1AA36) half an hour and a throw x 0x78 ticks on (new orders, a supply boat, the results' grade)
+  reply_deep: [327680, 0.5]        # (game: 0x2B096) deeper than 8 m: tried again ten minutes on
+  shadow_order: [655360, 0.25]     # (game: 0x133F5) "shadow" twenty minutes after her contact report
+  escort_arrives: 983040           # (game: 0x35D36) the escort home half an hour after BdU's yes (event 0x27)
+  escort_nm: 60                    # (game: 0x105C4) within 60 of a port
+  low_fuel: 16                     # (game: 0xDA3D) fuel under a sixteenth of her tanks is low

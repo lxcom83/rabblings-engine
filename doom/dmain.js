@@ -77,7 +77,17 @@ function keepSettings(){for(const k in SET)OPT.set(k,SET[k]);}
 function applySettings(){MIX.setMusicVolume&&MIX.setMusicVolume(SET.music/15);fit();}
 let MENU=null;const menuUp=()=>!!(MENU&&(MENU.list||MENU.asking));
 function openMenu(l){MENU.open(l);}
-function makeMenu(){MENU=DoomMenu.create({pic:(n,x,y)=>pic(n,x,y),text,textWidth,sfx,rules:RULES.menu,game,inGame:()=>scene==='play'&&!!P&&!(C&&C.dead),
+/* (ours) the main menu's Rabblings row: the letter badge (ui/skins) in the game's own colours, and the word in the game's own font
+   at the menu's size (the small font, each pixel doubled), red as the menu's words are */
+let RABPIC=null,RABIMG=null;
+function rabPic(){if(RABPIC&&RABPIC.A===A)return RABPIC;if(!RABIMG){RABIMG=new Image();RABIMG.src=RabMenu.badgeSrc();}if(!RABIMG.complete||!RABIMG.naturalWidth||!A)return null;
+  const N=16,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(RABIMG,0,0,N,N);const d=g.getImageData(0,0,N,N).data,P=A.palette(0),px=new Uint8Array(N*N),mask=new Uint8Array(N*N);
+  for(let i=0;i<N*N;i++){if(d[i*4+3]<128)continue;mask[i]=1;let b=0,bd=1e9;for(let k=0;k<256;k++){const e=(P[k*3]-d[i*4])**2+(P[k*3+1]-d[i*4+1])**2+(P[k*3+2]-d[i*4+2])**2;if(e<bd){bd=e;b=k;}}px[i]=b;}
+  RABPIC={w:N,h:N,left:0,top:0,px,mask,A};return RABPIC;}
+function bigText(s,x,y){for(const ch of s.toUpperCase()){if(ch===' '){x+=8;continue;}const p=A.picture('STCFN'+String(ch.charCodeAt(0)).padStart(3,'0'));if(!p){x+=8;continue;}
+  for(let j=0;j<p.h;j++)for(let i=0;i<p.w;i++){const k=j*p.w+i;if(!p.mask[k])continue;for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){const sx=x+i*2+dx,sy=y+j*2+dy;if(sx>=0&&sx<SW&&sy>=0&&sy<SH){scr[sy*SW+sx]=p.px[k];smask[sy*SW+sx]=1;}}}x+=p.w*2;}}
+function rabRow(x,y){const b=rabPic();if(b)pic(b,x,y-1);bigText('Rabblings',x+20,y+1);}
+function makeMenu(){MENU=DoomMenu.create({pic:(n,x,y)=>pic(n,x,y),text,textWidth,sfx,rabRow,rabblings:()=>RMENU.open(),rules:RULES.menu,game,inGame:()=>scene==='play'&&!!P&&!(C&&C.dead),
   slots:()=>{const L=new Array(6).fill(null);if(SAVES)for(const s of SAVES.list())if(s.slot>=0&&s.slot<6)L[s.slot]=s.label;return L;},
   get:n=>SET[n],set:(n,v)=>{SET[n]=v;keepSettings();applySettings();},
   do:{newGame:s=>{skill=s;newGame();},endGame:()=>{endGame();},quit:()=>{endGame();},save:(slot,label)=>saveGame(slot,label),load:slot=>loadGame(slot)}});}
@@ -369,8 +379,8 @@ if(window.RabPad)RabPad.setup({game:'doom',title:'Doom',menus:[],active:()=>scen
   {id:'fire',label:'Fire',press:()=>{if(C&&scene==='play'&&!menuUp())C.trigger(true);},release:()=>{if(C)C.trigger(false);},pad:['b7']},
   {id:'use',label:'Use (open, press switches)',key:'Space',pad:['b0']},{id:'run',label:'Run',key:'ShiftLeft',pad:['b6']},
   {id:'map',label:'Map',key:'Tab',pad:['b8']},{id:'menu',label:'Menu',key:'Escape',pad:['b9']},
-  {id:'w1',label:'Fist or chainsaw',key:'Digit1',pad:[]},{id:'w2',label:'Pistol',key:'Digit2',pad:['b2']},{id:'w3',label:'Shotgun',key:'Digit3',pad:['b3']},
-  {id:'w4',label:'Chaingun',key:'Digit4',pad:['b4']},{id:'w5',label:'Rocket launcher',key:'Digit5',pad:['b5']},{id:'w6',label:'Plasma gun',key:'Digit6',pad:[]},{id:'w7',label:'BFG 9000',key:'Digit7',pad:[]}]});
+  {id:'w1',label:'Fist or chainsaw',key:'Digit1',pad:['b10']},{id:'w2',label:'Pistol',key:'Digit2',pad:['b2']},{id:'w3',label:'Shotgun',key:'Digit3',pad:['b3']},
+  {id:'w4',label:'Chaingun',key:'Digit4',pad:['b4']},{id:'w5',label:'Rocket launcher',key:'Digit5',pad:['b5']},{id:'w6',label:'Plasma gun',key:'Digit6',pad:['b11']},{id:'w7',label:'BFG 9000',key:'Digit7',pad:['b1']}]});
 /* ---------- input ---------- */
 const down=new Set();
 addEventListener('keydown',e=>{if(scene==='load')return;const k=e.key;down.add(e.code);

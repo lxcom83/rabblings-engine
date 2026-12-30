@@ -38,8 +38,12 @@ const ROOMS={
       ['transfer',3,3,'Ask HQ for a transfer'],['paint',4,4,'Paint shop: not here yet'],['campaign',5,5,'Back to the campaign (Escape)'],['menu',6,6,'The main menu']]},   /* slot 6 ours */
   person:{pic:'rmperson.bmp',pal:'rmperson.pal',pba:'rmperson.pba',head:[120,0],   /* (ours) the heading's place, and the slots */
     buttons:[['log',0,0,'Your victories, medals and log'],['stats',1,1,'Your personal record'],['medals',2,2,'Your medals'],['campaign',3,3,'Back to the campaign (Escape)'],['menu',4,4,'The main menu']]},
-  medals:{pic:{german:'medgerm.bmp',allied:'medally.bmp'},pal:{german:'medalgrm.pal',allied:'medally.pal'},pba:'campbttn.pba',platePal:'rmmain.pal',
-    buttons:[['back',3,'free',[480,436],'Back (Escape)']]},   /* the case, by the pilot's side; Done (ours: its place) */
+  medals:{pic:{german:'medgerm.bmp',allied:'medally.bmp'},pal:{german:'medalgrm.pal',allied:'medally.pal'},pba:'book.pba',platePba:'book.pba',platePal:'blotter.pal',noHead:true,
+    buttons:[['back',3,'free',[262,420],'Done (Escape)']]},   /* (game) the case (small, middling or big) by the pilot's side, Done under it */
+  /* (game) the Intelligence room (rmintel.bmp, its own plates), its Top Aces screen (rmtopace.bmp) and its film (rmreport.bmp) */
+  intel:{pic:'rmintel.bmp',pal:'rmintel.pal',pba:'rmintel.pba',head:[166,0],buttons:[['topaces',0,0,'The leading aces and their victories today'],['dossiers',1,1,'The dossiers of the aces at the front'],['squads',2,2,'The squadrons on your front'],['reports',3,3,'A film and what to make of it'],['campaign',4,4,'Back to the campaign (Escape)']]},
+  topaces:{pic:'rmtopace.bmp',pal:'rmtopace.pal',pba:'rmtopace.pba',head:[163,0],platePba:'book.pba',platePal:'blotter.pal',buttons:[['back',3,'free',[132,420],'Done (Escape)']]},
+  report:{pic:'rmreport.bmp',pal:'rmreport.pal',pba:'rmreport.pba',platePba:'book.pba',platePal:'blotter.pal',noHead:true,buttons:[['back',3,'free',[160,440],'Done (Escape)'],['replay',4,'free',[362,440],'See it again']]},
   preview:{pic:'rmprev.bmp',pal:'rmprev.pal',pba:'rmprev.pba',noHead:true,view:[40,37,596,382],
     /* (game) the places Baron.exe gives each of the room's buttons (0x48e780 and after) */
     buttons:[['up',0,'free',[307,362],'Turn it over (Up)'],['left',1,'free',[290,380],'Turn it left (Left)'],['down',2,'free',[308,410],'Turn it back (Down)'],['right',3,'free',[335,381],'Turn it right (Right)'],
@@ -47,7 +51,7 @@ const ROOMS={
   aces:{pic:'rmtopace.bmp',pal:'rmtopace.pal',pba:'rmtopace.pba',head:[166,0],film:['RMKILL.FLC',410,236],platePba:'campbttn.pba',platePal:'rmmain.pal',
     buttons:[['prev',0,'free',[14,436],'The page before'],['nextp',1,'free',[140,436],'The next page'],['menu',3,'free',[266,436],'Back to the main menu (Escape)']]}};   /* the paging plates: ours */
 /* the game's books (rbbooks.js), each a room of its own on the blotter (game: blotter.bmp, blotter.pal) */
-for(const k of ['acesbook','dossier','statbook','sqpilots','sqinfo'])ROOMS[k]={pic:'blotter.bmp',pal:'blotter.pal',noHead:true,buttons:[],book:true};
+for(const k of ['acesbook','dossier','statbook','sqpilots','sqinfo','intelaces','intelsquads','transfer'])ROOMS[k]={pic:'blotter.bmp',pal:'blotter.pal',noHead:true,buttons:[],book:true};
 /* the game's chalk boards (rbboard.js): the briefing, the debrief and the mission builder (game: planchlk.bmp, planner.pal) */
 for(const k of ['brief','debrief','planner'])ROOMS[k]={pic:'planchlk.bmp',pal:'planner.pal',noHead:true,buttons:[],board:true};
 /* the campaign's Next Mission room (game: rmnext.bmp, its plates in the column; the heading's place ours to the dot) */
@@ -79,7 +83,7 @@ const KINDS=[['dog','Dogfight','Your flight against theirs, nothing else'],['pat
    case, and medalBig.<n> the same medal looked at close; slider.plate and slider.knob the Realism Settings slider's groove
    and knob. A room whose picture carries the game's own boards of words and boxes (Fly Now, Realism Options) keeps those
    boards over our backdrop (keep: their places on the picture), as it has no words of ours yet. */
-const ART={backdrop:{single:'room-single.jpg',campaign:'office.jpg',prefs:'room-prefs.jpg',flynow:'room-prefs.jpg',realism:'room-prefs.jpg',squadron:'office.jpg',person:'office.jpg','medals.german':'medal-case.jpg','medals.allied':'medal-case.jpg',preview:'hangar.jpg',aces:'room-aces.jpg'},
+const ART={backdrop:{single:'room-single.jpg',campaign:'office.jpg',prefs:'room-prefs.jpg',flynow:'room-prefs.jpg',realism:'room-prefs.jpg',squadron:'office.jpg',intel:'office.jpg',person:'office.jpg','medals.german':'medal-case.jpg','medals.allied':'medal-case.jpg',preview:'hangar.jpg',aces:'room-aces.jpg'},
   medal:{},medalBig:{},slider:{plate:'slider-plate.png',knob:'slider-knob.png'}};   /* our pictures (redbaron/art/README.md); a medal's own slot left empty takes the career's picture for it (career.yaml) */
 for(let i=0;i<16;i++){ART.medal[i]=null;ART.medalBig[i]=null;}
 const lookOn=k=>!!(root.RabRBLook&&root.RabRBLook.on&&root.RabRBLook.on(k));
@@ -164,7 +168,7 @@ function create(env){
     if(L.film&&!opt.nofilm&&!mine)startFilm(L.film,bp,PL);   /* under our own backdrop the game's film would not be seen */
     ROOM[rid]&&ROOM[rid].open&&ROOM[rid].open(opt);
     if(keys[0]&&!opt.nofocus)setTimeout(()=>{try{keys[0].focus({preventScroll:true});}catch(e){}},0);}
-  function close(quiet){stopFilm();closePanel();if(env.career&&env.career()&&env.career().mount){const C=env.career();C.mount(null);if(C.box)C.box.hidden=true;}   /* the career's screens are shown only in the campaign's room */if(PV)PV.stop();if(keyH)removeEventListener('keydown',keyH,true);keyH=null;if(R){R.remove();R=null;}const c=env.column(true);if(c)c.innerHTML='';const was=id;id=null;if(!quiet&&was)env.showMain();}
+  function close(quiet){stopFilm();hush();closePanel();if(env.career&&env.career()&&env.career().mount){const C=env.career();C.mount(null);if(C.box)C.box.hidden=true;}   /* the career's screens are shown only in the campaign's room */if(PV)PV.stop();if(keyH)removeEventListener('keydown',keyH,true);keyH=null;if(R){R.remove();R=null;}const c=env.column(true);if(c)c.innerHTML='';const was=id;id=null;if(!quiet&&was)env.showMain();}
   function menu(){close();env.menu();}
   /* the room's film, round and round in its place, as the main room's (frames drawn whole over the picture) */
   async function startFilm([name,x,y],bp,PL){const room=R;const b=await env.read(name);if(!b||!R||R!==room)return;let f;try{f=root.RabFLI.open(b);}catch(e){return;}
@@ -225,8 +229,9 @@ function create(env){
   /* ---------- the game's books (rbbooks.js) ---------- */
   const BK=root.RabRBBooks?root.RabRBBooks.create({vol,sc:env.sc,click,W,pilot:()=>P(),career:()=>CUI(),pname,specs:k=>{const r=env.rb();return r&&r.specs?r.specs[k]:null;},
     mates:async()=>{const x=await mates();return x?x.aces:[];},
-    done(kind,o={}){if(kind==='aces')menu();else if(kind==='dossier'){if(o.none)menu();else open('campaign',{view:false});}else if(kind==='squad')open('squadron',{from:'campaign'});else open('campaign',{view:false});}}):null;
+    done(kind,o={}){if(kind==='intel')open('intel',{from:'campaign'});else if(kind==='intel-squads')open('intelsquads',{from:'campaign'});else if(kind==='aces')menu();else if(kind==='dossier'){if(o.none)menu();else open('campaign',{view:false});}else if(kind==='squad')open('squadron',{from:'campaign'});else open('campaign',{view:false});}}):null;
   const BD=root.RabRBBoard?root.RabRBBoard.create({vol,sc:env.sc,click,read:env.read,rb:env.rb,W,pilot:()=>P(),pname,flyable,
+    panelOf:k=>{const r=env.rb(),F=r&&r.files;if(!F||!root.RabRBPit||!F.has('cockpit.dat'))return '';try{const c=root.RabRBPit.cockpits(F.get('cockpit.dat')).get(k);return c?c.panel:'';}catch(e){return '';}},
     saveMission(m){const L=own().filter(x=>x.id!==m.id);L.unshift(m);setJ('single.own',L.slice(0,30));setJ('single.chosen',m);},
     done(kind,o={}){if(kind==='brief'){if(o.then==='next')open('nextmis',{from:'campaign'});else if(o.then==='fly'&&o.m)fly(o.m);else open('single');}
       else if(kind==='debrief'){const LG=root.RabRBBoard.LOG;if(LG.last)LG.last.shown=true;if(o.then==='campaign'||o.then==='nextmis')open('campaign',{view:'last'});else if(o.then==='single'||o.then==='brief'||o.then==='planner')open('single');else menu();}   /* a career's mission is flown from the Next Mission room: back to the campaign */
@@ -239,7 +244,7 @@ function create(env){
   const nextOf=()=>{const C=CUI();return C&&C.pilot&&C.pilot.next?Object.assign({career:true},C.pilot.next):null;};
   ROOM.nextmis={act:{fly(){const C=CUI();if(!(C&&C.flyNext()))open('campaign',{view:false});},plan:()=>open('brief',{m:nextOf(),then:'next',page:'nav'}),rebrief:()=>open('brief',{m:nextOf(),then:'next'}),campaign:()=>open('campaign',{view:false})}};
   const bookRoom=(k,f)=>{ROOM[k]={open(o){if(BK&&R)lastBoard=BK[f](R,o||{});}};};
-  bookRoom('acesbook','aces');bookRoom('dossier','dossier');bookRoom('statbook','stats');bookRoom('sqpilots','squadPilots');bookRoom('sqinfo','squadInfo');
+  bookRoom('acesbook','aces');bookRoom('dossier','dossier');bookRoom('statbook','stats');bookRoom('sqpilots','squadPilots');bookRoom('sqinfo','squadInfo');bookRoom('intelaces','intelAces');bookRoom('intelsquads','intelSquads');bookRoom('transfer','transfer');
   /* the Selected Mission panel (game: singdesc.bmp at 159, 330, always shown): the comments, then the file, the type and the squadron */
   function descPanel(m){if(!R)return;let d=R.querySelector('.sdesc');if(!d){const pic=vol.get('singdesc.bmp'),P=pal('rmmain.pal');d=el('div','position:absolute;z-index:1;background-size:100% 100%',{className:'sdesc'});d.dataset.id='selected';at(d,159,330,330,130);
       if(pic)d.style.backgroundImage='url('+url(root.RabRB.bitmap(pic),P)+')';d.append(el('div',null,{className:'scom'}),el('div',null,{className:'srow'}));R.append(d);}
@@ -306,32 +311,85 @@ function create(env){
   ROOM.campaign={async open(o){const rid=R;if(!hasPilot()&&BK&&o.view!=='open'){const C=CUI();if(C&&C.world)await C.world();if(R!==rid)return;
       if(C&&C.pilots&&C.pilots().length&&!C.pilot){const L=C.pilots(),act=L.filter(r=>r.pilot.status==='active');if(act.length===1){C.choose(act[0].slot);}}
       if(!hasPilot()&&!ours.on('rooms')){open('dossier',{from:'campaign'});return;}}   /* (game) Classic: the dossiers' book; the Rabblings side keeps our career's screens in the room (New Pilot opens the book) */
-    campDate();if(o.view!==false&&(ours.on('rooms')||o.view==='last'))careerPanel(o.view);},act:{
+    campDate();
+    /* (game) back from a mission: the newspapers first (rbnews.js): the squadron's aces lost, then the war's news by date */
+    {const C=CUI(),pl=C&&C.pilot,N=root.RabRBNews;if(pl&&N&&(o.view==='last'||pl.paperDay==null)){const w=pl.news&&pl.news.some(x=>x.ace&&!x.printed)?await W():null;if(R!==rid)return;
+      const text=n=>{const b=vol.get(n);return b?new TextDecoder('latin1').decode(b):null;},sq=w&&w.sq.get(pl.squadron);
+      const L=N.collect(pl,{events:N.events(vol.get('camphist.dat'),CP.day),text,dateOf:CP.dateOf,squadron:sq?K.sqName(sq).replace(/^No\. /,''):''});if(C.save)C.save();
+      if(L.length){newspapers(pl,L,0);return;}}}
+    /* (game) back from a mission: a notice that there is news of the squadron in the Squadron Ops room (rmcampgn.dat 100), View or Done */
+    {const C=CUI(),pl=C&&C.pilot;if(pl&&pl.unread&&pl.unread.squadron&&o.view==='last'){const w=strings('rmcampgn.dat'),q=panel(392,330,236,92,'paper notice');if(q){add(q,'p',w.get(100)||'There is news of your squadron in the Squadron Ops room.');const bar=add(q,'div',null,'bar');
+        const b1=el('button');b1.textContent='View';b1.onclick=()=>open('squadron',{from:'campaign'});const b2=el('button');b2.textContent='Done';b2.onclick=()=>{pl.unread.squadron=false;closePanel();};bar.append(b1,b2);if(!ours.on('rooms'))return;}}}
+    /* (game) and of new intelligence in the Intel room (ours: when a report's day has come since he last looked in) */
+    {const C=CUI(),pl=C&&C.pilot;if(pl&&o.view==='last'&&!(pl.unread&&pl.unread.squadron)&&pl.reportsSeen!=null&&newReports(pl)>0){const q=panel(392,330,236,92,'paper notice');if(q){add(q,'p','There is important intelligence in the Intel room.');const bar=add(q,'div',null,'bar');
+        const b1=el('button');b1.textContent='View';b1.onclick=()=>open('intel',{from:'campaign'});const b2=el('button');b2.textContent='Done';b2.onclick=()=>closePanel();bar.append(b1,b2);if(!ours.on('rooms'))return;}}}
+    if(o.view!==false&&(ours.on('rooms')||o.view==='last'))careerPanel(o.view);},act:{
     next(){const C=CUI();if(!(C&&C.pilot&&C.pilot.status==='active'&&C.pilot.next)){open('dossier',{from:'campaign'});return;}if(BD)open('brief',{m:nextOf(),then:'next'});else if(!C.flyNext())open('dossier',{from:'campaign'});},   /* (game) the briefing's board, then the Next Mission room */   /* the page leaves the menus for the flight, and comes back to this room after it (rbmain.js) */
     squad:()=>open('squadron',{from:'campaign'}),stats:()=>open(BK?'statbook':'person',{from:'campaign'}),log:()=>open(BK?'dossier':'campaign',{from:'campaign',view:'record'}),
-    medals:()=>medalsRoom('campaign'),newpilot:()=>BK?open('dossier',{from:'campaign',fresh:true}):careerPanel('newPilot'),intel}};
+    medals:()=>medalsRoom('campaign'),newpilot:()=>BK?open('dossier',{from:'campaign',fresh:true}):careerPanel('newPilot'),intel:()=>open('intel',{from:'campaign'})}};
+  /* (game) one newspaper at a time over the campaign room, Done to the next; after the last, the room and its notices */
+  function newspapers(pl,list,i){closePanel();const x=list[i],p=panel(0,0,640,480,'news');if(!p)return;p.style.cssText+=';padding:0;border:0;background:none;box-shadow:none;overflow:hidden;z-index:60';
+    for(const e of R.querySelectorAll('.campdate'))e.style.visibility='hidden';   /* (game) no date over the paper */
+    const cv=el('canvas','position:absolute;left:0;top:0;width:100%;height:100%');cv.width=640;cv.height=480;p.append(cv);
+    const put=(e,l,t,w,h)=>{e.style.cssText+=';position:absolute;margin:0;left:'+l/6.4+'%;top:'+t/4.8+'%;width:'+w/6.4+'%'+(h?';height:'+h/4.8+'%':'');p.append(e);return e;};
+    const serif=';font-family:Times New Roman,Tinos,serif;color:#111;line-height:1.15';
+    const head=el('div','text-align:center;font-weight:bold;font-size:15px'+serif,{textContent:x.head});put(head,62,162,271);
+    const col=el('div','font-size:12px;font-weight:normal;white-space:pre-wrap'+serif);col.dataset.id='column';col.append(el('div','font-weight:bold;font-size:15px;margin-bottom:6px',{textContent:x.title}),el('div',null,{textContent:x.body}));put(col,299,88,164);col.style.cssText+=';max-height:'+322/4.8+'%;overflow:auto';
+    const done=()=>{if(i+1<list.length)newspapers(pl,list,i+1);else{closePanel();open('campaign',{view:'last'});}};escBack=done;
+    const b=el('button',null,{type:'button',textContent:'Done',className:'news-done'});b.onclick=()=>{click();done();};put(b,260,443,119,34);
+    {const f=(pba('book.pba')||[])[6];if(f){b.textContent='';b.title='Done';b.setAttribute('aria-label','Done');b.style.cssText+=';border:0;padding:0;background:url('+url(f,pal('blotter.pal'))+') 0 0/100% 100%';}}
+    const N=root.RabRBNews;N.page(cv,pl.nation,{read:env.read,fli:root.RabFLI,bitmap:pic}).then(d=>{if(d&&d.drawn){p.dataset.drawn='1';d.card(Math.min(340,Math.max(212,col.offsetHeight*(640/(p.offsetWidth||640))+26)));}else{p.style.background='#d8cfc0';}});}
   /* (game) the campaign's date in its box at the top right (rmcampdate.bmp; the place and the words ours to the dot) */
   function campDate(){const pl=P();if(!R||!pl)return;const b=vol.get('rmcampdate.bmp'),PL=pal('rmmain.pal');if(!b||!PL)return;const pc=root.RabRB.bitmap(b);const t=CP.dateOf(pl.day);
-    const d=el('div','position:absolute;pointer-events:none;background-size:100% 100%;z-index:1;display:flex;align-items:flex-start;justify-content:center;color:#f1e3c0;font:calc(12px*var(--k,1) + 2px) Arial,Helvetica,sans-serif;padding-top:calc(16px*var(--k,1));box-sizing:border-box',{className:'campdate'});
+    const d=el('div','position:absolute;pointer-events:none;background-size:100% 100%;z-index:1;display:flex;align-items:flex-start;justify-content:center;color:#d9ab6f;font:bold calc(11px*var(--k,1) + 2px) "Arial Narrow",Arial,Helvetica,sans-serif;padding-top:calc(16px*var(--k,1));box-sizing:border-box',{className:'campdate'});
     d.style.backgroundImage='url('+url(pc,PL)+')';at(d,493,3,pc.w,pc.h);d.textContent=String(t.m).padStart(2,'0')+'/'+String(t.d).padStart(2,'0')+'/'+t.y;d.dataset.id='campdate';R.append(d);}
-  async function intel(){closePanel();const p=panel(170,46,466,300);if(!p)return;add(p,'h3','Intelligence');const w=await W(),pl=P();
-    if(!w||!pl){add(p,'div','Choose a pilot first: the news is for his front and his day.','dim');return;}
-    const sq=w.sq.get(pl.squadron),b=sq&&K.baseOf(w,sq,pl.day);add(p,'div',CP.dateText(pl.day)+(b?', '+MAPNAMES[b.map]:''));
-    const on=(w.offensives||[]).filter(o=>o.from<=pl.day&&pl.day<=o.to&&(!b||o.map===b.map));
-    if(!on.length)add(p,'div','No great offensive on this front today.','dim');for(const o of on)add(p,'div','An offensive by the '+o.nation[0].toUpperCase()+o.nation.slice(1)+'s, '+CP.dateText(o.from)+' to '+CP.dateText(o.to)+'.');
-    const soon=(w.offensives||[]).filter(o=>o.from>pl.day&&o.from<pl.day+60&&(!b||o.map===b.map));for(const o of soon)add(p,'div','Expected: an offensive by the '+o.nation+'s from '+CP.dateText(o.from)+'.','dim');}
+  /* ---------- the Intelligence room ---------- */
+  /* report.dat: a dated table of 16-byte records: u32 the report's number (1 to 16), u32 the day, u32 the year, u32 the
+     month it comes in. The film, words and sounds of report n are the nth of REPORTS (the program's own list). Which one a
+     visit shows is ours: the oldest not yet seen, else the newest (a pilot of April 1917 is shown the guns of 1915, as the
+     original's was) */
+  const REPORTS=['allytank:alltnk','artilary:artil1','artilry2:artil2','balloon:bloon','bomber1:bomb1','bomber2:bomb2','engtank:engtnk','frchtank:frntnk','gersuply:gersup','gunner:gunner','hardlabr:hrdlbr','recon3:recon3','recon4:recon4','recon5:recon5','recon6:recon6','tankbatl:tnkbtl'].map(x=>x.split(':'));
+  function reports(){const b=vol.get('report.dat');if(!b||b.length<100)return [];const v=new DataView(b.buffer,b.byteOffset,b.length),n=v.getUint16(20,true),z=v.getUint16(22,true),out=[];
+    for(let r=0;r<n&&100+(r+1)*z<=b.length;r++){const o=100+r*z,no=v.getUint32(o,true);if(REPORTS[no-1])out.push({no,day:CP.day(v.getUint32(o+8,true),v.getUint32(o+12,true),v.getUint32(o+4,true))});}
+    return out.sort((a,b)=>a.day-b.day||a.no-b.no);}
+  const newReports=pl=>reports().filter(r=>r.day<=pl.day).length-(pl.reportsSeen||0);
+  ROOM.intel={async open(){const pl=P();if(pl&&pl.unread&&pl.unread.intel)pl.unread.intel=false;},act:{
+    topaces:()=>open('topaces',{from:'campaign'}),dossiers:()=>{if(BK)open('intelaces',{from:'campaign'});},squads:()=>{if(BK)open('intelsquads',{from:'campaign'});},reports:()=>open('report',{from:'campaign'}),campaign:()=>open('campaign',{view:false})}};
+  /* (game) Top Aces: the ten with the most victories to the day, on a pale sheet: rank, name, victories */
+  ROOM.topaces={async open(){const x=await needPilot();if(!x||!R)return;const {w,pl}=x;const p=panel(29,59,310,348,'');if(!p)return;p.dataset.info='1';
+      p.style.cssText+=';background:#fffc;color:#111;font:bold calc(13px*var(--k,1) + 2px)/1.5 "Courier New",Courier,monospace;white-space:nowrap;padding:8px 6px';
+      const rows=(w.pilots||[]).map(a=>{const rk=a.ranks.filter(r=>r.day<=pl.day).sort((x,y)=>x.day-y.day).pop();return rk&&{n:a.kills.filter(k=>k.day<=pl.day).length,name:K.abbr(w,a.nation,rk.rank)+' '+a.first+' '+a.surname};}).filter(r=>r&&r.n>0).sort((a,b)=>b.n-a.n).slice(0,10);
+      const t=table(p,rows.map(r=>[r.name,r.n]));t.dataset.id='topaces';if(!rows.length)add(p,'div','No victories yet.');}};
+  ROOM.topaces.act={back(){open('intel',{from:'campaign'});}};
+  /* (game) Intel Reports: the film on the briefing room's screen, round and round, the officer's words under it and his voice
+     (a: British and American, f: French, g: German), with the film's own noise (b) */
+  let voices=[],reportNo=0;const hush=()=>{for(const v of voices)try{v&&v.stop();}catch(e){}voices=[];};
+  async function sayReport(no,nation){hush();if(!env.voice)return;const room=R;for(const l of [nation==='german'?'G':nation==='french'?'F':'A','B']){const v=await env.voice(l+no+'.WAV',l==='B'?.35:1);if(R!==room){try{v&&v.stop();}catch(e){}return;}if(v)voices.push(v);}}
+  ROOM.report={async open(){const x=await needPilot();if(!x||!R)return;const {pl}=x,L=reports().filter(r=>r.day<=pl.day);const d=el('div','position:absolute;pointer-events:none;color:#fff;font:bold calc(11px*var(--k,1) + 1px)/1.3 Arial,Helvetica,sans-serif;overflow:auto',{className:'reporttext'});at(d,40,362,570,72);R.append(d);
+      if(!L.length){d.textContent='No reports yet.';return;}const seen=pl.reportsSeen||0,r=seen<L.length?L[seen]:L[L.length-1];if(seen<L.length){pl.reportsSeen=seen+1;const C=CUI();if(C&&C.save)C.save();}
+      reportNo=r.no;const [film_,words]=REPORTS[r.no-1];d.textContent=txt((pl.nation==='german'?'g_':'a_')+words+'.txt').replace(/\s+/g,' ');R.dataset.report=String(r.no);
+      const bp=pic('rmreport.bmp'),PL=pal('rmreport.pal');startFilm([film_.toUpperCase()+'.FLC',153,90],bp,PL);sayReport(r.no,pl.nation);}};
+  ROOM.report.act={back(){open('intel',{from:'campaign'});},replay(){const pl=P();if(!reportNo||!pl)return;const [film_]=REPORTS[reportNo-1];stopFilm();startFilm([film_.toUpperCase()+'.FLC',153,90],pic('rmreport.bmp'),pal('rmreport.pal'));sayReport(reportNo,pl.nation);}};
 
   /* ---------- the squadron ---------- */
   const postedOn=(a,d)=>{let q=null;for(const s of a.postings)if(s.day<=d&&(!q||s.day>=q.day))q=s;return q&&q.squadron;};
   const rankAt=(w,a,d)=>{let r=null;for(const x of a.ranks)if(x.day<=d&&(!r||x.day>=r.day))r=x;return r?K.ranks(w,a.nation)[r.rank]:'';};
   const portrait=a=>{const n='ace'+String(a.no-1).padStart(2,'0')+'.bmp';   /* (game) the files run from 00 for the first ace of Pilots.dat, whose own number is 1 */return url(pic(n)||pic('ace.bmp'),pal('rmperson.pal'));};
   async function needPilot(){const w=await W(),pl=P();if(w&&pl)return {w,pl};closePanel();const p=panel(170,120,440,120);if(p){add(p,'h3','No pilot');add(p,'div','Choose or enlist a pilot in the campaign first.','dim');const r=add(p,'div',null,'row');btn(r,'Campaign','The campaign\'s pilots',()=>open('campaign',{view:'open'}));}return null;}
-  ROOM.squadron={open(){if(ours.on('rooms'))kills();},act:{kills,dossiers:()=>BK?open('sqpilots',{from:'campaign'}):dossiers(),info:()=>BK?open('sqinfo',{from:'campaign'}):info(),transfer(){open('campaign',{view:'transfer'});},paint(){},campaign:()=>open('campaign',{view:false})}};
+  ROOM.squadron={async open(){const C=CUI(),pl=C&&C.pilot,w=pl&&pl.unread&&pl.unread.squadron?await W():null;
+      /* (game) the squadron's news: its pilots lost (sqdisp.dat 110, Pilot deaths:) and those new to it */
+      if(pl&&pl.unread&&pl.unread.squadron){pl.unread.squadron=false;const nw=(pl.news||[]).filter(x=>x.day>=(pl.newsSeen==null?-1e9:pl.newsSeen));pl.newsSeen=pl.day+1;if(C.save)C.save();
+        const d=strings('sqdisp.dat'),q=panel(172,60,300,150,'paper notice');if(q){const dead=nw.filter(x=>x.kind==='death'||x.kind==='missing').map(x=>(w?K.abbr(w,pl.nation,x.rank)+'.':'')+' '+x.name),nu=nw.filter(x=>x.kind==='new').map(x=>x.name);
+          if(dead.length)add(q,'p',(d.get(110)||'Pilot deaths:')+' '+dead.join(', ')+'.');if(nu.length)add(q,'p','New pilots: '+nu.join(', ')+'.');if(!dead.length&&!nu.length)add(q,'p','No news of the squadron.');
+          const b=el('button');b.textContent='Done';b.onclick=()=>closePanel();add(q,'div',null,'bar').append(b);return;}}
+      if(ours.on('rooms'))kills();},act:{kills,dossiers:()=>BK?open('sqpilots',{from:'campaign'}):dossiers(),info:()=>BK?open('sqinfo',{from:'campaign'}):info(),transfer(){if(BK&&P()&&P().status==='active')open('transfer',{from:'squadron'});else open('campaign',{view:'transfer'});},paint(){},campaign:()=>open('campaign',{view:false})}};
   async function mates(){const x=await needPilot();if(!x)return null;const {w,pl}=x;const sq=w.sq.get(pl.squadron);
     const aces=w.pilots.filter(a=>postedOn(a,pl.day)===pl.squadron);return {w,pl,sq,aces};}
   async function kills(){const x=await mates();if(!x)return;closePanel();const {w,pl,sq,aces}=x;const p=panel(170,46,466,420);if(!p)return;add(p,'h3','Kill board: '+(sq?K.sqName(sq):''));
-    const rows=[[K.abbr(w,pl.nation,pl.rank)+'. '+pl.name+' (you)',pl.victories.length]].concat(aces.map(a=>[rankAt(w,a,pl.day)+' '+a.name,a.kills.filter(k=>k.day<=pl.day).length]));
-    rows.sort((a,b)=>b[1]-a[1]);table(p,[['Pilot','Victories'],...rows]);if(!aces.length)add(p,'div','No ace of the game\'s is with the squadron on this day.','dim');}
+    /* (game) the squadron's own twelve: he and the pilots who fly with him (rbcareer.js roster), the most victories first */
+    const R=K.roster?K.roster(w,pl):[],live=R.filter(x=>x.status==='active'),rows=[[K.abbr(w,pl.nation,pl.rank)+'. '+pl.name+' (you)',pl.victories.length]].concat(live.map(x=>[K.abbr(w,pl.nation,x.rank)+'. '+x.name,x.kills]));
+    if(!R.length)rows.push(...aces.map(a=>[rankAt(w,a,pl.day)+' '+a.name,a.kills.filter(k=>k.day<=pl.day).length]));
+    rows.sort((a,b)=>b[1]-a[1]);table(p,[['Pilot','Victories'],...rows.slice(0,12)]);}
   async function dossiers(){const x=await mates();if(!x)return;closePanel();const {w,pl,aces}=x;const p=panel(170,46,466,420);if(!p)return;add(p,'h3','Pilot dossiers');
     const list=[{you:true,name:pl.name}].concat(aces);
     for(const a of list){const b=el('button',null,{className:'pick',type:'button',textContent:a.you?K.abbr(w,pl.nation,pl.rank)+'. '+pl.name+' (you)':rankAt(w,a,pl.day)+' '+a.name});b.onclick=()=>{click();if(a.you)open('person',{from:'squadron'});else dossier(w,a,pl.day,()=>dossiers());};p.append(b);}}
@@ -356,12 +414,17 @@ function create(env){
 
   /* ---------- the medals case ---------- */
   async function medalsRoom(from){const pl=P();open('medals',{from,side:pl&&pl.nation==='german'?'german':'allied'});}
-  const BOX={german:[150,172,346,208],allied:[150,172,344,208]};   /* the case's felt on the picture, measured on it: where the medals lie (their order and spacing ours) */
+  /* (game) three cases, by how many different medals he has: the game's pictures and palettes (where one gives way to the
+     next is ours: up to two, up to five, more); the felt of each, measured on its picture */
+  const CASES={german:[['smalgerm.bmp','medalgrm.pal',[188,222,140,160]],['medgerm.bmp','medalgrm.pal',[150,172,346,208]],['biggerm.bmp','biggerm.pal',[100,150,420,200]]],
+    allied:[['smalally.bmp','medally.pal',[196,222,150,155]],['medally.bmp','medally.pal',[150,172,344,208]],['bigally.bmp','bigally.pal',[100,150,420,200]]]};
   const BOX_OURS=[172,78,272,132];   /* the felt of our case's lid (art/medal-case.jpg), measured on it */
-  ROOM.medals={async open(o){const x=await needPilot();if(!x||!R)return;const {w,pl}=x;const side=o.side||'allied',[bx,by,bw,bh]=art('backdrop.medals.'+side)?BOX_OURS:BOX[side];
+  ROOM.medals={async open(o){const x=await needPilot();if(!x||!R)return;const {w,pl}=x;const side=o.side||'allied';
     const got=new Map();for(const m of pl.medals)got.set(m.medal,(got.get(m.medal)||0)+1);
+    const [cpic,cpal,cbox]=CASES[side][got.size<=2?0:got.size<=5?1:2];const [bx,by,bw,bh]=art('backdrop.medals.'+side)?BOX_OURS:cbox;R.dataset.case=cpic;
+    if(!art('backdrop.medals.'+side)){const bp=pic(cpic),CL=pal(cpal);if(bp&&CL)env.draw(env.sc,bp,CL);}
     const PL=pal(ROOMS.medals.pal[side]);const list=[...got.keys()].sort((a,b)=>a-b);
-    if(!list.length){const p=panel(bx+bw/2-120,by+bh/2-30,240,60);if(p){add(p,'div','No medals yet.');add(p,'div','They are kept here as they are won.','dim');}return;}
+    if(!list.length){if(!art('backdrop.medals.'+side))return;const p=panel(bx+bw/2-120,by+bh/2-30,240,60);if(p){add(p,'div','No medals yet.');add(p,'div','They are kept here as they are won.','dim');}return;}
     const n=list.length,cw=bw/Math.min(n,6),ch=n>6?bh/2:bh;
     list.forEach((m,i)=>{const set=pba('medal'+String(m).padStart(2,'0')+'.pba'),small=set[1],src=art('medal.'+m)||url(small,PL,true);
       const b=el('button',null,{className:'rmedal',title:K.medalName(w,m)+(got.get(m)>1?' ('+got.get(m)+' times)':'')+': look closer',type:'button'});b.dataset.id='medal-'+m;
@@ -432,7 +495,7 @@ function create(env){
   const GPLACE=i=>{const v=[20,40,60,80,100][i];return {odetail:v,adetail:v,density:v,range:v,tdetail:v,shadows:i>=3?'on':'off',combat:i>=2?'detailed':'faster',maxdetail:i>=2?'on':'off',pixel:i>=2?'small':'large',ttex:i>=1?'normal':'none',clouds:i>=1?'full':'haze'};};
   const placeOfG=g=>{for(let i=4;i>=0;i--){const P=GPLACE(i);if(Object.keys(P).every(k=>g[k]===P[k]))return i;}return -1;};
   /* a panel of the game's laid centred over the preferences (prefgrap.pba, prefsond.pba), with a blocker behind it */
-  function overPanel(set,PL,id){const w0=set[0].w,h0=set[0].h,x0=(640-w0)>>1,y0=(480-h0)>>1;const block=el('div','position:absolute;inset:0;z-index:3;background:#0000');R.append(block);panels.push(block);
+  function overPanel(set,PL,id){const w0=set[0].w,h0=set[0].h,x0=(640-w0)>>1,y0=(480-h0)>>1;const block=el('div','position:absolute;inset:0;z-index:3;background:#0000');block.dataset.padBlock='1';R.append(block);panels.push(block);
     const p=el('div','position:absolute;z-index:4;pointer-events:auto',{className:'rpanel bg'});p.dataset.id=id;at(p,x0,y0,w0,h0);p.style.backgroundImage='url('+url(set[0],PL)+')';R.append(p);panels.push(p);
     const put=(e,x,y,w,h)=>{e.style.position='absolute';e.style.zIndex='5';at(e,x0+x,y0+y,w,h);R.append(e);panels.push(e);return e;};
     const plate=(bid,u,d,x,y,tip,fn)=>{if(!u)return null;const b=el('button',null,{className:'plate free',type:'button',title:tip});b.dataset.id=bid;b.append(el('img',null,{className:'up',src:url(u,PL),alt:bid}),el('img',null,{className:'down',src:url(d||u,PL),alt:''}));put(b,x,y,u.w,u.h);b.onclick=()=>{click();fn();};return b;};
@@ -487,7 +550,7 @@ function create(env){
   async function realismPanel(){closePanel();if(!R)return;const set=pba('prefreal.pba'),PL=pal('rmmain.pal'),Y=await realRules(),F=RZ(),RR=RB();
     if(!set[0]||!F||!RR){open('realism',{from:came});return;}
     const places=Y?Y.places:F.PLACES,keepK=Y&&Y.keep||[],nP=places.length,by=Y&&Y.places_by||nP,w0=set[0].w,h0=set[0].h,x0=(640-w0)>>1,y0=(480-h0)>>1,S=RR.get();
-    const block=el('div','position:absolute;inset:0;z-index:3;background:#0000');R.append(block);panels.push(block);
+    const block=el('div','position:absolute;inset:0;z-index:3;background:#0000');block.dataset.padBlock='1';R.append(block);panels.push(block);
     const p=el('div','position:absolute;z-index:4;pointer-events:auto',{className:'rpanel bg'});p.dataset.id='realism-panel';at(p,x0,y0,w0,h0);p.style.backgroundImage='url('+url(set[0],PL)+')';R.append(p);panels.push(p);
     const put=(e,x,y,w,h)=>{e.style.position='absolute';e.style.zIndex='5';at(e,x0+x,y0+y,w,h);R.append(e);panels.push(e);return e;};
     /* where the knob stands: a place of the game's, or with the options set by hand the score modifier times a share (game) */

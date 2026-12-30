@@ -1,0 +1,26 @@
+# Red Baron 3D, the career beside the original (tools/compare). The original under Wine at 640 by 480 (the shell) and ours
+# in Classic in a 640 by 480 window: one pixel for one. Pictures stay outside the repository.
+game: redbaron
+scale: 1
+tolerance: 32        # the original's 8-bit palette dithers and rounds a little differently
+threshold: 1.0
+shift: 3
+points:
+  - {id: c02, what: "New Pilot Dossier: the service list"}
+  - {id: c05, what: "New Pilot Dossier: the squadron list (British, April 1917)"}
+  - {id: c07b, what: "New Pilot Dossier filled in (names, date, squadron)"}
+  - {id: r01, what: "Campaign room after enlisting", ignore: [[180, 90, 240, 140], [495, 5, 130, 45]]}   # the film, the date's letters
+  - {id: n02, what: "Briefing: the chalk summary (C1: the original's flight, target and time)", threshold: 5}
+  - {id: n07, what: "The Next Mission room", threshold: 1.5}
+  - {id: d07, what: "Campaign room after a mission (the planes are the room's film)", ignore: [[180, 90, 240, 140], [495, 5, 130, 45]]}
+  - {id: p01, what: "Pilot Log: the dossier after a mission", threshold: 3.0}
+  - {id: p02, what: "Personal Stats, first page", threshold: 3.0}
+  - {id: p03, what: "Medals: the empty case"}
+  - {id: p04, what: "Squadron Ops room", ignore: [[180, 40, 130, 70], [0, 357, 114, 45]]}   # our own Main Menu plate (ORIGINAL-VS-OURS, C9)
+  - {id: p05, what: "Kill board (roster not followed)", threshold: 25}
+  - {id: i01, what: "Intelligence: Top Aces on 5 May 1917", threshold: 3.0}
+  - {id: i03, what: "The Intelligence room", threshold: 2.0}
+  - {id: i04, what: "Ace Dossiers: the book's first pages", threshold: 3.0}
+  - {id: i05, what: "Local Squads: the index", threshold: 3.0}
+  - {id: t01, what: "Transfer Request form (John Marsh, 60 Squadron, 5 May 1917)", threshold: 4.0}
+  - {id: news, what: "Newspaper: the story of an ace of the squadron lost (the same ace and day in both)", threshold: 4.0}

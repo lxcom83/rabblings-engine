@@ -47,6 +47,12 @@ def cockpit(pg, name):
     pg.evaluate("rb.view='cockpit'"); pg.evaluate("RabRBPit.look.quick='panel'")
     pg.wait_for_function("RabRBPit.faces&&RabRBPit.faces.length>0", timeout=30000); pg.wait_for_timeout(1500)
     shot(pg, name + '-cockpit')
+    # the panel's lower corners, at the screen's edges: solid from just under the rim's top down (no ground showing through;
+    # the game's own rim has notches in its top edge, between its rolls, so its first few rows are let be)
+    c = pg.evaluate("""(()=>{const P=RabRBPit,c=P.canvas,g=c.getContext('2d'),S=c.width/(640+2*P.wing),half=rb.camera.aspect*480/P.fit/2,yb=Math.min(c.height/S,480-P.dd.y)-3,out=[];
+      for(const px of [320-half+3,320+half-3]){const x=Math.round((P.wing+px)*S),d=g.getImageData(x,0,1,Math.round(yb*S)).data;let y=0;while(y<d.length/4&&d[y*4+3]===0)y++;
+        let see=0;for(let k=y+6*S;k<d.length/4;k++)if(d[k*4+3]<255)see++;out.push({x:Math.round(px),top:Math.round(y/S),bottom:Math.round(yb),see});}return out;})()""")
+    check(all(q['top'] < q['bottom'] - 4 and q['see'] == 0 for q in c), name + ': the cockpit\'s lower corners solid at both screen edges ' + str(c))
     if SHOTS:
         d = pg.evaluate("RabRBPit.canvas.toDataURL('image/png')"); open(os.path.join(SHOTS, name + '-panel.png'), 'wb').write(base64.b64decode(d.split(',')[1]))
     return pg.evaluate("RabRBPit.faces")

@@ -38,7 +38,7 @@ const CHOICES={time:['day','dusk','night'],sea:['moderate','calm','rough'],targe
 for(const k of ['time','sea','target','escort']){if(Q.get(k))OPT[k]=Q.get(k);if(!CHOICES[k].includes(OPT[k]))OPT[k]=CHOICES[k][0];}
 function optRow(id,k){const box=$(id);const mark=()=>{for(const b of box.querySelectorAll('button'))b.classList.toggle('on',b.dataset.v===OPT[k]);};
   for(const b of box.querySelectorAll('button'))b.onclick=()=>{OPT[k]=b.dataset.v;if(k==='qual'){QUAL.set(OPT.qual);remakeSea();}else KEEP.set(k,OPT[k]);mark();if(k==='sea'||k==='time')menuWorld();if(k==='voice')voiceShow();};mark();}
-optRow('optTime','time');optRow('optSea','sea');optRow('optTarget','target');optRow('optEscort','escort');optRow('optQual','qual');optRow('optVoice','voice');
+optRow('optTime','time');optRow('optSea','sea');optRow('optTarget','target');optRow('optEscort','escort');
 function remakeSea(){const W0=sea.W;sea.dispose();sea=RabOcean.create(THREE,scene,{quality:QUAL.get()});sea.waves(W0);QUAL.pixels(renderer);}
 const HOURS={day:10,dusk:17.6,night:23.2},SEAS={calm:.06,moderate:.4,rough:.85};
 $('goPatrol').onclick=()=>start('patrol');$('goFree').onclick=()=>start('free');
@@ -57,16 +57,29 @@ function build(){clearModels();boatG=RabDeepModels.uboat(THREE);scene.add(boatG)
    made in code (dpmodels.js) stay. */
 const GLB={freighter:'ship-freighter',tanker:'ship-tanker',corvette:'ship-corvette-flower',destroyer:'ship-destroyer',trawler:'ship-trawler-armed',uboat:'uboat-type-viic'};
 const GL={};
+/* a model's collision boxes and the decks people walk on (docs/MODEL-QUALITY.md) are never drawn; the files' own version,
+   so a rebuilt model is fetched afresh. The pictures (base colour, normal, ORM) are the files' own, kept as GLTFLoader makes them */
+/* the eyes: a model's eye_bridge, eye_uzo and eye_periscope empties (docs/MODEL-QUALITY.md) place the views on the bridge, at the
+   UZO and the periscope's head (its place along the boat; its height is the periscope's own); without them, the old figures */
+const HIDDEN=/^(collision|walk)$/,MODELS_V='20261229e';
 function loadGlb(type,lods){if(GL[type]||!GLB[type]||!THREE.GLTFLoader||Q.get('glb')==='0')return;const G=GL[type]={};const L=new THREE.GLTFLoader();
-  let left=4;const done=()=>{if(--left===0&&G.full&&G.lod1)for(const m of [boatG,...models.values()])if(m)dress(m,!!m.userData.hurt);};
+  let left=3;const done=()=>{if(--left===0&&G.full&&G.lod1)for(const m of [boatG,...models.values()])if(m)dress(m,!!m.userData.hurt);};
   if(!lods.has(GLB[type],'lod2')){RabDetail.note('Rabblings Deep: ships without a _lod2 (one or more): the _lod1 stands in');left--;}
-  for(const k of ['full','lod1','lod2','damaged'])if(k!=='lod2'||lods.has(GLB[type],'lod2'))L.load('models/'+GLB[type]+(k==='full'?'':'_'+k)+'.glb',g=>{G[k]=g.scene;g.scene.traverse(o=>{if(o.isMesh){o.material.side=THREE.FrontSide;}});done();},undefined,()=>{
-    if(k==='lod2'){RabDetail.note('Rabblings Deep: '+GLB[type]+'_lod2.glb could not be loaded; the _lod1 stands in');done();return;}if(k==='damaged'){done();return;}
+  for(const k of ['full','lod1','lod2'])if(k!=='lod2'||lods.has(GLB[type],'lod2'))L.load('models/'+GLB[type]+(k==='full'?'':'_'+k)+'.glb?v='+MODELS_V,g=>{G[k]=g.scene;g.scene.traverse(o=>{if(o.isMesh){o.material.side=THREE.FrontSide;}if(HIDDEN.test(o.name))o.visible=false;if(k==='full'&&/^eye_/.test(o.name)){o.updateWorldMatrix(true,false);(G.eyes||(G.eyes={}))[o.name]=new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);}});done();},undefined,()=>{
+    if(k==='lod2'){RabDetail.note('Rabblings Deep: '+GLB[type]+'_lod2.glb could not be loaded; the _lod1 stands in');done();return;}
     G.failed=true;console.warn('Rabblings Deep: '+GLB[type]+' could not be loaded; the model made in code stays');});}
+/* the damaged copy is fetched the first time a ship of the kind is hit; it shares the full model's own normal, ORM and deck
+   pictures (the same in both files), so they are held once */
+function loadDamaged(type){const G=GL[type];if(!G||G.dmg||!G.full)return;G.dmg=1;
+  new THREE.GLTFLoader().load('models/'+GLB[type]+'_damaged.glb?v='+MODELS_V,g=>{const by={};G.full.traverse(o=>{if(o.isMesh)by[o.material.name]=o.material;});
+    g.scene.traverse(o=>{if(!o.isMesh)return;if(HIDDEN.test(o.name))o.visible=false;const m=o.material,f=by[m.name];m.side=THREE.FrontSide;
+      if(f){o.material=f;return;}const f2=by[m.name.replace(/_damaged$/,'')];if(!f2)return;
+      for(const k of ['normalMap','aoMap','roughnessMap','metalnessMap'])if(f2[k]&&m[k]&&m[k]!==f2[k]){m[k].dispose();m[k]=f2[k];}m.needsUpdate=true;});
+    G.damaged=g.scene;for(const m of [boatG,...models.values()])if(m&&m.userData.hurt&&(m===boatG?'uboat':m.name)===type)dress(m,true);},undefined,()=>{});}
 RabDetail.lods('models/').then(lods=>{for(const t in GLB)loadGlb(t,lods);});
 const DT=RabDetail.page().set({quality:()=>QUAL.get()});
 function dress(g,damaged){const type=g===boatG?'uboat':g.name,G=GL[type];if(damaged)g.userData.hurt=true;if(!G||G.failed||!G.full||!G.lod1)return;if(g.userData.glb===(damaged?'d':'f'))return;
-  if(damaged&&!G.damaged)return;
+  if(damaged&&!G.damaged){loadDamaged(type);return;}
   if(g.userData.lod){g.remove(g.userData.lod);DT.untrack(g);}
   /* the copies under one group, one shown at a time (render/detail.js); the damaged copy at every size */
   const lod=new THREE.Group(),levels=damaged?[G.damaged.clone()]:[G.full.clone(),G.lod1.clone(),G.lod2?G.lod2.clone():null];lod.name='detail';
@@ -75,10 +88,10 @@ function dress(g,damaged){const type=g===boatG?'uboat':g.name,G=GL[type];if(dama
   const box=new THREE.Box3().setFromObject(levels[0]),sz=box.getSize(new THREE.Vector3());
   g.userData.det=DT.track(g,{levels,radius:Math.max(sz.x,sz.y,sz.z)/2,player:g===boatG});
   /* the moving parts, by name, each turning about its own X */
-  const P=g.userData.parts={};for(const L of levels.filter(Boolean))L.traverse(o=>{if(/^(prop(_[lr])?|rudder|radar|rangefinder|planes_bow|planes_stern|gun_\d)$/.test(o.name)){(P[o.name]||(P[o.name]=[])).push({o,q:o.quaternion.clone()});}});}
+  const P=g.userData.parts={};for(const L of levels.filter(Boolean))L.traverse(o=>{if(/^(prop(_[lr])?|rudder2?|radar|rangefinder|planes_bow|planes_stern|gun_\d)$/.test(o.name)){(P[o.name]||(P[o.name]=[])).push({o,q:o.quaternion.clone()});}});}
 const AX=new THREE.Vector3(1,0,0),qa=new THREE.Quaternion();
 function turn(g,name,a){const P=g.userData.parts&&g.userData.parts[name];if(!P)return;for(const p of P){qa.setFromAxisAngle(AX,a);p.o.quaternion.copy(p.q).multiply(qa);}}
-function animate(g,speed,rudder,t,planes){if(!g.userData.parts)return;const spin=t*speed*1.6;for(const n of ['prop','prop_l','prop_r'])turn(g,n,n==='prop_l'?-spin:spin);turn(g,'rudder',-rudder*.6);turn(g,'radar',t*1.2);
+function animate(g,speed,rudder,t,planes){if(!g.userData.parts)return;const spin=t*speed*1.6;for(const n of ['prop','prop_l','prop_r'])turn(g,n,n==='prop_l'?-spin:spin);turn(g,'rudder',-rudder*.6);turn(g,'rudder2',-rudder*.6);turn(g,'radar',t*1.2);
   if(planes!==undefined){turn(g,'planes_bow',planes*.4);turn(g,'planes_stern',-planes*.4);}}
 function menuWorld(){W=RabDeepSim.create({mode:'free',seed:3,hour:HOURS[OPT.time],sea:SEAS[OPT.sea],range:900,bearing:-.9,tcourse:.4,tkn:7});W.boat.order('telegraph','1/3');sea.waves(W.W);build();view='outside';ext.yaw=2.3;ext.pitch=.12;ext.dist=130;}
 function start(mode){const seed=(Date.now()%100000)+1;
@@ -86,7 +99,7 @@ function start(mode){const seed=(Date.now()%100000)+1;
   sea.waves(W.W);build();playing=true;paused=false;tc=1;over=0;overShown=false;view='bridge';setTimeout(voiceShow,0);look.yaw=0;look.pitch=-.03;scope.brg=0;scope.zoom=1.5;selTube=1;
   $('menu').hidden=true;$('pause').hidden=true;$('debrief').hidden=true;$('hud').hidden=false;
   $('log').innerHTML='';for(const l of W.log)say(l);setView('bridge');refreshHud(true);SND.play('click');}
-window.deepGame={get world(){return W;},start,setView:v=>setView(v),get view(){return view;},scope,look,ext,set tc(v){tc=v;},get tc(){return tc;},pause:p=>setPause(p),frame:(n,dt)=>{for(let i=0;i<(n||1);i++)frame(dt||1/30,true);},stats:()=>Object.assign({fps:FPS.fps,ms:FPS.ms},sea.stats(),fx.stats()),lock:()=>lockAim(),fire:n=>fireTube(n),shake:a=>{shakeAmp=a;},
+window.deepGame={get world(){return W;},get paused(){return paused;},start,setView:v=>setView(v),get view(){return view;},scope,look,ext,set tc(v){tc=v;},get tc(){return tc;},pause:p=>setPause(p),frame:(n,dt)=>{for(let i=0;i<(n||1);i++)frame(dt||1/30,true);},stats:()=>Object.assign({fps:FPS.fps,ms:FPS.ms},sea.stats(),fx.stats()),lock:()=>lockAim(),fire:n=>fireTube(n),shake:a=>{shakeAmp=a;},
   /* the time a frame takes with the drawing finished (a pixel read back waits for it) */
   bench(n){const gl=renderer.getContext(),px=new Uint8Array(4);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);const t0=performance.now();for(let i=0;i<(n||10);i++)frame(1/30,true);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);return (performance.now()-t0)/(n||10);},
   hide(name,on){scene.traverse(o=>{if(o.name===name)o.visible=!on;});},get renderer(){return renderer;},get scene(){return scene;},get sea(){return sea;},sky:SL,info:()=>renderer.info.render};
@@ -115,6 +128,15 @@ tab('helm');
 function panelH(){const a=$('helm').classList.contains('off')?$('attack'):$('helm'),none=$('helm').classList.contains('off')&&$('attack').classList.contains('off');document.documentElement.style.setProperty('--panelH',(none?0:a.offsetHeight||150)+'px');}
 function depthOrder(d){if(!W)return;W.boat.order('depth',d);if(d==='crash'){SND.play('alarm');say('Crash dive!');}else if(d==='surface'){SND.play('blow');say('Surface!');}else if(d==='periscope')say('Periscope depth');else say('Dive to '+d+' m');refreshHud(true);}
 function setPause(p){if(!playing)return;paused=p;$('pause').hidden=!p;}
+/* the Rabblings menu (ui/menu.js): the corner badge, F10, and the Rabblings button on the menu and on the pause card. This game is
+   only ever ours, so it has no Classic / Rabblings slider; Voice and Quality are set here. Its own menu is the pause card */
+const RMENU=window.RabMenu?RabMenu.create({game:'deep',title:'Theatres of War: Sea',fade:true,
+  pause(){RMENU.was=paused;paused=true;RabClock.pause();},resume(){RabClock.resume();paused=!!RMENU.was||!$('pause').hidden;},
+  settings:[{id:'voice',tab:'controls',label:'Voice',type:'toggle',get:()=>OPT.voice==='on',set:v=>{OPT.voice=v?'on':'off';KEEP.set('voice',OPT.voice);voiceShow();},def:false,
+     note:'Give spoken orders ("crash dive", "fire tube one", "all stop"): tap the Mic button to listen. It uses your browser\'s own speech recognition; in some browsers (Chrome among them) what you say is sent to the browser maker\'s servers to be understood. We store and send no sound.'},
+    {id:'quality',tab:'sound',label:'Quality',type:'choice',options:[['high','High'],['low','Low']],get:()=>OPT.qual,set:v=>{OPT.qual=v;QUAL.set(v);remakeSea();},def:'high',note:'High: a finer sea and more clouds. Low: quicker on phones and slow computers.'}],
+  ownMenu(){if(playing)setPause(true);},leave(){location.href='../theatres/index.html';}}):null;
+for(const id of ['rabm','rabp'])if(RMENU&&$(id)){RabMenu.mark($(id),28);$(id).onclick=()=>RMENU.open();}
 function toMenu(){playing=false;paused=false;if(VOICE)VOICE.enable(false);$('pause').hidden=true;$('debrief').hidden=true;$('hud').hidden=true;$('glass').hidden=true;$('chart').hidden=true;$('menu').hidden=false;SND.stop();menuWorld();}
 function setView(v){if(v==='uzo'&&W&&!W.boat.surfaced){say('Surface for the UZO');v='scope';}
   view=v;for(const b of document.querySelectorAll('[data-view]'))b.classList.toggle('on',b.dataset.view===v);
@@ -248,10 +270,10 @@ function frame(dtReal,forced){const b=W&&W.boat;if(!W)return;
   else if(!(view==='scope'&&!b.scope.up&&playing)&&!(view==='uzo'&&!b.surfaced&&playing)){renderer.render(scene,camera);DT.end(renderer);}
   else{renderer.setClearColor(0x000000);renderer.clear();}}
 function place(dtReal){const b=W.boat;shakeAmp*=Math.exp(-dtReal*2.2);const sh=shakeAmp>.01?shakeAmp:0,j=()=>(Math.random()-.5)*sh;
-  if(view==='bridge'||view==='uzo'||view==='chart'){if(boatG.userData.glb)v3.set(.55,7.2,-2.4);else v3.set(0,5.95,-3.2);boatG.updateMatrixWorld();boatG.localToWorld(v3);camera.position.copy(v3);
+  if(view==='bridge'||view==='uzo'||view==='chart'){const E=boatG.userData.glb&&GL.uboat&&GL.uboat.eyes||{},e=view==='uzo'&&E.eye_uzo||E.eye_bridge;if(e)v3.copy(e);else if(boatG.userData.glb)v3.set(.55,7.2,-2.4);else v3.set(0,5.95,-3.2);boatG.updateMatrixWorld();boatG.localToWorld(v3);camera.position.copy(v3);
     q1.copy(boatG.quaternion);e1.set(view==='uzo'?0:look.pitch+j()*.05,view==='uzo'?scope.brg:look.yaw,j()*.04);camera.quaternion.copy(q1).multiply(new THREE.Quaternion().setFromEuler(e1));
     if(view==='uzo'){/* the UZO is steadied: only the heave, not the roll */e1.set(j()*.01,-(b.heading+scope.brg),0);camera.quaternion.setFromEuler(e1);}}
-  else if(view==='scope'){const f=-.5,x=b.x+Math.sin(b.heading)*-f,z=b.z-Math.cos(b.heading)*-f;let hy=b.surfaced?b.heave+b.scope.height:b.scope.height;const wv=sea.height(x,z);if(b.scope.up&&hy<wv+.4&&hy>wv-.9)hy=wv+.4;   /* the head rides over the smaller waves; a big one still washes over it */camera.position.set(x,hy,z);
+  else if(view==='scope'){const Es=boatG.userData.glb&&GL.uboat&&GL.uboat.eyes||{},f=Es.eye_periscope?Es.eye_periscope.z:-.5,x=b.x+Math.sin(b.heading)*-f,z=b.z-Math.cos(b.heading)*-f;let hy=b.surfaced?b.heave+b.scope.height:b.scope.height;const wv=sea.height(x,z);if(b.scope.up&&hy<wv+.4&&hy>wv-.9)hy=wv+.4;   /* the head rides over the smaller waves; a big one still washes over it */camera.position.set(x,hy,z);
     const shk=b.scope.shake*.004+sh*.02;e1.set((Math.random()-.5)*shk,-(b.heading+scope.brg)+(Math.random()-.5)*shk,0);camera.quaternion.setFromEuler(e1);}
   else{const on=ext.on==='torp'?W.torps.filter(q=>!q.done).slice(-1).map(q=>({x:q.x,z:q.z,heave:0,extraDraft:6}))[0]:ext.on&&W.ships.find(q=>q.id===ext.on);const t=on?v3.set(on.x,on.heave-on.extraDraft+6,on.z):v3.set(b.x,-(b.depth-b.spec.draft)+b.heave+3,b.z),cp=Math.cos(ext.pitch);camera.position.set(t.x+Math.sin(ext.yaw)*cp*ext.dist,t.y+Math.sin(ext.pitch)*ext.dist,t.z+Math.cos(ext.yaw)*cp*ext.dist);
     camera.position.x+=j()*2;camera.position.y+=j()*2;camera.lookAt(t);}

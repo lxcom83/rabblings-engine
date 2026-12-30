@@ -13,14 +13,15 @@ function create(cfg){
   const save=()=>{try{localStorage.setItem(cfg.key,JSON.stringify(set));}catch(e){}};
   const change=k=>{save();if(cfg.onChange)cfg.onChange(set,k);};
   // the slider reads as a level only when the chosen ways are a prefix of the list
-  const level=()=>{let n=0;for(const o of opts){if(set[o.k]==='r')n++;else break;}return opts.every((o,i)=>(i<n)===(set[o.k]==='r'))?n:null;};
+  const SL=opts.filter(o=>o.slider!==false);   /* an option with slider:false (e.g. historical markings) is only ever the player's own choice, never moved by the slider */
+  const level=()=>{let n=0;for(const o of SL){if(set[o.k]==='r')n++;else break;}return SL.every((o,i)=>(i<n)===(set[o.k]==='r'))?n:null;};
   const text=()=>(level()===null?'Your own mix. ':'')+opts.map(o=>o.name+': '+(set[o.k]==='r'?o.r:o.c)).join(' \u00b7 ');
   function draw(box){if(!box)return;box.innerHTML='';box.classList.add('rab-opts');
     const ends=document.createElement('div');ends.className='rab-ends';ends.innerHTML='<span>Classic</span><span>Full Rabblings Engine</span>';
-    const r=document.createElement('input');r.type='range';r.min=0;r.max=opts.length;r.step=1;r.setAttribute('aria-label','How it plays, from Classic to the full Rabblings Engine');
-    const n=level();r.value=n===null?opts.filter(o=>set[o.k]==='r').length:n;
+    const r=document.createElement('input');r.type='range';r.min=0;r.max=SL.length;r.step=1;r.setAttribute('aria-label','How it plays, from Classic to the full Rabblings Engine');
+    const n=level();r.value=n===null?SL.filter(o=>set[o.k]==='r').length:n;
     const now=document.createElement('div');now.className='rab-now';now.textContent=text();
-    r.oninput=()=>{opts.forEach((o,i)=>{set[o.k]=i<+r.value?'r':'c';});change(null);draw(box);};
+    r.oninput=()=>{SL.forEach((o,i)=>{set[o.k]=i<+r.value?'r':'c';});change(null);draw(box);};
     box.append(ends,r,now);
     if(D){const h=document.createElement('h4');h.textContent='Difficulty';const w=document.createElement('div');w.className='rab-why';w.textContent=D.levels[set.diff].why;
       const row=document.createElement('div');row.className='rab-row';
@@ -28,7 +29,7 @@ function create(cfg){
       box.append(h,w,row);}
     for(const o of opts){const h=document.createElement('h4');h.textContent=o.name;const w=document.createElement('div');w.className='rab-why';w.textContent=o.why;
       const row=document.createElement('div');row.className='rab-row';
-      for(const [v,l] of [['c','Classic: '+o.c],['r','Rabblings: '+o.r]]){const b=document.createElement('button');b.textContent=l;b.className=set[o.k]===v?'on':'';
+      for(const [v,l] of [['c','Classic: '+o.c],['r','Rabblings: '+o.r]]){const b=document.createElement('button');b.textContent=l;b.title=o.why||'';b.className=set[o.k]===v?'on':'';
         b.onclick=()=>{set[o.k]=v;change(o.k);draw(box);};row.appendChild(b);}
       box.append(h,w,row);}}
   return {get set(){return set;},draw,level};}
@@ -40,7 +41,7 @@ function game(name,opts,apply){const P=create({key:'rabblings.'+name+'.how',opts
   if(apply)try{apply(P.set,null);}catch(e){console.error(e);}
   return {opts,get set(){return P.set;},get:k=>P.set[k]==='r',choose(k,v){if(!opts.some(o=>o.k===k)||(v!=='c'&&v!=='r'))return false;P.set[k]=v;try{localStorage.setItem('rabblings.'+name+'.how',JSON.stringify(P.set));}catch(e){}if(apply)apply(P.set,k);return true;},level:P.level,draw:P.draw,
     /* the two ends at once, for the loading screen's Original / Rabblings toggle */
-    mode(){const n=opts.filter(o=>P.set[o.k]==='r').length;return n===0?'c':n===opts.length?'r':'mix';},all(v){for(const o of opts)this.choose(o.k,v);}};}
+    mode(){const L=opts.filter(o=>o.slider!==false),n=L.filter(o=>P.set[o.k]==='r').length;return n===0?'c':n===L.length?'r':'mix';},all(v){for(const o of opts)if(o.slider!==false)this.choose(o.k,v);}};}
 /* The same two ends for a game whose options are not set up until it starts: RabOptions.ends(game, keys) -> {mode(), set('c'|'r')}
    reads and writes the same kept settings as RabOptions.game(game, ...), which picks them up when the game starts. */
 function ends(name,keys){const key='rabblings.'+name+'.how',read=()=>{try{const v=JSON.parse(localStorage.getItem(key)||'null');if(v&&typeof v==='object')return v;}catch(e){}return {};};

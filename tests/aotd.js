@@ -79,7 +79,12 @@ else{const rd=f=>new Uint8Array(fs.readFileSync(path.join(dir,f)));
    const P=R.ports(sim.get('sub_port.dat')),near=p=>{const [x,y]=R.project(p.lat,p.lon).map(Math.round);let sea=false,land=false;for(let dy=-12;dy<=12;dy++)for(let dx=-12;dx<=12;dx++){const v=d.px[(y+dy)*2240+x+dx];if(v)sea=true;else land=true;}return sea&&land;};
    check(P.length===9&&P[5].name==='Lorient'&&P.every(near),'the nine U-boat bases, each on the chart\'s coast');
    const g=R.gridSquares(sim.get('grid.dat'));check(g.length===101&&g.some(q=>q.name==='BF5')&&g.every(q=>q.lat>q.lat2&&q.lon<q.lon2),'the 101 grid squares');
-   check(R.airbases(sim.get('airbase.dat')).length===14,'the fourteen air bases');}
+   check(R.airbases(sim.get('airbase.dat')).length===14,'the fourteen air bases');
+   /* round 18: the simulator's own projection (MERIPAR.DAT, 0x34064) and the sea's depth round a place (0x113B4) */
+   check(R.useMeripar(R.meripar(sim.get('meripar.dat')))&&R.chartCell(P[5].outLat,P[5].outLon).join()==='1518,691','the simulator\'s projection: Lorient\'s way out on the chart\'s square 1518, 691');
+   const duk=p=>R.underKeel(R.seaDepth(d,p.outLat,p.outLon),0);
+   check(duk(P[5])===181&&duk(P[2])===75&&R.seaDepth(d,48.4,-1)===-1&&R.underKeel(56624,0)===null,'the depth under the keel off Lorient 181 m (as the original reads it), off Kiel 75 m, -1 on land, 999 past 400 m');
+   const [x0]=R.project(47,-4.4);R.useMeripar(null);check(Math.abs(x0-R.project(47,-4.4)[0]-6)<1.5,'the fitted projection lies about 6 pixels west of the program\'s');}
   {const st=R.stars(sim.get('stars.dat'));check(st.length===480&&Math.abs(st[0].ra-193.5)<.2&&Math.abs(st[0].dec-55.96)<.2,'the 480 stars, the first where Alioth is');}
   for(const [nm,rows,size] of [['sub',7,76],['torpedo',5,40],['merchant',11,34],['warship',11,39],['escort',11,48],['plane',12,48],['congen',84,18],['route',43,38]]){const t=R.table(sim.get(nm+'.dat'));check(t.count===rows&&t.size===size,nm+'.dat: '+rows+' rows of '+size);}
   check(same(R.strings(rd('SHELL/SW/SUBTYPE.ST#')),['Type IIC','Type IID','Type VIIB','Type VIIC','Type VIIC/41','Type IXB','Type IXC/40']),'the seven U-boat types');

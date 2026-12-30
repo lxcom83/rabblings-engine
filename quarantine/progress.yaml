@@ -1,0 +1,24 @@
+# Quarantine: how far it has come, for the progress page (docs/PROGRESS.md).
+# Checked against quarantine/ORIGINAL-VS-OURS.md (23 Dec), quarantine/FORMATS.md, rulesets/quarantine/ and the code, 29 December 2026.
+name: "Quarantine"
+group: "Older games"
+listed: true
+status: "All six districts, from the first fare to the ending."
+tested: "CD release (Nero image of the whole CD)"
+play: "quarantine/index.html"
+checks:
+  files: 90        # the CD, its tracks, pictures, maps and the program's tables read; the KEMOMAP pictures are not read (our map screen stands in)
+  plays: 90        # every district to the Underground and the ending; the map screen, the Underground's entry and exit and several numbers are ours
+  compared: 40     # start-up, menu, first view, cockpit, side windows, garages and prices compared; jobs, fights, weapons, driving and the Underground not
+  extras: 30       # the shared modern looks; few improvements of the game's own yet. A guess
+  yaml: done       # rulesets/quarantine/ with a README
+  mods: done       # mods laid over the ruleset in Step 2 (qmain.js)
+  saves: 50        # five places kept by lib/saves.js; no .rabsave export or import from the menu yet
+  origsaves: none  # the original's own saved games are not read
+  menu: 60         # the badge and shared menu work; the Rabblings button in the game's own menu (rule 1.13) still to add
+  touch: none      # no on-screen controls yet
+  screens: none    # no layout for wide or tall screens yet
+  controller: 50   # input/pad.js for driving; the menus and garages are not worked by a controller
+notes:
+  - "No touch controls yet."
+  - "Saves stay in this browser: no export to a file yet."

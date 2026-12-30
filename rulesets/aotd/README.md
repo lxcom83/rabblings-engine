@@ -13,6 +13,7 @@ program (SHELL/PS.EXE), the rest from the game's files. `docs/AOTD-FORMATS.md` s
 | `career.yaml` | The parts of the war and their dates, a new commander, the patrol's score, the days in port, medals, promotion, new boats and their numbers, the crew, flotillas and their bases |
 | `realism.yaml` | The realism screen's eight boxes, the Combat Level and the Sailing Model: each one's share of the realism factor, and the three defaults |
 | `sea.yaml` | The torpedo and ship class names the tables use, the missions' hours and seas, reloads, duds, the deck gun, time compression, the war patrol's convoys, aircraft and recall, the escorts' and aircraft's attacks, the ships' guns and a shell's harm, and when a mission ends on contact broken (each figure with the program's address) |
+| `training.yaml` | The three training lessons (Training option, Rabblings side): each one's boat, ships or fleet, and its parts in turn. All ours: the original ships the screen and the words, no set-ups |
 | `voice.yaml` | Spoken orders (Voice option, input/voice.js): the words for each order, by language; add words or a language here (ours) |
 | `damage.yaml` | The boat's 36 parts in its eight compartments, where each lies and what it is linked to (sea/damage.js), what each part's damage does (the program's effects) and the water in the boat |
 

@@ -85,11 +85,20 @@ metres across) say where the face goes. Gun sights are nodes named `sight`. The 
 See `docs/EDEFENCE-MODDING.md`: `aileron_l`, `aileron_r`, `elevator`, `rudder`, `flaps`, `gear_l`, `gear_r`, `gear_n`,
 `hp_1` to `hp_8` (a missile on each hardpoint), `nacelle_l`, `nacelle_r`, `rotor_l`, `rotor_r`, and a UFO's `spin`.
 
-### Ships (Sea; the builder is `tools/rabblings_ship.py`)
+### Ships (Sea; the builders are `tools/rabblings_ship.py` for the stand-ins and `tools/rabblings_ship_hd.py` for the Target models)
 
-`prop` (or `prop_l` and `prop_r` on twin screws), turned with the speed; `rudder`; a submarine's diving planes
+`prop` (or `prop_l` and `prop_r` on twin screws), turned with the speed; `rudder` (and `rudder2` where there are twin
+rudders, one behind each screw, as on the Type VIIC: each turns about its own stock); a submarine's diving planes
 `planes_bow` and `planes_stern`; `radar` and `rangefinder` (turning); deck guns `gun_1`, `gun_2` and so on. A damaged copy
 is `<name>_damaged.glb`. The page that moves them is `deep/dpmain.js`.
+
+The nodes that are never drawn (docs/MODEL-QUALITY.md, What the land game needs): `collision` (a few boxes) and `walk`
+(the decks people stand on) carry a material that is cut away completely (alpha 0, `alphaMode` MASK), so even a loader
+that does not know them draws nothing; `deep/dpmain.js` also hides them by name. `ladder_<n>` is an empty node at the
+foot of a ladder, with the ladder's top in its `extras.top` ([x, y, z] in the model's own glTF axes, metres). A model may have
+`eye_bridge`, `eye_uzo` and `eye_periscope` (empties) place the views: Sea puts the bridge view and the UZO's at them, and the periscope's head along the boat at `eye_periscope` (its height is the periscope's own); a model without them gets the old figures. A model may have
+several picture sets (a hull and an upperworks or tower set, each base colour, normal and ORM) and a tiling deck set
+whose UVs repeat every 2 m.
 
 ### Scenery, buildings and vehicles (`flight/scatter.js`; the builder is `tools/rabblings_scenery.py`)
 

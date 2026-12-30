@@ -1,0 +1,24 @@
+# World of Aden: Thunderscape: how far it has come, for the progress page (docs/PROGRESS.md).
+# Checked against thunder/ORIGINAL-VS-OURS.md (23 Dec), thunder/FORMATS.md, rulesets/thunderscape/ and the code, 29 December 2026.
+name: "Thunderscape"
+group: "Older games"
+listed: true
+status: "Plays from the opening to the ending by the original's rules."
+tested: "GOG CD image (game.gog)"
+play: "thunder/index.html"
+checks:
+  files: done      # the CD image, THUNDER.DAT, THUNDER.GLB and the maps read (FORMATS.md); tests/thunder.js
+  plays: 90        # from the dock to the ending film; skill points after a level-up are spent by themselves until a screen is made
+  compared: 40     # start-up, party making, the adventure screen and one fight compared; most maps' scripts, the automap, journal, shops and save screens not
+  extras: 40       # the shared modern looks and smooth light; few improvements of the game's own yet. A guess
+  yaml: done       # rulesets/thunderscape/ (eight files) with a README
+  mods: done       # mods laid over the ruleset in Step 2 (tmain.js)
+  saves: done      # lib/saves.js with .rabsave export and import from the Rabblings menu
+  origsaves: none  # the original's own saved games are not read
+  menu: 60         # the badge and shared menu work; the Rabblings button in the game's own menu (rule 1.13) still to add
+  touch: 40        # on-screen buttons and a drag to look; the panels not made for a finger
+  screens: 20      # small screens trimmed; no layout of its own for tall screens
+  controller: 70   # input/pad.js in play and on the fight, message and character screens
+notes:
+  - "Most maps' scripts were not played beside the original."
+  - "No screen yet for spending skill points."

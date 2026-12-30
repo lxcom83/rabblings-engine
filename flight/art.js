@@ -166,7 +166,7 @@ function puffTexture(THREE){if(PUFF)return PUFF;const N=256,H=128,px=new Uint8Ar
   PUFF=new THREE.DataTexture(px,N,N,THREE.RGBAFormat);PUFF.wrapS=PUFF.wrapT=THREE.RepeatWrapping;PUFF.magFilter=THREE.LinearFilter;PUFF.minFilter=THREE.LinearMipmapLinearFilter;PUFF.generateMipmaps=true;PUFF.needsUpdate=true;return PUFF;}
 const CVS=`attribute vec3 iPos;attribute vec4 iA,iB;uniform vec3 uCam,uSun;uniform float uReach,uFogD,uFogN,uFogF;
 varying vec2 vUv,vQ,vN;varying float vA,vSunP,vSR,vSU,vSC,vFog,vFwd,vY,vDet;
-void main(){vec3 C=(modelMatrix*vec4(iPos,1.)).xyz;vec3 rt=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]),bk=vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]);
+void main(){vec3 C=(modelMatrix*vec4(iPos,1.)).xyz;vec3 bk=uCam-C;bk=length(bk)>.001?normalize(bk):vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]);vec3 rw=cross(vec3(0.,1.,0.),bk),rc=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]);float rl=length(rw);vec3 rt=normalize(mix(rc,rw/max(rl,1e-4),smoothstep(.02,.25,rl)));rt=normalize(rt-bk*dot(rt,bk));vec3 up=cross(bk,rt);   /* each puff faces the eye but stays upright in the world, so it does not tilt when the plane banks */
  float c=cos(iA.y),s=sin(iA.y);vec2 q=mat2(c,s,-s,c)*position.xy;float r=iA.x;
  vec3 W=C+(rt*q.x+up*q.y)*r*1.3;vec3 toC=C-uCam;float d=length(toC),dh=length(toC.xz);
  vUv=(position.xy*.5+.5)*.5+vec2(mod(iA.z,2.),floor(iA.z/2.))*.5;vQ=q;vN=position.xy*.8+vec2(iA.y*.37,iA.y*.61);

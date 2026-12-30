@@ -71,22 +71,29 @@ function read(get,rules){rules=rules||{};const G={warnings:[]};
   G.warships=need('warship.dat').map((r,i)=>({id:'w'+i,row:i,cls:WK[U16(r,0)]||'cruiser',clsN:U16(r,0),from:U16(r,8),until:U16(r,10),name:title(U16(r,6)),kind:'warship',shape:U16(r,6),
     length:U16(r,12)/100,beam:U16(r,14)/100,tons:U16(r,16),top:U16(r,20)/100,cruise:U16(r,20)/100*.6,draft:Math.max(2,U16(r,14)/100*.33),turn:U16(r,12)/100*3,tough:2+U16(r,16)/12000,burns:.5,freeboard:8}));
   /* ---- the aircraft: PLANE.DAT, 48 bytes */
-  G.planes=need('plane.dat').map((r,i)=>({id:U16(r,0),name:title(U16(r,12)),shape:U16(r,12),kmh:U16(r,14),ceiling:U16(r,18),range:U16(r,22),charges:U16(r,40),rockets:U16(r,38),cannon:U16(r,36)}));
+  G.planes=need('plane.dat').map((r,i)=>({id:U16(r,0),name:title(U16(r,12)),shape:U16(r,12),kmh:U16(r,14),ceiling:U16(r,18),range:U16(r,22),charges:U16(r,40),rockets:U16(r,38),cannon:U16(r,36),homing:U16(r,42)}));   /* +0x2A the air-dropped homing torpedoes (0x8EE0 to +0x198, dropped at 0x40B03) */
   /* ---- the strategic map */
   const tb=n=>{const b=get(n);return b?b:null;};
   try{G.ports=A.ports(tb('sub_port.dat'));}catch(e){G.ports=[];G.warnings.push('SUB_PORT.DAT could not be read.');}
   try{G.airbases=A.airbases(tb('airbase.dat'));}catch(e){G.airbases=[];}
   try{G.grid=A.gridSquares(tb('grid.dat'));}catch(e){G.grid=[];}
+  /* MERIPAR.DAT (the simulator's own projection, aotdfiles project) and DEPTHMAP.DAT (the sea's depth round the boat, seaDepth) */
+  try{const m=tb('meripar.dat');G.meripar=m?A.meripar(m):null;if(G.meripar)A.useMeripar(G.meripar);}catch(e){G.meripar=null;}
+  try{const d=tb('depthmap.dat');G.depthMap=d?A.depthMap(d):null;}catch(e){G.depthMap=null;G.warnings.push('DEPTHMAP.DAT could not be read.');}
   /* PATROLS.DAT: sixteen areas of four corners (degrees and minutes); VIIPATRL / IXPATROL: for each area eight weights,
      one for each part of the war (reading: shares of 1024) */
   G.patrols=need('patrols.dat').map((r,i)=>({id:i,corners:[0,1,2,3].map(k=>[deg(r,k*8),deg(r,k*8+4)])}));
   const wt=n=>need(n).map(r=>{const o=[];for(let k=0;k<8;k++)o.push(U16(r,k*2));return o;});
   G.weights={vii:wt('viipatrl.dat'),ix:wt('ixpatrol.dat')};
   /* ROUTE.DAT: u16 number, u16, u16 points, then points of degrees and minutes; CONGEN.DAT: from port, to port, the first and
-     last part of the war it sails in, its route (reading) */
+     last part of the war it sails in, its route, at 16 1 for a slow convoy (game: 0x2CB46) */
   G.routes=new Map(need('route.dat').map(r=>{const n=U16(r,4),pts=[];for(let k=0;k<n&&10+k*8<=r.length;k++)pts.push([deg(r,6+k*8),deg(r,10+k*8)]);return [U16(r,0),pts];}));
   /* LOADOUT.DAT: 24 rows of 24 bytes (above) */
   G.loadout=need('loadout.dat').map(r=>Uint8Array.from(r));
+  /* PORTLIST.DAT (36 bytes): u16 the port's number, then four places (degrees and minutes), the harbour first and the way out
+     after it; PORTPAIR.DAT (8): u32 from, u32 to, the pairs that send convoys (the simulator's 0x2AAB8, 0x2C8FC) */
+  G.portList=(()=>{try{return need('portlist.dat').map(r=>({id:U16(r,0),pts:[0,1,2,3].map(k=>[deg(r,4+k*8),deg(r,8+k*8)])}));}catch(e){return [];}})();
+  G.portPairs=(()=>{try{return need('portpair.dat').map(r=>({from:I16(r,0),to:I16(r,4)}));}catch(e){return [];}})();
   G.convoyRules=need('congen.dat').map(r=>({from:I16(r,0),to:I16(r,4),first:I16(r,8),last:I16(r,10),route:I16(r,12),kind:I16(r,16)}));
   return G;}
 /* the boat for sea/sub.js: the game's figures, and (ours) what the tables do not hold */
@@ -110,7 +117,7 @@ function loadout(G,type,period,rules){const B=G.boats[type],R=(rules&&rules.load
   const half=x=>[Math.ceil(x/2),Math.floor(x/2)];const [bs,be]=half(B.tubes.bowReload+B.tubes.outFore),[ss,se]=half(B.tubes.sternReload+B.tubes.outAft);
   stock.bow={[steam]:bs,[el]:be};stock.stern={[steam]:ss,[el]:se};if(steam===el){stock.bow={[steam]:bs+be};stock.stern={[steam]:ss+se};}
   return {tubes,stock};}
-function torpTypes(G){const o={};for(const t of G.torpedoes)o[t.name]={name:t.name,settings:t.settings.length?t.settings:[{kn:30,range:5000}],wake:t.wake,warhead:t.warhead||280,arm:t.arm||300};return o;}
+function torpTypes(G){const o={};for(const t of G.torpedoes)o[t.name]={id:t.id,name:t.name,settings:t.settings.length?t.settings:[{kn:30,range:5000}],wake:t.wake,warhead:t.warhead||280,arm:t.arm||300};return o;}
 /* which escorts sail in each part of the war: ESCORT.DAT's byte 8, the first part of the war it is sent out in (game:
    SUBSIM.EXE 0x197A2 throws a row until one is in service and fast enough); warships by WARSHIP.DAT's bytes 8 and 10
    (game: 0x19A1C) */
@@ -141,8 +148,13 @@ function mission(G,kind,ch,rules,seed){rules=rules||{};const R=rng(seed||1),pick
     const es=escortsFor(G,period),n=[2,3,4][ch.escort|0]||3,ships=[[t,{x:-9000,z:-6000,heading:Math.PI/2,kn:Math.min(t.top,18)*.8,name:t.name}]];
     for(let k=0;k<n;k++){const e=pick(es),a=k*TAU/n;ships.push([e,{x:-9000+Math.cos(a)*1800,z:-6000+Math.sin(a)*1800,heading:Math.PI/2,kn:Math.min(t.top,18)*.8,name:e.name}]);}
     o.ships=ships;o.screen=true;return o;}
-  if(kind==='training'){const m=G.merchants.slice().sort((a,b)=>a.tons-b.tons);const n=ch.lesson===0?0:3;o.ships=[];for(let k=0;k<n;k++){const s=m[k%m.length];o.ships.push([s,{x:-1200+k*1500,z:-4000-k*600,heading:0,kn:0,name:s.name}]);}
-    o.sea=.15;o.hour=10;if(!n)o.mode='free';return o;}
+  /* a training mission (ours: rulesets/aotd/training.yaml; the original ships the screen and the words, no set-up) */
+  if(kind==='training'){const L=((rules.training||{}).lessons||[])[ch.lesson|0]||{};o.sea=L.sea===undefined?.15:L.sea;o.hour=L.hour===undefined?10:L.hour;o.heading=0;
+    const m=G.merchants.slice().sort((a,b)=>a.tons-b.tons);o.ships=(L.ships||[]).map(q=>{const t=m[(q.merchant|0)%Math.max(1,m.length)];return [t,{x:q.x|0,z:q.z|0,heading:(q.course||0)*Math.PI/180,kn:q.kn||0,name:t.name}];}).filter(q=>q[0]);
+    if(L.convoy){const es=escortsFor(G,period),mer=G.merchants.filter(q=>q.cls!=='troopship');o.convoy={cols:L.convoy.cols||2,rows:L.convoy.rows||3,mix:Array.from({length:(L.convoy.cols||2)*(L.convoy.rows||3)},()=>pick(mer)),kn:L.convoy.kn,
+      escorts:Array.from({length:L.escorts|0},(x,k)=>{const t=pick(es);return {type:t,name:t.name,station:['ahead','astern','port','starboard'][k%4]};})};if(L.convoy.course!==undefined)o.convoy.course=L.convoy.course*Math.PI/180;
+}
+    if(!o.ships.length)delete o.ships;if(!o.ships&&!o.convoy){o.mode='free';o.ships=[];}o.lesson=L;return o;}
   /* a convoy encounter: sizes (ours: the program's numbers are not read yet) */
   const cols=[2,3,4][ch.convoy|0]||3,rowsN=[3,4,5][ch.convoy|0]||3,nEsc=[0,2,4,6][ch.escort===undefined?1:ch.escort|0];
   const es=escortsFor(G,period),mer=G.merchants.filter(m=>m.cls!=='troopship'||period>=3);
@@ -161,7 +173,7 @@ function patrolArea(G,type,period,R){R=R||Math.random;const W=(type>=5?G.weights
   const g=inside.length?inside[Math.floor(R()*inside.length)]:null;
   return {id:k,corners:P.corners,centre:g?[(g.lat+g.lat2)/2,(g.lon+g.lon2)/2]:[lat,lon],grid:g?g.name:null};}
 function convoyOnRoute(G,period,R){R=R||Math.random;const L=G.convoyRules.filter(c=>period>=c.first&&period<=Math.max(c.first,c.last)&&G.routes.has(c.route));
-  const c=L.length?L[Math.floor(R()*L.length)]:null;if(!c)return null;let pts=G.routes.get(c.route).slice();if(c.kind===1)pts.reverse();return {route:c.route,from:c.from,to:c.to,points:pts};}
+  const c=L.length?L[Math.floor(R()*L.length)]:null;if(!c)return null;const pts=G.routes.get(c.route).slice();return {route:c.route,from:c.from,to:c.to,points:pts,slow:c.kind===1};}   /* CONGEN +0x10 is the slow convoy's mark (5 to 8 knots, 0x2CB46), not a reversal: the simulator sails a route backwards only when a PORTPAIR names its ports the other way round (0x2CC5B) */
 function metres(lat0,lon0,lat,lon){const k=111320;return [(lon-lon0)*k*Math.cos(lat0*Math.PI/180),-(lat-lat0)*k];}
 /* a historic mission's set-up from its own article (HISTORIC.LST's words: reading): the boat's type, the date where it
    gives one, where the convoy lies from the boat and its heading. -> {sub, date: [y, m, d] | null, bearing, course} (radians, or null) */
@@ -178,6 +190,8 @@ function historic(text){const t=String(text||'').replace(/\s+/g,' '),lo=t.toLowe
   const c=/(?:heading|course of|headed)(?: of)?(?: about)? (\d{1,3}) degrees/i.exec(t);if(c)out.course=(+c[1])*Math.PI/180;
   else{const w=/heading (north|south|east|west)\b/i.exec(t);if(w)out.course=DIRS[w[1].toLowerCase()]*Math.PI/180;}
   return out;}
-const api={historic,read,boat,mission,merchantTons,crewQuality,carrierGroup,escortsFor,warshipsFor,loadout,torpTypes,patrolArea,convoyOnRoute,metres,rng};
+/* the bearing from one place to another, radians clockwise from north (great circle, as aotdbdu.js's) */
+function bearing(la1,lo1,la2,lo2){const r=Math.PI/180,p1=la1*r,p2=la2*r,dl=(lo2-lo1)*r;return (Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl))+2*Math.PI)%(2*Math.PI);}
+const api={historic,bearing,read,boat,mission,merchantTons,crewQuality,carrierGroup,escortsFor,warshipsFor,loadout,torpTypes,patrolArea,convoyOnRoute,metres,rng};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdGame=api;
 })(typeof window!=='undefined'?window:globalThis);

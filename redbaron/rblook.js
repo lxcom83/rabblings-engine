@@ -12,9 +12,12 @@
      Rooms   painted rooms and papers: the menu rooms' backdrops and the medal case (rbrooms.js), the hangar's back, the
              squadron office, map and letter paper, how he came down (rbmain.js, rbcareerui.js, the page's styles);
              Medals: our own medals and rank badges (rbcareerui.js)
-     Title   our painted title and, in place of the game's opening film, our four opening paintings (rbshell.js)
+     Title   our four opening paintings, in place of the game's opening film, then our painted title in place of the
+             game's own (rbshell.js); Original shows the game's own title alone. One or the other, never both
+     RabRBLook.watch(fn)           fn(set) on every change to the look; gives back a function that stops it
      Ground  also lays our ploughed field (art/field-ploughed.jpg) over the bare brown land near the plane, and our own
              seasons' ground (rbground.js) over the game's own for autumn, winter and spring
+     Start (on the field or in the air) is not the look's: it is a realism choice, on the menu's Realism tab (rbmain.js)
      New art is ours (redbaron/art/README.md); each set joins one of these options, and Classic shows the game's own.
 
      RabRBLook.how                 the setting: how.mode() 'c' | 'r' | 'mix', how.all('c' | 'r'), how.choose('ground' | 'sky', 'c' | 'r')
@@ -40,16 +43,15 @@ const OPTS=[{k:'ground',start:'r',name:'Ground',c:'Original',r:'Detailed',why:'F
             {k:'effects',start:'r',name:'Effects',c:'Plain',r:'Fire and smoke',why:'Burning planes trail fire and smoke, damaged engines smoke, the guns flash.'},
             {k:'cockpit',start:'r',name:'Cockpit',c:'Original',r:'Smooth',why:'The cockpit\'s pictures enlarged four times and smoothed, sharp up close.'},
             {k:'dials',start:'r',name:'Dials',c:'Original',r:'Brass',why:'Our own brass-rimmed dial faces and needles in place of the game\'s, each where the game puts it and at its size, set in our own panel board of wood or metal with a leather rim. A dial we have not drawn yet stays the game\'s.'},
-            {k:'screens',start:'r',name:'Title',c:'Original',r:'Painted',why:'Four painted opening pictures in place of the game\'s opening film, and a painted Rabblings title picture after the game\'s own title.'},
+            {k:'screens',start:'r',name:'Title',c:'Original',r:'Painted',why:'Four painted opening pictures in place of the game\'s opening film, and a painted title picture in place of the game\'s own.'},
             {k:'rooms',start:'r',name:'Rooms',c:'Plain',r:'Painted',why:'Painted rooms and papers: the menu rooms and the medal case, the hangar behind the aircraft, the squadron office, map paper under the brief, letter paper, and a picture of how a pilot came down.'},
             {k:'medals',start:'r',name:'Medals',c:'Names',r:'Pictures',why:'Our own drawn medals and rank badges beside their names on the career\'s screens.'},
-            {k:'start',start:'c',name:'Start',c:'On the field',r:'In the air',why:'Where a mission that begins with a take-off starts you. The original puts you on your aerodrome to take off; In the air starts you just above it, already flying.'},
             {k:'fade',start:'r',name:'Sound fade',c:'Original',r:'Smooth',why:'Sounds fade away steadily with distance. The original\'s rule lets a quiet sound die out part-way and grow loud again near the edge of its range, so a far engine can sound as near as a close one.'}];
 const FL=root.RabFlyLook||require('../flight/look.js');
-let HOW=null,dirty=true,BTN=null;const label=()=>{if(BTN)BTN.label();};
+let HOW=null,dirty=true,BTN=null;const WATCH=[];   /* told of every change to the look (rbshell.js: the title shown changes with it) */const label=()=>{if(BTN)BTN.label();};
 const forced=(()=>{try{return new URLSearchParams(root.location.search).get('look');}catch(e){return null;}})();
 const rooms=set=>{if(root.document&&document.body)document.body.classList.toggle('rbrooms',!!set&&set.rooms==='r');};   /* the page's painted papers (index.html's styles) */
-if(root.RabOptions&&root.RabOptions.game){HOW=root.RabOptions.game('redbaron3d',OPTS,set=>{dirty=true;label();rooms(set);});if(forced==='r'||forced==='c')HOW.all(forced);}
+if(root.RabOptions&&root.RabOptions.game){HOW=root.RabOptions.game('redbaron3d',OPTS,set=>{dirty=true;label();rooms(set);for(const f of WATCH.slice())try{f(set);}catch(e){console.warn(e);}});if(forced==='r'||forced==='c')HOW.all(forced);}
 const on=k=>!!(HOW&&HOW.get(k));
 const HOUR=9.2,CLOUDS=.34,HAZE=.000042,FAR_R=52000;
 
@@ -61,6 +63,7 @@ const ART=root.RabFlyArt||(typeof require!=='undefined'?require('../flight/art.j
 function groundMaterial(THREE,land,U,CAM){const m=new THREE.MeshLambertMaterial({map:land.atlas.texture});
   /* the shared countryside (world/country.js, flight/country.js) on the game's open land and fields: a trial, only on the
      Rabblings side's Ground and only when asked for (?gfx=country): see COUNTRY below */
+  const FK=land.front||null;   /* the living front (FRONT below) */
   const CO=COUNTRY(THREE,land);if(CO)m.defines=Object.assign({},CO.defines());
   const art=ART&&root.document?ART.textures(THREE):null,AON={value:art&&art.ready?1:0};if(art)art.onReady(()=>{AON.value=1;});
   m.onBeforeCompile=sh=>{sh.uniforms.uDet={value:detail(THREE)};sh.uniforms.uRab=U;sh.uniforms.uCam=CAM;   /* three.js does not give this kind of material the camera's place, so it has its own */
@@ -69,16 +72,17 @@ function groundMaterial(THREE,land,U,CAM){const m=new THREE.MeshLambertMaterial(
     for(const k of ['Grass','Fields','Forest','Mud','Water'])sh.uniforms['uM'+k]=C(k.toLowerCase());
     {const F=plough(THREE);if(F)F.onReady(t=>{sh.uniforms.uArtMud.value=t;sh.uniforms.uMMud.value.set(...PLOUGH_MEAN);});}   /* bare brown land: our ploughed field */
     if(CO)Object.assign(sh.uniforms,CO.uniforms,CO.ground);
+    if(FK)Object.assign(sh.uniforms,FK.ground,FK.cut.uniforms,{uFGrass:{value:land.frontGrass}});
     sh.vertexShader='varying vec3 vWp;\n'+sh.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\n vWp=(modelMatrix*vec4(transformed,1.)).xyz;');
-    sh.fragmentShader='varying vec3 vWp;uniform sampler2D uDet;uniform vec4 uRab;uniform vec3 uCam;uniform float uArtOn;\nuniform sampler2D uArtGrass,uArtFields,uArtForest,uArtMud,uArtWater,uArtGrain;uniform vec3 uMGrass,uMFields,uMForest,uMMud,uMWater;\n'+(CO?'uniform sampler2D uWt;uniform vec4 uMap;uniform float uCell;\n'+CO.glsl+'\n':'')+(GFXF()?root.RabFlyGfx.fieldsGLSL+'\n':'')+(ART?(GFXF()?ART.groundGLSL.replace('texture2D(uArtGrass,p/42.)','texture2D(uArtGrass,p/7.)').replace('texture2D(uArtMud,p/140.).rgb','rabMud(p)'):ART.groundGLSL):'vec3 rabArt(vec3 c,vec2 p,float d,float t){return c;}')+'\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    sh.fragmentShader='varying vec3 vWp;uniform sampler2D uDet;uniform vec4 uRab;uniform vec3 uCam;uniform float uArtOn;\nuniform sampler2D uArtGrass,uArtFields,uArtForest,uArtMud,uArtWater,uArtGrain;uniform vec3 uMGrass,uMFields,uMForest,uMMud,uMWater;\n'+(CO?'uniform sampler2D uWt;uniform vec4 uMap;uniform float uCell;\n'+CO.glsl+'\n':'')+(GFXF()?root.RabFlyGfx.fieldsGLSL+'\n':'')+(FK?'uniform sampler2D uFGrass;\n'+FK.cut.glsl+'\n'+FK.glsl+'\n':'')+(ART?(GFXF()?ART.groundGLSL.replace('texture2D(uArtGrass,p/42.)','texture2D(uArtGrass,p/7.)').replace('texture2D(uArtMud,p/140.).rgb','rabMud(p)'):ART.groundGLSL):'vec3 rabArt(vec3 c,vec2 p,float d,float t){return c;}')+'\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
  {float dist=length(vWp-uCam),near=1.-smoothstep(200.,1600.,dist),mid=1.-smoothstep(2500.,11000.,dist);
   vec3 a=texture2D(uDet,vWp.xz*.0083).rgb,c=texture2D(uDet,vWp.zx*.00047).rgb;
-  vec3 col=diffuseColor.rgb;if(uArtOn>.5)col=rabArt(col,vWp.xz,dist,uRab.w);${CO?'if(uArtOn>.5){vec2 mp=vec2(vWp.x,-vWp.z);col=rabCountry(col,col,mp,dist,mp/uMap.zw,vec3(0.,1.,0.));}':GFXF()?'if(uArtOn>.5)col=rabFields(col,vWp.xz,dist);':''}float lum=dot(col,vec3(.3,.59,.11)),g=(a.r-.5)*.6*mid+(c.b-.5)*.3;
+  vec3 col=diffuseColor.rgb;${FK?'if(rabCut(vWp)>.5)discard;col=rabFrontGame(col,vWp.xz,uFGrass,'+land.ground.cell.toFixed(3)+');':''}if(uArtOn>.5)col=rabArt(col,vWp.xz,dist,uRab.w);${FK?'col=rabFront(col,vWp.xz,dist,uDet);':''}${CO?'if(uArtOn>.5){vec2 mp=vec2(vWp.x,-vWp.z);col=rabCountry(col,col,mp,dist,mp/uMap.zw,vec3(0.,1.,0.));}':GFXF()?'if(uArtOn>.5)col=rabFields(col,vWp.xz,dist);':''}float lum=dot(col,vec3(.3,.59,.11)),g=(a.r-.5)*.6*mid+(c.b-.5)*.3;
   if(near>.01){vec3 b=texture2D(uDet,vec2(vWp.x*.0331+vWp.z*.0191,vWp.z*.0331-vWp.x*.0191)+a.gb*.22).rgb;g+=(b.g-.5)*1.05*near;col*=1.-smoothstep(.6,.76,b.r)*.16*near;}
   col=mix(vec3(lum),col,1.08)*(1.+g*(1.1-.5*lum));
   float cs=smoothstep(.5,.68,texture2D(uDet,(vWp.xz+uRab.xy)*.000083).r);col*=1.-cs*uRab.z;
   diffuseColor.rgb=max(col,vec3(0.));}`);};
-  m.customProgramCacheKey=()=>'rb-ground-rab-art'+(CO?'-country':GFXF()?'-fields':'');m.userData.art=AON;m.userData.artReady=()=>!!(art&&art.ready);return m;}
+  m.customProgramCacheKey=()=>'rb-ground-rab-art'+(FK?'-front':'')+(CO?'-country':GFXF()?'-fields':'');m.userData.art=AON;m.userData.artReady=()=>!!(art&&art.ready);return m;}
 
 /* our ploughed field (redbaron/art/field-ploughed.jpg) for the ground's bare brown land, in place of the shared mud picture */
 const ART_DIR=(()=>{try{const x=root.document&&[...document.scripts].find(s=>/rblook\.js/.test(s.src));if(x)return x.src.replace(/[^/]*$/,'')+'art/';}catch(e){}return 'art/';})();
@@ -94,8 +98,20 @@ if(root.document&&CWANT()&&!root.RabFlyCountry){const B=(()=>{const x=[...docume
   let chain=Promise.resolve();for(const f of ['levels/level.js','levels/landgen.js','world/country.js','flight/country.js'])chain=chain.then(()=>new Promise(ok=>{if(f==='levels/level.js'&&root.RabLevel||f==='levels/landgen.js'&&root.RabLandGen)return ok();const sc=document.createElement('script');sc.src=B+f;sc.onload=sc.onerror=()=>ok();document.head.appendChild(sc);}));
   chain.then(()=>{for(const L of lands)if(L.rab&&!L.land.country){L.rab.dispose();L.rab=null;}dirty=true;});}
 function COUNTRY(THREE,land){if(!CWANT()||!root.RabFlyCountry||!root.RabRBGround||!land.ground)return null;if(land.country)return land.country;
-  try{const s=String(land.season||'s')[0];land.country=root.RabFlyCountry.forGround(THREE,land.ground,root.RabRBGround.kindOf,{season:s==='f'?'autumn':s==='w'?'winter':'summer',era:'ww1',quality:()=>'high'});}catch(e){console.warn('No countryside:',e.message);land.country=null;}
+  try{const s=String(land.season||(land.ground&&land.ground.season)||'s')[0];land.country=root.RabFlyCountry.forGround(THREE,land.ground,root.RabRBGround.kindOf,{season:s==='f'?'autumn':s==='w'?'winter':'summer',era:'ww1',quality:()=>'high'});}catch(e){console.warn('No countryside:',e.message);land.country=null;}
   return land.country;}
+/* the living front (rbfront.js reads where the map has it, flight/country.js front draws it): no man's land wandering along
+   the game's own band, its trenches, wire and shell holes. Part of the Rabblings Ground; Classic shows the game's band */
+function FRONT(THREE,land){if(land.front!==undefined)return land.front;const C=root.RabFlyCountry,F=root.RabRBFront,G=land.ground,Gd=root.RabRBGround;if(!C||!F||!Gd||!G||!root.RabCountry)return null;land.front=null;
+  try{const R=F.read(G,Gd.kindOf);if(!R)return null;
+    const g=G.picture('generic2.bmp')||G.picture('generic1.bmp');if(!g)return null;
+    const t=new THREE.DataTexture(g.rgba,g.w,g.h,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;land.frontGrass=t;
+    const s=String(land.season||(land.ground&&land.ground.season)||'s')[0],small=Math.min(root.innerWidth||1024,root.innerHeight||768)<700;
+    const K=C.front(THREE,R.lines,{size:[G.n*G.cell,G.nd*G.cell],heightAt:land.heightAt,mask:R.mask,raw:true,ok:(x,y)=>!R.wet(x,y),season:s==='f'?'autumn':s==='w'?'winter':'summer',seed:1917,rules:F.RULES,
+      quality:()=>QUALITY==='low'?'low':small?'medium':'high'});
+    K.group.name='rab-front';land.group.add(K.group);land.front=K;}
+  catch(e){console.warn('The front could not be laid out: '+e.message);}
+  return land.front;}
 const lands=[];let lastT=0;
 const ATM=FL.atmosphere({hour:HOUR,clouds:CLOUDS,haze:HAZE,seed:7,wind:[.004,.0022],sun:1.25,ground:0x4a4636,ambient:.78,name:'rb-beyond'}),lightsOf=FL.lights,restore=scene=>ATM.restore(scene);
 
@@ -104,7 +120,7 @@ const ATM=FL.atmosphere({hour:HOUR,clouds:CLOUDS,haze:HAZE,seed:7,wind:[.004,.00
 function frame(renderer,scene,camera,land,extra){const THREE=root.THREE,now=(root.performance?performance.now():Date.now())/1000,dt=Math.min(.1,Math.max(0,now-(lastT||now)));lastT=now;
   {const want=on('cockpit')?QUALITY:'';for(const c of camera.children){const P=c.userData&&c.userData.rbPit;if(P&&c.userData.crispOn!==want){c.userData.crispOn=want;P.crisp(!!want,want==='low');}}}   /* on Low the cockpit's pictures are enlarged twice, not four times */
   const X=extra||{};pixels(renderer);planes(THREE,scene,land,dt,X);
-  for(let i=lands.length-1;i>=0;i--)if(!lands[i].land.group.parent){const L=lands.splice(i,1)[0];if(L.day)L.day.clear(scene);if(L.rab)L.rab.dispose();SKY.dispose(L);}   /* a map thrown away: its Rabblings material goes too */
+  for(let i=lands.length-1;i>=0;i--)if(!lands[i].land.group.parent){const L=lands.splice(i,1)[0];if(L.day)L.day.clear(scene);if(L.rab)L.rab.dispose();if(L.land.front){L.land.front.dispose();L.land.frontGrass.dispose();}SKY.dispose(L);}   /* a map thrown away: its Rabblings material goes too */
   if(!land||!land.group.parent||!land.group.visible){restore(scene);for(const L of lands)if(L.day)L.day.clear(scene);return;}
   let S=lands.find(L=>L.land===land);if(!S){S={land,classic:land.material,rab:null,U:{value:new THREE.Vector4(0,0,.3,0)},CAM:{value:new THREE.Vector3()},sky:null,far:null,state:''};lands.push(S);}
   S.renderer=renderer;if(GFXF()&&!land.kinds&&land.ground&&root.RabRBGround){if(!SUNG.value)SUNG.value=new THREE.Vector3(.5,.5,0);land.kinds=root.RabFlyGfx.kinds(THREE,land.ground,root.RabRBGround.kindOf);}
@@ -112,6 +128,7 @@ function frame(renderer,scene,camera,land,extra){const THREE=root.THREE,now=(roo
   const sky=on('sky'),ground=on('ground'),want=(sky?'s':'')+(ground?'g':'');
   ATM.keepFog(scene);
   if(want!==S.state||dirty){S.state=want;dirty=false;SKY.label();
+    if(ground)FRONT(THREE,land);if(land.front)land.front.group.visible=ground;
     if(ground&&!S.rab)S.rab=groundMaterial(THREE,land,S.U,S.CAM);land.setMaterial(ground?S.rab:S.classic);
     if(sky)ATM.ensure(S,THREE,land);
     ATM.show(S,sky);
@@ -126,6 +143,8 @@ function frame(renderer,scene,camera,land,extra){const THREE=root.THREE,now=(roo
   if(S.rab&&S.rab.userData.art)S.rab.userData.art.value=S.rab.userData.artReady()&&QUALITY!=='low'&&!(X.sim&&X.sim.ground!=='s')?1:0;   /* our ground pictures are left out on Low, for phones, and in autumn and winter (our summer grass over snow and leaves) */
   S.CAM.value.copy(camera.position);S.U.value.x+=dt*9;S.U.value.y+=dt*5;S.U.value.w+=dt;S.U.value.z=sky?.3:.2;
   const far=sky?FAR_R:scene.fog&&scene.fog.far?scene.fog.far:camera.far;land.update(camera,far);
+  if(ground&&land.front){if(SUNG.value)land.front.ground.uFSun.value=SUNG.value.x;else{const {sun}=lightsOf(scene);if(sun)land.front.ground.uFSun.value=sun.position.x/(Math.hypot(sun.position.x,sun.position.z)||1);}
+    land.front.update(camera,dt,renderer);}
   if(X.objects&&X.objects.userData.update)X.objects.userData.update(camera);}
 
 /* the Rabblings sky pictures and the Sky button (Clear, Overcast, Evening): flight/art.js, shared by the flight games */
@@ -148,13 +167,15 @@ function planes(THREE,scene,land,dt,X){const shaded=on('planes'),rich=on('effect
   const heightAt=land&&land.heightAt;
   for(const g of planeGroups(scene)){let P=PL.get(g);
     if(!P){P={disc:null,last:new THREE.Vector3(),speed:0,state:''};PL.set(g,P);g.getWorldPosition(P.last);
-      const an=g.userData.animations&&g.userData.animations[0];if(an&&root.RabFlyFx){P.disc=root.RabFlyFx.propDisc(THREE,an.frames[0]);if(P.disc){P.disc.visible=false;g.add(P.disc);P.frames=an.frames;}}}
+      /* a disc for each propeller (two on the twin-engined planes) */
+      P.discs=[];P.frames=[];for(const an of (root.RabFlyFx&&g.userData.animations)||[]){const d=root.RabFlyFx.propDisc(THREE,an.frames[0]);if(d){d.visible=false;g.add(d);P.discs.push(d);P.frames.push(...an.frames);}}
+      P.disc=P.discs[0]||null;}
     P.used=true;const st=(shaded?'s':'')+(low?'l':'');if(st!==P.state){P.state=st;g.userData.rbPlane.shine(shaded,{phong:!low});}
     const w=g.getWorldPosition(new THREE.Vector3());if(dt>0&&!X.paused){const v=Math.min(120,w.distanceTo(P.last)/dt);P.speed+=(v-P.speed)*Math.min(1,dt*4);}P.last.copy(w);
     const spin=shaded&&P.disc&&land&&P.speed>12;   /* flying: the blades are a blur */
-    if(P.disc){P.disc.visible=!!spin;if(spin){for(const f of P.frames)f.visible=false;P.disc.rotation.z+=dt*37;P.disc.material.opacity=Math.min(1,.55+P.speed/160);}}
+    for(const d of P.discs){d.visible=!!spin;if(spin){d.rotation.z+=dt*37;d.material.opacity=Math.min(1,.55+P.speed/160);}}if(spin)for(const f of P.frames)f.visible=false;
     if(FX&&shaded&&!low&&heightAt&&!(root.RabFlyGfx&&root.RabFlyGfx.on('shadows'))){const r=(g.userData.rbPlane.radius||400)*g.getWorldScale(new THREE.Vector3()).x;FX.shadow(g,g,r*.85,heightAt,sunDir);}}
-  for(const [g,P] of PL){if(!P.used){PL.delete(g);if(P.disc){g.remove(P.disc);P.disc.geometry.dispose();P.disc.material.dispose();}}P.used=false;}
+  for(const [g,P] of PL){if(!P.used){PL.delete(g);for(const d of P.discs||[]){g.remove(d);d.geometry.dispose();d.material.dispose();}}P.used=false;}
   if(FX){FX.endShadows();/* Classic keeps the game's own puffs and nothing new */if(!rich&&X.fight)X.fight.noSmoke=false;FX.update(X.paused?0:dt,null,{fight:land&&rich?X.fight||null:null,heightAt,rich,paused:!!X.paused});}}
 
 /* a button among the flight buttons, and the L key, to change the look in the air; and the Quality button */
@@ -162,6 +183,6 @@ const toggle=()=>{if(BTN)BTN.toggle();};
 if(root.document&&HOW)BTN=FL.buttons(HOW,{title:'The look: Classic is the game as it was. Rabblings adds ground detail, a sun, clouds, haze, shaded planes, fire and smoke. Press to change.',
   quality:{get:()=>QUALITY,set:q=>{QQ.set(q);QUALITY=QQ.get();}},qtitle:'Quality. High: sharpest picture, buildings far off, shadows. Low: quicker on phones and older computers.',
   can:()=>!(root.RabRBKeys&&root.RabRBKeys.flying)&&!(root.RabRBPit&&root.RabRBPit.active)&&lands.some(L=>L.land.group.visible&&L.land.group.parent)});   /* in the air L is the game's own key (a landmark's target, rbkeys.js) */
-const api={get how(){return HOW;},on,sky:SKY,OPTS,ART:ART_DIR,get plough(){return PL_T;},frame,detail,toggle,lands,get quality(){return QUALITY;},set quality(q){setQuality(q);},get fx(){return FX;},planes:PL};
+const api={get how(){return HOW;},on,watch:f=>{WATCH.push(f);return ()=>{const i=WATCH.indexOf(f);if(i>=0)WATCH.splice(i,1);};},sky:SKY,OPTS,ART:ART_DIR,get plough(){return PL_T;},frame,detail,toggle,lands,get quality(){return QUALITY;},set quality(q){setQuality(q);},get fx(){return FX;},planes:PL};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBLook=api;
 })(typeof window!=='undefined'?window:globalThis);

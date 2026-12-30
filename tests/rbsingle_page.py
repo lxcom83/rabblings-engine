@@ -85,7 +85,7 @@ with sync_playwright() as P:
             pg.wait_for_timeout(1200);pg.screenshot(path='%s/%s-look.png'%(SHOTS,name))
         print(name+': '+' | '.join(r['brief'][:4]))
         pg.evaluate("rb.mission.finish()");pg.wait_for_function("rb.mission.over",timeout=20000)
-        pg.locator('#rbdebrief button:has-text("Hangar")').click();pg.wait_for_function("rb.shell.shown&&rb.shell.room==='debrief'",timeout=30000)   # the game's debrief: its map and board, then back
+        (pg.locator('#rbdebrief button:has-text("Hangar")').click() if pg.locator('#rbdebrief button:has-text("Hangar")').count() else pg.evaluate('rb.back()'));pg.wait_for_function("rb.shell.shown&&rb.shell.room==='debrief'",timeout=30000)   # the game's debrief: its map and board, then back
         pg.wait_for_function("((document.querySelector('#rbshell .rlayer')||{dataset:{}}).dataset.page||'').startsWith('debrief')",timeout=30000);pg.keyboard.press('Escape');pg.wait_for_timeout(200);pg.keyboard.press('Escape')
         pg.wait_for_function("rb.shell.room==='single'",timeout=30000)
     # one of ours, made in the builder and flown, kept in the game's own form for its Game files button

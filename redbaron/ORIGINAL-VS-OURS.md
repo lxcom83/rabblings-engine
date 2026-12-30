@@ -4,7 +4,7 @@ Release built against: the GOG release of Red Baron 3D (2.1.0.24: `Baron.exe`, `
 
 **This document covers the pilot's career, the menu rooms and the game's single missions.** The flying, the fight, the damage, the look and the sounds have their own notes in `FORMATS.md` and are not compared here yet.
 
-**The original has now been run beside ours for the menus, the keys, the books and the boards** (28 December 2026: the player's GOG copy under Wine in a headless X server; the rooms, the in-flight menus and the keys compared screen by screen; see "In the air: keys and menus"). **It was not run for the career.** The install has no saved pilot, and no campaign was played in it. Everything below marked "program" was learned by following the game's own program and reading its tables; nothing was checked by playing the original and watching the result. That comparison is still to do.
+**The original has now been run beside ours for the menus, the keys, the books and the boards** (28 December 2026: the player's GOG copy under Wine in a headless X server; the rooms, the in-flight menus and the keys compared screen by screen; see "In the air: keys and menus"). **The career was run beside ours on 29 December 2026** (see "Career, side by side"). Before that everything below marked "program" was learned by following the game's own program and reading its tables; nothing was checked by playing the original and watching the result. What the side-by-side did not reach is still to check.
 
 ## What was compared, and how
 
@@ -21,7 +21,7 @@ Release built against: the GOG release of Red Baron 3D (2.1.0.24: `Baron.exe`, `
 | Transfers, ordered and asked for | Program followed (0x50c410, 0x50cb50) | The same rules |
 | The days, the clock, the weather | Program followed (0x50d2d0, 0x4a6460, 0x50b8e0); the pace's figures compared | The same |
 | The war's end | Program followed (0x4f20bc) | The same, less one slip of the original's (below) |
-| Any of it, by playing the original | Not done | Nothing compared |
+| Any of it, by playing the original | A career of three missions, 29 December 2026 | See "Career, side by side" |
 
 ## Known differences
 
@@ -44,12 +44,107 @@ Each of these is marked (ours) or (reading) in `rulesets/redbaron/career.yaml` a
 | The next mission and the plane | Every squadron's missions made for the day; a roster | One mission from his squadron's aerodrome, the kind by our own weights and the offensives; oldest machine for the lowest rank, newest for the highest | Not followed in the program |
 | Rating: defence and support | Two more tables | The same tables, now followed (FORMATS.md, "Grading a single mission"): the game's own single missions of those kinds are rated by them; the career's own missions are none of those kinds | |
 | Other pilots of the squadron | Score, are promoted, decorated, wounded and killed day by day | Not there | Not followed |
-| The ace's challenge to a duel, a pilot's fame, the newspapers | In the program | Not there | Not followed |
+| The ace's challenge to a duel, a pilot's fame | A Challenge room; fame gathers and is lost | Not there | The answer's rule is read, what raises fame is not (FORMATS.md) |
+| Newspapers and dispatches | Five kinds of page by date (`camphist.dat`) | The newspapers (kind 2) and the story of a squadron's ace lost | The other four kinds' pages have not been seen |
 | The war's end | Shows "a celebrated Ace" to every pilot under the higher figure: it fetches "an honored veteran" and throws it away | Three outcomes, as the phrases and the two figures plainly mean | A slip in the original. Say if you want the slip copied |
 | Squadron gone from the front | HQ sends him to an equal squadron nearer the fighting | The same rule as the Lafayette's move: the best not better than his own | The routine for it was not followed; the words are `sqdisp.dat`'s |
 | An older save's offer | No offers: HQ orders | A pilot kept by the release before who was holding an offer can still take or leave it | So nothing kept is lost |
 | Screens, films, the dossier | The game's own rooms | The game's own rooms, from its own pictures (see "The menu rooms" below); the career's screens are shown inside the campaign's room, on the rooms' paper | The career's own screens were not drawn by the game this way |
 | Medals and ranks shown | The game's own pictures in its rooms | Classic: the names only. Rabblings (Medals): our own drawn medals and rank badges beside the names | Our own art (`redbaron/art/README.md`); see "Our medals for the game's" below |
+
+## The planes' shapes (29 Dec 2026)
+
+Checked plane by plane: every plane's outside from five sides and its three far shapes, Classic and Rabblings (contact
+sheets kept privately, as they show the game's art).
+
+| What | The original | Ours before | Ours now |
+|---|---|---|---|
+| Struts, booms, wires, fittings | Drawn in palette colours (the material lists' kind 1) | Not drawn at all: the D.H.2's and F.E.2b's wings, nacelle and tail floated apart with no booms between them, and every other plane lost its struts and wires | Drawn, in the game's palette colours |
+| Colours of their own (kind 2: the far shapes' wings, some fittings) | Red, green, blue at 20 to 22 of the record | Read from the wrong bytes (black) | Read from their place |
+| The far shapes' paint colours (palette 1 to 9, which the planes' own palettes leave empty) | Filled from the paint flown | Not drawn (or, once read, the palette's placeholder reds and greens) | The paint's own part (fuselage, upper wing, middle wing, lower wing, fin, wheels), as its average colour; a monoplane's wing from its middle wing's paint |
+| Control surfaces kept at eight angles (elevators) | One shown, as the stick sets it | Flapped round with the propeller | The centred one, still (moving them with the stick: not yet) |
+| The blurred propeller (Rabblings) | The game's own blur | Laid on whichever part came first (on the D.H.2 its elevator) | On each propeller (both of a twin) |
+
+## In the air, 29 Dec 2026
+
+| What | Before | Now |
+|---|---|---|
+| Shot down (or the pilot killed) | His plane was held still in the air, readout and all, while the debrief said he was down; the fight stopped round it | His plane goes down and the fight goes on; the debrief says what brought him down (a wing, the tail, fire, the pilot killed) |
+| The end of a mission begun from the game's rooms | Our dark box over the flight (career and single) | The game's way: End Flight, then the debrief's map and board, then the career's page in the campaign's room; a mission over by itself says so in the game's message line |
+| The Rabblings menu | Held the flight only; the rooms' films, music, timers and the clock went on | Everything held (lib/clock.js, the sound and the rooms' music) until Resume; Apply leaves it still; the stick setup's live readout keeps moving |
+| The cockpit on a wide screen | A dashboard whose rim falls steeply at one end (the British) showed the ground under it on that side | Both wings follow the gentler fall, no lower than a third of the panel: solid to both edges |
+| The railway in our seasons' ground | The game's band (a fifth of a cell, 60 m and more) laid with our rail surface: a broad straight brown road | The middle of it only, a bed of some 20 to 30 m with soft edges; the rest goes back to the field (yards stay wide) |
+| The brown band (closed, 30 Dec) | The railway is a narrow track (map 0 near cell 415, 234, flown under Wine); at the front a broad churned band with craters and two trench lines | We read every block with `sbaron.dml`, so the railway blocks (which name `srails.dml`) drew a 313 m wide straight brown strip of trench pictures through green country, in Classic too. Fixed: each block takes its own list (`rbted.js` `listAt`). Flanders takes its own `scoast.dml` |
+
+## Career, side by side, 29 Dec
+
+The same new pilot in both (John Marsh, British, 2nd Lieutenant, No. 60 Squadron, 1 April 1917), the original under Wine
+(640 by 480 shell) and ours in Classic with Plain markings. The points are in `compare.yaml` (`tools/compare/pairs.py`);
+the pictures stay outside the repository. In the original three missions were flown with the full autopilot (the first
+to its end, the other two ended after a few minutes); in ours three were started and ended from the End Flight menu, and
+one was also flown a while on the autopilot. Not reached: a promotion, a medal, a newspaper, a duel, a transfer granted.
+
+**The same:** the New Pilot Dossier's pages (c02, c05, c07b: under 0.3%), the Pilot Log and Personal Stats pages
+(p01, p02), the campaign room, the Next Mission room, the chalk board's look, two days lost after landing away from home.
+
+**Fixed now:** the squadron list sorts as the original's (1, 1 RNAS, 23 ... 60, 8 RNAS); the plates' extra shadow is gone
+in Classic; the date box's letters; the dossier shows the first name over the surname; the briefing's chart (it was black)
+is laid over the aerodrome, its flight lists the wingmen who fly (it showed one plane and crossed out the rest), its
+heading is centred on the slate; the debrief board lists the wingmen, says what became of him (not always "Killed"), and
+gives the career's score and verdict; the French and German dashboards have their metric height, speed and climb dials,
+and the cockpit opens with the middle set of instruments, as the original's (our own dial faces on the Rabblings side
+still open on all of them). The pages' tests now leave a finished flight the way it is left now.
+
+| Point | The original | Ours | Note |
+|---|---|---|---|
+| C1 The mission (n02) | A flight of 2 or 4 with names and ranks, the player in position 2 or 3; "Flight 2: Takeoff 06:24"; a target and its distance ("bridge at 35 kilometers") | He leads; no take-off time, no target; 2 or 3 planes | The program's mission generator is not followed |
+| C2 The kinds, dates and times | Offensive patrol (06:24), combat air patrol (1 May, 10:26), barrage support (3 May, 14:38) | Patrol, barrage patrol, barrage patrol; every one at 10:00 | Ours: kinds by weight; no hour |
+| C3 Waypoints (briefing, chart) | 8, each with its time, height and place, from the aerodrome and back; the chart shows them, in kilometres and metres for a French plane | None on the board; 3 waypoints in the air for a patrol; miles and feet | Which setting or plane chooses metric on the boards is not yet known (a single mission in an American plane shows miles) |
+| C4 Flying (cockpit) | Starts on the field, engine off; take-off, landing; "Your mission is complete / incomplete / Your Aircraft may be too damaged to fly ..." over the End Flight buttons | Starts in the air at 1200 m, our brief panel first; the buttons with no words | Known; the words are a small next job |
+| C5 The cockpit of the Nieuport 17 | The top wing is the game's picture (`wing1500`, with its wires' ends) and rigging wires run to it; struts end at it | The top wing a flat brown band, no wires, the cockpit sits some 20 to 30 lines lower (of 768) | The 2D wing, side and windscreen pictures of `cockpit.dat` are not drawn |
+| C6 After the mission: map (d01) | The planned route in blue, the track in yellow, every flight's events (other squadrons' too), only the sites near the route | The track only, our own flight's events, every site | |
+| C7 After the mission: board (d04) | Target line; four members with kills, status and aircraft; the verdict with its sentences ("Friendly casualties were excessive ...") | No target; the verdict's first sentence | Wingmen's kills are counted from our fight |
+| C8 After the board | A full screen with its own picture: captured, escaped after a month, "landed and made contact with friendly forces" (Replay, Continue, Done) | The career's panel in the campaign room | Known |
+| C9 Campaign rooms (p04) | No Main Menu plate in Squadron Ops | Ours added one | Ours, kept |
+| C10 Notices on coming back | "There is information about your squadron in the Squadron Ops room" and "... important intelligence ... in the Intel room" (View, Done); Squadron Ops then shows "Pilot deaths: ..." | None | The other pilots' days are not followed |
+| C11 Intelligence | A room of its own: Top Aces (a list with kills to the day), Ace Dossiers, Local Squads, Intel Reports (a film with words) | A panel of the offensives | Not followed |
+| C12 Kill board (p05) | The squadron's twelve pilots with their kills | The player and the aces | Known |
+| C13 Medals (p03) | An open, empty case on a desk with a photograph, glove and pilot's log | The case from `medally.bmp` with "No medals yet" | Which picture the original's is was not found |
+| C14 Transfer | A "Transfer Request" form on the blotter, New Squadron: Select, Cancel | Our panel | |
+| C15 The score | 27943 (3 kills, captured), 9450 (failed, no kills), 28 (inconclusive) | 0 or -240 for missions ended at once | Our sum follows the program's; the original adds the whole flight's and ground events we do not have, not checked further |
+
+**Since then (30 Dec)**, the same pilot in both, from 1 April 1917 with No. 60 Squadron; ours flown by a script on the full
+autopilot (`rb.flyFor`), the original's points as above. Shots outside the repository.
+
+| Point | Now | Still open |
+|---|---|---|
+| C1 The mission | The program's generator (FORMATS.md, "The career's missions"): his squadron's type by its weights, a place of a kind that has it, a flight as large as the template says (2 to 4 for most, 6 to 9 for an attack on an aerodrome), its pilots by rank with him in his place ("Flight 1 : Takeoff 06:15", four named, he is Position 4) | The briefing's "Flight N" is our reading; the program's other hundred flights of the day are not made, only the counterpart and an escort's charge |
+| C2 Kinds and times | By the program's weights and templates; set out up to half an hour after the career's hour, five minutes apart from one field | The places' priorities and the offensives' part in what is chosen |
+| C3 Waypoints | Take-off, climb to 1,500 ft over the field, the places on the way kept by the program's rule, the target with its action and hold, home the same way, landing; times by the program's leg rule; kilometres and metres for a French or German machine, as its dials | The heights on the way and at the target are ours (the program's are by the enemy's guns, not followed) |
+| C4 Flying | On the field, engine off; the flight rolls in its order, those ahead of him first; the autopilot takes off; End Flight says why in the program's own words (landed, killed, too damaged) when the game's folder was chosen; our brief panel is not shown for a career flown from the rooms | "Your mission is complete/incomplete" was not found in the program's resources |
+| C5 Nieuport 17 top wing | Classic, looking ahead: the flat cockpit of `cockpit.dat` and `strt*.bmp` (both wings, struts and wires, windscreen, guns) in its own palette, every plane that has the pictures | A thin wire above the top wing; the D.H.2 has no such pictures and keeps the 3D cockpit |
+| C6 Debrief map | The route given in blue, the track in yellow, only the places within 4 miles of the route (ours), every plane brought down | The program's own rule for which places, and its events for every flight |
+| C7 Board | Target line ("infantry at 42 kilometers"), every member by rank and surname ("Cap. Witworth", "2Lt. Marsh") with kills, status and aircraft, the verdict's sentences run on | Friendly casualties' words are ours by count (low, moderate, high) |
+| C8 After the board | The game's picture with its film and its words: crashed (captured, in hospital), landed and made contact, in hospital, prison, escaped, disabled, killed; Replay, Continue, Done | Court martial, medal and promotion films are not shown here |
+| C10 Notices | Back from a mission with news: "There is information about your squadron in the Squadron Ops room." (View, Done); Squadron Ops then shows "Pilot deaths:" and the new pilots | The Intel room's notice |
+| C11 Intelligence | The room with Top Aces, Ace Dossiers, Local Squads and Intel Reports (film, words, voices) | The order in which reports are shown is ours |
+| C12 Kill board | Twelve: he and his squadron's pilots with their victories | The board's own picture (killpage.bmp) |
+| C13, C14 | The medal case by how many medals; the Transfer Request form on the blotter | How many medals call for the larger cases is ours |
+| C15 Score | The Mission Score as the program shows it: the sum times the realism page's whole percentage (a failure with heavy losses: -20400) | |
+| Squadron pilots | Kept with the pilot (the roster): the aces posted there and pilots named from the game's lists, they fly with him, fall, are replaced, go up in rank | Their days when he does not fly with them are ours (`career.yaml` roster); duels not done |
+| The original's pilot files | Brought in and written back (FORMATS.md); the original loads ours (Wine) | |
+
+**The brown band (closed, 30 Dec).** It was two things. (1) A fault of ours: entry 200 of each map says which material
+list each block uses, and we used `sbaron.dml` for all; the railway blocks name `srails.dml`, so their tracks were drawn as
+straight brown strips of the front's trench pictures. The original at the same place (a test single mission written to
+start there) draws a narrow track. (2) The front itself, which in the original is a band of bare churned ground several
+kilometres wide with craters and two lines of trenches; ours in Classic is the same pictures.
+
+**The Rabblings Ground's front** (ours, `rbfront.js` with the shared `world/country.js` `frontLine` and `flight/country.js`
+`front`): the line is the middle of the game's own band, wandering; no man's land, ragged edges and widths that change;
+fire, support and reserve trenches with traverses, communication trenches, chalk spoil, wire, shell holes; trenches cut
+into the ground near the plane. Low quality: no 3D cuts, wire or small shell holes. Classic shows the game's own.
+Shots of both sides stay outside the repository.
 
 ## What needs the missions' help
 
@@ -128,9 +223,13 @@ aerodrome), Preferences, Fly Now and Realism Options (a workshop), Ace Preview (
 case, the medals laid on its lid's felt); the game's own films are not run behind them, as they could not be seen. Fly
 Now's settings and Realism Options carry their words and boxes on the game's own boards, so those boards are kept over
 our workshop until we draw words of our own. The Realism Settings slider has our brass groove and knob over the game's
-panel, whose Low and High stay. Classic keeps every one of the game's own. Before the main menu the Rabblings side shows
-our four opening paintings (dawn, over the lines, the duel, home) where the game plays its own film (`INTRO.AVI`, which
-is not drawn yet); a key, a tap, a click or Skip ends them.
+panel, whose Low and High stay. Classic keeps every one of the game's own. The start (since 29 December 2026): black
+from the loading screen's Start until the game's own Sierra film (nothing of ours, neither the hangar nor the menu's
+plates, shows between), then one title. Classic: the game's own title (`title.bmp`) alone, as the game goes from its
+films to it; its intro film (`INTRO.AVI`) is left out, as it is not drawn yet. Rabblings (the look's Title option,
+Painted): our four opening paintings (dawn, over the lines, the duel, home) in the intro's place, then our painted title
+in place of the game's, never the game's title as well. A key, a tap, a click or Skip ends each. Moving the Rabblings
+slider while a title is up puts the other side's title in its place.
 
 ## Single missions
 
@@ -151,7 +250,7 @@ played in it.
 | Heights | The file's, above the sea | The file's, but never less than 60 m over the ground | Our computer pilots fly from point to point and would fly into a hill |
 | Headings | Not stored | Each flight faces its next waypoint | |
 | What the player's flight is to do | By its type | Our mission of the nearest kind takes the file's target: attack and bombing are our ground attack on the target's own buildings (a landmark's or a division's layout); balloon attack burns the balloons of the target's division; escort takes the file's escorted flight; combat air patrol and the defences are our intercept of the enemy's two-seaters when there are any, else our patrol; the patrols, lone wolf, reconnaissance and support fly the player's own waypoints | |
-| Taking off | A flight whose first waypoint is a take-off starts on its aerodrome ("You can take off now") | The same: every flight whose first waypoint is a take-off, and that has not yet set out, starts on its own aerodrome's field (our place for it on the map, the middle of its field) and takes off: it rolls, lifts off and climbs out to 150 m before turning for its next waypoint (`flight/airfield.js`). A flight that sets out later starts on its field at its time. The player's flight too, unless Start is set to In the air (Rabblings) | Ours: the direction of the take-off (towards the next waypoint), where the planes stand on the field and the seconds between them (`sky.yaml` airfield): the program's own take-off was not followed |
+| Taking off | A flight whose first waypoint is a take-off starts on its aerodrome ("You can take off now") | The same: every flight whose first waypoint is a take-off, and that has not yet set out, starts on its own aerodrome's field (our place for it on the map, the middle of its field) and takes off: it rolls, lifts off and climbs out to 150 m before turning for its next waypoint (`flight/airfield.js`). A flight that sets out later starts on its field at its time. The player's flight too, unless Start is set to In the air (a realism choice on the Rabblings menu's Realism tab, never the look's; On the field, the original's way, to begin with) | Ours: the direction of the take-off (towards the next waypoint), where the planes stand on the field and the seconds between them (`sky.yaml` airfield): the program's own take-off was not followed |
 | Landing | A landing waypoint at the end | The same: a flight whose route ends in a landing flies home, comes in to the gate, down the approach, flares, rolls out, stops and leaves the mission. The player lands himself; the mission ends when it is done and he is down | Ours: how the approach is flown (the program's own landing was not followed) |
 | Formations | The file's, waypoint by waypoint | The same: each waypoint's formation on the way and its formation there (`briefstr.dat` 500 + number), laid out from the player's own `FORMATNS.DAT` (FORMATS.md, "Formations"); the formation there from 1.5 km out | Reading: which of the two bytes is used when, and the spacing (the program's five; the missions keep none: 1 is used). Ours: a plane with no slot in its formation flies in trail |
 | Waypoint actions and their times | Patrol, loiter, rendezvous, escort, attack, each for its time | Patrols and loiters held for the file's time (the time runs on while the flight fights), round the waypoint, then on; the other actions are flown through | Ours: how a hold is flown (a circle of 700 m) |
@@ -178,6 +277,31 @@ season, so the fill-ins, their reader and their licence files have been taken ou
 original game's own; nothing else of the patch (summer ground, clouds, sky, effects, ground objects) was ever used, and its
 plane models, skins, sounds and theme never could be.
 
+## Torque: the twist at full power, hands off
+
+Measured beside the original on 29 December 2026 (the GOG copy under Wine, 640 by 480): Fly Now, Realism Options as the
+game had them (Authentic flight, Torque Effects on), clear weather, the flight paused the moment it began, then 0 (full
+throttle) and nothing else touched for 10 seconds, the forward cockpit view grabbed every second and the bank read from
+the tilt of the horizon's haze band (or the ground's edge where the upper wing hid the band; about 2 degrees either way).
+Ours: the same start, full throttle, stick and rudder centred, 10 s in fixed steps (`rb.stepFor`), the bank read from the
+plane itself. Degrees of bank after 10 s, + left:
+
+| Plane | The original | Ours before | Ours now | Ours, turn after 10 s (now) |
+|---|---|---|---|---|
+| Fokker Dr.I (rotary) | 42 left | 39 left | 41 left | 50 left |
+| Sopwith Camel (rotary) | 47 left | 19 left | 46 left | 58 left |
+| Spad VII (inline) | 5 left | 15 left | 5 left | 5 left |
+| Halberstadt D.II (inline) | 16 left | 34 left | 16 left | 23 left |
+| D.H.2 (rotary pusher) | 33 right | 21 left | 33 right | 48 right |
+
+What it showed: the original's roll follows field 56 of FMPARAM3 (FORMATS.md: "propeller torque into yaw"), signed, about
+8.7 degrees a second for each unit (negative, a left roll; the D.H.2 pusher's positive, a right roll), not field 188 that
+ours used before (unsigned: every plane rolled left, and the inline engines far too much). `redbaron/rbfly.js` now sets
+each plane's twist from field 56 (TWIST), and the five measured planes from their measured figures (TWIST_SET), within a
+degree of the original. With Torque Effects off both fly straight. Not measured: the original's turn (its compass is only
+readable straight and level, and the kneeboard map shows no plane to read a heading from), so ours turns as its bank
+takes it; nor the other planes, which follow field 56 by the same rule.
+
 ## In the air: keys and menus
 
 `redbaron/rbkeys.js`, with hooks in `rbmain.js` and the keypad views in `rbpit.js`. Every key of the game's own help file
@@ -188,10 +312,12 @@ the original run under Wine (28 December 2026). What is still not the same:
 
 | What | The original | Ours | Why |
 |---|---|---|---|
-| End Flight (Escape) | End Mission, Abort Mission, Restart Mission, Return To Sim; after a crash without Return To Sim | Classic: the same four exactly, in the game's white box at its size and place. Rabblings (and our Free move): the same box, with our Rabblings bar in its own box under it (beside it on a short screen) | The Rabblings bar holds all of ours: Hangar, Theatres, Hide (H), View (C), Pause (P), Again (after a crash, outside a career), Sound, Keys, Options (right-click), the sky, Clouds, the look, Quality, Stick, Bomb and End (with a mission). A press puts the menu away and does it. Classic needs no entry of ours: End and Abort Mission go back to the menus, where Theatres is |
+| End Flight (Escape) | End Mission, Abort Mission, Restart Mission, Return To Sim; after a crash without Return To Sim | The same four, in the game's white box at its size and place, and under them one button of ours in the same style: Rabblings, with the letter badge on it. It is there in Classic and in Rabblings, and after a crash | Rabblings opens the one Rabblings menu (`redbaron/rbmenu.js`, `ui/menu.js`; Master Rules, 29 December 2026), which holds everything of ours that was in the Rabblings bar under this box until then: the look's slider and options (with the sky's weather and low clouds behind Sky's Customise), Flying and Enemy, Keys, Stick, View (C), Hide (H), Pause (P), Sound, Volume, Music, Films, Quality and the in-flight preferences. Its own menu button is this box; Leave game goes to Theatres of War |
 | In-flight preferences (a right-click) | Sounds..., Terrain..., Object..., Screen..., Cancel, close together in the middle of the screen | The same five, the same places and spacing (compared with the original's own screen, 28 December); the panels' words from `rmpref.dat`. A touch screen: hold the Menu button | What each changes is as Graphic Options (above) |
-| On the screen | The cockpit and its dials; the game's messages along the top (`rmsim.dat`), "Paused" in red, "2x" for time; no buttons | The same: no buttons of ours in the air on a desktop, Classic or Rabblings, and no Theatres link. The Rabblings side adds one readout at the bottom left. A touch screen (no Escape, no right button, no keyboard) has small Menu and Keys buttons at the top right beside the touch stick, throttle, Fire and Pause: Menu is End Flight, held it is the in-flight preferences; Keys is every key as a button | |
-| Our buttons | none | In the Escape menu's Rabblings bar (above), each a word or two, its key in small, the rest in its hover popup. Nothing of ours along the top | Was a Menu button at the top right until 28 December |
+| On the screen | The cockpit and its dials; the game's messages along the top (`rmsim.dat`), "Paused" in red, "2x" for time; no buttons | The same: no buttons of ours in the air on a desktop, Classic or Rabblings, and no Theatres link, but the Rabblings badge in the top right corner (as in every game), which fades a few seconds after the last input and comes back with the mouse, a touch or a key. The Rabblings side adds one readout at the bottom left. A touch screen (no Escape, no right button, no keyboard) has small Menu and Keys buttons at the top right (left of the badge) beside the touch stick, throttle, Fire and Pause: Menu is End Flight, held it is the in-flight preferences; Keys is every key as a button | |
+| Realism in the air | Set only in the rooms, before a flight | The rooms' own Realism panel and Realism Options as the original (Classic), and the Rabblings menu's Realism tab, apart from the Look slider on How it plays: the game's own Low-to-High places, every setting on its own (Damage, Rounds, Fuel, G-force, Collisions, Sun glare, Gun jams, Flight model, Torque, Instruments, Enemy skill, Start), by mouse, touch, keyboard or controller; Apply puts it into the flight at once (Torque, Damage, Rounds, Fuel, G-force, Collisions, glare, jams, the readout, the Easy hand on the stall); the flight model's own figures, Enemy skill and Start from the next flight, and the menu says so | Ours, added (29 December 2026): the owner asked for every realism setting to be directly controllable. The original had no keys for realism in the air, so none were added |
+| Our buttons | none | In the Rabblings menu (above), reached by the badge, F10, or the Rabblings button under End Flight; each a word or two, the rest in its hover popup. Nothing of ours along the top but the badge | Was a Menu button at the top right until 28 December, then a Rabblings bar under End Flight until 29 December |
+| Cam up (hold) | F10 | Insert (the Keys pad's Cam up button too) | F10 opens the Rabblings menu in every game and cannot be remapped away (Master Rules); Page Up is the cockpit's look up |
 | The stick by keyboard | The joystick, or the arrows | The arrows only (W, A, S, D, Q, E are the game's own keys in the air) | Free move keeps its own keys |
 | The autopilots | Full (flies, fights, lands), Level (about 70% throttle), Navigation (to each waypoint) | The same three, and A for off; Full fights and flies the waypoints | Ours: how they fly; Full does not land |
 | Time compression | 2x to 16x; refused with enemies near; off without the autopilot | The same | What counts as near is ours (3 km) |
@@ -206,3 +332,23 @@ the original run under Wine (28 December 2026). What is still not the same:
 | Multiplayer keys | Chat, Alt+M | None | No multiplayer here |
 | The joystick's hat | The eight fixed views | The same through the Gamepad API: a pad's cross (buttons 12 to 15) looks forward, the four quarters and the four sides; with Ctrl 45 degrees up | A joystick's own hat reaches the page only as a gamepad's cross |
 | The films | The intro and the rooms' films | The rooms' films (FLC); the intro (INTRO.AVI, 320 by 240, 67 seconds) is not drawn: the Rabblings side shows our four paintings in its place | Its pictures are Indeo Video Interactive 4 (IV41): a decoder of our own would be about three thousand lines (wavelet bands, Huffman tables, motion), not practical in this pass; its sound (MS ADPCM) is already read by our own lib/avi.js |
+
+### The playthrough after that (30 Dec, later)
+
+Five missions flown in each, by No. 60 Squadron pilots from 1 April 1917, on the full autopilot. The original ran under
+Wine (vulnerability on for the first, off for the second and third, on for the last two; it crashed once under Wine and that mission
+was flown again). Ours was driven by `rb.flyFor`. No mission in either was flown to a touchdown at home: the original's
+were ended from End Flight, ours end over the field.
+
+| What | The original | Ours | Note |
+|---|---|---|---|
+| Outcomes | Killed; landed among friends; captured; a success (aerodrome attack by nine, no losses, two kills); captured | Failures, wingmen all or mostly lost, the last mission the player brought down and captured | Ours looks harsher on the flight; not measured further |
+| Mission Score | -10956 (killed), -1038 and about -1100 (failed, vulnerability off), 12346 (success), -10782 | -12000 for a failure, -20400 with more lost | Ground and flight events we do not have |
+| Briefing | "Flight 3 : Takeoff 06:25", "offensive patrol", "railyard at 38 kilometers" | "Flight 1 : Takeoff 06:03", "balloon defense", "infantry at 42 kilometers" | The same shape; the day's other flights are not made |
+| Debrief map scale | "kilometers" for the Nieuport | Was "miles"; now as the original | Fixed |
+| Newspaper | "London Evening Gazette": Albert Ball lost, over the campaign room, Done | The same page | New |
+| Notice of squadron news | An orange box with View and Done that holds the room | Our paper notice | Look only |
+| Local Squads index | Next Page, and side tabs G, F, B | Neither on the index | Open |
+| Top Aces | The list in a heavier typewriter face | The same names and counts, a plainer face | Look only |
+| French dashboard (Nieuport 17) | Left dial temperature, lower dials rev counter and climb | Climb, g meter and a small rev counter in those places | Our reading of instruments 10, 12 and 32 in `PANELFB.DAT` is wrong; open |
+| Sky at 06:00 | Grey | Orange | Ours takes the hour; the original's weather is not followed here |

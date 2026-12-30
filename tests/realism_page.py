@@ -3,10 +3,13 @@ game's start screen, the slider and single settings changed and kept, a flight f
 the view out, looking at the sun whites it out, the readout shows, limited rounds run down), and no page errors, on a
 desktop's window and a phone's.
     python3 tests/realism_page.py [--shots DIR] [--aces <Aces Over Europe folder>] [--rb <Red Baron 3D folder>] [--only skies|edefence|aces|rb]
-Skies and Earth Defence need no game files. Aces Over Europe and Red Baron 3D are tried when given the player's own
+In the air, the Rabblings menu's Realism tab is used too (tests/realism_menu.py): its own slider, apart from the look's,
+every setting changed alone and flown at once. Skies and Earth Defence need no game files. Aces Over Europe and Red Baron 3D are tried when given the player's own
 folder (Red Baron's rooms have their own check, tests/rbrooms_page.py). Screenshots of the games' own art stay private."""
 import functools, http.server, os, sys, threading, glob
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from realism_menu import menu_checks
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 arg = lambda k: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else None
@@ -83,6 +86,9 @@ with sync_playwright() as p:
                   me.quat.setFromUnitVectors(new THREE.Vector3(0, 0, -1), d); S.view = 'cockpit'; }""")
             pg.evaluate("RabSkies.controls.throttle = 1")
             fly_checks(pg, tag, 'RabSkies.fight', stepS, sunS)
+            pg.keyboard.press('F10'); pg.wait_for_selector('.rab-menu:not([hidden])')
+            menu_checks(pg, tag, tap, check, game='skies', real="RabFlyRealism.load('skies')", fight='RabSkies.fight.realism', shots=shots)
+            tap(pg.locator('.rab-menu .rab-resume')); pg.evaluate("RabFlyRealism.save('skies', Object.assign(RabFlyRealism.load('skies'), {instruments: 'readout', ammo: 'limited', gforce: 'on', glare: 'on'})); RabSkies.fight.realism = RabFlyRealism.load('skies')")
             left0 = pg.evaluate("RabSkies.mine.ammo.left()"); pg.evaluate("RabSkies.controls.keys.Space = true"); stepS(3); pg.evaluate("RabSkies.controls.keys.Space = false")
             left1 = pg.evaluate("RabSkies.mine.ammo.left()")
             check(left1 < left0 and 'Rounds' in pg.inner_text('#hud'), tag + ': limited rounds run down as the guns fire (%d to %d) and the HUD counts them' % (left0, left1))
@@ -104,6 +110,9 @@ with sync_playwright() as p:
                 pg.evaluate("""() => { const A = RabED.A, sun = RabED.air.scene.children.find(c => c.isDirectionalLight), d = sun.position.clone().normalize();
                   A.me.quat.setFromUnitVectors(new THREE.Vector3(0, 0, -1), d); A.view = 'cockpit'; RabED.air.camera.position.copy(A.me.pos); RabED.air.camera.quaternion.copy(A.me.quat); }""")
             fly_checks(pg, tag, 'RabED.A.fight', stepE, sunE)
+            pg.keyboard.press('F10'); pg.wait_for_selector('.rab-menu:not([hidden])')
+            menu_checks(pg, tag, tap, check, game='edefence', real="RabFlyRealism.load('edefence')", fight='RabED.A.fight.realism', shots=shots)
+            tap(pg.locator('.rab-menu .rab-resume'))
             check(not errs, tag + ': no page errors ' + str(errs[:3]))
             pg.context.close()
         # ---------- Aces Over Europe (the player's own folder) ----------
@@ -118,6 +127,9 @@ with sync_playwright() as p:
             def sunA():
                 pg.evaluate("""() => { const P = RabAcesPage, sun = P.scene.children.find(c => c.isDirectionalLight), d = sun.position.clone().normalize(); P.me.quat.setFromUnitVectors(new THREE.Vector3(0, 0, -1), d); P.paused = true; P.view = 'cockpit'; }""")
             fly_checks(pg, tag, 'RabAcesPage.fight', stepA, sunA)
+            pg.keyboard.press('F10'); pg.wait_for_selector('.rab-menu:not([hidden])')
+            menu_checks(pg, tag, tap, check, game='acesovereurope', real="RabFlyRealism.load('acesovereurope')", look="RabAcesLook.how.set", fight='RabAcesPage.fight.realism', shots=shots)
+            tap(pg.locator('.rab-menu .rab-resume'))
             check(not errs, tag + ': no page errors ' + str(errs[:3]))
             pg.context.close()
         # ---------- Red Baron 3D: the flight with the realism the rooms set (the player's own folder) ----------

@@ -127,4 +127,15 @@ for(const [name,s] of [['a plain plane',plain],['the Camel',camel],['the Spad VI
  const low=ART.cumulus(THREE,{seed:'redbaron3d',quality:'low'});par.add(low);cam.position.set(1000,900,2000);cam.updateMatrixWorld();low.userData.update(cam,0,look);check(low.userData.count<m.userData.count*.5,'on Low fewer are drawn ('+low.userData.count+' against '+m.userData.count+')');
  let freed=0;m.geometry.addEventListener('dispose',()=>freed++);m.material.addEventListener('dispose',()=>freed++);m.userData.dispose();low.userData.dispose();
  check(freed===2&&!par.children.length,'and freed, they leave the scene and their geometry and material go');}
+/* realism set mid-flight (the Rabblings menu's Realism tab, Apply): each setting put into effect alone, at once, and nothing else with it */
+{const RL=require('../flight/realism.js'),scene={add(){},remove(){}},base=RL.normal(RL.PLACES[3]);
+ const flyWith=(S,secs,hands)=>{const F=Fi.create(THREE,scene,{heightAt:()=>-1e4,realism:base});const a=mk(camel,1500,PL.model(camel).vc);a.quat.setFromAxisAngle(Y,0);const A=F.addPlane(a,{side:'a',name:'me'});A.ownStep=true;
+   F.step(DT,false,{pitch:0,roll:0,yaw:0,throttle:1});F.realism=S;const h0=heading(a),b0=bank(a);for(let i=0;i<120*secs;i++){a.step(DT,{pitch:0,roll:0,yaw:0,throttle:1},()=>-1e4);F.step(DT,false,{pitch:0,roll:0,yaw:0,throttle:1});}return {F,A,a,turn:heading(a)-h0,roll:bank(a)-b0};};
+ for(const X of RL.SETTINGS){const alt=X.range?(base.skill>.5?0:1):X.values.map(v=>v[0]).find(v=>v!==base[X.id]),S=Object.assign({},base,{[X.id]:alt}),r=flyWith(S,.05);
+   const got=r.F.realism,diff=Object.keys(got).filter(k=>got[k]!==base[k]);check(diff.length===1&&diff[0]===X.id,'mid-flight, '+X.name+' alone is put into effect, nothing else ('+diff+')');}
+ /* what the player feels: torque on, hands off at full power, the Camel's engine twists her left; Torque off on Apply, and she flies straight */
+ const on=flyWith(base,6),off=flyWith(Object.assign({},base,{torque:'off'}),6);
+ check(on.a.torque===1&&off.a.torque===0,'Torque applied mid-flight reaches the plane at once (on '+on.a.torque+', off '+off.a.torque+')');
+ check(Math.abs(off.turn)+Math.abs(off.roll)<Math.abs(on.turn)+Math.abs(on.roll),'with Torque off she holds her line better than with it on (turn '+(on.turn*57.3).toFixed(1)+' to '+(off.turn*57.3).toFixed(1)+' degrees, roll '+(on.roll*57.3).toFixed(1)+' to '+(off.roll*57.3).toFixed(1)+')');
+ const ez=flyWith(Object.assign({},base,{model:'easy'}),.05);check(ez.a.assist===true&&on.a.assist===false,'the Easy flight model applied mid-flight keeps the pilot\'s hand off the stall at once');}
 console.log(bad?'flight: '+bad+' of '+n+' FAILED':'flight: all '+n+' checks passed');process.exit(bad?1:0);

@@ -47,25 +47,42 @@ refit:
 
 # ---- medals, one step a patrol at most, from the one he holds (game). "rand" is the program's own throw, 0 to 32767.
 # A step is given when any one of `any` holds and every one of `all` holds. career_tons, career_score: his totals;
-# patrol_tons, patrol_score: this patrol's; notable: a notable warship sunk this patrol
+# patrol_tons, patrol_score: this patrol's; notable: a notable warship sunk this patrol.
+# The steps are the program's medal numbers: 1 the Knight's Cross, 2 Oak Leaves, 3 Swords, 4 Diamonds (seen in DOSBox in round 12:
+# the first step's ceremony is the Knight's Cross; SHELL.TXT's "Iron Cross" stands for none). Ids before round 12 were one step off.
 medals:
-  - id: "iron-cross"
+  - id: "knights-cross"
     from: 0
     any: [{career_tons_over: 45000, plus_rand: true}, {patrol_tons_over: 40000}, {notable: true}]
     all: [{career_score_over: 5000}]
-  - id: "knights-cross"
+  - id: "oak-leaves"
     from: 1
     any: [{career_tons_over: 100000, plus_rand: true}, {patrol_tons_over: 40000}, {notable: true}]
     all: [{career_score_over: 20000}]
-  - id: "oak-leaves"
+  - id: "swords"
     from: 2
     any: [{career_score_over: 160000, plus_rand: true}, {patrol_score_over: 20000, and_any: [{patrol_tons_over: 50000}, {notable: true}]}]
-  - id: "swords"
+  - id: "diamonds"
     from: 3
     all: [{career_score_over: 220000, plus_rand: true}, {career_tons_over: 250000, plus_rand: true}]
-  - id: "diamonds"           # (game) the program as shipped never gives this step at the end of a patrol
+  - id: "past-diamonds"      # (game) the program as shipped never gives this step at the end of a patrol
     from: 4
     never: true
+
+# ---- a single mission's difficulty (game, PS.EXE 0x5164, tables 0x456B0 to 0x45700): 100 times each choice's share
+#      in turn (each step cut to a whole number), shown on the convoy and warship screens; a single mission's score is
+#      taken times it after the realism factor (0x6C2E), then halved for a boat lost, or a quarter off (0x65409, reading: ended early)
+mission_difficulty:
+  sub: [100, 95, 90, 88, 86, 90, 88, 60, 70]   # Type IIC, IID, VIIB, VIIC, VIIC/41, IXB, IXC/40, (two more in the table)
+  crew: [100, 95, 90]           # green, veteran, elite
+  convoy: [100, 90, 80]         # small, medium, large (a convoy encounter only)
+  warship: [100, 100, 100]      # the warship encounter's target
+  escort: [20, 80, 90, 100]     # none, light, medium, heavy
+  air: [100, 80]                # yes, no
+  pack: [100, 95, 90, 85]       # none, small, medium, large (a convoy encounter only)
+  time: [100, 100, 90, 85]      # dawn, day, dusk, night
+  weather: [100, 96, 92, 88]    # clear, overcast, cloudy, stormy
+  period: [80, 85, 95, 90, 95, 95, 100, 100]
 
 # ---- a single mission's medal (game): by the mission's score, after the realism factor; half for a boat lost
 single_medal: [{over: 60000, medal: 4}, {over: 50000, medal: 3}, {over: 30000, medal: 2}, {over: 10000, medal: 1}]

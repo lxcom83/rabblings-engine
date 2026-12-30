@@ -9,18 +9,25 @@
 'use strict';
 const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search),TAU=Math.PI*2;
 const KEEP=RabOptions.store('aotd');const keep={get:k=>KEEP.get(k,null),set:(k,v)=>KEEP.set(k,v)};
-let VER=null,OLMF=new Map(),SND=null,FILES=null,A=null,AS=null,G=null,RU=null,ROOMS=null,P=null,ST=null,V=null,VOL=null,WORDS=null,LW=null,MODS=[],CHARTPX=null,mode='load',paused=false;
-const HOW=RabOptions.game('aotd',[{k:'look',name:'Sea',c:'Original',r:'Rabblings',why:'The sea, sky and ships: the game\'s own flat sea and shapes, or our waves, sky and Sea models where we have them.',start:'r'}],()=>{if(V)V.setLook(HOW.get('look'),seaPal());});
+let VER=null,OLMF=new Map(),SND=null,FILES=null,A=null,AS=null,G=null,RU=null,ROOMS=null,P=null,ST=null,V=null,VOL=null,WORDS=null,LW=null,MODS=[],CHARTPX=null,mode='load',paused=false,SAVES=null,CAREERS=null,MODREP=[];
+const HOW=RabOptions.game('aotd',[{k:'screen',name:'Screen',c:'Original',r:'Rabblings',why:'At sea: the original\'s own 320 by 200 screen at its shape, or the sea filling a tall or wide screen with every station and order as a button.',start:'r'},
+  {k:'look',name:'Sea',c:'Original',r:'Rabblings',why:'The sea, sky and ships: the game\'s own flat sea and shapes, or our waves, sky and Sea models where we have them.',start:'r'},
+  {k:'training',name:'Training',c:'None',r:'Ours',why:'The original ships a Training screen and three lessons\' words but no set-ups and no way in. Ours adds a Training button to Single Mission, with the three lessons built by us.'},
+  {k:'radio',name:'Radio log',c:'Original',r:'Messages',why:'The English copies\' radio log tells the simulator it holds no messages, so the original shows none of its dated messages; Rabblings plays them as each falls due.'},
+  {k:'marks',name:'Markings',c:'Plain',r:'Historical',slider:false,why:'Plain covers the period\'s national symbols on screens, films and pictures. Historical shows them as the game had them. Only by your own choice.'}],s=>{if(window.RabAotdMask)RabAotdMask.optIn=!!(s&&s.marks==='r');if(V)V.setLook(HOW.get('look'),seaPal());if(s)setTimeout(()=>{if(typeof fit==='function'&&mode)fit();},0);});
 const ui={station:'control',look:0,zoom:1.5,pan:2,chartZoom:2,menu:-1,status:false,toast:'',toastT:0};
 const scr=$('scr'),ctx=scr.getContext('2d'),img=ctx.createImageData(320,200),view=$('view');
-/* ---------- the picture fitted to the screen at 4:3, the original's tall pixels */
-function fit(){const w=innerWidth,h=innerHeight,k=Math.min(w/320,h/240),W=Math.floor(320*k),H=Math.floor(240*k),x=(w-W)>>1,y=(h-H)>>1;
-  for(const c of [scr,view]){c.style.left=x+'px';c.style.top=y+'px';c.style.width=W+'px';c.style.height=H+'px';}if(V)V.resize(Math.max(320,Math.min(W,1280)),Math.max(240,Math.min(H,960)));}
+/* ---------- the picture fitted to the screen: 4:3, the original's tall pixels, in the menus; at sea aotd/aotdlayout.js */
+let LAY=null;
+function resizeView(w,h){if(V)V.resize(w,h);}
+function fit(){if(LAY&&mode==='sea'){LAY.reset();LAY.update();return;}
+  const w=innerWidth,h=innerHeight,k=Math.min(w/320,h/240),W=Math.floor(320*k),H=Math.floor(240*k),x=(w-W)>>1,y=(h-H)>>1;
+  for(const c of [scr,view]){c.style.left=x+'px';c.style.top=y+'px';c.style.width=W+'px';c.style.height=H+'px';}scr.style.visibility='';resizeView(Math.max(320,Math.min(W,1280)),Math.max(240,Math.min(H,960)));}
 addEventListener('resize',fit);fit();
 /* ---------- the player's files */
 const lc=n=>String(n).toLowerCase();
 async function take(got){$('loadmsg').textContent='Reading your Aces of the Deep files...';
-  try{FILES=new Map();for(const [n,f] of got.files){const k=lc(String(n).split('/').pop());if(/\.(sct|rbt|map|wav|000)$/i.test(k)){OLMF.set(k,f);continue;}FILES.set(RabAotd.alias(k),new Uint8Array(await f.arrayBuffer()));}MODS=got.mods||[];   /* the CD's On-Line Manual's files are kept as they are, read when the Library opens */
+  try{FILES=new Map();for(const [n,f] of got.files){const k=lc(String(n).split('/').pop());if(/\.(sct|rbt|map|wav|000)$/i.test(k)){OLMF.set(k,f);continue;}FILES.set(RabAotd.alias(k),new Uint8Array(await f.arrayBuffer()));}MODS=got.mods||[];MODREP=(got.report||[]).slice();   /* the CD's On-Line Manual's files are kept as they are, read when the Library opens */
     const need=['aod.dyn','shellvol.dyn','shapes.vol','main.tem','language.txt','shell.txt'];const miss=need.filter(n=>!FILES.has(n));
     if(miss.length)throw new Error('These files were not found: '+miss.map(s=>s.toUpperCase()).join(', ')+'. Choose the game\'s folder (the one holding AOD.EXE).');
     const sim=RabAotd.dyn(FILES.get('aod.dyn')),sh=RabAotd.dyn(FILES.get('shellvol.dyn'));VOL=RabAotd.vol(FILES.get('shapes.vol'));
@@ -29,52 +36,84 @@ async function take(got){$('loadmsg').textContent='Reading your Aces of the Deep
     A=RabAotdShell.assets(shellGet);AS=RabAotdShell.assets(simGet);SND=window.RabAotdSound?RabAotdSound.create(simGet):null;if(SND)SND.mute(KEEP.get('sound','on')==='off');
     const txt=n=>{const b=FILES.get(n);let s='';for(const c of b)s+=String.fromCharCode(c);return s.replace(/\r/g,'').split('\n');};
     WORDS=txt('shell.txt');const L=txt('language.txt'),sect=k=>{const i=L.indexOf(k);if(i<0)return [];const o=[];for(let j=i+2;j<L.length&&L[j]!=='';j++)o.push(L[j]);return o;};
-    LW={menu:sect('MENU:'),damage:sect('DAMAGE:'),parts:sect('PARTS:'),misc:sect('MISC:'),dlg:sect('DLG:'),odd:sect('ODD_TEXT:'),crew:sect('CREW:')};
+    LW={menu:sect('MENU:'),damage:sect('DAMAGE:'),parts:sect('PARTS:'),misc:sect('MISC:'),dlg:sect('DLG:'),odd:sect('ODD_TEXT:'),crew:sect('CREW:'),torp:[1,2,3,4].map(n=>{const i=L.indexOf('T'+n+':'),o=[];if(i>=0)for(let j=i+1;j<L.length&&L[j]!=='';j++)o.push(L[j].trim());return o;})};
     VER=RabAotd.version(L,new Set([...FILES.keys(),...OLMF.keys()]));window.aotd.version=VER;   /* the release: floppy 4.27/4.7 or CD 4.30/4.8 */
-    RU=await rules();G=RabAotdGame.read(simGet,RU.sea);if(G.warnings.length)console.warn(G.warnings);
-    ROOMS=RabAotdRooms.create({A,words:WORDS,game:G,rules:RU,keep,start:goSea,leave:()=>{location.href='../index.html';},main:VER&&VER.olm?'MAIN_CD':'MAIN',library:VER&&VER.olm?openLib:null});
+    RU=await rules();try{G=RabAotdGame.read(simGet,RU.sea);}catch(e){if(!MODS.length)throw e;MODREP.push('With the mods loaded the game\'s tables could not be read ('+e.message+'). The mods were left off.');RU=await rules(true);G=RabAotdGame.read(simGet,RU.sea);}
+    SAVES=RabSaves.open({game:'aotd',id:RabSaves.fingerprint(FILES.get('language.txt')),version:1,ruleset:{version:1},mods:MODS});CAREERS=RabAotdSaves.create(SAVES,keep);if(G.warnings.length)console.warn(G.warnings);
+    ROOMS=RabAotdRooms.create({A,words:WORDS,game:G,rules:RU,keep,careers:CAREERS,told:modNote,start:goSea,leave:()=>{location.href='../index.html';},main:VER&&VER.olm?'MAIN_CD':'MAIN',library:VER&&VER.olm?openLib:null,rabblings:()=>{if(RMENU)RMENU.open();},training:()=>!!HOW.get('training'),badge:rabBadge,films:window.RabAotdFilms?RabAotdFilms.create(A,{}):null,download:(name,bytes)=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);}catch(e){console.error(e);}}});
     voiceSetup();
-    $('load').hidden=true;$('load').style.display='none';mode='shell';window.aotd.ready=true;
+    $('load').hidden=true;$('load').style.display='none';mode='shell';keysPad();window.aotd.ready=true;if(modTroubles().length)modNote(modTroubles());
   }catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
-async function rules(){const files=['career.yaml','realism.yaml','sea.yaml','damage.yaml','voice.yaml'],base={};
-  for(const f of files){const r=await fetch('../rulesets/aotd/'+f);if(!r.ok)throw new Error('The game\'s rules ('+f+') could not be fetched.');base[f]=RabYaml.parse(await r.text());}
-  let out=base;if(MODS.length&&RabMods.apply){try{out=RabMods.apply(base,MODS).rules;}catch(e){console.warn(e);}}
-  return {career:out['career.yaml'],realism:out['realism.yaml'],sea:out['sea.yaml'],damage:out['damage.yaml'],voice:out['voice.yaml']};}
+async function rules(bare){const files=['career.yaml','realism.yaml','sea.yaml','damage.yaml','voice.yaml','training.yaml'],base={};
+  for(const f of files){const r=await fetch('../rulesets/aotd/'+f+'?v=20261230y');if(!r.ok)throw new Error('The game\'s rules ('+f+') could not be fetched.');base[f]=RabYaml.parse(await r.text());}
+  let out=base;if(!bare&&MODS.length&&RabMods.apply){try{const a=RabMods.apply(base,MODS);out=a.rules;MODREP.push(...a.report);}catch(e){console.warn(e);MODREP.push('The mods could not be applied: '+e.message);}}
+  return {career:out['career.yaml'],realism:out['realism.yaml'],sea:out['sea.yaml'],damage:out['damage.yaml'],voice:out['voice.yaml'],training:out['training.yaml']};}
 RabLoad.create({box:$('loadbox'),game:'aotd',rules:['aotd'],how:{mode:()=>HOW.mode(),set:v=>HOW.all(v)},
   about:{status:'Early test: the menus, the career, single missions and war patrols play from your own copy; the stations, the torpedo attack, escorts and aircraft are working, with some of the simulator\'s own rules still ours (listed in the game\'s notes).',
     bring:'Your Aces of the Deep folder (the DOS game: AOD.EXE, SHELL, SIM and SOUND).',buy:{label:'Aces of the Deep on GOG',href:'https://www.gog.com/en/game/aces_of_the_deep'}},
   start:'Start Aces of the Deep',accept:'.dyn,.vol,.tem,.crn,.txt,.dat,.st#,.st_,.lst,.fnt,.raw,.hmp,.bnk,.sav,.sct,.rbt,.map,.zip',
   titles:[{id:'aotd',name:'Aces of the Deep',needs:['AOD.DYN','SHAPES.VOL','SHELLVOL.DYN','MAIN.TEM','LANGUAGE.TXT','SHELL.TXT'],note:'The DOS release: choose the folder holding AOD.EXE.'}],
-  ruleset:{version:1,files:['career.yaml','realism.yaml','sea.yaml','damage.yaml','voice.yaml']},onStart:take});
+  ruleset:{version:1,files:['career.yaml','realism.yaml','sea.yaml','damage.yaml','voice.yaml','training.yaml']},onStart:take});
+/* ---------- what went wrong with a mod (or a save), told to the player, not only the console */
+function modTroubles(){return MODREP.filter(l=>!/^Mods loaded, in the order applied/.test(l));}
+function modNote(lines){let B=$('modnote');if(!B){B=document.createElement('div');B.id='modnote';B.setAttribute('role','alert');document.body.appendChild(B);}B.textContent='';for(const l of lines){const p=document.createElement('p');p.textContent=l;B.appendChild(p);}
+  const b=document.createElement('button');b.type='button';b.textContent='Close';b.onclick=()=>B.remove();B.appendChild(b);}
+/* ---------- the Saves tab: the careers as .rabsave files (lib/saves.js; the original's own GAMEnn.SAV is still written by the game's screens) */
+function savesTab(box){box.textContent='';const own=document.createElement('div'),more=document.createElement('div');box.append(own,more);
+  const shell=()=>mode==='shell'&&ROOMS,career=()=>ROOMS&&ROOMS.career;
+  RabMenu.savesFor({store:()=>SAVES,slots:[...Array(10).keys()].map(i=>[String(i),'Place '+(i+1)]),menu:()=>RMENU,playing:()=>!!career(),can:()=>!!(shell()&&career()),
+    save:slot=>{const c=career();if(!c)return 'No career is open.';const r=SAVES.save(slot,c,c.name+', U-'+c.number);if(!r.ok)return r.error;ROOMS.careerSlot=+slot;ROOMS.saved=JSON.stringify(c);ROOMS.refresh();return '';},
+    load:slot=>{const c=CAREERS.get(+slot);if(!c){modNote(['That place does not hold an Aces of the Deep career that can be read.']);return;}
+      if(mode==='sea'){P=null;ui.report=ui.ask=ui.endBox=null;RED=false;if(SND)SND.engine(null);view.hidden=true;mode='shell';}ROOMS.loadCareer(c,+slot);keysPad();}}).tab(own);
+  for(const o of (SAVES&&SAVES.others())||[]){const row=document.createElement('div');row.className='rab-mrow';const t=document.createElement('span');t.textContent='From another copy: '+o.label;const b=document.createElement('button');b.type='button';b.textContent='Bring in';
+    b.onclick=()=>{let k=0;while(k<10&&(CAREERS.get(k)||CAREERS.taken(k)))k++;if(k<10&&SAVES.adopt(o.id,o.slot,String(k)))savesTab(box);};row.append(t,b);more.appendChild(row);}}
 /* ---------- the sea */
 function seaPal(){const w=P&&P.world?P.world:null,n=!w?'clear':w.light()<.25?'night':['clear','overcast','cloudy','storm'][P.mission&&P.mission.choices&&P.mission.choices.weather|0]||'clear';return AS.pal(n)||AS.pal('clear');}
-function goSea(m){try{P=RabAotdSea.create({G,mission:m,rules:RU,realism:m.realism,words:{damage:LW.damage,dlg:LW.dlg,odd:LW.odd,sim:{}},seed:Q.get('seed')?+Q.get('seed'):undefined});}catch(e){console.error(e);toast('The mission could not be set up: '+e.message);return;}
+let RADIO=null;   /* the player's SIM\RADIOLOG.DAT, read once */
+function radioLog(){if(RADIO===null){RADIO=[];try{const f=AS.file('radiolog.dat');if(f)RADIO=RabAotd.radioLog(f,RabDyn.unpack);}catch(e){RADIO=[];}}return RADIO;}
+function goSea(m){try{const RL=radioLog();m=Object.assign({radio:HOW.get('radio')?RL:RL.slice(0,RL.count|0)},m);P=RabAotdSea.create({G,mission:m,rules:RU,realism:m.realism,words:{damage:LW.damage,dlg:LW.dlg,odd:LW.odd,misc:LW.misc,sim:{}},seed:Q.get('seed')?+Q.get('seed'):undefined});}catch(e){console.error(e);toast('The mission could not be set up: '+e.message);return;}
   /* the station that answers each order, by the voice tube's order (aotd/aotdsound.js) */
   {const o0=P.order,ST2={depth:1,blow:1,telegraph:2,course:2,rudder:2,lock:5,fire:4,gun:5,silent:1,scope:5};P.order=(w,v)=>{const r=o0(w,v);if(r&&SND&&ST2[w])SND.voice(ST2[w],KEEP.get('voices','E'));return r;};}
   ST=ST||RabAotdStations.create(AS,{words:LW,G,notes,chartPx:()=>{if(!CHARTPX)try{CHARTPX=RabAotd.chart(n=>AS.file(n));}catch(e){CHARTPX={w:1,h:1,px:new Uint8Array(1)};}return CHARTPX;}});
   if(ensureView())V.setLook(HOW.get('look'),seaPal());
-  ui.station=m.kind==='patrol'?'bridge':'scope';ui.look=0;ui.menu=-1;ui.chartZoom=m.kind==='patrol'?5:4;mode='sea';   /* the original starts a mission surfaced and stopped, the convoy reported some 30 km off */
+  ui.station='control';ui.status=true;ui.look=0;ui.menu=-1;ui.chartZoom=4;   /* the chart opens at its 20,000 m scale, a war patrol's too (seen in DOSBox, round 16, three patrols) */mode='sea';   /* the original starts a mission surfaced and stopped, the convoy reported some 30 km off */
   keysPad();}
+/* the notes page (F9) as the original's (seen in DOSBox): the date, the boat and her port, the deck gun's rounds and the BOLDs, the patrol
+   quadrant and the next sunset (or sunrise), the ships sunk ("none"), the tonnage */
+function sunTimes(lat,day){const n=((day%365)+365)%365,dec=-23.44*Math.cos(2*Math.PI*(n+10)/365)*Math.PI/180,phi=lat*Math.PI/180,c=-Math.tan(phi)*Math.tan(dec);
+  if(c>=1)return null;if(c<=-1)return null;const h=Math.acos(c)*12/Math.PI;return {rise:12-h,set:12+h};}
 function notes(P){const M=P.mission,c=M.career,B=P.world.boat,D=RabAotdCareer.date(c?c.day+P.day:(M.day||14805)+P.day),N=ROOMS&&ROOMS.names;
-  const tons=P.sinkings.reduce((a,s)=>a+(s.kind==='merchant'?s.tons:0),0),lines=[[D.d+' '+['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][D.m-1]+' '+String(D.y).slice(2),'']];
-  const mw=LW.misc;lines[0]=['',lines[0][0]];lines.push(['U-'+(c?c.number:64)+' '+(N?N.typeName(P.type):''),c&&N?(mw[112]||'Port')+': '+N.baseName(c.base):'']);lines.push([(mw[115]||'Deck gun')+': '+(P.gun.rounds===Infinity?'-':P.gun.rounds)+' '+(mw[113]||'rounds'),'']);lines.push([(mw[117]||'Patrol quadrant')+': '+((M.orders&&M.orders.grid)||M.grid||''),'']);
-  lines.push(['','']);lines.push([mw[119]||'SHIPS SUNK',mw[120]||'TONNAGE']);if(!P.sinkings.length)lines.push(['  -','']);for(const s of P.sinkings.slice(-5))lines.push(['  '+s.name,String(s.tons)]);
-  lines.push([mw[121]||'TONNAGE THIS PATROL',String(tons)]);lines.push([mw[122]||'CAREER TONNAGE',String((c?c.tons:0)+tons)]);return lines;}
+  const tons=P.sinkings.reduce((a,s)=>a+(s.kind==='merchant'?s.tons:0),0),mw=LW.misc,hhmm=h=>{h=((h%24)+24)%24;const H=Math.floor(h),m=Math.floor((h-H)*60);return String(H).padStart(2,'0')+':'+String(m).padStart(2,'0');};
+  const day=RabAotdCareer.dayOf?null:null,lat=P.lat!==undefined?P.lat:48,doy=(()=>{const d0=Date.UTC(D.y,0,1),d1=Date.UTC(D.y,D.m-1,D.d);return Math.round((d1-d0)/864e5);})(),S=sunTimes(lat,doy),hr=P.world.hour;
+  let sun='';if(S){const up=hr>=S.rise&&hr<S.set;sun=(mw[118]||'Next')+' '+(up?(mw[94]||'sunset'):(mw[93]||'sunrise'))+': '+hhmm(up?S.set:S.rise);}
+  const lines=[['',D.d+' '+['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][D.m-1]+' '+String(D.y).slice(2)]];
+  lines.push(['U-'+(c?c.number:64)+' '+(N?N.typeName(P.type):''),c&&N?(mw[112]||'Port')+': '+N.baseName(c.base):(mw[112]||'Port')+': '+(N&&N.baseName?N.baseName(2):'')]);
+  lines.push([(mw[115]||'Deck gun')+': '+(P.gun.rounds===Infinity?'-':P.gun.rounds)+' '+(mw[113]||'rounds'),(mw[116]||'BOLDs')+': '+(P.bold|0)]);
+  lines.push([(mw[117]||'Patrol square')+': '+((M.orders&&M.orders.grid)||M.grid||''),sun]);
+  lines.push(['','']);lines.push([mw[119]||'SHIPS SUNK',mw[120]||'TONNAGE']);if(!P.sinkings.length)lines.push(['  '+(mw[114]||'none'),'']);for(const s of P.sinkings.slice(-5))lines.push(['  '+s.name,String(s.tons)]);
+  lines.push([mw[121]||'PATROL TONS',String(tons)]);lines.push([mw[122]||'CAREER TONS',String((c?c.tons:0)+tons)]);return lines;}
 function toast(t){ui.toast=t;ui.toastT=performance.now()+3500;}
 /* the crew's reports and the mission's end as the original's popups (aotd/aotdstations.js report): the speaker's face and the words, put away by a press or after a while */
 function crewSays(t,kind,end){const f=ST?ST.faceFor(t,kind):7;ui.report={text:t,face:f,title:end?null:(ST?ST.crewName(f):''),talk:true};ui.reportT=performance.now()+Math.max(4000,60*String(t).length);}
 let lastLog=0;
-function seaFrame(dt){if(!P)return;if(!paused)P.step(Math.min(.1,dt));if(SND){SND.events(P);SND.engine(paused?null:P);}
-  if(P.log.length!==lastLog){const l=P.log[P.log.length-1];if(l)crewSays(l.text,l.kind);lastLog=P.log.length;}
+function seaFrame(dt){if(!P)return;const still=paused||(PAD&&PAD.holding);if(PAD)PAD.tick(Math.min(.1,dt));if(!still)P.step(Math.min(.1,dt));if(SND){SND.events(P);SND.engine(still?null:P);}
+  if(P.log.length!==lastLog){const l=P.log[P.log.length-1];if(l&&l.kind!=='sent')crewSays(l.text,l.kind);lastLog=P.log.length;}
   if(ui.toast&&performance.now()>ui.toastT)ui.toast='';
   if(ui.report){if(performance.now()>ui.reportT)ui.report=null;else ui.report.talk=Math.floor(performance.now()/180)%2===0;}
-  const st=ui.station,three=st==='scope'||st==='uzo'||st==='bridge'||st==='camera';
-  if(three&&V){view.hidden=false;V.frame(P,{mode:st,look:ui.look,zoom:ui.zoom});}else view.hidden=true;
-  const D=ST.draw(st,P,ui);blit(D);
-  if(P.over&&P.endWait===undefined){P.endWait=4;crewSays(P.over.why,P.over.lost?'damage':'crew',true);ui.reportT=performance.now()+8000;}
+  const st=ui.station,three=st==='scope'||st==='uzo'||st==='bridge'||st==='camera',full=LAY&&LAY.view();
+  if((three||full)&&V){view.hidden=false;V.frame(P,{mode:full?full.mode:st,look:full&&!three?0:ui.look,zoom:ui.zoom,full:!!full});}else view.hidden=true;
+  const D=ST.draw(st,P,ui);if(PAD)PAD.ringSea(D);blit(D);
+  if(P.over&&P.endWait===undefined){P.endWait=Infinity;   /* the mission's last words wait for a press or a key, as the original's (seen in DOSBox, round 16: "You have returned safely to port." stayed up until Return) */RED=!!P.over.lost;const w=String(P.over.why||'');if(P.over.lost){crewSays(w+(/[.!]$/.test(w)?'':'.')+'  '+((LW.odd&&LW.odd[9])||'Game Over.'),'damage',true);if(ui.report)ui.report.lost=true;ui.reportT=Infinity;}else ui.endBox={text:w};}   /* the end's words in their own box over whatever crew popup is up (seen: over the Sound Man's) */
   if(P.over)P.endWait-=dt;
-  if(P.over&&P.endWait<=0){const rep=P.report();P=null;if(SND)SND.engine(null);view.hidden=true;mode='shell';ROOMS.result(rep);keysPad();}}
-function blit(D){const d=img.data;for(let i=0;i<64000;i++){const c=D.px[i]*4;d[i*4]=D.pal[c];d[i*4+1]=D.pal[c+1];d[i*4+2]=D.pal[c+2];d[i*4+3]=D.clear&&D.clear[i]?0:255;}ctx.putImageData(img,0,0);}
+  if(P.over&&P.endWait<=0){const rep=P.report();P=null;ui.report=null;ui.endBox=null;RED=false;if(SND)SND.engine(null);view.hidden=true;mode='shell';ROOMS.result(rep);keysPad();}}
+/* the boat lost: the whole screen in red as the original's Game Over (seen in DOSBox: each colour to 120 + 0.39 R, 0.4 G, 0.37 B) */
+let RED=false;
+/* Ctrl+D: the original asks "ABORT MISSION?"; YES goes back to the main menu, the mission not counted (seen in DOSBox: an aborted war
+   patrol leaves the career as it was) */
+function askAbort(){ui.ask={title:((LW.misc&&LW.misc[92])||'END MISSION')+'?',yes:(LW.misc&&LW.misc[83])||'YES',no:(LW.misc&&LW.misc[84])||'NO'};}
+function answerAbort(y){ui.ask=null;if(!y||!P)return;P=null;if(SND)SND.engine(null);view.hidden=true;mode='shell';ROOMS.home('MAIN');keysPad();}
+function blit(D){const d=img.data;for(let i=0;i<64000;i++){const c=D.px[i]*4;if(RED){d[i*4]=120+.39*D.pal[c];d[i*4+1]=.4*D.pal[c+1];d[i*4+2]=.37*D.pal[c+2];}else{d[i*4]=D.pal[c];d[i*4+1]=D.pal[c+1];d[i*4+2]=D.pal[c+2];}d[i*4+3]=D.clear&&D.clear[i]?0:255;}ctx.putImageData(img,0,0);
+  const f=RED?'sepia(1) saturate(3) hue-rotate(-35deg) brightness(.75)':'';if(view&&view.style.filter!==f)view.style.filter=f;}
 /* ---------- the loop */
 let last=performance.now();
 function loop(t){const dt=Math.max(0,(t-last)/1000);last=t;if(!window.aotd.still)frame(dt);requestAnimationFrame(loop);}
@@ -84,23 +123,30 @@ let VPB=null;function vpBack(D){if(VPB&&VPB.pal===D.pal)return VPB.tex;const pic
   for(let i=0;i<64000;i++){const x=i%320,y=(i/320)|0;const q=pic&&x>=8&&x<8+pic.w&&y>=26&&y<26+pic.h?pic.px[(y-26)*pic.w+x-8]:0,v=q||D.px[i],k=v*4;   /* colour 0 lets the screen show */im.data[i*4]=D.pal[k];im.data[i*4+1]=D.pal[k+1];im.data[i*4+2]=D.pal[k+2];im.data[i*4+3]=255;}
   g.putImageData(im,0,0);const tex=new THREE.CanvasTexture(c);if(THREE.sRGBEncoding)tex.encoding=THREE.sRGBEncoding;VPB={pal:D.pal,tex};return tex;}
 function ensureView(){if(!V)try{V=RabAotdView.create(THREE,view,{G,vol:VOL,pal:AS.pal('clear'),clearPal:AS.pal('clear'),seaPic:(AS.pics('sea.bmp')||[])[0],skyPic:(AS.pics('sky.bmp')||[])[0],ramps:(()=>{const b=AS.file('shades');return b?RabAotd.ramps(b):null;})(),rabblings:HOW.get('look'),models:'../deep/models/'});fit();}catch(e){console.error(e);V=null;}return V;}
-function frame(dt){if(SND&&!window.aotd.still)SND.music(mode==='shell'?'shell__l.hmp':null);
+function frame(dt){if(LAY&&mode==='sea'&&P)LAY.update();if(SND&&!window.aotd.still)SND.music(mode==='shell'?'shell__l.hmp':null);
   if(mode==='shell'&&ROOMS){const D=ROOMS.draw();if(!D)return;
     /* the vehicle preview: the game's own shape turning in the screen's upper part, seen through it (ours: the place) */
-    if(ROOMS.screen==='VEHICLE'&&ROOMS.state.vehicle&&ensureView()){pvT+=dt;view.hidden=false;const ok=V.preview(ROOMS.state.vehicle==='type9'?'type9':ROOMS.state.vehicle,pvT,vpBack(D));
-      if(ok){D.clear=new Uint8Array(64000);for(let y=26;y<118;y++)for(let x=8;x<312;x++)D.clear[y*320+x]=1;}}else if(mode==='shell')view.hidden=true;
-    blit(D);}else if(mode==='sea')seaFrame(dt);}
+    if(ROOMS.screen==='VEHICLE'&&ROOMS.state.vehicle&&ensureView()){pvT+=dt;view.hidden=false;const ok=V.preview(ROOMS.state.vehicle==='type9'?'type9':ROOMS.state.vehicle,pvT,vpBack(D),ROOMS.state.view);
+      if(ok){D.clear=new Uint8Array(64000);const k=ROOMS.barInk;for(let y=26;y<118;y++)for(let x=8;x<312;x++)if(!(y>=104&&D.px[y*320+x]===k))D.clear[y*320+x]=1;}   /* the 100 m bar stays over the shape */}else if(mode==='shell')view.hidden=true;
+    if(PAD)PAD.ringShell(D);blit(D);}else if(mode==='sea')seaFrame(dt);}
 requestAnimationFrame(loop);
+if(window.RabAotdLayout)LAY=RabAotdLayout.create({mode:()=>mode,sea:()=>P,ui,how:()=>HOW.get('screen'),scr,view,resize:resizeView,act,order:id=>{if(PAD)PAD.command(id);},orders:()=>{if(PAD)PAD.orders();},answerAbort});
 /* ---------- input: the pointer on the 320 by 200 screen, and keys */
 const at=e=>{const r=scr.getBoundingClientRect();return [Math.floor((e.clientX-r.left)/r.width*320),Math.floor((e.clientY-r.top)/r.height*200)];};
 let drag=null;
 scr.addEventListener('contextmenu',e=>e.preventDefault());
-scr.addEventListener('pointermove',e=>{const [x,y]=at(e);if(mode==='shell'&&ROOMS)ROOMS.move(x,y);if(drag&&mode==='sea'){ui.look+=(e.clientX-drag)/scr.getBoundingClientRect().width*(ui.zoom>3?.3:1.4);drag=e.clientX;}});
+/* the ship pointed at on the chart fills the target panel; a finger or a controller's cross presses what a mouse would */
+function pointAt(x,y,near){if(mode==='sea'&&P&&ui.station==='chart'&&ST&&ST.point){const id=ST.point('chart',x,y,P,ui,near);if(id)ui.pointed=id;return id;}return null;}
+function pressSea(x,y,touch){if(mode!=='sea'||!P)return null;if(P.over){P.endWait=0;return null;}
+  if(touch&&!ui.ask&&!(ui.report&&y>=121&&y<178)&&ui.menu<0&&pointAt(x,y,9))return null;   /* a finger on a plotted ship reads her, and gives no course */
+  const r=ST.hit(ui.station,x,y,P,ui);if(r)act(r);return r;}
+scr.addEventListener('pointermove',e=>{if(PAD)PAD.pointer();const [x,y]=at(e);if(mode==='shell'&&ROOMS)ROOMS.move(x,y);pointAt(x,y);if(drag&&mode==='sea'){ui.look+=(e.clientX-drag)/scr.getBoundingClientRect().width*(ui.zoom>3?.3:1.4);drag=e.clientX;}});
 scr.addEventListener('pointerup',()=>{drag=null;});
-scr.addEventListener('pointerdown',e=>{const [x,y]=at(e);const btn=e.button===2?2:1;
-  if(mode==='shell'&&ROOMS){const was=ROOMS.screen;ROOMS.click(x,y,btn);if(SND&&RabAotdShell.hit(RabAotdShell.layout(A,was)||{items:[]},x,y)>=0)SND.click();return;}
-  if(mode==='sea'&&P){const r=ST.hit(ui.station,x,y,P,ui);if(r)act(r);else if(ui.station==='scope'||ui.station==='uzo'||ui.station==='bridge')drag=e.clientX;}});
-function act(r){if(r.menu!==undefined)ui.menu=r.menu;if(r.ui)Object.assign(ui,r.ui);if(r.order)P.order(r.order,r.value);if(r.torp!==undefined){const k=Object.keys(Object.assign({},P.world.stock.bow,P.world.stock.stern))[r.torp];if(k)P.world.set.type=k;}
+scr.addEventListener('pointerdown',e=>{if(PAD)PAD.pointer();const [x,y]=at(e);const btn=e.button===2?2:1;
+  if(mode==='shell'&&ROOMS){const was=ROOMS.screen;ROOMS.click(x,y,btn);if(SND&&RabAotdShell.hit(RabAotdShell.layout(A,was)||{items:[]},x,y)>=0)SND.click();
+    if(e.pointerType==='touch'&&PAD&&ROOMS.screen==='NEWCARE'&&ROOMS.items().some(q=>q.type===15&&x>=q.x&&y>=q.y&&x<q.x+q.w&&y<q.y+q.h))PAD.touchName();return;}
+  if(mode==='sea'&&P){const over=!!P.over,r=pressSea(x,y,e.pointerType==='touch');if(!r&&!over&&(ui.station==='scope'||ui.station==='uzo'||ui.station==='bridge'))drag=e.clientX;}});
+function act(r){if(r.ask!==undefined){answerAbort(r.ask);return;}if(r.menu!==undefined)ui.menu=r.menu;if(r.ui)Object.assign(ui,r.ui);if(r.order)P.order(r.order,r.value);if(r.torp!==undefined){const k=Object.keys(Object.assign({},P.world.stock.bow,P.world.stock.stern))[r.torp];if(k)P.world.set.type=k;}
   if(r.nav){/* the navigation map's SET COURSE (aotdstations nav): a point plotted, the course to it (its first bearing on the globe), resumed or cleared */
     if(r.nav==='plot')P.navTarget=r.value;if(r.nav==='clear')P.navTarget=null;
     if((r.nav==='plot'||r.nav==='resume')&&P.navTarget&&P.lat){const D=Math.PI/180,f1=P.lat*D,f2=P.navTarget.lat*D,dl=(P.navTarget.lon-P.lon)*D,b=Math.atan2(Math.sin(dl)*Math.cos(f2),Math.cos(f1)*Math.sin(f2)-Math.sin(f1)*Math.cos(f2)*Math.cos(dl));P.order('course',(b+2*Math.PI)%(2*Math.PI));}}
@@ -109,19 +155,24 @@ function act(r){if(r.menu!==undefined)ui.menu=r.menu;if(r.ui)Object.assign(ui,r.
     else if(r.pick==='speed')P.order('telegraph',v);
     else if(r.pick==='course'){if(v==='l10')P.order('course',B.heading-10*Math.PI/180);else if(v==='r10')P.order('course',B.heading+10*Math.PI/180);else P.order('rudder',v==='hl'?-1:v==='hr'?1:0);}
     else if(r.pick==='time'){if(v===1)P.speed=1;else P.order('speed',v);}
-    else if(r.pick==='attack'){if(v==='lock')P.order('lock',{bearing:B.heading+ui.look});else if(v==='fire')P.order('fire','next');else if(v==='stern'){const t=P.world.nextTube(false);if(t)P.order('fire',t);}else if(v==='gun')P.order('gun','fire');else if(v==='unman')P.order('gun','unman');else if(v==='silent')P.order('silent',!P.silent);}
+    else if(r.pick==='attack'||r.pick==='gun'){if(v==='lock')P.order('lock',{bearing:B.heading+ui.look});else if(v==='fire')P.order('fire','next');else if(v==='stern'){const t=P.world.nextTube(false);if(t)P.order('fire',t);}else if(v==='gun')P.order('gun','fire');else if(v==='unman')P.order('gun','unman');else if(v==='silent')P.order('silent',!P.silent);}
     else if(r.pick==='report'){const s=P.status();toast(v==='status'?'Course '+s.course+', '+s.kn+' kn, depth '+s.depth+' m':v==='battery'?(LW.menu[16]||'Battery')+': '+s.battery+'%':v==='fuel'?(LW.menu[17]||'Fuel')+': '+s.fuel:v==='air'?(LW.menu[13]||'Oxygen')+': '+s.air+'%':v==='damage'?'Hull '+s.hull+'%':'Contacts: '+P.world.contacts.size);}
     else if(r.pick==='sound'){const L=[...P.world.contacts.values()].map(c=>Math.round(((c.bearing*180/Math.PI)%360+360)%360));toast(L.length?'Bearings: '+L.slice(0,6).join(', '):'No contacts.');}
     else if(r.pick==='stations')ui.station=v;
     else if(r.pick==='engine'){if(v==='battery'||v==='fuel')act({pick:'report',value:v});else P.order('telegraph',v);}
     else if(r.pick==='torpedoes'){if(v==='torpedo')ui.station='torpedo';else act({pick:'attack',value:v});}
-    else if(r.pick==='radio'){if(v==='radio')ui.station='radio';else act({pick:'report',value:v});}
+    else if(r.pick==='crew'&&v==='radio')ui.station='log';   /* the voice tubes' Radio Room: the F8 page at once (round 13: the original opens no menu first) */
+    else if(r.pick==='radio'&&v&&v.radio!==undefined){P.radio(v.radio);}
+    else if(r.pick==='radio'){if(v==='radio')ui.station='log';   /* the Radio Room opens the F8 page (seen in DOSBox, round 12: the voice tubes' Radio Room and F8 are one page) */else act({pick:'report',value:v});}
     else if(r.pick==='watch'){if(v==='start'){ui.watch=performance.now();toast('0:00');}else if(ui.watch){const t=(performance.now()-ui.watch)/1000*(P.speed||1);toast(Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'));ui.watch=0;}}
     else if(r.pick==='map'){ui.chartZoom=Math.max(0,Math.min(6,(ui.chartZoom===undefined?4:ui.chartZoom)+(v==='out'?1:-1)));ui.station='chart';}}}
 /* the game's own station keys; the radio's F10 is the Rabblings badge's in every game (Master Rules), so the radio is 0 and its tab */
 const STKEYS={F1:'control',F2:'scope',F3:'uzo',F4:'bridge',F5:'chart',F6:'torpedo',F7:'damage',F8:'log',F9:'notes'};
-addEventListener('keydown',e=>{if(mode==='shell'&&ROOMS){if(/^F\d+$/.test(e.code)&&e.code!=='F10')e.preventDefault();ROOMS.key(e.code==='Space'?' ':e.code==='NumpadEnter'?'Enter':e.key==='Escape'?'Escape':e.code,e.key.length===1?e.key:'');if(e.code==='Escape'||e.code==='Tab')e.preventDefault();return;}
+addEventListener('keydown',e=>{if(mode==='shell'&&ROOMS){if(e.rabpad)return;   /* a controller works the menus itself (aotd/aotdpad.js) */
+  if(/^F\d+$/.test(e.code)&&e.code!=='F10')e.preventDefault();ROOMS.key(e.code==='Space'?' ':e.code==='NumpadEnter'?'Enter':e.key==='Escape'?'Escape':e.code,e.key.length===1?e.key:'');if(e.code==='Escape'||e.code==='Tab')e.preventDefault();return;}
   if(mode!=='sea'||!P)return;const B=P.world.boat,k=e.code;
+  if(P.over){if(!/^(Shift|Control|Alt|Meta)/.test(k)){e.preventDefault();P.endWait=0;}return;}
+  if(ui.ask){e.preventDefault();if(k==='KeyY'||k==='Enter')answerAbort(true);else if(k==='KeyN'||k==='Escape')answerAbort(false);return;}
   if(STKEYS[k]){e.preventDefault();ui.station=STKEYS[k];ui.menu=-1;return;}
   if(e.ctrlKey&&k==='KeyI'){e.preventDefault();ui.status=!ui.status;return;}            /* (game) the status line */
   if(e.altKey&&k==='KeyB'){e.preventDefault();P.order('blow');return;}                  /* (game) blow all tanks */
@@ -143,7 +194,7 @@ addEventListener('keydown',e=>{if(mode==='shell'&&ROOMS){if(/^F\d+$/.test(e.code
   else if(k==='KeyP'){P.order('depth','periscope');setTimeout(()=>P&&P.order('scope',true),0);}else if(k==='KeyC'){P.order('depth','crash');}else if(k==='KeyS'&&!e.ctrlKey){P.order('depth','surface');}
   else if(k==='Equal'||k==='NumpadAdd'){P.order('speed',2);}else if(k==='Minus'||k==='NumpadSubtract'){P.order('speed',-2);}else if(k==='Enter'||k==='NumpadEnter'){e.preventDefault();P.speed=1;}
   else if(k==='KeyH'&&!e.ctrlKey){P.order('course',B.heading+ui.look);ui.look=0;}else if(k==='KeyV'){ui.look=0;}
-  else if(k==='KeyD'&&e.ctrlKey){e.preventDefault();P.order('end','Mission aborted');}else if(k==='KeyD'){P.order('gun',P.gun.manned?'unman':'fire');}else if(k==='KeyA'){toast(LW.menu[49]||'AA');}
+  else if(k==='KeyD'&&e.ctrlKey){e.preventDefault();askAbort();}else if(k==='KeyD'){P.order('gun',P.gun.manned?'unman':'fire');}else if(k==='KeyA'){toast(LW.menu[49]||'AA');}
   else if(k==='KeyB'){act({pick:'report',value:'battery'});}else if(k==='KeyF'){act({pick:'report',value:'fuel'});}else if(k==='KeyO'&&!e.ctrlKey){act({pick:'report',value:'air'});}
   else if(k==='KeyO'&&e.ctrlKey){e.preventDefault();ui.menu=ui.station==='control'?0:1;ui.sub=null;}else if(k==='KeyT'){ui.station='chart';}
   else if(k==='KeyI'){const t=P.world.ships.find(s=>s.id===P.world.tdc.id);toast(t?t.spec.name+', '+t.tons+' tons.':'No target.');}
@@ -156,7 +207,7 @@ addEventListener('keydown',e=>{if(mode==='shell'&&ROOMS){if(/^F\d+$/.test(e.code
 let VOICE=null;
 function voiceSetup(){if(!window.RabVoice||!RU||!RU.voice)return;const Y=RU.voice,Ls=Y.languages||{},nav=(navigator.language||'en').slice(0,2).toLowerCase(),L=Ls[nav]||Ls[Y.default||'en']||Object.values(Ls)[0];if(!L)return;
   VOICE=RabVoice.create({orders:L.orders,lang:L.lang,toast,act:voiceAct});VOICE.enable(mode==='sea'&&KEEP.get('voice','off')==='on');}
-function voiceAct(id,n){if(mode!=='sea'||!P)return false;const B=P.world.boat;
+function voiceAct(id,n){if(mode!=='sea'||!P||(RMENU&&RMENU.isOpen()))return false;const B=P.world.boat;
   switch(id){case 'crash':return P.order('depth','crash');case 'dive':return P.order('depth',Math.max(40,Math.round(B.depth)+30));case 'periscope':return P.order('depth','periscope');
     case 'surface':return P.order('depth','surface');
     case 'fire':{if(n){const t=P.world.tubes[n-1];return t?P.order('fire',t.n):false;}return P.order('fire','next');}
@@ -230,15 +281,26 @@ function closeLib(){$('lib').hidden=true;mode='shell';libFlow=null;}
 $('libclose').onclick=closeLib;
 addEventListener('keydown',e=>{if(mode!=='library')return;if(e.code==='Escape'){if(libAt&&!$('libback').disabled)$('libback').click();else closeLib();}else if(e.code==='ArrowRight'&&!$('libfoot').hidden)$('libnext').click();else if(e.code==='ArrowLeft'&&!$('libfoot').hidden)$('libprev').click();},true);
 /* buttons on a touch screen for what the keys do (Master Rules: every key prompt also tappable) */
-function keysPad(){const K=$('keys');K.innerHTML='';K.hidden=mode!=='sea';if(VOICE)VOICE.enable(mode==='sea'&&KEEP.get('voice','off')==='on');if(mode!=='sea')return;
-  for(const [w,f] of [['◀',()=>ui.look-=.08],['▶',()=>ui.look+=.08],['Zoom',()=>ui.zoom=ui.zoom>3?1.5:6],['Lock',()=>P.order('lock',{bearing:P.world.boat.heading+ui.look})],['Fire',()=>P.order('fire','next')],['Dive',()=>P.order('depth','crash')]]){
-    const b=document.createElement('button');b.textContent=w;b.title=w;b.onclick=f;K.appendChild(b);}}
+function keysPad(){const K=$('keys');K.innerHTML='';K.hidden=mode!=='sea';if(VOICE)VOICE.enable(mode==='sea'&&KEEP.get('voice','off')==='on');if(mode!=='sea'){document.body.classList.remove('rsea');fit();return;}
+  for(const [w,f] of [['◀',()=>ui.look-=.08],['▶',()=>ui.look+=.08],['Zoom',()=>ui.zoom=ui.zoom>3?1.5:6],['Lock',()=>P.order('lock',{bearing:P.world.boat.heading+ui.look})],['Fire',()=>P.order('fire','next')],['Dive',()=>P.order('depth','crash')],['Orders',()=>PAD&&PAD.orders()]]){
+    const b=document.createElement('button');b.textContent=w;b.title=w;b.onclick=f;K.appendChild(b);}fit();}
 /* ---------- the Rabblings badge and its menu */
-if(window.RabMenu)try{RabMenu.create({game:'aotd',title:'Aces of the Deep',how:HOW,pause(){paused=true;if(SND)SND.engine(null);},resume(){paused=false;},
+/* (ours) the Options screen's Rabblings button (aotd/aotdrooms.js): the letter badge (ui/skins), in the screen's own colours, laid on
+   at the button's left, 16 of the game's pixels high (never under 28 on the screen at the sizes the page is shown at) */
+let RMENU=null,BADGE=null;const badgeImg=new Image();badgeImg.onload=()=>{const N=16,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');g.drawImage(badgeImg,0,0,N,N);BADGE={N,d:g.getImageData(0,0,N,N).data,pal:null,px:null};};
+if(window.RabMenu)badgeImg.src=RabMenu.badgeSrc();
+function rabBadge(D,it){const B=BADGE;if(!B)return;const key=D.pal.slice(0,1024).join(',');if(B.pal!==key){B.pal=key;B.px=new Int16Array(B.N*B.N).fill(-1);
+    for(let i=0;i<B.N*B.N;i++){if(B.d[i*4+3]<128)continue;let b=0,bd=1e9;for(let k=1;k<256;k++){const e=(D.pal[k*4]-B.d[i*4])**2+(D.pal[k*4+1]-B.d[i*4+1])**2+(D.pal[k*4+2]-B.d[i*4+2])**2;if(e<bd){bd=e;b=k;}}B.px[i]=b;}}
+  const x0=it.x+4,y0=it.y+Math.round((it.h-B.N)/2);for(let j=0;j<B.N;j++)for(let i=0;i<B.N;i++){const v=B.px[j*B.N+i];if(v>=0)D.px[(y0+j)*320+x0+i]=v;}}
+if(window.RabMenu)try{RMENU=RabMenu.create({game:'aotd',title:'Aces of the Deep',how:HOW,saves:box=>savesTab(box),mods:{list:()=>MODS.map(m=>m.name),report:modTroubles},pause(){RMENU.was=paused;paused=true;RabClock.pause();if(SND)SND.hold(true);},resume(){RabClock.resume();if(SND)SND.hold(false);paused=!!RMENU.was;},
   settings:[{id:'sound',tab:'sound',label:'Sound',type:'toggle',get:()=>KEEP.get('sound','on')!=='off',set:v=>{KEEP.set('sound',v?'on':'off');if(SND)SND.mute(!v);},def:true,note:'The boat\'s own sounds, from your SOUND folder.'},
     {id:'voice',tab:'controls',label:'Voice',type:'toggle',get:()=>KEEP.get('voice','off')==='on',set:v=>{KEEP.set('voice',v?'on':'off');if(VOICE)VOICE.enable(v&&mode==='sea');},def:false,
      note:'Give spoken orders at sea ("crash dive", "fire tube one", "all stop"): tap the Mic button to listen. It uses your browser\'s own speech recognition; in some browsers (Chrome among them) what you say is sent to the browser maker\'s servers to be understood. We store and send no sound. '+(window.RabVoice&&(window.SpeechRecognition||window.webkitSpeechRecognition)?'':'This browser cannot hear speech.')}],
   cancel(){if(mode==='shell'&&ROOMS)ROOMS.key('Escape','');else ui.menu=-1;},fade:true});}catch(e){console.warn(e);}
+/* ---------- controllers (aotd/aotdpad.js on the shared input/pad.js and ui/sticks.js) */
+let PAD=null;
+if(window.RabAotdPad&&window.RabPad)try{PAD=RabAotdPad.create({mode:()=>mode,sea:()=>P,ui,rooms:()=>ROOMS,act,toast,askAbort,answerAbort,click:()=>{if(SND)SND.click();},point:(x,y)=>pointAt(x,y,9),press:(x,y)=>pressSea(x,y,true),
+  pause(){paused=!paused;toast(paused?'Paused':'Going on');},menu(){if(!RMENU)return;if(RMENU.isOpen())RMENU.close();else RMENU.open();},menuOpen:()=>!!(RMENU&&RMENU.isOpen())});}catch(e){console.warn(e);}
 /* for the tests: the page's state, and stepping it by hand */
-window.aotd={openLib,get voice(){return VOICE;},get rooms(){return ROOMS;},get sea(){return P;},get ui(){return ui;},get mode(){return mode;},get game(){return G;},frame(n,dt){for(let i=0;i<(n||1);i++)frame(dt||1/30);},act,still:Q.get('still')==='1',ready:false};
+window.aotd={get pad(){return PAD;},get paused(){return paused;},get view(){return V;},openLib,get voice(){return VOICE;},get rooms(){return ROOMS;},get sea(){return P;},get ui(){return ui;},get mode(){return mode;},get game(){return G;},frame(n,dt){for(let i=0;i<(n||1);i++)frame(dt||1/30);},act,still:Q.get('still')==='1',ready:false};
 })();

@@ -34,9 +34,21 @@ const ATM=FL.atmosphere({hour:11,clouds:.3,haze:.000016,seed:11,wind:[.003,.0018
 const SKY=RabFlyArt.skyLook('edefence',{on:()=>true,lights:FL.lights,quality:()=>QQ.get()});
 const FX=RabFlyFx.create(THREE,air.scene,{max:1600});
 const C=RabFlyControls.create({stick:$('stick'),throttle:$('thr'),fire:$('firebtn')});
+if(window.RabSticks)RabSticks.keys({view:'KeyC',pause:'KeyP',fire2:'KeyM',arms:'KeyN',rabmenu:'F10'});   /* the controller's other buttons press these keys (ui/sticks.js, docs/CONTROLLERS.md) */
 addEventListener('resize',fit);fit();
-{const q=document.createElement('button');q.id='qualb';q.title='Quality. High: the sharpest picture. Low: quicker on phones and older computers.';const lab=()=>{q.textContent=QQ.get()==='low'?'Low':'High';};lab();
-  q.onclick=()=>{QQ.set(QQ.get()==='low'?'high':'low');lab();QQ.pixels(renderer);};$('flybar').append(q);}
+/* the Rabblings menu (ui/menu.js): the corner badge, F10, and the Rabblings button on the menu and the globe's bar. This game is
+   only ever ours, so it has no Classic / Rabblings slider; Music, Quality, the weather and the low clouds are set here. Its own menu is the menu screen */
+let RMENU=null;
+function rabMenu(){if(RMENU||!window.RabMenu)return;RMENU=RabMenu.create({game:'edefence',title:'Theatres of War: Earth Defence',fade:true,
+  realism:REAL&&REAL.menu?REAL.menu({game:'edefence',apply:s=>{if(A&&A.fight)A.fight.realism=s;}}):null,   /* the player's difficulty, its own tab (flight/realism.js) */
+  pause(){RMENU.was=paused;paused=true;RabClock.pause();if(MUS)MUS.hold(true);},resume(){RabClock.resume();if(MUS)MUS.hold(false);paused=!!RMENU.was;if(typeof speedLabel==='function'&&mode==='globe')speedLabel();if($('pauseb'))$('pauseb').classList.toggle('on',paused&&mode==='air');},
+  settings:[{id:'weather',tab:'how',label:'Weather',type:'choice',options:[['clear','Clear'],['overcast','Overcast'],['evening','Evening']],get:()=>SKY.get(),set:v=>SKY.set(v),def:'clear',note:'The weather in the sky, in the air.'},
+    {id:'cumulus',tab:'how',label:'Low clouds',type:'toggle',get:()=>SKY.cumulus(),set:v=>SKY.cumulus(!!v),def:true,note:'Heaped clouds below the cloud deck, which you can fly through. Off is quicker on slow phones.'},
+    {id:'stick',tab:'controls',label:'Stick',type:'action',button:'Set up',act:()=>{if(window.RabSticks)RabSticks.open();},note:'Set up a joystick, a stick and throttle, or a gamepad.'},
+    {id:'music',tab:'sound',label:'Music',type:'toggle',get:()=>!!(MUS&&MUS.on),set:v=>{if(MUS){MUS.on=!!v;musicLabel();}},def:true,note:'Music by TheFnotte.'},
+    {id:'quality',tab:'sound',label:'Quality',type:'choice',options:[['low','Low'],['high','High']],get:()=>QQ.get()==='low'?'low':'high',set:v=>{QQ.set(v);QQ.pixels(renderer);},def:'high',note:'High: the sharpest picture. Low: quicker on phones and older computers.'}],
+  ownMenu(){if(mode!=='menu'){if(S)save();menu();}},leave(){if(S)save();location.href='../theatres/index.html';}});
+  for(const id of ['rabm','rabg'])if($(id)){RabMenu.mark($(id),28);$(id).onclick=()=>RMENU.open();}}
 
 /* ---------- the pictures: ours (edefence/art/, art.js), or the mod's of the same name ---------- */
 const ART=RabEDArt,picUrls=new Map();
@@ -246,7 +258,7 @@ const V=new THREE.Vector3(),Q=new THREE.Quaternion();let lastInput={pitch:0,roll
 function airStep(dt){if(!A||!A.me)return;const me=A.me,mine=A.mine,uo=A.uo,ue=A.ue,ct=A.ct;
   if(!paused&&!A.debriefed){A.t+=dt;
     if(!me.crashed&&!mine.dead){const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++){const inp=C.input(dt/n);lastInput=inp;me.step(dt/n,inp,me.ground);
-        const RS=A.fight.realism,endless=!!(RS&&RS.ammo==='unlimited');let fire=C.firing()&&(A.cannonLeft>0||endless)&&!A.end;if(fire&&!endless)A.cannonLeft-=A.cannon.rate/60*dt/n;A.fight.step(dt/n,fire,inp);}}
+        const RS=A.fight.realism,endless=!!(RS&&RS.ammo==='unlimited');let fire=C.firing()&&(A.cannonLeft>0||endless)&&!A.end;if(fire&&!endless)A.cannonLeft-=A.cannon.rate/60*dt/n;A.fight.step(dt/n,fire,inp);}if(window.RabSticks)RabSticks.feel({firing:C.firing(),hp:mine.hp});   /* Rumble, if the player turned it on (ui/sticks.js) */}
     else A.fight.step(dt,false,lastInput);
     if(!(A.fight.realism&&A.fight.realism.fuel==='unlimited'))A.fuel-=dt/60*(.4+.6*me.throttle)*3;   /* a fight burns fuel three times as fast as the cruise out */
     for(const s of uo.shots){A.arms.bolt(s.from,s.dir,s.weapon,ue);FX.flash(s.from.clone().addScaledVector(s.dir,A.ut.radius+2),s.weapon.look.size*.6);}uo.shots.length=0;
@@ -328,6 +340,7 @@ requestAnimationFrame(frame);
 (async()=>{try{const t=await fetch(PAGE+'rules/default.yaml').then(r=>{if(!r.ok)throw new Error('Could not fetch our ruleset ('+r.status+').');return r.text();});base=R.parse(t,'default.yaml');
   mod=RabEDMods.kept(KEEP);setRules();setPictures();menu();if(mod)msg('Your mod '+mod.name+' is on. Open it again to use its models.');window.RabED.ready=true;}
   catch(e){console.error(e);msg(e.message);}})();
+rabMenu();
 window.RabED={renderer,globe:G,air,controls:C,newGame,menu,startAir,intercept,back,fireMissile,nextArms,openMod,carryOn,save,files,pilots,campaignEnd,card,pic,
   get state(){return S;},set state(v){S=v;},get rules(){return rules;},get mode(){return mode;},get A(){return A;},get sel(){return sel;},set sel(v){sel=v;panel();},get mod(){return mod;},get modReport(){return modReport;},
   set paused(v){paused=!!v;},get paused(){return paused;},set view(v){if(A){A.view=v;A.snap=true;}},snap(){if(A)A.snap=true;},set cam(v){if(A)A.cam=v;},mend(){if(!A)return;const m=A.mine;m.dead=false;m.falling=false;m.hp=m.hp0;A.me.crashed=false;A.me.onGround=false;if(A.end&&A.end.outcome==='lost')A.end=null;},setSpeed,panel,

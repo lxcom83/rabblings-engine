@@ -137,9 +137,11 @@ with sync_playwright() as p:
     pg.click('#skdebrief button:has-text("Again")'); pg.wait_for_timeout(3000)
     check(pg.evaluate("RabSkies.state().mode") == 'fly' and pg.is_visible('#skbrief'), 'Again flies it again')
     check(set(pg.evaluate("RabSkies.fight.planes.filter(q => q.ai).map(q => q.name)")) == {'Bf 109G', 'Fw 190A-8'}, 'the raiders were the other side of the same years: a 109 and a 190')
-    for k in ('skyb', 'qualb', 'gearb', 'flapb', 'viewb', 'pauseb', 'hideb', 'dmgb', 'skend', 'back'):
+    for k in ('gearb', 'flapb', 'viewb', 'pauseb', 'hideb', 'dmgb', 'skend', 'back'):
         check(bool(pg.get_attribute('#' + k, 'title')) and len(pg.inner_text('#' + k).split()) <= 2, 'the %s button is a word or two, with a hover title' % pg.inner_text('#' + k))
-    pg.click('#skyb'); check(pg.inner_text('#skyb') == 'Overcast', 'the Sky button changes the weather')
+    check(not pg.is_visible('#skyb') and not pg.is_visible('#qualb'), 'the weather and quality are not in the bar: they are in the Rabblings menu')
+    pg.keyboard.press('F10'); pg.locator('.rab-mrow', has_text='Weather').locator('.rab-seg button', has_text='Overcast').click(); pg.click('.rab-apply'); pg.click('.rab-resume')
+    check(pg.text_content('#skyb') == 'Overcast', 'the Rabblings menu\'s Weather changes the weather')
     pg.click('#skbrief button'); pg.evaluate('RabSkies.step(1/30, 20)'); shot(pg, '9-overcast')
     check(not errs, 'no page errors: %s' % errs[:5])
 

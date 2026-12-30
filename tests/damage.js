@@ -115,4 +115,10 @@ const bank=p=>Math.atan2(-X.clone().applyQuaternion(p.quat).y,Y.clone().applyQua
  for(let i=0;i<10;i++)F.step(1/120,false,{pitch:0,roll:0,yaw:0,throttle:0});check(C.hp===3,'a round through its ball takes its damage off the old hits (5 to '+C.hp+')');
  const E=F.addPlane(mk(),{side:'e',ai:true,parts:PS.parts(CAMEL)});F.hit(E,shooter,999,'engine-1');check(E.down&&!E.dead,'an AI plane with its engine shot out is down: out of the fight, gliding, not yet fallen');}
 
+/* a part that goes with another without ever being hit itself: its links count whole, and no figure the flight reads is NaN
+   (the player's plane once flew off to nowhere after a wing took its neighbours with it) */
+{const box=[[-1,-1,-1],[1,1,1]],D=DM.create({format:'rabblings-damage/1',name:'t',parts:[
+   {id:'spar',kind:'wing',box,strength:1,falls:['outer']},{id:'outer',kind:'wing',side:'left',box,strength:5,links:[{system:'wing-left-outer',share:.5},{system:'aileron-left',share:.5}]},
+   {id:'pilot',kind:'crew',crew:'pilot',box,strength:0}]},{rng:()=>.99});
+ D.hit('spar',9);check(D.part('outer').gone&&Object.values(D.flight).every(Number.isFinite)&&D.flight.liftL<1&&D.flight.ailL===.5,'a part taken off with another, never hit itself, passes its links on as numbers');}
 console.log(bad?'damage: '+bad+' of '+n+' FAILED':'damage: all '+n+' checks passed');process.exit(bad?1:0);

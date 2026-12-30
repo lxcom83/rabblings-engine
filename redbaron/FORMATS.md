@@ -85,6 +85,12 @@ cell's own (checked on every cut cell of all five maps).
   closed where fine cells meet coarse ones. Measured over every shared edge of cut cells, 28 of 285,578 are open on the
   Marne, 17 in Flanders, 34 at Verdun, 36 in Alsace and none on the island, all on block edges where the file's two
   blocks disagree by a step.
+- **Which list a block uses** (certain): entry 200 is u32 100, u32 one more than the number of blocks, a record of 48
+  bytes a block from byte 56 (its block number + 500 at byte 4; not 0 at byte 36 where the block names a list of its own),
+  then names ending in 0: the map's own list, then in the records' order each block's name (`\l12`; none on the island)
+  and, where it has one, its list. The Marne, Verdun and Alsace name `sbaron` and give their railway blocks `srails`
+  (numbers 184 on are tracks and curves there, trenches in `sbaron`); Flanders names `scoast` for the rest. The season's
+  list is the same name with `f` or `w` for `s`.
 - **Materials**: the index into the season's list, whose pictures come four times over (picture x 4 + quarter turns); 255
   is none, and the coarser cell's picture carries on. Level 3 cells always have one (626 m: fields, forest, rivers, the
   devastated ground). Level 4 has its own for roads, rails, trenches and aerodromes (about 4 in 100 cells). Level 5 has
@@ -194,7 +200,7 @@ simple rule.
 | 44 | new: the engine's gyroscope. Not 0 only for the rotary-engined planes (the Camel's the largest) and negative for the D.H.2 pusher. The game adds (propeller speed / top engine speed) x the rate of pitch x this to the yaw, and likewise the other way | certain |
 | 48 | new: a factor on each wing panel's lift, under 1 and its own for each plane (highest for the Eindecker and the rotary scouts, lowest for the Spad and Albatros) | reading |
 | 52 | new: the engine's top speed, turns a minute: one figure for the rotaries, a higher one for the rest | certain |
-| 56 | new: propeller torque into yaw (negative, largest for rotaries) | reading |
+| 56 | new: propeller torque into yaw (negative, largest for rotaries; positive for the D.H.2 pusher). Its sign and size match the roll the original shows hands off at full power, about 8.7 degrees a second a unit (ORIGINAL-VS-OURS.md, "Torque"); ours flies its twist by it | reading, measured |
 | 60 | not 0 only in FMPARAM2 | unknown |
 | 64 to 92 | the tailplane: i32 section, setting (degrees), span, area, arm behind the centre of gravity, the arm of each half sideways (always span / 4), and the elevator up and down as a change of angle (degrees) | certain for area, arm and span / 4; reading for the rest |
 | 96 to 120 | the fin: i32 section, height, area, arm above, arm behind, rudder left and right (the Dr.I's nearly twice the rest's) | the same |
@@ -207,7 +213,7 @@ simple rule.
 | 176 | new: the engine's inertia (its speed changes by (power made - power taken by the propeller) / this each second) | certain |
 | 180 | the engine's power in foot-pounds a second: the real horsepower x 550, in all three files | certain |
 | 184 | old: the propeller's pitch speed, feet a second: one figure for every plane | reading |
-| 188 | the engine's twist on the plane: x engine output gives a rolling moment (different scales old and new) | certain in use |
+| 188 | the engine's twist on the plane: x engine output gives a rolling moment (different scales old and new). Ours no longer flies by it: the original's roll hands off does not follow it (ORIGINAL-VS-OURS.md, "Torque") | certain in use |
 | 192, 196 | where the thrust acts off the centre line (196 turns thrust less drag into pitch) | reading |
 | 200, 204 | 0 and -1 | unknown |
 | 208 | weight in pounds (the new file's are close to the real loaded weights; the old file's are lighter) | certain |
@@ -666,8 +672,7 @@ who enlists late may fly several times a day: each mission takes the clock on so
 at sunrise the day after, both by the season (0x50b8e0: three seasons turning on fixed days). The weather (0x4a6460) is
 one of six states that moves a step after every mission by a throw and a row for the state it is in; the worst stops
 flying for some days, more in winter, and clears by a row for the season.
-**The next mission and the plane** (ours): the game generates each day's missions for every squadron (help, Tutorial 6);
-that was not followed. Ours: one mission each time from the squadron's aerodrome that day (its last move in
+**The next mission and the plane**: the mission itself as the program's generator makes it (below, "The career's missions"). Ours: one mission each time from the squadron's aerodrome that day (its last move in
 SQUADRON.DAT), the kind by weights of our own, more ground attack and escort while one of our offensives (`offense.dat`)
 is on that map, more intercepts during the enemy's; the lowest rank gets the squadron's oldest machine, the highest its
 newest (the help says as much of the lowest ranks). The squadron's moves and new or retired machines are reported in
@@ -678,10 +683,110 @@ pilots sent on (21 to 23).
 Ace or a national hero (67 to 69) by two figures of victories. The program as shipped fetches the first phrase and
 then throws it away, so every pilot under the second figure is called an Ace: a slip, which ours does not copy.
 
-**Not followed:** the duel an ace may call a pilot to (0x50cc20, `challeng.txt`; a pilot's fame at +0xdc and what it brings,
-0x50ce50, 0x50d0b0), a second way through the routine after a mission in which his hurt is thrown rather than read
-(a flag whose setting was not found), a delay before September 1918 tied to a date kept at 0x598cb4, who leads a flight
-and which machine a rank is given, how the day's missions are made, and where in the flight a pilot's hurt is decided.
+**Not followed:** a second way through the routine after a mission in which his hurt is thrown rather than read
+(a flag whose setting was not found), a delay before September 1918 tied to a date kept at 0x598cb4, which machine a rank is
+given, the other squadrons' own missions, where in the flight a pilot's hurt is decided, and the duels and newspapers below.
+
+**Duels** (read in the program, not yet played by ours). The room is `rmchalng.bmp/.pal/.pba` (film `RMCHALNG.FLC`):
+View, View Flight Plan, Fly Challenge, Realism, Campaign, Main Menu, Quit; `challist.pba` is its Select Ace list,
+`rmchview.pba` goes with the letter (`challeng.txt`, sent from 0x4c15e0). Its words are records of `planrstr.dat`: no ace
+to challenge, none issued, no reply so far, the message is dropped by the next reconnaissance flight, a few days for a reply.
+The button's check is 0x4ffb50 (none issued: 0x598bbc is -1; no reply: 0x598bd4 is 0). After a mission (0x50dce2):
+- **His challenge answered** (0x50cc20), if one is out and unanswered: not before 4 days after it (day sent 0x598bc4), then
+  only if a throw of 1 to 9 (8 r + 1) is no more than the days gone. With q = the other's kills x (fame + 1) over his own:
+  under 5 kills of his own, or q over 4, answer 2. q over 1: throw 4 r + 5, answer -1 if it is no more than 2q, else 2.
+  q under 0.2: answer 1. Else throw 4 r + 5, answer 1 if no more than 2/q, else -1. Answer 1 takes 0.3 from the other's
+  fame (not below -1). 3: the man is gone. (Reading: -1 he accepts, 1 he declines and is shamed, 2 he does not reply.)
+- **Being challenged** (0x50ce50), with fame over 0.5 and no challenge either way: among live aces of the other side based
+  on the same map, with r = their kills x (fame + 1) over his: 1 < r < 2 is taken on a throw under 60 - 30 r out of
+  100 r' + 1; 0.5 < r <= 1 under 60 - 30 / r. The challenger is kept at 0x598bc0.
+**Left for a deeper pass:** what raises a pilot's fame (+0xdc; only the duel's loss was found, the rest is written
+indirectly), which of an ace's figures 0x4e5aa0 and 0x4e5ab0 test (rank kind, status), how the reply and the challenger's
+letter are shown (rmchview, 0x4c0470, 0x4c09b0), the duel's own mission (place, height, planes) and what follows it
+(0x50d0b0 sorts the pilot's events after it).
+**Newspapers and dispatches** (read in the files and the program; kind 2 and the aces' stories are played, `rbnews.js`).
+`camphist.dat`: 16-byte records from byte 68: u32 number, u8 year less 1900, month, day, 0, u8 nations (1 German, 2 French,
+4 British, 8 American), u8 1 shifted by the kind less one, u8 how many texts. The text is `ch%04d%d%d.txt` (number, kind,
+one of its texts): kind 1 a page of the war's history, 2 a newspaper, 3 a typed report, 4 a message in capitals, 5 an
+intelligence report on a new machine. A story: the headline, a second heading, then the column. An ace lost:
+`acedt??.txt` (his side, then the reader's, `a` or `g`), its `%s` the first name, surname, squadron and date
+(mm/dd/yyyy). The page: `newsback.flc` over the campaign room, `page{gm,fr,br,us}.bmp` at (0, 70) in the palette of
+`paper{..}.flc`, the column on `paprclip.bmp` at (290, 80), Done (`book.pba` 6) at (260, 443). Seen under Wine: the ace's
+story, on coming back to the room. (Reading: a dated page comes when its day has passed; a squadron's aces only.)
+**Left:** the pages for kinds 1, 3, 4 and 5 (`TypeDisplay` 0x4f1080, `TickerDisplay`, `CardDisplay`, `OfficialDisplay`,
+with `typepapr.bmp`, `ticktape.bmp`, `textcard.bmp`), when the program shows each (0x47b060, 0x47b2a0), and whether an
+ace of another squadron gets a story.
+
+## The career's missions (the program's mission generator)
+Followed in `Baron.exe` (2.1.0.24) for the player's own mission; `redbaron/rbplan.js` plays by it, every figure in
+`rulesets/redbaron/career.yaml` (`planner`), checked against the program by `tests/rbcareer.js`. How sure, as above.
+The program writes the day's missions into `campaign\campgnNN.mis` in the single missions' `.MIS` layout (below): read
+under Wine, a day holds about a hundred flights of both sides over the map, set out within an hour (certain).
+- **The order** (certain, 0x4397d0, from the Next Mission room 0x47c803): the map's places (0x4398f0: every division
+  as a place of kind 6, every landmark but the villages as its own kind; each with its side, its two sides' priorities
+  and its guns' strength, reach and height), then in a campaign the player's squadron's mission first (0x439e20), then
+  each side's missions over the places by priority (0x43abe0, 0x43ac60), the squadrons' own (0x43adb0), the flights
+  sorted by the time they set out and numbered so (0x4395f0, 0x43e220). Some other fighter squadrons hold pilots back
+  for the day (0x43e600). At most 200 flights.
+- **The player's squadron's mission** (certain, 0x439e20): its type by a throw over fourteen weights (0x582a50), a column
+  for each side (barrage patrol 40 for the Germans and 2 for the Allies, offensive patrol the other way round); then a
+  place it can be flown to (0x43a4b0: a template of the type for the place's kind), chosen at random; a route to it within
+  the role's reach; up to five types tried, then any not tried yet, twenty tries in all. An escort goes where his side's
+  two-seaters are sent and makes their flight too (0x43af80, 0x43cac0).
+- **The templates** (certain, 0x582648, records of 25 bytes): u8 the place's kind (10: the escorts' own), u32 a mode
+  (1 defending a place of his own side, 2 at the front, 0 and 3 over the enemy's), u32 the type, u32 who can fly it
+  (0x43c4e0: 0 bombers, 1 and 2 fighters, 3 reconnaissance), f32 a weight, u32 the fewest and the most planes. A flight
+  has a number of planes thrown between the two (0x43b619; a German one never more than nine), as the squadron has them.
+  Which side a place must be (0x43e5c0): his own for mode 1 and for infantry defence, attack and barrage support at
+  the front (mode 2, types 9 to 11), the enemy's for all else.
+- **The counterpart** (certain, 0x43a12e): after the player's flight, a flight of the other side to the same place: an
+  attack is met by infantry defence; a patrol over a place by a bombing or reconnaissance of it; barrage patrol, infantry
+  defence and both supports by a bombing, attack or artillery spotting (thrown); a balloon attack by its defence and the
+  other way round; an offensive patrol by a combat air patrol, at a town or at a place of the patrol's. It is moved so it
+  is at the place 3 to 8 minutes after the player's flight if it attacks, before it if it defends (0x43a3f3).
+- **The route** (certain, 0x510c50, 0x50ea60, 0x50fd20): the places within ten miles of each other are joined; the
+  cheapest way from the aerodrome to the target over them, each leg costing its length made dearer near the enemy's guns
+  by their strength (0x50ef50; ours: the enemy's divisions and aerodromes, not their guns); a place on the way is kept
+  as a waypoint unless the legs either side are under ten miles together, or under fifteen with either under five. The
+  waypoints: the take-off at the aerodrome, a climb to 1,500 feet over it, the places on the way out, the target, the
+  same places back, the landing (0x50f1f0). Heights (0x5105a0, 0x5104d0): at least 1,500 feet over the ground, over
+  the guns' reach, at most 14,000 feet; from 2,500 feet over the ground a height is a round 500 feet shown as over the
+  ground. Which height at the target and on the way: the guns' (not followed); ours climbs evenly to a height for the
+  type read from the program's own missions (reading).
+- **The times** (certain, 0x43d600, 0x50fc30, 0x50faf0, 0x43d740, 0x43e830): a flight sets out up to 30 minutes after
+  the hour; three minutes for the take-off; a leg's seconds are its climb at 500 feet a minute (flown at 80 mph over the
+  ground) or its descent at 1,000 feet a minute (100 mph), the rest at 90 mph; at the target a patrol, defence, support
+  or loiter holds 10 to 30 minutes (types in 0x582598), no more than leaves the flight 2 1/2 hours in all; two flights
+  from one aerodrome set out at least five minutes apart.
+- **What is done at the target** (certain, 0x43b4fc): mode 1, balloon defence: defend balloons, else patrol; mode 2:
+  infantry defence defend infantry, attack support support an attack, barrage support defend balloons (sic), reconnaissance
+  and artillery spotting reconnaissance, else attack the target; otherwise reconnaissance for reconnaissance, loiter for
+  combat air and offensive patrols, attack for the rest. An escort's is escort.
+- **Who flies** (reading): his squadron's pilots (in his file, below), the highest rank leading, as in every flight the
+  program made; his place in it is his rank's among theirs. The briefing's "Flight N" is his flight's place among his
+  squadron's that day (reading).
+- **Not followed**: the other squadrons' own missions (0x43abe0, 0x43adb0): ours makes the player's flight, its
+  counterpart and an escort's charge only; the places' priorities and guns; the role's reach (set as the program runs).
+- **The Mission Score** (certain, 0x467da8): the debrief's figure is the sum the career's points are made of (above),
+  times the realism page's own figure as a whole percentage, not divided: a hundred times his points at full realism.
+- **The End Flight boxes** (certain): the program's dialogs 148 (landed), 149 (killed) and 150 (too damaged to fly) say why;
+  ours reads their words from the player's Baron.exe when the game's folder was chosen.
+- **After the board** (certain, 0x4f5710, 0x4f5ab0): a picture over the whole screen with its film in the middle
+  (`Data\Video`), by what became of him: crashed and captured (the enemy's crash picture, the jail or hospital film),
+  crashed among friends (his side's, the crash or hospital film), landed away (the landing picture; evade, captured or
+  hurt), in hospital; then the prison (for good or escaped), disabled, killed, court martial. The picture takes its
+  film's colours. The words are `debrfstr.dat`'s (44 to 66).
+
+## The original's pilot file (`campaign\campgnNN.dat`)
+Read from files the original wrote under Wine (certain for what is listed; the rest is kept as it is). `redbaron/rbcampgn.js`.
+The date the career is at is a u32 Julian day at 0xc80, the day the campaign began at 0x108. His own record starts at
+0xc88, in the pilot record's layout of the single missions (below), with the hours flown, the promotion points and the
+conduct as floats. After it come the other pilots (his squadron's own, with a photograph's name in the first of the three
+13-byte strings, and the aces of PILOTS.DAT with theirs), each in the same layout, and the war's state, which is not read.
+Ours brings in his name, service, squadron, rank, dates, hours, points, conduct, victories, medals and status, and his
+squadron's pilots; it keeps the file, and writes it back with only those put back (a new victory or medal added to his
+lists), byte for byte the same file when nothing changed. The original loads such a file (tried under Wine: rank, hours
+and kills changed by ours show in its Pilot Log). A pilot begun in ours has no file of the original's to write into.
 
 ## Single missions (the `Single` folder, where the shell saves them)
 Each mission is three files of one name: `.DSC`, `.MIS` and `.DAT`. Read and written by `redbaron/rbsingle.js`, flown by
@@ -829,7 +934,8 @@ Read by `redbaron/rbshell.js`, `lib/fli.js` and `lib/avi.js`; the names are the 
   Intel's own coding: the pictures are split into bands and packed with code tables that live in Intel's codec, not in
   the file, so the film alone does not say how to unpack it, and learning it from someone else's decoder would break the
   rule that we learn only from the player's own copy. What we show instead: the start goes from the Sierra film straight
-  to the game's title picture (`title.bmp`), and on the Rabblings side our own painted title; the intro is left out, its
+  to the game's title picture (`title.bmp`); on the Rabblings side our four paintings and our own painted title in its
+  place (one side's title, never both); the intro is left out, its
   sound with it (a soundtrack over a still picture for a minute would be no intro). A player with a copy of the film in
   a coding we read (Cinepak, as `SIERRA.AVI` is) could add it as a mod's `INTRO.AVI` and it would be played; that is not
   wired yet.
@@ -856,7 +962,7 @@ Read by `redbaron/rbshell.js`, `lib/fli.js` and `lib/avi.js`; the names are the 
   shadow and a room behind it, not where it sits on `rmmain.bmp` or `title.bmp`. `rmmain.dat` holds the shell's words
   (Yes, No, OK, the months), `rmmain.pft` its font (not read).
 
-On the page: SIERRA.AVI, then `title.bmp`, then the main room with its film and music, all skippable (Skip, any key, a
+On the page: black from the loading screen, SIERRA.AVI, then `title.bmp` (the Rabblings side: our paintings and title instead), then the main room with its film and music, all skippable (Skip, any key, a
 click); our plates (the game's Fly Now plate with its word brushed out and ours set on it: Fly, Missions, Hangar, Options)
 lead to the hangar. After a mission the funeral film when shot down, the promotion film on a success, with `DEBRIEF.WAV`.
 

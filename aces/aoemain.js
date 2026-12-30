@@ -38,6 +38,7 @@ function fit(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);came
 const model=(a,level)=>{const g=RabAcesModel.build(THREE,RabAces.table(FILES.get(a.id.toLowerCase()+'.tbl')).shape(0),{pal:PAL,shades:SHADES,level});g.userData.acesPlane=true;return g;};   /* acesPlane: aoelook.js gives it the Rabblings look */
 const spec=a=>({top:a.top||300,cruise:(a.top||300)*.75,climb:a.climb||900,roll:a.fm?a.fm.roll/85:1,pitch:a.fm?a.fm.turn/23:1});   /* 1 is an ordinary fighter: 85 degrees a second of roll, 23 of turn */
 const C=RabFlyControls.create({stick:$('stick'),throttle:$('thr'),fire:$('firebtn'),up:$('upb'),down:$('downb')});
+if(window.RabSticks)RabSticks.keys({view:'KeyC',pause:'KeyP',menu:'Escape',rabmenu:'F10'});   /* the controller's other buttons press these keys (ui/sticks.js, docs/CONTROLLERS.md) */
 
 /* ---------- the hangar ---------- */
 const stage=new THREE.Group();scene.add(stage);let shown=null,turn=0;
@@ -107,7 +108,7 @@ addEventListener('keydown',e=>{if(mode!=='fly')return;if(e.code==='Space'||/^Arr
 const tmp=new THREE.Vector3();
 function flyStep(dt){if(!me)return;
   if(free){if(!paused)C.free(dt,me,()=>0);}
-  else if(!paused&&!me.crashed&&!(fight&&fight.planes[0].dead)){const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++){const inp=C.input(dt/n);me.step(dt/n,inp,()=>0);if(fight)fight.step(dt/n,C.firing(),inp);}if(mission)mission.step(dt);}
+  else if(!paused&&!me.crashed&&!(fight&&fight.planes[0].dead)){const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++){const inp=C.input(dt/n);me.step(dt/n,inp,()=>0);if(fight)fight.step(dt/n,C.firing(),inp);}if(mission)mission.step(dt);if(window.RabSticks)RabSticks.feel({firing:C.firing(),hp:fight&&fight.planes[0].hp});   /* Rumble, if the player turned it on (ui/sticks.js) */}
   me.model.position.copy(me.pos);me.model.quaternion.copy(me.quat);const spin=dt*(8+30*me.throttle);for(const p of me.model.userData.props)p.group.rotateOnAxis(p.axis,spin);for(const f of foes)for(const p of f.model.userData.props)p.group.rotateOnAxis(p.axis,dt*30);
   if(view==='cockpit'){me.model.visible=false;camera.position.copy(me.pos).add(tmp.set(0,.9,-1.5).applyQuaternion(me.quat));camera.quaternion.copy(me.quat);}
   else{me.model.visible=true;tmp.set(0,3.2,17).applyQuaternion(me.quat).add(me.pos);camera.position.lerp(tmp,1-Math.pow(.02,dt));if(camera.position.y<2)camera.position.y=2;camera.lookAt(me.pos);}
@@ -145,7 +146,7 @@ function soundUi(){if(!SND||!SND.ok||$('sndb'))return;
   const sync=()=>{for(const b of [s1,s2])b.classList.toggle('on',SND.on);mu.classList.toggle('on',SND.musicOn);};
   const flip=()=>{SND.unlock();SND.on=!SND.on;sync();};s1.onclick=flip;s2.onclick=flip;mu.onclick=()=>{SND.unlock();SND.musicOn=!SND.musicOn;sync();};
   vol.oninput=()=>{SND.unlock();SND.volume=vol.value/100;};
-  $('bar').append(s1,mu,vol);$('flybar').insertBefore(s2,$('again'));
+  /* the buttons are not put up: Sound, Music and Volume are set in the Rabblings menu (below); M still turns the sound on or off */
   addEventListener('keydown',e=>{if(e.code==='KeyM'&&!(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&document.activeElement.type!=='range'))flip();});
   /* the game's own click for the buttons of the bars */
   for(const bar of [$('bar'),$('flybar')])bar.addEventListener('click',e=>{if(e.target.tagName==='BUTTON'&&e.target!==s1&&e.target!==s2)SND.effect('SELECT/TAB',.8);});}
@@ -165,5 +166,19 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   if(mode!=='none')renderer.render(scene,camera);
   if(RVIEW)RVIEW.update(mode==='fly'&&fight?{fight,camera,sun:sunDir.copy(sun.position).normalize()}:{});}
 requestAnimationFrame(frame);
-window.RabAcesPage={get realismView(){return RVIEW;},fly,hangar,controls:C,renderer,scene,camera,get fight(){return fight;},get me(){return me;},get mission(){return mission;},get data(){return MD;},get world(){return world;},set paused(v){paused=!!v;},set view(v){view=v;},get sound(){return SND;},state:()=>({mode,objects:world?world.count:0,pos:me?me.pos.toArray():null,speed:me?me.speed:0,foes:foes.length,from:me?me.where:''})};
+/* the Rabblings menu (ui/menu.js): the corner badge and F10. The hangar is ours (the game's own menus are not drawn yet), so the way
+   in is the badge; every setting of ours is here: the look's slider and options, the sky's weather and low clouds, Quality,
+   Sound, Music, Volume and the stick. The look, Quality, Sky and Clouds buttons of the shared flight parts are kept out of the bar */
+const L=()=>window.RabAcesLook,RMENU=window.RabMenu?RabMenu.create({game:'acesovereurope',title:'Aces Over Europe',fade:true,how:L()?L().how:null,
+  realism:REAL&&REAL.menu?REAL.menu({game:'acesovereurope',apply:s=>{if(fight)fight.realism=s;}}):null,   /* the player's difficulty, its own tab: never on the look's slider */
+  pause(){RMENU.was=paused;paused=true;RabClock.pause();if(SND)SND.hold(true);},resume(){RabClock.resume();if(SND)SND.hold(false);paused=!!RMENU.was;$('pauseb').classList.toggle('on',paused);},
+  settings:[{id:'weather',tab:'how',under:'sky',label:'Weather',type:'choice',options:[['clear','Clear'],['overcast','Overcast'],['evening','Evening']],get:()=>L().sky.get(),set:v=>L().sky.set(v),def:'clear',turns:()=>'r',note:'The weather in the Rabblings sky.'},
+    {id:'cumulus',tab:'how',under:'sky',label:'Low clouds',type:'toggle',get:()=>L().sky.cumulus?L().sky.cumulus():true,set:v=>{if(L().sky.cumulus)L().sky.cumulus(!!v);},def:true,turns:v=>v?'r':null,note:'Heaped clouds below the cloud deck, which you can fly through. Off is quicker on slow phones.'},
+    {id:'stick',tab:'controls',label:'Stick',type:'action',button:'Set up',act:()=>{if(window.RabSticks)RabSticks.open();},note:'Set up a joystick, a stick and throttle, or a gamepad.'},
+    {id:'sound',tab:'sound',label:'Sound',type:'toggle',get:()=>!SND||SND.on!==false,set:v=>{if(SND){SND.unlock&&SND.unlock();SND.on=!!v;}},def:true,note:'The game\'s own sounds (M).'},
+    {id:'music',tab:'sound',label:'Music',type:'toggle',get:()=>!SND||SND.musicOn!==false,set:v=>{if(SND){SND.unlock&&SND.unlock();SND.musicOn=!!v;}},def:true,note:'The game\'s own music.'},
+    {id:'volume',tab:'sound',label:'Volume',type:'range',min:0,max:100,step:5,get:()=>Math.round((SND&&SND.volume!=null?SND.volume:.7)*100),set:v=>{if(SND)SND.volume=v/100;},def:70,note:'How loud the sounds are.'},
+    {id:'quality',tab:'sound',label:'Quality',type:'choice',options:[['low','Low'],['high','High']],get:()=>L()&&L().quality==='low'?'low':'high',set:v=>{if(L())L().quality=v;},note:'High: the sharpest picture. Low: quicker on phones and older computers.'}],
+  ownMenu:null,leave(){location.href='../skies/index.html';}}):null;
+window.RabAcesPage={get rmenu(){return RMENU;},get realismView(){return RVIEW;},fly,hangar,controls:C,renderer,scene,camera,get fight(){return fight;},get me(){return me;},get mission(){return mission;},get data(){return MD;},get world(){return world;},set paused(v){paused=!!v;},set view(v){view=v;},get sound(){return SND;},state:()=>({mode,objects:world?world.count:0,pos:me?me.pos.toArray():null,speed:me?me.speed:0,foes:foes.length,from:me?me.where:''})};
 })();
