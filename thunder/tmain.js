@@ -41,7 +41,7 @@ RabLoad.create({box:$('loadbox'),game:'thunderscape',rules:['thunderscape'],how:
  ruleset:{version:RULESET_VERSION,files:['characters.yaml','spells.yaml','items.yaml','combat.yaml','party.yaml','levels.yaml','music.yaml','stores.yaml']},onStart:take});
 /* ---------- the original's screens around the adventure: films, the main menu, Create Party (front.js, gen.js) ---------- */
 const LAB=/[?&]lab=1/.test(location.search);let shapes=new Map(),tracks=new Map(),RULES=null;
-async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231zm')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
+async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231zn')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
  {const v=Math.max(...Object.values(files).map(d=>d&&+d.version||0));if(v)RULESET_VERSION=v;}   /* the game's own version, before any mod is laid over it */
  if(MODS.length){const A=RabMods.apply(files,MODS);Object.assign(files,A.rules);MODREPORT.push(...A.report);if(MODREPORT.length)toast(MODREPORT[0]);}
  for(const f of Object.keys(files)){const d=files[f],k=f.replace(/\.yaml$/,'');if(k==='characters')R.characters=d;else if(k==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);Object.defineProperty(CB,'difficulty',{get:()=>Math.max(0,Math.min(100,OPT.difficulty==null?50:OPT.difficulty|0))});return RULES=R;}
@@ -932,7 +932,7 @@ RabPad.setup({game:'thunderscape',title:'Thunderscape',menus:['#cbt','#msg','#ch
  {id:'light',label:'Change the light',key:'KeyB',pad:['b3']},{id:'log',label:'Trigger log',key:'KeyL',pad:['b11']},{id:'sound',label:'Sound on or off',key:'KeyN'}],
  look:(dx,dy)=>{if(busy)return true;P.yaw-=dx;if(FREELOOK)P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy));return true;}});
 $('padbtn').onclick=()=>{RabPad.openSetup();$('padbtn').blur();};
-const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml?v=20261231zm',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
+const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml?v=20261231zn',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
   lamps:()=>{const L=[];if(!M||!M.chunks)return L;if(LOOKS_OF.M!==M){LOOKS_OF.M=M;LOOKS_OF.list=mapThings().filter(t=>t.pic&&!t.door);}LOOKS_OF.list.forEach((t,i)=>{if(Math.hypot(t.x-P.x,t.y-P.y)<22)L.push({key:mapNo+'.'+i,kind:t.pic,x:t.x,y:Y(t.z),z:t.y});});return L;}}):null;
 $('lightbtn').onclick=()=>{cycleLight();$('lightbtn').blur();};setLight(lightMode);
 let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
@@ -1158,7 +1158,7 @@ async function fire(t){const s=t.s;if(s.run||s.done||t.shared)return false;let r
 let sweeping=false;
 async function sweep(x,y){if(sweeping||busy||(fight&&fight.classic))return;sweeping=true;const g=gen;
  const onIt=Math.floor(P.x)===x&&Math.floor(P.y)===y;
- try{for(const t of trig){if(t.x!==x||t.y!==y||t.s.done||t.s.here||t.owner)continue;   /* a thing's own script is not on the map grid: it runs only when the thing is clicked */if(busy||gen!==g)break;if(onIt&&(Math.floor(P.x)!==x||Math.floor(P.y)!==y))break;await fire(t);}}finally{sweeping=false;}}   /* the party moved away: the rest wait for its return */
+ try{for(const t of trig){if(t.x!==x||t.y!==y||t.s.done||t.s.here||t.owner)continue;if(!onIt&&!(t.s.click&&t.conds.some(c=>(c.type>=4&&c.type<=17)||c.type===23||c.type===37||c.type===40)))continue;   /* a square the party is not on: only the scripts that got the click and wait for one (the lift's 'Closing Doors' shut its gate the moment it was opened, 31 Dec) */   /* a thing's own script is not on the map grid: it runs only when the thing is clicked */if(busy||gen!==g)break;if(onIt&&(Math.floor(P.x)!==x||Math.floor(P.y)!==y))break;await fire(t);}}finally{sweeping=false;}}   /* the party moved away: the rest wait for its return */
 /* stepping off a square lets its repeatable triggers run again next time (0x36a85) */
 function leftSquare(x,y){for(const t of trig)if(t.x===x&&t.y===y)t.s.here=false;}
 /* a click on the world (0x3acd0): the clicked thing's square gets the mark for what was clicked, with the item on the pointer,
@@ -1239,7 +1239,7 @@ function blockSquare(k,hx,hy){const wants=(x,y)=>trig.some(t=>t.x===x&&t.y===y&&
  return c.find(([x,y])=>wants(x,y))||c[0];}
 function useHere(click){if(busy)return;{const ch=chestAhead(click);if(ch){openChest(ch);return;}}const it=pickUp();if(it){clickOn(Math.floor(it.x),Math.floor(it.y),'item',{thing:it});return;}
  const sx=Math.floor(P.x),sy=Math.floor(P.y);usedCube=null;let best=1e9;const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw),eye=P.z+EYE;
- let hit=null;for(const k of cubes){if(k.zNow>eye+40||k.zNow+k.h<P.z-4)continue;if(cubeAt(P.x,P.y,k)&&k.zNow+k.h<=P.z+STEP)continue;   /* not what you stand on */
+ let hit=null;for(const k of cubes){if(k.zNow>eye+40||k.zNow+k.h<P.z+16)continue;   /* (ours) only a block that rises above the knees: the lift cage's low rail took Use from its gate (GRAYMT_1 41,32, 31 Dec) */if(cubeAt(P.x,P.y,k)&&k.zNow+k.h<=P.z+STEP)continue;   /* not what you stand on */
   for(let d=.1;d<=1.4;d+=.05)if(cubeAt(P.x+dx*d,P.y+dy*d,k,.08)){if(d<best){best=d;usedCube=k.id;hit=blockSquare(k,Math.floor(P.x+dx*d),Math.floor(P.y+dy*d));}break;}}   /* the block's own square, where its scripts sit (the hit point on its near face falls in the square before it: Bert's club wall, 31 Dec) */
  if(usedCube!==null){clickOn(hit[0],hit[1],'block',{block:usedCube});return;}
  const fx=Math.floor(P.x+dx*.8),fy=Math.floor(P.y+dy*.8);
