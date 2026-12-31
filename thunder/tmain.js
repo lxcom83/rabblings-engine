@@ -452,6 +452,16 @@ function wallClip(sp,t,w,h){const L=M.L,x0=Math.floor(t.x),y0=Math.floor(t.y),r=
 function slabBetween(x,y,a,b){if(x<0||y<0||x>=W||y>=W)return false;const L=M.L,i=id(x,y),lo=Math.min(a,b),hi=Math.max(a,b);
  const u=L.uPic[i]&0x3fff,t=L.tPic[i]&0x3fff;if(!u&&!t)return false;const s0=u?L.uZ[i]:L.tZ[i],s1=t?L.tZ[i]:L.uZ[i];   /* only the drawn sides count: an eave's top height is often 0 */
  return Math.min(s0,s1)>lo+8&&Math.max(s0,s1)<=hi+8;}
+/* (ours) a creature that cannot come straight at the party looks for a way round, square by square (walls, steps, shut squares),
+   up to 12 squares; it walks to the middle of the next square on the way. Kept half a second. */
+function foePath(f){const now=performance.now();if(f.pathAt&&now-f.pathAt<500)return f.path;f.pathAt=now;f.path=null;
+ const sx=Math.floor(f.x),sy=Math.floor(f.y),tx=Math.floor(P.x),ty=Math.floor(P.y);if(sx===tx&&sy===ty)return null;
+ const R=12,prev=new Map(),q=[[sx,sy,f.z]],key=(x,y)=>x+','+y;prev.set(key(sx,sy),null);
+ while(q.length){const [x,y,z]=q.shift();if(x===tx&&y===ty)break;
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,k=key(nx,ny);if(prev.has(k)||Math.abs(nx-sx)>R||Math.abs(ny-sy)>R||squareShut(nx,ny))continue;
+   if(wallBetween(x,y,nx,ny,z))continue;const fl=floorAt(nx+.5,ny+.5,z);if(fl===null||fl>z+STEP||fl<z-200)continue;prev.set(k,[x,y]);q.push([nx,ny,fl]);}}
+ let c=prev.has(key(tx,ty))?[tx,ty]:null;if(!c)return null;while(prev.get(key(c[0],c[1]))&&!(prev.get(key(c[0],c[1]))[0]===sx&&prev.get(key(c[0],c[1]))[1]===sy))c=prev.get(key(c[0],c[1]));
+ f.path=c;return c;}
 function foeStep(f,dx,dy){/* move like the party moves: walls, doors, steps */const nx=f.x+dx,ny=f.y+dy,ax=Math.floor(f.x),ay=Math.floor(f.y),bx=Math.floor(nx),by=Math.floor(ny);
  if(bx!==ax&&wallBetween(ax,ay,bx,ay,f.z))return false;if(by!==ay&&wallBetween(bx,ay,bx,by,f.z))return false;const fl=floorAt(nx,ny,f.z);if(fl===null||fl>f.z+STEP||fl<f.z-200)return false;
  for(const o of foes)if(o!==f&&o.state!=='dead'&&Math.hypot(o.x-nx,o.y-ny)<.45&&Math.hypot(o.x-nx,o.y-ny)<Math.hypot(o.x-f.x,o.y-f.y))return false;
@@ -472,8 +482,10 @@ function stepFoes(dt){for(const f of foes){if(f.state==='dead')continue;f.t+=dt;
   if(f.state==='chase'&&!fight&&!busy&&(f.hum=(f.hum||0)-dt)<=0){f.hum=2.5+Math.random()*2.5;if(d<6)foeSound(f,10000);}
   if(f.state==='dying'){const n=f.fr.dth;const k=Math.min(n-1,Math.floor(f.t*8));if(n)setFoeFrame(f,f.base+'dth'+String(k).padStart(2,'0'),false);if(k>=n-1&&f.t*8>=n+2){f.state='dead';if(f.sp)f.sp.visible=false;}placeFoe(f);continue;}   /* the body goes once its death frames have played (the owner's memory of the original; to confirm in DOSBox) */
   if(f.state==='idle'&&!busy&&fight===null&&canSee(f))f.state='chase';
-  if(f.state==='chase'&&fight===null&&!busy){f.heading=Math.atan2(P.x-f.x,P.y-f.y);const hid=d<=MELEE&&d>.55&&!seenByParty(f);if(d>MELEE||(hid&&d>.55)){const sp=1.4*dt,ux=(P.x-f.x)/d,uy=(P.y-f.y)/d;if(!foeStep(f,ux*sp,uy*sp)){foeStep(f,ux*sp,0)||foeStep(f,0,uy*sp);}}
-   if(d<=MELEE&&!hid)startFight();}   /* close but out of sight: it keeps coming until the party can see it */
+  if(f.state==='chase'&&fight===null&&!busy){f.heading=Math.atan2(P.x-f.x,P.y-f.y);let hid=d<=MELEE&&d>.55&&!seenByParty(f);f.hidT=hid?(f.hidT||0)+dt:0;if(f.hidT>2)hid=false;   /* close, unseen and getting nowhere for two seconds: it fights anyway */
+   if(d>MELEE||(hid&&d>.55)){const sp=1.4*dt,ux=(P.x-f.x)/d,uy=(P.y-f.y)/d;
+    if(!foeStep(f,ux*sp,uy*sp)&&!foeStep(f,ux*sp,0)&&!foeStep(f,0,uy*sp)){const n=foePath(f);if(n){const gx=n[0]+.5-f.x,gy=n[1]+.5-f.y,gd=Math.hypot(gx,gy)||1;foeStep(f,gx/gd*sp,gy/gd*sp)||foeStep(f,gx/gd*sp,0)||foeStep(f,0,gy/gd*sp);}}}
+   if(d<=MELEE&&!hid){f.hidT=0;startFight();}}   /* close but out of sight: it keeps coming until the party can see it */
   if(f.state==='chase'&&d>14)f.state='idle';
   /* while the party picks its orders, creatures in the fight swing at the air now and then (attack frames only, no blow): seen
      in DOSBox, 31 Dec; the gap between swings is ours (a few seconds) */
@@ -514,10 +526,18 @@ function showChar(i){const m=party[i],c=$('char');c.querySelector('h3').textCont
 const SEEN=new THREE.Raycaster(),seenV=new THREE.Vector3(),seenO=new THREE.Vector3();
 function seenByParty(f){if(!camera||!world||!f.sp)return true;const now=performance.now();if(f.seenAt&&now-f.seenAt<250)return f.seen;f.seenAt=now;
  const solid=[...world.children.filter(o=>o.isMesh),...(doorGroup?doorGroup.children:[])];camera.getWorldPosition(seenO);
- const sh=Math.abs(f.sp.scale.y);f.seen=false;for(const up of [0,.3]){seenV.copy(f.sp.position);seenV.y+=sh*up;const dir=seenV.clone().sub(seenO),dist=dir.length();if(dist<.05){f.seen=true;break;}
-  SEEN.set(seenO,dir.normalize());SEEN.far=dist-.05;if(!SEEN.intersectObjects(solid,true).length){f.seen=true;break;}}
+ const sh=Math.abs(f.sp.scale.y),sw=Math.abs(f.sp.scale.x);f.seen=false;for(const up of [0,.3,.45]){seenV.copy(f.sp.position);seenV.y+=sh*up;const dir=seenV.clone().sub(seenO),dist=dir.length();if(dist<.05){f.seen=true;break;}
+  SEEN.set(seenO,dir.normalize());SEEN.far=Math.max(.05,dist-Math.max(.3,sw/2));   /* the ground and walls right at the creature do not hide it (a low bee on a slope, 31 Dec) */if(!SEEN.intersectObjects(solid,true).length){f.seen=true;break;}}
  return f.seen;}
-function foesNear(r){return foes.filter(f=>f.state==='chase'&&Math.hypot(P.x-f.x,P.y-f.y)<=r&&Math.abs(f.z-P.z)<STEP+40&&canSee(f,Math.ceil(r)+1)&&(Math.hypot(P.x-f.x,P.y-f.y)<=.55||seenByParty(f)));}   /* (ours) on the party's own storey and in sight */
+/* between rounds of a fight, each creature hunting the party that is not in the fight yet comes up to one square nearer (round
+   corners by foePath), so it can join the next round (the owner: the original did this, 31 Dec; the one square a round is ours) */
+function creepIn(){if(!fight)return;const inFight=new Set(foesNear(MELEE+.5));
+ for(const f of foes){if(f.state!=='chase'||f.hp<=0||inFight.has(f))continue;let d=Math.hypot(P.x-f.x,P.y-f.y);if(d>14)continue;
+  for(let k=0,left=1;k<40&&left>0&&d>.6;k++){const sp=.05,ux=(P.x-f.x)/d,uy=(P.y-f.y)/d;let ok=foeStep(f,ux*sp,uy*sp)||foeStep(f,ux*sp,0)||foeStep(f,0,uy*sp);
+   if(!ok){f.pathAt=0;const n=foePath(f);if(n){const gx=n[0]+.5-f.x,gy=n[1]+.5-f.y,gd=Math.hypot(gx,gy)||1;ok=foeStep(f,gx/gd*sp,gy/gd*sp)||foeStep(f,gx/gd*sp,0)||foeStep(f,0,gy/gd*sp);}}
+   if(!ok)break;left-=sp;d=Math.hypot(P.x-f.x,P.y-f.y);if(d<=MELEE){f.seenAt=0;if(seenByParty(f))break;}}
+  f.heading=Math.atan2(P.x-f.x,P.y-f.y);placeFoe(f);}}
+function foesNear(r){return foes.filter(f=>f.state==='chase'&&Math.hypot(P.x-f.x,P.y-f.y)<=r&&Math.abs(f.z-P.z)<STEP+40&&canSee(f,Math.ceil(r)+1)&&(Math.hypot(P.x-f.x,P.y-f.y)<=.55||(f.hidT||0)>2||seenByParty(f)));}   /* (ours) on the party's own storey and in sight */
 function startFight(){if(fight||busy||fallen||performance.now()<fleeUntil)return;const near=foesNear(MELEE+.3);if(!near.length)return;
  if(HUD&&!LAB&&CB){classicFight(near);return;}
  fight={who:-1,round:1};setTimeout(musicNow,0);for(const m of party)m.def=false;log('⚔ combat with '+near.map(f=>f.name).join(', '));if(document.exitPointerLock)document.exitPointerLock();for(const k in keys)keys[k]=false;nextTurn();}
@@ -535,7 +555,7 @@ function act(what){if(!fight||fight.who<0||fight.who>=party.length)return;const 
   say2('The party fails to get away.');fight.who=party.length;foesStrike();return;}
  nextTurn();}
 function foesStrike(){if(!fight)return;$('cbt').style.display='none';const near=foesNear(MELEE+.5);let i=0;
- const one=()=>{if(!fight)return;if(i>=near.length){fight.who=-1;fight.round++;if(party.every(m=>m.hp<=0)){partyFalls();return;}nextTurn();return;}
+ const one=()=>{if(!fight)return;if(i>=near.length){fight.who=-1;fight.round++;creepIn();if(party.every(m=>m.hp<=0)){partyFalls();return;}nextTurn();return;}
   const f=near[i++];if(f.state!=='chase'){one();return;}const live=party.filter(m=>m.hp>0);if(!live.length){partyFalls();return;}const m=live[Math.floor(Math.random()*live.length)];
   f.attack=.6;f.heading=Math.atan2(P.x-f.x,P.y-f.y);if(f.snd)foeSound(f,20000);else playSound(2,f);
   if(Math.random()*100<(m.def?35:60)-Math.max(0,m.st[1]-12)*2){const n=roll(1,Math.max(2,Math.round(1+f.max/25)));m.hp=Math.max(0,m.hp-n);playSound(4);say2('The '+f.name+' strikes '+m.name.split(' ')[0]+' for '+n+'.'+(m.hp<=0?' '+m.name.split(' ')[0]+' falls!':''));}
@@ -641,7 +661,7 @@ async function foeAct(f,R){if(f.dazed===R)return;const cd=f.cond||{};if(['sleep'
    if(n){m.splat=n;m.splatUntil=performance.now()+900;}}
    await cSay(r.text+(m.hp<=0?'. '+who+' falls!':''));}}
 async function roundEnd(){if(!fight)return;if(party.every(m=>m.hp<=0)){hudState.combat=null;partyFalls();return;}
- fight.round++;fight.who=-1;fight.busy=false;if(hudState.combat)hudState.combat.resolving=false;for(const m of party)m.order=null;cNext();}
+ fight.round++;creepIn();fight.who=-1;fight.busy=false;if(hudState.combat)hudState.combat.resolving=false;for(const m of party)m.order=null;cNext();}
 /* ---------- spells ----------
    The Cast Spell panel: pick a spell, raise or lower its power (each step costs the spell's "cost_more" in mana), Cast
    or Exit. Resolves to {id, power} or null. The cost is paid when the spell goes off. */
