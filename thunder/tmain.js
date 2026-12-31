@@ -472,7 +472,7 @@ function stepFoes(dt){for(const f of foes){if(f.state==='dead')continue;f.t+=dt;
   if(f.state==='chase'&&!fight&&!busy&&(f.hum=(f.hum||0)-dt)<=0){f.hum=2.5+Math.random()*2.5;if(d<6)foeSound(f,10000);}
   if(f.state==='dying'){const n=f.fr.dth;const k=Math.min(n-1,Math.floor(f.t*8));if(n)setFoeFrame(f,f.base+'dth'+String(k).padStart(2,'0'),false);if(k>=n-1&&f.t*8>=n+2){f.state='dead';if(f.sp)f.sp.visible=false;}placeFoe(f);continue;}   /* the body goes once its death frames have played (the owner's memory of the original; to confirm in DOSBox) */
   if(f.state==='idle'&&!busy&&fight===null&&canSee(f))f.state='chase';
-  if(f.state==='chase'&&fight===null&&!busy){f.heading=Math.atan2(P.x-f.x,P.y-f.y);const hid=d<=MELEE&&!seenByParty(f);if(d>MELEE||(hid&&d>.55)){const sp=1.4*dt,ux=(P.x-f.x)/d,uy=(P.y-f.y)/d;if(!foeStep(f,ux*sp,uy*sp)){foeStep(f,ux*sp,0)||foeStep(f,0,uy*sp);}}
+  if(f.state==='chase'&&fight===null&&!busy){f.heading=Math.atan2(P.x-f.x,P.y-f.y);const hid=d<=MELEE&&d>.55&&!seenByParty(f);if(d>MELEE||(hid&&d>.55)){const sp=1.4*dt,ux=(P.x-f.x)/d,uy=(P.y-f.y)/d;if(!foeStep(f,ux*sp,uy*sp)){foeStep(f,ux*sp,0)||foeStep(f,0,uy*sp);}}
    if(d<=MELEE&&!hid)startFight();}   /* close but out of sight: it keeps coming until the party can see it */
   if(f.state==='chase'&&d>14)f.state='idle';
   /* frame */
@@ -514,7 +514,7 @@ function seenByParty(f){if(!camera||!world||!f.sp)return true;const now=performa
  const sh=Math.abs(f.sp.scale.y);f.seen=false;for(const up of [0,.3]){seenV.copy(f.sp.position);seenV.y+=sh*up;const dir=seenV.clone().sub(seenO),dist=dir.length();if(dist<.05){f.seen=true;break;}
   SEEN.set(seenO,dir.normalize());SEEN.far=dist-.05;if(!SEEN.intersectObjects(solid,true).length){f.seen=true;break;}}
  return f.seen;}
-function foesNear(r){return foes.filter(f=>f.state==='chase'&&Math.hypot(P.x-f.x,P.y-f.y)<=r&&Math.abs(f.z-P.z)<STEP+40&&canSee(f,Math.ceil(r)+1)&&seenByParty(f));}   /* (ours) on the party's own storey and in sight */
+function foesNear(r){return foes.filter(f=>f.state==='chase'&&Math.hypot(P.x-f.x,P.y-f.y)<=r&&Math.abs(f.z-P.z)<STEP+40&&canSee(f,Math.ceil(r)+1)&&(Math.hypot(P.x-f.x,P.y-f.y)<=.55||seenByParty(f)));}   /* (ours) on the party's own storey and in sight */
 function startFight(){if(fight||busy||fallen||performance.now()<fleeUntil)return;const near=foesNear(MELEE+.3);if(!near.length)return;
  if(HUD&&!LAB&&CB){classicFight(near);return;}
  fight={who:-1,round:1};setTimeout(musicNow,0);for(const m of party)m.def=false;log('⚔ combat with '+near.map(f=>f.name).join(', '));if(document.exitPointerLock)document.exitPointerLock();for(const k in keys)keys[k]=false;nextTurn();}
@@ -854,12 +854,15 @@ function inBlock(k,x,y){return k.zNow<P.z+EYE+8&&k.zNow+k.h>P.z+STEP&&BODY.some(
    from its bottom up to the higher of the two ceilings it stands between, or is its picture's height under open sky. Before,
    they were left out, which left holes into the rock. (ours: the program builds its walls differently; this follows the data) */
 function edgeH(p,i){/* the drawn height T (0x177a8): H+1, or the picture's height when H is 0; no wall without picture A */const L=M.L,A=L[p+'A'][i]&0x3fff;if(!A)return 0;const h=L[p+'H'][i];if(h>0)return h+1;const t=wallTex(A);return t?t.userData.h:0;}
-function edgeBlocks(p,i){return edgeH(p,i)>0;}   /* every drawn wall stops the party by its height (the move test 0x4a41c..0x1463a works on the wall's own span). F1 bit 0x01 only leaves out the square's blocking mark (0x1788b), which nearly every cliff wall has: it is not walk-through (stuck in the rock by the GRAYMT_1 lift, 31 Dec) */
+function edgeBlocks(p,i){return !(M.L[p+'F1'][i]&8)&&edgeH(p,i)>0;}   /* (review 31 Dec) F1 bit 0x08: an illusion, walked through - read from the data, not yet from the program: only 18 walls have it, both sides level, and KEEP1's 25,57 one is the "mirage" wall (texts 51/52) that is the only way out of the keep's entry rooms */
+   /* every drawn wall stops the party by its height (the move test 0x4a41c..0x1463a works on the wall's own span). F1 bit 0x01 only leaves out the square's blocking mark (0x1788b), which nearly every cliff wall has: it is not walk-through (stuck in the rock by the GRAYMT_1 lift, 31 Dec) */
 function squareShut(x,y){return x<0||y<0||x>=W||y>=W||(M.L.m4&&M.L.m4[id(x,y)]===255);}   /* m4 255: nobody walks here (0x4a41c) */
 function wallBetween(x0,y0,x1,y1,pz){/* a wall on the edge crossed blocks if it reaches from below the knees to above the feet */const L=M.L;let e=null;const Pz=pz===undefined?P.z:pz;
  if(x1>x0)e=['w',x1,y0];else if(x1<x0)e=['w',x0,y0];else if(y1>y0)e=['n',x0,y1];else if(y1<y0)e=['n',x0,y0];if(!e)return false;
  const [p,ex,ey]=e;if(ex<0||ey<0||ex>=W||ey>=W)return true;const dr=doorOn(p,ex,ey);if(dr&&dr.p<.7&&dr.z<Pz+STEP&&dr.z+dr.h>Pz+8)return true;
- const i=id(ex,ey),h=edgeBlocks(p,i)?edgeH(p,i):0,z=L[p+'Z'][i]-1;return h>0&&z<Pz+STEP&&z+h>Pz+8;}
+ const i=id(ex,ey),h=edgeBlocks(p,i)?edgeH(p,i):0,z=L[p+'Z'][i]-1;if(!(h>0&&z<Pz+STEP&&z+h>Pz+8))return false;
+ /* (review 31 Dec) a wall that only faces a step up, its top no higher than the knees on the floor beyond, is climbed like the step (CAVES2's rock steps: their risers carry F1 0x01, which used to let them be walked through) */
+ const f=floorAt(x1+.5,y1+.5,Pz);return !(f!==null&&f>Pz&&f<=Pz+STEP&&z+h<=f+8);}
 function tryMove(dx,dy){for(const [mx,my] of [[dx,dy],[dx,0],[0,dy]]){if(!mx&&!my)continue;const nx=P.x+mx,ny=P.y+my;
   const ok=BODY.every(([ox,oy])=>{const ax=Math.floor(P.x+ox),ay=Math.floor(P.y+oy),bx=Math.floor(nx+ox),by=Math.floor(ny+oy);
    if(doorCrossed(P.x+ox,P.y+oy,nx+ox,ny+oy,P.z))return false;
@@ -1182,10 +1185,17 @@ function openChest(sp){const t=sp.userData.thing,key='open:'+itemKey(t);if(picke
  const tx=spriteTex('trunk');if(tx){sp.material.map=tx;sp.material.needsUpdate=true;sp.scale.set(tx.userData.w/128,tx.userData.h/128,1);sp.position.y=Y(t.z)+tx.userData.h/256;}
  toast(got.length?(m?m.name.split(' ')[0]+' finds ':'Found ')+got.join(', ')+'.':'The chest is empty.');log('  opens '+(t.name||'a chest')+': '+(got.join(', ')||'nothing'));drawParty();
  clickOn(Math.floor(t.x),Math.floor(t.y),'item',{thing:t});return true;}
+/* (review 31 Dec) the square a block click goes to: the block's own square first; if no script waiting for this block (conditions
+   37 / 40) sits there, a square the block covers, then the square the click point fell in (13 of 660 such scripts sit beside
+   their block: KEEP2 50,2, RADIANT1 5,13 / 5,15 / 46,25) */
+function blockSquare(k,hx,hy){const wants=(x,y)=>trig.some(t=>t.x===x&&t.y===y&&!t.owner&&(t.conds||[]).some(c=>c.type===37&&c.a[0]===k.id||c.type===40&&c.a[1]===k.id));
+ const c=[[Math.floor(k.x0),Math.floor(k.y0)]];for(let x=Math.floor(k.x0);x<Math.ceil(k.x0+k.sx);x++)for(let y=Math.floor(k.y0);y<Math.ceil(k.y0+k.sy);y++)c.push([x,y]);c.push([hx,hy]);
+ for(let x=Math.floor(k.x0)-1;x<=Math.ceil(k.x0+k.sx);x++)for(let y=Math.floor(k.y0)-1;y<=Math.ceil(k.y0+k.sy);y++)c.push([x,y]);   /* then the squares round it */
+ return c.find(([x,y])=>wants(x,y))||c[0];}
 function useHere(click){if(busy)return;{const ch=chestAhead(click);if(ch){openChest(ch);return;}}const it=pickUp();if(it){clickOn(Math.floor(it.x),Math.floor(it.y),'item',{thing:it});return;}
  const sx=Math.floor(P.x),sy=Math.floor(P.y);usedCube=null;let best=1e9;const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw),eye=P.z+EYE;
  let hit=null;for(const k of cubes){if(k.zNow>eye+40||k.zNow+k.h<P.z-4)continue;if(cubeAt(P.x,P.y,k)&&k.zNow+k.h<=P.z+STEP)continue;   /* not what you stand on */
-  for(let d=.1;d<=1.4;d+=.05)if(cubeAt(P.x+dx*d,P.y+dy*d,k,.08)){if(d<best){best=d;usedCube=k.id;hit=[Math.floor(k.x0),Math.floor(k.y0)];}break;}}   /* the block's own square, where its scripts sit (the hit point on its near face falls in the square before it: Bert's club wall, 31 Dec) */
+  for(let d=.1;d<=1.4;d+=.05)if(cubeAt(P.x+dx*d,P.y+dy*d,k,.08)){if(d<best){best=d;usedCube=k.id;hit=blockSquare(k,Math.floor(P.x+dx*d),Math.floor(P.y+dy*d));}break;}}   /* the block's own square, where its scripts sit (the hit point on its near face falls in the square before it: Bert's club wall, 31 Dec) */
  if(usedCube!==null){clickOn(hit[0],hit[1],'block',{block:usedCube});return;}
  const fx=Math.floor(P.x+dx*.8),fy=Math.floor(P.y+dy*.8);
  {let dr=null;   /* a door on the edge in front of you */
