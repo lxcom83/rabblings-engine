@@ -79,7 +79,7 @@ function readThings(C,glb){const out=C.DOOR?readDoors(C.DOOR.data):[];
       const x=u16(b,s+2),y=u16(b,s+4),z=u16(b,s+6);if(x>=4096||y>=4096)continue;
       const t={tag:tag.trim(),kind:u16(b,s),x:x/64,y:y/64,z,hflags:b[s+15]};   /* hflags: the head byte the program keeps at +0x13 (bit 0x80: a click on it counts as a person, 0x3ade6) */
       if(tag==='ITEM'){t.name=asciiz(b,s+0x19,22);t.pic=asciiz(b,s+0x2f,9);}
-      else if(tag==='MON '){t.name=asciiz(b,s+0x19,20);t.gfx=u16(b,s+0x2f);t.snd=t.gfx;   /* the creature's sounds are SOUND/10000+n, 20000+n and 30000+n with n its THUNDER.GLB entry at +0x2f (the program reads both from +0x33 of the record in memory, 0x2ecf8, 0x68b7e); +0x46 how many squares off it notices the party (+0x50 in memory, read at 0x11109, checked at 0x2ebc6) */t.sight=b[s+0x46];t.exp=u16(b,s+0x48);t.hp=u16(b,s+0x4c);
+      else if(tag==='MON '){t.name=asciiz(b,s+0x19,20);t.gfx=u16(b,s+0x2f);t.snd=t.gfx;   /* the creature's sounds are SOUND/10000+n, 20000+n and 30000+n with n its THUNDER.GLB entry at +0x2f (the program reads both from +0x33 of the record in memory, 0x2ecf8, 0x68b7e); +0x46 how many squares off it notices the party (+0x50 in memory, read at 0x11109, checked at 0x2ebc6); +0x7b from how many squares off it attacks (0x2edd9): 1 for all but the last Anthrax, 2 */t.sight=b[s+0x46];t.reach=b[s+0x7b];t.exp=u16(b,s+0x48);t.hp=u16(b,s+0x4c);
         /* Fight values, as the program copies them into its fight records (checked in the running game): two hands (attacks),
            each with d6 dice for the nine kinds of damage at +0x8e/+0x97 and signed bonuses at +0xa0/+0xa9; blows per round
            +0xb6/+0xb8; attack skill per hand +0xba/+0xbc; defence against blows +0xbe and against missiles +0xc0; speed (initiative) +0xc2; armour
@@ -87,7 +87,12 @@ function readThings(C,glb){const out=C.DOOR?readDoors(C.DOOR.data):[];
            cutting and a 1d6 impaling bite, attack 20/15, defence 15/10. */
         {const i8=o=>{const v=b[s+o];return v>127?v-256:v;},hand=h=>({dice:[...Array(9)].map((_,j)=>b[s+0x8e+9*h+j]),bonus:[...Array(9)].map((_,j)=>i8(0xa0+9*h+j)),
           blows:b[s+0xb6+2*h],attack:u16(b,s+0xba+2*h)});
-         t.fight={hands:[hand(0),hand(1)],defence:[u16(b,s+0xbe),u16(b,s+0xc0)],speed:u16(b,s+0xc2),armour:[...Array(9)].map((_,j)=>u16(b,s+0x7c+2*j)),flags:b[s+0xdb]};}}   /* +0x48 experience for beating it, +0x4a/+0x4c health now / most */   /* +0x2f: the creature's entry in THUNDER.GLB, which names its pictures */
+         t.fight={hands:[hand(0),hand(1)],defence:[u16(b,s+0xbe),u16(b,s+0xc0)],speed:u16(b,s+0xc2),armour:[...Array(9)].map((_,j)=>u16(b,s+0x7c+2*j)),flags:b[s+0xdb]};
+         /* what else it can do: five slots, a kind (u16 at +0xc7) and a spell with it (+0xd1): 14 casts that spell, 1 passes it on with a blow
+            that wounds; the program renumbers the spells as it loads (the 29 bytes at 0x10054: 8 and 9 are both Armor, 12 and 13 both Aid);
+            29 is no spell but a chance of disease. +0xc5 its skill at casting (0x118d2, 0x6724e, 0x503bf) */
+         const cast=[],touch=[];for(let k=0;k<5;k++){const kd=u16(b,s+0xc7+2*k),v=u16(b,s+0xd1+2*k);if(kd!==14&&kd!==1)continue;if(v>28){if(kd===1)touch.push('disease');continue;}(kd===14?cast:touch).push(v<=8?v:v<=12?v-1:v-2);}
+         t.magic={skill:u16(b,s+0xc5),cast,touch};}}   /* +0x48 experience for beating it, +0x4a/+0x4c health now / most */   /* +0x2f: the creature's entry in THUNDER.GLB, which names its pictures */
       else if(b[s+0x1b]){t.pic=asciiz(b,s+0x1b,9);t.gi=u16(b,s+0x19);}
       else{/* no picture name: an unseen marker the scripts use (a person's standing place, a call point), named at +0x3c */t.marker=asciiz(b,s+0x3c,32);}
       if(R.trigs.length){t.trigs=R.trigs;t.script=R.trigs[0].name;}if(R.carry)t.carry=R.carry.map(c=>({name:asciiz(c.rec,0x19,22),pic:asciiz(c.rec,0x2f,9),kind:u16(c.rec,0)}));
@@ -109,12 +114,13 @@ function readObjectTypes(b){const byId=new Map(),byName=new Map(),byKind=new Map
   return {byId,byName,byKind};}
 /* THUNDER.GLB keeps each creature's pictures: an entry number (u16) just before its first frame's name, e.g. "sctwlk00".
    Map monster records point at that number (+0x2f). Returns entry number -> frame name. */
-function readMonsterPictures(b){const out=new Map();if(!b)return out;
+function readMonsterPictures(b){const out=new Map();out.fly=new Map();out.speed=new Map();out.tall=new Map();if(!b)return out;
   const low=c=>c>=97&&c<=122;
   for(let i=2;i+12<b.length;i++){if(low(b[i-1]))continue;for(const L of [3,4]){let ok=true;for(let q=i;q<i+L;q++)if(!low(b[q]))ok=false;if(!ok)continue;const j=i+L;
     const w=String.fromCharCode(b[j],b[j+1],b[j+2]);if(w!=='wlk'&&w!=='dth'&&w!=='atk')continue;let k=j+3;while(k<j+7&&(b[k]>=48&&b[k]<=57||low(b[k])))k++;
-    if(b[k]!==0||k===j+3)continue;let nm='';for(let q=i;q<k;q++)nm+=String.fromCharCode(b[q]);out.set(u16(b,i-2),nm);i=k;break;}}
-  return out;}
+    if(b[k]!==0||k===j+3)continue;let nm='';for(let q=i;q<k;q++)nm+=String.fromCharCode(b[q]);out.set(u16(b,i-2),nm);out.fly.set(u16(b,i-2),b[i+14]);out.speed.set(u16(b,i-2),b[i+12]);out.tall.set(u16(b,i-2),b[i+18]);i=k;break;}}
+  return out;}   /* fly: the set's byte +0x10, how far above the floor its creature is drawn (MAIN.EXE 0x119db). The loader (0x11a9a) reads ten bytes of name, a u16, then eight bytes kept at +0xe, 0xf, 0x11..0x16:
+   speed: units walked in 24 ticks of the 50-a-second timer (0x45184, 0x56282), 70 for most, 40 to 60 for the slow ones; tall: its height, +0x15 */
 /* monster name to its picture set: best guesses from the names (the game keeps the link elsewhere, not yet found) */
 const MONPIC={'Mountain Cat':'mnt','Troll':'trl','Troll Warrior':'trl','Dark Dwarf':'dwf','Ogre Tribesman':'ogr','Smoke Demon':'smk','Skeleton':'skl','Skeletal Warrior':'skw','Skeletal Fury':'skw','Zombie':'zom','Wraith':'wth','Gargoyle':'grg','Giant Bee':'bee','Basilisk':'liz','Nightmare':'ngt','Netherbeast':'bst','Floating Brain':'brn','Floating Intellect':'brn','Copper Steam Golem':'glc','Manite Steam Golem':'glm','Silver Steam Golem':'gls','Steel Steam Golem':'gli','Sewer Rat':'brt','Chaos Rat':'brt','Fetid Rat':'brt','Giant Scorpion':'scr','Satyr':'sct','Giant Maggot':'gmg','Shadow Demon':'smk','Wraith ':'wrt','Fallen One':'fct','Damned One':'nmr','Grimalkin':'yct','Carrion Worm':'gmg','Mantis Warrior':'inow','Worker Mantis':'ino','Greater Dragonet':'fir','Corrupted Knight':'wmg','Jailer':'ogr'};
 /* CD images (GOG's game.gog, or a plain ISO) are read by the engine's shared import/iso.js */

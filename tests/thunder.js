@@ -57,6 +57,13 @@ ok(S.shelfOf(by('short_sword'))==='swords'&&S.shelfOf(by('hand_axe'))==='axes'&&
 
 /* a quick character, the program's way (gen.js quickRoll): rolls of 2d6+6 to the archetype's statistics in order, the
    skill pool shared by its percentages, its spells */
+/* a creature's magic and reach out of its record, and what a picture set says of its walk (made-up bytes, not the game's) */
+{const b=new Uint8Array(0x19+267),w=(o,v)=>{b[o]=v&255;b[o+1]=v>>8;};w(0,9);w(2,640);w(4,704);w(6,100);[...'Tester'].forEach((c,i)=>b[0x19+i]=c.charCodeAt(0));b[0x46]=10;b[0x7b]=2;w(0x4c,30);w(0xc5,6);
+ [[14,24],[1,29],[14,9],[2,5],[1,3]].forEach(([k,v],i)=>{w(0xc7+2*i,k);w(0xd1+2*i,v);});
+ const t=T.readThings({'MON ':{data:b}})[0];ok(t&&t.reach===2&&t.magic.skill===6,'a creature\'s reach and casting skill');
+ ok(t.magic.cast.join()==='22,8','its spells, renumbered as the program loads them: '+t.magic.cast.join());ok(t.magic.touch.join()==='disease,3','what its blows pass on: '+t.magic.touch.join());
+ const g=new Uint8Array(60);g[4]=77;[...'zzzwlk00'].forEach((c,i)=>g[6+i]=c.charCodeAt(0));g[18]=70;g[20]=45;g[24]=40;const P=T.readMonsterPictures(g);
+ ok(P.get(77)==='zzzwlk00'&&P.speed.get(77)===70&&P.fly.get(77)===45&&P.tall.get(77)===40,'a picture set\'s speed, flying height and tallness');}
 {const G=require('../thunder/gen.js').Gen;const g=Object.create(G.prototype);g.R=R;g.derive=()=>{};
  const race=R.characters.races.find(r=>r.id==='human'),c={race:'human',base:{}};for(const k of ['str','dex','int','will','hlt'])c.base[k]=race[k];
  let okRolls=true,okSkills=true;for(let i=0;i<300;i++){g.quickRoll(c,'wizard');const d=k=>c[k]-(c.base[k]-9);
