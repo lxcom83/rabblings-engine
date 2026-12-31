@@ -41,7 +41,7 @@ RabLoad.create({box:$('loadbox'),game:'thunderscape',rules:['thunderscape'],how:
  ruleset:{version:RULESET_VERSION,files:['characters.yaml','spells.yaml','items.yaml','combat.yaml','party.yaml','levels.yaml','music.yaml','stores.yaml']},onStart:take});
 /* ---------- the original's screens around the adventure: films, the main menu, Create Party (front.js, gen.js) ---------- */
 const LAB=/[?&]lab=1/.test(location.search);let shapes=new Map(),tracks=new Map(),RULES=null;
-async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20270101f')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
+async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20270101g')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
  {const v=Math.max(...Object.values(files).map(d=>d&&+d.version||0));if(v)RULESET_VERSION=v;}   /* the game's own version, before any mod is laid over it */
  if(MODS.length){const A=RabMods.apply(files,MODS);Object.assign(files,A.rules);MODREPORT.push(...A.report);if(MODREPORT.length)toast(MODREPORT[0]);}
  for(const f of Object.keys(files)){const d=files[f],k=f.replace(/\.yaml$/,'');if(k==='characters')R.characters=d;else if(k==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);Object.defineProperty(CB,'difficulty',{get:()=>Math.max(0,Math.min(100,OPT.difficulty==null?50:OPT.difficulty|0))});return RULES=R;}
@@ -690,8 +690,8 @@ function foeFighter(f){if(!f.fv){f.fv=CB.monValues(f);TSCombat.speeds(f.fv.hands
 async function foeAct(f,R){const F=fight;if(f.dazed===R)return;const cd=f.cond||{};if(['sleep','paralyse','charm'].some(k=>cd[k]))return;const live=party.filter(m=>m.hp>0);if(!live.length)return;
   if(f.magic&&f.magic.cast.length&&roll(1,3)===3){await foeCast(f);return;}   /* one turn in three it casts instead, from wherever it stands (0x6727e) */
   const m=live[Math.floor(Math.random()*live.length)],who=m.name.split(' ')[0];f.attack=.6;f.heading=Math.atan2(P.x-f.x,P.y-f.y);if(f.snd)foeSound(f,20000);else playSound(2,f);
-  if(m.braced===R){m.braced=null;const B=fighter(m),F=foeFighter(f);for(let hd=0;hd<2&&f.hp>0;hd++){const h=B.v.hands[hd];if(!h.type&&hd)continue;if(h.type==='shield')continue;
-    for(let k=0;k<(h.blows|0)&&f.hp>0;k++){const r=CB.strike(B,F,hd,'stop_thrust');if(r.hit&&r.damage>0){f.hp-=r.damage;f.hurt=.25;}await cSay(r.text);if(fight!==F)return;}}
+  if(m.braced===R){m.braced=null;const B=fighter(m),foe=foeFighter(f);for(let hd=0;hd<2&&f.hp>0;hd++){const h=B.v.hands[hd];if(!h.type&&hd)continue;if(h.type==='shield')continue;
+    for(let k=0;k<(h.blows|0)&&f.hp>0;k++){const r=CB.strike(B,foe,hd,'stop_thrust');if(r.hit&&r.damage>0){f.hp-=r.damage;f.hurt=.25;}await cSay(r.text);if(fight!==F)return;}}
    if(f.hp<=0){f.state='dying';f.t=0;expTotal+=f.exp;giveExp(Math.trunc(f.exp/party.filter(q=>q.hp>0).length));await cSay(f.name+' dies');return;}}
   const A=foeFighter(f),D=fighter(m);
   for(let hd=0;hd<2&&m.hp>0;hd++)for(let k=0;k<(A.v.hands[hd].blows|0)&&m.hp>0;k++){const r=CB.strike(A,D,hd,'standard');
@@ -1010,7 +1010,7 @@ RabPad.setup({game:'thunderscape',title:'Thunderscape',menus:['#cbt','#msg','#ch
  {id:'light',label:'Change the light',key:'KeyB',pad:['b3']},{id:'log',label:'Trigger log',key:'KeyL',pad:['b11']},{id:'sound',label:'Sound on or off',key:'KeyN'}],
  look:(dx,dy)=>{if(busy)return true;P.yaw-=dx;if(FREELOOK)P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy));return true;}});
 $('padbtn').onclick=()=>{RabPad.openSetup();$('padbtn').blur();};
-const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml?v=20270101f',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
+const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml?v=20270101g',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
   lamps:()=>{const L=[];if(!M||!M.chunks)return L;if(LOOKS_OF.M!==M){LOOKS_OF.M=M;LOOKS_OF.list=mapThings().filter(t=>t.pic&&!t.door);}LOOKS_OF.list.forEach((t,i)=>{if(Math.hypot(t.x-P.x,t.y-P.y)<22)L.push({key:mapNo+'.'+i,kind:t.pic,x:t.x,y:Y(t.z),z:t.y});});return L;}}):null;
 $('lightbtn').onclick=()=>{cycleLight();$('lightbtn').blur();};setLight(lightMode);
 let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
