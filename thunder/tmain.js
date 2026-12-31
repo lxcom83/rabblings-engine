@@ -867,19 +867,25 @@ function wallBetween(x0,y0,x1,y1,pz){/* a wall on the edge crossed blocks if it 
    would leave the party straddling a wall once it lands (stepping off a slab beside a low wall, GRAYMT_1 28,45, 31 Dec) */
 function bodyClear(x,y,z){const cx=Math.floor(x),cy=Math.floor(y);for(const [ox,oy] of BODY){const bx=Math.floor(x+ox),by=Math.floor(y+oy);
  if(bx!==cx&&wallBetween(cx,cy,bx,cy,z))return false;if(by!==cy&&wallBetween(bx,cy,bx,by,z))return false;}return true;}
-function tryMove(dx,dy){const stuck=!bodyClear(P.x,P.y,P.z);   /* caught across a wall already: walk out by the middle alone */
+/* (ours) how far the body's edge points reach past walls they are cut off from the middle by (0: none). A party already caught
+   across a wall may move only so this does not grow, so it can walk out but never further in */
+function bodyCut(x,y,z){const cx=Math.floor(x),cy=Math.floor(y);let d=0;for(const [ox,oy] of BODY){const px=x+ox,py=y+oy,bx=Math.floor(px),by=Math.floor(py);
+ if(bx!==cx&&wallBetween(cx,cy,bx,cy,z))d+=bx>cx?px-bx:bx+1-px;else if(by!==cy&&wallBetween(bx,cy,bx,by,z))d+=by>cy?py-by:by+1-py;}return d;}
+/* one point of the body moving from x0,y0 to x1,y1: doors standing in squares, walls on the edges crossed, the floor, shut squares */
+function pointMove(x0,y0,x1,y1){const ax=Math.floor(x0),ay=Math.floor(y0),bx=Math.floor(x1),by=Math.floor(y1);
+ if(doorCrossed(x0,y0,x1,y1,P.z))return false;if(ax!==bx&&wallBetween(ax,ay,bx,ay))return false;if(ay!==by&&wallBetween(bx,ay,bx,by))return false;
+ const f=floorAt(x1,y1);if(f===null||f>P.z+STEP)return false;return !((ax!==bx||ay!==by)&&squareShut(bx,by));}
+function tryMove(dx,dy){const cut0=bodyCut(P.x,P.y,P.z),stuck=cut0>0;   /* caught across a wall already: the points cut off are left out, and the cut may not grow */
  for(const [mx,my] of [[dx,dy],[dx,0],[0,dy]]){if(!mx&&!my)continue;const nx=P.x+mx,ny=P.y+my;
-  if(stuck){const ax=Math.floor(P.x),ay=Math.floor(P.y),bx=Math.floor(nx),by=Math.floor(ny);if(ax!==bx&&wallBetween(ax,ay,bx,ay))continue;if(ay!==by&&wallBetween(bx,ay,bx,by))continue;
-   const f=floorAt(nx,ny);if(f===null||f>P.z+STEP||((ax!==bx||ay!==by)&&squareShut(bx,by)))continue;P.x=nx;P.y=ny;return true;}
-  const ok=BODY.every(([ox,oy])=>{const ax=Math.floor(P.x+ox),ay=Math.floor(P.y+oy),bx=Math.floor(nx+ox),by=Math.floor(ny+oy);
-   if(doorCrossed(P.x+ox,P.y+oy,nx+ox,ny+oy,P.z))return false;
-   if(ax!==bx&&wallBetween(ax,ay,bx,ay))return false;if(ay!==by&&wallBetween(bx,ay,bx,by))return false;const f=floorAt(nx+ox,ny+oy);if(f===null||f>P.z+STEP)return false;
-   if((ax!==bx||ay!==by)&&squareShut(bx,by))return false;
-   return true;})&&blockOk(nx,ny);
+  if(stuck){const cx=Math.floor(P.x),cy=Math.floor(P.y);
+   const ok=BODY.every(([ox,oy])=>{const bx=Math.floor(P.x+ox),by=Math.floor(P.y+oy);if(bx!==cx&&wallBetween(cx,cy,bx,cy)||by!==cy&&wallBetween(bx,cy,bx,by))return true;return pointMove(P.x+ox,P.y+oy,nx+ox,ny+oy);})&&blockOk(nx,ny);
+   const f=floorAt(nx,ny);if(ok&&f!==null&&bodyCut(nx,ny,Math.min(P.z,f))<=cut0+1e-9){P.x=nx;P.y=ny;return true;}continue;}
+  const ok=BODY.every(([ox,oy])=>pointMove(P.x+ox,P.y+oy,nx+ox,ny+oy))&&blockOk(nx,ny);   /* blocks: no walking in; if already overlapping one, only moves that get you further out */
   if(ok){const f=floorAt(nx,ny);if(f===null||bodyClear(nx,ny,Math.min(P.z,f))){P.x=nx;P.y=ny;return true;}
    /* the landing would leave the body across a wall (dropping off a slab beside a low wall): land a body's width further on, if that is clear */
    const m=Math.hypot(mx,my),ex=nx+mx/m*(RAD+.02),ey=ny+my/m*(RAD+.02),g=floorAt(ex,ey),cx=Math.floor(nx),cy=Math.floor(ny),gx=Math.floor(ex),gy=Math.floor(ey);
-   if(g!==null&&g<=P.z+STEP&&!(gx!==cx&&wallBetween(cx,cy,gx,cy,Math.min(P.z,g)))&&!(gy!==cy&&wallBetween(gx,cy,gx,gy,Math.min(P.z,g)))&&!((gx!==cx||gy!==cy)&&squareShut(gx,gy))&&bodyClear(ex,ey,Math.min(P.z,g))){P.x=ex;P.y=ey;return true;}}}return false;}
+   if(g!==null&&g<=P.z+STEP&&!(gx!==cx&&wallBetween(cx,cy,gx,cy,Math.min(P.z,g)))&&!(gy!==cy&&wallBetween(gx,cy,gx,gy,Math.min(P.z,g)))&&bodyClear(ex,ey,Math.min(P.z,g))
+    &&BODY.every(([ox,oy])=>pointMove(nx+ox,ny+oy,ex+ox,ey+oy))&&blockOk(ex,ey)){P.x=ex;P.y=ey;return true;}}}return false;}
 /* the rule book's hot keys on the Adventure Screen: i inventory, c cast spell, m automap, o options. (Its s save, l load and d duck
    would clash with walking on W A S D, so those are on the screen's buttons.) */
 addEventListener('keydown',e=>{if(!HUD||LAB||busy||fight||e.repeat)return;const k=e.key.toLowerCase();const go={i:()=>openSheet(hudState.active|0),c:()=>hudButton('spell'),m:openMap,o:openOptions}[k];if(go){e.preventDefault();go();}});
@@ -1130,7 +1136,7 @@ function leftSquare(x,y){for(const t of trig)if(t.x===x&&t.y===y)t.s.here=false;
 /* a click on the world (0x3acd0): the clicked thing's square gets the mark for what was clicked, with the item on the pointer,
    and its triggers are tried at once */
 async function clickOn(x,y,what,o){o=o||{};const bit=TSTriggers.CLICK[what]|0;clicked.block=o.block!=null?o.block:clicked.block;const only=o.thing&&o.thing.trigs&&o.thing.trigs.length?o.thing.trigs:null;
- const sq=!(what==='item'&&o.thing);   /* picking up an item runs only its own script (0x3b154: none if it has none); the square's scripts are not clicked by it (Bert's club asked him to join too early, 31 Dec) */
+ const sq=true;   /* (review 31 Dec) picking up an item marks the square's scripts too: 0x3b14f calls 0x3b2f1(3), which marks every script on the item's square with the item bit (type 0x0c, 0x3b5e3) before 0x3b154 runs the item's own; KEEP3's crystals (flag 201), TROLLCAV's katana ambush and five more wait on it */
  for(const t of trig)if((only&&only.includes(t)||sq&&t.x===x&&t.y===y&&!t.owner)&&!t.s.done){   /* the square's own scripts get the click too */t.s.here=false;t.s.click|=bit;t.s.cx=x;t.s.cy=y;t.s.held=held?held.num:null;if(o.block!=null)t.s.block=o.block;}
  log('  you click '+what+' at '+x+','+y+(held?' holding '+held.id:''));
  if(only&&!(sweeping||busy||(fight&&fight.classic))){sweeping=true;try{for(const t of only)if(!t.s.done)await fire(t);}finally{sweeping=false;}}   /* MAIN.EXE 0x3ade1 runs the clicked thing's script itself, then the square's */
