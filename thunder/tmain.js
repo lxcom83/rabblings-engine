@@ -1059,7 +1059,12 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
     if(src){const ud=src.userData;src.userData={};const sp=src.clone();src.userData=ud;   /* a thing now links to its scripts, which link back: not copied by clone */
     sp.material=litMat(new THREE.SpriteMaterial({map:src.material.map,alphaTest:.5,fog:true}),thingLight(v(1),v(2)));const t=Object.assign({},src.userData.thing,{x:v(1)+v(4)/64,y:v(2)+v(5)/64,z:v(3),trigs:undefined});sp.userData={thing:t};
      sp.position.set(t.x,Y(t.z)+src.scale.y/2,t.y);world.add(sp);log('  copies '+(t.pic||'object')+' to '+t.x.toFixed(2)+','+t.y.toFixed(2));}
-    else log('  no object of kind '+v(0)+' to copy');break;}
+    else{/* none of that kind on the map: THUNDER.GLB's GOBJ record of that kind (review 31 Dec: RADIANT2's 93 56 is Ashak, GOBJ kind 56
+      'ashak01', whom text 12 has standing there after the mirror breaks; the map has no kind-56 object) */
+     const ty=OT.byKind&&OT.byKind.get(kind),tx=ty&&spriteTex(ty.pic);
+     if(tx&&world){const sp=V.sprite(tx,{material:litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(v(1),v(2)))});const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);
+      const t={tag:'OBJ',kind,gi:ty.id,pic:ty.pic,x:v(1)+v(4)/64,y:v(2)+v(5)/64,z:v(3)};sp.userData={thing:t};sp.position.set(t.x,Y(t.z)+h/2,t.y);world.add(sp);log('  copies '+ty.pic+' (base object) to '+t.x.toFixed(2)+','+t.y.toFixed(2));}
+     else log('  no object of kind '+v(0)+' to copy');}break;}
    case 6:{/* 6 hurt the party by nearness (MAIN.EXE 0x5e87c): a0 who (128 all six, 129 the active one, 0..6 that place), a2 reach,
       a3 added, a5,a6 the square; d = the larger of the party's square distances from it; when reach > d, (reach-d) six-sided dice
       plus a3 go to each one hurt (0x68a05, which plays sound 4). A negative a5/a6 is read from that flag. */
