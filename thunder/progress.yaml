@@ -35,4 +35,6 @@ notes:
   - "Animated water: the program's ten built-in four-picture floor loops (145-184, a step every 4 ticks), on maps 1, 11, 13, 14, 15, 17, 18 and 22 (0x26c37)."
   - "Colour 0 is see-through on walls (the wall drawer skips it). A block's scripts are marked on the block's own square (Bert's club wall slides again)."
   - "(ours) A creature fights only once the party can truly see it (a line from the eye past walls, floors and doors); one close but hidden keeps coming."
-  - "Picking up an item marks the scripts of its square too, as the program (0x3b2f1 then 0x3b154); so picking up Bert's club before meeting him asks the join question, as the original's data has it (to confirm in DOSBox). A move is checked at the height the party lands at, a drop off a ledge beside a low wall lands clear of it, and a party caught across a wall can walk out (ours)."
+  - "Script texts are numbered from 1 (event 33); they had all been shown one too far on, which made the club pickup ask Bert to join and broke the bridge questions (31 Dec). Picking up an item gives its square's scripts the item click, as the program (0x3b2f1)."
+  - "Script event 81 is a jump: the named script runs and the calling one stops (0x3705a); Bert's bridge talk no longer runs on into the other answers. Event 15 spawns from THUNDER.GLB's GMON base creatures (69, e.g. Bert 63), the maps' own as a fall-back. Creatures swing at the air while orders are picked (as DOSBox)."
+  - "Later: the riddles need typed answers, with an on-screen keyboard for touch and pad (the owner, 31 Dec)."
