@@ -458,16 +458,19 @@ function slabBetween(x,y,a,b){if(x<0||y<0||x>=W||y>=W)return false;const L=M.L,i
  return Math.min(s0,s1)>lo+8&&Math.max(s0,s1)<=hi+8;}
 /* (ours) a creature that cannot come straight at the party looks for a way round, square by square (walls, steps, shut squares),
    up to 12 squares; it walks to the middle of the next square on the way. Kept half a second. */
-function foePath(f){const now=performance.now();if(f.pathAt&&now-f.pathAt<500)return f.path;f.pathAt=now;f.path=null;
+function foePath(f){const now=performance.now();if(f.pathAt&&now-f.pathAt<500&&!(f.path&&Math.floor(f.x)===f.path[0]&&Math.floor(f.y)===f.path[1]))return f.path;f.pathAt=now;f.path=null;
  const sx=Math.floor(f.x),sy=Math.floor(f.y),tx=Math.floor(P.x),ty=Math.floor(P.y);if(sx===tx&&sy===ty)return null;
  const R=12,prev=new Map(),q=[[sx,sy,f.z]],key=(x,y)=>x+','+y;prev.set(key(sx,sy),null);
  while(q.length){const [x,y,z]=q.shift();if(x===tx&&y===ty)break;
   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,k=key(nx,ny);if(prev.has(k)||Math.abs(nx-sx)>R||Math.abs(ny-sy)>R||squareShut(nx,ny))continue;
-   if(wallBetween(x,y,nx,ny,z))continue;const fl=floorAt(nx+.5,ny+.5,z);if(fl===null||fl>z+STEP||fl<z-200)continue;prev.set(k,[x,y]);q.push([nx,ny,fl]);}}
+   if(wallBetween(x,y,nx,ny,z)||doorCrossed(x+.5,y+.5,nx+.5,ny+.5,z))continue;const fl=floorAt(nx+.5,ny+.5,z);if(fl===null||fl>z+STEP||fl<z-200)continue;prev.set(k,[x,y]);q.push([nx,ny,fl]);}}
  let c=prev.has(key(tx,ty))?[tx,ty]:null;if(!c)return null;while(prev.get(key(c[0],c[1]))&&!(prev.get(key(c[0],c[1]))[0]===sx&&prev.get(key(c[0],c[1]))[1]===sy))c=prev.get(key(c[0],c[1]));
  f.path=c;return c;}
+function foeToward(f,n,sp){if(!n)return false;const gx=n[0]+.5-f.x,gy=n[1]+.5-f.y,gd=Math.hypot(gx,gy)||1;return foeStep(f,gx/gd*sp,gy/gd*sp)||foeStep(f,gx/gd*sp,0)||foeStep(f,0,gy/gd*sp);}
 function foeStep(f,dx,dy){/* move like the party moves: walls, doors, steps */const nx=f.x+dx,ny=f.y+dy,ax=Math.floor(f.x),ay=Math.floor(f.y),bx=Math.floor(nx),by=Math.floor(ny);
  if(bx!==ax&&wallBetween(ax,ay,bx,ay,f.z))return false;if(by!==ay&&wallBetween(bx,ay,bx,by,f.z))return false;const fl=floorAt(nx,ny,f.z);if(fl===null||fl>f.z+STEP||fl<f.z-200)return false;
+ if((bx!==ax||by!==ay)&&squareShut(bx,by))return false;if(doorCrossed(f.x,f.y,nx,ny,f.z))return false;   /* (review 31 Dec) shut squares and doors standing in a square stop creatures too, now they route round */
+ for(const k of cubes)if(k.zNow<fl+EYE&&k.zNow+k.h>fl+STEP&&cubeAt(nx,ny,k)&&!cubeAt(f.x,f.y,k))return false;   /* nor walk into a block */
  for(const o of foes)if(o!==f&&o.state!=='dead'&&Math.hypot(o.x-nx,o.y-ny)<.45&&Math.hypot(o.x-nx,o.y-ny)<Math.hypot(o.x-f.x,o.y-f.y))return false;
  f.x=nx;f.y=ny;f.z=fl;return true;}
 /* each creature's own sounds (MAIN.EXE: SOUND/10000+n as it moves and notices the party, louder when near, 0x2ecf8; 20000+n when it
@@ -488,7 +491,8 @@ function stepFoes(dt){for(const f of foes){if(f.state==='dead')continue;f.t+=dt;
   if(f.state==='idle'&&!busy&&fight===null&&wakes(f))f.state='chase';
   if(f.state==='chase'&&fight===null&&!busy){f.heading=Math.atan2(P.x-f.x,P.y-f.y);let hid=d<=MELEE&&d>.55&&!seenByParty(f);f.hidT=hid?(f.hidT||0)+dt:0;if(f.hidT>2)hid=false;   /* close, unseen and getting nowhere for two seconds: it fights anyway */
    if(d>MELEE||(hid&&d>.55)){const sp=1.4*dt,ux=(P.x-f.x)/d,uy=(P.y-f.y)/d;
-    if(!foeStep(f,ux*sp,uy*sp)&&!foeStep(f,ux*sp,0)&&!foeStep(f,0,uy*sp)){const n=foePath(f);if(n){const gx=n[0]+.5-f.x,gy=n[1]+.5-f.y,gd=Math.hypot(gx,gy)||1;foeStep(f,gx/gd*sp,gy/gd*sp)||foeStep(f,gx/gd*sp,0)||foeStep(f,0,gy/gd*sp);}}}
+    /* (review 31 Dec) with a wall in the straight line it takes the way round first: sliding along the wall towards the party left it pressed there, never reaching the gap */
+    if(!(!canSee(f,14)&&foeToward(f,foePath(f),sp))&&!foeStep(f,ux*sp,uy*sp)&&!foeStep(f,ux*sp,0)&&!foeStep(f,0,uy*sp))foeToward(f,foePath(f),sp);}
    if(d<=MELEE&&!hid){f.hidT=0;startFight();}}   /* close but out of sight: it keeps coming until the party can see it */
   if(f.state==='chase'&&d>14)f.state='idle';
   /* while the party picks its orders, creatures in the fight swing at the air now and then (attack frames only, no blow): seen
@@ -537,8 +541,8 @@ function seenByParty(f){if(!camera||!world||!f.sp)return true;const now=performa
    corners by foePath), so it can join the next round (the owner: the original did this, 31 Dec; the one square a round is ours) */
 function creepIn(){if(!fight)return;const inFight=new Set(foesNear(MELEE+.5));
  for(const f of foes){if(f.state!=='chase'||f.hp<=0||inFight.has(f))continue;let d=Math.hypot(P.x-f.x,P.y-f.y);if(d>14)continue;
-  for(let k=0,left=1;k<40&&left>0&&d>.6;k++){const sp=.05,ux=(P.x-f.x)/d,uy=(P.y-f.y)/d;let ok=foeStep(f,ux*sp,uy*sp)||foeStep(f,ux*sp,0)||foeStep(f,0,uy*sp);
-   if(!ok){f.pathAt=0;const n=foePath(f);if(n){const gx=n[0]+.5-f.x,gy=n[1]+.5-f.y,gd=Math.hypot(gx,gy)||1;ok=foeStep(f,gx/gd*sp,gy/gd*sp)||foeStep(f,gx/gd*sp,0)||foeStep(f,0,gy/gd*sp);}}
+  for(let k=0,left=1;k<40&&left>0&&d>.6;k++){const sp=.05,ux=(P.x-f.x)/d,uy=(P.y-f.y)/d;let ok=(!canSee(f,14)&&foeToward(f,foePath(f),sp))||foeStep(f,ux*sp,uy*sp)||foeStep(f,ux*sp,0)||foeStep(f,0,uy*sp);
+   if(!ok){if(!f.path)f.pathAt=0;ok=foeToward(f,foePath(f),sp);}
    if(!ok)break;left-=sp;d=Math.hypot(P.x-f.x,P.y-f.y);if(d<=MELEE){f.seenAt=0;if(seenByParty(f))break;}}
   f.heading=Math.atan2(P.x-f.x,P.y-f.y);placeFoe(f);}}
 function foesNear(r){return foes.filter(f=>f.state==='chase'&&Math.hypot(P.x-f.x,P.y-f.y)<=r&&Math.abs(f.z-P.z)<STEP+40&&canSee(f,Math.ceil(r)+1)&&(Math.hypot(P.x-f.x,P.y-f.y)<=.55||(f.hidT||0)>2||seenByParty(f)));}   /* (ours) on the party's own storey and in sight */
@@ -1162,7 +1166,7 @@ async function fire(t){const s=t.s;if(s.run||s.done||t.shared)return false;let r
 let sweeping=false;
 async function sweep(x,y){if(sweeping||busy||(fight&&fight.classic))return;sweeping=true;const g=gen;
  const onIt=Math.floor(P.x)===x&&Math.floor(P.y)===y;
- try{for(const t of trig){if(t.x!==x||t.y!==y||t.s.done||t.s.here||t.owner)continue;if(!onIt&&!(t.s.click&&t.conds.some(c=>(c.type>=4&&c.type<=17)||c.type===23||c.type===37||c.type===40)))continue;   /* a square the party is not on: only the scripts that got the click and wait for one (the lift's 'Closing Doors' shut its gate the moment it was opened, 31 Dec) */   /* a thing's own script is not on the map grid: it runs only when the thing is clicked */if(busy||gen!==g)break;if(onIt&&(Math.floor(P.x)!==x||Math.floor(P.y)!==y))break;await fire(t);}}finally{sweeping=false;}}   /* the party moved away: the rest wait for its return */
+ try{for(const t of trig){if(t.x!==x||t.y!==y||t.s.done||t.s.here||t.owner)continue;if(!onIt&&!(t.s.click&&t.conds.some(c=>(c.type>=4&&c.type<=17)||c.type===23||c.type===25||c.type===37||c.type===40)))continue;   /* a square the party is not on: only the scripts that got the click and wait for one (the lift's 'Closing Doors' shut its gate the moment it was opened, 31 Dec) */   /* a thing's own script is not on the map grid: it runs only when the thing is clicked */if(busy||gen!==g)break;if(onIt&&(Math.floor(P.x)!==x||Math.floor(P.y)!==y))break;await fire(t);}}finally{sweeping=false;}}   /* the party moved away: the rest wait for its return */
 /* stepping off a square lets its repeatable triggers run again next time (0x36a85) */
 function leftSquare(x,y){for(const t of trig)if(t.x===x&&t.y===y)t.s.here=false;}
 /* a click on the world (0x3acd0): the clicked thing's square gets the mark for what was clicked, with the item on the pointer,
@@ -1253,7 +1257,7 @@ function useHere(click){if(busy)return;{const ch=chestAhead(click);if(ch){openCh
   if(!dr){const ox=P.x-sx,oy=P.y-sy;if(dy<-.5&&oy<.5)dr=doorOn('n',sx,sy,1);else if(dy>.5&&oy>.5)dr=doorOn('n',sx,sy+1,1);else if(dx<-.5&&ox<.5)dr=doorOn('w',sx,sy,1);else if(dx>.5&&ox>.5)dr=doorOn('w',sx+1,sy,1);}
   if(!dr){/* a square further on: the original opens a door from a square back (the gem door from 26.5,53.5, 31 Dec) */const x2=Math.floor(P.x+dx*1.5),y2=Math.floor(P.y+dy*1.5);
    if(Math.abs(dx)>=Math.abs(dy)&&x2!==fx)dr=doorOn('w',Math.max(fx,x2),fy,1);else if(Math.abs(dy)>Math.abs(dx)&&y2!==fy)dr=doorOn('n',fx,Math.max(fy,y2),1);
-   if(dr&&(fx!==sx||fy!==sy)&&wallBetween(sx,sy,fx,fy))dr=null;}
+   if(dr&&((fx!==sx&&wallBetween(sx,sy,fx,sy))||(fy!==sy&&wallBetween(fx,sy,fx,fy))))dr=null;}   /* both edges on a slant (review) */
   if(dr){useDoor(dr);clickOn(dr.sx,dr.sy,'door',{thing:dr.t});return;}}   /* the door's own square, where its scripts sit */
  const th=thingInFront();if(th){clickOn(Math.floor(th.x),Math.floor(th.y),th.person?'person':'scenery',{thing:th});return;}
  {/* the wall on the edge in front: an edge belongs to the square south of it (north edge) or east of it (west edge) */
