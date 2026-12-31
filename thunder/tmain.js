@@ -475,6 +475,9 @@ function stepFoes(dt){for(const f of foes){if(f.state==='dead')continue;f.t+=dt;
   if(f.state==='chase'&&fight===null&&!busy){f.heading=Math.atan2(P.x-f.x,P.y-f.y);const hid=d<=MELEE&&d>.55&&!seenByParty(f);if(d>MELEE||(hid&&d>.55)){const sp=1.4*dt,ux=(P.x-f.x)/d,uy=(P.y-f.y)/d;if(!foeStep(f,ux*sp,uy*sp)){foeStep(f,ux*sp,0)||foeStep(f,0,uy*sp);}}
    if(d<=MELEE&&!hid)startFight();}   /* close but out of sight: it keeps coming until the party can see it */
   if(f.state==='chase'&&d>14)f.state='idle';
+  /* while the party picks its orders, creatures in the fight swing at the air now and then (attack frames only, no blow): seen
+     in DOSBox, 31 Dec; the gap between swings is ours (a few seconds) */
+  if(fight&&fight.classic&&!fight.busy&&fight.who>=0&&fight.who<party.length&&f.state==='chase'&&d<=MELEE+.5&&!(f.attack>0)){f.idleT=(f.idleT==null?1+Math.random()*2:f.idleT)-dt;if(f.idleT<=0){f.attack=.6;f.idleT=2.5+Math.random()*2.5;}}
   /* frame */
   if(f.attack>0){f.attack-=dt;const n=f.fr.atk;if(n){const k=Math.min(n-1,Math.floor((.6-f.attack)/.6*n));setFoeFrame(f,f.base+'atk'+String(Math.max(0,k)).padStart(2,'0'),false);}}
   else if(f.fr.wlk>=5){const per=Math.floor(f.fr.wlk/5),{v,flip}=foeView(f),moving=f.state==='chase'&&d>MELEE&&fight===null;const step=moving?Math.floor(f.t*8)%per:0;
