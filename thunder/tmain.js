@@ -41,7 +41,7 @@ RabLoad.create({box:$('loadbox'),game:'thunderscape',rules:['thunderscape'],how:
  ruleset:{version:RULESET_VERSION,files:['characters.yaml','spells.yaml','items.yaml','combat.yaml','party.yaml','levels.yaml','music.yaml','stores.yaml']},onStart:take});
 /* ---------- the original's screens around the adventure: films, the main menu, Create Party (front.js, gen.js) ---------- */
 const LAB=/[?&]lab=1/.test(location.search);let shapes=new Map(),tracks=new Map(),RULES=null;
-async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231zh')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
+async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231zi')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
  {const v=Math.max(...Object.values(files).map(d=>d&&+d.version||0));if(v)RULESET_VERSION=v;}   /* the game's own version, before any mod is laid over it */
  if(MODS.length){const A=RabMods.apply(files,MODS);Object.assign(files,A.rules);MODREPORT.push(...A.report);if(MODREPORT.length)toast(MODREPORT[0]);}
  for(const f of Object.keys(files)){const d=files[f],k=f.replace(/\.yaml$/,'');if(k==='characters')R.characters=d;else if(k==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);Object.defineProperty(CB,'difficulty',{get:()=>Math.max(0,Math.min(100,OPT.difficulty==null?50:OPT.difficulty|0))});return RULES=R;}
@@ -274,8 +274,8 @@ const texCache=new Map();
 function canvasOf(img,clear){const c=document.createElement('canvas');c.width=img.w;c.height=img.h;const g=c.getContext('2d'),id=g.createImageData(img.w,img.h);
  for(let i=0;i<img.w*img.h;i++){const v=img.px[i];if(clear&&!v)continue;id.data[i*4]=pal[v*3];id.data[i*4+1]=pal[v*3+1];id.data[i*4+2]=pal[v*3+2];id.data[i*4+3]=255;}g.putImageData(id,0,0);return c;}
 function texOf(key,make,clear){if(!texCache.has(key)){let t=null;try{const img=make();if(img){t=V.texture(canvasOf(img,clear),{mips:true,repeat:true,material:/^[fw]/.test(key)?'auto':null,name:key});t.userData={w:img.w,h:img.h};}}catch(e){}texCache.set(key,t);}return texCache.get(key);}
-const flatTex=n=>texOf('f'+n,()=>{const b=dat.get('flat'+n);return b&&b.length===4096?T.readFlat(b):null;});
-const wallTex=n=>texOf('w'+n,()=>{const b=dat.get('wall'+n);return b&&b.length>130?T.readWall(b):null;});
+const flatTex=n=>{const t=texOf('f'+n,()=>{const b=dat.get('flat'+n);return b&&b.length===4096?T.readFlat(b):null;});if(t&&t.userData)t.userData.pic=n;return t;};
+const wallTex=n=>texOf('w'+n,()=>{const b=dat.get('wall'+n);return b&&b.length>130?T.readWall(b):null;},true);   /* colour 0 is see-through on walls: the wall drawer skips it (0x28c43), so bars and grilles show what is behind */
 const cutTex=n=>texOf('c'+n,()=>{const b=dat.get('wall'+n);return b&&b.length>130?T.readWall(b):null;},true);   /* blocks: colour 0 is see-through (plaques, grates) */
 const spriteTex=n=>texOf('s'+n,()=>{const b=dat.get(n);return b?T.readSprite(b):null;},true);
 const W=64,id=(x,y)=>y*W+x,Y=h=>h/64;   /* heights are in wall pixels; a square is 64 */
@@ -377,7 +377,7 @@ function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)
      let pts=[[ax,Y(z+h-z1),az],[bx,Y(z+h-z1),bz],[bx,Y(z+h-z0),bz],[ax,Y(z+h-z0),az]];if(flip)pts=[pts[1],pts[0],pts[3],pts[2]];
      quad(t,pts,[[0,1-v1],[1,1-v1],[1,1-v0],[0,1-v0]],sh*.9,sq);}}}}
  for(const [G,side] of [[groups,THREE.FrontSide],[flatGroups,THREE.DoubleSide]])for(const [t,g] of G){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.c,3));geo.setAttribute('lt',new THREE.Float32BufferAttribute(g.l,3));
-  world.add(new THREE.Mesh(geo,litMat(new THREE.MeshBasicMaterial({map:t,vertexColors:true,side}))));}
+  {const me=new THREE.Mesh(geo,litMat(new THREE.MeshBasicMaterial({map:t,vertexColors:true,side,alphaTest:side===THREE.FrontSide?.5:0})));const pk=G===flatGroups&&t.userData&&t.userData.pic;if(pk>=145&&pk<=184)me.userData.animPic=pk;world.add(me);}}
  /* objects, items and monsters stand where the map puts them; the game draws them at half size, so a picture pixel is half a
     height unit (checked against the original: Theros at the dock is 95 screen pixels tall from 1.8 squares) */
  itemSprites=[];
@@ -472,8 +472,8 @@ function stepFoes(dt){for(const f of foes){if(f.state==='dead')continue;f.t+=dt;
   if(f.state==='chase'&&!fight&&!busy&&(f.hum=(f.hum||0)-dt)<=0){f.hum=2.5+Math.random()*2.5;if(d<6)foeSound(f,10000);}
   if(f.state==='dying'){const n=f.fr.dth;const k=Math.min(n-1,Math.floor(f.t*8));if(n)setFoeFrame(f,f.base+'dth'+String(k).padStart(2,'0'),false);if(k>=n-1&&f.t*8>=n+2){f.state='dead';if(f.sp)f.sp.visible=false;}placeFoe(f);continue;}   /* the body goes once its death frames have played (the owner's memory of the original; to confirm in DOSBox) */
   if(f.state==='idle'&&!busy&&fight===null&&canSee(f))f.state='chase';
-  if(f.state==='chase'&&fight===null&&!busy){f.heading=Math.atan2(P.x-f.x,P.y-f.y);if(d>MELEE){const sp=1.4*dt,ux=(P.x-f.x)/d,uy=(P.y-f.y)/d;if(!foeStep(f,ux*sp,uy*sp)){foeStep(f,ux*sp,0)||foeStep(f,0,uy*sp);}}
-   else startFight();}
+  if(f.state==='chase'&&fight===null&&!busy){f.heading=Math.atan2(P.x-f.x,P.y-f.y);const hid=d<=MELEE&&!seenByParty(f);if(d>MELEE||(hid&&d>.55)){const sp=1.4*dt,ux=(P.x-f.x)/d,uy=(P.y-f.y)/d;if(!foeStep(f,ux*sp,uy*sp)){foeStep(f,ux*sp,0)||foeStep(f,0,uy*sp);}}
+   if(d<=MELEE&&!hid)startFight();}   /* close but out of sight: it keeps coming until the party can see it */
   if(f.state==='chase'&&d>14)f.state='idle';
   /* frame */
   if(f.attack>0){f.attack-=dt;const n=f.fr.atk;if(n){const k=Math.min(n-1,Math.floor((.6-f.attack)/.6*n));setFoeFrame(f,f.base+'atk'+String(Math.max(0,k)).padStart(2,'0'),false);}}
@@ -505,7 +505,16 @@ function drawParty(){const el=$('party');el.innerHTML='';for(const [i,m] of part
 function showChar(i){const m=party[i],c=$('char');c.querySelector('h3').textContent=m.name;c.querySelector('.sub').textContent=m.race+' '+m.cls;
  c.querySelector('.st').innerHTML=m.st.map((v,k)=>'<div><span>'+STATN[k]+'</span><b>'+v+'</b></div>').join('')+'<div><span>Health points</span><b>'+m.hp+' / '+m.max+'</b></div><div><span>Mana points</span><b>'+m.mp+' / '+m.mmax+'</b></div><div><span>Weapon skill</span><b>'+skillOf(m)+'%</b></div><div><span>Party experience</span><b>'+expTotal+'</b></div><div style="grid-column:1/-1;display:block"><span>The party carries: </span><b>'+(pack.length?pack.map(n=>n.replace(/[<>&]/g,'')).join(', '):'nothing yet')+'</b></div>';
  c.style.display='block';}
-function foesNear(r){return foes.filter(f=>f.state==='chase'&&Math.hypot(P.x-f.x,P.y-f.y)<=r&&Math.abs(f.z-P.z)<STEP+40&&canSee(f,Math.ceil(r)+1));}   /* (ours) on the party's own storey and in sight */
+/* (ours) can the party actually see this creature: a straight line from the eye to its middle or its upper part, past every
+   wall, floor, ceiling and door drawn (a creature round a corner or down in a ditch is not seen, so it does not fight yet but
+   keeps coming; 31 Dec). Kept for a quarter of a second. */
+const SEEN=new THREE.Raycaster(),seenV=new THREE.Vector3(),seenO=new THREE.Vector3();
+function seenByParty(f){if(!camera||!world||!f.sp)return true;const now=performance.now();if(f.seenAt&&now-f.seenAt<250)return f.seen;f.seenAt=now;
+ const solid=[...world.children.filter(o=>o.isMesh),...(doorGroup?doorGroup.children:[])];camera.getWorldPosition(seenO);
+ const sh=Math.abs(f.sp.scale.y);f.seen=false;for(const up of [0,.3]){seenV.copy(f.sp.position);seenV.y+=sh*up;const dir=seenV.clone().sub(seenO),dist=dir.length();if(dist<.05){f.seen=true;break;}
+  SEEN.set(seenO,dir.normalize());SEEN.far=dist-.05;if(!SEEN.intersectObjects(solid,true).length){f.seen=true;break;}}
+ return f.seen;}
+function foesNear(r){return foes.filter(f=>f.state==='chase'&&Math.hypot(P.x-f.x,P.y-f.y)<=r&&Math.abs(f.z-P.z)<STEP+40&&canSee(f,Math.ceil(r)+1)&&seenByParty(f));}   /* (ours) on the party's own storey and in sight */
 function startFight(){if(fight||busy||fallen||performance.now()<fleeUntil)return;const near=foesNear(MELEE+.3);if(!near.length)return;
  if(HUD&&!LAB&&CB){classicFight(near);return;}
  fight={who:-1,round:1};setTimeout(musicNow,0);for(const m of party)m.def=false;log('⚔ combat with '+near.map(f=>f.name).join(', '));if(document.exitPointerLock)document.exitPointerLock();for(const k in keys)keys[k]=false;nextTurn();}
@@ -811,6 +820,12 @@ const doorOn=(p,x,y,any)=>doorObjs.find(d=>d.edge===p&&d.x===x&&d.y===y&&(any||!
 function doorCrossed(x0,y0,x1,y1,pz){for(const d of doorObjs){if(!d.mid||d.p>=.7||!(d.z<pz+STEP&&d.z+d.h>pz+8))continue;
   if(d.edge==='w'){if((x0-d.line)*(x1-d.line)<=0&&x0!==x1&&y1>d.sy-.01&&y1<d.sy+1.01)return true;}else if((y0-d.line)*(y1-d.line)<=0&&y0!==y1&&x1>d.sx-.01&&x1<d.sx+1.01)return true;}return false;}
 function partyInDoorway(d){const R=RAD+.05,lx=d.mid?d.line:d.x,ly=d.mid?d.line:d.y,ax=d.mid?d.sx:d.x,ay=d.mid?d.sy:d.y;return d.edge==='n'?Math.abs(P.y-ly)<R&&P.x>ax-R&&P.x<ax+1+R:Math.abs(P.x-lx)<R&&P.y>ay-R&&P.y<ay+1+R;}
+/* animated flats (MAIN.EXE 0x26c37, ticked by 0x27023 each game tick): ten built-in loops of four floor pictures, 145-148, 149-152
+   ... 181-184 (the water), each picture stepping on one every 4 ticks and back to the first after the fourth; switched on only
+   on maps 1, 11, 13, 14, 15, 17, 18 and 22 */
+const FLAT_ANIM_MAPS=new Set([1,11,13,14,15,17,18,22]);let flatAnim={t:0,k:0};
+function stepFlatAnim(dt){if(!world||!FLAT_ANIM_MAPS.has(mapNo))return;flatAnim.t+=dt*TPS;if(flatAnim.t<4)return;flatAnim.t%=4;flatAnim.k=(flatAnim.k+1)&3;
+ for(const o of world.children){const b=o.userData&&o.userData.animPic;if(!b)continue;const f=145+((b-145)&~3),tx=flatTex(f+((b-f+flatAnim.k)&3));if(tx&&o.material.map!==tx){o.material.map=tx;o.material.needsUpdate=true;}}}
 function stepDoors(dt){for(const d of doorObjs){const st=doorState(d),to=st.s===3?1:0;if(to===0&&d.p>0&&partyInDoorway(d))continue;   /* a closing door waits for the party to step through */
  if(d.p!==to){d.p=to>d.p?Math.min(1,d.p+dt*1.8):Math.max(0,d.p-dt*1.8);if(d.slide){const off=d.p>0?.003:0;if(d.edge==='n'){d.mesh.position.x=d.dir*d.p;d.mesh.position.z=off;}else{d.mesh.position.z=d.dir*d.p;d.mesh.position.x=off;}}else d.mesh.position.y=d.dir*Y(d.h*d.p);   /* 64 steps of the door's own length or height (0x14d6b) */}}}
 function useDoor(d){const st=doorState(d);if(st.s===3){if(partyInDoorway(d))return;playSound(1117,atDoor(d));st.s=0;st.hand=false;log('  you shut the door at '+d.x+','+d.y);return;}
@@ -839,7 +854,8 @@ function inBlock(k,x,y){return k.zNow<P.z+EYE+8&&k.zNow+k.h>P.z+STEP&&BODY.some(
    from its bottom up to the higher of the two ceilings it stands between, or is its picture's height under open sky. Before,
    they were left out, which left holes into the rock. (ours: the program builds its walls differently; this follows the data) */
 function edgeH(p,i){/* the drawn height T (0x177a8): H+1, or the picture's height when H is 0; no wall without picture A */const L=M.L,A=L[p+'A'][i]&0x3fff;if(!A)return 0;const h=L[p+'H'][i];if(h>0)return h+1;const t=wallTex(A);return t?t.userData.h:0;}
-function edgeBlocks(p,i){return !(M.L[p+'F1'][i]&1)&&edgeH(p,i)>0;}   /* F1 bit 0x01: walk through (0x1788b) */
+function edgeBlocks(p,i){return edgeH(p,i)>0;}   /* every drawn wall stops the party by its height (the move test 0x4a41c..0x1463a works on the wall's own span). F1 bit 0x01 only leaves out the square's blocking mark (0x1788b), which nearly every cliff wall has: it is not walk-through (stuck in the rock by the GRAYMT_1 lift, 31 Dec) */
+function squareShut(x,y){return x<0||y<0||x>=W||y>=W||(M.L.m4&&M.L.m4[id(x,y)]===255);}   /* m4 255: nobody walks here (0x4a41c) */
 function wallBetween(x0,y0,x1,y1,pz){/* a wall on the edge crossed blocks if it reaches from below the knees to above the feet */const L=M.L;let e=null;const Pz=pz===undefined?P.z:pz;
  if(x1>x0)e=['w',x1,y0];else if(x1<x0)e=['w',x0,y0];else if(y1>y0)e=['n',x0,y1];else if(y1<y0)e=['n',x0,y0];if(!e)return false;
  const [p,ex,ey]=e;if(ex<0||ey<0||ex>=W||ey>=W)return true;const dr=doorOn(p,ex,ey);if(dr&&dr.p<.7&&dr.z<Pz+STEP&&dr.z+dr.h>Pz+8)return true;
@@ -848,6 +864,7 @@ function tryMove(dx,dy){for(const [mx,my] of [[dx,dy],[dx,0],[0,dy]]){if(!mx&&!m
   const ok=BODY.every(([ox,oy])=>{const ax=Math.floor(P.x+ox),ay=Math.floor(P.y+oy),bx=Math.floor(nx+ox),by=Math.floor(ny+oy);
    if(doorCrossed(P.x+ox,P.y+oy,nx+ox,ny+oy,P.z))return false;
    if(ax!==bx&&wallBetween(ax,ay,bx,ay))return false;if(ay!==by&&wallBetween(bx,ay,bx,by))return false;const f=floorAt(nx+ox,ny+oy);if(f===null||f>P.z+STEP)return false;
+   if((ax!==bx||ay!==by)&&squareShut(bx,by))return false;
    return true;})&&blockOk(nx,ny);   /* blocks: no walking in; if already overlapping one, only moves that get you further out */
   if(ok){P.x=nx;P.y=ny;return true;}}return false;}
 /* the rule book's hot keys on the Adventure Screen: i inventory, c cast spell, m automap, o options. (Its s save, l load and d duck
@@ -873,7 +890,7 @@ RabPad.setup({game:'thunderscape',title:'Thunderscape',menus:['#cbt','#msg','#ch
  {id:'light',label:'Change the light',key:'KeyB',pad:['b3']},{id:'log',label:'Trigger log',key:'KeyL',pad:['b11']},{id:'sound',label:'Sound on or off',key:'KeyN'}],
  look:(dx,dy)=>{if(busy)return true;P.yaw-=dx;if(FREELOOK)P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy));return true;}});
 $('padbtn').onclick=()=>{RabPad.openSetup();$('padbtn').blur();};
-const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml?v=20261231zh',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
+const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml?v=20261231zi',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
   lamps:()=>{const L=[];if(!M||!M.chunks)return L;if(LOOKS_OF.M!==M){LOOKS_OF.M=M;LOOKS_OF.list=mapThings().filter(t=>t.pic&&!t.door);}LOOKS_OF.list.forEach((t,i)=>{if(Math.hypot(t.x-P.x,t.y-P.y)<22)L.push({key:mapNo+'.'+i,kind:t.pic,x:t.x,y:Y(t.z),z:t.y});});return L;}}):null;
 $('lightbtn').onclick=()=>{cycleLight();$('lightbtn').blur();};setLight(lightMode);
 let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
@@ -1168,7 +1185,7 @@ function openChest(sp){const t=sp.userData.thing,key='open:'+itemKey(t);if(picke
 function useHere(click){if(busy)return;{const ch=chestAhead(click);if(ch){openChest(ch);return;}}const it=pickUp();if(it){clickOn(Math.floor(it.x),Math.floor(it.y),'item',{thing:it});return;}
  const sx=Math.floor(P.x),sy=Math.floor(P.y);usedCube=null;let best=1e9;const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw),eye=P.z+EYE;
  let hit=null;for(const k of cubes){if(k.zNow>eye+40||k.zNow+k.h<P.z-4)continue;if(cubeAt(P.x,P.y,k)&&k.zNow+k.h<=P.z+STEP)continue;   /* not what you stand on */
-  for(let d=.1;d<=1.4;d+=.05)if(cubeAt(P.x+dx*d,P.y+dy*d,k,.08)){if(d<best){best=d;usedCube=k.id;hit=[Math.floor(P.x+dx*d),Math.floor(P.y+dy*d)];}break;}}
+  for(let d=.1;d<=1.4;d+=.05)if(cubeAt(P.x+dx*d,P.y+dy*d,k,.08)){if(d<best){best=d;usedCube=k.id;hit=[Math.floor(k.x0),Math.floor(k.y0)];}break;}}   /* the block's own square, where its scripts sit (the hit point on its near face falls in the square before it: Bert's club wall, 31 Dec) */
  if(usedCube!==null){clickOn(hit[0],hit[1],'block',{block:usedCube});return;}
  const fx=Math.floor(P.x+dx*.8),fy=Math.floor(P.y+dy*.8);
  {let dr=null;   /* a door on the edge in front of you */
@@ -1259,7 +1276,7 @@ function frame(t){const dt=Math.min(.05,(t-frame.last)/1000||0);frame.last=t;if(
  if(!busy&&!fight&&t-(frame.sweptAt||0)>1000/TPS){frame.sweptAt=t;sweep(Math.floor(P.x),Math.floor(P.y));}   /* the party's square is tried on every game tick (0x36a0e) */
  lacc+=dt*TPS;while(lacc>=1){lacc--;lightTick();gameTick();}
  if(slideRedraw&&t-slideAt>90){worldDirty=true;slideRedraw=0;slideAt=t;}   /* sliding walls redraw about 10 times a second; the last step always shows */
- stepDoors(dt);stepFoes(dt);stepTraps(dt);if(GOD)for(const m of party)if(m.hp<m.max){m.hp=m.max;drawParty();}   /* God mode: the fallen get up too */
+ stepDoors(dt);stepFoes(dt);stepTraps(dt);stepFlatAnim(dt);if(GOD)for(const m of party)if(m.hp<m.max){m.hp=m.max;drawParty();}   /* God mode: the fallen get up too */
  drawDebug();msgPlace();
  if(worldDirty){worldDirty=false;build();}
  for(const k of cubes){if(k.zNow===k.zTo&&k.x===k.xTo&&k.y===k.yTo)continue;

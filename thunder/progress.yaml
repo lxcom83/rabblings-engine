@@ -31,3 +31,7 @@ notes:
   - "Door back pictures follow the door record's +0x33 (0x10b0c); a few KEEP doors get a different back this way (wall95 with backs 102-104) that still needs a look beside DOSBox."
   - "Next week (with the widescreen work): colour and light beside DOSBox. Ours is warmer, brighter and sees further than the original (the dock, 31 Dec). To check, measured against the original rather than guessed: the warm outdoor look in rulesets/thunderscape/looks.yaml, the ambient floor, how far light reaches before black, and the palette's gamma. Gemini's suggestions are kept as ideas only."
   - "Next week, once the map layouts are confirmed: a Rabblings-mode steam ship moored at the end of the opening dock (GRAYMT_1), and the party kept from walking into the water there."
+  - "Walls stop the party by their height again; F1 bit 0x01 only drops the square's blocking mark (nearly every cliff wall has it), it is not walk-through. Squares with m4 255 (deep water, solid rock) cannot be entered, as the program's move test (0x4a41c)."
+  - "Animated water: the program's ten built-in four-picture floor loops (145-184, a step every 4 ticks), on maps 1, 11, 13, 14, 15, 17, 18 and 22 (0x26c37)."
+  - "Colour 0 is see-through on walls (the wall drawer skips it). A block's scripts are marked on the block's own square (Bert's club wall slides again)."
+  - "(ours) A creature fights only once the party can truly see it (a line from the eye past walls, floors and doors); one close but hidden keeps coming."
