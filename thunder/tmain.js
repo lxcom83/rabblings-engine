@@ -41,7 +41,7 @@ RabLoad.create({box:$('loadbox'),game:'thunderscape',rules:['thunderscape'],how:
  ruleset:{version:RULESET_VERSION,files:['characters.yaml','spells.yaml','items.yaml','combat.yaml','party.yaml','levels.yaml','music.yaml','stores.yaml']},onStart:take});
 /* ---------- the original's screens around the adventure: films, the main menu, Create Party (front.js, gen.js) ---------- */
 const LAB=/[?&]lab=1/.test(location.search);let shapes=new Map(),tracks=new Map(),RULES=null;
-async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231zg')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
+async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231zh')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
  {const v=Math.max(...Object.values(files).map(d=>d&&+d.version||0));if(v)RULESET_VERSION=v;}   /* the game's own version, before any mod is laid over it */
  if(MODS.length){const A=RabMods.apply(files,MODS);Object.assign(files,A.rules);MODREPORT.push(...A.report);if(MODREPORT.length)toast(MODREPORT[0]);}
  for(const f of Object.keys(files)){const d=files[f],k=f.replace(/\.yaml$/,'');if(k==='characters')R.characters=d;else if(k==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);Object.defineProperty(CB,'difficulty',{get:()=>Math.max(0,Math.min(100,OPT.difficulty==null?50:OPT.difficulty|0))});return RULES=R;}
@@ -91,7 +91,7 @@ function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%2
  HUD.draw(hudS,{text:hudState.combat?null:hudState.text,textY:hudState.textY,party:party.map(m=>({portrait:m.portrait,hp:m.hp,maxhp:m.max,splat:m.splatUntil>performance.now()?m.splat:null})),active:hudState.active,facing:a,hot:hudState.hot,down:hudState.down,on:hudState.on});
  if(hudState.combat&&RULES){if(hudState.combat.resolving){/* while the round is fought the party's portraits show, and what happens is written in the 3D window */const F=HUD.font,[ox,oy]=RULES.combat.bar.order_text_at||[20,147];if(F&&hudState.combat.order){hudS.text(F,hudState.combat.order,ox+1,oy+1,{9:36,11:36});hudS.text(F,hudState.combat.order,ox,oy);}}else HUD.combat(hudS,hudState.combat,RULES.combat.bar||{});}
  if(hudState.spell&&RULES)HUD.spell(hudS,hudState.spell,RULES.combat.spell_panel);
- if(!hudState.combat&&!hudState.text&&hudState.note&&hudState.note.until>performance.now()&&HUD.font){const [ox,oy]=[20,147];hudS.text(HUD.font,hudState.note.t,ox+1,oy+1,{9:36,11:36});hudS.text(HUD.font,hudState.note.t,ox,oy);}
+ if(!hudState.combat&&!hudState.text&&hudState.note&&hudState.note.until>performance.now()&&HUD.font){const [ox,oy]=hudState.note.x!=null?[Math.max(2,Math.min(318-(HUD.font.width?HUD.font.width(hudState.note.t):0),hudState.note.x)),Math.max(2,hudState.note.y)]:[20,147];hudS.text(HUD.font,hudState.note.t,ox+1,oy+1,{9:36,11:36});hudS.text(HUD.font,hudState.note.t,ox,oy);}
  if(hudState.overlay&&hudState.overlayClip){const f=hudState.overlay,[cx,cy,cw,ch]=hudState.overlayClip;for(let y=cy;y<Math.min(cy+ch,f.h);y++)for(let x=cx;x<Math.min(cx+cw,f.w);x++){const v=f.px[y*f.w+x];if(v)hudS.px[y*320+x]=v;}}   /* a weapon swing stays inside the view */
  else if(hudState.overlay)hudS.draw(hudState.overlay,...(hudState.overlayAt||[0,0]));
  if(hudState.screen)hudState.screen.draw(hudS);
@@ -106,7 +106,7 @@ function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%2
    if(h.view){/* the rule book: left-click a creature to make it the one all attacks go to */const [cx,cy]=at(e),V=VIEW;let best=null,bd=40;const v=new THREE.Vector3();
     for(const f of foesNear(MELEE+3)){if(!f.sp)continue;v.copy(f.sp.position).project(camera);const sx=V[0]+(v.x+1)/2*V[2],sy=V[1]+(1-v.y)/2*V[3],d=Math.hypot(sx-cx,sy-cy);if(d<bd){bd=d;best=f;}}
     if(best){fight.target=best;toast('Target: '+best.name);}}return;}
-  if(h.view){if(e.button===2&&held){e.preventDefault();putBack();toast('Put back.');return;}if(DEBUG&&!busy&&renderer.domElement.requestPointerLock){renderer.domElement.requestPointerLock();return;}if(!busy&&!fight&&!held&&e.button===0){const sp=spriteAt(...at(e));if(sp&&isChest(sp.userData.thing)){openChest(sp);return;}if(sp){const it=pickUp(sp);if(it)clickOn(Math.floor(it.x),Math.floor(it.y),'item',{thing:it});return;}useHere();}return;}   /* free look only in Debug (the original turns, it does not look around); otherwise a click in the view uses what is ahead, as E or Space does */
+  if(h.view){if(e.button===2&&held){e.preventDefault();putBack();toast('Put back.');return;}if(!busy&&!fight&&!held&&e.button===2){const sp=spriteAt(...at(e));if(sp&&sp.userData.thing.name){const [mx,my]=at(e);hudState.note={t:sp.userData.thing.name,until:performance.now()+2000,x:mx,y:my-10};log('  '+sp.userData.thing.name);}return;}if(!busy&&!fight&&!held&&e.button===0){const sp=spriteAt(...at(e));if(sp&&isChest(sp.userData.thing)){openChest(sp);return;}if(sp){const it=pickUp(sp);if(it)clickOn(Math.floor(it.x),Math.floor(it.y),'item',{thing:it});return;}if(FREELOOK&&renderer.domElement.requestPointerLock){renderer.domElement.requestPointerLock();return;}useHere();}return;}   /* a click on a thing always uses it; a right click on an item names it at the pointer, as the program (MAIN.EXE 0x3b183: the item's name, font 1, 10 above the pointer). Free look is its own toggle (Testing tab): with it on, a click on nothing locks the pointer; Esc lets go */
   e.preventDefault();if(h.slot!=null){const m=party[h.slot];if(!m)return;if(e.button===2){hudState.active=h.slot;return;}openSheet(h.slot);return;}
   if(h.button){hudState.down=h.button;setTimeout(()=>{hudState.down=null;},150);hudButton(h.button);}});}
 function hudButton(b){if(b==='crouch'){hudState.on.crouch=!hudState.on.crouch;crouch=hudState.on.crouch;return;}
@@ -245,7 +245,7 @@ $('mapsel').onchange=e=>{const n=+e.target.value,s=ENTRY[n]||[32,32,0];loadMap(n
 const V=RabView3D.create({onError:e=>{console.error(e);try{toast('Something went wrong: '+(e.message||e)+'. The game carries on.');}catch(x){}},parent:$('view'),fixedCanvas:true,pixelRatio:'device',clipping:true,background:0x07060a,fog:[0x07060a,4,22],fov:70,near:0.02,far:200});
 /* the Classic / Rabblings options (ui/options.js): all Classic until the player chooses; the panel that shows them is still to be agreed */
 /* testing tools (Rabblings menu, Testing tab): God mode keeps the party at full health; Go to map starts on any map */
-let GOD=false,DEBUG=false;
+let GOD=false,DEBUG=false,FREELOOK=false;
 /* Debug: a corner box with the map, square, height and facing (for screenshots) and the last few problems: scripts not done yet,
    page errors, missing files */
 const dbgIssues=[];let dbgBox=null;
@@ -340,34 +340,40 @@ const PICOF={fZ:'fPic',cZ:'cPic',uZ:'uPic',tZ:'tPic'};
    Taking the same layer only made spikes where the ground meets the eaves round the dock houses (their floor layer holds the
    eave's height and the ground is their slab layer), while roofs still slope down to those eaves. (ours: the original's rule
    is not read yet) */
-function cornerZ(A,x,y,own){if(x>=W||y>=W)return own;const k=id(x,y),L=M&&M.L;if(!L)return own;const v=A[k];
- if(!v||v>=4000)return own;   /* no such layer next door: the corner stays level */
- let pn=null;for(const n in PICOF)if(L[n]===A){pn=PICOF[n];break;}
- if(!pn||L[pn][k])return Math.abs(v-own)<400?v:own;   /* the same layer, drawn */
- /* the same layer is there with no picture (an eave's height): the nearest of it and the neighbour's drawn layers. (Keeping
-    ceilings level here closed the gem cave's roof gap but opened 700 cracks elsewhere, 31 Dec review: the original's rule is
-    still to read) */
- let best=v;for(const n in PICOF){const z=L[n][k];if(!z||z>=4000||!L[PICOF[n]][k])continue;if(Math.abs(z-own)<Math.abs(best-own))best=z;}
- return Math.abs(best-own)<400?best:own;}
+/* the original's flats (MAIN.EXE 0x17d86, 0x1fdb0, 0x1ac6c; GEOMETRY-FINDINGS 31 Dec): a surface is drawn when its picture
+   (less the top two bits) is not 0, whatever its height. Its shape is the square's m0: floor m0&7, ceiling (m0>>3)&7, the two
+   slabs always 0. Type 0 is level at the square's own height; 1 one quad and 2, 3 two triangles (split NW-SE, NE-SW) through
+   the raw heights of the same layer at this square, east (i+1, which at x=63 runs into the next row), south-east (i+65) and
+   south (i+64), with no stand-in of any kind; 4 and up is not drawn. */
+function flatType(i,layer){const m=M.L.m0?M.L.m0[i]|0:0;return layer==='f'?m&7:layer==='c'?(m>>3)&7:0;}
+function flatCorners(A,i,t){const own=A[i];if(!t)return [own,own,own,own];const g=k=>k<4096?A[k]:own;return [own,g(i+1),g(i+65),g(i+64)];}
+function flatAt(A,i,t,fx,fy){const [a,b,c,d]=flatCorners(A,i,t);if(!t)return a;
+ if(t===3)return fx+fy<=1?a+(b-a)*fx+(d-a)*fy:c+(d-c)*(1-fx)+(b-c)*(1-fy);
+ return fx>=fy?a+(b-a)*fx+(c-b)*fy:a+(c-d)*fx+(d-a)*fy;}   /* types 1 and 2: the NW-SE split */
 function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
  world=new THREE.Group();scene.add(world);const L=M.L,groups=new Map();
  cornerLights();
  const flatGroups=new Map();   /* floors and ceilings are seen from whichever side the eye is on, as in the original's renderer: a slab's underside can be the ground under an overhang */
  const quad=(tex,pts,uvs,sh,sq,flat)=>{if(!tex)return;const G=flat?flatGroups:groups;let g=G.get(tex);if(!g){g={p:[],u:[],c:[],l:[]};G.set(tex,g);}const [a,b,c,d]=pts,[ua,ub,uc,ud]=uvs,ls=sqL(sq),lg=sqG(sq);
   for(const [p,u] of [[a,ua],[b,ub],[c,uc],[a,ua],[c,uc],[d,ud]]){g.p.push(...p);g.u.push(...u);g.c.push(sh,sh,sh);g.l.push(ls,lg,cornerL(p[0],p[2]));}};
- const flatQ=(pic,z,x,y,down,sh,A)=>{if(!pic)return;const k=[z,cornerZ(A,x+1,y,z),cornerZ(A,x+1,y+1,z),cornerZ(A,x,y+1,z)];
-  let p=[[x,Y(k[0]),y],[x+1,Y(k[1]),y],[x+1,Y(k[2]),y+1],[x,Y(k[3]),y+1]];if(!down)p.reverse();quad(flatTex(pic),p,down?[[0,1],[1,1],[1,0],[0,0]]:[[0,0],[1,0],[1,1],[0,1]],sh,id(x,y),true);};
+ const flatQ=(pic,x,y,down,sh,A,t)=>{pic&=0x3fff;if(!pic||t>=4)return;const i=id(x,y),k=flatCorners(A,i,t);
+  let p=[[x,Y(k[0]),y],[x+1,Y(k[1]),y],[x+1,Y(k[2]),y+1],[x,Y(k[3]),y+1]],u=down?[[0,1],[1,1],[1,0],[0,0]]:[[0,0],[1,0],[1,1],[0,1]];
+  if(t===3){p=[p[1],p[2],p[3],p[0]];u=[u[1],u[2],u[3],u[0]];}   /* the quad's triangles are (a,b,c),(a,c,d): NW-SE as given, NE-SW turned one corner */
+  if(!down){p.reverse();u.reverse();}quad(flatTex(pic),p,u,sh,i,true);};
  for(let y=0;y<W;y++)for(let x=0;x<W;x++){const i=id(x,y);
-  if(L.fZ[i])flatQ(L.fPic[i],L.fZ[i],x,y,false,.8,L.fZ);
-  if(L.cZ[i]&&L.cZ[i]<4000)flatQ(L.cPic[i],L.cZ[i],x,y,true,.65,L.cZ);
-  if(L.uZ[i])flatQ(L.uPic[i],L.uZ[i],x,y,true,.65,L.uZ);
-  if(L.tZ[i])flatQ(L.tPic[i],L.tZ[i],x,y,false,.8,L.tZ);
-  for(const [p,ax,az,bx,bz,sh] of [['n',x,y,x+1,y,1],['w',x,y+1,x,y,.82]]){const h=edgeH(p,i),z=L[p+'Z'][i];if(!h)continue;
-   for(const [side,flip] of [['A',false],['B',true]]){const t=wallTex(L[p+side][i]&0x3fff);if(!t)continue;
-    const th=t.userData.h,off=L[p+'Off'][i]||0,v0=off/th,v1=(off+h)/th;let pts=[[ax,Y(z),az],[bx,Y(z),bz],[bx,Y(z+h),bz],[ax,Y(z+h),az]];if(flip)pts=[pts[1],pts[0],pts[3],pts[2]];
-    /* each side takes the light of the square it faces: side A this square, side B the one beyond the edge */
+  flatQ(L.fPic[i],x,y,false,.8,L.fZ,flatType(i,'f'));
+  flatQ(L.cPic[i],x,y,true,.65,L.cZ,flatType(i,'c'));
+  flatQ(L.uPic[i],x,y,true,.65,L.uZ,0);
+  flatQ(L.tPic[i],x,y,false,.8,L.tZ,0);
+  for(const [p,ax,az,bx,bz,sh] of [['n',x,y,x+1,y,1],['w',x,y+1,x,y,.82]]){const h=edgeH(p,i);if(!h)continue;const z=L[p+'Z'][i]-1,A=L[p+'A'][i]&0x3fff;
+   /* the original's walls (0x173c6-0x17a71, 0x1b1fd): from Z-1 up T = H+1, or the picture's own height when H is 0 (then from
+      row 0, once); otherwise from row Off, repeating rows Off..end. Side B is the file's B or, when that is 0, A again */
+   for(const [side,flip] of [['A',false],['B',true]]){const t=wallTex(side==='A'?A:(L[p+'B'][i]&0x3fff)||A);if(!t)continue;
+    const th=t.userData.h,off=L[p+'H'][i]?Math.min(L[p+'Off'][i]||0,th-1):0,wrap=L[p+'H'][i]?th-off:h;
     const sq=flip?(p==='n'?id(x,Math.max(0,y-1)):id(Math.max(0,x-1),y)):i;
-    quad(t,pts,[[0,1-v0],[1,1-v0],[1,1-v1],[0,1-v1]],sh*.9,sq);}}}
+    for(let z0=0;z0<h;z0+=wrap){const z1=Math.min(h,z0+wrap),v0=off/th,v1=(off+z1-z0)/th;   /* texture from the top edge down */
+     let pts=[[ax,Y(z+h-z1),az],[bx,Y(z+h-z1),bz],[bx,Y(z+h-z0),bz],[ax,Y(z+h-z0),az]];if(flip)pts=[pts[1],pts[0],pts[3],pts[2]];
+     quad(t,pts,[[0,1-v1],[1,1-v1],[1,1-v0],[0,1-v0]],sh*.9,sq);}}}}
  for(const [G,side] of [[groups,THREE.FrontSide],[flatGroups,THREE.DoubleSide]])for(const [t,g] of G){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.c,3));geo.setAttribute('lt',new THREE.Float32BufferAttribute(g.l,3));
   world.add(new THREE.Mesh(geo,litMat(new THREE.MeshBasicMaterial({map:t,vertexColors:true,side}))));}
  /* objects, items and monsters stand where the map puts them; the game draws them at half size, so a picture pixel is half a
@@ -427,7 +433,12 @@ function buildFoes(){foes=[];for(const t of mapThings())if(t.tag==='MON'&&t.name
 function canSee(f,range){const d=Math.hypot(P.x-f.x,P.y-f.y);if(Math.max(Math.abs(Math.floor(P.x)-Math.floor(f.x)),Math.abs(Math.floor(P.y)-Math.floor(f.y)))>(range!=null?range:f.sight==null?10:f.sight))return false;const n=Math.ceil(d*4);let px=Math.floor(f.x),py=Math.floor(f.y);
  for(let i=1;i<=n;i++){const x=f.x+(P.x-f.x)*i/n,y=f.y+(P.y-f.y)*i/n,qx=Math.floor(x),qy=Math.floor(y);
   const ez=f.z+(P.z-f.z)*i/n+40;   /* (ours) sight runs at eye height along the line, so a low step or kerb does not hide the party */
-  if(qx!==px&&wallBetween(px,py,qx,py,ez))return false;if(qy!==py&&wallBetween(qx,py,qx,qy,ez))return false;px=qx;py=qy;}return true;}
+  if(qx!==px&&wallBetween(px,py,qx,py,ez))return false;if(qy!==py&&wallBetween(qx,py,qx,qy,ez))return false;px=qx;py=qy;
+  if(slabBetween(qx,qy,f.z,P.z))return false;}return true;}
+/* a drawn slab lying wholly between two heights on a square: a floor between storeys, which nothing sees through (the hellcats on
+   KEEP2's upper floor saw the party below, 31 Dec) */
+function slabBetween(x,y,a,b){if(x<0||y<0||x>=W||y>=W)return false;const L=M.L,i=id(x,y),lo=Math.min(a,b),hi=Math.max(a,b);
+ return !!((L.uPic[i]|L.tPic[i])&0x3fff)&&L.uZ[i]>lo+8&&L.tZ[i]<=hi+8;}
 function foeStep(f,dx,dy){/* move like the party moves: walls, doors, steps */const nx=f.x+dx,ny=f.y+dy,ax=Math.floor(f.x),ay=Math.floor(f.y),bx=Math.floor(nx),by=Math.floor(ny);
  if(bx!==ax&&wallBetween(ax,ay,bx,ay,f.z))return false;if(by!==ay&&wallBetween(bx,ay,bx,by,f.z))return false;const fl=floorAt(nx,ny,f.z);if(fl===null||fl>f.z+STEP||fl<f.z-200)return false;
  for(const o of foes)if(o!==f&&o.state!=='dead'&&Math.hypot(o.x-nx,o.y-ny)<.45&&Math.hypot(o.x-nx,o.y-ny)<Math.hypot(o.x-f.x,o.y-f.y))return false;
@@ -481,7 +492,7 @@ function drawParty(){const el=$('party');el.innerHTML='';for(const [i,m] of part
 function showChar(i){const m=party[i],c=$('char');c.querySelector('h3').textContent=m.name;c.querySelector('.sub').textContent=m.race+' '+m.cls;
  c.querySelector('.st').innerHTML=m.st.map((v,k)=>'<div><span>'+STATN[k]+'</span><b>'+v+'</b></div>').join('')+'<div><span>Health points</span><b>'+m.hp+' / '+m.max+'</b></div><div><span>Mana points</span><b>'+m.mp+' / '+m.mmax+'</b></div><div><span>Weapon skill</span><b>'+skillOf(m)+'%</b></div><div><span>Party experience</span><b>'+expTotal+'</b></div><div style="grid-column:1/-1;display:block"><span>The party carries: </span><b>'+(pack.length?pack.map(n=>n.replace(/[<>&]/g,'')).join(', '):'nothing yet')+'</b></div>';
  c.style.display='block';}
-function foesNear(r){return foes.filter(f=>f.state==='chase'&&Math.hypot(P.x-f.x,P.y-f.y)<=r);}
+function foesNear(r){return foes.filter(f=>f.state==='chase'&&Math.hypot(P.x-f.x,P.y-f.y)<=r&&Math.abs(f.z-P.z)<STEP+40&&canSee(f,Math.ceil(r)+1));}   /* (ours) on the party's own storey and in sight */
 function startFight(){if(fight||busy||fallen||performance.now()<fleeUntil)return;const near=foesNear(MELEE+.3);if(!near.length)return;
  if(HUD&&!LAB&&CB){classicFight(near);return;}
  fight={who:-1,round:1};setTimeout(musicNow,0);for(const m of party)m.def=false;log('⚔ combat with '+near.map(f=>f.name).join(', '));if(document.exitPointerLock)document.exitPointerLock();for(const k in keys)keys[k]=false;nextTurn();}
@@ -702,6 +713,11 @@ function giveExp(n,list){const who=list||party.filter(q=>q.hp>0);for(const p of 
    and the character screen's level steps, one member after another (gen.js levelUp). Health and mana rise by the rolls of
    levels.yaml; the skill points are the best of three rolls of 1 to Dex (combat skills) and of 1 to Int (the others), at
    least Dex/4 for both, as the program has it. A member short of two levels goes through the steps twice (ours: unchecked). */
+/* testing (God mode): raise everyone to a level by the game's own rises (riseLevel: health, mana), with the skill points put
+   into the skill of the weapon in hand (or Sword) and, for casters, Cast spells; no screens */
+function godLevels(to){if(!RULES||!RULES.levels)return;for(const p of party){let n=0;while((p.level||1)<to&&n++<40){p.exp=Math.max(p.exp|0,expFor(p.level||1)+1);const up=riseLevel(p);p.skills=p.skills||{};
+  const w=CB.hand(p,'right'),k=w&&w.kind==='weapon'&&w.skill||'sword';p.skills[k]=(p.skills[k]|0)+up.combat;if(up.cast>0)p.skills.cast_spells=(p.skills.cast_spells|0)+up.other;else p.skills.lock_picking=(p.skills.lock_picking|0)+up.other;}}
+ toast('God mode: the party is level '+to+' or more.');}
 function needsLevel(p){return (p.exp|0)>expFor(p.level||1);}
 function riseLevel(p){const L=RULES.levels,S={str:0,dex:1,int:2,will:3,hlt:4};p.level=(p.level||1)+1;
  const gain=([st,fl])=>{const v=p.st[S[st]]|0;return Math.max(roll(1,Math.max(1,v)),Math.trunc(v/(fl||4)));};
@@ -791,8 +807,7 @@ function floorAt(x,y,top0){const cx=Math.floor(x),cy=Math.floor(y);if(cx<0||cy<0
  /* what can be stood on: the drawn layers (a picture of 0 is no surface) at or below the party's reach, the highest of them;
     the floor slopes to its neighbours' corners */
  let f=null;const lay=(zz,pic)=>{if(zz&&pic&&zz<4000&&zz<=reach&&(f===null||zz>f))f=zz;};
- let s=null;if(z&&L.fPic[i]){const fx=x-cx,fy=y-cy,a=z,b=cornerZ(L.fZ,cx+1,cy,z),c=cornerZ(L.fZ,cx+1,cy+1,z),d=cornerZ(L.fZ,cx,cy+1,z);
-  s=a*(1-fx)*(1-fy)+b*fx*(1-fy)+c*fx*fy+d*(1-fx)*fy;if(s<=reach+24)f=s;}
+ let s=null;const ft=flatType(i,'f');if(L.fPic[i]&0x3fff&&ft<4){s=flatAt(L.fZ,i,ft,x-cx,y-cy);if(s<=reach+24)f=s;}
  lay(L.uZ[i],L.uPic[i]);lay(L.tZ[i],L.tPic[i]);
  if(f===null&&s!==null)f=s;   /* nothing within reach: the floor itself (the step up is then refused by the move) */
  if(f===null){for(const k of cubes){const t=k.zNow+k.h;if(t<=reach&&cubeAt(x,y,k)&&(f===null||t>f))f=t;}return f;}
@@ -808,16 +823,12 @@ function inBlock(k,x,y){return k.zNow<P.z+EYE+8&&k.zNow+k.h>P.z+STEP&&BODY.some(
 /* a wall's height. Height 0 with a picture is a wall all the same (about 12,000 in the maps, mostly cave sides): it reaches
    from its bottom up to the higher of the two ceilings it stands between, or is its picture's height under open sky. Before,
    they were left out, which left holes into the rock. (ours: the program builds its walls differently; this follows the data) */
-function edgeH(p,i){const L=M.L,h=L[p+'H'][i];if(h>0)return h;if(!(L[p+'A'][i]||L[p+'B'][i]))return 0;const z=L[p+'Z'][i],x=i&63,y=i>>6;
- const j=p==='n'?(y>0?i-64:-1):(x>0?i-1:-1);
- /* between two open floors (both drawn, with headroom) it is only the step from the lower floor up to the higher */
- if(j>=0&&L.fPic[i]&&L.fPic[j]&&L.fZ[i]&&L.fZ[j]){const fl=Math.max(L.fZ[i],L.fZ[j]),cl=Math.min(L.cZ[i]||4000,L.cZ[j]||4000);if(cl-fl>=48)return Math.max(0,fl-z);}
- let top=0;for(const k of [i,j]){if(k<0)continue;const c=L.cZ[k];if(c<4000&&c>z&&c>top)top=c;}
- if(top)return top-z;const t=wallTex((L[p+'A'][i]||L[p+'B'][i])&0x3fff);return t?t.userData.h:0;}
+function edgeH(p,i){/* the drawn height T (0x177a8): H+1, or the picture's height when H is 0; no wall without picture A */const L=M.L,A=L[p+'A'][i]&0x3fff;if(!A)return 0;const h=L[p+'H'][i];if(h>0)return h+1;const t=wallTex(A);return t?t.userData.h:0;}
+function edgeBlocks(p,i){return !(M.L[p+'F1'][i]&1)&&edgeH(p,i)>0;}   /* F1 bit 0x01: walk through (0x1788b) */
 function wallBetween(x0,y0,x1,y1,pz){/* a wall on the edge crossed blocks if it reaches from below the knees to above the feet */const L=M.L;let e=null;const Pz=pz===undefined?P.z:pz;
  if(x1>x0)e=['w',x1,y0];else if(x1<x0)e=['w',x0,y0];else if(y1>y0)e=['n',x0,y1];else if(y1<y0)e=['n',x0,y0];if(!e)return false;
  const [p,ex,ey]=e;if(ex<0||ey<0||ex>=W||ey>=W)return true;const dr=doorOn(p,ex,ey);if(dr&&dr.p<.7&&dr.z<Pz+STEP&&dr.z+dr.h>Pz+8)return true;
- const i=id(ex,ey),h=edgeH(p,i),z=L[p+'Z'][i];return h>0&&z<Pz+STEP&&z+h>Pz+8;}
+ const i=id(ex,ey),h=edgeBlocks(p,i)?edgeH(p,i):0,z=L[p+'Z'][i]-1;return h>0&&z<Pz+STEP&&z+h>Pz+8;}
 function tryMove(dx,dy){for(const [mx,my] of [[dx,dy],[dx,0],[0,dy]]){if(!mx&&!my)continue;const nx=P.x+mx,ny=P.y+my;
   const ok=BODY.every(([ox,oy])=>{const ax=Math.floor(P.x+ox),ay=Math.floor(P.y+oy),bx=Math.floor(nx+ox),by=Math.floor(ny+oy);
    if(doorCrossed(P.x+ox,P.y+oy,nx+ox,ny+oy,P.z))return false;
@@ -829,8 +840,7 @@ function tryMove(dx,dy){for(const [mx,my] of [[dx,dy],[dx,0],[0,dy]]){if(!mx&&!m
 addEventListener('keydown',e=>{if(!HUD||LAB||busy||fight||e.repeat)return;const k=e.key.toLowerCase();const go={i:()=>openSheet(hudState.active|0),c:()=>hudButton('spell'),m:openMap,o:openOptions}[k];if(go){e.preventDefault();go();}});
 const keys={};addEventListener('keydown',e=>{if(busy)return;keys[e.code]=true;if((e.code==='KeyE'||e.code==='Space')&&!fight){e.preventDefault();useHere();}if(e.code==='KeyL')toggleLog();if(e.code==='KeyB')cycleLight();if(e.code==='KeyN')setSound(!sndOn);});
 addEventListener('keyup',e=>keys[e.code]=false);
-renderer.domElement.addEventListener('click',()=>{if(DEBUG&&!busy&&renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();});
-addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domElement)return;P.yaw-=e.movementX*.0025;if(DEBUG)P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-e.movementY*.0025));});
+addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domElement)return;P.yaw-=e.movementX*.0025;if(FREELOOK)P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-e.movementY*.0025));});
 for(const b of document.querySelectorAll('#touch button[data-k]')){const k=b.dataset.k;b.addEventListener('touchstart',e=>{e.preventDefault();keys[k]=true;});b.addEventListener('touchend',()=>keys[k]=false);b.addEventListener('touchcancel',()=>keys[k]=false);}
 $('use').onclick=()=>useHere();
 $('char').querySelector('.x').onclick=()=>{$('char').style.display='none';};
@@ -846,13 +856,13 @@ RabPad.setup({game:'thunderscape',title:'Thunderscape',menus:['#cbt','#msg','#ch
  {id:'turnL',label:'Turn left',key:'ArrowLeft',pad:['b14']},{id:'turnR',label:'Turn right',key:'ArrowRight',pad:['b15']},
  {id:'run',label:'Run',key:'ShiftLeft',pad:['b10','b4']},{id:'use',label:'Use',key:'KeyE',pad:['b0']},
  {id:'light',label:'Change the light',key:'KeyB',pad:['b3']},{id:'log',label:'Trigger log',key:'KeyL',pad:['b11']},{id:'sound',label:'Sound on or off',key:'KeyN'}],
- look:(dx,dy)=>{if(busy)return true;P.yaw-=dx;if(DEBUG)P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy));return true;}});
+ look:(dx,dy)=>{if(busy)return true;P.yaw-=dx;if(FREELOOK)P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy));return true;}});
 $('padbtn').onclick=()=>{RabPad.openSetup();$('padbtn').blur();};
-const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml?v=20261231zg',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
+const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml?v=20261231zh',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
   lamps:()=>{const L=[];if(!M||!M.chunks)return L;if(LOOKS_OF.M!==M){LOOKS_OF.M=M;LOOKS_OF.list=mapThings().filter(t=>t.pic&&!t.door);}LOOKS_OF.list.forEach((t,i)=>{if(Math.hypot(t.x-P.x,t.y-P.y)<22)L.push({key:mapNo+'.'+i,kind:t.pic,x:t.x,y:Y(t.z),z:t.y});});return L;}}):null;
 $('lightbtn').onclick=()=>{cycleLight();$('lightbtn').blur();};setLight(lightMode);
 let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
-renderer.domElement.addEventListener('touchmove',e=>{if(!drag)return;const t=[...e.touches].find(t=>t.identifier===drag[2]);if(!t)return;P.yaw-=(t.clientX-drag[0])*.005;if(DEBUG)P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-(t.clientY-drag[1])*.005));drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
+renderer.domElement.addEventListener('touchmove',e=>{if(!drag)return;const t=[...e.touches].find(t=>t.identifier===drag[2]);if(!t)return;P.yaw-=(t.clientX-drag[0])*.005;if(FREELOOK)P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-(t.clientY-drag[1])*.005));drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
 /* ---------- maps ---------- */
 async function loadMap(no,x,y,yaw,pickSpot,z){const name=T.MAPS[no-1];$('status').textContent='Loading '+name+'...';
  const b=await src(name+'.MAP');if(!b){toast('Map '+name+' is not on this CD.');$('status').textContent=T.MAPS[mapNo-1]+' · '+trig.length+' scripts';$('mapsel').value=mapNo;return;}
@@ -1180,8 +1190,10 @@ async function nextVoice(){const q=voiceQ.shift();if(q===undefined){voicePlaying
  const s={q,stop(){MIX.stopSpeech();}};voicePlaying=s;MIX.sound(d,22050,'speech').then(()=>{q.res(true);if(voicePlaying===s){voicePlaying=null;nextVoice();}});}
 /* classic screen: a spoken line has no text on screen, as in the original; a click or Space cuts it short */
 function heardVoice(n){return new Promise(res=>{let over=false;const end=v=>{if(over)return;over=true;removeEventListener('keydown',kh,true);hudState.onText=null;busy=false;res(v);};
- const kh=e=>{if(e.code==='Space'||e.code==='Enter'||e.code==='Escape'){e.preventDefault();e.stopPropagation();if(voicePlaying)try{voicePlaying.stop();}catch(x){}}};
- busy=true;for(const k in keys)keys[k]=false;addEventListener('keydown',kh,true);hudState.onText=()=>{if(voicePlaying)try{voicePlaying.stop();}catch(x){}};
+ const kh=e=>{if(e.code==='Space'||e.code==='Enter'||e.code==='Escape'){e.preventDefault();e.stopPropagation();cut();}};
+ /* a click or key cuts the line short; with nothing playing (a voice that never started, sound blocked) it still lets go at once, so the game can never hang here */
+ const cut=()=>{if(voicePlaying)try{voicePlaying.stop();}catch(x){}end(false);};
+ busy=true;for(const k in keys)keys[k]=false;addEventListener('keydown',kh,true);hudState.onText=cut;
  sayVoice(n).then(end);});}
 function setSound(on){sndOn=on;SET.set('sound',on?'on':'off');MIX.soundOn=on;MIX.setVolume(on?vol01():0);$('sndbtn').textContent='Sound: '+(on?'on':'off');if(!on&&MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}else if(on&&typeof musicNow==='function'&&M)musicNow();if(!on){for(const q of voiceQ.splice(0))q.res(false);}}
 /* ---------- effects that run every game tick: currents and sliding walls ---------- */
@@ -1234,8 +1246,9 @@ const SAVEPLACE={store:()=>SAVES,slots:[0,1,2,3].map(k=>[String(k),'Place '+(k+1
 const RMENU=RabMenu.create({game:'thunderscape',title:'Thunderscape',how:HOW,fade:true,cancel(){if(hudState.screen||hudState.spell)dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',cancelable:true}));},saves:KEEP.tab,leave:KEEP.leave,
  settings:[...LOOK.rows,{id:'light',tab:'how',label:'Darkness',type:'choice',def:'game',options:[['game','Original'],['smooth','Smooth'],['bright','None']],get:()=>lightMode,set:v=>setLight(v),note:'How the dark falls off: in steps square by square as the original, without steps, or not at all.'},
   {id:'snd',tab:'sound',label:'Sound',type:'toggle',def:true,get:()=>sndOn,set:v=>setSound(v)},...[['music','Music'],['sfx','Effects'],['voice','Voices']].map(([k,label])=>({id:k,tab:'sound',label,type:'toggle',def:true,get:()=>!!OPT[k],set:v=>{OPT[k]=v;saveOpt(OPT);}})),
-  {id:'debug',tab:'test',label:'Debug',type:'toggle',def:false,get:()=>DEBUG,set:v=>{DEBUG=!!v;if(!DEBUG){P.pitch=0;if(document.exitPointerLock&&document.pointerLockElement)document.exitPointerLock();}drawDebug();},note:'Shows the map, square, height and facing in the corner, with the last few problems found. Also lets the mouse look up and down.'},
-  {id:'god',tab:'test',label:'God mode',type:'toggle',def:false,get:()=>GOD,set:v=>{GOD=!!v;if(GOD){for(const m of party)m.hp=m.max;drawParty();}},note:'For testing: the party takes no lasting harm.'},
+  {id:'freelook',tab:'test',label:'Free look',type:'toggle',def:false,get:()=>FREELOOK,set:v=>{FREELOOK=!!v;if(!FREELOOK){P.pitch=0;if(document.exitPointerLock&&document.pointerLockElement)document.exitPointerLock();}},note:'(ours) Look around with the mouse: click empty view to start, Esc to stop. A click on a thing still uses it.'},
+  {id:'debug',tab:'test',label:'Debug',type:'toggle',def:false,get:()=>DEBUG,set:v=>{DEBUG=!!v;drawDebug();},note:'Shows the map, square, height and facing in the corner, with the last few problems found. Also lets the mouse look up and down.'},
+  {id:'god',tab:'test',label:'God mode',type:'toggle',def:false,get:()=>GOD,set:v=>{GOD=!!v;if(GOD){godLevels(10);for(const m of party)m.hp=m.max;drawParty();}},note:'For testing: the party takes no lasting harm and is raised to level 10 at least.'},
   {id:'goto',tab:'test',label:'Go to map',type:'choice',def:'',options:[['','(stay)'],...T.MAPS.map((n,i)=>[String(i+1),String(n).replace(/\.MAP$/i,'')])],get:()=>'',set:v=>{if(!v)return;const s=ENTRY[+v]||[32,32,0];loadMap(+v,s[0]+.5,s[1]+.5,angOf(s[2]),true);},note:'For testing: start on another map, where the game enters it.'},
   {id:'vol',tab:'sound',label:'Volume',type:'choice',def:78,options:[[16,'Low'],[50,'Medium'],[78,'High']],get:()=>{const v=OPT.volume|0;return v<33?16:v<66?50:78;},set:v=>{OPT.volume=v;saveOpt(OPT);}}],
  mods:{list:()=>MODS.map(m=>m.name||m.id),report:()=>MODREPORT},

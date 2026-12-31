@@ -164,3 +164,6 @@ In the code (`thunder/tmain.js`, `thunder/gen.js`, `thunder/screens.js`), marked
 - the numbering of races and sexes for conditions 21 and 22 (no map uses them)
 - a thing's trigger taken as the triggers of the square it stands on (the program keeps a link in each thing)
 - saving puts the item on the pointer back into its owner's pouches first
+- **Map shapes from the program (31 Dec):** flats by picture and the m0 shape type (0 level, 1 slope, 2 and 3 two triangles) with raw neighbour heights; walls from Z-1, T = H+1 or the picture's height, B = A when 0, F1 bit 1 walk-through. Our corner, eave and step-wall guesses are gone.
+- **(ours)** Creatures beyond a slab (another storey) do not see the party or join its fight.
+- **Right-click** on an item names it above the pointer (program 0x3b183). Free look is a Testing toggle and never comes on from a click on a thing.
