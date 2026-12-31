@@ -167,3 +167,4 @@ In the code (`thunder/tmain.js`, `thunder/gen.js`, `thunder/screens.js`), marked
 - **Map shapes from the program (31 Dec):** flats by picture and the m0 shape type (0 level, 1 slope, 2 and 3 two triangles) with raw neighbour heights; walls from Z-1, T = H+1 or the picture's height, B = A when 0, F1 bit 1 walk-through. Our corner, eave and step-wall guesses are gone.
 - **(ours)** Creatures beyond a slab (another storey) do not see the party or join its fight.
 - **Right-click** on an item names it above the pointer (program 0x3b183). Free look is a Testing toggle and never comes on from a click on a thing.
+- **(ours, unexplained)** GRAYMT_1's "Find Bert's Club" script is switched off: by the program's code and data it would ask "Do you want Bert to join" when the club is picked up, but in the original as played it never does; Bert asks about his club on the bridge and joins once given it.
