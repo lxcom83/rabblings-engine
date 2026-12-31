@@ -1119,7 +1119,7 @@ function thingInFront(){const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw);let best=n
 const RAY=new THREE.Raycaster();
 /* the creature under the pointer (any distance it can be seen at) */
 function foeAt(x,y){if(!camera)return null;const V=VIEW,nx=(x-V[0])/V[2]*2-1,ny=-((y-V[1])/V[3]*2-1);if(Math.abs(nx)>1||Math.abs(ny)>1)return null;
- const live=foes.filter(f=>f.sp&&f.state!=='dead'&&f.state!=='dying'&&f.sp.visible);RAY.setFromCamera({x:nx,y:ny},camera);RAY.camera=camera;
+ const live=foes.filter(f=>f.sp&&f.state!=='dead'&&f.state!=='dying'&&f.sp.visible&&canSee(f,99));RAY.setFromCamera({x:nx,y:ny},camera);RAY.camera=camera;
  const hit=RAY.intersectObjects(live.map(f=>f.sp),false)[0];return hit?live.find(f=>f.sp===hit.object):null;}
 /* right-click on a creature (MAIN.EXE 0x6be1d -> 0x46979): what the party knows of it goes by the best Xenology among the party
    (0x6718e, skill 16). Under 10 its name; 10 its hit points; 50 its armour against each kind of damage (100 or more: immune),
