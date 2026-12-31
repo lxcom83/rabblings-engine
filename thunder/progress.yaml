@@ -30,3 +30,4 @@ notes:
   - "Future upgrade (not looked at yet): in a fight, creatures further off walk in each round, as in Xeen, so one under a bridge comes to the party."
   - "Door back pictures follow the door record's +0x33 (0x10b0c); a few KEEP doors get a different back this way (wall95 with backs 102-104) that still needs a look beside DOSBox."
   - "Next week (with the widescreen work): colour and light beside DOSBox. Ours is warmer, brighter and sees further than the original (the dock, 31 Dec). To check, measured against the original rather than guessed: the warm outdoor look in rulesets/thunderscape/looks.yaml, the ambient floor, how far light reaches before black, and the palette's gamma. Gemini's suggestions are kept as ideas only."
+  - "Next week, once the map layouts are confirmed: a Rabblings-mode steam ship moored at the end of the opening dock (GRAYMT_1), and the party kept from walking into the water there."
