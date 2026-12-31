@@ -29,7 +29,7 @@ items:
     weight: 15
     creation_shop: false
     doll: 0
-    chest: {contents: [], gold: 175}
+    chest: {contents: [], gold: 175, lock: 0}
   - id: "book"
     num: 2
     name: "Book"
@@ -4554,7 +4554,7 @@ items:
     weight: 30
     creation_shop: false
     doll: 0
-    chest: {contents: [], gold: 500}
+    chest: {contents: [], gold: 500, lock: 0}
   - id: "lots_of_gold"
     num: 385
     name: "Lots of Gold"
@@ -4564,7 +4564,7 @@ items:
     weight: 45
     creation_shop: false
     doll: 0
-    chest: {contents: [], gold: 1000}
+    chest: {contents: [], gold: 1000, lock: 0}
   - id: "kings_ransom"
     num: 386
     name: "King's Ransom"
@@ -4574,7 +4574,7 @@ items:
     weight: 60
     creation_shop: false
     doll: 0
-    chest: {contents: [], gold: 5000}
+    chest: {contents: [], gold: 5000, lock: 0}
   - id: "basic_chest"
     num: 387
     name: "Basic Chest"
@@ -4584,7 +4584,7 @@ items:
     weight: 25
     creation_shop: false
     doll: 0
-    chest: {contents: ["random armour", "random weapon"], gold: 225}
+    chest: {contents: ["random armour", "random weapon"], gold: 225, lock: 0}
   - id: "armor_chest"
     num: 388
     name: "Armor Chest"
@@ -4594,7 +4594,7 @@ items:
     weight: 25
     creation_shop: false
     doll: 0
-    chest: {contents: ["random armour", "random armour", "random armour"], gold: 75}
+    chest: {contents: ["random armour", "random armour", "random armour"], gold: 75, lock: 0}
   - id: "weapon_chest"
     num: 389
     name: "Weapon Chest"
@@ -4604,7 +4604,7 @@ items:
     weight: 30
     creation_shop: false
     doll: 0
-    chest: {contents: ["random weapon", "random weapon"], gold: 120}
+    chest: {contents: ["random weapon", "random weapon"], gold: 120, lock: 0}
   - id: "shield_chest"
     num: 390
     name: "Shield Chest"
@@ -4614,7 +4614,7 @@ items:
     weight: 25
     creation_shop: false
     doll: 0
-    chest: {contents: ["random shield"], gold: 200}
+    chest: {contents: ["random shield"], gold: 200, lock: 0}
   - id: "potion_chest"
     num: 391
     name: "Potion Chest"
@@ -4624,7 +4624,7 @@ items:
     weight: 40
     creation_shop: false
     doll: 0
-    chest: {contents: ["random potion"], gold: 350}
+    chest: {contents: ["random potion"], gold: 350, lock: 0}
   - id: "medicine_chest"
     num: 392
     name: "Medicine Chest"
@@ -4634,7 +4634,7 @@ items:
     weight: 60
     creation_shop: false
     doll: 0
-    chest: {contents: ["potion_of_healing", "potion_of_healing", "ptn_of_cure_poison", "random wand"], gold: 0}
+    chest: {contents: ["potion_of_healing", "potion_of_healing", "ptn_of_cure_poison", "random wand"], gold: 0, lock: 0}
   - id: "scroll_chest"
     num: 393
     name: "Scroll Chest"
@@ -4644,4 +4644,4 @@ items:
     weight: 50
     creation_shop: false
     doll: 0
-    chest: {contents: ["random wand", "random wand"], gold: 0}
+    chest: {contents: ["random wand", "random wand"], gold: 0, lock: 0}

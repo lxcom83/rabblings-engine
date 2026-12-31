@@ -38,7 +38,7 @@ class Gen{constructor(F,R){this.F=F;this.R=R;this.S=F.S;this.I=F.art.shp('GEN');
     for(const [t,x,yy,s,lit] of L.tabs)S.draw(I[t===this.tab?lit:s],x,yy);
     S.draw(I[opts.exitHot?L.exit[3]:L.exit[2]],L.exit[0],L.exit[1]);
     this.drawTab(c);
-    S.draw(I[20],L.slider[0],L.slider[1]);S.draw(I[18],L.slider[2],L.slider[3]);
+    S.draw(I[20],L.slider[0],L.slider[1]+(this.tab==='items'?(this.bag|0)*16:0));S.draw(I[18],L.slider[2],L.slider[3]);   /* on the Items page the knob shows which pouch: top for the first, at the bottom for the fourth (DOSBox, 1 Jan) */
     const party=opts.party||[];for(let i=0;i<L.slots;i++){const p=party[i];if(p&&p.portrait!=null)S.draw(this.small[p.portrait],L.slot[0]+i*L.slot[2],L.slot[1]);this.bar(i,p&&p.maxhp?p.hp/p.maxhp:1);}
     if(opts.active!=null){const x=L.slot[0]+opts.active*L.slot[2],y=L.slot[1];for(let i=0;i<28;i++){S.px[y*320+x+i]=S.px[(y+25)*320+x+i]=121;}for(let j=0;j<26;j++){S.px[(y+j)*320+x]=S.px[(y+j)*320+x+27]=121;}}
     if(this.held){const it=this.items.get(this.held),ic=it&&this.icon[it.doll];if(ic)S.draw(ic,(this.mx|0)-(ic.w>>1),(this.my|0)-(ic.h>>1));}}   /* the item in the hand follows the pointer */
@@ -54,10 +54,15 @@ class Gen{constructor(F,R){this.F=F;this.R=R;this.S=F.S;this.I=F.art.shp('GEN');
     if(this.tab==='items'&&!this.inGame){S.draw(this.I[1],66,103);return;}
     if(this.tab==='items'){S.draw(this.I[1],L.pouch[0],L.pouch[1]);const [px,py,cw,ch,cols,rows]=L.pouch;const pack=(c&&c.pack)||[];
       /* four pouches of eight; the bag pictures choose which is shown; Drop and Use under the pouch */
-      L.bags.forEach(([bx,by],k)=>S.draw(this.I[k===(this.bag|0)?23:24],bx,by));S.draw(this.I[L.drop[2]],L.drop[0],L.drop[1]);S.draw(this.I[L.use[2]],L.use[0],L.use[1]);
+      L.bags.forEach(([bx,by],k)=>S.draw(this.I[k===(this.bag|0)?24:23],bx,by));   /* the chosen pouch's bag is shown open, the others shut (DOSBox, 1 Jan) */S.draw(this.I[L.drop[2]],L.drop[0],L.drop[1]);S.draw(this.I[L.use[2]],L.use[0],L.use[1]);
       for(let i=0;i<cols*rows;i++){const it=this.items.get(pack[(this.bag|0)*cols*rows+i]);const ic=it&&this.icon[it.doll];if(!ic)continue;const cx=px+(i%cols)*cw,cy=py+Math.floor(i/cols)*ch;
         /* a picture bigger than its pouch is cut at the pouch's edge, as in the original (a bow shows its top end) */const ox=cx+Math.max(1,(cw-ic.w)>>1),oy=cy+Math.max(1,(ch-ic.h)>>1);
         for(let j=0;j<ic.h&&oy+j<cy+ch-1;j++)for(let q=0;q<ic.w&&ox+q<cx+cw-1;q++){const v=ic.px[j*ic.w+q];if(v)S.px[(oy+j)*320+ox+q]=v;}}
+      /* the name of the item under the pointer, over its pouch (as the original, seen in DOSBox 1 Jan: 'Theros Note' across the
+         pouch's lower edge, in the light colour) */
+      if(!this.held&&this.mx!=null){const i=Math.floor((this.mx-px)/cw)+Math.floor((this.my-py)/ch)*cols;
+        if(this.mx>=px&&this.my>=py&&this.mx<px+cols*cw&&this.my<py+rows*ch){const it=this.items.get(pack[(this.bag|0)*cols*rows+i]);
+          if(it&&it.name){const F=this.font,w=F.width(it.name),cx=px+(i%cols)*cw+(cw>>1),cy=py+Math.floor(i/cols)*ch+ch-8;S.text(F,it.name,Math.max(1,Math.min(319-w,cx-(w>>1))),cy,ORANGE);}}}
       return;}
     lines.slice(this.scroll,this.scroll+rows).forEach(([n,v],i)=>{S.text(F,n,x,y+i*step);if(v!==''&&v!=null)S.text(F,String(v),vx,y+i*step,null,'r');});}
   /* ---------- the original's popups: a framed list where the pointer is; the word under the pointer lights; pick with a click ---------- */
@@ -167,6 +172,7 @@ class Gen{constructor(F,R){this.F=F;this.R=R;this.S=F.S;this.I=F.art.shp('GEN');
      piece comes off into the hand; click a pouch to put the held item back. The original's rule book page 9. */
   equipClick(c,e){const [px,py,cw,ch,cols,rows]=L.pouch;c.pack=c.pack||[];c.equip=c.equip||{};
     const inb=(x,y,w,h)=>e.x>=x&&e.x<x+w&&e.y>=y&&e.y<y+h;const bg=L.bags.findIndex(([x,y])=>inb(x,y,14,15));if(bg>=0){this.bag=bg;return true;}
+    if(inb(L.slider[0]-2,L.slider[1]-4,13,L.slider[3]-L.slider[1]+12)){this.bag=Math.max(0,Math.min(3,(this.bag|0)+(e.y<L.slider[1]+(this.bag|0)*16+4?-1:1)));return true;}   /* (ours) a click above the knob goes a pouch up, below it a pouch down */
     if(inb(L.drop[0],L.drop[1],38,16)){if(this.held){this.dropped=(this.dropped||[]);this.dropped.push(this.held);this.held=null;}return true;}
     if(inb(L.use[0],L.use[1],38,16)){if(this.held&&this.onUse){const keep=this.onUse(c,this.held);if(!keep)this.held=null;}return true;}
     if(e.x>=px&&e.x<px+cw*cols&&e.y>=py&&e.y<py+ch*rows){const k=(this.bag|0)*cols*rows+Math.floor((e.x-px)/cw)+cols*Math.floor((e.y-py)/ch);

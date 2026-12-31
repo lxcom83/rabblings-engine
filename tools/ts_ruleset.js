@@ -84,7 +84,7 @@ for(let i=0;i<n;i++){const r=gitm+2+i*142,name=str(G,r+0x19,22);if(!name)continu
     if(j>=0&&spells[j])it.spell=spells[j].id;else it.spell_number=s;if(G[r+0x41])it.power=G[r+0x41];}
   /* chests (kind 14): eight i16 at +0x3f, each an item number, or minus an item kind for one of that kind at random, or -99 for
      none; +0x4f the gold inside */
-  if(k===14){const c=[];for(let j=0;j<8;j++){const v=G.readInt16LE(r+0x3f+2*j);if(v===-99)continue;c.push(v>=0?{num:v}:{random:KIND[-v]||'any'});}it.chest={contents:c,gold:u16(G,r+0x4f)};}
+  if(k===14){const c=[];for(let j=0;j<8;j++){const v=G.readInt16LE(r+0x3f+2*j);if(v===-99)continue;c.push(v>=0?{num:v}:{random:KIND[-v]||'any'});}it.chest={contents:c,gold:u16(G,r+0x4f),lock:u16(G,r+0x51)};   /* lock: the difficulty the opener's skill is set against (MAIN.EXE 0x400c2, item +0x3b) */}
   items.push(it);}
 for(const it of items)if(it.chest)it.chest.contents=it.chest.contents.map(c=>c.num!=null?(items.find(x=>x.num===c.num)||{id:'item_'+c.num}).id:'random '+c.random);
 save('items.yaml','items','Read from THUNDER.GLB (GITM). damage: [d6 dice, plus] for each kind of damage; max_damage and strength as in the rule book\'s tables;\nprotection: points of each kind of damage armour stops; spell and power: what a potion or scroll casts, and how strongly (+0x3f, +0x41); creation_shop: offered when you make a detailed character (shop 0);\nshops: the shops that sell it (script event 59 n; the program stocks shop n with every item that has bit n);\ndoll: its picture on the paper doll (PAPRDOLL.SHP) and in the pouches (ICON.SHP).',list('items',items));

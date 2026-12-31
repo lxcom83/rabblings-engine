@@ -41,7 +41,7 @@ RabLoad.create({box:$('loadbox'),game:'thunderscape',rules:['thunderscape'],how:
  ruleset:{version:RULESET_VERSION,files:['characters.yaml','spells.yaml','items.yaml','combat.yaml','party.yaml','levels.yaml','music.yaml','stores.yaml']},onStart:take});
 /* ---------- the original's screens around the adventure: films, the main menu, Create Party (front.js, gen.js) ---------- */
 const LAB=/[?&]lab=1/.test(location.search);let shapes=new Map(),tracks=new Map(),RULES=null;
-async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231zo')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
+async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20270101a')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
  {const v=Math.max(...Object.values(files).map(d=>d&&+d.version||0));if(v)RULESET_VERSION=v;}   /* the game's own version, before any mod is laid over it */
  if(MODS.length){const A=RabMods.apply(files,MODS);Object.assign(files,A.rules);MODREPORT.push(...A.report);if(MODREPORT.length)toast(MODREPORT[0]);}
  for(const f of Object.keys(files)){const d=files[f],k=f.replace(/\.yaml$/,'');if(k==='characters')R.characters=d;else if(k==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);Object.defineProperty(CB,'difficulty',{get:()=>Math.max(0,Math.min(100,OPT.difficulty==null?50:OPT.difficulty|0))});return RULES=R;}
@@ -108,7 +108,7 @@ function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%2
    if(h.view){/* the rule book: left-click a creature to make it the one all attacks go to */const [cx,cy]=at(e),V=VIEW;let best=null,bd=40;const v=new THREE.Vector3();
     for(const f of foesNear(MELEE+3)){if(!f.sp)continue;v.copy(f.sp.position).project(camera);const sx=V[0]+(v.x+1)/2*V[2],sy=V[1]+(1-v.y)/2*V[3],d=Math.hypot(sx-cx,sy-cy);if(d<bd){bd=d;best=f;}}
     if(best){fight.target=best;toast('Target: '+best.name);}}return;}
-  if(h.view){if(e.button===2&&held){e.preventDefault();putBack();toast('Put back.');return;}if(!busy&&!held&&e.button===2){const fo=foeAt(...at(e));if(fo){foeInfo(fo);return;}}if(!busy&&!fight&&!held&&e.button===2){const sp=spriteAt(...at(e));if(sp&&sp.userData.thing.name){const [mx,my]=at(e);hudState.note={t:sp.userData.thing.name,until:performance.now()+2000,x:mx,y:my-10};log('  '+sp.userData.thing.name);}return;}if(!busy&&!fight&&!held&&e.button===0){const sp=spriteAt(...at(e));if(sp&&isChest(sp.userData.thing)){openChest(sp);return;}if(sp){const it=pickUp(sp);if(it)clickOn(Math.floor(it.x),Math.floor(it.y),'item',{thing:it});return;}if(FREELOOK&&renderer.domElement.requestPointerLock){renderer.domElement.requestPointerLock();return;}useHere();}return;}   /* a click on a thing always uses it; a right click on an item names it at the pointer, as the program (MAIN.EXE 0x3b183: the item's name, font 1, 10 above the pointer). Free look is its own toggle (Testing tab): with it on, a click on nothing locks the pointer; Esc lets go */
+  if(h.view){if(e.button===2&&held){e.preventDefault();putBack();toast('Put back.');return;}if(AIM){if(e.button===0)shootAt(...at(e));else AIM=false;c.style.cursor=viewCursor(...at(e));return;}if(!busy&&!held&&e.button===2){const fo=foeAt(...at(e));if(fo){foeInfo(fo);return;}}if(!busy&&!fight&&!held&&e.button===2){const sp=spriteAt(...at(e));if(sp&&sp.userData.thing.name){const [mx,my]=at(e);hudState.note={t:sp.userData.thing.name,until:performance.now()+2000,x:mx,y:my-10};log('  '+sp.userData.thing.name);}return;}if(!busy&&!fight&&!held&&e.button===0){const sp=spriteAt(...at(e));if(sp&&isChest(sp.userData.thing)){openChest(sp);return;}if(sp){const it=pickUp(sp);if(it)clickOn(Math.floor(it.x),Math.floor(it.y),'item',{thing:it});return;}if(FREELOOK&&renderer.domElement.requestPointerLock){renderer.domElement.requestPointerLock();return;}useHere();}return;}   /* a click on a thing always uses it; a right click on an item names it at the pointer, as the program (MAIN.EXE 0x3b183: the item's name, font 1, 10 above the pointer). Free look is its own toggle (Testing tab): with it on, a click on nothing locks the pointer; Esc lets go */
   e.preventDefault();if(h.slot!=null){const m=party[h.slot];if(!m)return;if(e.button===2){hudState.active=h.slot;return;}openSheet(h.slot);return;}
   if(h.button){hudState.down=h.button;setTimeout(()=>{hudState.down=null;},150);hudButton(h.button);}});}
 function hudButton(b){if(b==='crouch'){hudState.on.crouch=!hudState.on.crouch;crouch=hudState.on.crouch;return;}
@@ -168,12 +168,15 @@ async function playFilm(n){if(!hudArt)return;const F=new TSFront.Front(hudArt,fr
 function backToMenu(){closeScreen();for(const k in mapMem)delete mapMem[k];if(M)M.L0=null;held=null;if(MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}stopAllSound();fight=null;hudState.combat=null;hudOff();for(const q in vars)delete vars[q];drops.length=0;picked.clear();gone.clear();for(const q in seen)delete seen[q];journal.length=0;busy=true;frontMain(true);}
 /* Fire Missile on the Adventure Screen (rule book page 9): the active character shoots the readied bow or gun at the
    nearest creature ahead, before it reaches the party */
+/* the missile button arms the shot: the pointer turns into the target (MOUSE frame 11) and the next click in the view shoots
+   at what is under it, a creature or just the wall (as the original, DOSBox 1 Jan); a right click or Esc puts the shot away */
+let AIM=false;
 function fireMissile(){const m=party[hudState.active|0];if(!m||m.hp<=0||busy||fight)return;const w=CB.hand(m,'right');
- if(!(w&&w.ranged)){toast(m.name.split(' ')[0]+' has no missile weapon ready.');return;}
- const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw);let best=null,bd=1e9;for(const f of foes){if(f.hp<=0||f.state==='dying'||f.state==='dead')continue;const ox=f.x-P.x,oy=f.y-P.y,d=Math.hypot(ox,oy);
-  if(d>10||d<.3||(ox*dx+oy*dy)/d<.85)continue;if(typeof canSee==='function'&&!canSee(f,10))continue;   /* the party's own line of fire, not the creature's sight */if(d<bd){bd=d;best=f;}}
+ if(!(w&&w.ranged)){toast(m.name.split(' ')[0]+' has no missile weapon ready.');return;}AIM=true;}
+function shootAt(x,y){AIM=false;const m=party[hudState.active|0];if(!m||m.hp<=0||busy||fight)return;const w=CB.hand(m,'right');if(!(w&&w.ranged))return;
+ let best=foeAt(x,y);if(best){const d=Math.hypot(best.x-P.x,best.y-P.y);if(d>10||!canSee(best,10))best=null;}   /* in range and the party's own line of fire */
  playSound(w.skill==='firearms'?1001:2);   /* the shot for a gun, the swish for a bow (ours) */
- if(!best){toast(m.name.split(' ')[0]+' shoots at nothing.');return;}best.state='chase';
+ if(!best){log('  '+m.name.split(' ')[0]+' shoots and misses.');return;}best.state='chase';
  {const r=CB.strike(fighter(m),foeFighter(best),0,'shoot');if(r.hit&&r.damage>0){best.hp-=r.damage;best.hurt=.25;}say2(r.text);
   if(best.hp<=0){best.state='dying';best.t=0;expTotal+=best.exp;giveExp(Math.trunc(best.exp/party.filter(q=>q.hp>0).length));say2(best.name+' dies');}}}
 /* the game's own Options screen gets one more button (Master Rule 1.13): Rabblings, in the empty space under Difficulty, opening
@@ -896,8 +899,13 @@ function wallBetween(x0,y0,x1,y1,pz){/* a wall on the edge crossed blocks if it 
  const f=floorAt(x1+.5,y1+.5,Pz);return !(f!==null&&f>Pz&&f<=Pz+STEP&&z+h<=f+8);}
 /* (ours) the body at x,y standing at height z: does a wall cut between its middle and any edge of it? Used to refuse a move that
    would leave the party straddling a wall once it lands (stepping off a slab beside a low wall, GRAYMT_1 28,45, 31 Dec) */
+/* (ours) the eye may not come within a short way of a wall's end post, where the wall would be edge-on to it and the near edge of
+   the view would cut into it (seeing past a corner, 1 Jan): a wall counts if it stands at eye height */
+function nearWallEnd(x,y,z){const e=z+EYE,L=M.L;for(const gx of [Math.round(x)])for(const gy of [Math.round(y)]){const d=Math.hypot(x-gx,y-gy);if(d>=.14)continue;
+ for(const [p,ex,ey] of [['w',gx,gy-1],['w',gx,gy],['n',gx-1,gy],['n',gx,gy]]){if(ex<0||ey<0||ex>=W||ey>=W)continue;const i=id(ex,ey),h=edgeH(p,i),zz=L[p+'Z'][i]-1;
+  if(h>0&&zz<e+8&&zz+h>e-8)return true;}}return false;}
 function bodyClear(x,y,z){const cx=Math.floor(x),cy=Math.floor(y);for(const [ox,oy] of BODY){const bx=Math.floor(x+ox),by=Math.floor(y+oy);
- if(bx!==cx&&wallBetween(cx,cy,bx,cy,z))return false;if(by!==cy&&wallBetween(bx,cy,bx,by,z))return false;}return true;}
+ if(bx!==cx&&wallBetween(cx,cy,bx,cy,z))return false;if(by!==cy&&wallBetween(bx,cy,bx,by,z))return false;}return !nearWallEnd(x,y,z);}
 /* (ours) how far the body's edge points reach past walls they are cut off from the middle by (0: none). A party already caught
    across a wall may move only so this does not grow, so it can walk out but never further in */
 function bodyCut(x,y,z){const cx=Math.floor(x),cy=Math.floor(y);let d=0;for(const [ox,oy] of BODY){const px=x+ox,py=y+oy,bx=Math.floor(px),by=Math.floor(py);
@@ -922,6 +930,7 @@ function tryMove(dx,dy){const cut0=bodyCut(P.x,P.y,P.z),stuck=cut0>0;   /* caugh
 addEventListener('keydown',e=>{if(!HUD||LAB||busy||fight||e.repeat)return;const k=e.key.toLowerCase();const go={i:()=>openSheet(hudState.active|0),c:()=>hudButton('spell'),m:openMap,o:openOptions}[k];if(go){e.preventDefault();go();}});
 const keys={};addEventListener('keydown',e=>{if(busy)return;keys[e.code]=true;if((e.code==='KeyE'||e.code==='Space')&&!fight){e.preventDefault();useHere();}if(e.code==='KeyL')toggleLog();if(e.code==='KeyB')cycleLight();if(e.code==='KeyN')setSound(!sndOn);});
 addEventListener('keyup',e=>keys[e.code]=false);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&AIM)AIM=false;});
 addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domElement)return;P.yaw-=e.movementX*.0025;if(FREELOOK)P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-e.movementY*.0025));});
 for(const b of document.querySelectorAll('#touch button[data-k]')){const k=b.dataset.k;b.addEventListener('touchstart',e=>{e.preventDefault();keys[k]=true;});b.addEventListener('touchend',()=>keys[k]=false);b.addEventListener('touchcancel',()=>keys[k]=false);}
 $('use').onclick=()=>useHere();
@@ -940,7 +949,7 @@ RabPad.setup({game:'thunderscape',title:'Thunderscape',menus:['#cbt','#msg','#ch
  {id:'light',label:'Change the light',key:'KeyB',pad:['b3']},{id:'log',label:'Trigger log',key:'KeyL',pad:['b11']},{id:'sound',label:'Sound on or off',key:'KeyN'}],
  look:(dx,dy)=>{if(busy)return true;P.yaw-=dx;if(FREELOOK)P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy));return true;}});
 $('padbtn').onclick=()=>{RabPad.openSetup();$('padbtn').blur();};
-const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml?v=20261231zo',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
+const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml?v=20270101a',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
   lamps:()=>{const L=[];if(!M||!M.chunks)return L;if(LOOKS_OF.M!==M){LOOKS_OF.M=M;LOOKS_OF.list=mapThings().filter(t=>t.pic&&!t.door);}LOOKS_OF.list.forEach((t,i)=>{if(Math.hypot(t.x-P.x,t.y-P.y)<22)L.push({key:mapNo+'.'+i,kind:t.pic,x:t.x,y:Y(t.z),z:t.y});});return L;}}):null;
 $('lightbtn').onclick=()=>{cycleLight();$('lightbtn').blur();};setLight(lightMode);
 let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
@@ -1224,8 +1233,17 @@ function spriteAt(x,y){if(!camera||!itemSprites.length)return null;const V=VIEW,
 let CUR=null;
 function viewCursor(x,y){if(!CUR&&hudArt){const M=hudArt.shp('MOUSE'),url=f=>{if(!f)return '';const cv=document.createElement('canvas');cv.width=f.w*2;cv.height=f.h*2;const g=cv.getContext('2d'),im=g.createImageData(f.w*2,f.h*2);
    for(let j=0;j<f.h*2;j++)for(let i=0;i<f.w*2;i++){const v=f.px[(j>>1)*f.w+(i>>1)];if(!v)continue;const o=(j*f.w*2+i)*4;im.data[o]=hudArt.pal[v*3];im.data[o+1]=hudArt.pal[v*3+1];im.data[o+2]=hudArt.pal[v*3+2];im.data[o+3]=255;}
-   g.putImageData(im,0,0);return cv.toDataURL();};const s=url(M[0]),h=url(M[9]);CUR={sword:s?'url('+s+') 0 0, default':'',hand:h?'url('+h+') 8 8, pointer':'pointer'};}
- if(!CUR||busy||fight)return '';return spriteAt(x,y)?CUR.hand:CUR.sword;}
+   g.putImageData(im,0,0);return cv.toDataURL();};const s=url(M[0]),h=url(M[9]),tg=url(M[11]);CUR={sword:s?'url('+s+') 0 0, default':'',hand:h?'url('+h+') 8 8, pointer':'pointer',target:tg?'url('+tg+') 15 15, crosshair':'crosshair'};}
+ if(!CUR||busy||fight)return '';if(AIM)return CUR.target;return spriteAt(x,y)||usableAt(x,y)?CUR.hand:CUR.sword;}
+/* the hand also over a door, gate, block or person within reach, as the original (gates, levers, the club wall: DOSBox, 1 Jan);
+   the nearest thing on the line from the eye through the pointer, walls in front hiding what is behind them; kept a tenth of a second */
+const USE=new THREE.Raycaster();let useAt={t:0,x:-1,y:-1,v:false};
+function usableAt(x,y){const now=performance.now();if(now-useAt.t<100&&Math.abs(x-useAt.x)<3&&Math.abs(y-useAt.y)<3)return useAt.v;useAt={t:now,x,y,v:false};
+ if(!camera||!world)return false;const V=VIEW,nx=(x-V[0])/V[2]*2-1,ny=-((y-V[1])/V[3]*2-1);if(Math.abs(nx)>1||Math.abs(ny)>1)return false;
+ const doors=doorGroup?doorGroup.children:[],blocks=cubes.map(k=>k.mesh).filter(Boolean),folk=world.children.filter(o=>o.isSprite&&o.userData.thing&&o.userData.thing.tag==='OBJ'&&o.visible&&((o.userData.thing.trigs&&o.userData.thing.trigs.length)||o.userData.thing.marker!==undefined));
+ USE.setFromCamera({x:nx,y:ny},camera);USE.camera=camera;USE.far=2.4;const hit=USE.intersectObjects([...world.children.filter(o=>o.isMesh),...doors,...blocks,...folk],true)[0];
+ if(!hit)return false;let o=hit.object;while(o&&o.parent&&o.parent!==world&&o.parent!==doorGroup)o=o.parent;
+ useAt.v=doors.includes(o)||doors.includes(hit.object)||blocks.includes(hit.object)||blocks.includes(o)||folk.includes(hit.object);return useAt.v;}
 function chestAhead(click){const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw);let best=null,bd=1e9;
  for(const sp of itemSprites){const t=sp.userData.thing;if(!isChest(t))continue;const ox=t.x-P.x,oy=t.y-P.y,d=Math.hypot(ox,oy);if(d>1.6||Math.abs(t.z-P.z)>96)continue;
   if(!click&&d>.35&&(ox*dx+oy*dy)/d<.35)continue;if(click&&click!==sp)continue;if(d<bd){bd=d;best=sp;}}return best;}
@@ -1235,7 +1253,8 @@ function openChest(sp){const t=sp.userData.thing,key='open:'+itemKey(t);if(picke
  if(c&&m){if(c.gold){m.gold=(m.gold|0)+c.gold;got.push(c.gold+' gold');}
   for(const id of c.contents||[]){let it;if(/^random /.test(id)){const k=id.slice(7),all=(RULES.items||[]).filter(i=>k==='any'||i.kind===k),shop=all.filter(i=>i.shops&&i.shops.length),pool=shop.length?shop:all;it=pool[Math.floor(Math.random()*pool.length)];}else it=(RULES.items||[]).find(i=>i.id===id);
    if(!it)continue;m.pack=m.pack||[];const s=m.pack.indexOf(null);if(s>=0)m.pack[s]=it.id;else m.pack.push(it.id);got.push(it.name);}}
- const tx=spriteTex('trunk');if(tx){sp.material.map=tx;sp.material.needsUpdate=true;sp.scale.set(tx.userData.w/128,tx.userData.h/128,1);sp.position.y=Y(t.z)+tx.userData.h/256;}
+ /* the program takes the chest out of the world once it is opened (0x4019c..: the thing's state set to 0 and removed) */
+ picked.add(itemKey(t));world.remove(sp);{const k=itemSprites.indexOf(sp);if(k>=0)itemSprites.splice(k,1);}
  toast(got.length?(m?m.name.split(' ')[0]+' finds ':'Found ')+got.join(', ')+'.':'The chest is empty.');log('  opens '+(t.name||'a chest')+': '+(got.join(', ')||'nothing'));drawParty();
  clickOn(Math.floor(t.x),Math.floor(t.y),'item',{thing:t});return true;}
 /* (review 31 Dec) the square a block click goes to: the block's own square first; if no script waiting for this block (conditions
