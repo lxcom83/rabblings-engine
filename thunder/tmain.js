@@ -91,6 +91,7 @@ function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%2
  HUD.draw(hudS,{text:hudState.combat?null:hudState.text,textY:hudState.textY,party:party.map(m=>({portrait:m.portrait,hp:m.hp,maxhp:m.max,splat:m.splatUntil>performance.now()?m.splat:null})),active:hudState.active,facing:a,hot:hudState.hot,down:hudState.down,on:hudState.on});
  if(hudState.combat&&RULES){if(hudState.combat.resolving){/* while the round is fought the party's portraits show, and what happens is written in the 3D window */const F=HUD.font,[ox,oy]=RULES.combat.bar.order_text_at||[20,147];if(F&&hudState.combat.order){hudS.text(F,hudState.combat.order,ox+1,oy+1,{9:36,11:36});hudS.text(F,hudState.combat.order,ox,oy);}}else HUD.combat(hudS,hudState.combat,RULES.combat.bar||{});}
  if(hudState.spell&&RULES)HUD.spell(hudS,hudState.spell,RULES.combat.spell_panel);
+ if(hudState.info&&hudState.info.until>performance.now()&&HUD.font){let y=VIEW[1]+10;for(const row of hudState.info.lines){for(const [x,t] of row){const X=VIEW[0]+(x===0?20:x===8?28:x);hudS.text(HUD.font,t,X+1,y+1,{9:36,11:36});hudS.text(HUD.font,t,X,y);}y+=9;}}
  if(!hudState.combat&&!hudState.text&&hudState.note&&hudState.note.until>performance.now()&&HUD.font){const [ox,oy]=hudState.note.x!=null?[Math.max(2,Math.min(318-(HUD.font.width?HUD.font.width(hudState.note.t):0),hudState.note.x)),Math.max(2,hudState.note.y)]:[20,147];hudS.text(HUD.font,hudState.note.t,ox+1,oy+1,{9:36,11:36});hudS.text(HUD.font,hudState.note.t,ox,oy);}
  if(hudState.overlay&&hudState.overlayClip){const f=hudState.overlay,[cx,cy,cw,ch]=hudState.overlayClip;for(let y=cy;y<Math.min(cy+ch,f.h);y++)for(let x=cx;x<Math.min(cx+cw,f.w);x++){const v=f.px[y*f.w+x];if(v)hudS.px[y*320+x]=v;}}   /* a weapon swing stays inside the view */
  else if(hudState.overlay)hudS.draw(hudState.overlay,...(hudState.overlayAt||[0,0]));
@@ -103,10 +104,11 @@ function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%2
   if(hudState.onText&&(h.view||h.frame)){e.preventDefault();hudState.onText(...at(e));return;}
   if(hudState.onSpell){e.preventDefault();hudState.onSpell(...at(e));return;}
   if(hudState.combat&&fight&&fight.classic){e.preventDefault();const i=HUD.combatIcon(...at(e),RULES.combat.bar);if(i>=0){cPick(i);return;}
+   if(h.view&&e.button===2){const fo=foeAt(...at(e));if(fo)foeInfo(fo);return;}
    if(h.view){/* the rule book: left-click a creature to make it the one all attacks go to */const [cx,cy]=at(e),V=VIEW;let best=null,bd=40;const v=new THREE.Vector3();
     for(const f of foesNear(MELEE+3)){if(!f.sp)continue;v.copy(f.sp.position).project(camera);const sx=V[0]+(v.x+1)/2*V[2],sy=V[1]+(1-v.y)/2*V[3],d=Math.hypot(sx-cx,sy-cy);if(d<bd){bd=d;best=f;}}
     if(best){fight.target=best;toast('Target: '+best.name);}}return;}
-  if(h.view){if(e.button===2&&held){e.preventDefault();putBack();toast('Put back.');return;}if(!busy&&!fight&&!held&&e.button===2){const sp=spriteAt(...at(e));if(sp&&sp.userData.thing.name){const [mx,my]=at(e);hudState.note={t:sp.userData.thing.name,until:performance.now()+2000,x:mx,y:my-10};log('  '+sp.userData.thing.name);}return;}if(!busy&&!fight&&!held&&e.button===0){const sp=spriteAt(...at(e));if(sp&&isChest(sp.userData.thing)){openChest(sp);return;}if(sp){const it=pickUp(sp);if(it)clickOn(Math.floor(it.x),Math.floor(it.y),'item',{thing:it});return;}if(FREELOOK&&renderer.domElement.requestPointerLock){renderer.domElement.requestPointerLock();return;}useHere();}return;}   /* a click on a thing always uses it; a right click on an item names it at the pointer, as the program (MAIN.EXE 0x3b183: the item's name, font 1, 10 above the pointer). Free look is its own toggle (Testing tab): with it on, a click on nothing locks the pointer; Esc lets go */
+  if(h.view){if(e.button===2&&held){e.preventDefault();putBack();toast('Put back.');return;}if(!busy&&!held&&e.button===2){const fo=foeAt(...at(e));if(fo){foeInfo(fo);return;}}if(!busy&&!fight&&!held&&e.button===2){const sp=spriteAt(...at(e));if(sp&&sp.userData.thing.name){const [mx,my]=at(e);hudState.note={t:sp.userData.thing.name,until:performance.now()+2000,x:mx,y:my-10};log('  '+sp.userData.thing.name);}return;}if(!busy&&!fight&&!held&&e.button===0){const sp=spriteAt(...at(e));if(sp&&isChest(sp.userData.thing)){openChest(sp);return;}if(sp){const it=pickUp(sp);if(it)clickOn(Math.floor(it.x),Math.floor(it.y),'item',{thing:it});return;}if(FREELOOK&&renderer.domElement.requestPointerLock){renderer.domElement.requestPointerLock();return;}useHere();}return;}   /* a click on a thing always uses it; a right click on an item names it at the pointer, as the program (MAIN.EXE 0x3b183: the item's name, font 1, 10 above the pointer). Free look is its own toggle (Testing tab): with it on, a click on nothing locks the pointer; Esc lets go */
   e.preventDefault();if(h.slot!=null){const m=party[h.slot];if(!m)return;if(e.button===2){hudState.active=h.slot;return;}openSheet(h.slot);return;}
   if(h.button){hudState.down=h.button;setTimeout(()=>{hudState.down=null;},150);hudButton(h.button);}});}
 function hudButton(b){if(b==='crouch'){hudState.on.crouch=!hudState.on.crouch;crouch=hudState.on.crouch;return;}
@@ -357,9 +359,9 @@ function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)
  const quad=(tex,pts,uvs,sh,sq,flat)=>{if(!tex)return;const G=flat?flatGroups:groups;let g=G.get(tex);if(!g){g={p:[],u:[],c:[],l:[]};G.set(tex,g);}const [a,b,c,d]=pts,[ua,ub,uc,ud]=uvs,ls=sqL(sq),lg=sqG(sq);
   for(const [p,u] of [[a,ua],[b,ub],[c,uc],[a,ua],[c,uc],[d,ud]]){g.p.push(...p);g.u.push(...u);g.c.push(sh,sh,sh);g.l.push(ls,lg,cornerL(p[0],p[2]));}};
  const flatQ=(pic,x,y,down,sh,A,t)=>{pic&=0x3fff;if(!pic||t>=4)return;const i=id(x,y),k=flatCorners(A,i,t);
-  let p=[[x,Y(k[0]),y],[x+1,Y(k[1]),y],[x+1,Y(k[2]),y+1],[x,Y(k[3]),y+1]],u=down?[[0,1],[1,1],[1,0],[0,0]]:[[0,0],[1,0],[1,1],[0,1]];
+  let p=[[x,Y(k[0]),y],[x+1,Y(k[1]),y],[x+1,Y(k[2]),y+1],[x,Y(k[3]),y+1]],u=[[0,1],[1,1],[1,0],[0,0]];   /* the picture lies the same way on floors and ceilings */
   if(t===3){p=[p[1],p[2],p[3],p[0]];u=[u[1],u[2],u[3],u[0]];}   /* the quad's triangles are (a,b,c),(a,c,d): NW-SE as given, NE-SW turned one corner */
-  if(!down){p.reverse();u.reverse();}quad(flatTex(pic),p,u,sh,i,true);};
+  if(!down){p=[p[0],p[3],p[2],p[1]];u=[u[0],u[3],u[2],u[1]];}quad(flatTex(pic),p,u,sh,i,true);};
  for(let y=0;y<W;y++)for(let x=0;x<W;x++){const i=id(x,y);
   flatQ(L.fPic[i],x,y,false,.8,L.fZ,flatType(i,'f'));
   flatQ(L.cPic[i],x,y,true,.65,L.cZ,flatType(i,'c'));
@@ -438,7 +440,8 @@ function canSee(f,range){const d=Math.hypot(P.x-f.x,P.y-f.y);if(Math.max(Math.ab
 /* a drawn slab lying wholly between two heights on a square: a floor between storeys, which nothing sees through (the hellcats on
    KEEP2's upper floor saw the party below, 31 Dec) */
 function slabBetween(x,y,a,b){if(x<0||y<0||x>=W||y>=W)return false;const L=M.L,i=id(x,y),lo=Math.min(a,b),hi=Math.max(a,b);
- return !!((L.uPic[i]|L.tPic[i])&0x3fff)&&L.uZ[i]>lo+8&&L.tZ[i]<=hi+8;}
+ const u=L.uPic[i]&0x3fff,t=L.tPic[i]&0x3fff;if(!u&&!t)return false;const s0=u?L.uZ[i]:L.tZ[i],s1=t?L.tZ[i]:L.uZ[i];   /* only the drawn sides count: an eave's top height is often 0 */
+ return Math.min(s0,s1)>lo+8&&Math.max(s0,s1)<=hi+8;}
 function foeStep(f,dx,dy){/* move like the party moves: walls, doors, steps */const nx=f.x+dx,ny=f.y+dy,ax=Math.floor(f.x),ay=Math.floor(f.y),bx=Math.floor(nx),by=Math.floor(ny);
  if(bx!==ax&&wallBetween(ax,ay,bx,ay,f.z))return false;if(by!==ay&&wallBetween(bx,ay,bx,by,f.z))return false;const fl=floorAt(nx,ny,f.z);if(fl===null||fl>f.z+STEP||fl<f.z-200)return false;
  for(const o of foes)if(o!==f&&o.state!=='dead'&&Math.hypot(o.x-nx,o.y-ny)<.45&&Math.hypot(o.x-nx,o.y-ny)<Math.hypot(o.x-f.x,o.y-f.y))return false;
@@ -1114,6 +1117,22 @@ function thingInFront(){const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw);let best=n
 /* the thing under the pointer in the view, if it is an item or chest within reach (MAIN.EXE: the cursor turns to the grabbing
    hand over such a thing, SHAPE/MOUSE picture 9; the sword, picture 0, elsewhere in the view) */
 const RAY=new THREE.Raycaster();
+/* the creature under the pointer (any distance it can be seen at) */
+function foeAt(x,y){if(!camera)return null;const V=VIEW,nx=(x-V[0])/V[2]*2-1,ny=-((y-V[1])/V[3]*2-1);if(Math.abs(nx)>1||Math.abs(ny)>1)return null;
+ const live=foes.filter(f=>f.sp&&f.state!=='dead'&&f.state!=='dying'&&f.sp.visible);RAY.setFromCamera({x:nx,y:ny},camera);RAY.camera=camera;
+ const hit=RAY.intersectObjects(live.map(f=>f.sp),false)[0];return hit?live.find(f=>f.sp===hit.object):null;}
+/* right-click on a creature (MAIN.EXE 0x6be1d -> 0x46979): what the party knows of it goes by the best Xenology among the party
+   (0x6718e, skill 16). Under 10 its name; 10 its hit points; 50 its armour against each kind of damage (100 or more: immune),
+   two to a line; 75 its attacks, "Does n to m of <kind> damage" with n = dice+bonus (at least 1) and m = 6 x dice + bonus;
+   100 its special abilities (not shown yet: ours). Lines start 20 in from the view's left edge; the program's ~w tabs are from the edge itself (checked against DOSBox). */
+const DMGN=['impale','blunt','cutting','fire','cold','death','electricty','acid','poison'];
+function foeInfo(f){const lv=Math.max(0,...party.filter(m=>m.hp>0).map(m=>CB?CB.skill(m,'xenology')|0:(m.skills&&m.skills.xenology|0)));
+ const L=[],F=f.fight||{};L.push(lv>=10?[[0,f.name],[120,'hitpoints'],[175,': '+Math.max(0,f.hp|0)+'/'+(f.max|0)]]:[[0,f.name]]);
+ if(lv>=50){const A=F.armour||Array(9).fill(0);for(let k=0;k<9;k+=2){const row=[];for(const [j,x0,x1] of [[k,0,120],[k+1,140,260]]){if(j>8)continue;
+   row.push(A[j]>=100?[x0,'immune to '+DMGN[j]+' damage']:[x0,DMGN[j]+' armor'],...(A[j]>=100?[]:[[x1,': '+A[j]]]));}L.push(row);}}
+ if(lv>=75)(F.hands||[]).forEach((h,a)=>{if(!(h.blows>0))return;L.push([[0,a?'Secondary Attack :':'Primary Attack :']]);
+   for(let j=0;j<9;j++){const n=h.dice[j]|0,b=h.bonus[j]|0;if(!n&&!b)continue;L.push([[8,'Does '+Math.max(1,n+b)+' to '+(n*6+b)+' of '+DMGN[j]+' damage.']]);}});
+ hudState.info={lines:L,until:performance.now()+6000};log('  '+L.map(r=>r.map(c=>c[1]).join(' ')).join(' / '));}
 function spriteAt(x,y){if(!camera||!itemSprites.length)return null;const V=VIEW,nx=(x-V[0])/V[2]*2-1,ny=-((y-V[1])/V[3]*2-1);if(Math.abs(nx)>1||Math.abs(ny)>1)return null;
  RAY.setFromCamera({x:nx,y:ny},camera);RAY.camera=camera;const hit=RAY.intersectObjects(itemSprites,false)[0];if(!hit)return null;const t=hit.object.userData.thing;
  return Math.hypot(t.x-P.x,t.y-P.y)<=1.6&&Math.abs(t.z-P.z)<=96?hit.object:null;}
@@ -1192,9 +1211,9 @@ async function nextVoice(){const q=voiceQ.shift();if(q===undefined){voicePlaying
 function heardVoice(n){return new Promise(res=>{let over=false;const end=v=>{if(over)return;over=true;removeEventListener('keydown',kh,true);hudState.onText=null;busy=false;res(v);};
  const kh=e=>{if(e.code==='Space'||e.code==='Enter'||e.code==='Escape'){e.preventDefault();e.stopPropagation();cut();}};
  /* a click or key cuts the line short; with nothing playing (a voice that never started, sound blocked) it still lets go at once, so the game can never hang here */
- const cut=()=>{if(voicePlaying)try{voicePlaying.stop();}catch(x){}end(false);};
+ let pr=null;const cut=()=>{if(pr)cancelVoice(pr.q);else if(voicePlaying)try{voicePlaying.stop();}catch(x){}end(false);};   /* this line only: a line still waiting in the queue is taken out, so it does not play later */
  busy=true;for(const k in keys)keys[k]=false;addEventListener('keydown',kh,true);hudState.onText=cut;
- sayVoice(n).then(end);});}
+ pr=sayVoice(n);pr.then(end);});}
 function setSound(on){sndOn=on;SET.set('sound',on?'on':'off');MIX.soundOn=on;MIX.setVolume(on?vol01():0);$('sndbtn').textContent='Sound: '+(on?'on':'off');if(!on&&MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}else if(on&&typeof musicNow==='function'&&M)musicNow();if(!on){for(const q of voiceQ.splice(0))q.res(false);}}
 /* ---------- effects that run every game tick: currents and sliding walls ---------- */
 let currents=new Map(),slides=[],wade=0,slideRedraw=0,slideAt=0;
@@ -1247,7 +1266,7 @@ const RMENU=RabMenu.create({game:'thunderscape',title:'Thunderscape',how:HOW,fad
  settings:[...LOOK.rows,{id:'light',tab:'how',label:'Darkness',type:'choice',def:'game',options:[['game','Original'],['smooth','Smooth'],['bright','None']],get:()=>lightMode,set:v=>setLight(v),note:'How the dark falls off: in steps square by square as the original, without steps, or not at all.'},
   {id:'snd',tab:'sound',label:'Sound',type:'toggle',def:true,get:()=>sndOn,set:v=>setSound(v)},...[['music','Music'],['sfx','Effects'],['voice','Voices']].map(([k,label])=>({id:k,tab:'sound',label,type:'toggle',def:true,get:()=>!!OPT[k],set:v=>{OPT[k]=v;saveOpt(OPT);}})),
   {id:'freelook',tab:'test',label:'Free look',type:'toggle',def:false,get:()=>FREELOOK,set:v=>{FREELOOK=!!v;if(!FREELOOK){P.pitch=0;if(document.exitPointerLock&&document.pointerLockElement)document.exitPointerLock();}},note:'(ours) Look around with the mouse: click empty view to start, Esc to stop. A click on a thing still uses it.'},
-  {id:'debug',tab:'test',label:'Debug',type:'toggle',def:false,get:()=>DEBUG,set:v=>{DEBUG=!!v;drawDebug();},note:'Shows the map, square, height and facing in the corner, with the last few problems found. Also lets the mouse look up and down.'},
+  {id:'debug',tab:'test',label:'Debug',type:'toggle',def:false,get:()=>DEBUG,set:v=>{DEBUG=!!v;drawDebug();},note:'Shows the map, square, height and facing in the corner, with the last few problems found.'},
   {id:'god',tab:'test',label:'God mode',type:'toggle',def:false,get:()=>GOD,set:v=>{GOD=!!v;if(GOD){godLevels(10);for(const m of party)m.hp=m.max;drawParty();}},note:'For testing: the party takes no lasting harm and is raised to level 10 at least.'},
   {id:'goto',tab:'test',label:'Go to map',type:'choice',def:'',options:[['','(stay)'],...T.MAPS.map((n,i)=>[String(i+1),String(n).replace(/\.MAP$/i,'')])],get:()=>'',set:v=>{if(!v)return;const s=ENTRY[+v]||[32,32,0];loadMap(+v,s[0]+.5,s[1]+.5,angOf(s[2]),true);},note:'For testing: start on another map, where the game enters it.'},
   {id:'vol',tab:'sound',label:'Volume',type:'choice',def:78,options:[[16,'Low'],[50,'Medium'],[78,'High']],get:()=>{const v=OPT.volume|0;return v<33?16:v<66?50:78;},set:v=>{OPT.volume=v;saveOpt(OPT);}}],
