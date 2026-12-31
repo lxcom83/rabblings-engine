@@ -383,7 +383,7 @@ function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)
  itemSprites=[];
  for(const t of mapThings()){if(t.door&&t.front>0)continue;if(t.marker!==undefined){/* a marker named after a person (Theros) is where that person stands */const id=OT.byName.get(t.marker.toLowerCase()),ty=id&&OT.byId.get(id);if(!ty||!ty.pic||gone.has(mapNo+':'+Math.floor(t.x)+','+Math.floor(t.y)))continue;t.pic=ty.pic;t.person=t.marker;}let pic=t.pic;if(t.tag==='ITEM'&&picked.has(itemKey(t)))continue;if(t.tag==='OBJ'&&gone.has(mapNo+':'+Math.floor(t.x)+','+Math.floor(t.y)))continue;   /* someone who has left (event 92) */if(t.tag==='ITEM'&&/^trunkclo$/i.test(pic||'')&&picked.has('open:'+itemKey(t)))pic='trunk';   /* an opened chest */if(t.tag==='MON'){if(t.name)monTypes.set(t.kind,{name:t.name,gfx:t.gfx,snd:t.snd,sight:t.sight,hp:t.hp,exp:t.exp,fight:t.fight});continue;}if(!pic)continue;
   const tx=spriteTex(pic);if(!tx)continue;const sp=V.sprite(tx,{material:litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(t.x,t.y))});
-  const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);sp.position.set(t.x,Y(t.z)+h/2,t.y);sp.userData.thing=t;world.add(sp);if(t.tag==='ITEM')itemSprites.push(sp);}
+  const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);sp.position.set(t.x,Y(t.z)+h/2,t.y);sp.userData.thing=t;wallClip(sp,t,w,h);world.add(sp);if(t.tag==='ITEM')itemSprites.push(sp);}
  for(const d of drops)if(d.map===mapNo){const t=Object.assign({},d);delete t.map;if(!picked.has(itemKey(t)))dropSprite(t);}}   /* what creatures dropped here */
 /* blocks (CUBE): lifts, steps, levers, plaques. Each is its own group so scripts can move it. */
 function buildCubes(){if(cubeGroup){scene.remove(cubeGroup);cubeGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
@@ -437,6 +437,16 @@ function canSee(f,range){const d=Math.hypot(P.x-f.x,P.y-f.y);if(Math.max(Math.ab
   const ez=f.z+(P.z-f.z)*i/n+40;   /* (ours) sight runs at eye height along the line, so a low step or kerb does not hide the party */
   if(qx!==px&&wallBetween(px,py,qx,py,ez))return false;if(qy!==py&&wallBetween(qx,py,qx,qy,ez))return false;px=qx;py=qy;
   if(slabBetween(qx,qy,f.z,P.z))return false;}return true;}
+/* (doors are drawn with a small depth offset so one standing on a wall's own line is seen over it steadily, not flickering) */
+/* a thing whose picture reaches across a wall (things hidden in a wall for later, KEEP1, 31 Dec): the original draws a picture
+   whole at the depth of its middle, so it is either in front of the wall or behind it, never poking through. Here each wall
+   it straddles clips it to the side its middle is on (ours: the same look, done with planes) */
+function wallClip(sp,t,w,h){const L=M.L,x0=Math.floor(t.x),y0=Math.floor(t.y),r=Math.abs(w)/2,zb=t.z,zt=t.z+h*64,cl=[];
+ const wall=(p,x,y)=>{if(x<0||y<0||x>=W||y>=W)return false;const i=id(x,y),hh=edgeH(p,i),z=L[p+'Z'][i]-1;return hh>0&&z<zt&&z+hh>zb;};
+ for(const [p,x,y,line,v,axis] of [['w',x0,y0,x0,t.x,'x'],['w',x0+1,y0,x0+1,t.x,'x'],['n',x0,y0,y0,t.y,'z'],['n',x0,y0+1,y0+1,t.y,'z']]){
+  if(Math.abs(v-line)>=r||!wall(p,x,y))continue;const s=v>=line?1:-1;   /* keep where (coord-line)*s >= 0 */
+  cl.push(new THREE.Plane(axis==='x'?new THREE.Vector3(s,0,0):new THREE.Vector3(0,0,s),-s*line));}
+ if(cl.length){sp.material.clippingPlanes=cl;sp.material.needsUpdate=true;}}
 /* a drawn slab lying wholly between two heights on a square: a floor between storeys, which nothing sees through (the hellcats on
    KEEP2's upper floor saw the party below, 31 Dec) */
 function slabBetween(x,y,a,b){if(x<0||y<0||x>=W||y>=W)return false;const L=M.L,i=id(x,y),lo=Math.min(a,b),hi=Math.max(a,b);
@@ -453,7 +463,7 @@ function foeSound(f,base){if(f&&f.snd)playSound(base+f.snd,f);}
 /* a creature dies (MAIN.EXE 0x45a0d): the items it carried fall where it stood (0x45b0b), and its own script, if it has one, is
    marked as died and run (0x45b77). (ours) dropped items are not yet remembered when the map is left */
 function dropSprite(t){const tx=spriteTex(t.pic);if(!tx||!world)return;const sp=V.sprite(tx,{material:litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(t.x,t.y))});
- const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);sp.position.set(t.x,Y(t.z)+h/2,t.y);sp.userData.thing=t;world.add(sp);itemSprites.push(sp);}
+ const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);sp.position.set(t.x,Y(t.z)+h/2,t.y);sp.userData.thing=t;wallClip(sp,t,w,h);world.add(sp);itemSprites.push(sp);}
 function foeDied(f){if(f.diedDone)return;f.diedDone=true;
  for(const c of f.carry||[]){const t={tag:'ITEM',kind:c.kind,x:+(f.x+(Math.random()-.5)*.3).toFixed(2),y:+(f.y+(Math.random()-.5)*.3).toFixed(2),z:Math.round(f.z),pic:c.pic,name:c.name,dropped:true};drops.push(Object.assign({map:mapNo},t));dropSprite(t);}
  const own=(f.trigs||[]).filter(t=>!t.s.done);if(own.length){const g=gen;(async()=>{while(sweeping||busy||fight){if(gen!==g)return;await wait(100);}if(gen!==g)return;sweeping=true;try{for(const t of own){if(gen!==g)break;t.s.click|=TSTriggers.CLICK.died;await fire(t);}}finally{sweeping=false;}})();}}   /* once any fight is over, on the same map */
@@ -720,7 +730,9 @@ function giveExp(n,list){const who=list||party.filter(q=>q.hp>0);for(const p of 
    into the skill of the weapon in hand (or Sword) and, for casters, Cast spells; no screens */
 function godLevels(to){if(!RULES||!RULES.levels)return;for(const p of party){let n=0;while((p.level||1)<to&&n++<40){p.exp=Math.max(p.exp|0,expFor(p.level||1)+1);const up=riseLevel(p);p.skills=p.skills||{};
   const w=CB.hand(p,'right'),k=w&&w.kind==='weapon'&&w.skill||'sword';p.skills[k]=(p.skills[k]|0)+up.combat;if(up.cast>0)p.skills.cast_spells=(p.skills.cast_spells|0)+up.other;else p.skills.lock_picking=(p.skills.lock_picking|0)+up.other;}}
- toast('God mode: the party is level '+to+' or more.');}
+ /* and every statistic and skill near the top, so fights end in a blow or two (ours, testing only; turning God mode off keeps them) */
+ const SK=(RULES.characters&&RULES.characters.skills||[]).map(k=>k.id);for(const p of party){p.st=p.st.map(v=>Math.max(v|0,40));p.skills=p.skills||{};for(const k of SK)p.skills[k]=Math.max(p.skills[k]|0,100);p.max=Math.max(p.max|0,300);p.hp=p.max;p.mmax=Math.max(p.mmax|0,200);p.mp=p.mmax;}
+ toast('God mode: the party is level '+to+' or more, with top statistics and skills.');}
 function needsLevel(p){return (p.exp|0)>expFor(p.level||1);}
 function riseLevel(p){const L=RULES.levels,S={str:0,dex:1,int:2,will:3,hlt:4};p.level=(p.level||1)+1;
  const gain=([st,fl])=>{const v=p.st[S[st]]|0;return Math.max(roll(1,Math.max(1,v)),Math.trunc(v/(fl||4)));};
@@ -789,7 +801,7 @@ function buildDoors(){if(doorGroup){scene.remove(doorGroup);doorGroup.traverse(o
   for(const [tx,flip] of [[tex,false],[back,true]]){let pts=[[a[0],z0,a[1]],[b[0],z0,b[1]],[b[0],z1,b[1]],[a[0],z1,a[1]]];if(flip)pts=[pts[1],pts[0],pts[3],pts[2]];
    const geo=new THREE.BufferGeometry(),pp=[],uu=[],uv=[[0,0],[1,0],[1,1],[0,1]];for(const i of [0,1,2,0,2,3]){pp.push(...pts[i]);uu.push(...uv[i]);}
    geo.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uu,2));
-   g.add(new THREE.Mesh(geo,litMat(new THREE.MeshBasicMaterial({map:tx,alphaTest:.5,clippingPlanes:clip.length?clip:null}),cl)));}
+   g.add(new THREE.Mesh(geo,litMat(new THREE.MeshBasicMaterial({map:tx,alphaTest:.5,clippingPlanes:clip.length?clip:null,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}),cl)));}
   /* how it opens (MAIN.EXE 0x10a62, 0x24217/0x243da): a door with flags bit 0x80 slides along its own line, toward the higher x or y,
      or the lower when +0x2d is below 0; one without rises, or sinks when +0x2d is below 0. The part that has gone into the wall is not drawn */
   const d={x:ex,y:ey,edge,z:t.z,h,mesh:g,p:0,flags:t.flags,key:dkey(X,Yq),slide,dir:t.neg?-1:1,t,sx:X,sy:Yq,mid,line:edge==='n'?Yq+o:X+o};   /* sx,sy: its own square (its scripts sit there); line: where it stands */doorGroup.add(g);doorObjs.push(d);}}
@@ -1267,7 +1279,7 @@ const RMENU=RabMenu.create({game:'thunderscape',title:'Thunderscape',how:HOW,fad
   {id:'snd',tab:'sound',label:'Sound',type:'toggle',def:true,get:()=>sndOn,set:v=>setSound(v)},...[['music','Music'],['sfx','Effects'],['voice','Voices']].map(([k,label])=>({id:k,tab:'sound',label,type:'toggle',def:true,get:()=>!!OPT[k],set:v=>{OPT[k]=v;saveOpt(OPT);}})),
   {id:'freelook',tab:'test',label:'Free look',type:'toggle',def:false,get:()=>FREELOOK,set:v=>{FREELOOK=!!v;if(!FREELOOK){P.pitch=0;if(document.exitPointerLock&&document.pointerLockElement)document.exitPointerLock();}},note:'(ours) Look around with the mouse: click empty view to start, Esc to stop. A click on a thing still uses it.'},
   {id:'debug',tab:'test',label:'Debug',type:'toggle',def:false,get:()=>DEBUG,set:v=>{DEBUG=!!v;drawDebug();},note:'Shows the map, square, height and facing in the corner, with the last few problems found.'},
-  {id:'god',tab:'test',label:'God mode',type:'toggle',def:false,get:()=>GOD,set:v=>{GOD=!!v;if(GOD){godLevels(10);for(const m of party)m.hp=m.max;drawParty();}},note:'For testing: the party takes no lasting harm and is raised to level 10 at least.'},
+  {id:'god',tab:'test',label:'God mode',type:'toggle',def:false,get:()=>GOD,set:v=>{GOD=!!v;if(GOD){godLevels(10);for(const m of party)m.hp=m.max;drawParty();}},note:'For testing: no lasting harm, level 10 or more, top statistics and skills.'},
   {id:'goto',tab:'test',label:'Go to map',type:'choice',def:'',options:[['','(stay)'],...T.MAPS.map((n,i)=>[String(i+1),String(n).replace(/\.MAP$/i,'')])],get:()=>'',set:v=>{if(!v)return;const s=ENTRY[+v]||[32,32,0];loadMap(+v,s[0]+.5,s[1]+.5,angOf(s[2]),true);},note:'For testing: start on another map, where the game enters it.'},
   {id:'vol',tab:'sound',label:'Volume',type:'choice',def:78,options:[[16,'Low'],[50,'Medium'],[78,'High']],get:()=>{const v=OPT.volume|0;return v<33?16:v<66?50:78;},set:v=>{OPT.volume=v;saveOpt(OPT);}}],
  mods:{list:()=>MODS.map(m=>m.name||m.id),report:()=>MODREPORT},
