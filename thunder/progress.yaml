@@ -46,3 +46,5 @@ notes:
   - "Blocks (1 Jan): sides are drawn from outside only with the picture laid by world position, so the lift levers show; a click on a block a nearby script waits for works it."
   - "(ours) A creature or thing standing across a wall or shut door is cut there while the eye is on the other side."
   - "Still drawn solid: 31 see-through blocks and the walls with F1 bit 2 (the program's blend table is not read yet); the wall light setting F2 is unused."
+  - "Map fixes (ours, an option, on unless turned off): the first lift's switch sits in the middle of its panel; in the original its plate hangs off the side (seen in DOSBox, and the only such switch in the 22 maps)."
+  - "A flier drops to the ground where its body, at flying height, meets a bank or slab (0x45663), so bees are at different heights."

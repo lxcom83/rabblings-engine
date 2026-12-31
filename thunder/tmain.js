@@ -41,7 +41,7 @@ RabLoad.create({box:$('loadbox'),game:'thunderscape',rules:['thunderscape'],how:
  ruleset:{version:RULESET_VERSION,files:['characters.yaml','spells.yaml','items.yaml','combat.yaml','party.yaml','levels.yaml','music.yaml','stores.yaml']},onStart:take});
 /* ---------- the original's screens around the adventure: films, the main menu, Create Party (front.js, gen.js) ---------- */
 const LAB=/[?&]lab=1/.test(location.search);let shapes=new Map(),tracks=new Map(),RULES=null;
-async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20270101e')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
+async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20270101f')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
  {const v=Math.max(...Object.values(files).map(d=>d&&+d.version||0));if(v)RULESET_VERSION=v;}   /* the game's own version, before any mod is laid over it */
  if(MODS.length){const A=RabMods.apply(files,MODS);Object.assign(files,A.rules);MODREPORT.push(...A.report);if(MODREPORT.length)toast(MODREPORT[0]);}
  for(const f of Object.keys(files)){const d=files[f],k=f.replace(/\.yaml$/,'');if(k==='characters')R.characters=d;else if(k==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);Object.defineProperty(CB,'difficulty',{get:()=>Math.max(0,Math.min(100,OPT.difficulty==null?50:OPT.difficulty|0))});return RULES=R;}
@@ -260,7 +260,7 @@ function drawDebug(){if(!DEBUG){if(dbgBox)dbgBox.hidden=true;return;}if(!dbgBox)
  dbgBox.hidden=false;const deg=Math.round((360-(P.yaw||0)*180/Math.PI%360)%360)%360,dir=['N','NE','E','SE','S','SW','W','NW'][Math.round(deg/45)%8];   /* a compass bearing, clockwise as the game's own compass (yaw turns the other way: east and west were swapped here until 1 Jan) */
  const t=(String(T.MAPS[mapNo-1]||'')).replace(/\.MAP$/i,'')+' (map '+mapNo+')  square '+Math.floor(P.x)+','+Math.floor(P.y)+'  at '+P.x.toFixed(2)+','+P.y.toFixed(2)+'  height '+Math.round(P.z)+'  facing '+dir+' '+deg+'\u00b0'+(GOD?'  GOD':'');
  const txt=t+(dbgIssues.length?'\n'+dbgIssues.join('\n'):'');if(dbgBox.textContent!==txt)dbgBox.textContent=txt;}
-let LOOK=null;const HOW=RabOptions.game('thunder',[{k:'textures',name:'Pictures',c:'Original',r:'Sharper',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'},{k:'subtitles',name:'Subtitles',c:'Off',r:'On',why:'Spoken lines also show their words; a click or a key moves on.'},{...RabWeather.OPTION},{...RabSpace.OPTION},{...RabGameLooks.OPTION}],(s,k)=>{if(k!==undefined&&window.RabGameLooks&&RabGameLooks.current&&(k==='looks'||k===null))RabGameLooks.current.choose(s.looks==='r');if(LOOK)LOOK.show();});
+let LOOK=null;const HOW=RabOptions.game('thunder',[{k:'textures',name:'Pictures',c:'Original',r:'Sharper',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'},{k:'mapfix',name:'Map fixes',c:'Off',r:'On',start:'r',why:'Small slips in the original maps put right, such as the first lift switch, which hung off the side of its panel.'},{k:'subtitles',name:'Subtitles',c:'Off',r:'On',why:'Spoken lines also show their words; a click or a key moves on.'},{...RabWeather.OPTION},{...RabSpace.OPTION},{...RabGameLooks.OPTION}],(s,k)=>{if(k!==undefined&&window.RabGameLooks&&RabGameLooks.current&&(k==='looks'||k===null))RabGameLooks.current.choose(s.looks==='r');if(k==='mapfix'&&M&&cubeGroup)for(const c of cubes)if(c.fix)redrawCube(c);if(LOOK)LOOK.show();});
 LOOK=V.lookRows(HOW,{game:'thunder',layers:RabWeather.STONE});
 const renderer=V.renderer,scene=V.scene,camera=V.camera;
 /* the view: the whole window in the lab; in the classic frame, the original's 4:3 screen with the frame drawn over it */
@@ -384,18 +384,21 @@ function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)
  /* objects, items and monsters stand where the map puts them; the game draws them at half size, so a picture pixel is half a
     height unit (checked against the original: Theros at the dock is 95 screen pixels tall from 1.8 squares) */
  itemSprites=[];
- for(const t of mapThings()){if(t.door&&t.front>0)continue;if(t.marker!==undefined){/* a marker named after a person (Theros) is where that person stands */const id=OT.byName.get(t.marker.toLowerCase()),ty=id&&OT.byId.get(id);if(!ty||!ty.pic||gone.has(mapNo+':'+Math.floor(t.x)+','+Math.floor(t.y)))continue;t.pic=ty.pic;t.person=t.marker;}let pic=t.pic;if(t.tag==='ITEM'&&picked.has(itemKey(t)))continue;if(t.tag==='OBJ'&&gone.has(mapNo+':'+Math.floor(t.x)+','+Math.floor(t.y)))continue;   /* someone who has left (event 92) */if(t.tag==='ITEM'&&/^trunkclo$/i.test(pic||'')&&picked.has('open:'+itemKey(t)))pic='trunk';   /* an opened chest */if(t.tag==='MON'){if(t.name)monTypes.set(t.kind,{name:t.name,gfx:t.gfx,snd:t.snd,sight:t.sight,hp:t.hp,exp:t.exp,fight:t.fight});continue;}if(!pic)continue;
+ for(const t of mapThings()){if(t.door&&t.front>0)continue;if(t.marker!==undefined){/* a marker named after a person (Theros) is where that person stands */const id=OT.byName.get(t.marker.toLowerCase()),ty=id&&OT.byId.get(id);if(!ty||!ty.pic||gone.has(mapNo+':'+Math.floor(t.x)+','+Math.floor(t.y)))continue;t.pic=ty.pic;t.person=t.marker;}let pic=t.pic;if(t.tag==='ITEM'&&picked.has(itemKey(t)))continue;if(t.tag==='OBJ'&&gone.has(mapNo+':'+Math.floor(t.x)+','+Math.floor(t.y)))continue;   /* someone who has left (event 92) */if(t.tag==='ITEM'&&/^trunkclo$/i.test(pic||'')&&picked.has('open:'+itemKey(t)))pic='trunk';   /* an opened chest */if(t.tag==='MON'){if(t.name)monTypes.set(t.kind,{name:t.name,gfx:t.gfx,snd:t.snd,sight:t.sight,hp:t.hp,exp:t.exp,fight:t.fight,magic:t.magic,reach:t.reach});continue;}if(!pic)continue;
   const tx=spriteTex(pic);if(!tx)continue;const sp=V.sprite(tx,{material:litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(t.x,t.y))});
   const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);sp.position.set(t.x,Y(t.z)+h/2,t.y);sp.userData.thing=t;wallClip(sp,t,w,h);world.add(sp);if(t.tag==='ITEM')itemSprites.push(sp);}
  for(const d of drops)if(d.map===mapNo){const t=Object.assign({},d);delete t.map;if(!picked.has(itemKey(t)))dropSprite(t);}}   /* what creatures dropped here */
+/* (ours) slips in the original's maps, put right by the 'Map fixes' option: map number -> block id -> how far to move its picture, in squares.
+   GRAYMT_1's lift lever is the only one of the game's mounted switches off the middle of its panel (its plate 32.31-32.69 on a panel 32.5-33) */
+const MAPFIX={1:{19:[0,.25]}};
 /* blocks (CUBE): lifts, steps, levers, plaques. Each is its own group so scripts can move it. */
 function buildCubes(){if(cubeGroup){scene.remove(cubeGroup);cubeGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
  cubeGroup=new THREE.Group();scene.add(cubeGroup);cubes=T.readCubes(M.chunks.CUBE&&M.chunks.CUBE.data);
  for(const c of cubes){let h=c.h;
-  if(h<=0){const t=c.sides.map(n=>n&&wallTex(n)).find(Boolean);h=t?t.userData.h:16;}c.h=h;c.zNow=c.z;c.zTo=c.z;c.x0=c.x;c.y0=c.y;c.xTo=c.x;c.yTo=c.y;
+  if(h<=0){const t=c.sides.map(n=>n&&wallTex(n)).find(Boolean);h=t?t.userData.h:16;}c.h=h;c.zNow=c.z;c.zTo=c.z;c.x0=c.x;c.y0=c.y;c.xTo=c.x;c.yTo=c.y;c.fix=(MAPFIX[mapNo]||{})[c.id]||null;
   cubeGroup.add(cubeMesh(c));}}
-function cubeMesh(c){const g=new THREE.Group(),h=c.h;
-  const x0=c.x0,x1=c.x0+c.sx,y0=c.y0,y1=c.y0+c.sy,H=Y(h),cl=thingLight(c.x0+c.sx/2,c.y0+c.sy/2);
+function cubeMesh(c){const g=new THREE.Group(),h=c.h,[mx,my]=c.fix&&HOW.get('mapfix')?c.fix:[0,0];
+  const x0=c.x0+mx,x1=x0+c.sx,y0=c.y0+my,y1=y0+c.sy,H=Y(h),cl=thingLight(c.x0+c.sx/2,c.y0+c.sy/2);
   const face=(tex,pts,uv,sh,out)=>{if(!tex)return;const geo=new THREE.BufferGeometry();const p=[],u=[];for(const i of [0,1,2,0,2,3]){p.push(...pts[i]);u.push(...uv[i]);}
    geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));
    const m=litMat(new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,color:new THREE.Color(sh,sh,sh),alphaTest:.5}),cl);if(out)m.side=THREE.BackSide;g.add(new THREE.Mesh(geo,m));};
@@ -405,7 +408,7 @@ function cubeMesh(c){const g=new THREE.Group(),h=c.h;
   const sides=[[[x0,y0],[x1,y0]],[[x1,y0],[x1,y1]],[[x1,y1],[x0,y1]],[[x0,y1],[x0,y0]]];
   /* a side's picture runs by the world position along it, mod 64, to the right as seen from outside (0x222a0): north -x, east -y,
      south +x, west +y; not from the block's corner (the lift's lever was off its plate, 1 Jan). Sides show from outside only (0x22f5a) */
-  sides.forEach(([a,b],k)=>{const n=c.sides[k];if(!n)return;const t=cutTex(n);if(!t)return;const q=64/t.userData.w,vv=h/t.userData.h,uOf=p=>q*[-p[0],-p[1],p[0],p[1]][k],ua=uOf(a),ub=uOf(b);
+  sides.forEach(([a,b],k)=>{const n=c.sides[k];if(!n)return;const t=cutTex(n);if(!t)return;const q=64/t.userData.w,vv=h/t.userData.h,uOf=p=>q*[mx-p[0],my-p[1],p[0]-mx,p[1]-my][k],ua=uOf(a),ub=uOf(b);
    face(t,[[a[0],0,a[1]],[b[0],0,b[1]],[b[0],H,b[1]],[a[0],H,a[1]]],[[ua,1-vv],[ub,1-vv],[ub,1],[ua,1]],k%2?.8:.95,true);});
   g.position.set(c.x-c.x0,Y(c.zNow),c.y-c.y0);c.mesh=g;return g;}
 function redrawCube(c){if(c.mesh){cubeGroup.remove(c.mesh);c.mesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}cubeGroup.add(cubeMesh(c));}
@@ -415,7 +418,7 @@ function redrawCube(c){if(c.mesh){cubeGroup.remove(c.mesh);c.mesh.traverse(o=>{i
    pictures are learnt from all maps' monster lists). At most 50 at once, as in the game. They stand still until fights come. */
 function monPic(t){const p=monPics.get(t.gfx);if(p&&dat.get(p))return p;const g=T.MONPIC[t.name];return g&&dat.get(g+'wlk00')?g+'wlk00':null;}
 async function learnMonsters(){const g=gen;for(const n of T.MAPS){if(gen!==g&&!M)return;try{const b=await src(n+'.MAP');if(!b)continue;const C=T.readChunks(b);
-  for(const t of T.readThings(C,glb))if(t.tag==='MON'&&t.name&&!monTypes.has(t.kind))monTypes.set(t.kind,{name:t.name,gfx:t.gfx,snd:t.snd,sight:t.sight,hp:t.hp,exp:t.exp,fight:t.fight});}catch(e){}await new Promise(r=>setTimeout(r,0));}}
+  for(const t of T.readThings(C,glb))if(t.tag==='MON'&&t.name&&!monTypes.has(t.kind))monTypes.set(t.kind,{name:t.name,gfx:t.gfx,snd:t.snd,sight:t.sight,hp:t.hp,exp:t.exp,fight:t.fight,magic:t.magic,reach:t.reach});}catch(e){}await new Promise(r=>setTimeout(r,0));}}
 /* ---------- creatures that live ----------
    Frames: xxxwlk00.. hold 5 views (front, front-quarter, side, back-quarter, back) of N/5 steps each, view by view; the other three
    views are mirrored. xxxatk.. and xxxdth.. are seen from the front. A creature wakes when it sees the party within 8 squares,
@@ -426,15 +429,23 @@ function framesOf(base){if(!FRAMES.has(base)){const c=k=>{let n=0;while(dat.get(
 let foes=[];
 function makeFoe(info,x,y,z){if(!monGroup||foes.filter(f=>f.state!=='dead').length>=50)return null;const pic=monPic(info);if(!pic)return null;const base=pic.replace(/(wlk|dth|atk)\d+$/,''),fr=framesOf(base);
  const tx=spriteTex(pic);if(!tx)return null;const sp=V.sprite(tx,{material:litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(x,y))});
- const zz=floorAt(x,y,(z||P.z)+40)??z??0;const f={sp,snd:info.snd|0,sight:info.sight,reach:info.reach|0,trigs:info.trigs,carry:info.carry,magic:info.magic||(monTypes.get(info.kind)||{}).magic||null,name:info.name,kind:info.kind,x,y,z:zz,hp:info.hp||20,max:info.hp||20,exp:info.exp||0,fight:info.fight||(monTypes.get(info.kind)||{}).fight||null,base,fr,state:'idle',t:Math.random()*2,heading:Math.random()*6.28,frame:pic,flip:false,hurt:0,fly:(monPics.fly&&monPics.fly.get(info.gfx))|0,speed:(monPics.speed&&monPics.speed.get(info.gfx))||70,tall:(monPics.tall&&monPics.tall.get(info.gfx))||40};
+ const zz=floorAt(x,y,(z||P.z)+40)??z??0;const f={sp,snd:info.snd|0,sight:info.sight,reach:info.reach|0,trigs:info.trigs,carry:info.carry,magic:info.magic||(monTypes.get(info.kind)||{}).magic||null,name:info.name,kind:info.kind,x,y,z:zz,hp:info.hp||20,max:info.hp||20,exp:info.exp||0,fight:info.fight||(monTypes.get(info.kind)||{}).fight||null,base,fr,state:'idle',t:Math.random()*2,heading:Math.random()*6.28,frame:pic,flip:false,hurt:0,fly:(monPics.fly&&monPics.fly.get(info.gfx))|0,lift:(monPics.fly&&monPics.fly.get(info.gfx))|0,speed:(monPics.speed&&monPics.speed.get(info.gfx))||70,tall:(monPics.tall&&monPics.tall.get(info.gfx))||40};
  monGroup.add(sp);foes.push(f);f.frame=null;setFoeFrame(f,pic,false);placeFoe(f);return f;}   /* frame cleared first, or the first frame kept the sprite's default size (bees huge far off) */
 function setFoeFrame(f,name,flip){if(f.frame===name&&f.flip===flip)return;const tx=spriteTex(name);if(!tx)return;f.frame=name;f.flip=flip;f.sp.material.map=tx;f.sp.material.needsUpdate=true;
  const w=tx.userData.w/128,h=tx.userData.h/128;f.sp.scale.set(flip?-w:w,h,1);f.h=h;}
 /* fliers: the picture set's byte +0x10 in THUNDER.GLB lifts the picture above the floor (0x119db, 0x4523d, drawn at 0x1ff4b): bees and dragonets 45, gargoyles 20 */
-function placeFoe(f){f.sp.position.set(f.x,Y(f.z+(f.fly||0))+(f.h||1)/2,f.y);const l=f.sp.material.userData.lt;if(l){const v=thingLight(f.x,f.y);l.value.set(v[0],v[1]);}}
+/* a flier comes down to the ground when its body, as high as it flies, meets something: the program tries each step at full height, and
+   where the body's box (its width +0x14, height +0x15) touches the box round a floor or slab it stands it on that surface instead
+   (0x45663-0x45861; a sloping square's box runs from its lowest corner to its highest, 0x24024). So bees over the water or level ground are high and
+   those along a bank are low (the owner saw them at different heights, 1 Jan). Tried only as it moves */
+function liftOf(f){if(!f.fly)return 0;const L=M.L,r=20/64,z0=f.z+2+f.fly,z1=z0+(f.tall||40),meets=(A,i,t)=>{if(t>=4)return false;const k=flatCorners(A,i,t);return Math.max(...k)+1>=z0&&Math.min(...k)<=z1;};
+ for(let y=Math.floor(f.y-r);y<=Math.floor(f.y+r);y++)for(let x=Math.floor(f.x-r);x<=Math.floor(f.x+r);x++){if(x<0||y<0||x>=W||y>=W)continue;const i=id(x,y);
+  if(L.fPic[i]&0x3fff&&meets(L.fZ,i,flatType(i,'f')))return 0;if(L.uPic[i]&0x3fff&&meets(L.uZ,i,0))return 0;if(L.tPic[i]&0x3fff&&meets(L.tZ,i,0))return 0;}
+ return f.fly;}
+function placeFoe(f){f.sp.position.set(f.x,Y(f.z+(f.lift||0))+(f.h||1)/2,f.y);const l=f.sp.material.userData.lt;if(l){const v=thingLight(f.x,f.y);l.value.set(v[0],v[1]);}}
 function foeView(f){/* which of the 8 views the camera sees */const a=Math.atan2(P.x-f.x,P.y-f.y),rel=((a-f.heading)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI;
  const s=((Math.round(rel/(Math.PI/4))%8)+8)%8;return s<=4?{v:s,flip:false}:{v:8-s,flip:true};}
-function spawnMonster(type,x,y,z){const bm=baseMons[type],ty=bm?{name:bm.name,gfx:bm.gfx,snd:bm.snd,sight:bm.sight,hp:bm.hp,exp:bm.exp,fight:bm.fight,magic:bm.magic}:monTypes.get(type);   /* the GLB's base creature n (0x45e0d); the maps' own as a fall-back */if(!ty)return null;const f=makeFoe(Object.assign({kind:type},ty),x+.5+(Math.random()-.5)*.4,y+.5+(Math.random()-.5)*.4,z);return f?ty.name:null;}
+function spawnMonster(type,x,y,z){const bm=baseMons[type],ty=bm?{name:bm.name,gfx:bm.gfx,snd:bm.snd,sight:bm.sight,hp:bm.hp,exp:bm.exp,fight:bm.fight,magic:bm.magic,reach:bm.reach}:monTypes.get(type);   /* the GLB's base creature n (0x45e0d); the maps' own as a fall-back */if(!ty)return null;const f=makeFoe(Object.assign({kind:type},ty),x+.5+(Math.random()-.5)*.4,y+.5+(Math.random()-.5)*.4,z);return f?ty.name:null;}
 function buildFoes(){foes=[];for(const t of mapThings())if(t.tag==='MON'&&t.name){const ty=monTypes.get(t.kind)||t;makeFoe(Object.assign({},t,{hp:t.hp||ty.hp,exp:t.exp||ty.exp}),t.x,t.y,t.z);}}
 /* the program measures how far off a creature is by the larger of the two square distances (its place less the party's, in
    whole squares) and checks it against the creature's own range, +0x46 of its map record (0x44a82, 0x2ebc6): 10 squares for most,
@@ -485,7 +496,7 @@ function foeStep(f,dx,dy){/* move like the party moves: walls, doors, steps */co
  if((bx!==ax||by!==ay)&&squareShut(bx,by))return false;if(doorCrossed(f.x,f.y,nx,ny,f.z))return false;   /* (review 31 Dec) shut squares and doors standing in a square stop creatures too, now they route round */
  for(const k of cubes)if(k.zNow<fl+EYE&&k.zNow+k.h>fl+STEP&&cubeAt(nx,ny,k)&&!cubeAt(f.x,f.y,k))return false;   /* nor walk into a block */
  for(const o of foes)if(o!==f&&o.state!=='dead'&&Math.hypot(o.x-nx,o.y-ny)<.45&&Math.hypot(o.x-nx,o.y-ny)<Math.hypot(o.x-f.x,o.y-f.y))return false;
- f.x=nx;f.y=ny;f.z=fl;return true;}
+ f.x=nx;f.y=ny;f.z=fl;if(f.fly)f.lift=liftOf(f);return true;}
 /* each creature's own sounds (MAIN.EXE: SOUND/10000+n as it moves and notices the party, louder when near, 0x2ecf8; 20000+n when it
    attacks, 0x6733f and 0x68458; 30000+n as it dies, 0x68b7e and 0x68c40), n from its map record. (ours) how often the moving
    sound repeats */
@@ -504,12 +515,12 @@ function stepFoes(dt){for(const f of foes){if(f.state==='dead')continue;f.t+=dt;
   if(f.state==='idle'&&!busy&&fight===null&&wakes(f))f.state='chase';
   /* it walks at its own speed until it is within one square of the party (0x4513c), and goes on doing so on every tick of a fight
      too, orders being picked or not, but then only along a clear line (0x44b54): so the ones still coming join at the next round */
-  const near=squaresOff(f)<=1,inFight=!!(fight&&fight.classic&&!fight.panel);let walking=false;
+  const level=Math.abs(P.z-f.z-2)<60,near=squaresOff(f)<=1&&level,inFight=!!(fight&&fight.classic&&!fight.panel&&!busy);let walking=false;
   if(f.state==='chase'&&((fight===null&&!busy)||inFight)&&f.hp>0&&!asleep(f)){f.heading=Math.atan2(P.x-f.x,P.y-f.y);const clear=d<14&&clearLine(f);
    if(inFight?(!near&&clear):(!near||!clear)&&d>.55){walking=true;const sp=f.speed*50/24/64*dt,ux=(P.x-f.x)/d,uy=(P.y-f.y)/d;   /* (ours) out of a fight, one beside the party but behind a corner keeps coming */
     /* (review 31 Dec) with a wall in the straight line it takes the way round first: sliding along the wall towards the party left it pressed there, never reaching the gap */
     if(!(!canSee(f,14)&&foeToward(f,foePath(f),sp))&&!foeStep(f,ux*sp,uy*sp)&&!foeStep(f,ux*sp,0)&&!foeStep(f,0,uy*sp))foeToward(f,foePath(f),sp);}
-   if((near||squaresOff(f)<=f.reach)&&clear&&!fight)startFight();}   /* a fight starts when one is within a square and the line to the party is clear (0x2ee07, 0x304e2) */
+   if((near||(level&&squaresOff(f)<=f.reach))&&clear&&!fight)startFight();}   /* a fight starts when one is within a square and the line to the party is clear (0x2ee07, 0x304e2) */
   if(f.state==='chase'&&d>14&&!fight)f.state='idle';
   /* while the party picks its orders, creatures in the fight swing at the air now and then (attack frames only, no blow): seen
      in DOSBox, 31 Dec; the gap between swings is ours (a few seconds) */
@@ -553,7 +564,7 @@ const squaresOff=f=>Math.max(Math.abs(Math.floor(P.x)-Math.floor(f.x)),Math.abs(
 const asleep=f=>!!(f.cond&&(f.cond.sleep||f.cond.paralyse));
 /* the line is tried against the walls, floors, ceilings, blocks and doors as drawn; kept for a quarter of a second */
 function clearLine(f){if(!canSee(f,14))return false;if(!camera||!world||!f.sp)return true;const now=performance.now();if(f.seenAt&&now-f.seenAt<250)return f.seen;f.seenAt=now;f.seen=true;
- const solid=[...world.children.filter(o=>o.isMesh),...(doorGroup?doorGroup.children:[])];seenO.set(P.x,Y(P.z+EYE),P.y);seenV.set(f.x,Y(f.z+2+(f.fly||0)+(f.tall||40)),f.y);
+ const solid=[...world.children.filter(o=>o.isMesh),...(doorGroup?doorGroup.children:[]),...cubes.filter(k=>k.mesh).map(k=>k.mesh)];seenO.set(P.x,Y(P.z+EYE),P.y);seenV.set(f.x,Y(f.z+2+(f.lift||0)+(f.tall||40)),f.y);
  const dir=seenV.sub(seenO),dist=dir.length();if(dist<.05)return true;SEEN.set(seenO,dir.normalize());SEEN.far=dist;if(SEEN.intersectObjects(solid,true).length)f.seen=false;
  return f.seen;}
 const joins=f=>f.hp>0&&(f.state==='chase'||f.state==='idle')&&Math.round(Math.hypot(Math.floor(P.x)-Math.floor(f.x),Math.floor(P.y)-Math.floor(f.y)))<=5&&Math.abs(P.z-f.z-2)<60&&clearLine(f);
@@ -598,6 +609,9 @@ function faceFoe(near){const f=near.slice().sort((a,b)=>Math.hypot(P.x-a.x,P.y-a
   const step=now=>{if(gen!==g||!fight){res();return;}const dt=Math.min(.05,(now-last)/1000);last=now;let d=want-P.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));
    if(Math.abs(d)<10/256*Math.PI*2||now-t0>2000){res();return;}const r=Math.min(Math.abs(d),2.2*dt);P.yaw+=Math.sign(d)*r;requestAnimationFrame(step);};requestAnimationFrame(step);});}
 function cNext(){if(!fight)return;if(!target()){cWon();return;}
+ if(GOD)liftHarm();
+ /* (ours) nobody on either side able to move would go on for ever: the party comes to first */
+ else if(!party.some(m=>m.hp>0&&!cantAct(m))&&!foesNear().some(f=>!(f.cond&&(f.cond.sleep||f.cond.paralyse||f.cond.charm)))){liftHarm();log('  the party comes to');}
  do{fight.who++;}while(fight.who<party.length&&(party[fight.who].hp<=0||cantAct(party[fight.who])));
  if(fight.who>=party.length){cRound();return;}fight.menu='main';fight.back=[];cShow();}
 function cShow(tip){if(!fight)return;const m=party[fight.who];if(!m){hudState.combat=null;return;}
@@ -614,7 +628,7 @@ async function cPick(i){if(!fight||fight.busy||fight.panel||fight.who<0||fight.w
 function cGive(m,order){m.order=order;m.lastOrder=order;log('  '+m.name+': '+CB.orderName(order));cNext();}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function cSay(t){log('  '+t);if(hudState.combat){hudState.combat.order=t;hudState.combat.tip='';}else say2(t);await wait((OPT.delay|0)*20);}   /* the delay slider in fiftieths of a second, the program's timer (MAIN.EXE 0x56282: 50 a second; 0x31d65) */
-async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;if(!hudState.combat)hudState.combat={icons:[]};if(!party.some(m=>m.hp>0&&!cantAct(m)))await wait(600);if(!fight)return;hudState.combat.resolving=true;hudState.combat.icons=hudState.combat.icons.map(x=>x&&Object.assign({},x,{ok:false}));
+async function cRound(){if(!fight)return;fight.busy=true;const F=fight,R=fight.round;if(!hudState.combat)hudState.combat={icons:[]};if(!party.some(m=>m.hp>0&&!cantAct(m)))await wait(600);if(fight!==F)return;hudState.combat.resolving=true;hudState.combat.icons=hudState.combat.icons.map(x=>x&&Object.assign({},x,{ok:false}));
  /* (game) everyone acts in order of initiative, highest first: a character Dexterity / 2 plus a roll under Dexterity, less
     the weight carried / (Strength x 10) (feinting or fleeing goes first); a creature its speed / 2 plus a roll under it */
  const rnd=n=>n>0?Math.floor(Math.random()*n):0,actors=[];
@@ -622,8 +636,8 @@ async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;if(
   actors.push({m,init:(m.order==='feint'||m.order==='flee')?20000:Math.max(0,CB.scale(Math.trunc(dx/2)+rnd(dx)-Math.trunc(w/Math.max(1,(m.st[0]|0)*10)),true)),tie:rnd(100)});}
  for(const f of foesNear())if(f.state==='chase'&&f.hp>0){const sp=(f.fight&&f.fight.speed)|0;actors.push({f,init:Math.max(0,CB.scale(Math.trunc(sp/2)+rnd(sp),false)),tie:rnd(100)});}
  actors.sort((a,b)=>b.init-a.init||b.tie-a.tie);
- for(const a of actors){if(!fight)return;
-  if(a.f){if(a.f.hp<=0||a.f.state!=='chase')continue;await foeAct(a.f,R);if(!fight)return;if(party.every(m=>m.hp<=0)){hudState.combat=null;partyFalls();return;}continue;}
+ for(const a of actors){if(fight!==F)return;
+  if(a.f){if(a.f.hp<=0||a.f.state!=='chase')continue;await foeAct(a.f,R);if(fight!==F)return;if(party.every(m=>m.hp<=0)){hudState.combat=null;partyFalls();return;}continue;}
   const m=a.m;if(m.hp<=0||cantAct(m))continue;const who=m.name.split(' ')[0];
   hudState.combat.portrait=m.portrait;hudState.combat.hp=m.hp;hudState.combat.maxhp=m.max;const t=(fight.target&&fight.target.hp>0&&fight.target.state==='chase')?fight.target:target();
   const o=m.order;
@@ -664,7 +678,7 @@ async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;if(
     if(tt.hp<=0){tt.state='dying';tt.t=0;expTotal+=tt.exp;giveExp(Math.trunc(tt.exp/party.filter(q=>q.hp>0).length));await cSay(tt.name+' dies');tt=target();}}}
   if(o==='backstab')m.hidden=false;if(o==='shoot'||o==='missile_vitals')m.aim=0;
   if(!target())break;}   /* all down: the list is made again below, and only if nobody has come up is it won */
- await roundEnd();}
+ if(fight===F)await roundEnd();}
 /* the two sides of a blow, for the fight rules (combat.js) */
 function fighter(m){const v=CB.values(m),cd=m.cond||{};if(cd.blind)v.hands.forEach(h=>h.attack=Math.trunc(h.attack/10));if(cd.sleep||cd.paralyse)v.defence=[1,1];   /* as for creatures, below */
  return {name:m.name,m,v,order:m.order,pronoun:m.gender==='f'?'her':'his'};}
@@ -673,46 +687,47 @@ function foeFighter(f){if(!f.fv){f.fv=CB.monValues(f);TSCombat.speeds(f.fv.hands
  if(on('blind')||on('sleep')||on('paralyse')){v=JSON.parse(JSON.stringify(v));if(on('blind'))v.hands.forEach(h=>h.attack=Math.trunc(h.attack/10));if(on('sleep')||on('paralyse'))v.defence=[1,1];}
  return {name:f.name,f,v,order:'standard',pronoun:'its'};}
 /* one creature's turn: it picks a standing character and deals each hand's blows (a braced character counters first) */
-async function foeAct(f,R){if(f.dazed===R)return;const cd=f.cond||{};if(['sleep','paralyse','charm'].some(k=>cd[k]))return;const live=party.filter(m=>m.hp>0);if(!live.length)return;
+async function foeAct(f,R){const F=fight;if(f.dazed===R)return;const cd=f.cond||{};if(['sleep','paralyse','charm'].some(k=>cd[k]))return;const live=party.filter(m=>m.hp>0);if(!live.length)return;
   if(f.magic&&f.magic.cast.length&&roll(1,3)===3){await foeCast(f);return;}   /* one turn in three it casts instead, from wherever it stands (0x6727e) */
   const m=live[Math.floor(Math.random()*live.length)],who=m.name.split(' ')[0];f.attack=.6;f.heading=Math.atan2(P.x-f.x,P.y-f.y);if(f.snd)foeSound(f,20000);else playSound(2,f);
   if(m.braced===R){m.braced=null;const B=fighter(m),F=foeFighter(f);for(let hd=0;hd<2&&f.hp>0;hd++){const h=B.v.hands[hd];if(!h.type&&hd)continue;if(h.type==='shield')continue;
-    for(let k=0;k<(h.blows|0)&&f.hp>0;k++){const r=CB.strike(B,F,hd,'stop_thrust');if(r.hit&&r.damage>0){f.hp-=r.damage;f.hurt=.25;}await cSay(r.text);}}
+    for(let k=0;k<(h.blows|0)&&f.hp>0;k++){const r=CB.strike(B,F,hd,'stop_thrust');if(r.hit&&r.damage>0){f.hp-=r.damage;f.hurt=.25;}await cSay(r.text);if(fight!==F)return;}}
    if(f.hp<=0){f.state='dying';f.t=0;expTotal+=f.exp;giveExp(Math.trunc(f.exp/party.filter(q=>q.hp>0).length));await cSay(f.name+' dies');return;}}
   const A=foeFighter(f),D=fighter(m);
   for(let hd=0;hd<2&&m.hp>0;hd++)for(let k=0;k<(A.v.hands[hd].blows|0)&&m.hp>0;k++){const r=CB.strike(A,D,hd,'standard');
    if(!r.hit){const dt=D.v.defType&&D.v.defType[0];if(dt&&TSTriggers.practise(m,dt,(A.v.hands[hd].attack|0),Math.random))log('  '+m.name+' gets better at '+dt);}   /* a blow turned aside trains the defence used against the foe's attack (0x6893c) */
    if(r.hit&&r.damage>0){const n=r.damage;m.hp=Math.max(0,m.hp-n);playSound(4);   /* a hit on a party member (MAIN.EXE 0x68a3d, 0x68ca6) */if(m.hp<=0){m.cond={};m.condBy={};}   /* death takes every spell away (0x68c00) */
    if(n){m.splat=n;m.splatUntil=performance.now()+900;}}
-   await cSay(r.text+(m.hp<=0?'. '+who+' falls!':''));if(r.hit&&r.damage>0&&m.hp>0){if(m.cond&&m.cond.sleep)delete m.cond.sleep;if(f.magic&&f.magic.touch.length)await foeTouch(f,m);}}}
+   await cSay(r.text+(m.hp<=0?'. '+who+' falls!':''));if(fight!==F)return;if(r.hit&&r.damage>0&&m.hp>0){if(m.cond&&m.cond.sleep)delete m.cond.sleep;if(f.magic&&f.magic.touch.length)await foeTouch(f,m);}}}
 /* ---------- creatures' magic (MAIN.EXE 0x6724e, 1 Jan) ----------
    The program sends a creature's spell through the same code as the party's own, aimed the other way. Its power is its skill plus one,
    scaled by the difficulty setting, its strength 25 for each of that; the spell is any one of its own; whatever it is, spell 15's picture
    and sound are shown, the picture backwards so that it comes at the party (0x4e7dc). A character resists with Willpower x level
    against the strength (0x5ea5e), and wounds are less armour, as a trap's are. */
 const cantAct=m=>!!(m.cond&&(m.cond.sleep||m.cond.paralyse||m.cond.charm));   /* (ours) a charmed character stands by; in the original it fights for the other side */
-async function foeCast(f){const R=RULES,ix=f.magic.cast[Math.floor(Math.random()*f.magic.cast.length)],pw=Math.max(1,CB.scale((f.magic.skill|0)+1,false));
+async function foeCast(f){const F=fight,R=RULES,ix=f.magic.cast[Math.floor(Math.random()*f.magic.cast.length)],pw=Math.max(1,CB.scale((f.magic.skill|0)+1,false));
  f.attack=.6;f.heading=Math.atan2(P.x-f.x,P.y-f.y);if(f.snd)foeSound(f,20000);
- const show=(R.combat.spell_pictures||{})[((R.spells||[])[15]||{}).id];playSound(2015);if(show&&OPT.anim)await playOverlay(show,R.combat.picture_rate,null,true);
- const live=party.filter(m=>m.hp>0);if(!live.length||!R.spells[ix])return;await cSay(f.name+' cast '+R.spells[ix].name);
+ const show=(R.combat.spell_pictures||{})[((R.spells||[])[15]||{}).id];playSound(2015);if(show&&OPT.anim)await playOverlay(show,R.combat.picture_rate,null,true);if(fight!==F)return;
+ const live=party.filter(m=>m.hp>0);if(!live.length||!R.spells[ix])return;await cSay(f.name+' cast '+R.spells[ix].name);if(fight!==F)return;
  await spellOnParty(R.spells[ix],pw+1,pw*25,live[Math.floor(Math.random()*live.length)]);}
 /* a blow that wounds passes on what it carries (0x503bf): its strength is experience / 100 + 1; a disease one time in ten, against Willpower x level too (ours) */
-async function foeTouch(f,m){for(const k of f.magic.touch){if(m.hp<=0)return;const v=Math.trunc((f.exp|0)/100)+1;
+async function foeTouch(f,m){const F=fight;for(const k of f.magic.touch){if(m.hp<=0||fight!==F)return;const v=Math.trunc((f.exp|0)/100)+1;
   if(k==='disease'){if(roll(1,10)===1&&!(m.status||[]).includes('diseased')&&!resistsMagic(m,v)){m.status=[...(m.status||[]),'diseased'];await cSay(m.name+' is diseased.');}continue;}
   const sp=(RULES.spells||[])[k];if(sp)await spellOnParty(sp,Math.max(1,Math.trunc((Math.trunc((f.exp|0)/5)-sp.cost)/Math.max(1,sp.cost_more|0))+1),v,m,true);}}
 function resistsMagic(m,value){return TSCombat.contest((m.st[3]|0)*(m.level||1),value,1).r>0;}
-async function spellOnParty(sp,L,value,who,one){const kind=sp.kind,on=one||sp.target==='one_foe'?[who]:party.filter(m=>m.hp>0);
+async function spellOnParty(sp,L,value,who,one){const F=fight,kind=sp.kind,on=one||sp.target==='one_foe'?[who]:party.filter(m=>m.hp>0);
  const fallen=async m=>{m.hp=0;m.cond={};m.condBy={};await cSay(m.name.split(' ')[0]+' falls!');};
  let mult=value<=(sp.min_skill|0)?1:Math.trunc((value-(sp.min_skill|0))/Math.max(1,sp.bonus_every||50))+1;mult=Math.min(10,mult+Math.trunc(L/5));
- for(const m of on){if(m.hp<=0)continue;
-  if(kind==='damage'){const dice=sp.dice||[],bonus=sp.bonus||[];let tot=0;const part=Math.floor(Math.random()*4);
-   for(let j=0;j<9;j++){let n=0;for(let i=0;i<(dice[j]|0);i++)n+=roll(1,6);n*=L;if(n>0){n=Math.max(1,n+(bonus[j]|0));const a=CB.partArmour(m,part,j)|0;if(a)n-=roll(1,a);}if(n>0)tot+=n;}
+ for(const m of on){if(fight!==F)return;if(m.hp<=0)continue;
+  if(kind==='damage'){const dice=sp.dice||[],bonus=sp.bonus||[];let tot=0;
+   for(let j=0;j<9;j++){let n=0;for(let i=0;i<(dice[j]|0);i++)n+=roll(1,6);n*=L;if(n>0){n=Math.max(1,n+(bonus[j]|0));const a=CB.partArmour(m,0,j)|0;if(a)n-=roll(1,a);}if(n>0)tot+=n;}
    m.hp=Math.max(0,m.hp-tot);if(tot){playSound(4);m.splat=tot;m.splatUntil=performance.now()+900;if(m.cond&&m.cond.sleep)delete m.cond.sleep;}await cSay(m.name+' takes '+tot+' damage!');if(m.hp<=0)await fallen(m);continue;}
   if(kind==='dispel'){for(const k of Object.keys(m.cond||{}))if(TSCombat.contest(value,(m.condBy&&m.condBy[k])|0,1).r>0){delete m.cond[k];if(m.condBy)delete m.condBy[k];}continue;}
   const word={destroy:' is destroyed',sleep:' fails to resist and is put to sleep.',paralyse:' fails to resist and is paralyzed.',blind:' fails to resist and is blinded.',charm:' fails to resist and is charmed.',speed:' fails to resist and is slowed.'}[kind];if(!word)continue;
+  if(kind==='speed'&&m.cond&&m.cond.hasted){delete m.cond.hasted;continue;}   /* slowness only takes haste away, with no contest (0x4ec06) */
   if(resistsMagic(m,value)){await cSay(m.name+(kind==='destroy'?' is unaffected':' resists and is unaffected.'));continue;}
   await cSay(m.name+word);if(kind==='destroy'){await fallen(m);continue;}
-  m.cond=m.cond||{};if(kind==='speed'){if(m.cond.hasted)delete m.cond.hasted;else m.cond.slowed=mult;}else m.cond[kind]=true;}
+  m.cond=m.cond||{};if(kind==='speed')m.cond.slowed=mult;else m.cond[kind]=true;}
  drawParty();}
 /* (ours) what the creatures put on the party lifts when the fight is over, until we have seen in the original how long it lasts */
 function liftHarm(){for(const m of party)if(m.cond)for(const k of ['sleep','paralyse','blind','charm','slowed'])delete m.cond[k];}
@@ -788,7 +803,7 @@ async function castSpell(m,c){const who=m.name,R=RULES,sp=(R.spells||[]).find(x=
     later than its clock (0x4f11c adds the clock, 0x4fab5 adds it again); sleep ends when struck, the rest last while the foe
     does. Haste and Slow undo each other: Slow on one who is hasted only takes the haste away (0x4ebd0). */
  if(['sleep','paralyse','blind','charm'].includes(sp.kind)||c.id==='slow'){const word={sleep:'and is put to sleep.',paralyse:'is paralyzed.',blind:'is blinded.',charm:'is charmed.'}[sp.kind]||'is slowed.';
-  for(const f of foeList){if(resists(f)){await cSay(f.name+' resists and is unaffected.');continue;}
+  for(const f of foeList){if(c.id==='slow'&&f.cond&&f.cond.hasted){delete f.cond.hasted;f.fv=null;continue;}if(resists(f)){await cSay(f.name+' resists and is unaffected.');continue;}
    f.cond=f.cond||{};if(c.id==='slow'){if(f.cond.hasted)delete f.cond.hasted;else f.cond.slowed=mult;f.fv=null;}else f.cond[sp.kind]=true;
    await cSay(f.name+' fails to resist and '+word);}return;}
  /* Strength, Armor, Magical Barrier and Haste go on the one chosen (0x4eb3b): the amount is kept on them, a second casting
@@ -995,7 +1010,7 @@ RabPad.setup({game:'thunderscape',title:'Thunderscape',menus:['#cbt','#msg','#ch
  {id:'light',label:'Change the light',key:'KeyB',pad:['b3']},{id:'log',label:'Trigger log',key:'KeyL',pad:['b11']},{id:'sound',label:'Sound on or off',key:'KeyN'}],
  look:(dx,dy)=>{if(busy)return true;P.yaw-=dx;if(FREELOOK)P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy));return true;}});
 $('padbtn').onclick=()=>{RabPad.openSetup();$('padbtn').blur();};
-const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml?v=20270101e',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
+const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml?v=20270101f',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
   lamps:()=>{const L=[];if(!M||!M.chunks)return L;if(LOOKS_OF.M!==M){LOOKS_OF.M=M;LOOKS_OF.list=mapThings().filter(t=>t.pic&&!t.door);}LOOKS_OF.list.forEach((t,i)=>{if(Math.hypot(t.x-P.x,t.y-P.y)<22)L.push({key:mapNo+'.'+i,kind:t.pic,x:t.x,y:Y(t.z),z:t.y});});return L;}}):null;
 $('lightbtn').onclick=()=>{cycleLight();$('lightbtn').blur();};setLight(lightMode);
 let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
@@ -1003,7 +1018,7 @@ renderer.domElement.addEventListener('touchmove',e=>{if(!drag)return;const t=[..
 /* ---------- maps ---------- */
 async function loadMap(no,x,y,yaw,pickSpot,z){const name=T.MAPS[no-1];$('status').textContent='Loading '+name+'...';
  const b=await src(name+'.MAP');if(!b){toast('Map '+name+' is not on this CD.');$('status').textContent=T.MAPS[mapNo-1]+' · '+trig.length+' scripts';$('mapsel').value=mapNo;return;}
- hudState.combat=null;hudState.spell=null;hudState.onSpell=null;hudState.onSpellMove=null;if(fight)fight=null;
+ hudState.combat=null;hudState.spell=null;hudState.onSpell=null;hudState.onSpellMove=null;if(fight){fight=null;liftHarm();}
  rememberMap();M=T.readMap(b);trig=T.readTriggers(M.chunks.TRIG.data);plainDoors();restoreEditsFor(no);   /* door walls first, so they are not taken for changes to remember */
  const newMap=mapNo!==no||!MUS.track;mapNo=no;if(newMap){MUS.turn=0;setTimeout(musicNow,0);}trig=T.readTriggers(M.chunks.TRIG.data);for(const d of mapThings())for(const tr of d.trigs||[])trig.push(Object.assign(tr,{x:Math.floor(d.x),y:Math.floor(d.y),next:0,head:[0,0,0,0],what:[0,0,0,0],owner:d}));   /* scripts kept with a door, object, item or creature (0x3599b) sit at its square; a click on it marks and runs its own (0x3adca) */
  initTriggers();texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;stopAllSound();if(monGroup){scene.remove(monGroup);monGroup.traverse(o=>{if(o.material)o.material.dispose();});}monGroup=new THREE.Group();scene.add(monGroup);spawned=0;fight=null;if($('cbt'))$('cbt').style.display='none';doors={};LG.fill(0);lgs=[];currents=new Map();slides=[];wade=0;build();buildCubes();buildDoors();buildFoes();foes.born=foes.length;restoreMap();P.fallFrom=undefined;$('mapsel').value=no;
