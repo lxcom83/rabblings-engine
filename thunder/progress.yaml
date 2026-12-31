@@ -35,3 +35,4 @@ notes:
   - "Animated water: the program's ten built-in four-picture floor loops (145-184, a step every 4 ticks), on maps 1, 11, 13, 14, 15, 17, 18 and 22 (0x26c37)."
   - "Colour 0 is see-through on walls (the wall drawer skips it). A block's scripts are marked on the block's own square (Bert's club wall slides again)."
   - "(ours) A creature fights only once the party can truly see it (a line from the eye past walls, floors and doors); one close but hidden keeps coming."
+  - "Picking up an item runs only its own script (0x3b154), not the scripts of the square it lay on (Bert's club no longer asks him to join before the bridge). A move is checked at the height the party lands at, a drop off a ledge beside a low wall lands clear of it, and a party caught across a wall can walk out (ours)."

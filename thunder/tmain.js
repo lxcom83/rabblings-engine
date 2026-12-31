@@ -41,7 +41,7 @@ RabLoad.create({box:$('loadbox'),game:'thunderscape',rules:['thunderscape'],how:
  ruleset:{version:RULESET_VERSION,files:['characters.yaml','spells.yaml','items.yaml','combat.yaml','party.yaml','levels.yaml','music.yaml','stores.yaml']},onStart:take});
 /* ---------- the original's screens around the adventure: films, the main menu, Create Party (front.js, gen.js) ---------- */
 const LAB=/[?&]lab=1/.test(location.search);let shapes=new Map(),tracks=new Map(),RULES=null;
-async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231zi')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
+async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231zj')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
  {const v=Math.max(...Object.values(files).map(d=>d&&+d.version||0));if(v)RULESET_VERSION=v;}   /* the game's own version, before any mod is laid over it */
  if(MODS.length){const A=RabMods.apply(files,MODS);Object.assign(files,A.rules);MODREPORT.push(...A.report);if(MODREPORT.length)toast(MODREPORT[0]);}
  for(const f of Object.keys(files)){const d=files[f],k=f.replace(/\.yaml$/,'');if(k==='characters')R.characters=d;else if(k==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);Object.defineProperty(CB,'difficulty',{get:()=>Math.max(0,Math.min(100,OPT.difficulty==null?50:OPT.difficulty|0))});return RULES=R;}
@@ -863,13 +863,23 @@ function wallBetween(x0,y0,x1,y1,pz){/* a wall on the edge crossed blocks if it 
  const i=id(ex,ey),h=edgeBlocks(p,i)?edgeH(p,i):0,z=L[p+'Z'][i]-1;if(!(h>0&&z<Pz+STEP&&z+h>Pz+8))return false;
  /* (review 31 Dec) a wall that only faces a step up, its top no higher than the knees on the floor beyond, is climbed like the step (CAVES2's rock steps: their risers carry F1 0x01, which used to let them be walked through) */
  const f=floorAt(x1+.5,y1+.5,Pz);return !(f!==null&&f>Pz&&f<=Pz+STEP&&z+h<=f+8);}
-function tryMove(dx,dy){for(const [mx,my] of [[dx,dy],[dx,0],[0,dy]]){if(!mx&&!my)continue;const nx=P.x+mx,ny=P.y+my;
+/* (ours) the body at x,y standing at height z: does a wall cut between its middle and any edge of it? Used to refuse a move that
+   would leave the party straddling a wall once it lands (stepping off a slab beside a low wall, GRAYMT_1 28,45, 31 Dec) */
+function bodyClear(x,y,z){const cx=Math.floor(x),cy=Math.floor(y);for(const [ox,oy] of BODY){const bx=Math.floor(x+ox),by=Math.floor(y+oy);
+ if(bx!==cx&&wallBetween(cx,cy,bx,cy,z))return false;if(by!==cy&&wallBetween(bx,cy,bx,by,z))return false;}return true;}
+function tryMove(dx,dy){const stuck=!bodyClear(P.x,P.y,P.z);   /* caught across a wall already: walk out by the middle alone */
+ for(const [mx,my] of [[dx,dy],[dx,0],[0,dy]]){if(!mx&&!my)continue;const nx=P.x+mx,ny=P.y+my;
+  if(stuck){const ax=Math.floor(P.x),ay=Math.floor(P.y),bx=Math.floor(nx),by=Math.floor(ny);if(ax!==bx&&wallBetween(ax,ay,bx,ay))continue;if(ay!==by&&wallBetween(bx,ay,bx,by))continue;
+   const f=floorAt(nx,ny);if(f===null||f>P.z+STEP||((ax!==bx||ay!==by)&&squareShut(bx,by)))continue;P.x=nx;P.y=ny;return true;}
   const ok=BODY.every(([ox,oy])=>{const ax=Math.floor(P.x+ox),ay=Math.floor(P.y+oy),bx=Math.floor(nx+ox),by=Math.floor(ny+oy);
    if(doorCrossed(P.x+ox,P.y+oy,nx+ox,ny+oy,P.z))return false;
    if(ax!==bx&&wallBetween(ax,ay,bx,ay))return false;if(ay!==by&&wallBetween(bx,ay,bx,by))return false;const f=floorAt(nx+ox,ny+oy);if(f===null||f>P.z+STEP)return false;
    if((ax!==bx||ay!==by)&&squareShut(bx,by))return false;
-   return true;})&&blockOk(nx,ny);   /* blocks: no walking in; if already overlapping one, only moves that get you further out */
-  if(ok){P.x=nx;P.y=ny;return true;}}return false;}
+   return true;})&&blockOk(nx,ny);
+  if(ok){const f=floorAt(nx,ny);if(f===null||bodyClear(nx,ny,Math.min(P.z,f))){P.x=nx;P.y=ny;return true;}
+   /* the landing would leave the body across a wall (dropping off a slab beside a low wall): land a body's width further on, if that is clear */
+   const m=Math.hypot(mx,my),ex=nx+mx/m*(RAD+.02),ey=ny+my/m*(RAD+.02),g=floorAt(ex,ey),cx=Math.floor(nx),cy=Math.floor(ny),gx=Math.floor(ex),gy=Math.floor(ey);
+   if(g!==null&&g<=P.z+STEP&&!(gx!==cx&&wallBetween(cx,cy,gx,cy,Math.min(P.z,g)))&&!(gy!==cy&&wallBetween(gx,cy,gx,gy,Math.min(P.z,g)))&&!((gx!==cx||gy!==cy)&&squareShut(gx,gy))&&bodyClear(ex,ey,Math.min(P.z,g))){P.x=ex;P.y=ey;return true;}}}return false;}
 /* the rule book's hot keys on the Adventure Screen: i inventory, c cast spell, m automap, o options. (Its s save, l load and d duck
    would clash with walking on W A S D, so those are on the screen's buttons.) */
 addEventListener('keydown',e=>{if(!HUD||LAB||busy||fight||e.repeat)return;const k=e.key.toLowerCase();const go={i:()=>openSheet(hudState.active|0),c:()=>hudButton('spell'),m:openMap,o:openOptions}[k];if(go){e.preventDefault();go();}});
@@ -893,7 +903,7 @@ RabPad.setup({game:'thunderscape',title:'Thunderscape',menus:['#cbt','#msg','#ch
  {id:'light',label:'Change the light',key:'KeyB',pad:['b3']},{id:'log',label:'Trigger log',key:'KeyL',pad:['b11']},{id:'sound',label:'Sound on or off',key:'KeyN'}],
  look:(dx,dy)=>{if(busy)return true;P.yaw-=dx;if(FREELOOK)P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy));return true;}});
 $('padbtn').onclick=()=>{RabPad.openSetup();$('padbtn').blur();};
-const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml?v=20261231zi',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
+const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml?v=20261231zj',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
   lamps:()=>{const L=[];if(!M||!M.chunks)return L;if(LOOKS_OF.M!==M){LOOKS_OF.M=M;LOOKS_OF.list=mapThings().filter(t=>t.pic&&!t.door);}LOOKS_OF.list.forEach((t,i)=>{if(Math.hypot(t.x-P.x,t.y-P.y)<22)L.push({key:mapNo+'.'+i,kind:t.pic,x:t.x,y:Y(t.z),z:t.y});});return L;}}):null;
 $('lightbtn').onclick=()=>{cycleLight();$('lightbtn').blur();};setLight(lightMode);
 let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
@@ -1120,7 +1130,8 @@ function leftSquare(x,y){for(const t of trig)if(t.x===x&&t.y===y)t.s.here=false;
 /* a click on the world (0x3acd0): the clicked thing's square gets the mark for what was clicked, with the item on the pointer,
    and its triggers are tried at once */
 async function clickOn(x,y,what,o){o=o||{};const bit=TSTriggers.CLICK[what]|0;clicked.block=o.block!=null?o.block:clicked.block;const only=o.thing&&o.thing.trigs&&o.thing.trigs.length?o.thing.trigs:null;
- for(const t of trig)if((only&&only.includes(t)||t.x===x&&t.y===y&&!t.owner)&&!t.s.done){   /* the square's own scripts get the click too */t.s.here=false;t.s.click|=bit;t.s.cx=x;t.s.cy=y;t.s.held=held?held.num:null;if(o.block!=null)t.s.block=o.block;}
+ const sq=!(what==='item'&&o.thing);   /* picking up an item runs only its own script (0x3b154: none if it has none); the square's scripts are not clicked by it (Bert's club asked him to join too early, 31 Dec) */
+ for(const t of trig)if((only&&only.includes(t)||sq&&t.x===x&&t.y===y&&!t.owner)&&!t.s.done){   /* the square's own scripts get the click too */t.s.here=false;t.s.click|=bit;t.s.cx=x;t.s.cy=y;t.s.held=held?held.num:null;if(o.block!=null)t.s.block=o.block;}
  log('  you click '+what+' at '+x+','+y+(held?' holding '+held.id:''));
  if(only&&!(sweeping||busy||(fight&&fight.classic))){sweeping=true;try{for(const t of only)if(!t.s.done)await fire(t);}finally{sweeping=false;}}   /* MAIN.EXE 0x3ade1 runs the clicked thing's script itself, then the square's */
  await sweep(x,y);}
