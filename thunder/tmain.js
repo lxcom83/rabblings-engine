@@ -442,7 +442,7 @@ function canSee(f,range){const d=Math.hypot(P.x-f.x,P.y-f.y);if(Math.max(Math.ab
    whole at the depth of its middle, so it is either in front of the wall or behind it, never poking through. Here each wall
    it straddles clips it to the side its middle is on (ours: the same look, done with planes) */
 function wallClip(sp,t,w,h){const L=M.L,x0=Math.floor(t.x),y0=Math.floor(t.y),r=Math.abs(w)/2,zb=t.z,zt=t.z+h*64,cl=[];
- const wall=(p,x,y)=>{if(x<0||y<0||x>=W||y>=W)return false;const i=id(x,y),hh=edgeH(p,i),z=L[p+'Z'][i]-1;return hh>0&&z<zt&&z+hh>zb;};
+ const wall=(p,x,y)=>{if(x<0||y<0||x>=W||y>=W)return false;const i=id(x,y),hh=edgeH(p,i),z=L[p+'Z'][i]-1,zm=(zb+zt)/2;return hh>0&&z<=zm&&z+hh>=zm;};   /* only a wall reaching its middle: a low kerb at its feet does not cut it */
  for(const [p,x,y,line,v,axis] of [['w',x0,y0,x0,t.x,'x'],['w',x0+1,y0,x0+1,t.x,'x'],['n',x0,y0,y0,t.y,'z'],['n',x0,y0+1,y0+1,t.y,'z']]){
   if(Math.abs(v-line)>=r||!wall(p,x,y))continue;const s=v>=line?1:-1;   /* keep where (coord-line)*s >= 0 */
   cl.push(new THREE.Plane(axis==='x'?new THREE.Vector3(s,0,0):new THREE.Vector3(0,0,s),-s*line));}
