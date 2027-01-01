@@ -28,6 +28,9 @@
                                  folder, nothing copied out of it until the game reads a file; where the disc holds the same
                                  name more than once (a language's copies), the one nearest the disc's top is kept
        onStart({title, files, byPath, all, mods, report, how})  how: 'c', 'r' or 'mix';  files: Map of UPPER-CASE file name -> File
+       amiga: true,              optional: Amiga disk images (.adf), on their own or in a zip, are opened here (import/adf.js) and read like a
+                                 folder; their files are marked amiga:true, so a game can tell them from a DOS copy's of the same name. Of
+                                 several copies of one disk the one with the plainest name is read. Zips inside a zip are opened too, three deep
      }) -> {add(files), refresh(), element, progress(text, fraction | null), done()}
    Parts of one file cut up for carrying (name.001, name.002 …: rabblings.com/tools/split) are joined back first.
    A bar under Step 1 shows while a zip or a disc is being opened, and again from Start until the game hides this screen;
@@ -96,7 +99,7 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
    (root.RabMenu?'<p class="rl-hint rl-fine"><span>Change this any time in the game with this button</span><img alt="the Rabblings badge" src="'+esc(cfg.badge||'../ui/skins/bronze/buttons/menu-badge-letter.webp')+'"></p>':'')+'</div>'+
    '<div class="rl-row"><button class="rl-go" disabled></button><button class="rl-nomods" hidden>Start without mods</button></div>';
   const q=s=>el.querySelector(s),[inDir,inFiles]=q('.rl-d1').querySelectorAll('input'),[inZip,inMDir]=q('.rl-d2').querySelectorAll('input');
-  if(cfg.accept)inFiles.accept=cfg.accept+',.zip'+(cfg.discs&&root.RabIso?',.iso,.gog,.bin,.cue,.img,.nrg':'');
+  if(cfg.accept)inFiles.accept=cfg.accept+(cfg.amiga?',.adf':'')+',.zip'+(cfg.discs&&root.RabIso?',.iso,.gog,.bin,.cue,.img,.nrg':'');
   const say=(s,t)=>{q(s).textContent=t||'';};
   if(q('.rl-rulesbtn'))q('.rl-rulesbtn').onclick=async()=>{const b=q('.rl-rulesbtn');b.disabled=true;say('.rl-rulesmsg','Gathering the rules\u2026');
     try{const z=await rulesZip(cfg);const url=URL.createObjectURL(new Blob([z.bytes],{type:'application/zip'})),a=document.createElement('a');a.href=url;a.download=z.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
@@ -111,7 +114,7 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
   function add(list){let n=0,m=0;for(const it of list){const p=(it.path||it.file.webkitRelativePath||it.file.name).replace(/\\/g,'/');
       if(useMods&&/(^|\/)MODS?\//i.test(p)){modSources.push({path:p.slice(p.search(/(^|\/)MODS?\//i)).replace(/^\//,''),size:it.file.size,read:async()=>new Uint8Array(await it.file.arrayBuffer())});m++;continue;}
       const P=p.toUpperCase();if(byPath.has(P)){if(byPath.get(P)===it.file)continue;const i=all.findIndex(x=>x.path.toUpperCase()===P);if(i>=0)all.splice(i,1);}   /* the same name chosen again: the later file is the one kept in the list (a mod chosen after its game) */
-      byPath.set(P,it.file);all.push({file:it.file,path:p});const b=base(p),dep=p.split('/').length;
+      byPath.set(P,it.file);all.push(it.amiga?{file:it.file,path:p,amiga:true}:{file:it.file,path:p});const b=base(p),dep=p.split('/').length;
       if(!files.has(b)||(it.disc&&dep<(depth.get(b)||99))){files.set(b,it.file);depth.set(b,dep);}n++;}
     if(m)modNote=['Mods found in your game folder are offered below.'];
     refresh();if(m)loadMods();return n;}
@@ -141,21 +144,31 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
       if(ps.some((p,i)=>p.n!==i+1)){bad.push(k.split('\n')[1]+': a part is missing (found '+ps.map(p=>p.n).join(', ')+').');continue;}
       const [dir,nm]=k.split('\n');out.push({file:new File(ps.map(p=>p.x.file),nm),path:dir+nm});}
     return out;}
-  async function addGame(list){const joinBad=[];list=joinParts(list,joinBad);if(joinBad.length)say('.rl-msg1',joinBad.join(' '));const zips=list.filter(x=>isZip(x)),dsk=list.filter(x=>isDisc(x)),rest=list.filter(x=>!isZip(x)&&!isDisc(x)&&!isCue(x)),bad=[];
-    if(rest.length||(!zips.length&&!dsk.length))add(rest);if(!zips.length&&!dsk.length)return;
+  /* Amiga disks: each disk once, by its own name; where a copy is marked as altered in its file name ([h ...], [a]) the plain one is read */
+  const amiga=!!cfg.amiga&&!!root.RabAdf,ADF=/\.adf$/i,isAdf=x=>amiga&&ADF.test(x.path||x.file.name),diskSeen=new Set();
+  async function addAdfs(l,bad){let any=0;l=l.slice().sort((a,b)=>/[\[]/.test(a.file.name)-/[\[]/.test(b.file.name)||a.file.name.length-b.file.name.length);
+    for(const x of l){const name=x.file.name;progress('Reading the disk '+name,null);
+      try{const D=root.RabAdf.open(new Uint8Array(await x.file.arrayBuffer())),k=D.name||name;if(!D.files.size){bad.push(name+' keeps no files that can be listed (the game reads the disk its own way).');continue;}
+        if(diskSeen.has(k))continue;diskSeen.add(k);const got=[];for(const f of D.files.values()){const b=D.get(f.name);if(b)got.push({file:new File([b],f.name.split('/').pop()),path:k+'/'+f.name,amiga:true});}
+        if(D.problems.length)bad.push(name+': '+D.problems.slice(0,2).join('; ')+'.');add(got);any+=got.length;}
+      catch(e){bad.push(name+' could not be read as an Amiga disk: '+e.message+'.');}}
+    return any;}
+  async function addGame(list,deep){const joinBad=[];list=joinParts(list,joinBad);if(joinBad.length)say('.rl-msg1',joinBad.join(' '));const zips=list.filter(x=>isZip(x)),dsk=list.filter(x=>isDisc(x)),adf=list.filter(isAdf),rest=list.filter(x=>!isZip(x)&&!isDisc(x)&&!isCue(x)&&!isAdf(x)),bad=[],inner=[];
+    if(rest.length||(!zips.length&&!dsk.length&&!adf.length))add(rest);if(!zips.length&&!dsk.length&&!adf.length)return;
     unzipping++;go();
     for(const x of dsk){const name=x.file.name;try{await addDisc(x.file,name);}catch(e){bad.push(name+' could not be read as a CD: '+e.message+'.');}}
     for(const z of zips){const name=z.file.name;say('.rl-msg1','');progress('Opening '+name,null);
       try{if(!root.RabZip)throw new Error('this page cannot open zips. Unzip it and choose the folder');const o=await root.RabZip.open(z.file,ZIP),got=[],lost=[...o.problems];
-        const want=o.entries.filter(e=>!e.dir&&(discs&&DISC.test(e.path)||!NOT_GAME.test(e.path))),total=want.reduce((a,e)=>a+e.size,0)||1;let doneB=0;
+        const want=o.entries.filter(e=>!e.dir&&(discs&&DISC.test(e.path)||amiga&&(deep||0)<3&&/\.zip$/i.test(e.path)||!NOT_GAME.test(e.path))),total=want.reduce((a,e)=>a+e.size,0)||1;let doneB=0;
         for(const e of want){const short=e.path.split('/').pop();
           try{if(discs&&DISC.test(e.path)){const bl=await e.blob(n=>progress('Unpacking '+short,(doneB+n)/total));doneB+=e.size;
                 await addDisc(new File([bl],short),short);continue;}
             const data=e.size>64*MB&&e.blob?await e.blob(n=>progress('Unpacking '+short,(doneB+n)/total)):await e.read();doneB+=e.size;progress('Unpacking '+name,doneB/total);
-            got.push({file:data instanceof Blob?new File([data],short):new File([data],short),path:e.path});}
+            const F={file:new File([data],short),path:e.path};if(amiga&&isZip(F))inner.push(F);else if(isAdf(F))adf.push(F);else got.push(F);}
           catch(x){lost.push(x.message);}}
-        if(got.length)add(got);else if(!all.length)bad.push(name+' holds no files that can be read.');bad.push(...lost.filter(x=>!NOT_GAME.test(x.replace(/ was left out.*|:.*/,''))).map(x=>name+': '+x+(/[.!?]$/.test(x)?'':'.')));}
+        if(got.length)add(got);else if(!all.length&&!adf.length&&!inner.length)bad.push(name+' holds no files that can be read.');bad.push(...lost.filter(x=>!NOT_GAME.test(x.replace(/ was left out.*|:.*/,''))).map(x=>name+': '+x+(/[.!?]$/.test(x)?'':'.')));}
       catch(x){bad.push(name+' could not be opened: '+x.message+'.');}}
+    if(adf.length)await addAdfs(adf,bad);if(inner.length)await addGame(inner,(deep||0)+1);
     unzipping--;done();refresh();if(bad.length)say('.rl-msg1',(q('.rl-msg1').textContent+' '+bad.slice(0,6).join(' ')).trim());}
   function state(t){return (t.needs||[]).map(need=>{const alts=Array.isArray(need)?need:[need];let found=null;
     for(const a of alts){for(const k of files.keys())if(matches(k,a)){found=k;break;}if(found)break;}return {label:alts.join(' or '),found};});}
