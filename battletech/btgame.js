@@ -44,16 +44,17 @@ function create(D,io){
   const men=()=>G.men.filter(m=>m&&m.in>=8);
   const at=(x,y)=>land.tile(x+1>>1,y>>1);   /* the tile under a walker */
   const sunk=(x,y,big)=>{const t=at(x,y);if(t>=246||(t&0xf0)>=48)return 0;if(big)return t&(y&1?4:1)?((t&0xf0)===0||(t&0xf0)===32)&&(t&15)===15?16:8:0;const g=grass[((y&1)<<1)|((x&1)^1)];if(!(t&g))return 0;return (t&0xf0)===32?4:2;};
-  /* the land and all on it, painted w x h dots large with the party's own 8 x 8 cell at cx, cy. bare: only what stands on the land, over colour 16 (see-through) */
-  function paint(px,w,h,cx,cy,bare){const C=W&&W.on?W.cam:G,sh=D.art.sheet(townNo),x0=(C.x+1)*8-cx,y0=C.y*8-cy;   /* the land's dot at the picture's left top */
+  /* the land and all on it, painted w x h dots large with the party's own 8 x 8 cell at cx, cy. bare: only what stands on the land, over colour 16 (see-through).
+     stand(id, key, x, y, low, at, way, act): asked for each 'Mech, its feet at x, y; yes: it is shown by other means (btmechs.js) and not painted */
+  function paint(px,w,h,cx,cy,bare,stand){const C=W&&W.on?W.cam:G,sh=D.art.sheet(townNo),x0=(C.x+1)*8-cx,y0=C.y*8-cy;   /* the land's dot at the picture's left top */
     if(bare)px.fill(16);else for(let ty=y0>>4;ty*16<y0+h;ty++)for(let tx=x0>>4;tx*16<x0+w;tx++){const k=land.tile(tx,ty)*256,X=tx*16-x0,Y=ty*16-y0,u0=Math.max(0,-X),u1=Math.min(16,w-X);for(let v=Math.max(0,-Y);v<16&&Y+v<h;v++)px.set(sh.subarray(k+v*16+u0,k+v*16+u1),(Y+v)*w+X+u0);}
     const put=(f,x,y,low)=>{if(!f)return;for(let v=0;v<f.h-low;v++)for(let u=0;u<f.w;u++){const c=f.px[v*f.w+u],X=x+u,Y=y+v;if(c&&X>=0&&X<w&&Y>=0&&Y<h)px[Y*w+X]=c;}};
     /* fires, holes and wrecks */for(const m of G.marks)put(D.art.figures[m[0]],cx+(m[1]-C.x)*8,cy+(m[2]-C.y)*8,0);
     if(rack)for(let i=0;i<4;i++)put(fig[146],cx+(E.wx(0xd13)+i*4-C.x)*8,cy+(E.wy(0x702c)-C.y)*8,0);
-    if(W&&W.on){W.paint(put,x=>Math.round(cx+(x-C.x)*8),y=>Math.round(cy+(y-C.y)*8),w,h,px);return;}
+    if(W&&W.on){W.paint(put,x=>Math.round(cx+(x-C.x)*8),y=>Math.round(cy+(y-C.y)*8),w,h,px,stand);return;}
     men().forEach((m,i)=>{const dx=s8(menOff[i]),dy=s8(menOff[8+i]);put(fig[m.look+m.step],cx+dx*8,cy+dy*8,sunk(G.x+dx,G.y+dy));});
     for(const q of walkers)if(!q.wait)put(fig[254+q.step],cx+(q.x-G.x)*8,cy+(q.y-G.y)*8,sunk(q.x,q.y));
-    let n=0;for(const m of G.mechs)if(m){const dx=s8(mechOff[n]),dy=s8(mechOff[4+n]);n++;m.sunk=sunk(G.x+dx,G.y+dy,true);put(fig[m.look+m.step],cx+dx*8-8,cy+dy*8-16,m.sunk);}}
+    let n=0;for(const [i,m] of G.mechs.entries())if(m){const dx=s8(mechOff[n]),dy=s8(mechOff[4+n]);n++;m.sunk=sunk(G.x+dx,G.y+dy,true);if(!(stand&&stand(m.id,'m'+i,cx+dx*8+4,cy+dy*8+5,m.sunk,[G.x+dx,G.y+dy],m.way,null)))put(fig[m.look+m.step],cx+dx*8-8,cy+dy*8-16,m.sunk);}}
   const draw=()=>{for(const m of G.marks)if((m[0]&126)===124)m[0]^=1;paint(S.land,216,200,104,96);};   /* fires flicker once for each picture, however often it is painted */
   const corner=(cx,cy)=>{const C=W&&W.on?W.cam:G;return [(C.x+1)*8-cx,C.y*8-cy];},sheet=()=>townNo;   /* the land's dot at a picture's left top, and whose tiles are in use */
   const look=()=>{draw();S.show(true);io.show('land');};

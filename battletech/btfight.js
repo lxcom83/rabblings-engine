@@ -34,8 +34,8 @@ function create(E){const {P,G,S,land,dice,six,say,names,toward,tile,WAY}=E,T=P;
   const insight=(q,big)=>{const x=q.x-W.cam.x,y=q.y-W.cam.y;return x>=(big?-15:-13)&&x<=13&&y>=-12&&y<=(big?14:12);};
   const settle=()=>{for(let u=0;u<24;u++){const q=U[u];if(!q.on||!insight(q,MECH(u)))continue;q.tile=tile(q.x,q.y);q.sunk=E.sunk(q.x,q.y,MECH(u));q.behind=land.tile(q.x+1>>1,(q.y>>1)-1);}};
   /* ---- the picture ---- */
-  W.paint=(put,X,Y,w,h,px)=>{const figs=E.fig();
-    for(let u=23;u>=0;u--){const q=U[u];if(!q.on)continue;const f=figs[q.pic+q.step];if(!f)continue;const big=f.w===24,low=E.sunk(q.x,q.y,MECH(u));put(f,X(q.x)-(big?8:0),Y(q.y)-(big?16:0),Math.min(low,f.h));}
+  W.paint=(put,X,Y,w,h,px,stand)=>{const figs=E.fig();
+    for(let u=23;u>=0;u--){const q=U[u];if(!q.on)continue;const f=figs[q.pic+q.step];if(!f)continue;const big=f.w===24,low=E.sunk(q.x,q.y,MECH(u));if(big&&stand&&mech(mechNo(u))&&stand(mech(mechNo(u)).id,(u<12?'m':'e')+u%12,X(q.x)+4,Y(q.y)+5,Math.min(low,f.h),[q.x,q.y],q.seq>=0?q.seq:q.face,q.act))continue;put(f,X(q.x)-(big?8:0),Y(q.y)-(big?16:0),Math.min(low,f.h));}
     const dot=(x,y,c)=>{if(x>=0&&x<w&&y>=0&&y<h)px[y*w+x]=c;};
     if(W.path){let x=W.path.x,y=W.path.y;const line=(x0,y0,x1,y1)=>{const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1);for(let i=0;i<=n;i++){const a=Math.round(x0+(x1-x0)*i/n),b=Math.round(y0+(y1-y0)*i/n);dot(a,b,15);dot(a+1,b,15);}};
       for(const [dx,dy] of W.path.route){line(X(x)+4,Y(y)+4,X(x+dx)+4,Y(y+dy)+4);x+=dx;y+=dy;}}
@@ -195,14 +195,14 @@ function create(E){const {P,G,S,land,dice,six,say,names,toward,tile,WAY}=E,T=P;
     if(W.log)W.log([u,v,w,+hit,dice.state.join(),n,t.sunk,t.tile]);await action(u,v,w,d,hit,killed,dead,words,went);return true;}
   /* ---- what is seen of it ---- */
   async function action(u,v,w,d,hit,killed,dead,words,went){const q=U[u],t=U[v],old=q.step,pics=W.graphics&&G.alive;if(killed)words.push('\rKilled him!');
-    if(pics){if(q.seq>=0)q.was=q.seq;const l=MECH(u)?(w===KICK?FOOT:GUN)[d+(q.pic?8:0)]:aimed(w,d);for(const f of l){q.step=f;show();await E.event(5);}
+    if(pics){q.act=[d,w===KICK];if(q.seq>=0)q.was=q.seq;const l=MECH(u)?(w===KICK?FOOT:GUN)[d+(q.pic?8:0)]:aimed(w,d);for(const f of l){q.step=f;show();await E.event(5);}
       const fly=w===10||w===11||w>24&&w<32,beam=w===12||w===13||w>14&&w<19;
       if(fly||beam){const mz=P.bytes('muzzle',48),k=MECH(u)?(q.pic?16:0):32;let x=q.x*8,y=q.y*8,X=t.x*8,Y=t.y*8-(MECH(v)?8:0);if(beam){X+=3;Y+=3;x+=s8(mz[k+d]);y+=s8(mz[k+8+d]);}const n=Math.max(Math.abs(X-x),Math.abs(Y-y)),c=w<14?(u>15?10:3):u>11?5:2;
         if(n>8){const shot=fly?{f:0,x,y}:{dots:[],c};W.shots=[shot];const by=fly?8:Math.max(8,n>>3);for(let i=0;i<=n;i+=by){if(fly){shot.f=104+SPARK[d][(i/by)%6];shot.x=x+(X-x)*i/n;shot.y=y+(Y-y)*i/n;}else for(let j=i;j<Math.min(n,i+by);j++)shot.dots.push([x+(X-x)*j/n,y+(Y-y)*j/n]);show();await E.event(fly?3:1);}W.shots=[];}}
       /* a hit that can be seen has its own film for some weapons, shown now and then */
       const seen=insight(t,MECH(v)),reel=MECH(v)&&(w===10||w===11)?1:w>14&&w<19?(ours(u)?(q.pic?7:4):v===0&&q.pic?3:0):0;
       if(hit&&w>6&&seen){for(const f of [124,125,124]){W.shots=[{f:f+250-124,x:t.x*8,y:t.y*8-(MECH(v)?8:0)}];show();await E.event(4);}W.shots=[];if(reel){for(const x of words.splice(0))if(W.messages)S.print(x);await E.film(reel,0);}}
-      if(MECH(u))q.step=old;q.seq=NO;}
+      if(MECH(u))q.step=old;q.seq=NO;q.act=null;}
     if(W.messages&&(w===KICK||!(MECH(v)&&arm(w,12)&128)))for(const s of words)S.print(s);S.w.ink=15;
     if(killed){t.dead=true;mark(126,t.x,t.y);killMan(manNo(v));for(const o of U)for(let i=0;i<12;i++)if(o.aim[i]>=0&&(o.aim[i]&127)===v)o.aim[i]=NO;gone(v);}
     if(dead&&!(W.arena&&v===13))mark(t.pic?129:128,t.x-1,t.y-1);if(dead){const sp=W.arena&&v===13;if(sp)await guards();gone(v);}

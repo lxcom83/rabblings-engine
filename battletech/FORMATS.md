@@ -64,3 +64,7 @@ A mod is `MODS/<name>/metadata.yaml` and any of these, laid over what the progra
 ## The painted land (Rabblings)
 
 Switch "Land": Original or Painted. `btground.js` says what each dot of a tile is, `render/ground2d.js` paints it. Tiles 0-15 water and shore, 16-47 wood, 48-63 rock, 64-67 grass, 69-78 road; from 79 on the towns, where grass, flat floors and roads are painted and the rest is the original's own. The Star League's sheet (14) keeps its own pictures.
+
+## 3D 'Mechs (Rabblings)
+
+Switch "'Mechs": Original or 3D. `btmechs.js` stands a model (`models/<name>.glb`) where the game would paint the figure; its table MODEL says which 'Mech has one (1 January 2027: the Locust, `mech-scout`, our own design). The rest keep their figures. Models are made by `tools/rabblings_mech.py` in Blender; their parts: hips > torso > gun_l, gun_r, and hips > thigh_l > shin_l > foot_l (and _r), each turning about its X axis.
