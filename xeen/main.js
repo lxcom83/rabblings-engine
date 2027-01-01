@@ -32,17 +32,13 @@ function specialName(v){rulesOn();const sw=side&&side.key==='swords',L=itemNames
 async function questList(){if(classic.on()&&!game.busy&&!menuOpen()){await classicly(c=>c.hero.notes(1));return;}if(!side||game.busy)return;const P=play();const sp=[...(P.marks.get(0x15)||[])].map(v=>specialName(v)||('special item '+v));
  game.busy=true;try{await choose('Quests',sp.length?'Special items the party carries:\n'+sp.join('\n'):'The party carries no special items yet.',['Done']);}finally{game.busy=false;}}
 async function takeFiles(list){evCache.clear();const oldHash={};for(const k in CURS)if(files[CURS[k]])oldHash[k]=fileHash(files[CURS[k]]);
- $('loadmsg').textContent='Reading your files...';await new Promise(r=>XeenClock.later(r,30));
- const seen=[],pickedFile={};let gotDat=false,discNote='';
- /* World of Xeen's CD version keeps its own XEEN.CC and DARK.CC on its disc (GAME1.GOG); the ones beside it are the floppy version's */
- {const disc=[...list].find(f=>/^GAME[12]\.(GOG|BIN|IMG|ISO)$/i.test(f.name||''));if(disc){$('loadmsg').textContent='Reading the CD...';
-  try{const im=await RabIso.open(disc);for(const n of ['XEEN.CC','DARK.CC','INTRO.CC']){const k=[...im.files.keys()].find(p=>p===n||p.endsWith('/'+n)),bytes=k&&await im.get(k);if(bytes)list=[...list,{name:n,bytes,relPath:'world/'+n}];}   /* the CD image (import/iso.js): GAME/XEEN.CC and the others */
-  }catch(e){discNote='The CD image could not be read ('+e.message+'), so the files beside it are used.';}}}   /* then the files beside it do */
+ if(list.length)loadScreen.progress('Reading your files',null);await new Promise(r=>XeenClock.later(r,30));
+ const seen=[],pickedFile={};let gotDat=false,read=0;const all=list.reduce((n,f)=>n+(/^(XEEN|DARK|SWRD|INTRO)\.CC$/i.test(f.name||'')?f.size||0:0),0)||1;
  for(const f of list){const nm=(f.name||'').toUpperCase();if(speech.add(f))continue;if(nm==='XEEN.DAT'){gotDat=true;try{const b=f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer());readItemNames(b);{const T=XeenProgram.read(b),k=T.strings.includes('Pass to Hart')?'swords':'world';if(k==='swords'){const M=XeenProgram.monsterTable(b);if(M)T.monsters=XEEN.readMonsters(M);}if(T.borders||!programs[k])programs[k]=T;}}catch(e){}continue;}
   if(nm==='XEEN.EXE'||nm==='SWORDS.EXE'){try{const k=nm==='XEEN.EXE'?'film':'swordsFilm',b=f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer()),T=XeenProgram.read(b);if(T.strings.length&&(!programs[k]||T.strings.some(x=>x.includes('Hall of Legends'))))programs[k]=T;}catch(e){}continue;}   /* the words in the films */
   if(/^(XEEN|DARK|SWRD|INTRO)\.(CC|CUR)$/.test(nm)){if(/CUR$/.test(nm)&&fileRank(f)[0]===0){const b=f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer());(otherCurs[nm]=otherCurs[nm]||new Set()).add(fileHash(b));(otherPrints[nm]=otherPrints[nm]||new Set()).add(RabSaves.fingerprint(b));}   /* saves made on the other version are still found */
-   if(seen.includes(nm)&&!betterFile(f,pickedFile[nm]))continue;pickedFile[nm]=f;$('loadmsg').textContent='Reading '+nm+'...';seen.push(nm);}else continue;files[nm]=f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer());}
- const oldSides=sides;sides={};const notes=discNote?[discNote]:[];if(!seen.length&&!gotDat&&list.length)notes.push('None of the '+list.length+' file(s) were Xeen game files.');
+   if(seen.includes(nm)&&!betterFile(f,pickedFile[nm]))continue;pickedFile[nm]=f;loadScreen.progress('Reading '+nm,Math.min(.99,read/all));seen.push(nm);}else continue;files[nm]=f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer());if(/CC$/.test(nm))read+=files[nm].length;}
+ const oldSides=sides;sides={};const notes=[];if(!seen.length&&!gotDat&&list.length)notes.push('None of the '+list.length+' file(s) were Xeen game files.');
  for(const [key,label,cc,cur] of [['clouds','Clouds of Xeen','XEEN.CC','XEEN.CUR'],['dark','Darkside of Xeen','DARK.CC','DARK.CUR'],['swords','Swords of Xeen','SWRD.CC','SWRD.CUR']]){
   if(!files[cc]||!files[cur]){if(files[cc]||files[cur])notes.push(label+' needs both '+cc+' and '+cur+'.');continue;}
   try{try{snd.reset();}catch(e){}const C=XEEN.readCC(files[cc],cc),U=XEEN.readCC(files[cur],cur);sides[key]=Object.assign(XEEN.readSide(C,U,label),{key});}
@@ -59,8 +55,9 @@ async function takeFiles(list){evCache.clear();const oldHash={};for(const k in C
  {const seen=new Set();for(const k in sides){const pl=sides[k].play;if(pl&&pl.edits&&!seen.has(pl)){seen.add(pl);for(const e of pl.edits)applyEdit(e);}}}   /* carried-over progress: redo its map changes on the fresh maps */
  $('status').textContent='';const n=Object.keys(sides).length;$('loadmsg').textContent=window.__startErr||notes.join(' ')||(n?'':'Add your game files to begin.');return notes;}
 const GAMES=[['clouds','Clouds of Xeen','XEEN.CC','XEEN.CUR'],['dark','Darkside of Xeen','DARK.CC','DARK.CUR'],['swords','Swords of Xeen','SWRD.CC','SWRD.CUR']];
-/* the engine's loading screen (ui/loadscreen.js): the player's files, then mods. World of Xeen's CD image holds its archives, so it counts for them */
-let made=false,MODS=[];const modArt=new Map(),RULESET={version:null,files:XeenRules.FILES.map(f=>f+'.yaml')},CD=['GAME1.GOG','GAME1.BIN','GAME1.IMG','GAME1.ISO'];
+/* the engine's loading screen (ui/loadscreen.js): the player's files, then mods. It opens zips and CD images itself. World of Xeen's CD version keeps its own XEEN.CC and
+   DARK.CC on its disc (GOG's GAME1.GOG, GAME/XEEN.CC inside); the ones in the folder beside it are the floppy version's (fileRank chooses) */
+let made=false,MODS=[];const modArt=new Map(),RULESET={version:null,files:XeenRules.FILES.map(f=>f+'.yaml')};
 /* the Rabblings badge and menu (ui/menu.js): F10, the badge or a controller's menu button. It is made first, so that its keys come before the game's. While it is open the
    game's own clock stands still (clock.js), and with it steps, monsters, fights, films, windows that wait, and every sound */
 let MODSAID=[],showUntil=0;   /* what the mod loader said; the still picture is drawn again for a moment after a change, so that the change is seen behind the menu */
@@ -93,13 +90,13 @@ const COARSE=matchMedia('(pointer:coarse)'),seatBadge=()=>{if(xeenLayout.phone&&
  const q=xeenLayout.rect(),h=Math.max(COARSE.matches?44:28,innerHeight-(q.y+q.h*189/200));MENU.seat({x:innerWidth-64,y:innerHeight-h,w:64,h},Math.min(COARSE.matches?44:48,h));};
 addEventListener('resize',()=>setTimeout(seatBadge,0));setInterval(()=>{seatBadge();if(made&&!noMargin())MENU.badge.classList.remove('away');},300);
 const DEV=document.body.classList.contains('dev');   /* ?dev in the address: tools for making the page */
-const loadScreen=RabLoad.create({box:$('loadbox'),game:'xeen',rules:['xeen','xeen-swords'],
+const loadScreen=RabLoad.create({box:$('loadbox'),game:'xeen',discs:true,rules:['xeen','xeen-swords'],
  /* the loading screen's Original / Rabblings toggle: the two ends of the menu's slider */
  how:{mode:()=>settings.how.mode(),set:v=>settings.how.all(v)},
- about:{"status": "Being tested. Clouds and Darkside load together as World of Xeen. Choose the original's screens or our own, with free movement. A program pressing a player's keys has reached all four endings (Clouds, Darkside, World, Swords) from a new game. Hardly tried on real phones yet. Tell us what you find.", "bring": "your own copy's game folder (XEEN.CC, DARK.CC or SWRD.CC and the files beside them).", "buy": {"label": "Might and Magic 6-pack Limited Edition on GOG, which includes World of Xeen and Swords of Xeen", "href": "https://www.gog.com/en/game/might_and_magic_6_limited_edition"}},
- start:'Start',accept:'.cc,.cur,.dat,.gog,.exe,.ogg,.bin,.img,.iso',ruleset:RULESET,onStart:got=>startFrom(got),titles:[
- {id:'world',name:'World of Xeen',needs:[['XEEN.CC',...CD],'XEEN.CUR',['DARK.CC',...CD],'DARK.CUR'],note:'Clouds and Darkside together, as one world. Add the whole game folder if you can: XEEN.DAT gives the game its own words and screens, XEEN.EXE and INTRO.CC its films, and the MUSIC folder lets people speak.'},
- {id:'clouds',name:'Clouds of Xeen alone',needs:[['XEEN.CC',...CD],'XEEN.CUR']},{id:'dark',name:'Darkside of Xeen alone',needs:[['DARK.CC',...CD],'DARK.CUR']},
+ about:{"status": "Being tested. Clouds and Darkside load together as World of Xeen. Choose the original's screens or our own, with free movement. A program pressing a player's keys has reached all four endings (Clouds, Darkside, World, Swords) from a new game. Hardly tried on real phones yet. Tell us what you find.", "bring": "your own copy: the whole game folder, a zip of it, or the CD image. A CD image without XEEN.CUR and DARK.CUR on it needs those two from the installed game.", "buy": {"label": "Might and Magic 6-pack Limited Edition on GOG, which includes World of Xeen and Swords of Xeen", "href": "https://www.gog.com/en/game/might_and_magic_6_limited_edition"}},
+ start:'Start',accept:'.cc,.cur,.dat,.exe,.ogg',ruleset:RULESET,onStart:got=>startFrom(got),titles:[
+ {id:'world',name:'World of Xeen',needs:['XEEN.CC','XEEN.CUR','DARK.CC','DARK.CUR'],note:'Clouds and Darkside together, as one world. Add the whole game folder if you can: XEEN.DAT gives the game its own words and screens, XEEN.EXE and INTRO.CC its films, and the MUSIC folder lets people speak.'},
+ {id:'clouds',name:'Clouds of Xeen alone',needs:['XEEN.CC','XEEN.CUR']},{id:'dark',name:'Darkside of Xeen alone',needs:['DARK.CC','DARK.CUR']},
  {id:'swords',name:'Swords of Xeen',needs:['SWRD.CC','SWRD.CUR'],note:'Add its XEEN.DAT too, for its own words, items and screens.'}]});
 {const [dir,some]=loadScreen.element.querySelectorAll('.rl-d1 input'),go=loadScreen.element.querySelector('.rl-go');dir.id='folder';some.id='files';go.id='enter';}   /* names the test pages know them by */
 let starting=false;
@@ -108,7 +105,7 @@ async function startFrom({title,all,mods,report}){if(starting)return;starting=tr
   const other={clouds:'DARK.CUR',dark:'XEEN.CUR'}[title.id];if(other){all=all.filter(x=>x.file.name.toUpperCase()!==other);delete files[other];}   /* one side alone: the other's archive still lends its pictures */
   const notes=await takeFiles(all.map(x=>{try{x.file.relPath=x.path;}catch(e){}return x.file;}));if(MODS.length&&said.length)console.info(said.join('\n'));
   const want=title.id==='world'?'clouds':title.id;if(!Object.keys(sides).length)return;enter(sides[want]?want:null);if(notes.length)tell(notes.join(' '));else if(MODS.length&&said[0])tell(said[0]+(said.length>1?' '+(said.length-1)+' more about your mods in the Rabblings menu (the badge, or F10), under Mods.':''));}
- catch(e){console.error(e);$('loadmsg').textContent='The files could not be read: '+(e.message||e);}finally{starting=false;}}
+ catch(e){console.error(e);$('loadmsg').textContent='The files could not be read: '+(e.message||e);}finally{starting=false;loadScreen.done();}}
 function enter(want){const keys=Object.keys(sides);if(!keys.length)return;$('load').style.display='none';buildMenu();
  const found=keys.map(k=>sides[k].label+': '+sides[k].mazes.size+' maps').join(', ');loaded='Loaded '+found+'.';
  const k=want&&!(side&&sides[side.key]&&advOf(side.key)===advOf(want))?want:side&&sides[side.key]?side.key:keys[0],same=k===(side&&side.key)&&sides[k]===side;if(same){$('status').textContent=loaded;return;}
@@ -144,7 +141,7 @@ function buildMenu(){ // every loaded game in one list, grouped
 /* GOG folders hold several copies of some files; always pick the same one: not a save copy, then World of Xeen's CD version (the WORLD folder:
    its DARK.CUR is a clean start, while the floppy one beside it is somebody's half-played game), then the shallowest, then by name */
 const pathOf=f=>String(f.relPath||f.webkitRelativePath||f.name||'').toLowerCase();
-const fileRank=f=>{const p=pathOf(f);return [/(^|\/)(save|saves|__support|backup)(\/|$)/.test(p)?1:0,/(^|\/)world\/[^\/]*$/.test(p)?0:1,p.split('/').length,p];};
+const fileRank=f=>{const p=pathOf(f);return [/(^|\/)(save|saves|__support|backup)(\/|$)/.test(p)?1:0,/(^|\/)world\/[^\/]*$|^game\/(xeen|dark|intro)\.cc$/.test(p)?0:1,p.split('/').length,p];};
 const betterFile=(a,b)=>{if(!b)return true;const x=fileRank(a),y=fileRank(b);for(let i=0;i<4;i++)if(x[i]!==y[i])return x[i]<y[i];return false;};
 const missingArt=new Set();   // picture files a map asks for that the player's files do not have (shown in tests)
 /* (game) 09cc:02b4: the towers and old dungeons on maps 113 to 120 and 124 to 128 of the Darkside are furnished from Clouds: which kinds of picture come from there */
@@ -1054,7 +1051,7 @@ const classic=window.xeenClassic=XeenClassic.create({art:getArt,artDark:n=>{for(
  options:()=>({effects:snd.on,music:SET.music!=='c',text:!SET.quiet,speech:speechOn}),setOption:k=>{if(k==='effects')setSound(!snd.on);else if(k==='speech')setSpeech(!speechOn);else if(k==='music'){SET.music=SET.music==='c'?'r':'c';saveSet();musicHere();}else{SET.quiet=!SET.quiet;saveSet();}},
  save:()=>saveSlotNow(),saveName:()=>slotName(),slots:()=>slotList()});
 const ccCache=new Map(),archive=n=>{if(!files[n])return null;const c=ccCache.get(n);if(c&&c[0]===files[n])return c[1];let r=null;try{r=XEEN.readCC(files[n],n);}catch(e){}ccCache.set(n,[files[n],r]);return r;};
-const opening=window.xeenOpening=XeenOpening.create({boxUp,typeIn,classic:()=>filmsOn(),archive,words:()=>programs.film||XeenProgram.read(null),text:()=>classic.program,word:(a,b)=>classic.H.word(a,b),rect:()=>xeenLayout.rect(),effects:()=>snd.on,songs:()=>musicWanted(),snd,music,fx:n=>adlib.play(n),
+const opening=window.xeenOpening=XeenOpening.create({rabblings:()=>MENU.open('how'),boxUp,typeIn,classic:()=>filmsOn(),archive,words:()=>programs.film||XeenProgram.read(null),text:()=>classic.program,word:(a,b)=>classic.H.word(a,b),rect:()=>xeenLayout.rect(),effects:()=>snd.on,songs:()=>musicWanted(),snd,music,fx:n=>adlib.play(n),
  swords:()=>side.key==='swords',titleSong:()=>{const c=archive(side.key==='swords'?'SWRD.CC':'DARK.CC'),b=c&&c.get('newbrigh.m');if(b&&musicWanted())music.play('title',b);},world:()=>!!(sides.clouds&&sides.dark),places:()=>slotList(),loads:()=>saves.loads(advOf(side.key)),voices:()=>{const s=sides.clouds;return s?s.monsters.map(m=>m&&m.voc):[];}});
 const smithRnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 /* a thing's name the way the game writes it: small letters, the slayer or power after it, and only its bare name while it is cursed or broken */
@@ -1066,7 +1063,7 @@ async function classicly(f){if(game.busy)return;game.busy=true;try{return await 
 /* what lay in the shared pack goes to the heroes' own, as far as they have room (nine of each kind) */
 function sharePack(){const P=play(),ms=(P.party||{members:[]}).members;for(const it of [...(P.pack||[])]){if(!it.g)continue;const m=ms.find(x=>(x.gear||[]).filter(g=>g.cat===it.g.cat).length<9);if(!m)continue;m.gear=m.gear||[];m.gear.push(Object.assign(it.g,{worn:0}));P.pack.splice(P.pack.indexOf(it),1);}}
 async function classicPanel(){await panelSays(await classicly(c=>c.hero.panel()));}
-async function panelSays(r){if(r==='saveas'||r==='load')await classicSlots(r==='load');else if(r==='quit'){saveGame();if(filmsOn())titleScreen();else location.reload();}else if(r==='wizard')wizardHelp();}
+async function panelSays(r){if(r==='saveas'||r==='load')await classicSlots(r==='load');else if(r==='quit'){saveGame();if(filmsOn())titleScreen();else location.reload();}else if(r==='wizard')wizardHelp();else if(r==='rabblings')MENU.open('how');}
 /* the wizard's help: out to the first town, for all the party's gems */
 function wizardHelp(){const P=play();P.gems=0;if(side.key==='clouds')goToMaze(28,18,4,1);else if(side.key==='dark')goToMaze(29,25,21,2);else goToMaze(49,7,0,0);saveGame();}
 async function classicSlots(load){const r=await classicly(async c=>{c.screen.start();try{return await opening.start.gameMenu(c.screen,load?'load':'save',load?saves.loads(advOf(side.key),{auto:false}):slotList(),0);}finally{c.screen.stop();}});if(!r)return;if(load)await loadKept(r.slot);else{saveToSlot(r.i,r.name);}}
@@ -1491,7 +1488,7 @@ function savesTab(box){box.innerHTML='<p class="rab-mnote">Kept in this browser.
  $('saveplay').onclick=()=>{const slot=$('saveslot').value;if(slot==='auto'){$('savemsg').textContent='That is the game being played now.';return;}if(game.busy||menuOpen()){$('savemsg').textContent=NOW;return;}MENU.close();if(!MENU.isOpen())playKept(slot);};
  $('saveout').onclick=()=>exportSave($('saveslot').value);$('savepick').onclick=()=>$('savein').click();$('savein').onchange=e=>{if(e.target.files[0])importSave(e.target.files[0]);e.target.value='';};}
 /* game controllers (Bluetooth or USB) and key changes: see input/pad.js */
-RabPad.setup({plain:true,game:'xeen',title:'World of Xeen',longest:.1,menus:['#load','#heroes.open','#msg','.rab-menu'],touch:{sel:'.no-pad-of-its-own'},active:()=>$('load').style.display==='none',
+RabPad.setup({plain:true,game:'xeen',title:'World of Xeen',longest:.1,type:true,menus:['#load','.xhot.pad','#heroes.open','#rab-book','#msg','.rab-menu'],touch:{sel:'.no-pad-of-its-own'},active:()=>$('load').style.display==='none',
  actions:[{id:'fwd',label:'Move forward',key:'KeyW',pad:['a1-','b12']},{id:'back2',label:'Move back',key:'KeyS',pad:['a1+','b13']},
  {id:'left',label:'Step left',key:'KeyA',pad:['a0-']},{id:'right',label:'Step right',key:'KeyD',pad:['a0+']},
  {id:'turnL',label:'Turn left',key:'ArrowLeft',pad:['b14']},{id:'turnR',label:'Turn right',key:'ArrowRight',pad:['b15']},

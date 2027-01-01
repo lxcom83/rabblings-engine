@@ -155,19 +155,21 @@ function create(H){
   const t=F(W('Game Information',O.about),H.gameName(),DAYS[(P.day||1)%10],h>12?h-12:h||12,min%60,h<12?'a':'p',P.day||1,P.year||0,L.join(''));
   s.size(28,88,20,160,92+(L.length?L.length*9+13:0));s.open(28);s.text(28,t);s.setButtons([[0,0,320,200,'Escape']]);s.show();await s.anyKey();s.close(28);s.stop();}
  /* ---------- the control panel ---------- */
- async function panel(){s.start();s.open(23);const six=s.windows(23)[3]<140,AT=[[135,56,'E'],[135,75,'M'],[135,94,'L'],[214,56,'S'],[214,75,'A'],[214,94,'Q'],[135,113,'T'],[214,113,'P'],[175,132,'W']].filter(a=>!six||!/[TP]/.test(a[2])).map(a=>six&&a[2]==='W'?[175,113,'W']:a);let r=null;   /* Swords' panel is a row shorter: no text and speech switches (1738:13d2) */
+ async function panel(){const R=root.XeenWayIn,ours=!!R&&R.on(),own=s.windows(23),six=own[3]<140;s.start();if(ours)s.size(23,own[0],own[1],own[2],own[3]+R.ROW,own[4]);s.open(23);const AT=[[135,56,'E'],[135,75,'M'],[135,94,'L'],[214,56,'S'],[214,75,'A'],[214,94,'Q'],[135,113,'T'],[214,113,'P'],[175,132,'W']].filter(a=>!six||!/[TP]/.test(a[2])).map(a=>six&&a[2]==='W'?[175,113,'W']:a);let r=null;   /* Swords' panel is a row shorter: no text and speech switches (1738:13d2) */
   while(!r){const o=H.options(),on=v=>v?W('\x0c15on','\x0c15on\x0c11'):W('\x0c32off','\x0c32off\x0c11'),[X,Y]=s.windows(23);s.text(23,'\r');AT.forEach(([x,y,k])=>s.draw('cpanel.icn',{E:o.effects,M:o.music,T:o.text,P:o.speech}[k]?1:0,x,y));
    s.text(23,F(W('Control Panel',O.panel),
      F(W('load\t141DOS',O.panelKeys),on(o.effects),on(o.music),on(o.text),on(o.speech)),H.saveName()));
-   s.setButtons(AT.map(([x,y,k])=>[x,y,30,13,k,k==='W'?[108,y-1,100,15]:x<200?[94,y-1,74,15]:[167,y-1,79,15]]));   /* the last: a key with its name, for the phone */s.show();const k=await s.key();
+   const more=ours?[R.panel(s)]:[];   /* (ours) one more button, under the original's */
+   s.setButtons([...AT.map(([x,y,k])=>[x,y,30,13,k,k==='W'?[108,y-1,100,15]:x<200?[94,y-1,74,15]:[167,y-1,79,15]]),...more]);   /* the last: a key with its name, for the phone */s.show();const k=await s.key();
    if(k==='E'||k==='M'||k==='T'||k==='P')H.setOption({E:'effects',M:'music',T:'text',P:'speech'}[k]);
    else if(k==='S'){if(H.inFight())await T.note(W('No Saving Allowed',O.noSaveNow));else await saved(H.save());}
    else if(k==='A'){if(H.inFight())await T.note(W('No Saving Allowed',O.noSaveNow));else r='saveas';}
    else if(k==='L'){if(H.inFight())await T.note(W('No Loading Allowed',O.noLoadNow));else r='load';}
    else if(k==='Q'){if(await T.ask(W('you want to quit',O.leaveGame)))r='quit';}
    else if(k==='W'){if(await T.ask(W("want Mr. Wizard",O.callWizard)))r='wizard';}
+   else if(k==='Rabblings'||k==='R'&&ours)r='rabblings';
    else if(k===null||k==='Escape')r='done';}
-  s.close(23);s.stop();return r;}
+  s.close(23);if(ours)s.unsize(23);s.stop();return r;}
  async function saved(ok){await T.note(ok?F(W('has been saved',O.kept),H.saveName()):O.notKept,11);}
  return {sheet,items,quick,notes,info,panel,saved,exchange,pick};}
 root.XeenHero={create,RATE};
