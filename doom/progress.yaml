@@ -20,5 +20,6 @@ checks:
   screens: none    # the game's own screen sizes only; no layout for tall screens
   controller: 55   # input/pad.js in play, every weapon on a button (View is the map: the controls set-up is in the Rabblings menu); the menus are not worked by a controller
 notes:
+  - "31 Dec: plays from the CD image itself: drop the .iso, a zip holding it, or its split parts on the loading screen; a bar shows while it loads."
   - "Mods are taken on the loading screen but not used yet."
   - "No touch controls yet."

@@ -20,6 +20,7 @@ checks:
   screens: 30      # the 3D view fills any window; no layout of its own for tall screens
   controller: 60   # ui/sticks.js layouts in the air, buttons for view, pause, menu; the Rabblings menu by controller; tried with made-up devices only; the start screens not by controller
 notes:
+  - "31 Dec: plays from the CD image itself: drop the .iso, a zip holding it, or its split parts on the loading screen; a bar shows while it loads."
   - "Not yet on the engine page's game list."
   - "No comparison with the original yet."
   - "No ruleset, mods or saves yet."
