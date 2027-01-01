@@ -132,9 +132,9 @@ function readModels(exe){let tab=-1,base=0;
   const find=(...sig)=>{for(let i=0x30000;i<exe.length-4;i++)if(exe[i]===sig[0]&&exe[i+1]===sig[1]&&exe[i+2]===sig[2]&&exe[i+3]===sig[3])return i;return -1;};
   if((tab=find(0xb6,0x4a,0x06,0x40))>=0)base=tab+0x8e;else if((tab=find(0xd4,0x64,0xaa,0x59))>=0)base=tab+0x9a;else return [];
   const fx=o=>s16(exe,o)/256,vn=o=>u16(exe,o)>>3,out=[];
-  for(let m=0;m<32;m++){const start=base+u16(exe,tab+m*2),V=[],faces=[];let col=0,shade=0,tex=-1,steps=0;const ext=[fx(start+4),fx(start+6),fx(start+8)];let centre=[0,0,0],bad=false;const T=[0,0,0];
+  for(let m=0;m<32;m++){const start=base+u16(exe,tab+m*2),V=[],faces=[];let col=0,shade=0,tex=-1,steps=0,soft=false,gcol=0;const SV=[];const ext=[fx(start+4),fx(start+6),fx(start+8)];let centre=[0,0,0],bad=false;const T=[0,0,0];
     const P=i=>V[i]?V[i].slice():[0,0,0];
-    const face=(idx,uv,t)=>{const p=idx.map(P);if(p.length>=3)faces.push({p,uv:uv||null,tex:uv?t:-1,col,shade});};
+    const face=(idx,uv,t)=>{const p=idx.map(P);if(p.length>=3)faces.push({p,uv:uv||null,tex:uv?t:-1,col:soft&&!uv?gcol:col,shade,sv:soft&&!uv?idx.map(i=>SV[i]||0):null});if(!uv)soft=false;};
     const run=(o,depth)=>{if(depth>40)return;
       while(o>0&&o+2<exe.length&&!bad){if(++steps>6000){bad=true;return;}const op=u16(exe,o);let a=o+2;
         switch(op){
@@ -142,7 +142,8 @@ function readModels(exe){let tab=-1,base=0;
           case 0x06:run(a+14+u16(exe,a+12),depth+1);run(a+16+u16(exe,a+14),depth+1);o=a+16;break;
           case 0x0c:case 0x0e:case 0x10:run(a+10+u16(exe,a+8),depth+1);run(a+12+u16(exe,a+10),depth+1);o=a+12;break;
           case 0x12:o=a+2;break;case 0x14:o=a+6;col=u16(exe,a+2);break;case 0x16:o=a+6;break;case 0x2e:o=a+2;break;
-          case 0x40:case 0x44:case 0xd6:o=a;break;
+          case 0x40:case 0x44:o=a;break;
+          case 0xd6:soft=true;o=a;break;   /* the next plain face is shaded softly: the colour and the corners' darkness that 0xd4 set (ours took the last flat colour: a chest all grey) */
           case 0x4a:o=a+6;break;
           case 0x58:o=a+14;break;case 0x5e:case 0x60:case 0x62:o=a+10;break;case 0x64:case 0x66:case 0x68:o=a+6;break;
           case 0x78:centre=[fx(a+2),fx(a+4),fx(a+6)];o=a+10;break;
@@ -160,7 +161,7 @@ function readModels(exe){let tab=-1,base=0;
           case 0xba:run(o+u16(exe,a+2),depth+1);o=a+4;break;
           case 0xbc:col=u16(exe,a);shade=u16(exe,a+2);o=a+4;break;
           case 0xbe:o=a+4;break;
-          case 0xd4:{const n=u16(exe,a);col=u16(exe,a+2);o=a+4+n*3+(n&1);break;}
+          case 0xd4:{const n=u16(exe,a);col=gcol=u16(exe,a+2);for(let i=0;i<n;i++)SV[vn(a+4+i*3)]=exe[a+6+i*3];o=a+4+n*3+(n&1);break;}
           default:bad=true;}}};
     run(start+10,0);out.push({ext,centre,faces,bad});}
   /* each model's own colours: a little table of palette numbers in the program; a face's colour picks from it */

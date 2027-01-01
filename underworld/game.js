@@ -350,7 +350,7 @@ class Game{
     return true;}
   letGo(o,xw,yw){const P=this.P,uw2=this.G.uw2,c=this.G.com[o.id]||{},q=TAU/256,h=Math.round((((P.yaw%TAU)+TAU)%TAU)/q)&255,px=Math.floor(P.x*8),py=Math.floor(P.y*8),pz=Math.round(P.z*32);
     xw=clamp(xw,0,uw2?208:172);yw=clamp(yw,0,uw2?128:113);
-    if(yw>=(uw2?42:37)){const hh=(h+Math.trunc((xw-(uw2?104:86))*5/13)+1+256)&255,climb=Math.trunc((yw-(uw2?64:56))/6)+Math.trunc((P.pitch||0)/(uw2?.465:Math.PI/8)*4096/768)/* your look, 1024 a step up or down (UW2.EXE 0x29303) */,a=hh*q,sx=px+this.k8(Math.sin(a),7),sy=py+this.k8(Math.cos(a),7),sz=pz+19+2*climb;
+    if(yw>=(uw2?42:37)){const hh=(h+Math.trunc((xw-(uw2?104:86))*5/13)+1+256)&255,climb=Math.trunc((yw-(uw2?64:56))/6)+Math.trunc((P.pitch||0)/(Math.PI/8)*4096/768)/* your look, 1024 a step up or down (UW2.EXE 0x29303) */,a=hh*q,sx=px+this.k8(Math.sin(a),7),sy=py+this.k8(Math.cos(a),7),sz=pz+19+2*climb;
       if(this.placeFree(o,sx,sy,sz,0)){const it=this.split(o,this.count(o));this.ui.changed('inv');const s={x:(sx+.5)/8,y:(sy+.5)/8,z:sz/32,yaw:a,pitch:0,speed:15*47/256,power:0,picture:'object',id:it.id,thing:it,grav:4,thrown:true,rad:(c.radius|0)/8};this.shoot(s);s.vz=climb/4;this.ui.sound('swing');return 'thrown';}}
     const r=2+(c.radius|0)+1,a=h*q;let x8=px+this.k8(Math.sin(a),r),y8=py+this.k8(Math.cos(a),r);if(!this.placeFree(o,x8,y8,pz,r))return false;
     x8+=this.k8(Math.sin(a),3);y8+=this.k8(Math.cos(a),3);if(!this.placeFree(o,x8,y8,pz,r))return false;

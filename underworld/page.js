@@ -321,8 +321,8 @@ const up=e=>{if(rget&&e.pointerType==='mouse'&&e.button===2){rget=false;try{cv.r
   if((e.pointerType==='mouse'&&e.button===2)||(classic&&classic.swinging)){if(classic)classic.swinging=false;letGo();return;}if(!drag||drag.id!==e.pointerId)return;const d=drag;drag=null;if(e.type==='pointerup'&&d.far<=7&&running&&!panel&&!game.conv){if(game.aiming&&e.pointerType!=='mouse')return markAt(e);const h=target(...toView(e.clientX,e.clientY));if(classic&&classic.on)return classicAct(h,e.shiftKey||performance.now()-d.t>550);act(h,e.shiftKey||performance.now()-d.t>550);}};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 /* Looking up and down goes no further than the original's: four key presses each way, the horizon moving about 9 of the
    game's pixels a press, 36 at most (measured in DOSBox, both directions), which is 0.465 of a radian through its lens. */
-/* (the first game tilts the eye by 1/64 of a turn a press, four at most: read from its view numbers as it drew, and its pictures match to the dot) */
-const pitchMax=()=>G&&!G.uw2?Math.PI/8:.465;
+/* (the games tilt the eye by 1/64 of a turn a press, four at most: read from its view numbers as it drew, and its pictures match to the dot) */
+const pitchMax=()=>Math.PI/8;
 function look(dx,dy){const P=game&&game.P;if(!P||panel||game.conv)return;P.yaw=(P.yaw+dx+Math.PI*2)%(Math.PI*2);P.pitch=Math.max(-pitchMax(),Math.min(pitchMax(),P.pitch-dy));}
 /* the original's keys: 3 looks up a step, 1 down a step, 2 straight ahead */
 function lookStep(k){const P=game&&game.P;if(!P)return;if(k===2){P.pitch=0;return;}const st=pitchMax()/4,n=Math.round(P.pitch/st)+(k===3?1:-1);P.pitch=Math.max(-4,Math.min(4,n))*st;}

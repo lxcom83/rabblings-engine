@@ -8,6 +8,8 @@
    - the darkness is worked out only at those corners, by their true distance, and runs straight between them (0xA9A0, 0x9C59,
      0x4A56), a checker between steps;
    - squares go far to near, each one floor, ceiling, right wall, far wall, left wall, slanting wall (0x21626, 0x21EBC).
+   The second game's engine is the same one with a new filler: same eye, same squares and order, no cutting in four, nothing rounded off
+   in its light (UW2.EXE 0xE2A0), its own lens (0xC6B2, 0xDFD0).
    No Three.js and no page here: numbers in, a picture of colour numbers out. */
 (function(root){
 'use strict';
@@ -19,7 +21,9 @@ class Raster{
     this.sp=[];for(let i=0;i<=this.H+1;i++)this.sp.push([1000,0,-1000,0]);}
   clear(c){this.px.fill(c||0);this.z.fill(0);}
   code(p){const x=p[0],y=p[1],z=p[2];let c=0;if(z<=0){c=(x<0?1:2)|(y<0?8:4);return c;}if(x<-z)c|=1;else if(x>z)c|=2;if(y>z)c|=4;else if(y<-z)c|=8;return c;}
-  light(p){const a=p[0]>>5,b=p[1]>>5,c=p[2]>>5,S=this.shade;const d=isq((a*a+b*b+c*c)&0xffff)&255;let l=((d*(S[0]&255)&0xffff)>>6&255)+S[2];if(l<0)l=0;return Math.min(15,l+S[1]);}
+  /* the second game's (UW2.EXE 0xE2A0): the same rule without rounding anything off */
+  light2(p){const S=this.shade;return Math.min(15,Math.max(0,Math.hypot(p[0],p[1],p[2])/32*S[0]/64+S[2])+S[1]);}
+  light(p){if(this.L.even)return this.light2(p);const a=p[0]>>5,b=p[1]>>5,c=p[2]>>5,S=this.shade;const d=isq((a*a+b*b+c*c)&0xffff)&255;let l=((d*(S[0]&255)&0xffff)>>6&255)+S[2];if(l<0)l=0;return Math.min(15,l+S[1]);}
   /* cut a face (corners [X, Y, Z, u, v]) to the view: top, bottom, left, right */
   cut(P){for(const [bit,f] of [[4,p=>p[2]-p[1]],[8,p=>p[2]+p[1]],[1,p=>p[2]+p[0]],[2,p=>p[2]-p[0]]]){let or=0,and=15;for(const p of P){const c=this.code(p);or|=c;and&=c;}if(and)return null;if(!or)break;if(!(or&bit))continue;
       const out=[];for(let i=0;i<P.length;i++){const a=P[(i+P.length-1)%P.length],b=P[i],fa=f(a),fb=f(b);
@@ -32,8 +36,10 @@ class Raster{
     const mid=(a,b)=>a.map((v,i)=>(v+b[i])>>1),[a,b,c,d]=P,ab=mid(a,b),bc=mid(b,c),cd=mid(c,d),da=mid(d,a),m=mid(ab,cd);
     for(const q of [[a,ab,m,da],[ab,b,bc,m],[da,m,cd,d],[m,bc,c,cd]])this.face(q,tex,true);}
   floor(P,tex){this.face(P,tex,false);}
-  face(P,tex,wall){P=this.cut(P);if(!P)return;const L=this.L,V=[];
-    for(const p of P){const z=p[2];if(z<=0)return;V.push({x:Math.trunc(p[0]*L.cx/z)+L.cx,y:Math.trunc(p[1]*L.cy/z)+L.cy,u:p[3],v:p[4],X:p[0],z,l:this.light(p)});}
+  face(P,tex,wall){if(this.L.even)for(const p of P){p[3]=(p[3]>>8)*256+128;p[4]=(p[4]>>6)*64+32;}   /* the second game runs its pictures from the middle of the first dot to the middle of the last */
+    P=this.cut(P);if(!P)return;const L=this.L,V=[];
+    for(const p of P){const z=p[2];if(z<=0)return;V.push({x:Math.trunc(p[0]*L.cx/z)+L.cx,y:Math.trunc(p[1]*(L.hy||L.cy)/z)+L.cy,u:p[3],v:p[4],X:p[0],Y:p[1],z,l:this.light(p)});}
+    if(L.even&&tex)return this.evenDots(V,tex);
     if(tex)wall?this.wallDots(V,tex):this.floorDots(V,tex);else this.black(V);
     if(this.lit&&tex)this.shadeDots(V);}
   /* walk down both sides of a face from its highest corner, a row at a time */
@@ -52,6 +58,17 @@ class Raster{
     const za=1/a.z,zs=b.x>a.x?(1/b.z-za)/(b.x-a.x):0,Z=this.z,P=this.px,H=this.H-1,flat=b.x===a.x?Math.max(1/a.z,1/b.z):0,tt=th*64-1;
     this.rows(V,['x','v'],(y,l,r)=>{const xl=Math.floor(l[0]),xr=Math.floor(r[0]),d=xr-xl;if(d<0)return;const vl=Math.floor(l[1]),st=d?(Math.floor(r[1])-vl)/d:0;let v=l[1],o=(H-y)*W+xl;
       for(let x=xl;x<=xr;x++,o++,v+=st){P[o]=px[((v&tt)>>6)*tw+(C[x]&tw-1)];Z[o]=flat||za+zs*(x-a.x);}});}
+  /* the second game's filler (UW2.EXE 0xE145, in 32 bits): picture and darkness both true to the distance, corners kept to parts of a
+     dot. Its inner loops were not read; taken at the middle of each dot, which is within a dot of the original everywhere looked at */
+  evenDots(V,tex){const W=this.W,px=tex.px,tw=tex.w,th=tex.h,Z=this.z,P=this.px,H=this.H-1,T=this.map,lit=this.lit,L=this.L,n=V.length,K=['fx','q','U','V','G'];let top=-1e9,bot=1e9;
+    for(const p of V){p.q=1/p.z;p.fx=p.X*p.q*L.cx+L.cx;p.fy=p.Y*p.q*(L.hy||L.cy)+L.cy;p.U=p.u*p.q;p.V=p.v*p.q;p.G=p.l*p.q;top=Math.max(top,p.fy);bot=Math.min(bot,p.fy);}
+    const SX=.5,SY=.5,l=[0,0,0,0,0],r=[0,0,0,0,0];
+    for(let y=Math.max(0,Math.ceil(bot-SY));y<=Math.min(H,Math.ceil(top-SY)-1);y++){const Y=y+SY;let have=0;
+      for(let i=0;i<n;i++){const a=V[i],b=V[(i+1)%n];if((a.fy<=Y)===(b.fy<=Y))continue;const t=(Y-a.fy)/(b.fy-a.fy),x=a.fx+(b.fx-a.fx)*t;
+        const put=o=>{for(let k=0;k<5;k++)o[k]=a[K[k]]+(b[K[k]]-a[K[k]])*t;};if(!have){put(l);put(r);have=1;}else{if(x<l[0])put(l);if(x>r[0])put(r);}}
+      if(!have)continue;const d=r[0]-l[0],xa=Math.max(0,Math.ceil(l[0]-SX)),xb=Math.min(W-1,Math.ceil(r[0]-SX)-1);if(xb<xa||d<=0)continue;
+      const f=(xa+SX-l[0])/d,st=1/d,w=k=>l[k]+(r[k]-l[k])*f,g=k=>(r[k]-l[k])*st;let q=w(1),u=w(2),v=w(3),e=w(4),o=(H-y)*W+xa;const qs=g(1),us=g(2),vs=g(3),es=g(4);
+      for(let x=xa;x<=xb;x++,o++,q+=qs,u+=us,v+=vs,e+=es){const z=1/q,i=px[((Math.floor(v*z)>>6)&th-1)*tw+(Math.floor(u*z)>>8&tw-1)];P[o]=lit?T[(Math.min(15,Math.floor(e*z+.5+((x+y)&1?.25:-.25)))<<8)+i]:i;Z[o]=q;}}}
   floorDots(V,tex){const W=this.W,px=tex.px,tw=tex.w,th=tex.h,Z=this.z,P=this.px,H=this.H-1;for(const p of V)p.q=1/p.z;
     const sh=tw===32?5:6,tt=th*tw-1;
     this.rows(V,['x','u','v','q'],(y,l,r)=>{const xl=Math.floor(l[0]),xr=Math.floor(r[0]),d=xr-xl;if(d<0)return;const ul=Math.floor(l[1]),us=d?Math.trunc((Math.floor(r[1])-ul)/d):0,vs=d?(Math.floor(r[2])-Math.floor(l[2]))/d:0,qs=d?(r[3]-l[3])/d:0;let u=ul,v=l[2],q=l[3]-.5,o=(H-y)*W+xl;
@@ -73,7 +90,7 @@ class Raster{
        (tilted, a little further back or on: fitted to the dot at three tilts) (the numbers the program writes into its own corner code at 0xF10E, 0xF11A and 0xF126, read from memory at four places) */
     const s=Math.sin(ya),c=Math.cos(ya),L=this.L,px=Math.floor(cam.x*256),py=Math.floor(cam.y*256),along=d=>(d[0]>0?px:d[0]<0?-1-px:0)+(d[1]>0?py:d[1]<0?-1-py:0),
       ex=Math.floor(along(R)-L.left*c),pt=cam.pitch||0,ps=Math.sin(pt),pc=Math.cos(pt),ey=Math.floor(along(F)+L.left*s)-Math.round((L.up+7)*ps),ez=Math.floor(cam.z*256)+Math.round(L.up*pc),m=[L.mx*c,L.mx*s,L.mz*s,L.mz*c].map(v=>Math.trunc(v)*2/65536);
-    const at=(x,y,h,u,v)=>{const gx=(x*R[0]+y*R[1])*256-ex,gy=(x*F[0]+y*F[1])*256-ey;const X=Math.floor(gx*m[0])+Math.floor(-gy*m[1]),hh=h*64-ez;if(!pt)return [X,hh,Math.floor(gx*m[2])+Math.floor(gy*m[3]),u,v];const a=gx*s+gy*c;return [X,Math.floor(hh*pc-a*ps),Math.floor((hh*ps+a*pc)*L.mz/32768),u,v];};this.level=!pt;
+    const at=(x,y,h,u,v)=>{const gx=(x*R[0]+y*R[1])*256-ex,gy=(x*F[0]+y*F[1])*256-ey;const X=Math.floor(gx*m[0])+Math.floor(-gy*m[1]),hh=h*64-ez;if(!pt)return [X,hh,Math.floor(gx*m[2])+Math.floor(gy*m[3]),u,v];const a=gx*s+gy*c;return [X,Math.floor(hh*pc-a*ps),Math.floor((hh*ps+a*pc)*L.mz/32768),u,v];};this.level=!pt&&!L.even;
     const SL={6:[0,1],7:[0,-1],8:[1,0],9:[-1,0]},SHUT={0:[1,1,1,1],2:[1,0,0,1],3:[1,1,0,0],4:[0,0,1,1],5:[0,1,1,0]};   /* closed to north, east, south, west */
     const square=(i,j)=>{const X=tx+F[0]*j+R[0]*i,Y=ty+F[1]*j+R[1]*i,t=ts(X,Y);if(!t||!t.type)return;const out=Math.floor(Math.sqrt(i*i+j*j)+1e-9)>shade[3],h=t.floor;
       /* a corner of the square in the turned map (a right, b ahead, each 0 or 1) as the world has it, and the floor's height there in quarter squares */
@@ -94,7 +111,7 @@ class Raster{
     return this;}
   stand(at,A,B,t0,t1,z0,z1,hi,tex){const u=tex?tex.w*256-256:0x3f00,v=hi*1024-1;this.wall([at(A[0],A[1],t0,0,0),at(B[0],B[1],t1,u,0),at(B[0],B[1],z1,u,v),at(A[0],A[1],z0,0,v)],tex);}
 }
-const LENS={uw1:{w:172,h:112,cx:86,cy:56,mx:25842,mz:24996,left:8,up:10,eye:164}};
+const LENS={uw2:{w:208,h:127,cx:104,cy:63,hy:64,mx:24382,mz:24996,left:8,up:10,eye:164,even:1,top:1},uw1:{w:172,h:112,cx:86,cy:56,mx:25842,mz:24996,left:8,up:10,eye:164}};
 const api={Raster,LENS,isq};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.UWRaster=api;
 })(typeof self!=='undefined'?self:this);
