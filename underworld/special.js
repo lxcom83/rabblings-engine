@@ -63,6 +63,17 @@ const two={
     if(t.ftex===o.owner&&t.floor>=1){t.ftex=(o.y<<3)|o.x;t.floor-=1;t.changed=true;retile(this);this.ui.sound('rumble');}return true;},
   /* 11: the force field here lets you by if you wear the fraznium gauntlets and circlet (either, with owner 0), and closes again (UW2.EXE 0x8671D) */
   11(o,x,y){const W=this.P.wear,f=inSquare(this,x,y,365)[0];if(f){f.z=!(o.owner&63)&&((W.hands&&W.hands.id===51)||(W.head&&W.head.id===52))?127:0;this.ui.changed('things');}return true;},
+  /* 31: the fighters of the Pits are let go (0x7F44A): with the talks' own list of them, nothing is left for it to do here */
+  31(){return true;},
+  /* 34: the castle's garden as the story goes on, once for each value of story clock 1 (UW2.EXE 0x85D7E, 0x85BCD): a third of the plants wither
+     each time and shift a little, from 3 on the fountain is shut off (its water goes and the floor shows), and from 13 mushrooms come up in
+     four squares of ten */
+  34(o,x,y){const P=this.P,c=P.xclock[1]|0;P.garden=P.garden|0;if(P.garden>>c&1)return true;P.garden|=1<<c;const r=n=>Math.floor(Math.random()*n),j=v=>v>0&&v<7?(v+r(2)+r(2)+7)%8:v;
+    for(let X=x;X<=x+o.x;X++)for(let Y=y;Y<=y+o.y;Y++){const t=this.L.tiles[(Y&63)*64+(X&63)];if(!t)continue;
+      for(const k of t.list.slice()){if((k.id===217||k.id===218)&&!r(3)){k.id=k.id===217?218:r(2)?185:r(2)?193:214;k.x=j(k.x);k.y=j(k.y);}
+        if(c>=3&&c<13&&k.id===457){this.lift(k);t.ftex=o.owner&15;t.changed=true;retile(this);}}
+      if(c>=13&&t.type&&r(100)<43){const m=this.make(185);this.put(m,X+(1+r(6)+.5)/8,Y+(1+r(6)+.5)/8,t.floor/4);}}
+    this.ui.changed('things');return true;},
   /* 18: the switch here is put back: owner 1 or 2 off, 4 on, 3 the other way; what it does, it does (0x867F9) */
   18(o,x,y){const t=this.L.tiles[(y&63)*64+(x&63)],k=t&&t.list.find(b=>b.id>=368&&b.id<384),w=o.owner;if(k&&w&&(w===3||((k.id&15)>7)!==(w>2)))this.flip(k,true);return true;},
   /* 19: reset the Academy's platform puzzle */

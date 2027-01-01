@@ -433,11 +433,15 @@ class Game{
      one did).
      tiles true (flag 0x40: Sheet Lightning, Flame Wind): each open square rolls 0 to (the block's squares + 2) under the
      count left; a struck square takes one off the count, and the block is gone over up to five times while any are left. */
-  area1(sx,sy,yaw,self,count,tiles,cb){const h=Math.round((((yaw%TAU)+TAU)%TAU)/TAU*256)&255,th=h*TAU/256,
-      k=v=>{const q=Math.trunc(Math.trunc(Math.trunc(32767*v)/128)*4/256);return q+Math.sign(q);};
-    let x0=Math.floor(sx)+k(Math.sin(th))-2,y0=Math.floor(sy)+k(Math.cos(th))-2,w=5,hh=5;
+  /* The second game's scan (UW2.EXE 0x9DB46) is the same with the middle and size given for each spell (the seven-byte rows at
+     DS:1B0C), and a third way, 'all' (flag 0x80: Reveal, Mass Confusion, Flame Wind, Shockwave, Frost): each open square is offered
+     first by itself, then everything in it, things as well as creatures. */
+  area1(sx,sy,yaw,self,count,tiles,cb,dist,rad){dist=dist===undefined?4:dist;rad=rad===undefined?2:rad;const h=Math.round((((yaw%TAU)+TAU)%TAU)/TAU*256)&255,th=h*TAU/256,
+      k=v=>{const q=Math.trunc(Math.trunc(Math.trunc(32767*v)/128)*dist/256);return q+Math.sign(q);};
+    let x0=Math.floor(sx)+k(Math.sin(th))-rad,y0=Math.floor(sy)+k(Math.cos(th))-rad,w=2*rad+1,hh=2*rad+1;
     if(x0>=64||x0+w<0||y0>=64||y0+hh<0)return;if(x0<0){w+=x0;x0=0;}else if(x0+w>=64)w-=x0+w-64;if(y0<0){hh+=y0;y0=0;}else if(y0+hh>64)hh-=y0+hh-64;if(w<=0||hh<=0)return;
-    for(let pass=0;pass<(tiles?5:1);pass++)for(let x=x0;x<=x0+w;x++)for(let y=y0;y<=y0+hh;y++){if(x>63||y>63)continue;const t=this.L.tiles[y*64+x];if(!t)continue;
+    const all=tiles==='all';for(let pass=0;pass<(tiles&&!all?5:1);pass++)for(let x=x0;x<=x0+w;x++)for(let y=y0;y<=y0+hh;y++){if(x>63||y>63)continue;const t=this.L.tiles[y*64+x];if(!t)continue;
+        if(all){if(t.type&&cb(x,y,null)&&--count<=0)return;for(const o of t.list.slice())if(o.act!=='dying'&&cb(x,y,o)&&--count<=0)return;continue;}
         if(tiles){if(!t.type||!(rnd(w*hh+3)<count))continue;if(cb(x,y,null)&&--count<=0)return;}
         else for(const o of t.list.slice())if(o.npc&&o!==self&&o.act!=='dying'&&cb(x,y,o)&&--count<=0)return;}}
   /* Sheet Lightning (kind 2) and Flame Wind (kind 1), first game (UW.EXE 0x3515A, the callbacks 0x34A0E and 0x34A9B, the
@@ -453,6 +457,25 @@ class Game{
       for(const o of t.list.slice())if(o.npc&&o.act!=='dying'){const d=dmg((this.G.com[o.id]||{}).scale|0);if(d){if(!from)this.anger(o);this.wound(o,d);}}
       if(Math.floor(P.x)===x&&Math.floor(P.y)===y){const d=dmg((this.G.com[127]||{}).scale|0);if(d){this.ui.flash(kind===1?'#ff6020':'#a0c0ff');this.hurt(d,'spell');}}};
     this.area1(sx,sy,yaw,from,nd(3,4),true,(x,y)=>{this.ui.fx(kind===1?'fire':'lightning',x+.5,y+.5,this.w.floorH(x+.5,y+.5)+.4);hit(x,y);if(kind===1){hit(x+1,y);hit(x-1,y);hit(x,y+1);hit(x,y-1);}return true;});}
+  /* What a spell's touch may do to a creature at all (UW.EXE 0x25EAF, UW2.EXE 0x27BD3): magic is shrugged off on a roll of 0-2 under the
+     low two bits of its common-object byte 8, the rest outright by the matching bit */
+  resists(n,type){const b=(this.G.com[n.id]||{}).scale|0;return !!((type&3)&&rnd(3)<(b&3)||(b&type&0xfc));}
+  /* Reveal, both games (UW.EXE 0x34963, UW2.EXE 0x9F4F5): everything in the block ahead that hides something to be found by looking is
+     looked at as if your search skill were 45 */
+  revealIn(t){const P=this.P,was=P.skills.search;let n=0;for(const o of t.list.slice()){if(isTrap(o.id)||isTrig(o.id))continue;const look=this.kids(o).some(k=>k.id===419);if(isDoor(o.id)&&(o.id&7)===7){o.found=true;n++;}if(!look)continue;P.skills.search=45;try{this.fire(o,T_LOOK);}finally{P.skills.search=was;}n++;}return n;}
+  /* Confusion (UW.EXE 0x34D13) and Mass Confusion (UW2.EXE 0x9D4EE): what does not resist goes wandering (goal 2) and bears you no more ill will than unease */
+  confused(n){if(!this.resists(n,3)){n.npc.goal=2;n.npc.gtarg=1;n.npc.attitude=1;n.hunting=0;n.keep=undefined;this.ui.fx('magic',n.fx,n.fy,n.fz+.4);}return true;}
+  /* The second game's area spells (UW2.EXE 0x9DF43 and its callbacks): count, distance ahead, reach each way */
+  area2(kind){const P=this.P,c=P.skills.casting|0,nd=(n,d)=>{let v=n;for(let i=0;i<n;i++)v+=rnd(d);return v;};
+    const burn=(x,y,o,d,type)=>{if(o===P){if(!this.resists({id:127},type)){this.ui.flash(type&8?'#ff6020':'#a0c0ff');this.hurt(d,'spell');}return;}if(o.npc){if(!this.resists(o,type)){this.anger(o);this.wound(o,d);}}},
+      square=(x,y,dice,type)=>{for(const o of this.L.tiles[y*64+x].list.slice())if(o.npc&&o.act!=='dying')burn(x,y,o,nd(...dice),type);if(Math.floor(P.x)===x&&Math.floor(P.y)===y)burn(x,y,P,nd(...dice),type);},
+      fx=(k,x,y)=>this.ui.fx(k,x+.5,y+.5,this.w.floorH(x+.5,y+.5)+.4),run=(n,mode,cb,d,r)=>this.area1(P.x,P.y,P.yaw,null,n,mode,cb,d,r);
+    if(kind==='lightning')run(6,true,(x,y)=>{fx('lightning',x,y);square(x,y,[6,5],3);return true;},4,2);
+    else if(kind==='fire'){let last=-1,k=0;run(10,'all',(x,y,o)=>{const at=y*64+x,who=o&&o.npc;if(at===last||k>=5||!who&&rnd(3))return false;last=at;if(who)k++;fx('fire',x,y);square(x,y,[10,6],11);return true;},4,2);}
+    else if(kind==='rock')run(50,'all',(x,y,o)=>{if(!o){fx('rock',x,y);return false;}if(!o.npc)return false;burn(x,y,o,(c>>1)+15,3);return true;},0,1);
+    else if(kind==='ice')run(5,'all',(x,y,o)=>{if(!o){fx('ice',x,y);return false;}if(!o.npc)return false;burn(x,y,o,10,0x23);return true;},3,1);
+    else if(kind==='confuse')run(12,'all',(x,y,o)=>!!(o&&o.npc&&this.confused(o)),4,2);
+    else if(kind==='terror'){let sum=0;run(50,false,(x,y,o)=>{if(this.resists(o,0x80)||c*10<sum)return false;sum+=o.npc.hp;if(o.npc.goal===6)burn(x,y,o,c,3);else{o.npc.goal=6;o.npc.gtarg=1;o.scared=60;}this.ui.fx('magic',o.fx,o.fy,o.fz+.4);return true;},4,2);}}
   /* the mark given (Classic): aim = {yaw, pitch} through the pointer, o = the creature under it if any */
   fireAimed(aim){const a=this.aiming;if(!a)return false;if(this.markKind(a.spell)==='creature'&&!(aim&&aim.o&&aim.o.npc)){if(!this.G.uw2)this.say(this.t1(RUSE1));return false;}this.aiming=null;this.ui.changed('aim');if(a.wand){if(a.wand.quality>0)a.wand.quality--;}
     this.effect(a.spell,{aim});return true;}
@@ -473,12 +496,13 @@ class Game{
       case 'hallucinate':add();this.say(this.t1(uw2?243:228));break;   /* both games say it (DOSBox, second game: the green potion, link 581) */
       case 'freeze_time':this.frozen=s.seconds;add();break;
       case 'missile':this.shoot({x:P.x,y:P.y,z:P.z+R.movement.eye_height-.08,...(o&&o.aim?{yaw:o.aim.yaw,pitch:o.aim.pitch}:this.line()),speed:7,power:s.power,burst:s.burst||0,picture:s.picture||'magic',mine:true,homing:s.homing});break;
-      case 'wind':if(!uw2&&s.picture!=='rock'){this.areaWind(P.x,P.y,P.yaw,null,s.picture==='fire'?1:2);break;}for(let i=-2;i<=2;i++)if(s.picture!=='rock')this.shoot({x:P.x,y:P.y,z:P.z+.5,yaw:P.yaw+i*.22,pitch:P.pitch,speed:6,power:Math.round(s.power*.6),burst:.8,picture:s.picture,mine:true});if(s.picture==='rock'){for(const n of nearby(5))this.wound(n,die(s.power));this.ui.flash('#806040');}break;
+      case 'wind':if(uw2){this.area2(s.picture);break;}if(!uw2&&s.picture!=='rock'){this.areaWind(P.x,P.y,P.yaw,null,s.picture==='fire'?1:2);break;}for(let i=-2;i<=2;i++)if(s.picture!=='rock')this.shoot({x:P.x,y:P.y,z:P.z+.5,yaw:P.yaw+i*.22,pitch:P.pitch,speed:6,power:Math.round(s.power*.6),burst:.8,picture:s.picture,mine:true});if(s.picture==='rock'){for(const n of nearby(5))this.wound(n,die(s.power));this.ui.flash('#806040');}break;
       case 'poison':{const n=uw2?foe():near1();if(n){n.poisoned=s.power;n.poisonT=0;this.anger(n);}else this.nothing();break;}
+      case 'terror':this.area2('terror');break;
       case 'paralyse':{const n=uw2?foe():near1();if(n)n.held=s.seconds;else this.nothing();break;}
       case 'charm':{const n=uw2?foe():near1();if(n){n.npc.attitude=3;n.npc.goal=8;n.held=0;}else this.nothing();break;}
       case 'fear':{if(!uw2){const n=near1();if(n&&(!s.undead||undead(n)))n.scared=s.seconds;break;}for(const n of nearby(7))if(!s.undead||undead(n))n.scared=s.seconds;break;}
-      case 'confuse':for(const n of nearby(7))n.dizzy=s.seconds;break;
+      case 'confuse':if(uw2)this.area2('confuse');else{let c=3;for(let i=0;i<3;i++)c+=rnd(4);this.area1(P.x,P.y,P.yaw,null,c,false,(x,y,n)=>this.confused(n));}break;
       case 'smite_undead':{if(!uw2){/* first game (UW.EXE 0x34B8A): the first creature in the block ahead that carries the undead bit takes 255, unless its magic bits save it; no words either way */
           this.area1(P.x,P.y,P.yaw,null,1,false,(x,y,n)=>{const b=(this.G.com[n.id]||{}).scale|0;if(!(b&0x80))return false;if(!(rnd(3)<(b&3))){this.anger(n);this.wound(n,255);}return true;});break;}
         const n=foe();if(n&&undead(n))this.wound(n,s.power);else this.nothing();break;}
@@ -488,7 +512,7 @@ class Game{
       case 'spike_door':{const d=this.aimThing;if(d&&isDoor(d.id)&&d.id<328)d.owner|=2;else this.nothing();break;}
       case 'identify':{const l=this.all();let n=0;for(const x of l)if(!x.known&&this.enchantOf(x)){x.known=true;n++;this.say(this.describe(x));}if(!n)this.nothing();break;}
       case 'mend':{const w=P.wear.weapon;if(w)w.quality=63;for(const k of WEAR)if(P.wear[k]&&R.wear.has(P.wear[k].id))P.wear[k].quality=63;break;}
-      case 'remove_trap':case 'detect_trap':case 'reveal':{let n=0;const X=Math.floor(P.x),Y=Math.floor(P.y);for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const t=this.w.tile(X+i,Y+j);if(!t)continue;for(const o of t.list.slice()){if(isDoor(o.id)&&(o.id&7)===7)o.found=true;if(o.id===416&&this.L.things[o.link]&&[384,386,390].includes(this.L.things[o.link].id)){n++;if(s.does==='remove_trap')this.lift(o);}if(s.does==='reveal'&&o.invis&&o.id<384)o.invis=0;}}this.say(n?(s.does==='remove_trap'?'You disarm a trap.':this.t1(uw2?304:98).split('!')[0]+'!'):this.t1(uw2?110:97));this.ui.changed('things');break;}
+      case 'remove_trap':case 'detect_trap':case 'reveal':{let n=0;if(s.does==='reveal'){if(uw2)this.area1(P.x,P.y,P.yaw,null,100,'all',(x,y,o)=>{if(!o)n+=this.revealIn(this.L.tiles[y*64+x]);return false;},1,2);else this.area1(P.x,P.y,P.yaw,null,3+rnd(4)+rnd(4)+rnd(4),'all',(x,y,o)=>{const k=o?0:this.revealIn(this.L.tiles[y*64+x]);n+=k;return k>0;});if(!n)this.nothing();this.ui.changed('things');break;}const X=Math.floor(P.x),Y=Math.floor(P.y);for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const t=this.w.tile(X+i,Y+j);if(!t)continue;for(const o of t.list.slice()){if(isDoor(o.id)&&(o.id&7)===7)o.found=true;if(o.id===416&&this.L.things[o.link]&&[384,386,390].includes(this.L.things[o.link].id)){n++;if(s.does==='remove_trap')this.lift(o);}if(s.does==='reveal'&&o.invis&&o.id<384)o.invis=0;}}this.say(n?(s.does==='remove_trap'?'You disarm a trap.':this.t1(uw2?304:98).split('!')[0]+'!'):this.t1(uw2?110:97));this.ui.changed('things');break;}
       /* Altara's ring (the spell number 208; UW2.EXE 0xA02B1, 0xA030A): the nearest of the Guardian's marks (a signet ring nobody can see, flags 2 and
          4) within two squares each way is broken. Quest 128 keeps a mark for each world done (the castle has none), quest 52 the Ice Caverns', and all eight set quest 14 */
       case 'break_line':{const X=Math.floor(P.x),Y=Math.floor(P.y);let hit=null;for(let i=-2;i<=2&&!hit;i++)for(let j=-2;j<=2&&!hit;j++){const t=this.w.tile(X+i,Y+j);hit=t&&t.list.find(q=>q.id===53&&q.doordir&&q.invis)||null;}

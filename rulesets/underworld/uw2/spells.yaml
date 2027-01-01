@@ -564,8 +564,7 @@ spells:
     name: "Mass Paralyze"
     runes: ""
     circle: 0
-    does: "paralyse"
-    seconds: 15
+    does: "terror"     # the program makes them run from you, whatever the name says
     enchant: [101, 320]
   - id: "acid"
     name: "Acid"
