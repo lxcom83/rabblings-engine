@@ -19,7 +19,7 @@ for(const spec of [{top:115,cruise:95,climb:1000},{top:121,cruise:100,climb:1400
   for(let i=0;i<60*60;i++)fight.step(1/60,false,{});   /* a minute on its route */
   let landed=false;A.land(e,{x:0,z:0,heightAt:flat,done:()=>{landed=true;A.leave(fight,e);}});crash=false;const stages=new Set();
   for(t=0;t<600&&!landed;t+=1/60){fight.step(1/60,false,{});if(e.phase)stages.add(e.phase.stage);if(p.crashed){crash=true;break;}}
-  check(!crash&&landed&&['gate','final','flare','roll'].filter(s=>stages.has(s)).length>=3&&Math.hypot(p.pos.x,p.pos.z)<900&&p.speed<1.5,'it comes home, approaches, flares, rolls out and stops on the field ('+[...stages].join(', ')+'; '+Math.round(Math.hypot(p.pos.x,p.pos.z))+' m from its middle)');
+  check(!crash&&landed&&['join','approach','flare','roll'].filter(s=>stages.has(s)).length>=3&&Math.hypot(p.pos.x,p.pos.z)<900&&p.speed<1.5,'it comes home, approaches, flares, rolls out and stops on the field ('+[...stages].join(', ')+'; '+Math.round(Math.hypot(p.pos.x,p.pos.z))+' m from its middle)');
   check(!fight.planes.includes(e)&&e.gone,'and having landed, it leaves the mission');}
 /* ---------- a patrol held for its time ---------- */
 {const fight=Fi.create(T,{add(){},remove(){}},{heightAt:flat}),p=P.plane({top:115,cruise:95,climb:1000});p.pos=new T.Vector3(0,700,0);p.quat=new T.Quaternion();p.speed=45;

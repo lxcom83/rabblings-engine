@@ -161,7 +161,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
       if(at.landmark!=null)return (by&&by.get(at.landmark))||(ctx.objectsOf?ctx.objectsOf(at.landmark):null)||[];return (by&&by.get('division'+at.division))||[];};
     M.flights=[];M.pending=[];M.clock=T0;M.file=FILE;
     const AF=root.RabFlyAirfield||(typeof require!=='undefined'?require('../flight/airfield.js'):null),RS=root.RabRBSim||(typeof require!=='undefined'?require('./rbsim.js'):null);
-    const SKY=ctx.sky||null,AFR=Object.assign({stagger:2,roll_mph:5,up_ft:10,climb:150,gate:2500,gate_step:1400,park_side:28,park_back:30},SKY&&SKY.airfield||{});
+    const SKY=ctx.sky||null,AFR=Object.assign({stagger:2,roll_mph:5,up_ft:10,climb:150,near:21120,land_gap:10,park_side:28,park_back:30},SKY&&SKY.airfield||{});
     /* a waypoint's field: the aerodrome it names, at our own place for it on the map (the middle of its own field), else the point */
     const fieldOf=w=>{const at=S.place(w.place,nDiv);if(at.landmark!=null){const m=marks[at.landmark];if(m&&m.kindNo===0){const p=t.place(m.lat,m.lon,true);if(p&&inMap(p))return p;}}return W(w.x,w.y);};
     /* (game, 0x4191e0, 0x4190f0) a field's own places and headings (aerolane.dat), by its layout and turned with it: what 'stand' (to
@@ -223,6 +223,9 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
         if(a&&!(up(a)||a.p.speed>AFR.roll_mph*.44704))continue;
         r.cleared.add(e);if(e===me){M.cleared=true;if(M.onCleared)M.onCleared();}else if(e.phase&&e.phase.kind==='takeoff')e.phase.wait=0;break;}
       if(all.every(up))r.away=true;};
+    M.fieldOf=fieldOf;
+    const LANDR=landRules(AFR),landAt=(r,e,cleared)=>{const fl=fieldOf(r.landW),ln=laneOf(r.landW,'land'),sp=ln?ln.at(e.seat|0):fl;e.lead=null;e.route=null;
+      AF.land(e,{x:sp[0],z:sp[1],heading:ln?ln.heading:undefined,heightAt:hAt,cleared,rules:LANDR,done:x=>{x.landedAt=M.time;if(AF.leave)AF.leave(fight,x);}});};
     M.fileStep=dt=>{for(const r of M.flights){if(r.onField&&!r.away)clearing(r,dt);const live=r.planes.filter(e=>!e.dead&&!e.down&&!e.gone);if(!live.length)continue;
         if(r.mine){const w=M.wps[M.myLeg|0];if(w&&Math.hypot(w.x-me.p.pos.x,w.z-me.p.pos.z)<900&&(M.myLeg|0)<M.wps.length-1)M.myLeg=(M.myLeg|0)+1;
         }
@@ -232,9 +235,17 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
         const k=r.mine?(M.myLeg|0):L.route?Math.min(L.wp|0,r.RW.length-1):0,w=r.RW[Math.max(0,Math.min(k,r.RW.length-1))];
         if(w){const wp=r.mine?M.wps[k]:L.route&&L.route[Math.min(L.wp|0,L.route.length-1)],near=wp&&Math.hypot(wp.x-L.p.pos.x,wp.z-L.p.pos.z)<1500,no=L.holding||near?w.formation:w.enroute;   /* (reading) the formation there from 1.5 km out (ours), the one on the way before */
           if(no!==r.form){r.form=no;const sl=slotsFor(r.planes.length,no);r.planes.forEach((e,i)=>{if(e!==L&&e!==me&&e.lead)e.slot=sl(i);});r.formName=data.formations&&data.formations[no]?data.formations[no].name:null;}}
-        /* home to land: the flight's route flown and a landing at the end of it */
-        if(!r.mine&&r.landW&&!r.landing&&AF&&!L.phase&&(L.routeDone||!L.route||!L.route.length)){r.landing=true;const fl=fieldOf(r.landW),ln=laneOf(r.landW,'land');
-          live.forEach((e,i)=>{e.lead=null;e.route=null;const sp=ln?ln.at(e.seat|0):fl;AF.land(e,{x:sp[0],z:sp[1],heading:ln?ln.heading:undefined,heightAt:hAt,gate:AFR.gate+AFR.gate_step*i,done:x=>{x.landedAt=M.time;if(AF.leave)AF.leave(fight,x);}});});}}};
+        /* home to land: the route flown and the field within four miles. (game, 0x4ac380) They are sent down one at a time, ten
+           seconds apart, the last seat first and the leader last; he circles the field till then, and the others keep their
+           places on him. In the player's flight it is the same, and his own turn is told him ("You can land now") */
+        if(r.landW&&AF&&!r.landing){const fl=fieldOf(r.landW),nearF=Math.hypot(L.p.pos.x-fl[0],L.p.pos.z-fl[1])<AFR.near*.3048,w=r.mine?M.wps[M.wps.length-1]:null;
+          const home=r.mine?(M.myLeg|0)>=M.wps.length-1&&M.time>60&&!me.p.onGround&&nearF&&(r.atLast||(r.atLast=Math.hypot(w.x-me.p.pos.x,w.z-me.p.pos.z)<900))&&!fight.planes.some(q=>q.side!==mySide&&!q.dead&&!q.still&&q.p.pos.distanceTo(me.p.pos)<3000)
+            :!L.phase&&(L.routeDone||!L.route||!L.route.length);
+          if(home){r.landing=true;r.sent=new Set();r.nextDown=0;if(L!==me)landAt(r,L,false);}}
+        if(r.landing){const fl=fieldOf(r.landW);r.nextDown-=dt;
+          if(L!==me&&live.includes(L)&&!L.phase&&!L.landedAt)landAt(r,L,r.sent.has(L));   /* a new leader: he circles till his turn */
+          if(r.nextDown<=0&&(!live.includes(L)||live.some(e=>Math.hypot(e.p.pos.x-fl[0],e.p.pos.z-fl[1])<AFR.near*.3048))){const seat=e=>e===me?MIS.player.position:e.seat|0,next=live.filter(e=>!r.sent.has(e)).sort((a,b)=>a===L?1:b===L?-1:seat(b)-seat(a))[0];
+            if(next){r.sent.add(next);r.nextDown=AFR.land_gap;if(next===me){M.landCleared=true;if(M.onLand)M.onLand();}else if(next.phase&&next.phase.kind==='land')next.phase.cleared=true;else landAt(r,next,true);}}}}};
     /* each flight where the file has it when the player's flight sets out; those that set out later come at their time */
     for(const f of flights){if(f===FT)continue;if(f.waypoints.length&&f.waypoints[0].ms>T0)M.pending.push(f);}
     make(FT,T0);for(const f of flights)if(f!==FT&&!M.pending.includes(f)){const w=f.waypoints[0];if(w&&w.action===11&&w.ms>=T0&&held(w)){M.pending.push(f);continue;}make(f,T0);}
@@ -360,10 +371,12 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
     /* home: done, over our side well back from the front, and no enemy near, for five seconds */
     const home=M.done&&sideAt(P.x,P.z)===mySide&&toFront(P.x,P.z).d>1500&&!fight.planes.some(q=>q.side===foeSide&&!q.dead&&!q.still&&q.p.pos.distanceTo(P)<1500);
     M.homeT=home?(M.homeT||0)+dt:0;
-    if(dead||M.homeT>5||(M.done&&me.p.onGround))finish();};
+    /* (game) a mission that ends in a landing goes on until he has landed and stopped, or ends it himself; ours without one ends when he is home */
+    const lands=!!(FILE&&FT.waypoints[FT.waypoints.length-1].action===12);
+    if(dead||(lands?M.done&&me.p.onGround&&me.p.speed<3:M.homeT>5||(M.done&&me.p.onGround)))finish();};
   /* ----- the HUD's line ----- */
   M.line=()=>{if(M.over)return K.label+': '+(M.result?M.result.short:'over');const P=me.p.pos;let s=K.label+': ';
-    if(M.done)s+='done. Fly home over our lines, or End.';
+    if(M.done)s+=FILE&&M.landAt&&FT.waypoints[FT.waypoints.length-1].action===12?'done. Land at your field, '+where(M.landAt)+', or End.':'done. Fly home over our lines, or End.';
     else if(kind==='patrol'){const w=M.wps[M.wp];s+='waypoint '+(M.wp+1)+' of '+M.wps.length+', '+where([w.x,w.z]);}
     else if(kind==='intercept'){const r=M.recon.filter(e=>!e.dead);let n=null,nd=1e18;for(const e of r){const d=e.p.pos.distanceTo(P);if(d<nd){nd=d;n=e;}}s+=r.length+' two-seater'+(r.length>1?'s':'')+' left'+(n?', nearest '+where([n.p.pos.x,n.p.pos.z]):'');}
     else if(kind==='escort'){const a=M.escorts.filter(e=>!e.dead);s+=a.length+' of '+M.escorts.length+' two-seaters'+(a[0]?', '+(a.some(e=>e.reached)?'heading home':'to the target')+', lead '+where([a[0].p.pos.x,a[0].p.pos.z]):'');}
@@ -422,6 +435,11 @@ function layoutObjects(files,m,at,heightAt){const hex=x=>x.toString(16).padStart
     if(o.cls===0x13||o.cls===0x14){lay('lo'+hex(o.cls)+hex(o.no)+'00.dat',x,z,h,depth+1);continue;}out.push({cls:o.cls,no:o.no,x,y:heightAt(x,z)+o.z*FT,z,heading:h});}};
   lay('lo02'+hex(m.kindNo)+hex(m.layout)+'.dat',at[0],at[1],-(m.heading||0)*Math.PI/180,0);return out;}
 
+/* the ruleset's landing (sky.yaml airfield, feet and miles an hour) as flight/airfield.js takes it; what it does not give is that file's own */
+function landRules(a){const F=.3048,M=.44704,D=Math.PI/180,o={},put=(k,v)=>{if(v===v&&v!=null)o[k]=v;},C=k=>a[k+'_r']?{r:a[k+'_r']*F,h:a[k+'_h']*F,v:(k==='again'?a.again_mph:a.circle_mph)*M}:null;
+  const c={wait:C('wait'),join:C('join'),short:C('short'),again:C('again')};if(c.wait&&c.join&&c.short&&c.again)o.circle=c;
+  put('below',a.below*F);put('far',a.far*F);put('slide',a.slide);put('turnIn',a.turn_in);put('slope',a.slope);put('top',a.top*F);put('low',a.keep_h*F);put('speedAt',a.speed_at*M*Math.pow(1/F,.25));put('off',a.off*D);put('across',a.across*D);put('grace',a.grace);return o;}
+
 /* ---------- the page: the hangar's list, the target list, Bomb and End, the brief and the debrief ---------- */
 function install(ui){if(typeof document==='undefined'||!ui||!ui.mission)return null;const sel=ui.mission,before=[...sel.options].find(o=>o.value==='free')||null;
   for(const k of KINDS){if([...sel.options].some(o=>o.value===k.id))continue;const o=document.createElement('option');o.value=k.id;o.textContent=k.label;o.title=k.title;sel.insertBefore(o,before);}
@@ -433,6 +451,6 @@ function install(ui){if(typeof document==='undefined'||!ui||!ui.mission)return n
   const P=root.RabFlyMissionUI.create({flybar:ui.flybar,again:ui.again,back:ui.back,prefix:'rb'});
   return {show:P.show,debrief:P.debrief,hide:P.hide,get target(){return +tg.value;},get briefing(){return P.briefing;}};}
 
-const api={crew:(ctx,o,rnd)=>crew(ctx,o,rnd),KINDS,wingmenFor,TARGETS,wants,load,start,install,layoutObjects,get cached(){return cache?cache.data:null;}};
+const api={crew:(ctx,o,rnd)=>crew(ctx,o,rnd),KINDS,wingmenFor,TARGETS,wants,load,start,install,layoutObjects,landRules,get cached(){return cache?cache.data:null;}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBMission=api;
 })(typeof window!=='undefined'?window:globalThis);

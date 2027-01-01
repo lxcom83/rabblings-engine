@@ -130,6 +130,15 @@ Who goes when (0x4ac4f0): looked at every `takeoffIntervalSecs` (the program's o
 first, then the next plane once the one ahead is gone or faster than 5 miles an hour (0x405050 gives miles an hour). A plane is
 away when it is ten feet up. His own turn shows "You can take off now" (0x52fd41); until then a computer pilot sits at no
 throttle (0x408cd0). One flight has a field at a time (0x418c00), until it is all away (0x4ac6c3).
+Landing (0x4ac340, 0x4ac380, 0x408270): it begins within four miles of the field when the flight's waypoint is its landing. The
+planes are sent down one at a time, ten seconds apart, from the last seat to the first (the scan runs down the seats); the
+player's own turn shows message 13. Until his turn the leader circles his place at 1300 feet (radius 8870 feet, 90 miles an
+hour: 0x409340) and the others keep formation on him. Sent down, a plane above 900 feet circles at 600; below that it
+steers for a point on the line in, 0.6 of the distance left up it and up to 0.4 more the worse it is lined up (7392 feet at
+most), at 0.0541 of that in height (500 feet at most), its speed 23.25 x the fourth root of its height in feet, in miles an
+hour; below 50 feet it holds the field's heading. Out of line by more than 60 degrees to the place or 100 in heading it goes
+round at 275 feet (judged again every 20 seconds), and within 100 feet of the place but over 40 up it goes round at 300.
+Near the ground the program sets the plane's height directly.
 Layouts: a landmark of kind KK with layout NN is set out by `lo02KKNN.dat` (aerodromes lo0200, cities lo0201, supply dumps
 lo0202, rail yards lo0203, bridges lo0204, factories lo0205, towns lo0207, villages lo0208; the numbers in use match the
 files exactly). Records of 20 bytes: u8 class, u8 number (shape cc nn 8000.dts, object cc x 100 + nn in `entystrs.dat`),
