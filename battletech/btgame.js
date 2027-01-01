@@ -36,7 +36,7 @@ function create(D,io){
   const names=i=>P.say(['Jason','Rex','Edward','Russ','Rick','Zeke','Possum','Marco','Rusty','Hunter','Hawk'][i]);
   const V=G;let W=null,K=null,rack=false;   /* rack: the four 'Mechs that stand in the hangar */
   const E={P,G,S,land,dice,six,say,names,toward:(a,b,c,d)=>toward(a,b,c,d),tile:(x,y)=>at(x,y),WAY,wx:v=>wx(v)+moved(townNo)[0],wy:v=>wy(v)+moved(townNo)[1],rules,sunk:(x,y,b)=>sunk(x,y,b),fig:()=>D.art.figures,win:n=>win(n),msg:()=>msg(),tell:s=>tell(s),pause:()=>pause(),event:t=>event(t),rows:(...a)=>rows(...a),yesno:a=>yesno(a),amount:()=>amount(),
-    look:()=>{draw();S.show(true);io.show('land');},show:()=>show(),back:()=>back(),status:()=>status(true),money:()=>money(),film:(n,h)=>film(n,h),gun:i=>gun(i),coat:i=>coat(i),armour:P.bytes('armour',5),less:P.bytes('less',7),health:m=>say(HEALTH[Math.max(0,Math.min(10,m.health/Math.max(1,m.body)|0))]),ways:null,
+    look:()=>{nextPhase();draw();S.show(true);io.show('land');},show:()=>show(),back:()=>back(),status:()=>status(true),money:()=>money(),film:(n,h)=>film(n,h),gun:i=>gun(i),coat:i=>coat(i),armour:P.bytes('armour',5),less:P.bytes('less',7),health:m=>say(HEALTH[Math.max(0,Math.min(10,m.health/Math.max(1,m.body)|0))]),ways:null,
     heal:n=>heal(n),give:(a,b,c)=>give(a,b,c),town:()=>crowded(),open:async()=>!V.v[24],hole:on=>breach(on),pressed:()=>io.pressed?io.pressed():false,sheet:()=>D.art.quiz,money10:v=>money10(v),detail:(m,o)=>K.detail(m,o),scavenge:w=>K.scavenge(w),salvage:w=>K.salvage(w),loot:w=>K.loot(w),
     ruin(){const i=places.indexOf(1);if(i>=0){places[i]=11;townNo=0;visit();land.reset();}}};
   E.ways=['North','Northeast','East','Southeast','South','Southwest','West','Northwest'];W=FI.create(E);E.fights=W;K=WO.create(E);
@@ -44,9 +44,14 @@ function create(D,io){
   const men=()=>G.men.filter(m=>m&&m.in>=8);
   const at=(x,y)=>land.tile(x+1>>1,y>>1);   /* the tile under a walker */
   const sunk=(x,y,big)=>{const t=at(x,y);if(t>=246||(t&0xf0)>=48)return 0;if(big)return t&(y&1?4:1)?((t&0xf0)===0||(t&0xf0)===32)&&(t&15)===15?16:8:0;const g=grass[((y&1)<<1)|((x&1)^1)];if(!(t&g))return 0;return (t&0xf0)===32?4:2;};
+  /* the squares that move: the Arena's crowd and the fences, three pictures each in ANIMATE.ICN, the next one each time the game's main loop goes round and for each picture
+     of a fight; not in the town after the attack. Found in the original's program (100b6), the same in both versions */
+  const MOVING=[87,88,89,90,91,105,106,107,111,113],moved3=new Map();let phase=0;
+  function tiles(){const sh=D.art.sheet(townNo),an=D.art.moving;if(!an||!phase||townNo===11||townNo===14)return sh;let l=moved3.get(sh);if(!l){l=[1,2].map(f=>{const c=sh.slice();MOVING.forEach((t,i)=>c.set(an.subarray((1+i*3+f)*256,(2+i*3+f)*256),t*256));return c;});if(moved3.size>3)moved3.clear();moved3.set(sh,l);}return l[phase-1];}
+  const nextPhase=()=>{phase=(phase+1)%3;};
   /* the land and all on it, painted w x h dots large with the party's own 8 x 8 cell at cx, cy. bare: only what stands on the land, over colour 16 (see-through).
      stand(id, key, x, y, low, at, way, act): asked for each 'Mech, its feet at x, y; yes: it is shown by other means (btmechs.js) and not painted */
-  function paint(px,w,h,cx,cy,bare,stand){const C=W&&W.on?W.cam:G,sh=D.art.sheet(townNo),x0=(C.x+1)*8-cx,y0=C.y*8-cy;   /* the land's dot at the picture's left top */
+  function paint(px,w,h,cx,cy,bare,stand){const C=W&&W.on?W.cam:G,sh=tiles(),x0=(C.x+1)*8-cx,y0=C.y*8-cy;   /* the land's dot at the picture's left top */
     if(bare)px.fill(16);else for(let ty=y0>>4;ty*16<y0+h;ty++)for(let tx=x0>>4;tx*16<x0+w;tx++){const k=land.tile(tx,ty)*256,X=tx*16-x0,Y=ty*16-y0,u0=Math.max(0,-X),u1=Math.min(16,w-X);for(let v=Math.max(0,-Y);v<16&&Y+v<h;v++)px.set(sh.subarray(k+v*16+u0,k+v*16+u1),(Y+v)*w+X+u0);}
     const put=(f,x,y,low)=>{if(!f)return;for(let v=0;v<f.h-low;v++)for(let u=0;u<f.w;u++){const c=f.px[v*f.w+u],X=x+u,Y=y+v;if(c&&X>=0&&X<w&&Y>=0&&Y<h)px[Y*w+X]=c;}};
     /* fires, holes and wrecks */for(const m of G.marks)put(D.art.figures[m[0]],cx+(m[1]-C.x)*8,cy+(m[2]-C.y)*8,0);
@@ -269,7 +274,7 @@ function create(D,io){
   /* ---- one turn of the world ---- */
   const turnMech=d=>{for(const m of G.mechs)if(m){if(m.way!==d){m.way=d;m.pace=0;}m.step=steps[d*8+2+m.pace];m.pace=m.pace+1&3;}},turnMen=d=>{for(const m of G.men)if(m){if(m.way!==d){m.way=d;m.pace=0;}m.step=steps[64+d*8+2+m.pace];m.pace=m.pace+1&3;}};
   let beat=0;
-  async function turn(ticks){const d=io.way();let e=null;
+  async function turn(ticks){nextPhase();const d=io.way();let e=null;
     if(d<0){show();e=await io.event(ticks);}
     if(e&&(e.key==='menu'||e.key===' '||e.key==='Escape'||e.right)){if(!busy){await mainMenu();look();}return 'menu';}
     let w=d;if(w<0&&e)w=e.way!=null?e.way:-1;
@@ -317,7 +322,7 @@ function create(D,io){
   async function run(skip){S.look='land';if(!skip)await intro();else{fresh();world();}S.px.fill(0);back();while(!quit){await turn(10);if(!G.alive){msg();S.print(names(G.lost||0)+say(' has died.  You cannot'));await pause();S.clear();S.print(say('Do you want to play again?'));if(!await yesno(1))return 'over';breach(false);fresh();world();S.px.fill(0);status(true);back();}}return 'quit';}
     /* the pictures have been changed to the other machine's: what shows is drawn again in its colours */
   const repaint=()=>{if(S.look!=='land')return;S.reframe();const now=S.now,w=S.windows.map(q=>({...q}));status();S.use(now);w.forEach((q,i)=>Object.assign(S.windows[i],q));draw();};
-  return {G,S,land,amount,run,repaint,overview,paint,corner,sheet,townsIn,picture,fresh,special,script,enter,step,folk,draw,look,status,menu,rows,yesno,film,names,others,six,dice,turn,pack,unpack,heal,give,quiz,world,toward,fights:W,work:K,rules,get town(){return town;},get walkers(){return walkers;},NOT_YET};}
+  return {G,S,land,amount,run,repaint,overview,paint,corner,sheet,tiles,townsIn,picture,fresh,special,script,enter,step,folk,draw,look,status,menu,rows,yesno,film,names,others,six,dice,turn,pack,unpack,heal,give,quiz,world,toward,fights:W,work:K,rules,get town(){return town;},get walkers(){return walkers;},NOT_YET};}
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabBTGame=api;
 })(typeof self!=='undefined'?self:this);

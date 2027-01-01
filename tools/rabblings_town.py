@@ -14,7 +14,7 @@ TINT_ = [(.33, .345, .35), (.07, .075, .085), (.66, .65, .60), (.62, .36, .05)];
 at = {}; n = 0
 def piece(name):
     """each is made a little way off from the others, so that none darkens another"""
-    global n; o = ((n % 5) * 40 - 80, (n // 5) * 40 - 40, 0); n += 1; p = Part(name, o); at[name] = o
+    global n; o = ((n % 5) * 40 - 80, (n // 5) * 40 - 60, 0); n += 1; p = Part(name, o); at[name] = o
     class Q:
         def __getattr__(s, k):
             f = getattr(p, k)
@@ -60,8 +60,34 @@ p, q = piece('pipes'); made.append(p); q.box((-3.6, 2.6, 1.5), (4.6, 5, 3), STEE
 for z, y in ((1, -2), (1.1, -3.6), (1, -5.2)): q.tube((-6.5, y, z), (6.5, y, z), .5, .5, STEEL if y != -3.6 else YELLOW, 8, 0)
 for x in (-4, 0, 4): q.box((x, -3.6, .5), (.6, 4.6, 1), DARK, bevel=.1)
 q.tube((-3.6, 0, 1.2), (-3.6, -2, 1), .5, .5, STEEL, 8, 0); q.tube((5, 0, .9), (5, -2, 1), .5, .5, STEEL, 8, 0)
-p, q = piece('pylon'); made.append(p); q.box((0, 0, 1), (7, 7, 2), DARK, bevel=.3); q.box((0, 0, 5), (4.6, 4.6, 7.4), STEEL, bevel=.5, top=.72); q.box((0, 0, 9.1), (4.2, 4.2, 1), YELLOW, bevel=.2); q.tube((0, 0, 9.5), (0, 0, 10.6), 1, .6, GLASS, 10, .1)
-for z in (3.6, 6.4): q.box((0, 0, z), (5.4, 5.4, .5), DARK, bevel=.1)
+# the fence's post, after the original's: a heavy concrete wedge, its back upright, its front sloping to the eye at 45 degrees, a dark cap, a slot and two sunk vents
+p, q = piece('pylon'); made.append(p)
+b = bmesh.new(); prof = [(6.4, 0), (6.4, 11), (1.2, 11), (-6.6, 3.2), (-6.6, 0)]; rows = [[b.verts.new((k * (6.6 - z * .11), y, z)) for y, z in prof] for k in (-1, 1)]
+b.faces.new(rows[0]); b.faces.new(rows[1][::-1])
+for a in range(5): b.faces.new((rows[0][a], rows[1][a], rows[1][(a + 1) % 5], rows[0][(a + 1) % 5]))
+bmesh.ops.recalc_face_normals(b, faces=b.faces[:]); bmesh.ops.bevel(b, geom=b.edges[:], offset=.5, segments=2, affect='EDGES'); p.add(b, Matrix.Translation(Vector(p.o)), STEEL)
+q.box((0, 3.8, 11.5), (11, 6, 1.5), DARK, bevel=.35); q.box((0, 3.8, 12.3), (7, 3.4, .5), STEEL, bevel=.15)
+h = math.sqrt(.5); on = lambda x, up, out: (x, -2.7 + (up - out) * h, 7.1 + (up + out) * h)
+q.box(on(0, 3.5, .05), (6.4, .9, .5), DARK, (45, 0, 0), .1)
+for x in (-2.55, 2.55):
+    q.box(on(x, -1, .05), (4, 4.9, .7), WHITE, (45, 0, 0), .2); q.box(on(x, -1, .3), (3.1, 4, .5), DARK, (45, 0, 0), .05)
+    for k in range(3): q.box(on(x, -2.2 + k * 1.25, .5), (3, .3, .4), STEEL, (20, 0, 0), .04)
+for x in (-5.6, 5.6):
+    for up in (-4.3, 4.2): q.tube(on(x * (.98 if up < 0 else .84), up, -.1), on(x * (.98 if up < 0 else .84), up, .3), .38, .34, DARK, 6, .05)
+q.box((0, -.1, .75), (14.2, 13.9, 1.5), DARK, bevel=.2)
+for k in range(5):
+    x = -5.6 + k * 2.8; q.box((x, -7.02, .75), (1.15, .2, 1.45), YELLOW, (0, 32, 0), .02)
+    for sx in (-1, 1): q.box((sx * 7.08, x, .75), (.2, 1.15, 1.45), YELLOW, (-32, 0, 0), .02)
+# its insulators, two to a side, one over the other; each on the side its arcs come from, and none where there is no fence
+RING = (4.3, 8.1)
+def insulator(name, f):
+    """f(d, z): the place d out from the post's middle, z up"""
+    p, q = piece(name); made.append(p)
+    for z in RING:
+        t = lambda a, b_, r0, r1, m, n=14, bv=.08: q.tube(f(a, z), f(b_, z), r0, r1, m, n, bv)
+        e = 2.2 if name == 'insul_s' and z > 6 else 5.2
+        t(e, 7.9, .62, .62, STEEL, 10); t(5.9, 6.35, 1.75, 1.75, DARK, 16); t(6.35, 6.75, 1.2, 1.2, WHITE, 16); t(6.75, 7.2, 1.55, 1.55, DARK, 16); t(7.2, 7.5, 1.0, 1.0, WHITE, 16); t(7.5, 8.05, .8, .55, GLASS, 12)
+insulator('insul_e', lambda d, z: (d, 2.5, z)); insulator('insul_w', lambda d, z: (-d, 2.5, z)); insulator('insul_n', lambda d, z: (0, d, z)); insulator('insul_s', lambda d, z: (0, -d, z))
 p, q = piece('tent'); made.append(p); q.tube((0, 0, 0), (0, 0, .8), 6.8, 6.8, DARK, 8, .1); q.tube((0, 0, .8), (0, 0, 8.4), 6.5, .5, WHITE, 8, 0); q.tube((0, 0, 8), (0, 0, 10.5), .15, .1, DARK, 5, 0); q.box((0, -5.2, 2), (2.6, .6, 3), DARK, (-38, 0, 0), .05)
 p, q = piece('bunker'); made.append(p); q.box((0, 0, 2.3), (12.5, 11.5, 4.6), STEEL, bevel=1.1, top=.78); q.box((0, -5.1, 2.2), (7.4, .8, 1), DARK, bevel=.1); q.box((1.6, 1, 4.9), (4.4, 4, 1), STEEL, bevel=.3); q.tube((-3, 2, 4.4), (-3, 2, 6), .8, .7, DARK, 10)
 p, q = piece('door'); made.append(p); q.box((0, -.2, 4.1), (10.4, 1.6, 8.2), DARK, bevel=.3); q.box((0, -.9, 3.6), (7, .6, 7), STEEL, bevel=.1); q.box((0, -1.2, 3.6), (.25, .2, 6.8), DARK, bevel=0)

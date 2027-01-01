@@ -72,7 +72,7 @@ function create(F,o){const V=F.view,T=V.THREE,[x,y,w,h]=o.rect,C=o.cell||16,tw=M
     sheet(px,rgb,kind,mark){let s=sheets.find(q=>q.px===px&&q.rgb===rgb&&q.mark===mark);if(!s){const N=C*C,many=Math.min(256,px.length/N|0),size=C*64,big=new Uint8Array(size*size*4);s={px,rgb,mark,parts:[]};
         for(let t=0;t<many;t++){const d=px.subarray(t*N,t*N+N),k=new Uint8Array(N);for(let i=0;i<N;i++)k[i]=kind(t,d[i],i%C,i/C|0,d);s.parts.push(parts(k,C));
           const q=twice(twice(d.map((c,i)=>k[i]===7?c:255),C),C*2),L=C*4,X=(t&15)*L,Y=(t>>4)*L;for(let v=0;v<L;v++)for(let z=0;z<L;z++){const c=q[v*L+z];if(c===255)continue;const g=rgb[c]||[0,0,0],i=((Y+v)*size+X+z)*4;big[i]=g[0];big[i+1]=g[1];big[i+2]=g[2];big[i+3]=255;}}
-        s.tex=data(big,size,size,T.RGBAFormat,true);sheets.push(s);if(sheets.length>4)sheets.shift().tex.dispose();}
+        s.tex=data(big,size,size,T.RGBAFormat,true);sheets.push(s);if(sheets.length>8)sheets.shift().tex.dispose();}
       sheet=s;u.kept.value=s.tex;see();},
     show(tileAt,x0,y0){if(!sheet)return;const ax=Math.floor(x0/C)-2,ay=Math.floor(y0/C)-2;u.from.value.set(x0,y0);u.maskFrom.value.set(ax*C,ay*C);
       for(let v=0;v<th;v++)for(let z=0;z<tw;z++){const t=tileAt(ax+z,ay+v),q=sheet.parts[t];I[v*tw+z]=t;for(let j=0;j<H;j++){let i=((v*H+j)*mw+z*H)*4;for(let g=0;g<H;g++,i+=4){if(!q){A[i]=A[i+1]=A[i+2]=A[i+3]=B[i]=B[i+1]=0;continue;}const e=(j*H+g)*6;A[i]=q[e];A[i+1]=q[e+1];A[i+2]=q[e+2];A[i+3]=q[e+3];B[i]=q[e+4];B[i+1]=q[e+5];}}}

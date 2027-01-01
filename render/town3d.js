@@ -5,7 +5,8 @@
      const B = RabTown3D.create(F, {rect, cell:16, onReady})            F: a RabField2D field; rect: as for RabGround2D
        B.show([{key, x, y, w, h, tileAt, kinds, doors, ruin}], x0, y0)   the towns to be seen: where each lies (in squares), tileAt(x,y) within it, doors [[x,y]...] in dots within it;
                                                                          x0, y0: the land's dot at the rect's left top
-       kinds[tile] = {part:'roof'|'wall'|'low', top, wall, low, thing, wire}  or nothing for plain ground. top, wall: names in ATLAS; low: a fixed height; thing: a piece of the kit
+       kinds[tile] = {part:'roof'|'wall'|'low', top, wall, low, thing, wire}  or nothing for plain ground. top, wall: names in ATLAS; low: a fixed height; thing: a piece of the kit;
+                                                                         post: a fence's post, which gets an insulator on each side that has a fence; wire: 1 arcs of light running east and west, 2 north and south
        B.cut(x, y, r)   see through what stands south of and before this place on the field (dots; r 0: nothing);   B.glide(dx, dy);   B.visible;   B.ready;   B.dispose()
    RabTown3D.plan(w, h, tileAt, kinds) -> {high, top, wall, region} is the sum behind it, for tests without a screen. */
 (function(root){
@@ -31,13 +32,22 @@ function create(F,o){const V=F.view,T=V.THREE,C=o.cell||16,[rx,ry]=o.rect,all=ne
   const mats=[];function shiny(map,spec,shine,open){const m=new T.MeshPhongMaterial({map,vertexColors:true,specular:spec,shininess:shine});
     if(open)m.onBeforeCompile=s=>{s.uniforms.cut={value:cut};s.uniforms.south=south;s.vertexShader='varying float fieldY;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n fieldY=(modelMatrix*vec4(position,1.)).y;');s.fragmentShader='uniform vec4 cut;uniform float south;varying float fieldY;\n'+s.fragmentShader.replace('void main() {','void main() {\n if(cut.z>0.&&fieldY<south&&gl_FragCoord.z<cut.w){float d=length((gl_FragCoord.xy-cut.xy)*vec2(1.,.8))/cut.z;vec2 q=mod(floor(gl_FragCoord.xy*.5),2.);if(d<1.&&(d<.72||q.x==q.y))discard;}');};mats.push(m);return m;}
   const dark=new T.ShaderMaterial({uniforms:{fall:{value:new T.Vector2(.42,-.32)}},vertexShader:'uniform vec2 fall;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position.xy+fall*position.z,.04,1.);}',fragmentShader:'void main(){gl_FragColor=vec4(0.02,0.04,0.02,.4);}',transparent:true,depthWrite:false,side:T.DoubleSide,stencilWrite:true,stencilRef:1,stencilFunc:T.NotEqualStencilFunc,stencilZPass:T.ReplaceStencilOp});
+  /* arcs of light between a fence's posts: a zigzag that is thrown anew several times a second, a thin white heart in a blue glow, always turned to the eye */
+  const still=root.matchMedia&&root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const spark=new T.ShaderMaterial({uniforms:{time:{value:0}},vertexShader:`attribute vec4 arc;uniform float time;varying float side;varying float lit;
+float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+vec3 at(float a,float up){float k=floor(a*12.+.5),s=arc.z*91.,t=time*11.+arc.z*7.,f=floor(t),g=smoothstep(.45,1.,fract(t)),e=pow(max(0.,sin(3.14159*a)),.6);
+  vec2 r=mix(vec2(h(vec2(k+s,f)),h(vec2(k-s,f+37.))),vec2(h(vec2(k+s,f+1.)),h(vec2(k-s,f+38.))),g)*2.-1.;r.x+=.5*sin(a*9.+time*5.+s);vec3 o=arc.w>.5?vec3(0.,1.,0.):vec3(1.,0.,0.);return o*r.x*1.5*e+vec3(0.,0.,1.)*r.y*1.0*e;}
+void main(){float d=1./12.;vec3 along=arc.w>.5?vec3(16.*d,0.,0.):vec3(0.,-16.*d,0.);vec3 p=position+at(arc.x,0.);vec4 v=modelViewMatrix*vec4(p,1.),b=modelViewMatrix*vec4(position+along+at(min(1.,arc.x+d),0.),1.),c=modelViewMatrix*vec4(position-along+at(max(0.,arc.x-d),0.),1.);
+  vec2 n=normalize(b.xy-c.xy);v.xy+=vec2(-n.y,n.x)*arc.y*1.7;v.z+=.4;side=arc.y;lit=.75+.25*h(vec2(floor(time*17.),arc.z*50.));gl_Position=projectionMatrix*v;}`,
+    fragmentShader:'varying float side;varying float lit;void main(){float s=abs(side),heart=smoothstep(.3,.14,s),glow=pow(max(0.,1.-s),2.2);gl_FragColor=vec4(mix(vec3(.25,.6,1.),vec3(1.),heart)*lit,clamp(heart+glow*.75,0.,1.));}',transparent:true,depthWrite:false,side:T.DoubleSide});
   const done=()=>{if(!--left){B.ready=true;all.visible=shown;if(o.onReady)o.onReady();}},bad=n=>()=>console.warn('The town\'s '+n+' could not be loaded: the houses stay flat.');
   const flat=new T.TextureLoader().load((o.art||BASE)+'town.jpg',()=>{pic=shiny(flat,0x101214,12,true);done();},undefined,bad('picture'));flat.anisotropy=8;
   new T.GLTFLoader().load((o.art||BASE)+'town-kit.glb',g=>{kit={};g.scene.updateMatrixWorld(true);g.scene.traverse(x=>{if(!x.isMesh)return;const name=kitName(x),glass=/glass/.test(x.material.name),map=x.material.map;map.encoding=T.LinearEncoding;map.anisotropy=4;map.needsUpdate=true;
       const k=glass?'glass':'hull';if(!kit[':'+k])kit[':'+k]=shiny(map,glass?0x8899aa:0x181a1c,glass?60:14);(kit[name]=kit[name]||[]).push([k,x.geometry]);});done();},undefined,bad('pieces'));
   function kitName(x){while(x&&!/^[a-z_]+$/.test(x.name)&&x.parent&&x.parent.parent)x=x.parent;return x.name.replace(/_\d+$/,'');}
   const heap=()=>({p:[],n:[],u:[],c:[]});
-  function build(t){const {w,h,ruin}=t,P=plan(w,h,t.tileAt,t.kinds),blocks=new Map(),rnd=(x,y,k)=>{const s=Math.sin(x*127.1+y*311.7+(k||0)*74.7)*43758.5;return s-Math.floor(s);};
+  function build(t){const {w,h,ruin}=t,P=plan(w,h,t.tileAt,t.kinds),blocks=new Map(),w_=w,arcs={p:[],q:[],i:[]},arc=(x,y,z,dx,dy)=>{const N=12,b=arcs.p.length/3,s=rnd(x,y,z);for(let i=0;i<=N;i++)for(const e of [-1,1]){arcs.p.push(x+dx*i/N,y+dy*i/N,z);arcs.q.push(i/N,e,s,dx?1:0);}for(let i=0;i<N;i++){const a=b+i*2;arcs.i.push(a,a+1,a+3,a,a+3,a+2);}},rnd=(x,y,k)=>{const s=Math.sin(x*127.1+y*311.7+(k||0)*74.7)*43758.5;return s-Math.floor(s);};
     const H=(x,y)=>x<0||y<0||x>=w||y>=h?0:P.high[y*w+x];if(ruin)for(let i=0;i<w*h;i++)if(P.high[i]>9)P.high[i]=Math.max(3,P.high[i]*(.45+.55*rnd((i%w)>>1,(i/w)>>1)));
     /* in blocks of 16 x 16 squares, so that what is out of sight is not drawn */
     let G=null;const block=(x,y)=>{const k=(x>>4)+':'+(y>>4);if(!blocks.has(k))blocks.set(k,{town:heap(),hull:heap(),glass:heap()});G=blocks.get(k);};
@@ -53,12 +63,14 @@ function create(F,o){const V=F.view,T=V.THREE,C=o.cell||16,[rx,ry]=o.rect,all=ne
         for(const [a,b] of [[0,1],[1,0],[0,-1],[-1,0]]){const low=H(x+a,y+b);if(low>=z-.01)continue;const style=P.wall[i];
           for(let hi=z;hi>low;hi-=C){const lo=Math.max(low,hi-C),f=(hi-lo)/C,g=lo<=low+.01?.62:.86,L=[g*burn,g*burn,burn,burn],j=b===1?[[X,Y-C,lo],[X+C,Y-C,lo],[X+C,Y-C,hi],[X,Y-C,hi],[0,-1,0]]:b===-1?[[X+C,Y,lo],[X,Y,lo],[X,Y,hi],[X+C,Y,hi],[0,1,0]]:a===1?[[X+C,Y-C,lo],[X+C,Y,lo],[X+C,Y,hi],[X+C,Y-C,hi],[1,0,0]]:[[X,Y,lo],[X,Y-C,lo],[X,Y-C,hi],[X,Y,hi],[-1,0,0]];quad(...j,style,0,0,1,f,L);}
           if(!ruin||rnd(x,y,a+2*b)>.5){const e=b===1?[X,Y-C-.25,X+C,Y-C+thick]:b===-1?[X,Y-thick,X+C,Y+.25]:a===1?[X+C-thick,Y-C,X+C+.25,Y]:[X-.25,Y-C,X+thick,Y];bar(e[0],e[1],z-.9,e[2],e[3],z+kerb,edge,burn);}}}
-      if(k.wire){const across=k.wire===1;for(const q of [4.2,7.4])across?bar(X,my-.25,q,X+C,my+.25,q+.45,'white',1.25):bar(mx-.25,Y-C,q,mx+.25,Y,q+.45,'white',1.25);}
+      if(k.wire&&!ruin){const across=k.wire===1;for(const q of [4.3,8.1])across?arc(X,my+2.5,q,C,0):arc(mx,Y,q,0,-C);}
+      if(k.post){const w=(a,b,v)=>{const t=x+a<0||y+b<0||x+a>=w_||y+b>=h?null:P.K[(y+b)*w_+x+a];return t&&t.wire===v;};if(w(1,0,1))put('insul_e',mx,my,0);if(w(-1,0,1))put('insul_w',mx,my,0);if(w(0,-1,2))put('insul_n',mx,my,0);if(w(0,1,2))put('insul_s',mx,my,0);}
       if(k.thing&&!(ruin&&rnd(x,y,7)>.45)){let n=k.thing;if(Array.isArray(n))n=n[Math.floor(rnd(x,y,1)*n.length)];if(n){const same=(a,b)=>{const q=x+a<0||y+b<0||x+a>=w||y+b>=h?null:P.K[(y+b)*w+x+a];return q&&q.thing===k.thing;};const a=n==='vault'?(same(1,0)||same(-1,0)?0:Math.PI/2):k.free?Math.floor(rnd(x,y,2)*4)*Math.PI/2:0;put(n,mx+(k.dx||0),my+(k.dy||0),z,a);}}}
     /* a door stands against the nearest wall of its house: one to the north of it if there is one, so that it is seen */
     for(const [dx,dy] of t.doors||[]){let best=null;const tx=dx/C,ty=dy/C;for(const [a,b,turn_] of [[0,-1,0],[-1,0,Math.PI/2],[1,0,-Math.PI/2],[0,1,Math.PI]])for(let d=0;d<3&&!best;d++){const x=Math.floor(tx)+a*d,y=Math.floor(ty)+b*d;if(H(x,y)>9&&H(x-a,y-b)<4)best=b?[dx,b<0?-(y+1)*C:-y*C,turn_]:[a<0?(x+1)*C:x*C,-dy,turn_];}if(best)block(Math.floor(tx),Math.floor(ty)),put('door',best[0],best[1],0,best[2]);}
     const g=new T.Group();for(const G of blocks.values())for(const [name,m] of [['town',pic],['hull',kit[':hull']],['glass',kit[':glass']]]){const q=G[name];if(!q.p.length)continue;const b=new T.BufferGeometry();b.setAttribute('position',new T.Float32BufferAttribute(q.p,3));b.setAttribute('normal',new T.Float32BufferAttribute(q.n,3));b.setAttribute('uv',new T.Float32BufferAttribute(q.u,2));b.setAttribute('color',new T.Float32BufferAttribute(q.c,3));
       const s=new T.Mesh(b,dark),e=new T.Mesh(b,m);s.renderOrder=1;e.renderOrder=2.5;b.computeBoundingSphere();b.boundingSphere.radius+=12;g.add(s,e);}
+    if(arcs.i.length){const b=new T.BufferGeometry();b.setAttribute('position',new T.Float32BufferAttribute(arcs.p,3));b.setAttribute('arc',new T.Float32BufferAttribute(arcs.q,4));b.setIndex(arcs.i);const m=new T.Mesh(b,spark);m.renderOrder=3.2;m.frustumCulled=false;m.onBeforeRender=()=>{spark.uniforms.time.value=still?3:performance.now()/1000%600;};g.add(m);}
     return g;}
   const B={group:all,see:{cut:{value:cut},south},ready:false,get visible(){return shown;},set visible(v){shown=!!v;all.visible=shown&&B.ready;},
     show(list,x0,y0){if(!B.ready)return;turn++;const seen=new Set();for(const t of list){seen.add(t.key);let sum=t.ruin?7:3;for(let y=0;y<t.h;y++)for(let x=0;x<t.w;x++)sum=(sum*31+t.tileAt(x,y))|0;let q=towns.get(t.key);if(!q||q.sum!==sum){if(q)drop(q);q={sum,g:build(t)};all.add(q.g);towns.set(t.key,q);}q.turn=turn;q.g.visible=true;q.at=[t.x*C-x0+rx-F.w/2,F.h/2-ry-(t.y*C-y0)];q.g.position.set(q.at[0]+shift[0],q.at[1]+shift[1],0);}
@@ -66,7 +78,7 @@ function create(F,o){const V=F.view,T=V.THREE,C=o.cell||16,[rx,ry]=o.rect,all=ne
     glide(a,b){shift=[a,b];for(const q of towns.values())if(q.g.visible)q.g.position.set(q.at[0]+a,q.at[1]+b,0);},
     lean(v){dark.uniforms.fall.value.set(.42,v?-.32:-.14);},
     cut(x,y,r){if(!r){cut.z=0;return;}const s=V.renderer.getDrawingBufferSize(new T.Vector2()),p=F.field.localToWorld(new T.Vector3(x-F.w/2,F.h/2-y,5)).project(V.camera),e=F.field.localToWorld(new T.Vector3(x-F.w/2+r,F.h/2-y,5)).project(V.camera);south.value=F.h/2-y-2;cut.set((p.x+1)/2*s.x,(p.y+1)/2*s.y,Math.abs(e.x-p.x)/2*s.x,(p.z+1)/2-.0002);},
-    dispose(){for(const q of towns.values())drop(q);towns.clear();F.field.remove(all);for(const m of mats)m.dispose();dark.dispose();flat.dispose();}};
+    dispose(){for(const q of towns.values())drop(q);towns.clear();F.field.remove(all);for(const m of mats)m.dispose();dark.dispose();spark.dispose();flat.dispose();}};
   function drop(q){all.remove(q.g);q.g.traverse(x=>{if(x.isMesh)x.geometry.dispose();});}
   all.visible=false;return B;}
 /* let a material be seen through where a field's towns are (B.cut); near: dots further north than the place that count as before it too */

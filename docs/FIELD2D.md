@@ -89,3 +89,5 @@ what walks through (`frame(dt, feet)`) and come up again behind it. The models a
 
 A game may give its options `looks` (`ui/menu.js`): one choice at the top of the menu in the slider's place, such as Classic, 2D and 3D. Each is a set
 of the switches below it, and only changes what is seen: the game's rules never ask which look is on.
+
+Fences in raised towns: a tile with `post` gets an insulator on each side that has a `wire` tile, and `wire` tiles carry two arcs of light, thrown anew several times a second (held still for players who ask for less motion).

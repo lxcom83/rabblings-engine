@@ -19,7 +19,7 @@ Packing: 1-127, that many bytes follow; 128-255, the next byte 256-n times; 0, a
 The Amiga program doubles each colour part (code at hunk 0 + 0x1c4a0), so the brightest is 14 of 15, not 15.
 
 `MAP.ICN` on the Amiga is the exception: not packed, laid out as on an Atari ST, and only tiles 80-249 (the DOS sheet's first 80 are not in it).
-Sheets: `BTTLTECH` the outdoors, `DESTRUCT` the same after a fight, `ANIMATE` moving tiles, `STARLEAG` the Star League base, `MAP` the star chart.
+Sheets: `BTTLTECH` the outdoors, `DESTRUCT` the same after a fight, `ANIMATE` the moving tiles (pictures 1-30: three for each of the tiles 87-91, the Arena's crowd, 105, 106, 107, 111 and 113, the fences; the next one each time the main loop goes round, in every town but the one after the attack), `STARLEAG` the Star League base, `MAP` the star chart.
 
 ## Maps (`MAP1.MTP` to `MAP15.MTP`; on the Amiga joined in one file, `MAPS`)
 541 bytes of heading, then the tiles, a byte each, in blocks of 8 x 8, block after block. Width and height are bytes 3 and 4. Map 15 is the star chart: no heading, 32 x 24.
