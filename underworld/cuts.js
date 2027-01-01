@@ -8,10 +8,11 @@ const u16=(b,o)=>b[o]|b[o+1]<<8,s16=(b,o)=>{const v=u16(b,o);return v>32767?v-65
 /* ---------- an animation file: header, palette, large pages, frames drawn over the last ---------- */
 function readLPF(b){
   if(!b||b.length<0xb00||String.fromCharCode(b[0],b[1],b[2],b[3])!=='LPF ')return null;
-  const pages=u16(b,6),records=u32(b,8),w=u16(b,0x14),h=u16(b,0x16),rate=u16(b,0x44)||10;
+  const pages=u16(b,6),w=u16(b,0x14),h=u16(b,0x16),rate=u16(b,0x44)||10;
   const pal=new Uint8Array(768);for(let i=0;i<256;i++){pal[i*3]=b[0x100+i*4+2];pal[i*3+1]=b[0x100+i*4+1];pal[i*3+2]=b[0x100+i*4];}
   const lp=[];for(let i=0;i<pages;i++){const o=0x500+i*6;lp.push({first:u16(b,o),count:u16(b,o+2),bytes:u16(b,o+4),at:0xb00+i*0x10000});}
-  /* where each record lives */
+  /* where each record lives (no more than the pages can hold: a damaged file may claim billions) */
+  let most=1;for(const p of lp)if(p.at+8<=b.length)most=Math.max(most,p.first+u16(b,p.at+2)+1);const records=Math.min(u32(b,8),most);
   const rec=new Array(records);
   for(const p of lp){if(p.at+8>b.length)continue;const n=u16(b,p.at+2);let o=p.at+8+n*2;for(let k=0;k<n;k++){const len=u16(b,p.at+8+k*2);if(p.first+k<records)rec[p.first+k]={o,len};o+=len;}}
   const px=new Uint8Array(w*h);let at=-1;

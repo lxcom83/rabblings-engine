@@ -3,7 +3,7 @@
 # picture: a picture file and number for the faces that carry one (pillars, bridges and stones add their own number).
 # Mods override any entry by its id, or add new ones.
 format: "rabblings-ruleset"
-version: 1
+version: 2
 game: "uw2"
 
 models:

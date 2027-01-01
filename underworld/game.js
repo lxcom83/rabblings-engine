@@ -84,7 +84,7 @@ class Game{
     const ty=this.npcs().find(c=>c.npc.whoami===231&&c.act!=='dying');if(ty)ty.npc.hp=(ty.npc.hp>>1)+1;return true;}
   kids(o){if(!o.kids){o.kids=[];if(!o.isq&&o.link&&!isTrap(o.id)&&!isTrig(o.id)&&this.L){const T=this.L.things,seen=new Set();for(let i=o.link;i&&!seen.has(i)&&T[i];i=T[i].next){seen.add(i);o.kids.push(T[i]);}}}return o.kids;}
   enter(n,x,y,yaw){this.pendTp=null;if(this.picHold)this.picHold.clear();const L=this.level(n);if(!L){this.ui.log('there is no level '+(n+1));return false;}
-    const P=this.P,was=this.no;this.L=L;this.no=n;if(!this.G.uw2&&was!==n)this.orbMana(was,n);P.deepest=Math.max(P.deepest|0,n);this.w=L.world;P.x=x;P.y=y;if(yaw!==undefined)P.yaw=yaw;P.vz=0;P.air=false;
+    if(this.P&&this.L)this.landAll();const P=this.P,was=this.no;this.L=L;this.no=n;if(!this.G.uw2&&was!==n)this.orbMana(was,n);P.deepest=Math.max(P.deepest|0,n);this.w=L.world;P.x=x;P.y=y;if(yaw!==undefined)P.yaw=yaw;P.vz=0;P.air=false;
     const f=this.w.stand(x,y,TOP,.05,.1,9,this.boxes(x,y));P.z=f===null?this.w.floorH(x,y):this.lowFloor(x,y);this.lastTile=Math.floor(y)*64+Math.floor(x);this.shots=[];if(was!==n)this.ui.changed('level');this.see();if(this.G.uw2&&was!=null&&was!==n&&!this.conv)this.scdRun(1);return true;}
   lowFloor(x,y){const f=this.w.floorH(x,y);let best=f;for(const b of this.boxes(x,y))if(b.bridge&&b.z1<f+3&&b.z1>best&&!this.w.stand(x,y,f,.1,.7,.32,this.boxes(x,y)))best=b.z1;return best;}
   tile(x,y){return this.w.tile(x,y);}
@@ -596,7 +596,7 @@ class Game{
      its square. Where the original puts them was not read */
   strikeThing(n,m,o,a,q){const c=(this.G.com&&this.G.com[o.id])||{},qc=c.qclass|0;if(qc===3||!a)return;
     const st=Math.max(2,(a.damage||0)+Math.floor((m.strength||0)/5));let roll=0;for(let i=0;i<Math.floor(st/6);i++)roll+=die(6);if(st%6)roll+=die(st%6);
-    const d=Math.floor(roll*(q===undefined?100:q)/128)>>qc;if(d<=0)return;this.ui.sound('hit');
+    const d=Math.floor(roll*(q===undefined?100:q)/128)>>qc;if(d<=0)return;if(o.tx!==undefined)this.ui.sound('hit',o.tx+.5,o.ty+.5,Z(o.z));else this.ui.sound('hit');
     if(o.id>=320&&o.id<328&&(o.owner&1)&&(o.owner>>1)>0){o.owner=(Math.max(0,(o.owner>>1)-d)<<1)|1;return;}
     o.quality=Math.max(0,(o.quality|0)-d);
     if(!o.quality&&!isDoor(o.id)&&o.tx!==undefined){for(const k of this.kids(o).slice()){if((k.flags|0)||(k.id&63)===8||isTrap(k.id)||isTrig(k.id))continue;const i=o.kids.indexOf(k);if(i>=0)o.kids.splice(i,1);this.put(k,o.tx+(o.x+.5)/8,o.ty+(o.y+.5)/8,Z(o.z));}this.ui.changed('things');}
@@ -704,7 +704,7 @@ class Game{
       const touch=(ox,oy,oz,oh)=>Math.hypot(ox-x,oy-y)<=.376&&z>=oz&&z<=oz+oh;
       if(!this.w.open(x,y)||this.w.floorH(x,y)>z||z>TOP||touch(P.x,P.y,P.z,.72)||this.npcs().some(c=>c!==n&&c.act!=='dying'&&touch(c.fx,c.fy,c.fz,Z((this.R.obj.get(c.id)||{height:20}).height))))return false;
       this.shoot(Object.assign({x,y,z,yaw:a,pitch:Math.atan2(climb,16),from:n,speed:sp*(climb||!slot?47:41)/256,power:r.damage||5,real:true},extra));return true;};
-    if(!slot){const i=(raw[0x20]>>1)&15,sp=((this.G.obj.ranged||[])[i]||{}).speed||15;this.ui.sound('swing');
+    if(!slot){const i=(raw[0x20]>>1)&15,sp=((this.G.obj.ranged||[])[i]||{}).speed||15;this.ui.sound('swing',n.fx,n.fy,n.fz);
       launch(i,{picture:'object',id:16+i,drops:16+i,grav:4/* the program's fall, 4 squares a second each second (UW.EXE 0x2C9A0); before a fitted 0.1 x its speed */});return;}
     /* What a creature's spell does, by its class, read from the programs (UW.EXE 0x34418, UW2.EXE 0x9CB19; the caster is passed,
        and no target).
@@ -724,14 +724,14 @@ class Game{
        light headed." (string 243) and the potion's state. 8 Acid Spit is the acid missile (row 6); 9 the yeti's is missile row
        12 (hurt 10, speed 15). The skill test is the program's (0x34FF9, read in the twenty-third pass) */
     const v=raw[0x29+slot],uw2=this.G.uw2,num=v<0x40?256+v:((v>>6)+12)*16+(v&63);let e=this.bySpell(num),s=e&&e.spell;
-    if(!uw2&&v===0x26){this.ui.sound('cast');const lv=Math.max(2,(this.no+1)*4),C=this.G.obj.critters||[];let id=0;
+    if(!uw2&&v===0x26){this.ui.sound('cast',n.fx,n.fy,n.fz);const lv=Math.max(2,(this.no+1)*4),C=this.G.obj.critters||[];let id=0;
       for(let k=0;k<200&&!id;k++){const c=64+((lv+rnd(lv))&63),r=(C[c&63]||{}).raw;if(r&&r[4]&&!(r[0x0a]&0x42)&&c!==123&&c!==124)id=c;}
       const h=a+(rnd(27)-13)*TAU/256,x=n.fx+Math.sin(h)*1.5,y=n.fy+Math.cos(h)*1.5;
       if(id&&this.w.open(x,y)&&this.w.stand(x,y,n.fz,.15,.4,.5,this.boxes(x,y))!==null){const c=this.spawn(id,x,y,0,n.fz);c.hunting=6;c.g0=5;c.lx=P.x;c.ly=P.y;this.ui.fx('magic',x,y,c.fz+.3);}return;}
-    if(uw2&&v===0x42){this.ui.sound('cast');const st=Math.max(2,(raw[7]|0)-(P.int|0)+rnd(6)-rnd(6));this.ui.flash('#6040a0');this.hurt(st>>1,'spell',true);P.mana=Math.max(0,P.mana-(st>>2));this.ui.changed('stats');return;}
-    if(uw2&&(v===0x43||v===0x44)){this.ui.sound('cast');const hs=(this.R.spells||[]).find(q=>q.does==='hallucinate');if(hs&&!this.on('hallucinate')&&(P.int|0)-20+rnd(31)<=15)this.effect(hs,{free:true});return;}   /* the program's skill test of your intelligence against 20 (UW2.EXE 0x9E5B0 to 0x34FF9: over 15 you shake it off); ours' earlier roll was the same sum */
+    if(uw2&&v===0x42){this.ui.sound('cast',n.fx,n.fy,n.fz);const st=Math.max(2,(raw[7]|0)-(P.int|0)+rnd(6)-rnd(6));this.ui.flash('#6040a0');this.hurt(st>>1,'spell',true);P.mana=Math.max(0,P.mana-(st>>2));this.ui.changed('stats');return;}
+    if(uw2&&(v===0x43||v===0x44)){this.ui.sound('cast',n.fx,n.fy,n.fz);const hs=(this.R.spells||[]).find(q=>q.does==='hallucinate');if(hs&&!this.on('hallucinate')&&(P.int|0)-20+rnd(31)<=15)this.effect(hs,{free:true});return;}   /* the program's skill test of your intelligence against 20 (UW2.EXE 0x9E5B0 to 0x34FF9: over 15 you shake it off); ours' earlier roll was the same sum */
     if(!s&&num===0xd8)s=this.R.spellNum.get(321);
-    this.ui.sound('cast');if(uw2&&v===0x49){launch(12,{picture:'ice'});return;}if(!s)return;
+    this.ui.sound('cast',n.fx,n.fy,n.fz);if(uw2&&v===0x49){launch(12,{picture:'ice'});return;}if(!s)return;
     if(s.does==='missile'){const row={magic_arrow:7,lightning:5,fireball:4,acid:6}[s.id];launch(row===undefined?-1:row,Object.assign({burst:s.burst||0,picture:s.picture||'magic'},row===undefined?{power:s.power}:{}));}
     else if(s.does==='wind'&&!uw2&&s.picture!=='rock')this.areaWind(n.fx,n.fy,a,n,s.picture==='fire'?1:2);   /* Sheet Lightning and Flame Wind, first game: the same routine as yours, from where the creature stands along its heading (UW.EXE 0x3515A) */
     else if(s.does==='wind'){if(d<4&&this.sees(n)){this.ui.flash('#806040');this.hurt(die(Math.ceil(s.power/3)),'spell');}}
@@ -768,7 +768,7 @@ class Game{
     if(!this.G.uw2||q!==undefined){const np=n.npc||{},fierce=np.fierce?1:0,h8=v=>Math.round(((v%TAU)+TAU)%TAU/(Math.PI/4))&7;
       let back=(h8(P.yaw)-h8(n.face!==undefined?n.face:Math.atan2(P.x-n.fx,P.y-n.fy))+4)&7;if(back>4)back=8-back;
       const aim=(a.to_hit||0)+Math.trunc((m.to_hit||0)/2)+(fierce?rnd(6)+7:0)+back,s=aim-P.skills.defence+rnd(31);
-      if(s<=15){this.ui.sound('miss');return;}
+      if(s<=15){this.ui.sound('miss',n.fx,n.fy,n.fz);return;}
       let st=(a.damage||0)+Math.floor((m.strength||0)/5)+(fierce?rnd(12)+4:0);if(s>28&&rnd(2))st*=2;st=Math.max(2,st);
       let roll=0;for(let i=0;i<Math.floor(st/6);i++)roll+=die(6);if(st%6)roll+=die(st%6);
       /* the blow's strength q comes from fightTick (the table BLOW by how long the creature wound up); 100 if called without it */
@@ -785,7 +785,7 @@ class Game{
         if(ar&&aw&&aw.durability<255&&rnd(aw.durability*2+8)===0)ar.quality=Math.max(0,ar.quality-2);
         if(d>0)this.hurt(d,'blow',true);else this.ui.sound('block');return;}}
     else{const w=this.weapon(),sk=w&&this.R.weapon.get(w.id)?this.R.weapon.get(w.id).skill:'unarmed',def=P.skills.defence+P.skills[sk]/2+P.dex/7+(P.easy?4:0),k=this.roll((m.to_hit||0)+a.to_hit,def);
-      if(!k){this.ui.sound('miss');return;}
+      if(!k){this.ui.sound('miss',n.fx,n.fy,n.fz);return;}
       d=die(a.damage)+Math.floor(m.level/2+(m.strength||0)/this.R.combat.spare_strength);if(k===2)d=Math.round(d*1.5);d-=armour();}
     if(ar&&aw&&aw.durability<255&&rnd(aw.durability*2+8)===0)ar.quality=Math.max(0,ar.quality-2);
     if(d>0){this.hurt(d,'blow',easyDone);if(m.poison&&!this.on('poison_proof')&&rnd(3)===0){P.poison=Math.min(20,P.poison+m.poison);}}else this.ui.sound('block');}
@@ -795,6 +795,8 @@ class Game{
   /* ---------- flying things: arrows, spells ---------- */
   /* shots go where you look, bent a little toward a creature close to the middle of the view, so low ones can be hit */
   line(){const P=this.P,n=this.aimed(9,.06);if(n){const d=this.dist(n),h=Z((this.R.obj.get(n.id)||{height:20}).height),p=Math.atan2(n.fz+h*.6-(P.z+this.R.movement.eye_height-.08),d);if(Math.abs(p-P.pitch)<.55)return {yaw:Math.atan2(n.fx-P.x,n.fy-P.y),pitch:p};}return {yaw:P.yaw,pitch:P.pitch};}
+  /* things still in the air come down where they are: before a save or a change of level, which keep no flights */
+  landAll(){const l=this.shots||[];this.shots=[];for(const s of l)if(s.thing)this.land(s.thing,s.x,s.y,{x:s.x,y:s.y},s.z);}
   shoot(s){s.vx=Math.sin(s.yaw)*Math.cos(s.pitch)*s.speed;s.vy=Math.cos(s.yaw)*Math.cos(s.pitch)*s.speed;s.vz=Math.sin(s.pitch)*s.speed;s.age=0;this.shots.push(s);}
   stepShots(dt){for(const s of this.shots.slice()){s.age+=dt;if(s.picture==='object')s.vz-=(s.grav||1.1)*dt;
       if(s.homing){const n=this.aimed(9,.9);if(n){const d=Math.hypot(n.fx-s.x,n.fy-s.y)||1;s.vx+=(n.fx-s.x)/d*12*dt;s.vy+=(n.fy-s.y)/d*12*dt;}}
@@ -1143,17 +1145,17 @@ class Game{
   moveNpc(n,x,y,fl){const tx=Math.floor(x),ty=Math.floor(y);if(tx!==n.tx||ty!==n.ty){const t=this.tileOf(n),i=t.list.indexOf(n);if(i>=0)t.list.splice(i,1);n.tx=tx;n.ty=ty;this.tileOf(n).list.push(n);for(const w of this.tileOf(n).list.slice())if(w.ward&&n.npc.attitude===0){this.lift(w);this.wound(n,w.ward);this.say(this.t1(this.G.uw2?260:245).trim()+'.');}}n.fx=x;n.fy=y;n.x=clamp(Math.floor((x-tx)*8),0,7);n.y=clamp(Math.floor((y-ty)*8),0,7);}
 
   /* ---------- saving: the player whole, and for each visited level only what has changed ---------- */
-  save(){const P=this.P,F=['id','flags','enchant','doordir','invis','isq','tex','z','heading','y','x','quality','owner','link'],pack=o=>{const r={i:o.i,f:F.map(k=>o[k]|0)};if(o.npc)r.n=Object.assign({},o.npc);if(o.npc)r.p=[+o.fx.toFixed(2),+o.fy.toFixed(2),+o.fz.toFixed(2)];if(o.known)r.k=1;if(Number.isInteger(o.place))r.pl=o.place;if(o.found)r.s=1;if(o.ward)r.w=o.ward;if(o.kids&&(o.kids.length||o.link||o.i>=1024))r.c=o.kids.map(k=>isTrap(k.id)||isTrig(k.id)?k.i:pack(k));return r;};
+  save(){this.landAll();const P=this.P,F=['id','flags','enchant','doordir','invis','isq','tex','z','heading','y','x','quality','owner','link'],pack=o=>{const r={i:o.i,f:F.map(k=>o[k]|0)};if(o.npc)r.n=Object.assign({},o.npc);if(o.npc)r.p=[+o.fx.toFixed(2),+o.fy.toFixed(2),+o.fz.toFixed(2)];if(o.known)r.k=1;if(Number.isInteger(o.place))r.pl=o.place;if(o.found)r.s=1;if(o.ward)r.w=o.ward;if(o.kids&&(o.kids.length||o.link||o.i>=1024))r.c=o.kids.map(k=>isTrap(k.id)||isTrig(k.id)?k.i:pack(k));return r;};
     const out={v:1,game:this.G.uw2?'uw2':'uw1',no:this.no,uid:this.uid,P:Object.assign({},P,{pack:P.pack.map(pack),wear:Object.fromEntries(Object.entries(P.wear).filter(([,o])=>o).map(([k,o])=>[k,pack(o)]))}),L:{}};
     for(const [n,L] of this.levels){const raw=this.G.level(n),S={t:[],l:[]};L.tiles.forEach((t,k)=>{const r=raw.tiles[k];if(t.type!==r.type||t.floor!==r.floor||t.ftex!==r.ftex||t.wtex!==r.wtex)S.t.push([k,t.type,t.floor,t.ftex,t.wtex]);
         const ids=[];const seen=new Set();for(let i=r.first;i&&!seen.has(i);i=raw.things[i].next){seen.add(i);ids.push(i);}
         const same=ids.length===t.list.length&&t.list.every((o,j)=>{const w=raw.things[ids[j]];return o.i===w.i&&!o.npc&&!(o.kids&&o.link&&!isTrap(o.id)&&!isTrig(o.id))&&F.every(f=>(o[f]|0)===(w[f]|0));});
-        if(!same)S.l.push([k,t.list.map(o=>isTrap(o.id)||isTrig(o.id)?o.i:pack(o))]);});out.L[n]=S;}
+        if(!same)S.l.push([k,t.list.map(o=>isTrap(o.id)||isTrig(o.id)?o.i:pack(o))]);});/* a trigger or trap used up (its link cut): kept apart, since those inside things are kept by number only */const u=[];L.things.forEach((o,i)=>{const w=raw.things[i];if(w&&o&&(isTrap(w.id)||isTrig(w.id))&&o.id===w.id&&(o.link|0)!==(w.link|0))u.push([i,o.link|0]);});if(u.length)S.u=u;out.L[n]=S;}
     return JSON.stringify(out);}
   restore(text){const S=JSON.parse(text);this.scdForget&&this.scdForget();if(S.v!==1||S.game!==(this.G.uw2?'uw2':'uw1'))throw new Error('this save is for another game');const F=['id','flags','enchant','doordir','invis','isq','tex','z','heading','y','x','quality','owner','link'];
     this.levels.clear();this.conv=null;this.shots=[];this.uid=S.uid;
     const un=(r,L)=>{if(typeof r==='number')return L?L.things[r]:null;let o=L&&r.i<1024&&r.i>=0?L.things[r.i]:null;if(!o||!L)o={i:r.i,next:0};F.forEach((k,j)=>{o[k]=r.f[j];});if(r.n)o.npc=Object.assign({},r.n);if(r.k)o.known=true;if(r.pl!==undefined)o.place=r.pl;if(r.s)o.found=true;if(r.w)o.ward=r.w;if(r.c)o.kids=r.c.map(k=>un(k,L)).filter(Boolean);else if(o.i>=1024)o.kids=[];return o;};
-    for(const [n,D] of Object.entries(S.L)){const L=this.level(+n);if(!L)continue;for(const [k,a,b,c,d] of D.t)Object.assign(L.tiles[k],{type:a,floor:b,ftex:c,wtex:d,changed:true});
+    for(const [n,D] of Object.entries(S.L)){const L=this.level(+n);if(!L)continue;for(const [k,a,b,c,d] of D.t)Object.assign(L.tiles[k],{type:a,floor:b,ftex:c,wtex:d,changed:true});for(const [i,l] of D.u||[]){const o=L.things[i];if(o&&(isTrap(o.id)||isTrig(o.id)))o.link=l|0;}
       for(const [k,l] of D.l){const t=L.tiles[k];t.list=l.map(r=>{const o=un(r,L);if(!o)return null;o.tx=k&63;o.ty=k>>6;if(o.npc){this.wake(o);if(r.p)[o.fx,o.fy,o.fz]=r.p;}return o;}).filter(Boolean);}}
     const P=S.P;P.vars=P.vars||new Array(256).fill(0);P.xclock=P.xclock||new Array(32).fill(0);P.quest=P.quest||{};P.pack=P.pack.map(r=>un(r,null));for(const k in P.wear)P.wear[k]=un(P.wear[k],null);this.P=P;this.L=this.levels.get(S.no)||this.level(S.no);this.no=S.no;this.w=this.L.world;this.lastTile=Math.floor(P.y)*64+Math.floor(P.x);P.dead=false;P.vx=P.vy=P.vz=0;P.swimming=false;this.movedLast=false;   /* a loaded game stands in water until the first step */
     this.ui.changed('level');this.ui.changed('inv');this.ui.changed('stats');}

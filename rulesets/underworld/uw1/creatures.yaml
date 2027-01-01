@@ -3,7 +3,7 @@
 # remains: what is left behind. race: creatures of one race stand together when one is attacked.
 # Mods override any entry by its id, or add new ones.
 format: "rabblings-ruleset"
-version: 1
+version: 2
 game: "uw1"
 
 creatures:

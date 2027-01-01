@@ -10,7 +10,7 @@ const opt={get(k){const v=SET.get(k,null);return v==null?null:String(v);},set(k,
 /* saves: the engine's shared saves (lib/saves.js), one store per game, keyed by the game's own LEV.ARK */
 const SAVES={uw1:null,uw2:null},LEGACY=(g,n)=>'rab-uw:'+g+':'+n;
 function saveStore(g){const GG=games[g];if(!GG)return null;if(SAVES[g])return SAVES[g];const lev=GG.files.get('DATA/LEV.ARK');
-  const S=SAVES[g]=RabSaves.open({game:g,id:RabSaves.fingerprint(lev?lev.subarray(0,65536):new Uint8Array(0)),version:1,ruleset:{version:1},mods:modList.map(m=>({id:m.id,name:m.name,version:m.version}))});
+  const S=SAVES[g]=RabSaves.open({game:g,id:RabSaves.fingerprint(lev?lev.subarray(0,65536):new Uint8Array(0)),version:1,ruleset:{version:2},mods:modList.map(m=>({id:m.id,name:m.name,version:m.version}))});
   for(const n of ['auto','1','2','3','4']){let info=null;try{info=localStorage.getItem(LEGACY(g,n)+':info');}catch(e){}S.legacy(LEGACY(g,n),n,info,v=>({text:typeof v==='string'?v:JSON.stringify(v)}));}
   return S;}
 const {WEAR,isDoor,isTrap,isTrig}=UWGame;
@@ -36,7 +36,7 @@ RabLoad.create({box:$('loadbox'),game:'underworld',rules:['underworld'],how:{mod
  about:{"status": "The Stygian Abyss and Labyrinth of Worlds, from the opening films and character creation to both endings, with the original sound and music. Classic plays on the original's own screen, checked level by level against the originals.", "bring": "your GOG copy's game.gog, which holds both games.", "buy": {"label": "Ultima Underworld 1+2 on GOG", "href": "https://www.gog.com/en/game/ultima_underworld_1_2"}},
  start:'Open Ultima Underworld',accept:'.gog,.iso,.bin,.ark,.gr,.tr,.dat,.xmi,.voc,.exe',
  titles:[{id:'uw',name:'Ultima Underworld I and II',needs:[['*.GOG','*.ISO','*.BIN','LEV.ARK']],note:'The GOG copy\'s game.gog holds both games. A folder with DATA, CRIT, SOUND and CUTS inside works too.'}],
- ruleset:{version:1,files:UWRules.FILES.map(f=>f+'.yaml')},
+ ruleset:{version:2,files:UWRules.FILES.map(f=>f+'.yaml')},
  onStart(got){modList=got.mods||[];if(got.report&&got.report.length)console.info(got.report.join('\n'));take(got.all.map(x=>{try{x.file.relPath=x.path;}catch(e){}return x.file;}));}});
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.type==='files')take(e.data.files);});if(parent!==self)parent.postMessage({type:'ready'},location.origin==='null'?'*':location.origin);
 async function rules(g){const T=window.UW_RULES?UWRules.FILES.map(f=>[f+'.yaml',window.UW_RULES[g][f]]):await Promise.all(UWRules.FILES.map(async f=>{const r=await fetch('../rulesets/underworld/'+g+'/'+f+'.yaml');if(!r.ok)throw new Error('the ruleset file '+f+'.yaml is missing');return [f+'.yaml',await r.text()];}));
@@ -123,7 +123,10 @@ async function won(){if(!G||!game)return;running=false;closeAll();$('hud').hidde
   try{const F=new UWFront.Front(G,R,frontIO());await F.won(game.P);if(G.uw2){FR.q.length=0;FR.hit=false;FR.leave=false;await F.film((R.films&&R.films.credits)||'012');}}catch(e){console.error(e);}frontIO().stopVoice();$('front').hidden=true;}
 
 /* ---------- title, new game ---------- */
-function saves(g){const S=saveStore(g),l=[];if(!S)return l;for(const x of S.list()){let i={};try{i=JSON.parse(x.label||'{}')||{};}catch(e){}if(i.n!==undefined)i={name:i.n,level:i.l,cls:i.c||'',place:i.p||''};l.push(Object.assign({n:x.slot,t:Date.parse(x.saved)||0,name:'?',level:'?',cls:'',place:''},i,{desc:opt.get('desc'+g+x.slot)||''},x.broken?{name:'(this save cannot be read)'}:{}));}return l.sort((a,b)=>b.t-a.t);}
+/* a save's label: {n, l, c, p}, or the older {name, level, cls, place}, which was often cut off at 60 letters: what is left is read */
+function readLabel(t){let i=null;try{i=JSON.parse(t||'{}');}catch(e){}if(!i||typeof i!=='object'){i={};const m=/"name":"([^"]*)"/.exec(t||''),l=/"level":(\d+)/.exec(t||'');if(m)i.name=m[1];if(l)i.level=+l[1];}
+  const r=i.n!==undefined?{name:i.n,level:i.l,cls:i.c,place:i.p}:i,o={};for(const k of ['name','level','cls','place'])if(r[k]!==undefined&&r[k]!=='')o[k]=String(r[k]);return o;}
+function saves(g){const S=saveStore(g),l=[];if(!S)return l;for(const x of S.list()){const i=readLabel(x.label);l.push(Object.assign({n:x.slot,t:Date.parse(x.saved)||0,name:'?',level:'?',cls:'',place:''},i,{desc:opt.get('desc'+g+x.slot)||''},x.broken?{name:'(this save cannot be read)'}:{}));}return l.sort((a,b)=>b.t-a.t);}
 function showTitle(){running=false;if(classic&&classic.cur)classic.cur.hidden=true;$('load').hidden=true;$('hud').hidden=true;closeAll();const T=$('title'),c=T.firstElementChild;T.hidden=false;const have=['uw1','uw2'].filter(g=>games[g]);
   const bg=(games.uw1||games.uw2),pic=bg.uw2?bg.bitmap(5):bg.bitmap('OPSCR');if(pic)T.style.backgroundImage='linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.55)),url('+canv(pic,bg.pals[bg.uw2?0:2]).toDataURL()+')';
   c.innerHTML='';c.append(el('h1',{textContent:'Choose your adventure'}));
@@ -135,7 +138,7 @@ let looks=null;
 function lamps(){const L=[],P=game&&game.P;if(!P||!game.L)return L;const X=Math.floor(P.x),Y=Math.floor(P.y);for(let y=Math.max(0,Y-14);y<=Math.min(63,Y+14);y++)for(let x=Math.max(0,X-14);x<=Math.min(63,X+14);x++){const t=game.L.tiles[y*64+x];if(!t.type)continue;
     for(const o of t.list){const l=R.light.get(o.id);let k=l&&l.on?String(l.id).replace(/^lit_/,''):null;if(!k){const n=game.G.text.get(4,o.id)||'';if(/^(a |an )?_?(fire|campfire|flame|brazier)/i.test(n.replace(/^an?_/,'')))k='fire';else if(/fountain/i.test(n))k='fountain';}if(k)L.push({key:'o'+o.i+'.'+x+'.'+y,kind:k,x:x+(o.x+.5)/8,y:o.z/32,z:-(y+(o.y+.5)/8)});}
     if(x%3===0&&y%3===0&&game.liquid(x+.5,y+.5)==='lava')L.push({key:'l'+x+'.'+y,kind:'lava',x:x+.5,y:t.floor*.25,z:-(y+.5)});}return L;}
-async function start(g){which=g;G=games[g];R=await rules(g);if(R.notes.length)console.warn(R.notes.join('\n'));game=new UWGame.Game(G,R,ui);if(!view){view=new UWView.View($('view'));view.V.start((dt,t)=>loop(t),{selfDraw:true});makeClassic();badge();}   /* the shared redraw loop; view.frame draws */view.use(game);view.U.uMode.value=+(opt.get('light')||0);if(!looks&&window.RabGameLooks)looks=RabGameLooks.start({V:view.V,rules:'../rulesets/underworld/looks.yaml',store:RabGameLooks.kept(()=>view.HOW),unit:.45,ownLight:on=>{view.U.uMode.value=on?+(opt.get('light')||0):2;},lamps});armPics=null;view.onHow=k=>{if(classic&&game)classic.set(classicOn());if(looks&&(k==='looks'||k===null))looks.choose(view.HOW.get('looks'));};}
+async function start(g){which=g;G=games[g];R=await rules(g);if(R.notes.length)console.warn(R.notes.join('\n'));game=new UWGame.Game(G,R,ui);if(!view){view=new UWView.View($('view'));view.V.start((dt,t)=>loop(t),{selfDraw:true});makeClassic();badge();}   /* the shared redraw loop; view.frame draws */view.use(game);view.U.uMode.value=+(opt.get('light')||0);if(!looks&&window.RabGameLooks)looks=RabGameLooks.start({V:view.V,rules:'../rulesets/underworld/looks.yaml',store:RabGameLooks.kept(()=>view.HOW),unit:.45,ownLight:on=>{view.U.uMode.value=on?+(opt.get('light')||0):2;},lamps});armPics=null;view.onHow=k=>{if(classic&&game){const was=classic.on;classic.set(classicOn());if(was!==classic.on)lookTurned();}if(looks&&(k==='looks'||k===null))looks.choose(view.HOW.get('looks'));};}
 async function create(g){try{which=g;G=games[g];R=await rules(g);}catch(e){alert(e.message);return;}
   const T=$('title'),c=T.firstElementChild,o={female:false,left:false,easy:false,cls:R.classes[0].id,face:0,name:'',skills:{}};
   const draw=()=>{const nm=c.querySelector('input');if(nm)o.name=nm.value;c.innerHTML='';const cl=R.classes.find(k=>k.id===o.cls),two=(a,b,k)=>el('div',{className:'grid2'},el('button',{className:!o[k]?'go':'',textContent:a,onclick:()=>{o[k]=false;draw();}}),el('button',{className:o[k]?'go':'',textContent:b,onclick:()=>{o[k]=true;draw();}}));
@@ -215,7 +218,7 @@ function menu(){const L=view.U.uMode.value,W=['Light: the game\'s steps','Light:
   panel='menu';mid('Menu',sl,el('p',{className:'small',style:'margin:10px 0 0',textContent:'WASD move, arrows or drag to look, hold Shift to walk carefully (you stop at ledges), Space jump. E or click uses what you point at, L looks at it. Hold F (or right mouse) to draw back, let go to strike: look up to bash, down to stab. I bag, C character, R magic, V cast, M map.'}));}
 
 /* ---------- the map ---------- */
-function map(){if(classic&&classic.on&&classic.mapOpen()){panel='map';return;}const P=game.P,m=$('map'),c=m.querySelector('canvas'),g=c.getContext('2d'),S=12,seen=P.seen[game.no]||{},L=game.L;m.hidden=false;m.querySelector('h2').textContent=which==='uw1'?'Level '+(game.no+1):place();m.querySelector('.x').onclick=closeAll;
+function map(){if(classic&&classic.on&&!padLast&&classic.mapOpen()){panel='map';return;}const P=game.P,m=$('map'),c=m.querySelector('canvas'),g=c.getContext('2d'),S=12,seen=P.seen[game.no]||{},L=game.L;m.hidden=false;m.querySelector('h2').textContent=which==='uw1'?'Level '+(game.no+1):place();m.querySelector('.x').onclick=closeAll;
   g.fillStyle='#d3c096';g.fillRect(0,0,768,768);for(let y=0;y<64;y++)for(let x=0;x<64;x++){if(!seen[y*64+x])continue;const t=L.tiles[y*64+x],X=x*S,Y=(63-y)*S,lq=game.liquid(x+.5,y+.5);g.fillStyle=lq==='water'?'#7f9fc4':lq==='lava'?'#d0703a':t.list.some(o=>o.id===356)?'#a5835a':'#b89c6a';g.beginPath();const p=[[0,1],[1,1],[1,0],[0,0]],q={2:[0,1,2],3:[0,1,3],4:[1,2,3],5:[0,2,3]}[t.type]||[0,1,2,3];q.forEach((i,k)=>g[k?'lineTo':'moveTo'](X+p[i][0]*S,Y+p[i][1]*S));g.closePath();g.fill();}
   g.strokeStyle='#4a3520';g.lineWidth=2;for(let y=0;y<64;y++)for(let x=0;x<64;x++){if(!seen[y*64+x])continue;const t=L.tiles[y*64+x],X=x*S,Y=(63-y)*S,ln=(a,b,c,d)=>{g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke();},sol=(i,j)=>{const n=game.w.tile(x+i,y+j);return !n||!n.type;};if(sol(0,1)&&![2,3].includes(t.type))ln(X,Y,X+S,Y);if(sol(0,-1)&&![4,5].includes(t.type))ln(X,Y+S,X+S,Y+S);if(sol(1,0)&&![3,5].includes(t.type))ln(X+S,Y,X+S,Y+S);if(sol(-1,0)&&![2,4].includes(t.type))ln(X,Y,X,Y+S);if(t.type===2||t.type===5)ln(X,Y+S,X+S,Y);if(t.type===3||t.type===4)ln(X,Y,X+S,Y+S);
     const d=t.list.find(o=>isDoor(o.id)&&((o.id&7)!==7||o.found||o.id>=328));if(d){g.fillStyle='#5c2f14';d.heading&2?g.fillRect(X+S/2-2,Y+1,4,S-2):g.fillRect(X+1,Y+S/2-2,S-2,4);}if(t.list.some(o=>o.id===416&&L.things[o.link]&&L.things[o.link].id===385&&L.things[o.link].z)){g.fillStyle='#7a3a8a';g.fillRect(X+3,Y+3,S-6,S-6);}}
@@ -226,22 +229,33 @@ function map(){if(classic&&classic.on&&classic.mapOpen()){panel='map';return;}co
 /* ---------- talking ---------- */
 function portrait(C){const w=C.face||C.npc.npc.whoami,ch=G.gr('CHARHEAD'),p=w&&ch[w-1]||G.gr(G.uw2?'GHED':'GENHEAD')[C.npc.id-64]||G.gr('GENHEAD')[C.npc.id-64];if(p)return canv(p,G.pal);const c=G.crit.get(C.npc.id-64),f=c&&c.frame(c.anim('idle',0)[0]);return canv(f,G.pal);}
 /* in Classic the original's own conversation screen is drawn by classic.js; our panel stays hidden (the trade box still opens when bartering) */
-const cTalk=()=>classic&&classic.on;
-function talkOpen(C){closeAll();$('says').innerHTML='';$('talk').hidden=false;document.body.classList.toggle('uwctalk',!!cTalk());if(cTalk())classic.talkStart(C);talkFace(C);talkNext();}
+/* (a controller cannot point at the original's talk screen or map, so a talk or map opened with one uses our own panels, which it can work) */
+let padLast=false,talkPlain=false,talkNow=null;addEventListener('keydown',e=>{padLast=!!e.rabpad;},true);addEventListener('pointerdown',()=>{padLast=false;},true);
+const cTalk=()=>!!(classic&&classic.on&&!talkPlain);
+function talkOpen(C){closeAll();talkPlain=padLast;talkNow=null;$('says').innerHTML='';$('talk').hidden=false;document.body.classList.toggle('uwctalk',!!cTalk());if(cTalk())classic.talkStart(C);talkFace(C);talkNext();}
 function talkFace(C){const f=$('talk').querySelector('.face'),p=portrait(C),g=f.getContext('2d');f.width=p.width;f.height=p.height;g.drawImage(p,0,0);$('talk').querySelector('h2').textContent=C.name.charAt(0).toUpperCase()+C.name.slice(1);talkOpen.face=C.face;}
 let talkHeard=false;   /* the talker has said something since your last answer */
 function line(t,c){talkHeard=c!=='me';if(cTalk())classic.talkLine(t,c==='me'?'me':c==='pr'?'pr':'say');const s=$('says');s.append(el('p',{className:c||'',textContent:String(t).replace(/\\\w/g,'').trim()}));s.scrollTop=1e6;}
 function talkNext(a){const C=game.conv,O=$('opts');O.innerHTML='';for(let n=0;n<300;n++){let v;try{v=game.talkStep(a);}catch(e){console.error(e);ui.log(e.message);game.endTalk();v=null;}a=undefined;
-    if(!v){const leave=()=>{$('talk').hidden=true;$('trade').hidden=true;keys={};view.sync();if(classic)classic.talkEnd();document.body.classList.remove('uwctalk');};/* the original, at the end: when the talker had the last word it waits for a key or a click (with nothing written on the
+    if(!v){talkNow=null;const leave=talkLeave;/* the original, at the end: when the talker had the last word it waits for a key or a click (with nothing written on the
        scroll), then fades out; when your answer ended it, it fades out at once (seen on DOSBox with Julia and Shak) */
       if(cTalk()){const out=()=>classic.fadeOut(()=>{if(!game.conv&&!$('talk').hidden)leave();});if(talkHeard)classic.talkWait(out,true);else{classic.lines=[];out();}}O.append(el('button',{className:'go',textContent:'Leave',onclick:leave}));$('trade').hidden=true;stats();break;}
     if(C.face!==talkOpen.face)talkFace(C);
     if(v.say)line(v.say);else if(v.print)line(v.print,'pr');else if(v.said)line(v.said,'me');
-    /* in Classic, words ending in the script's \m wait behind the original's [MORE], then a blank row */
-    if(v.say&&/\\m\s*$/.test(v.say)&&cTalk()){classic.talkMore(()=>{classic.talkBlank();talkNext();});break;}
-    else if(v.menu){v.menu.forEach((m,i)=>O.append(el('button',{textContent:(i+1)+'. '+m.replace(/\\\w/g,'').trim(),onclick:()=>talkNext(i)})));if(cTalk())classic.talkMenu(v.menu,i=>talkNext(i));trade();break;}
-    else if(v.ask){if(cTalk()){classic.talkAsk(t=>talkNext(t));break;}const i=el('input',{type:'text',maxLength:40,placeholder:'Your answer'}),go=()=>talkNext(i.value);i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go();};O.append(i,el('button',{className:'go',textContent:'Say it',onclick:go}));setTimeout(()=>i.focus(),50);break;}
-    else if(v.wait){if(cTalk())classic.talkWait(()=>talkNext());O.append(el('button',{textContent:'Go on',onclick:()=>talkNext()}));break;}}}
+    if((v.say&&/\\m\s*$/.test(v.say)&&cTalk())||v.menu||v.ask||v.wait){talkNow=v;talkShow(v);break;}}}
+/* what the talk waits for now. In Classic, words ending in the script's \m wait behind the original's [MORE], then a blank row */
+function talkShow(v){const O=$('opts');
+  if(v.say){if(cTalk())classic.talkMore(()=>{classic.talkBlank();talkNext();});else talkNext();}
+  else if(v.menu){v.menu.forEach((m,i)=>O.append(el('button',{textContent:(i+1)+'. '+m.replace(/\\\w/g,'').trim(),onclick:()=>talkNext(i)})));if(cTalk())classic.talkMenu(v.menu,i=>talkNext(i));trade();}
+  else if(v.ask){if(cTalk()){classic.talkAsk(t=>talkNext(t));return;}const i=el('input',{type:'text',maxLength:40,placeholder:'Your answer'}),go=()=>talkNext(i.value);i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go();};O.append(i,el('button',{className:'go',textContent:'Say it',onclick:go}));setTimeout(()=>i.focus(),50);}
+  else if(v.wait){if(cTalk())classic.talkWait(()=>talkNext());O.append(el('button',{textContent:'Go on',onclick:()=>talkNext()}));}}
+function talkLeave(){$('talk').hidden=true;$('trade').hidden=true;keys={};view.sync();if(classic)classic.talkEnd();document.body.classList.remove('uwctalk');}
+/* the look was changed (the Rabblings menu) while something of the original's screen was open: a talk goes on in the other look from
+   the same words and answers; the original's map and options screen are closed, since ours have no such screens to go on with */
+function lookTurned(){if(panel==='opts'||panel==='map')closeAll();if(!game||$('talk').hidden)return;if(!game.conv||!talkNow){talkLeave();return;}
+  classic.talkEnd();talkPlain=false;const c=cTalk();document.body.classList.toggle('uwctalk',c);$('opts').innerHTML='';
+  if(c){classic.talkStart(game.conv);for(const p of Array.from($('says').children).slice(-8))classic.talkLine(p.textContent,p.className==='me'?'me':p.className==='pr'?'pr':'say');}
+  trade();talkShow(talkNow);}
 function trade(){const C=game.conv,T=$('trade');if(!C)return;T.hidden=!(C.barter||game.all().length)||!!cTalk();if(T.hidden)return;   /* in Classic the original's own trade places are used (classic.js) */const y=T.scrollTop;T.innerHTML='';
   const side=(t,l,pick,n)=>{const g=el('div',{className:'pack',style:'grid-template-columns:repeat(auto-fill,minmax(44px,1fr))'});for(const o of l)g.append(slot(o,pick.includes(o),()=>{const i=pick.indexOf(o);if(i>=0)pick.splice(i,1);else if(pick.length<n)pick.push(o);trade();}));if(!l.length)g.append(el('span',{className:'small',textContent:'Nothing.'}));return el('div',{},el('h3',{textContent:t}),g);};
   T.append(side(C.barter?'You offer':'Things to show or give',game.all().filter(o=>!(o.kids&&o.kids.filter(showable).length)),C.mine,4));if(C.barter)T.append(side('You ask for',C.wares(),C.theirs,4));T.scrollTop=y;}
@@ -399,16 +413,16 @@ function classicAct(h,look){const m=classic.mode;if(classic.view(game))return;
   act(h,false);}
 function loop(t){if(!running||!game||!game.P)return;const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);draw(dt);}
 function draw(dt){view.frame(dt);hear();arm(dt);if(classic){classic.frame();optBadge();}const P=game.P;if(tick++%6===0){const h=mouse.on&&!drag?target(mouse.x,mouse.y):target(0,0);aimAt=mouse.on&&!drag?h:h;const o=h&&h.o,ok=o&&h.d<6&&!(o.id===327&&!o.found)&&![366,367,365].includes(o.id);$('aim').textContent=ok?nice(o):'';game.aimThing=o||null;cv.style.cursor=o&&h.d<3?'pointer':'default';const d=Math.round(P.yaw/(Math.PI/4))&7;$('compass').textContent=['N','NE','E','SE','S','SW','W','NW'][d];if(panel)$('aim').textContent='';}}
-/* the same button on the original's options screen: under its last row, in the clear place above the crystal, while the first list shows */
+/* the same button on the original's options screen: in a clear place, while the first list shows */
 let OB=null,obWas='';
-function optBadge(){const c=classic,on=!!(c.on&&c.opt&&c.opt.at==='main'&&UMENU),O=c.L&&c.L.opts,r=on&&O?c.cv.getBoundingClientRect():null,k=r?[r.left,r.top,r.width].map(Math.round).join():'';if(k===obWas)return;obWas=k;
+function optBadge(){const c=classic,on=!!(c.on&&c.opt&&c.opt.at==='main'&&UMENU),O=c.L&&c.L.opts,r=on&&O?c.cv.getBoundingClientRect():null,k=r?[which,...[r.left,r.top,r.width].map(Math.round)].join():'';if(k===obWas)return;obWas=k;
   if(!OB){OB=el('button',{type:'button',id:'uw-rab',textContent:'Rabblings'});RabMenu.mark(OB,20);OB.onclick=e=>{e.stopPropagation();UMENU.open();};OB.onpointerdown=e=>e.stopPropagation();document.body.append(OB);}
-  OB.style.display=r?'flex':'none';if(!r)return;const s=r.width/320;OB.style.left=Math.max(0,r.left+O.at[0]*s-4)+'px';OB.style.top=r.top+r.height*OPTROOM+'px';OB.style.fontSize=Math.max(8,Math.round(3.6*s))+'px';}
-const OPTROOM=.625;   /* how far down the screen that clear place starts */
+  OB.style.display=r?'flex':'none';if(!r)return;const s=r.width/320;const [ox,oy]=OPTROOM[which]||OPTROOM.uw1;OB.style.left=Math.max(0,r.left+ox*s)+'px';OB.style.top=r.top+r.height*oy+'px';OB.style.fontSize=Math.max(8,Math.round(3.6*s))+'px';}
+const OPTROOM={uw1:[2,.625],uw2:[14,.87]};   /* across (of 320) and down (share of the height): the clear place above the crystal; in the second game, whose list stands over its flasks, the empty parchment */
 /* the Rabblings badge and menu (ui/menu.js): made with the 3D view, whose options it shows */
 let UMENU=null;
 function badge(){if(UMENU||!window.RabMenu)return;const KEEP=RabMenu.savesFor({store:()=>which&&saveStore(which),slots:['1','2','3','4'].map(k=>[k,'Place '+k]),last:'auto',menu:()=>UMENU,playing:()=>!!(running&&game&&game.P),can:()=>!!(running&&game&&game.P&&!game.P.dead),
-  label:r=>{try{const i=JSON.parse(r.label);return [i.name,i.place].filter(Boolean).join(', ');}catch(e){return '';}},save:n=>save(n)?'':'The game could not be saved.',load:n=>loadGame(which,n)});
+  label:r=>{const i=readLabel(r.label);return [i.name,i.place||(i.level?'level '+i.level:'')].filter(Boolean).join(', ');},save:n=>save(n)?'':'The game could not be saved.',load:n=>loadGame(which,n)});
  UMENU=RabMenu.create({game:'underworld',title:'Ultima Underworld',how:view.HOW,fade:true,saves:KEEP.tab,leave:KEEP.leave,settings:[...view.look.rows,
    {id:'light',tab:'how',label:'Darkness',type:'choice',def:'0',options:[['0','Original'],['1','Smooth'],['2','None']],get:()=>String(+(opt.get('light')||0)),set:v=>{opt.set('light',v);if(!view.HOW.get('looks'))view.U.uMode.value=+v;},note:'How the dark falls off: in steps as the original, without steps, or not at all.'},
    {id:'snd',tab:'sound',label:'Sound',type:'toggle',def:true,get:()=>!mute,set:v=>{mute=!v;opt.set('mute',mute?1:0);sndVol();}},

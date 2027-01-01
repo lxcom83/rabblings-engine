@@ -4,7 +4,7 @@
 # enchant: numbers of the same spell on enchanted things and in traps.
 # Mods override any entry by its id, or add new ones.
 format: "rabblings-ruleset"
-version: 1
+version: 2
 game: "uw1"
 
 spells:

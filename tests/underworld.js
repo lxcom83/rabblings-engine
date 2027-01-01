@@ -60,6 +60,17 @@ function game(setup){const G=fake(),g=new Game(G,rules('uw1'),{msg:m=>g.log.push
  ok(R&&R.weapons.find(w=>w.id==='dagger').slash===7,'mods for the other game are left out; an older header does not break the game');
  ok(F.notes.length===1&&/left out/.test(F.notes[0]),'a mod file for the other game is named in the notes');}
 
+/* a thing still in the air when the game is saved or the level changes comes down and is kept */
+{const count=g=>{let n=0;for(const L of g.levels.values())for(const t of L.tiles)for(const o of t.list)if(o.id===256)n++;return n;};
+ const thrown=()=>{const g=game(),k=g.make(256);g.give(k);const it=g.split(k,1);g.shoot({x:g.P.x+.5,y:g.P.y,z:g.P.z+.5,yaw:Math.PI/2,pitch:0,speed:2,power:0,picture:'object',id:it.id,thing:it,grav:4,thrown:true,rad:0});return g;};
+ let g=thrown();ok(count(g)===0&&!g.all().some(o=>o.id===256),'a thrown thing is in the air');const s=g.save();ok(count(g)===1&&!g.shots.length,'saving brings a thrown thing down');g.restore(s);ok(count(g)===1,'and the save holds it');
+ g=thrown();g.enter(1,11.5,11.5,0);ok(count(g)===1,'changing level keeps a thrown thing on the level it was thrown on');}
+/* a trigger that was used up stays used up after loading; a save without that list still loads */
+{const g=game(),T=g.L.things;Object.assign(T[600],{id:416,link:0});const lv=g.G.level.bind(g.G);g.G.level=n=>{const l=lv(n);if(l)Object.assign(l.things[600],{id:416,link:601});return l;};
+ const s=g.save();g.restore(s);ok(g.L.things[600].link===0,'a used trigger stays used after loading');const o=JSON.parse(s);for(const k in o.L)delete o.L[k].u;g.restore(JSON.stringify(o));ok(g.L.things[600].link===601,'an older save loads');}
+/* a damaged film claiming four thousand million pictures is read at once */
+{const C=require('../underworld/cuts.js'),b=new Uint8Array(0xb00+64);b.set([76,80,70,32]);b.set([1,0,255,255,255,255],6);b.set([4,0,4,0],0x14);const t=Date.now(),a=C.readLPF(b);ok(a&&a.frames<10&&Date.now()-t<500,'a damaged film does not hang');}
+
 /* the second game's scheduled events (scd.js), over a hand-made block */
 {const SCD=require('../underworld/scd.js');class F{};SCD.install(F);
  const mk=()=>{const g=new F();const n1={id:80,act:'idle',fx:10.5,fy:10.5,npc:{whoami:7,attitude:1,goal:1,gtarg:0,xhome:10,yhome:10}};

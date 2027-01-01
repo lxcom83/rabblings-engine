@@ -1,18 +1,20 @@
 /* Builds rulesets/underworld/<game>/*.yaml from your own copy of Ultima Underworld I or II.
    Usage: node tools/uw_ruleset.js <folder with DATA, CRIT, SOUND and the EXE> uw1|uw2
    Tables come from OBJECTS.DAT, COMOBJ.DAT, CMB.DAT and SKILLS.DAT; names from STRINGS.PAK; spell runes from the manuals;
-   what each spell and item does, and the numbers in rules.yaml, are written here. Our own code. */
+   what each spell and item does, and the numbers in rules.yaml, are written here. Our own code.
+   This made the first version of the files. Version 2 was then corrected by hand against the originals (see the comments in the
+   yaml files), so this never writes over a file that is there: give a third argument, an empty folder, to write a fresh set to compare. */
 'use strict';
 const fs=require('fs'),path=require('path'),UW=require('../underworld/uw.js');
-const [dir,game]=process.argv.slice(2);if(!dir||!/^uw[12]$/.test(game||'')){console.error('usage: node tools/uw_ruleset.js <game folder> uw1|uw2');process.exit(1);}
+const [dir,game,to]=process.argv.slice(2);if(!dir||!/^uw[12]$/.test(game||'')){console.error('usage: node tools/uw_ruleset.js <game folder> uw1|uw2');process.exit(1);}
 const uw2=game==='uw2',files=new Map();
 for(const s of ['DATA','CRIT'])for(const f of fs.readdirSync(path.join(dir,s)))files.set(s+'/'+f.toUpperCase(),new Uint8Array(fs.readFileSync(path.join(dir,s,f))));
 {const e=uw2?'UW2.EXE':'UW.EXE';if(fs.existsSync(path.join(dir,e)))files.set(e,new Uint8Array(fs.readFileSync(path.join(dir,e))));}
-const G=UW.openGame(files,uw2),out=path.join(__dirname,'../rulesets/underworld',game);fs.mkdirSync(out,{recursive:true});
+const G=UW.openGame(files,uw2),out=to?path.resolve(to):path.join(__dirname,'../rulesets/underworld',game);fs.mkdirSync(out,{recursive:true});
 const title=uw2?'Ultima Underworld II':'Ultima Underworld';
 const q=v=>Array.isArray(v)?'['+v.map(q).join(', ')+']':v&&typeof v==='object'?'{'+Object.entries(v).map(([k,x])=>k+': '+q(x)).join(', ')+'}':typeof v==='string'?JSON.stringify(v):String(v);
 const list=(name,rows)=>name+':\n'+rows.map(r=>Object.entries(r).filter(([,v])=>v!==undefined).map(([k,v],i)=>(i?'    ':'  - ')+k+': '+q(v)).join('\n')).join('\n')+'\n';
-const save=(file,what,notes,body)=>{fs.writeFileSync(path.join(out,file),`# ${title}, vanilla ruleset: ${what}\n${notes.split('\n').map(l=>'# '+l).join('\n')}\n# Mods override any entry by its id, or add new ones.\nformat: "rabblings-ruleset"\nversion: 1\ngame: "${game}"\n\n${body}`);console.log(file,'written');};
+const save=(file,what,notes,body)=>{if(fs.existsSync(path.join(out,file))){console.log(file,'is there already: left alone');return;}fs.writeFileSync(path.join(out,file),`# ${title}, vanilla ruleset: ${what}\n${notes.split('\n').map(l=>'# '+l).join('\n')}\n# Mods override any entry by its id, or add new ones.\nformat: "rabblings-ruleset"\nversion: 1\ngame: "${game}"\n\n${body}`);console.log(file,'written');};
 const nice=i=>G.text.get(4,i).split('&')[0].replace(/^[a-zA-Z]*_/,'').trim();
 const used=new Set(),ids=[];for(let i=0;i<464;i++){const n=nice(i);if(!n){ids.push(null);continue;}let s=n.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');if(used.has(s))s+='_'+i;used.add(s);ids.push(s);}
 
