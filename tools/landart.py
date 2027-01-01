@@ -5,12 +5,12 @@
    - for forest and hills a second picture, <name>-cells.png, says for each dot which tree or boulder it belongs to:
      red and green the way to its middle in dots of the picture (128: none), blue its number (0: the ground between).
      So a whole tree or boulder can be kept or left out at the edge of a wood, and none is cut in half."""
-import sys,numpy as np
+import sys,json,numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter,distance_transform_edt,label,binary_closing
 from skimage.segmentation import watershed
 from skimage.feature import peak_local_max
-src,out=sys.argv[1],sys.argv[2]
+src,out=sys.argv[1],sys.argv[2];THINGS={}
 def one(a,n=512,b=40):
     for ax in (0,1):
         a=np.moveaxis(a,ax,0);c=a[:n].copy();t=(np.arange(b)/b).reshape(-1,1,1);c[:b]=a[:b]*t+a[n:n+b]*(1-t);a=np.moveaxis(c,0,ax)
@@ -34,6 +34,8 @@ def cells(a,name,solid,peaks,smooth,least):
         q=(int(cy[k])%n//2,int(cx[k])%n//2);ids.setdefault(q,len(ids)%255+1);num[k]=ids[q]
     dx=np.clip((cx[L]-x),-127,127);dy=np.clip((cy[L]-y),-127,127)
     o[...,0]=np.where(on,128+dx,128);o[...,1]=np.where(on,128+dy,128);o[...,2]=np.where(on,num[L],0);Image.fromarray(o).save(f'{out}/{name}-cells.png',optimize=True)
+    # where each one stands and how large it is, in parts of the patch, for standing 3D ones there (render/wild3d.js)
+    THINGS[name]=[[round((cx[k]%n)/n,4),round((cy[k]%n)/n,4),round(float((cnt[k]/np.pi)**.5)/n,4)] for k in range(1,len(cnt)) if cnt[k]>=least and n<=cx[k]<2*n and n<=cy[k]<2*n and cnt[k]<n*n/4]
     print(name,len(ids),'things','solid',round(on.mean(),2),'farthest',int(max(np.abs(dx[on]).max(),np.abs(dy[on]).max())));return L*on
 for n in ('grass','forest','hills','water'):
     a=one(load(n));save(a,n)
@@ -47,3 +49,4 @@ for n in ('grass','forest','hills','water'):
         rng=np.random.default_rng(2);c=rng.integers(60,255,(L.max()+1,3));c[0]=0;Image.fromarray(np.hstack([a,c[L]*.6+a*.4]).clip(0,255).astype(np.uint8)).save(f'/tmp/cells_{n}.png')
 for n in ('shore','road','concrete'):
     a=load(n);save(np.asarray(Image.fromarray(a.astype(np.uint8)).resize((512,512),Image.LANCZOS),float) if n!='shore' else a,n,78)
+open(f'{out}/things.json','w').write(json.dumps(THINGS,separators=(',',':')))

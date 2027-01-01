@@ -78,3 +78,14 @@ its part (roof, wall, low), its pictures (names in ATLAS), and what stands on it
   fence posts, made in Blender by `tools/rabblings_town.py`.
 - `cut(x, y, r)` sees through what stands south of a place, so that nobody is lost behind a house. `glide` moves it with the land between steps.
 - `F.daylight(on)` (field2d.js) lights all 3D things on the field alike.
+
+## Standing woods (`render/wild3d.js`)
+
+Trees and boulders as 3D things, one for each that the painted ground draws, in the same place (`art/land/things.json`, written by
+`tools/landart.py`), so the painted and the standing look are the same land. `G.bare = true` leaves them off the painting. Trees lean away from
+what walks through (`frame(dt, feet)`) and come up again behind it. The models are `art/land/wild.glb` (`tools/rabblings_wild.py`, Blender).
+
+## Whole looks
+
+A game may give its options `looks` (`ui/menu.js`): one choice at the top of the menu in the slider's place, such as Classic, 2D and 3D. Each is a set
+of the switches below it, and only changes what is seen: the game's rules never ask which look is on.

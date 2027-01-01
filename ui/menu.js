@@ -7,7 +7,8 @@
        title: 'Quarantine',           shown in the heading
        pause(), resume(),             the game stops everything, then carries on exactly where it was
        how,                           the game's RabOptions.game(...) (its Classic / Rabblings options); optional. how.waits(k), optional, gives a sentence
-                                      when that choice could not take effect at once: it is shown before the player chooses. how.choose may return a sentence too
+                                      when that choice could not take effect at once: it is shown before the player chooses. how.choose may return a sentence too.
+                                      how.looks [{name, why, set:{option: 'c'|'r'}}], optional: whole looks to choose from in place of the slider
        settings: [{id, tab:'sound', label, type:'range'|'toggle'|'choice'|'action', min, max, step, options:[[value,label]],
                    get(), set(v), def, note, under, hide()}],     anything else the player may change; tab is 'how', 'controls' or 'sound'.
                                       hide(), optional: true while the row means nothing (it is left out, not greyed).
@@ -191,11 +192,14 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
     q('.rab-defs').hidden=!(tab==='how'||(tab==='realism'&&R)||S.some(s=>s.tab===tab&&'def' in s));
     if(sub){const o=H.opts.find(x=>x.k===sub),r=document.createElement('div'),b=document.createElement('button'),t=document.createElement('b');r.style.cssText='display:flex;align-items:center;gap:12px;margin-bottom:6px';b.textContent='Back';b.className='rab-back';b.onclick=()=>back();t.textContent=o.name;r.append(b,t);body.appendChild(r);for(const s of under(sub))if(!(s.hide&&s.hide()))body.appendChild(setting(s));mark();return;}
     if(tab==='how'&&H&&hk.length){   /* the slider is always kept, and always first */
-      const sl=document.createElement('input');sl.type='range';sl.min=0;sl.max=hk.length;sl.step=1;sl.dataset.look='slider';sl.setAttribute('aria-label','Look, Classic to Rabblings');const n=levelOf(hk,hval);
+      if(H.looks){/* a game with whole looks of its own (Classic, 2D, 3D): one choice in the slider's place, each a set of the switches below it */
+        const at=H.looks.findIndex(l=>hk.every(k=>hval(k)===(l.set[k]||'c'))),r=row('Look',hk.some(k=>P.has('how:'+k)),H.looks.map(l=>l.name+': '+l.why).join(' ')+' It is the same game underneath.');
+        r.appendChild(seg(H.looks.map((l,i)=>[i,l.name]),at,i=>{for(const k of hk){const v=H.looks[i].set[k]||'c';P.put('how:'+k,H.set[k],v);quiet(k,v);}said='';draw();const b=body.querySelector('[data-look=looks] .rab-seg .on');if(b)b.focus();}));r.dataset.look='looks';body.appendChild(r);
+      }else{const sl=document.createElement('input');sl.type='range';sl.min=0;sl.max=hk.length;sl.step=1;sl.dataset.look='slider';sl.setAttribute('aria-label','Look, Classic to Rabblings');const n=levelOf(hk,hval);
       sl.value=n===null?hk.filter(k=>hval(k)==='r').length:n;sl.oninput=()=>{hk.forEach((k,i)=>P.put('how:'+k,H.set[k],i<+sl.value?'r':'c'));hk.forEach((k,i)=>quiet(k,i<+sl.value?'r':'c'));said='';mark();};sl.onchange=()=>{const pf=sl.classList.contains('rabpad-focus');draw();const x=body.querySelector('[data-look=slider]');if(x){x.focus();if(pf)x.classList.add('rabpad-focus');}};   /* redrawn when the drag ends, so the slider is not replaced under the player's hand */
       const note=document.createElement('p');note.className='rab-mnote';note.textContent=n===null?'Your own mix.':n===0?'Classic.':n===hk.length?'Full Rabblings.':n+' of '+hk.length+' on.';
       const lh=head('Look','How the game looks and what modern help it adds: Classic is the game as it was, Rabblings our improvements. It never changes your realism'+(R?' (the Realism tab).':'.'),[[0,'Classic','Every option as the original'],[hk.length,'Rabblings','Every option of ours on']],sl,n);
-      const lbox=document.createElement('div');lbox.className='rab-slider rab-look-slider';lbox.append(lh,note);body.appendChild(lbox);
+      const lbox=document.createElement('div');lbox.className='rab-slider rab-look-slider';lbox.append(lh,note);body.appendChild(lbox);}
       for(const o of H.opts){const hold=(H.waits&&H.waits(o.k))||'',r=row(o.name,P.has('how:'+o.k),o.why);if(hold){const w=tipFrom(hold,'!');w.classList.add('rab-wait');r.firstChild.appendChild(w);r.addEventListener('pointerover',e=>{if(e.pointerType==='mouse'&&!e.target.closest('.rab-tip'))tip(w);});r.addEventListener('pointerleave',()=>{if(tipFor===w)tip(null);});}   /* what has to wait says so before it is chosen */
         const more=under(o.k);if(more.length){const b=document.createElement('button');b.textContent='Customise';b.className='rab-more';if(more.some(s=>P.has('set:'+s.id)))r.classList.add('changed');b.onclick=()=>{sub=o.k;draw();body.scrollTop=0;body.querySelector('.rab-back').focus();};r.appendChild(b);}
         r.appendChild(seg([['c',o.c],['r',o.r]],hval(o.k),v=>{P.put('how:'+o.k,H.set[o.k],v);quiet(o.k,v);said='';draw();if(hold){const w=body.querySelector('[data-opt="'+o.k+'"] .rab-wait');if(w)tip(w);}}));r.dataset.opt=o.k;body.appendChild(r);}}

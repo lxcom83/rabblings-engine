@@ -60,7 +60,7 @@ function create(F,o){const V=F.view,T=V.THREE,C=o.cell||16,[rx,ry]=o.rect,all=ne
     const g=new T.Group();for(const G of blocks.values())for(const [name,m] of [['town',pic],['hull',kit[':hull']],['glass',kit[':glass']]]){const q=G[name];if(!q.p.length)continue;const b=new T.BufferGeometry();b.setAttribute('position',new T.Float32BufferAttribute(q.p,3));b.setAttribute('normal',new T.Float32BufferAttribute(q.n,3));b.setAttribute('uv',new T.Float32BufferAttribute(q.u,2));b.setAttribute('color',new T.Float32BufferAttribute(q.c,3));
       const s=new T.Mesh(b,dark),e=new T.Mesh(b,m);s.renderOrder=1;e.renderOrder=2.5;b.computeBoundingSphere();b.boundingSphere.radius+=12;g.add(s,e);}
     return g;}
-  const B={group:all,ready:false,get visible(){return shown;},set visible(v){shown=!!v;all.visible=shown&&B.ready;},
+  const B={group:all,see:{cut:{value:cut},south},ready:false,get visible(){return shown;},set visible(v){shown=!!v;all.visible=shown&&B.ready;},
     show(list,x0,y0){if(!B.ready)return;turn++;const seen=new Set();for(const t of list){seen.add(t.key);let sum=t.ruin?7:3;for(let y=0;y<t.h;y++)for(let x=0;x<t.w;x++)sum=(sum*31+t.tileAt(x,y))|0;let q=towns.get(t.key);if(!q||q.sum!==sum){if(q)drop(q);q={sum,g:build(t)};all.add(q.g);towns.set(t.key,q);}q.turn=turn;q.g.visible=true;q.at=[t.x*C-x0+rx-F.w/2,F.h/2-ry-(t.y*C-y0)];q.g.position.set(q.at[0]+shift[0],q.at[1]+shift[1],0);}
       for(const [k,q] of towns)if(!seen.has(k)){q.g.visible=false;if(towns.size>3&&q.turn<turn-50){drop(q);towns.delete(k);}}},
     glide(a,b){shift=[a,b];for(const q of towns.values())if(q.g.visible)q.g.position.set(q.at[0]+a,q.at[1]+b,0);},
@@ -69,6 +69,8 @@ function create(F,o){const V=F.view,T=V.THREE,C=o.cell||16,[rx,ry]=o.rect,all=ne
     dispose(){for(const q of towns.values())drop(q);towns.clear();F.field.remove(all);for(const m of mats)m.dispose();dark.dispose();flat.dispose();}};
   function drop(q){all.remove(q.g);q.g.traverse(x=>{if(x.isMesh)x.geometry.dispose();});}
   all.visible=false;return B;}
-const api={create,plan,ATLAS,tall};
+/* let a material be seen through where a field's towns are (B.cut); near: dots further north than the place that count as before it too */
+function clear(m,see,near){m.onBeforeCompile=s=>{s.uniforms.cut=see.cut;s.uniforms.south=see.south;s.vertexShader='varying float fieldY;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n {vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n q=instanceMatrix*vec4(0.,0.,0.,1.);\n#endif\n fieldY=(modelMatrix*q).y;}');s.fragmentShader='uniform vec4 cut;uniform float south;varying float fieldY;\n'+s.fragmentShader.replace('void main() {','void main() {\n if(cut.z>0.&&fieldY<south+'+(near||0).toFixed(1)+'&&gl_FragCoord.z<cut.w+.0004){float d=length((gl_FragCoord.xy-cut.xy)*vec2(1.,.8))/(cut.z*.72);vec2 q=mod(floor(gl_FragCoord.xy*.5),2.);if(d<1.&&(d<.7||q.x==q.y))discard;}');};return m;}
+const api={create,plan,ATLAS,tall,clear};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabTown3D=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -32,7 +32,7 @@ function create(F,o){const V=F.view,T=V.THREE,units=new Map(),models={},skin=new
     const flash=[];for(const [n,fx,fy,fz] of M.walk.flash)if(P[n]){const f=new T.Mesh(new T.OctahedronGeometry(.34,0),new T.MeshBasicMaterial({color:0xffe9a0,transparent:true,opacity:.95}));f.scale.z=2.4;f.position.set(fx,fy,fz);f.visible=false;f.renderOrder=4;P[n].add(f);flash.push(f);}
     const rest={};for(const k in P)rest[k]=P[k].position.clone();all.add(stand);
     return {walks:M.walk,stand,body,clip,shade,P,rest,flash,x:null,y:0,tx:0,ty:0,yaw:Math.PI,to:Math.PI,p:0,goal:0,walk:0,last:-9,at:null,low:0,sink:0,act:null,hit:0,drop(){all.remove(stand);for(const x of solid)x.material.dispose();dark.dispose();for(const f of flash){f.geometry.dispose();f.material.dispose();}}};}
-  const M={get on(){return on;},show(v){on=!!v;all.visible=on;if(on)for(const id in MODEL)load(id);},
+  const M={get on(){return on;},/* where each stands on the field, for the trees to give way */feet(){const l=[];for(const u of units.values())if(u.stand.visible)l.push([u.x,u.y]);return l;},show(v){on=!!v;all.visible=on;if(on)for(const id in MODEL)load(id);},
     begin(l){lean=!!l;turnNo++;},
     stand(id,key,x,y,low,at,way,act){if(!on)return false;const m=load(id);if(!m||!m.scene)return false;key+=':'+id;let u=units.get(key);if(!u){u=build(m);units.set(key,u);}
       const moved=u.at&&(u.at[0]!==at[0]||u.at[1]!==at[1]),far=!u.at||Math.abs(x-u.tx)>17||Math.abs(y-u.ty)>17||u.seen<turnNo-1;u.seen=turnNo;if(act)way=act[0];if(way>=0&&way<8)u.to=-way*Math.PI/4;

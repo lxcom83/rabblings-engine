@@ -65,10 +65,15 @@ A mod is `MODS/<name>/metadata.yaml` and any of these, laid over what the progra
 
 Switch "Land": Original or Painted. `btground.js` says what each dot of a tile is, `render/ground2d.js` paints it. Tiles 0-15 water and shore, 16-47 wood, 48-63 rock, 64-67 grass, 69-78 road; from 79 on the towns, where grass, flat floors and roads are painted and the rest is the original's own. The Star League's sheet (14) keeps its own pictures.
 
+## Three looks, one game
+
+Decided by the owner, 1 January 2027: Classic, 2D and 3D, with the same game underneath. The menu's Look sets three switches: `land` (Original, Painted), `solid` (houses, 'Mechs, trees and boulders Flat or 3D) and `view` (the camera Flat or Leaning). The rules (`btgame.js`, `btfight.js`, `btwork.js`) never read them: a 'Mech in a wood is as slow and as well hidden in every look.
+In 3D a 'Mech wades between standing trees that lean out of its way, where the original cuts the lower part of its figure off; in water it still sinks.
+
 ## 3D 'Mechs (Rabblings)
 
-Switch "'Mechs": Original or 3D. `btmechs.js` stands a model (`models/<name>.glb`) where the game would paint the figure; its table MODEL says which 'Mech has one (1 January 2027: the Locust, `mech-scout`, and the Commando, `mech-raider`, our own designs). The rest keep their figures. Models are made by `tools/rabblings_mech.py` in Blender; their parts: hips > torso > gun_l, gun_r, and hips > thigh_l > shin_l > foot_l (and _r), each turning about its X axis.
+`btmechs.js` stands a model (`models/<name>.glb`) where the game would paint the figure; its table MODEL says which 'Mech has one (1 January 2027: the Locust, `mech-scout`, and the Commando, `mech-raider`, our own designs). The rest keep their figures. Models are made by `tools/rabblings_mech.py` in Blender; their parts: hips > torso > gun_l, gun_r, and hips > thigh_l > shin_l > foot_l (and _r), each turning about its X axis.
 
 ## 3D buildings (Rabblings)
 
-Switch "Buildings": Original or 3D. `bttown.js` sorts the tiles for `render/town3d.js`, with a second table for the sheet of the town after the attack.
+`bttown.js` sorts the tiles for `render/town3d.js`, with a second table for the sheet of the town after the attack.

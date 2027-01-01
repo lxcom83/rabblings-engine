@@ -26,7 +26,7 @@ function twice(s,n){const o=new Uint8Array(n*n*4),at=(x,y)=>s[(y<0?0:y>=n?n-1:y)
 const VERT='varying vec2 dot_;void main(){dot_=vec2(uv.x,1.0-uv.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
 const FRAG=`precision highp float;varying vec2 dot_;
 uniform sampler2D grass,forest,hills,water,shore,road,paved,forestCells,hillsCells,maskA,maskB,tiles,kept;
-uniform vec2 from,size,maskFrom,maskSize,tileCount;uniform float cell,grain,time,across;
+uniform vec2 from,size,maskFrom,maskSize,tileCount;uniform float cell,grain,time,bare;
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 vec4 near(vec2 p){return texture2D(maskA,(p-maskFrom)/maskSize);}
@@ -45,8 +45,8 @@ void main(){vec2 p=from+dot_*size;float g=grain;vec2 id=floor(p/cell)-floor(mask
   float q=smoothstep(.46,.54,b.g);c=mix(c,texture2D(paved,p/(cell*4.)).rgb*.96,q);
   /* rock: bare earth under it, then the boulders, each a little lighter or darker than the next */
   float spanF=80.*g,spanH=44.*g;c=mix(c,texture2D(shore,p/(110.*g)).rgb*.8,smoothstep(.3,.6,m.a+(fine-.5)*.3));
-  vec2 lean=vec2(1.3,1.7)*g;c*=1.-.5*thing(hillsCells,spanH,p-lean,false).x;vec3 t=thing(hillsCells,spanH,p,false);vec3 k=texture2D(hills,p/spanH).rgb;c=mix(c,k*(.82+.3*t.y)*vec3(1.+.06*(t.z-.5),1.,1.-.06*(t.z-.5)),t.x);
-  lean=vec2(1.8,2.4)*g;c*=1.-.25*smoothstep(.05,.5,m.b);c*=1.-.5*thing(forestCells,spanF,p-lean,true).x;t=thing(forestCells,spanF,p,true);k=texture2D(forest,p/spanF).rgb;c=mix(c,k*(.88+.36*t.y)*vec3(.9+.24*t.z,1.,1.04-.2*t.z),t.x);
+  vec2 lean=vec2(1.3,1.7)*g;if(bare<.5)c*=1.-.5*thing(hillsCells,spanH,p-lean,false).x;vec3 t=bare>.5?vec3(0.):thing(hillsCells,spanH,p,false);vec3 k=texture2D(hills,p/spanH).rgb;c=mix(c,k*(.82+.3*t.y)*vec3(1.+.06*(t.z-.5),1.,1.-.06*(t.z-.5)),t.x);
+  lean=vec2(1.8,2.4)*g;if(bare>.5){float d=smoothstep(.15,.6,m.b+(fine-.5)*.3);c=mix(c,c*vec3(.66,.62,.5)*(.8+.4*fine),d);}else c*=1.-.25*smoothstep(.05,.5,m.b);if(bare<.5)c*=1.-.5*thing(forestCells,spanF,p-lean,true).x;t=bare>.5?vec3(0.):thing(forestCells,spanF,p,true);k=texture2D(forest,p/spanF).rgb;c=mix(c,k*(.88+.36*t.y)*vec3(.9+.24*t.z,1.,1.04-.2*t.z),t.x);
   /* water: pale and clear by the shore, a thin bright line where it meets the land */
   float w=a.r+(fine-.5)*.14,in_=smoothstep(.47,.53,w);c*=1.-.3*smoothstep(.2,.5,a.r)*(1.-in_);
   if(in_>0.){vec2 v=vec2(time*.9,time*.5);float off=.25*(near(p+vec2(7,0)).r+near(p-vec2(7,0)).r+near(p+vec2(0,7)).r+near(p-vec2(0,7)).r);
@@ -58,14 +58,17 @@ void main(){vec2 p=from+dot_*size;float g=grain;vec2 id=floor(p/cell)-floor(mask
 
 function create(F,o){const V=F.view,T=V.THREE,[x,y,w,h]=o.rect,C=o.cell||16,tw=Math.ceil(w/C)+1+4,th=Math.ceil(h/C)+1+4,H=C>>1,mw=tw*H,mh=th*H,A=new Uint8Array(mw*mh*4),B=new Uint8Array(mw*mh*4),I=new Uint8Array(tw*th);let sheet=null,left=0,shown=true,gone=false;const sheets=[];
   const data=(d,a,b,f,l)=>{const t=new T.DataTexture(d,a,b,f,T.UnsignedByteType);t.magFilter=t.minFilter=l?T.LinearFilter:T.NearestFilter;t.generateMipmaps=false;t.unpackAlignment=1;t.needsUpdate=true;return t;};
-  const u={from:{value:new T.Vector2()},size:{value:new T.Vector2(w,h)},maskFrom:{value:new T.Vector2()},maskSize:{value:new T.Vector2(tw*C,th*C)},tileCount:{value:new T.Vector2(tw,th)},cell:{value:C},grain:{value:o.grain||1},time:{value:0},kept:{value:null},
+  const u={from:{value:new T.Vector2()},size:{value:new T.Vector2(w,h)},maskFrom:{value:new T.Vector2()},maskSize:{value:new T.Vector2(tw*C,th*C)},tileCount:{value:new T.Vector2(tw,th)},cell:{value:C},grain:{value:o.grain||1},time:{value:0},bare:{value:0},kept:{value:null},
     maskA:{value:data(A,mw,mh,T.RGBAFormat,true)},maskB:{value:data(B,mw,mh,T.RGBAFormat,true)},tiles:{value:data(I,tw,th,T.LuminanceFormat,false)}};
   const pic=(name,file,sharp)=>{left++;const t=new T.TextureLoader().load((o.art||BASE)+file,()=>{left--;if(!left&&!gone){G.ready=true;see();if(o.onReady)o.onReady();}},undefined,()=>console.warn('The ground picture '+file+' could not be loaded: the land keeps its own look.'));
     t.flipY=false;t.wrapS=t.wrapT=T.RepeatWrapping;if(sharp){t.minFilter=t.magFilter=T.NearestFilter;t.generateMipmaps=false;t.format=T.RGBAFormat;}else t.anisotropy=4;u[name]={value:t};};
   const mat=new T.ShaderMaterial({uniforms:u,vertexShader:VERT,fragmentShader:FRAG}),mesh=new T.Mesh(new T.PlaneGeometry(w,h),mat),n=o.order==null?-1:o.order;
   mesh.position.set(x+w/2-F.w/2,F.h/2-y-h/2,n*.01);mesh.renderOrder=n;mesh.frustumCulled=false;mesh.name='ground';
   const still=root.matchMedia&&root.matchMedia('(prefers-reduced-motion: reduce)').matches;mesh.onBeforeRender=()=>{if(!still)u.time.value=performance.now()/1000%3600;};F.field.add(mesh);
-  const home=[mesh.position.x,mesh.position.y],G={mesh,ready:false,/* move the picture a little, for a land that glides from step to step */glide(a,b){mesh.position.x=home[0]+a;mesh.position.y=home[1]+b;},get visible(){return shown;},set visible(v){shown=!!v;see();},
+  const span={wood:80*(o.grain||1),rock:44*(o.grain||1)};const home=[mesh.position.x,mesh.position.y],G={mesh,ready:false,/* move the picture a little, for a land that glides from step to step */glide(a,b){mesh.position.x=home[0]+a;mesh.position.y=home[1]+b;},get visible(){return shown;},set visible(v){shown=!!v;see();},span,u,
+    /* leave trees and boulders off the painting: they stand in 3D (render/wild3d.js) */get bare(){return u.bare.value>0;},set bare(v){u.bare.value=v?1:0;},
+    /* how much wood (2) or rock (3) lies at a dot of the land, 0-1; only within the picture and two squares round it */
+    much(x,y,kind){const a=Math.floor((x-u.maskFrom.value.x)/2),b=Math.floor((y-u.maskFrom.value.y)/2);return a<0||b<0||a>=mw||b>=mh?0:A[(b*mw+a)*4+kind]/255;},from:()=>[u.from.value.x,u.from.value.y],
     sheet(px,rgb,kind,mark){let s=sheets.find(q=>q.px===px&&q.rgb===rgb&&q.mark===mark);if(!s){const N=C*C,many=Math.min(256,px.length/N|0),size=C*64,big=new Uint8Array(size*size*4);s={px,rgb,mark,parts:[]};
         for(let t=0;t<many;t++){const d=px.subarray(t*N,t*N+N),k=new Uint8Array(N);for(let i=0;i<N;i++)k[i]=kind(t,d[i],i%C,i/C|0,d);s.parts.push(parts(k,C));
           const q=twice(twice(d.map((c,i)=>k[i]===7?c:255),C),C*2),L=C*4,X=(t&15)*L,Y=(t>>4)*L;for(let v=0;v<L;v++)for(let z=0;z<L;z++){const c=q[v*L+z];if(c===255)continue;const g=rgb[c]||[0,0,0],i=((Y+v)*size+X+z)*4;big[i]=g[0];big[i+1]=g[1];big[i+2]=g[2];big[i+3]=255;}}
