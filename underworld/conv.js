@@ -49,9 +49,9 @@ function* talk(G,slot,host){const c=G.conv(slot);if(!c)return;
           case 'show_inv':{const l=host.offered();l.forEach((o,i)=>{M[at(1)+i&0xffff]=host.handle(o);M[at(2)+i&0xffff]=o.id;});rv=l.length;break;}
           case 'give_to_npc':{const l=[];for(let i=0;i<val(2);i++)l.push(M[at(1)+i&0xffff]);rv=host.giveToNpc(l)?1:0;break;}
           case 'give_ptr_npc':rv=host.giveToNpc([val(2)],val(1))?1:0;break;
-          case 'do_offer':{const r=host.offer(val);rv=r.ok?1:0;if(r.line&&r.line<=at(0))yield {say:fill(str(val(r.line)))};break;}
-          case 'set_likes_dislikes':{const l=i=>{const o=[];for(let k=0;k<40;k++){const v=S(M[at(i)+k&0xffff]);if(v<=-1)break;o.push(v);}return o;};host.likes(l(2),l(1));rv=1;break;}
-          case 'do_demand':{const r=host.demand();rv=r.ok?1:0;if(r.line<=at(0))yield {say:fill(str(val(r.line)))};break;}
+          case 'do_offer':{const r=host.offer(val)||{};rv=r.ok?1:0;if(r.line&&r.line<=at(0))yield {say:fill(str(val(r.line)))};break;}
+          case 'set_likes_dislikes':{const l=i=>{const o=[];for(let k=0;k<40;k++){const v=S(M[at(i)+k&0xffff]);if(v<=-1)break;o.push(v);}return o;};if(host.likes)host.likes(l(2),l(1));rv=1;break;}
+          case 'do_demand':{const r=host.demand()||{};rv=r.ok?1:0;if(r.line<=at(0))yield {say:fill(str(val(r.line)))};break;}
           case 'do_judgement':yield {print:host.judge()};break;
           case 'find_barter_total':{const l=host.offered().filter(o=>o.id===val(4)||(val(4)>=1000&&(o.id>>4)===val(4)-1000));let q=0;l.forEach((o,i)=>{M[at(2)+i&0xffff]=host.handle(o);q+=host.count(o);});M[at(1)&0xffff]=q;M[at(3)&0xffff]=l.length;rv=l.length?1:0;break;}
           case 'pause':case 'do_input_wait':yield {wait:true};break;

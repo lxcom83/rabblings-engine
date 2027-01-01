@@ -350,7 +350,7 @@ class Game{
     return true;}
   letGo(o,xw,yw){const P=this.P,uw2=this.G.uw2,c=this.G.com[o.id]||{},q=TAU/256,h=Math.round((((P.yaw%TAU)+TAU)%TAU)/q)&255,px=Math.floor(P.x*8),py=Math.floor(P.y*8),pz=Math.round(P.z*32);
     xw=clamp(xw,0,uw2?208:172);yw=clamp(yw,0,uw2?128:113);
-    if(yw>=(uw2?42:37)){const hh=(h+Math.trunc((xw-(uw2?104:86))*5/13)+1+256)&255,climb=Math.trunc((yw-(uw2?64:56))/6),a=hh*q,sx=px+this.k8(Math.sin(a),7),sy=py+this.k8(Math.cos(a),7),sz=pz+19+2*climb;
+    if(yw>=(uw2?42:37)){const hh=(h+Math.trunc((xw-(uw2?104:86))*5/13)+1+256)&255,climb=Math.trunc((yw-(uw2?64:56))/6)+Math.trunc((P.pitch||0)/.465*4096/768)/* your look, 1024 a step up or down (UW2.EXE 0x29303) */,a=hh*q,sx=px+this.k8(Math.sin(a),7),sy=py+this.k8(Math.cos(a),7),sz=pz+19+2*climb;
       if(this.placeFree(o,sx,sy,sz,0)){const it=this.split(o,this.count(o));this.ui.changed('inv');const s={x:(sx+.5)/8,y:(sy+.5)/8,z:sz/32,yaw:a,pitch:0,speed:15*47/256,power:0,picture:'object',id:it.id,thing:it,grav:4,thrown:true,rad:(c.radius|0)/8};this.shoot(s);s.vz=climb/4;this.ui.sound('swing');return 'thrown';}}
     const r=2+(c.radius|0)+1,a=h*q;let x8=px+this.k8(Math.sin(a),r),y8=py+this.k8(Math.cos(a),r);if(!this.placeFree(o,x8,y8,pz,r))return false;
     x8+=this.k8(Math.sin(a),3);y8+=this.k8(Math.cos(a),3);if(!this.placeFree(o,x8,y8,pz,r))return false;
@@ -913,7 +913,27 @@ class Game{
   /* things still in the air come down where they are: before a save or a change of level, which keep no flights */
   landAll(){const l=this.shots||[];this.shots=[];for(const s of l)if(s.thing)this.land(s.thing,s.x,s.y,{x:s.x,y:s.y},s.z);}
   shoot(s){s.vx=Math.sin(s.yaw)*Math.cos(s.pitch)*s.speed;s.vy=Math.cos(s.yaw)*Math.cos(s.pitch)*s.speed;s.vz=Math.sin(s.pitch)*s.speed;s.age=0;this.shots.push(s);}
-  stepShots(dt){for(const s of this.shots.slice()){if(!this.shots.includes(s))continue;s.age+=dt;if(s.picture==='object')s.vz-=(s.grav||1.1)*dt;
+  /* A thrown thing's flight, as both programs move it (UW.EXE 0x2B5DC, 0x2C9A0, 0x2CFD7, 0x2D2F0): a turn each sixteenth of a second, speeds in 256ths of
+     a square a second. In the air it keeps its speed and falls faster by 64 a turn. On the floor it goes up again by its spring in 15 parts of what it
+     came down with, and loses speed by the rest; under 141 it stays down and rolls, 41 parts of 47 left each turn (45 if it is slick), until it has
+     two or less (four). Against a wall it keeps its spring in 15 of its speed and turns away from the wall by as much. A hard landing wears it */
+  stepThrown(s,dt){const c=this.G.com[s.id]||{},e=c.spring|0,r=s.rad||0;if(s.S===undefined){s.S=s.speed*256;s.V=s.vz*256;s.roll=false;s.acc=0;}s.acc+=dt;
+    const free=(x,y)=>this.w.open(x,y)&&this.w.open(x-r,y)&&this.w.open(x+r,y)&&this.w.open(x,y-r)&&this.w.open(x,y+r)&&this.w.floorH(x,y)<=s.z+.03;let knock=0;
+    while(s.acc>=1/16){s.acc-=1/16;const u=Math.trunc(s.S/47);
+      if(s.roll){if(u<=2*(c.slick|0)+2){s.S=0;break;}s.S=u*(41+4*(c.slick|0));}else{s.S=u*47;s.V=Math.trunc(s.V/64)*64-64;}
+      const d=s.S/256/16,n=Math.max(1,Math.ceil(d/.06));
+      for(let i=0;i<n&&s.S;i++){const nx=s.x+Math.sin(s.yaw)*d/n,ny=s.y+Math.cos(s.yaw)*d/n,ox=free(nx,s.y),oy=free(s.x,ny);if(ox&&oy&&free(nx,ny)){s.x=nx;s.y=ny;continue;}
+        /* the wall runs north and south if going east or west was stopped, and the other way about */
+        let t=!ox||oy&&Math.abs(Math.sin(s.yaw))>=Math.abs(Math.cos(s.yaw))?0:Math.PI/2,a=((t-s.yaw+Math.PI)%TAU+TAU)%TAU-Math.PI;if(Math.abs(a)>Math.PI/2){t+=Math.PI;a=((t-s.yaw+Math.PI)%TAU+TAU)%TAU-Math.PI;}
+        knock+=s.S*(15-e)/15;s.yaw=Math.abs(a)>Math.PI*3/8?t+a:t+a/15*e;s.S=Math.trunc(s.S*e/15);if(s.V)s.V=Math.trunc(s.V/16)*(e+1);break;}
+      const f=this.w.floorH(s.x,s.y);if(s.roll){if(f<s.z-.03){s.roll=false;s.V=0;}else s.z=f;continue;}
+      s.z+=s.V/256/16;if(s.z>TOP-.05){s.z=TOP-.05;s.V=Math.min(0,s.V);}
+      const top=this.w.stand(s.x,s.y,s.z+Math.max(0,-s.V/256/16)+.05,.02,.05,.4,this.boxes(s.x,s.y)),g=top===null?f:Math.max(f,top);
+      if(s.z<=g&&s.V<=0){s.z=g;const k=Math.trunc(-s.V/15);knock+=(15-e)*k;s.V=k*e;s.S=e?s.S-Math.trunc((15-e)*s.S/30):0;const lq=this.liquid(s.x,s.y);if(lq==='water'||lq==='lava'){s.S=0;s.V=0;s.roll=true;break;}if(s.V<141){s.V=0;s.roll=true;}this.ui.fx('hit',s.x,s.y,s.z);if(g>f+.01){s.S=0;}}}
+    if(knock>384&&s.thing&&this.G.uw2){let w=knock>>8;const o=s.thing,qc=(this.G.com[o.id]||{}).qclass|0;if((o.quality&63)<32)w<<=2;if(qc!==3&&w>>qc){o.quality=Math.max(0,(o.quality|0)-(w>>qc));if(!o.quality){s.S=0;s.V=0;s.roll=true;s.smash=true;}}}
+    return s.roll&&!s.S||s.age>12;}
+  stepShots(dt){for(const s of this.shots.slice()){if(!this.shots.includes(s))continue;s.age+=dt;
+      if(s.thrown&&s.thing){if(this.stepThrown(s,dt)){this.shots.splice(this.shots.indexOf(s),1);const fr=s.breaks?(this.G.com[s.id]||{}).frag|0:9;if(fr<=8&&rnd(8)<fr)continue;this.land(s.thing,s.x,s.y,{x:s.x,y:s.y},s.z);if(s.smash&&s.thing.tx!==undefined)this.broken(s.thing);}continue;}if(s.picture==='object')s.vz-=(s.grav||1.1)*dt;
       if(s.homing){const n=this.aimed(9,.9);if(n){const d=Math.hypot(n.fx-s.x,n.fy-s.y)||1;s.vx+=(n.fx-s.x)/d*12*dt;s.vy+=(n.fy-s.y)/d*12*dt;}}
       const steps=Math.max(1,Math.ceil(s.speed*dt/.08));let gone=s.age>5;
       for(let i=0;i<steps&&!gone;i++){const x=s.x+s.vx*dt/steps,y=s.y+s.vy*dt/steps,z=s.z+s.vz*dt/steps;
@@ -926,7 +946,8 @@ class Game{
       if(gone){this.shots.splice(this.shots.indexOf(s),1);this.ui.fx(s.picture==='object'?'hit':s.picture,s.x,s.y,s.z);
         if(s.burst)for(const n of this.npcs())if(!s.hitNpc&&n.act!=='dying'&&Math.hypot(n.fx-s.x,n.fy-s.y)<s.burst){if(s.mine)this.anger(n);this.wound(n,die(s.power/2));}
         if(s.thing){/* your thrown thing lies where its flight ended; an orb rock that ends at the orb breaks it */this.land(s.thing,s.x,s.y,{x:s.x,y:s.y},s.z);}
-        const fr=s.drops?(this.G.com[s.drops]||{}).frag|0:0;if(s.drops&&!s.hitNpc&&!(fr<=8&&rnd(8)<fr)){const f=this.w.floorH(s.x,s.y);this.put(this.make(s.drops),s.x,s.y,Math.min(f,s.z));}}}}
+        /* an arrow, bolt or stone that met a wall or the floor springs off and rolls as a thrown thing does; where it stops it may break */
+        if(s.drops&&!s.hitNpc){const v=Math.hypot(s.vx,s.vy),t={x:s.x,y:s.y,z:s.z,yaw:Math.atan2(s.vx,s.vy),pitch:0,speed:Math.min(v,7),power:0,picture:'object',id:s.drops,thing:this.make(s.drops),thrown:true,breaks:true,rad:((this.G.com[s.drops]||{}).radius|0)/8};this.shoot(t);t.vz=s.vz;}}}}
 
   /* a creature's missile striking you: see release. No roll to hit; the table's hurt thrown as dice, less the armour where it lands */
   /* Where a blow or a missile lands on a body, both games (UW.EXE 0x2441A, called for a missile from 0x258CF with the missile's
