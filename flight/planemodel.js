@@ -48,7 +48,7 @@ const paint=(THREE,root0,o)=>root0.traverse(n=>{if(n.isMesh){n.material=n.materi
 function make(THREE,tpl,o){o=o||{};const g=tpl.clone(true),parts={};
   paint(THREE,g,o);let l0=null;if(o.lod1||o.lod2){l0=new THREE.Group();l0.name='lod0';while(g.children.length)l0.add(g.children[0]);g.add(l0);}
   g.traverse(n=>{
-    if((['prop','aileron_l','aileron_r','aileron_l2','aileron_r2','elevator','rudder','flaps','gear_l','gear_r','canopy','cannons','body','ring','rear_gun','prop2','prop3','prop4','rudder2'].includes(n.name)||/^turret_/.test(n.name))&&!parts[n.name])parts[n.name]={node:n,rest:n.quaternion.clone()};});
+    if((['prop','aileron_l','aileron_r','aileron_l2','aileron_r2','aileron_l3','aileron_r3','elevator','rudder','flaps','gear_l','gear_r','canopy','cannons','body','ring','rear_gun','prop2','prop3','prop4','rudder2'].includes(n.name)||/^turret_/.test(n.name))&&!parts[n.name])parts[n.name]={node:n,rest:n.quaternion.clone()};});
   const box=new THREE.Box3().setFromObject(g),size=box.getSize(new THREE.Vector3());
   g.userData.parts=parts;g.userData.radius=Math.max(size.x,size.z)/2;g.userData.gear=-box.min.y;g.userData.spin=0;g.userData.rabPlane=true;
   if(parts.prop){const pb=new THREE.Box3().setFromObject(parts.prop.node),ps=pb.getSize(new THREE.Vector3()),d=disc(THREE,Math.max(ps.y,ps.x,ps.z)/2);d.visible=false;d.position.copy(parts.prop.node.position);d.quaternion.copy(parts.prop.rest);parts.prop.node.parent.add(d);parts.disc=d;}   /* beside the blades, not on them, so it does not turn */
@@ -78,13 +78,13 @@ function turn(p,a){if(!p)return;q.setFromAxisAngle(X,a);p.node.quaternion.copy(p
 function pose(g,s){const P=g.userData.parts,dt=s.dt||0,U=g.userData;if(!P)return;
   /* the surfaces follow the stick, eased so they do not snap */
   const k=1-Math.exp(-dt*12);U.r=(U.r||0)+((s.roll||0)-(U.r||0))*k;U.p=(U.p||0)+((s.pitch||0)-(U.p||0))*k;U.y=(U.y||0)+((s.yaw||0)-(U.y||0))*k;
-  const A=.35;turn(P.aileron_l,-U.r*A);turn(P.aileron_r,-U.r*A);turn(P.aileron_l2,-U.r*A);turn(P.aileron_r2,-U.r*A);   /* their axes are mirrored (each points out along its wing), so one turn moves one up and the other down */turn(P.elevator,-U.p*.4);turn(P.rudder,-U.y*.45);turn(P.rudder2,-U.y*.45);
+  const A=.35;turn(P.aileron_l,-U.r*A);turn(P.aileron_r,-U.r*A);turn(P.aileron_l2,-U.r*A);turn(P.aileron_r2,-U.r*A);turn(P.aileron_l3,-U.r*A);turn(P.aileron_r3,-U.r*A);   /* their axes are mirrored (each points out along its wing), so one turn moves one up and the other down */turn(P.elevator,-U.p*.4);turn(P.rudder,-U.y*.45);turn(P.rudder2,-U.y*.45);
   U.f=(U.f||0)+((s.flaps||0)-(U.f||0))*(1-Math.exp(-dt*1.2));turn(P.flaps,U.f*1.0);
   U.g=U.g==null?(s.gear==null?1:s.gear):U.g+((s.gear==null?1:s.gear)-U.g)*Math.min(1,dt/3);   /* the wheels take three seconds to go up or down */
   turn(P.gear_l,-(1-U.g)*Math.PI/2);turn(P.gear_r,-(1-U.g)*Math.PI/2);   /* mirrored axes again: the same turn folds both outward, into the wings */
   /* the propeller: idling, or up to speed with the throttle; past a few turns a frame the blades become a blur */
   const D=s.dmg||null,sy=D&&D.sys,E=D&&D.engines,off=i=>!!(E&&E[i]&&E[i].output<=0);
-  if(sy){const show=(p,v)=>{if(p)p.node.visible=v;};show(P.aileron_l,sy['aileron-left']<1);show(P.aileron_l2,sy['aileron-left']<1);show(P.aileron_r,sy['aileron-right']<1);show(P.aileron_r2,sy['aileron-right']<1);
+  if(sy){const show=(p,v)=>{if(p)p.node.visible=v;};show(P.aileron_l,sy['aileron-left']<1);show(P.aileron_l2,sy['aileron-left']<1);show(P.aileron_r,sy['aileron-right']<1);show(P.aileron_r2,sy['aileron-right']<1);show(P.aileron_l3,sy['aileron-left']<1);show(P.aileron_r3,sy['aileron-right']<1);
     show(P.elevator,sy['elevator-left']+sy['elevator-right']<2);show(P.rudder,sy.rudder<1);show(P.rudder2,sy.rudder<1);}
   const rate=s.running===false||off(0)?0:(9+44*(s.throttle||0));U.spin=(U.spin+rate*dt)%(Math.PI*2);turn(P.prop,U.spin);
   if(P.disc)P.disc.visible=rate>20;

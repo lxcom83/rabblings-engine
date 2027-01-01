@@ -52,6 +52,15 @@ Each of these is marked (ours) or (reading) in `rulesets/redbaron/career.yaml` a
 | Screens, films, the dossier | The game's own rooms | The game's own rooms, from its own pictures (see "The menu rooms" below); the career's screens are shown inside the campaign's room, on the rooms' paper | The career's own screens were not drawn by the game this way |
 | Medals and ranks shown | The game's own pictures in its rooms | Classic: the names only. Rabblings (Medals): our own drawn medals and rank badges beside the names | Our own art (`redbaron/art/README.md`); see "Our medals for the game's" below |
 
+## Our own plane models (2 Jan 2027)
+
+On the Rabblings side (the look's Planes option) 19 types are drawn as our own models (`rbmodels.js`): E.III, Albatros D.II, D.III and D.Va,
+Halberstadt D.II, Dr.I, Pfalz D.III, D.VII, Nieuport 11, 17 and 28, SPAD VII and XIII, Pup, Triplane, Camel, S.E.5a, R.E.8 and Bristol.
+Classic draws the game's shapes. Only the picture changes: flying, guns and damage are the game's. Only a plane's first paint is replaced;
+another paint and a mod's shape or paint stay the game's. Open: the game's first paint is itself a squadron's (the Dr.I's yellow nose, for
+one), and every computer-flown plane is drawn in it in both looks, where the original paints each by its squadron. The Object Preview room
+still shows the game's shapes.
+
 ## The planes' shapes (29 Dec 2026)
 
 Checked plane by plane: every plane's outside from five sides and its three far shapes, Classic and Rabblings (contact

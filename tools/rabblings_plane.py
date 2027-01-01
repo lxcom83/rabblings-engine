@@ -594,7 +594,7 @@ NIEUPORT_11 = {
 }
 
 # A Nieuport 17: span 8.16 m, length 5.80 m. The Nieuport 11 grown: broader wings (upper chord 1.31, lower 0.705), a bigger
-# Le Rhone; in the RFC's silver dope with its roundels, its Lewis on a Foster mount over the top wing.
+# Le Rhone; in French silver dope and cockades, its Lewis over the top wing.
 NIEUPORT_17 = dict(NIEUPORT_11, slug='nieuport-17', name='Nieuport 17', span=8.16, length=5.80, seed=1917, paint_y=(-4.70, 1.80),
     fuselage=[(.96, .46, .46, -.46, 2.0), (.64, .40, .43, -.48, 2.5), (.12, .35, .43, -.46, 3.4), (-.60, .33, .40, -.42, 4.0),
               (-1.45, .27, .32, -.34, 4.0), (-2.40, .19, .23, -.23, 4.0), (-3.25, .10, .16, -.12, 4.0), (-3.82, .03, .12, -.03, 4.0)],
@@ -613,10 +613,10 @@ NIEUPORT_17 = dict(NIEUPORT_11, slug='nieuport-17', name='Nieuport 17', span=8.1
           'legs': [(.31, .74, -.46), (.31, .10, -.46)]},
     tailskid={'top': (0, -3.48, -.06), 'foot': (0, -3.84, -.42)},
     lewis_top={'at': (0, .34, 1.11), 'len': 1.0},
-    scheme=dict(_RFC, upper='plain', upper_col=(170, 172, 168), under_col=(184, 184, 178), nose_y=.78, nose_col=(150, 150, 146),
+    scheme=dict(_FR, upper='plain', upper_col=(170, 172, 168), under_col=(184, 184, 178), nose_y=.78, nose_col=(150, 150, 146),
                 cockpit=(-.68, .28, .22), seams=[.40, -.95, -2.0],
-                marks=[('wing_top', 0, 3.15, 1.05, 'rfc'), ('wing_bottom', 1, 3.15, .64, 'rfc'), ('side', -1.85, -.02, .54, 'rfc')],
-                rudder={'y': -3.74, 'end': -4.36, 'z': -.02, 'stripes': _RFC_RUDDER},
+                marks=[('wing_top', 0, 3.15, 1.05, 'french'), ('wing_bottom', 1, 3.15, .64, 'french'), ('side', -1.85, -.02, .54, 'french')],
+                rudder={'y': -3.74, 'end': -4.36, 'z': -.02, 'stripes': _FR_RUDDER},
                 swatches={'cowl': (150, 150, 146), 'cover': (170, 172, 168), 'strut': (150, 112, 70), 'metal': (62, 60, 56)}))
 
 # A Nieuport 28: span 8.00 m, length 6.20 m. A slim round body, two full wings of much the same size with rounded tips, one bay

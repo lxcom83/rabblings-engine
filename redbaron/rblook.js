@@ -21,7 +21,7 @@
      New art is ours (redbaron/art/README.md); each set joins one of these options, and Classic shows the game's own.
 
      RabRBLook.how                 the setting: how.mode() 'c' | 'r' | 'mix', how.all('c' | 'r'), how.choose('ground' | 'sky', 'c' | 'r')
-     Planes  the same shapes and paint lit per pixel, a sheen on fabric and metal, smooth pictures, a soft shadow on the
+     Planes  our own models for the types we have (rbmodels.js); the rest the same shapes and paint lit per pixel, a sheen on fabric and metal, smooth pictures, a soft shadow on the
              ground under a plane flying low, and the propeller a blurred disc at speed (rbmodel.js shine, flight/fx.js)
      Effects fire and black smoke behind a plane going down, smoke from a damaged engine, glowing flashes and sparks
              (flight/fx.js); Classic keeps small flashes, sparks and a burst where a plane comes down, and the fight's own puffs
@@ -39,7 +39,7 @@
 'use strict';
 const OPTS=[{k:'ground',start:'r',name:'Ground',c:'Original',r:'Detailed',why:'Fine grain and drifting cloud shadows over the game\'s own ground pictures, and our own ground for autumn, winter and spring.'},
             {k:'sky',start:'r',name:'Sky',c:'Plain',r:'Sun and clouds',why:'A sun, clouds and sunlit hills, with haze that thickens to the horizon.'},
-            {k:'planes',start:'r',name:'Planes',c:'Original',r:'Shaded',why:'Smooth light and sheen on the planes, soft shadows below them and a blurred propeller.'},
+            {k:'planes',start:'r',name:'Planes',c:'Original',r:'New models',why:'Our own detailed models for the types we have made, in their first paint. Other planes, and a squadron\'s own paint, keep the game\'s shapes with smooth light and sheen. Soft shadows below them all and a blurred propeller.'},
             {k:'effects',start:'r',name:'Effects',c:'Plain',r:'Fire and smoke',why:'Burning planes trail fire and smoke, damaged engines smoke, the guns flash.'},
             {k:'cockpit',start:'r',name:'Cockpit',c:'Original',r:'Smooth',why:'The cockpit\'s pictures enlarged four times and smoothed, sharp up close.'},
             {k:'dials',start:'r',name:'Dials',c:'Original',r:'Brass',why:'Our own brass-rimmed dial faces and needles in place of the game\'s, each where the game puts it and at its size, set in our own panel board of wood or metal with a leather rim. A dial we have not drawn yet stays the game\'s.'},
@@ -119,7 +119,7 @@ const ATM=FL.atmosphere({hour:HOUR,clouds:CLOUDS,haze:HAZE,seed:7,wind:[.004,.00
    lights and fog are put back. Done between frames because a piece swapped while three.js is drawing is missing from that frame. */
 function frame(renderer,scene,camera,land,extra){const THREE=root.THREE,now=(root.performance?performance.now():Date.now())/1000,dt=Math.min(.1,Math.max(0,now-(lastT||now)));lastT=now;
   {const want=on('cockpit')?QUALITY:'';for(const c of camera.children){const P=c.userData&&c.userData.rbPit;if(P&&c.userData.crispOn!==want){c.userData.crispOn=want;P.crisp(!!want,want==='low');}}}   /* on Low the cockpit's pictures are enlarged twice, not four times */
-  const X=extra||{};pixels(renderer);planes(THREE,scene,land,dt,X);
+  const X=extra||{};pixels(renderer);planes(THREE,scene,land,dt,X,camera,renderer);
   for(let i=lands.length-1;i>=0;i--)if(!lands[i].land.group.parent){const L=lands.splice(i,1)[0];if(L.day)L.day.clear(scene);if(L.rab)L.rab.dispose();if(L.land.front){L.land.front.dispose();L.land.frontGrass.dispose();}SKY.dispose(L);}   /* a map thrown away: its Rabblings material goes too */
   if(!land||!land.group.parent||!land.group.visible){restore(scene);for(const L of lands)if(L.day)L.day.clear(scene);return;}
   let S=lands.find(L=>L.land===land);if(!S){S={land,classic:land.material,rab:null,U:{value:new THREE.Vector4(0,0,.3,0)},CAM:{value:new THREE.Vector3()},sky:null,far:null,state:''};lands.push(S);}
@@ -161,18 +161,19 @@ let FX=null;const PL=new Map();let sunDir=[.4,.8,.3];
 /* the planes on show: rbmodel.js marks each plane's group; they hang in the scene, or one level down (the hangar's stage, a page's wrapper) */
 function planeGroups(scene){const out=[];const look=g=>{if(g.userData&&g.userData.rbPlane)out.push(g);};
   for(const c of scene.children){look(c);for(const d of c.children){look(d);if(d.children)for(const e of d.children)look(e);}}return out;}
-function planes(THREE,scene,land,dt,X){const shaded=on('planes'),rich=on('effects'),low=QUALITY==='low';
+function planes(THREE,scene,land,dt,X,camera,renderer){const shaded=on('planes'),rich=on('effects'),low=QUALITY==='low';
   if(!FX&&root.RabFlyFx)FX=root.RabFlyFx.create(THREE,scene,{max:2400});
   const {sun}=lightsOf(scene);if(sun){const p=sun.position,l=p.length()||1;sunDir=[p.x/l,p.y/l,p.z/l];}
   const heightAt=land&&land.heightAt;
   for(const g of planeGroups(scene)){let P=PL.get(g);
     if(!P){P={disc:null,last:new THREE.Vector3(),speed:0,state:''};PL.set(g,P);g.getWorldPosition(P.last);
       /* a disc for each propeller (two on the twin-engined planes) */
-      P.discs=[];P.frames=[];for(const an of (root.RabFlyFx&&g.userData.animations)||[]){const d=root.RabFlyFx.propDisc(THREE,an.frames[0]);if(d){d.visible=false;g.add(d);P.discs.push(d);P.frames.push(...an.frames);}}
+      P.discs=[];P.frames=[];for(const an of (root.RabFlyFx&&g.userData.animations)||[]){const d=root.RabFlyFx.propDisc(THREE,an.frames[0]);if(d){d.visible=false;d.userData.rabDisc=true;g.add(d);P.discs.push(d);P.frames.push(...an.frames);}}
       P.disc=P.discs[0]||null;}
     P.used=true;const st=(shaded?'s':'')+(low?'l':'');if(st!==P.state){P.state=st;g.userData.rbPlane.shine(shaded,{phong:!low});}
     const w=g.getWorldPosition(new THREE.Vector3());if(dt>0&&!X.paused){const v=Math.min(120,w.distanceTo(P.last)/dt);P.speed+=(v-P.speed)*Math.min(1,dt*4);}P.last.copy(w);
-    const spin=shaded&&P.disc&&land&&P.speed>12;   /* flying: the blades are a blur */
+    const E=g.userData.entry,ours=!!(root.RabRBModels&&root.RabRBModels.step(g,{want:shaded,low,mine:!!(X.fight&&E&&E===X.fight.planes[0]),camera,height:renderer.domElement.clientHeight||1080,dt,paused:!!X.paused,entry:E||null}));   /* our own model, where we have one (rbmodels.js) */
+    const spin=!ours&&shaded&&P.disc&&land&&P.speed>12;   /* flying: the blades are a blur */
     for(const d of P.discs){d.visible=!!spin;if(spin){d.rotation.z+=dt*37;d.material.opacity=Math.min(1,.55+P.speed/160);}}if(spin)for(const f of P.frames)f.visible=false;
     if(FX&&shaded&&!low&&heightAt&&!(root.RabFlyGfx&&root.RabFlyGfx.on('shadows'))){const r=(g.userData.rbPlane.radius||400)*g.getWorldScale(new THREE.Vector3()).x;FX.shadow(g,g,r*.85,heightAt,sunDir);}}
   for(const [g,P] of PL){if(!P.used){PL.delete(g);for(const d of P.discs||[]){g.remove(d);d.geometry.dispose();d.material.dispose();}}P.used=false;}

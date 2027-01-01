@@ -122,10 +122,21 @@ function create(THREE,files,o){const R=root.RabRB||require('./rbfiles.js'),pal=o
       if(frames.length){faces+=0;animations.push({frames,show(k){frames.forEach((f,i)=>f.visible=i===k%frames.length);}});}}
     group.userData.animations=animations;
     return {group,animations,info:{radius:sh.radius,faces,meshes:sh.meshes.length,points:sh.points}};}
+  /* where a plane's full shape has its propeller's hub along the body and its wheels (the simpler far shapes have no turning
+     propeller to measure), found once a type: null where it has not the one propeller */
+  const anchors=new Map();
+  function anchor(id,sc,r){if(anchors.has(id))return anchors.get(id);const p=hex(id),mine=!r;let a=null;r=r||build('03'+p+'8000.dts','03'+p+'9000.dml',id,sc);
+    if(r&&r.animations.length===1){const frames=r.animations[0].frames,pb=new THREE.Box3(),gb=new THREE.Box3();
+      for(const f of frames)pb.expandByObject(f);for(const c of r.group.children)if(!frames.includes(c))gb.expandByObject(c);a={hub:(pb.min.z+pb.max.z)/2,low:gb.min.y};}
+    if(mine&&r)r.group.traverse(n=>{if(n.geometry)n.geometry.dispose();});
+    anchors.set(id,a);return a;}
   return {texture,schemes,shine,crisp,sharp,set low(v){o.low=!!v;},
     plane(id,opt={}){const d=opt.detail||0,sc=opt.scheme||schemes(id)[0]||'00',p=hex(id);
       const r=build('03'+p+'8'+hex(d,1)+'00.dts','03'+p+'9'+hex(d,1)+'00.dml',id,sc);
-      if(r){r.group.userData.rbPlane={radius:r.info.radius,shine:(on,o)=>shine(r.group,on,o)};}return r;},
+      if(r){r.group.userData.rbPlane={radius:r.info.radius,shine:(on,o)=>shine(r.group,on,o)};
+        /* in its first paint, and no mod's: our own model may stand in for it on the Rabblings side (rbmodels.js), set by
+           where this shape has its propeller's hub and its wheels */
+        const own=sc===(schemes(id)[0]||'00')&&(!o.untouched||o.untouched(id,sc))?anchor(id,sc,d===0?r:null):null;if(own)r.group.userData.rbPlane.own=Object.assign({id},own);}return r;},
     shape(name,list,id,scheme){const r=build(name,list,id,scheme);if(r)r.group.userData.rbPit={crisp:(on,low)=>{o.low=!!low;crisp(r.group,on);}};return r;}};}
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBModel=api;
