@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aces of the Deep · Rabblings Engine</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-ui,sans-serif;overflow:hidden;touch-action:none}
+#stage{position:fixed;left:0;top:0;width:100%;height:100%}
+#view,#scr{position:absolute;image-rendering:pixelated;image-rendering:crisp-edges}
+#view[hidden]{display:none}
+#load{position:fixed;inset:0;overflow:auto;padding:20px;background:#0b0d10;z-index:5;--line:#4f6470;--gold:#d8b25a;--btn:#151a20;touch-action:auto}
+#load h2{text-align:center;color:#d8b25a;margin:6px 0 0}
+#loadmsg{text-align:center;color:#e9a;min-height:1.4em}
+#keys{position:fixed;left:6px;bottom:4px;z-index:3;display:none;gap:6px;flex-wrap:wrap}
+#keys button{min-width:44px;min-height:40px;background:#151a20cc;color:#ddd;border:1px solid #5b6470;border-radius:6px;font:13px system-ui}
+@media (pointer:coarse){#keys{display:flex}}
+#lib{position:fixed;inset:0;z-index:6;background:#16120c;color:#eadfc4;display:flex;flex-direction:column;font:16px/1.5 Georgia,'Times New Roman',serif;touch-action:auto}
+#lib[hidden]{display:none}
+#lib header{display:flex;align-items:center;gap:8px;padding:8px 70px 8px 10px;border-bottom:1px solid #6b5530;background:#221a10}
+#lib header b{flex:1;color:#e8c878;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lib button{min-height:44px;min-width:44px;background:#33261a;color:#efe2c4;border:1px solid #8a6a3a;border-radius:6px;font:15px Georgia,serif;padding:6px 12px;cursor:pointer}
+#lib button:disabled{opacity:.4}
+#libbody{flex:1;overflow:auto;padding:12px 16px;-webkit-overflow-scrolling:touch}
+#libbody h3{color:#e8c878;margin:14px 0 6px;font-size:16px;break-after:avoid}
+#libbody .pg{display:block;width:100%;text-align:left;margin:4px 0}
+#libbody.libmenu{display:flex;flex-direction:column;align-items:center;gap:12px}
+#libbody .libscreen{width:100%;max-width:640px;height:auto;border:1px solid #6b5530;image-rendering:auto}
+#libbody.libmenu:not(.libview) .libscreen{width:auto;max-width:min(100%,640px);max-height:46vh}
+#libbody.libview{justify-content:center}#libbody .libfull{max-width:min(100%,calc((100vh - 150px) * 4 / 3))}
+#libbody .libsect{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;width:100%;max-width:640px}
+#libbody .libsect.libcol{display:block}
+#libbody.libpaged{overflow:hidden;padding:0}
+#libflow{column-fill:auto;transition:transform .25s ease}
+#libtext{white-space:pre-wrap;text-align:left}
+#libtext .h{color:#e8c878;font-weight:bold}
+#libtext .s{font-size:.88em}
+#libbody .libpic{float:right;width:auto;height:auto;margin:4px 0 10px 14px;border:1px solid #6b5530;image-rendering:auto;break-inside:avoid}
+@media (max-width:620px){#libbody .libpic{float:none;display:block;margin:0 auto 10px}}
+#modnote{position:fixed;left:8px;right:8px;top:8px;margin:0 auto;max-width:520px;max-height:80vh;overflow:auto;z-index:8;background:#241a10;color:#f1e6cc;border:1px solid #b08a48;border-radius:8px;padding:6px 12px 10px;touch-action:auto}
+#modnote button{min-height:44px;min-width:72px;background:#33261a;color:#efe2c4;border:1px solid #8a6a3a;border-radius:6px;font:inherit}
+#libbody .liblinks{clear:both;display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;break-inside:avoid;white-space:normal}
+#lib footer{display:flex;gap:8px;justify-content:center;padding:8px;border-top:1px solid #6b5530;background:#221a10}
+#lib footer[hidden]{display:none}
+#lib footer span{align-self:center;min-width:5em;text-align:center}
+</style></head><body>
+<div id="stage"><canvas id="view" hidden></canvas><canvas id="scr" width="320" height="200" title=""></canvas></div>
+<div id="keys" hidden></div>
+<div id="lib" hidden><header><button id="libback" title="Back">◀</button><b id="libtitle">Library</b><button id="libclose" title="Back to the game's menu">Close</button></header><div id="libbody"></div><footer id="libfoot" hidden><button id="libprev" title="The page before">◀ Page</button><span id="libn"></span><button id="libnext" title="The next page">Page ▶</button></footer></div>
+<div id="load"><h2>Aces of the Deep</h2><div id="loadbox"></div><p id="loadmsg"></p></div>
+<script src="../lib/clock.js?v=20261229m5"></script>
+<script src="../lib/three/three.min.js"></script>
+<script src="../lib/three/GLTFLoader.js"></script>
+<script src="../lib/gamefolders.js?v=20261227aotd"></script>
+<script src="../import/zip.js?v=20261230iso"></script>
+<script src="../import/iso.js?v=20261230iso"></script>
+<script src="../mod/yaml.js?v=20261227aotd"></script>
+<script src="../mod/mods.js?v=20261227aotd"></script>
+<script src="../ui/options.js?v=20261229rv"></script>
+<script src="../ui/inputdebug.js?v=20261230s1"></script>
+<script src="../ui/sticks.js?v=20261230s4"></script>
+<script src="../input/pad.js?v=20261229pa"></script>
+<script src="../ui/skin.js?v=20261229m"></script>
+<script src="../lib/saves.js?v=20261229aotd"></script>
+<script src="../ui/menu.js?v=20261230s1"></script>
+<script src="../ui/loadscreen.js?v=20270102r"></script>
+<script src="../dynamix/files.js?v=20261227aotd"></script>
+<script src="../aces/aoefiles.js?v=20261227aotd"></script>
+<script src="aotdfiles.js?v=20261230r18"></script>
+<script src="aotdmodel.js?v=20261229c"></script>
+<script src="aotdmask.js?v=20261229r15"></script>
+<script src="aotdshell.js?v=20261230r17"></script>
+<script src="../sea/realism.js?v=20261230s2"></script>
+<script src="aotdcareer.js?v=20261229r15"></script>
+<script src="aotdgame.js?v=20261230r18t"></script>
+<script src="aotdfilms.js?v=20261229r13"></script>
+<script src="aotdrooms.js?v=20261230r18t"></script>
+<script src="../sea/ocean.js?v=20261227aotd"></script>
+<script src="../sea/sub.js?v=20261228r9"></script>
+<script src="../sea/torpedo.js?v=20261228r7"></script>
+<script src="../sea/ships.js?v=20261228r7"></script>
+<script src="../sea/escort.js?v=20261228r8"></script>
+<script src="../sea/air.js?v=20261229r16"></script>
+<script src="../sea/damage.js?v=20261227aotd"></script>
+<script src="../sea/world.js?v=20261230r18"></script>
+<script src="aotdhunt.js?v=20261230r18"></script>
+<script src="aotdbdu.js?v=20261229r16"></script>
+<script src="aotdsea.js?v=20261230r18t"></script>
+<script src="aotdstations.js?v=20261230r17"></script>
+<script src="aotdolm.js?v=20261228r7"></script>
+<script src="aotdview.js?v=20261230r17"></script>
+<script src="../audio/adlib.js?v=20261227aotd"></script>
+<script src="aotdsound.js?v=20261229pa"></script>
+<script src="../input/voice.js?v=20261228aotd"></script>
+<script src="aotdpad.js?v=20261230y"></script>
+<script src="aotdsaves.js?v=20261230r17"></script>
+<script src="aotdlayout.js?v=20261230r17"></script>
+<script src="aotdmain.js?v=20261230iso2"></script>
+</body></html>

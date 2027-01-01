@@ -1,0 +1,60 @@
+"""Underworld in a real browser, with your own copy: python3 tests/underworld_page.py <game.gog, or the game's files>
+Needs Playwright for Python. Checks what only shows on the page: a talk carried over a change of look, a controller in a talk
+and on the map, the original's options screen left by the Rabblings button, and a save's label. Nothing of the game is kept."""
+import functools, http.server, os, sys, threading
+if len(sys.argv) < 2:
+    print('SKIPPED: give your copy (game.gog)'); sys.exit(0)
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:
+    print('SKIPPED: Playwright is not installed'); sys.exit(0)
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+bad = []
+def ok(c, what):
+    print('  ok' if c else '  FAILED', what)
+    if not c: bad.append(what)
+with sync_playwright() as pw:
+    b = pw.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+    p = b.new_page(viewport={'width': 960, 'height': 600}); errs = []
+    p.on('pageerror', lambda e: errs.append(str(e)[:300]))
+    p.add_init_script("""window.UW_TEST=1;window.PAD=null;navigator.getGamepads=()=>PAD?[PAD]:[];
+      window.padOn=()=>{PAD={index:0,id:'test pad',connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};};
+      window.padPress=async i=>{PAD.buttons[i]={pressed:true,value:1};await new Promise(r=>setTimeout(r,200));PAD.buttons[i]={pressed:false,value:0};await new Promise(r=>setTimeout(r,250));};""")
+    p.goto('http://127.0.0.1:%d/underworld/index.html' % srv.server_address[1]); p.wait_for_selector('.rl-d1 input', state='attached')
+    p.locator('.rl-d1 input').nth(1).set_input_files(sys.argv[1:]); p.wait_for_timeout(1500); p.locator('.rl-go').click()
+    p.wait_for_selector('#title:not([hidden])', timeout=90000)
+    p.evaluate("async()=>{await UWPage.start('uw1',{});}"); p.wait_for_timeout(600)
+    look = lambda v: (p.evaluate("v=>UWPage.view.HOW.choose('view',v)", v), p.wait_for_timeout(300))
+    talk = lambda pad: (p.evaluate("""pad=>{const e=new KeyboardEvent('keydown',{code:'KeyP',key:'p',bubbles:true});if(pad)e.rabpad=true;document.body.dispatchEvent(e);const g=UWPage.game;
+        const n=g.npcs().find(n=>n.npc&&n.npc.whoami&&n.npc.attitude>0);g.P.x=n.fx;g.P.y=n.fy-.8;g.talkTo(n);}""", pad), p.wait_for_timeout(500))
+    S = lambda: p.evaluate("()=>({conv:!!UWPage.game.conv,panel:!document.getElementById('talk').hidden,body:document.body.classList.contains('uwctalk'),answers:document.querySelectorAll('#opts button').length,screen:!!UWClassic.now.talkOn,list:((UWClassic.now.menu||{}).list||[]).length})")
+    talk(False); s = S(); ok(s['conv'] and s['screen'] and s['body'], 'a talk in Classic uses the original\'s screen')
+    look('r'); t = S(); ok(t['conv'] and t['panel'] and not t['body'] and not t['screen'] and t['answers'] > 0, 'changed to Rabblings, our panel has the answers')
+    look('c'); u = S(); ok(u['conv'] and u['screen'] and u['body'] and u['list'] == s['list'], 'and back in Classic the original\'s screen has them again')
+    p.evaluate("()=>{const l=document.querySelectorAll('#says p').length;window.SAID=l}")
+    p.keyboard.press('1'); p.wait_for_timeout(500); ok(p.evaluate("()=>!UWPage.game.conv||document.querySelectorAll('#says p').length>SAID"), 'the talk goes on after it')
+    for _ in range(40):
+        if p.evaluate("()=>document.getElementById('talk').hidden"): break
+        p.keyboard.press('1'); p.wait_for_timeout(350)
+    p.evaluate("async()=>{await UWPage.start('uw1',{});document.getElementById('talk').hidden=true;document.body.classList.remove('uwctalk');UWClassic.now.talkEnd();}"); p.wait_for_timeout(400)
+    p.evaluate("()=>padOn()"); p.wait_for_timeout(300); talk(True); s = S(); ok(s['panel'] and not s['body'] and s['answers'] > 0, 'a talk begun with a controller shows our panel')
+    n = p.evaluate("()=>document.querySelectorAll('#says p').length"); p.evaluate("()=>padPress(0)"); p.evaluate("()=>padPress(0)")
+    ok(p.evaluate("n=>document.querySelectorAll('#says p').length>n||document.getElementById('talk').hidden", n), 'and the controller picks an answer')
+    p.evaluate("async()=>{await UWPage.start('uw1',{});document.getElementById('talk').hidden=true;}"); p.wait_for_timeout(400)
+    p.evaluate("()=>padPress(6)"); ok(p.evaluate("()=>!document.getElementById('map').hidden"), 'the map opens with a controller')
+    p.evaluate("()=>padPress(1)"); ok(p.evaluate("()=>document.getElementById('map').hidden&&!UWClassic.now.mapView"), 'and closes with it')
+    p.evaluate("()=>{PAD=null;}"); p.mouse.move(5, 5)
+    p.evaluate("()=>UWClassic.now.openOpts()"); p.wait_for_timeout(300); p.locator('#uw-rab').click(); p.wait_for_timeout(300)
+    look('r'); p.keyboard.press('Escape'); p.wait_for_timeout(400)
+    a = p.evaluate("()=>UWPage.game.P.x+UWPage.game.P.y")
+    for k in 'wsad': p.keyboard.down(k); p.wait_for_timeout(500); p.keyboard.up(k); p.evaluate("()=>0")
+    p.keyboard.down('w'); p.wait_for_timeout(600); p.keyboard.up('w')
+    ok(p.evaluate("()=>UWClassic.now.opt===null") and p.evaluate("()=>UWPage.game.P.x+UWPage.game.P.y") != a, 'the options screen, Rabblings, another look: play goes on')
+    look('c'); p.keyboard.press('F10'); p.wait_for_timeout(300); p.locator('button:visible', has_text='Saves').first.click(); p.locator('button:visible', has_text='Save').nth(1).click(); p.wait_for_timeout(500)
+    ok(p.evaluate("()=>{const n=UWPage.game.P.name;return !!n&&document.body.innerText.includes(n)}"), 'a save in the Rabblings menu shows the character\'s name')
+    ok(not errs, 'no errors on the page ' + '; '.join(errs[:3])); b.close()
+print('underworld page:', ('%d FAILED' % len(bad)) if bad else 'all passed'); sys.exit(1 if bad else 0)

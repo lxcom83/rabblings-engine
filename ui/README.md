@@ -38,6 +38,8 @@ const MENU = RabMenu.create({
 - **`pause()` must stop everything,** and the game must not read keys while paused: the menu already keeps key presses from reaching the page.
 - **F10 opens the menu in every game** and cannot be remapped. Do not use F10 for anything else.
 - **Customise:** a setting with `under: 'art'` leaves the first page and sits behind a Customise button beside the option `art` of `how`. Use it for finer choices that belong to one option.
+- **Two sliders, never one.** The **Look** slider (Classic to Rabblings, from `how`) is the first thing on How it plays; it holds only how the game looks and the modern help it adds, never anything that makes the game easier or harder. A flight game's difficulty is the **Realism** slider (Low to High) on a Realism tab of its own: give `realism: RabFlyRealism.menu({game, apply: s => { if (fight) fight.realism = s; }})` (`flight/realism.js`). Every realism setting is a row of its own under that slider (short words, hover tips, big enough to tap); the slider sets them all at once and says "Your own mix." when one is changed alone; Apply puts the whole set into effect at once, mid-flight too. A game's own places, figures and extra settings (Red Baron's Start) go in `menu()`'s `places`, `keep`, `start`, `extra`, or a game gives `realism: {settings, places, get(), set(s), ...}` itself (see the comment at the top of `ui/menu.js`).
+- **A controller works the whole menu** through `input/pad.js`'s menu mode (the page's `RabPad.setup` lists `.rab-menu`): the d-pad or stick moves between the buttons, LB and RB change tab, A presses. Each slider's ends (the Realism slider's five places) are buttons too, so the d-pad reaches a slider from the tabs and A sets it; Left and Right move a slider that has the focus.
 - **Picture styles** (upscaling and smoothing) are the player's choice in every game: `RabUpscale.setting({under, get, set})` of `render/upscale.js` gives the row.
 - **Overlays** (wear on walls and doors) are the player's own mix too: `RabWeather.settings({under, get, set})` of `render/weather.js` gives the rows, `RabWeather.wear(kept, material, intensity)` what to draw.
 - **Both at once, for a game in 3D:** `render/view3d.js` does all of it. With its own renderer: `LOOK = V.lookRows(HOW, {game, layers: RabWeather.STONE})`, put `...LOOK.rows` in `settings`, and make each texture with `V.texture(canvas, {material:'auto', name})`; every picture is drawn again as soon as the player chooses. A game that draws for itself calls `RabView3D.pictures(THREE, redraw)` and `adopt`s its textures (`ascension/demo/index.html`). The options are `textures` (Pictures) and `RabWeather.OPTION` (Surfaces) in every game, and Classic leaves both off.
@@ -64,3 +66,12 @@ What the play screens in the bronze skin share, at every size: a hero's card, th
 and choices stand on (the page's `#msg` box while `body` has the class `rab-bronze`), a parchment with a table, and the heroes' page. A layout decides where they
 go and gives its own element the classes `rab-play bronze`. World of Xeen has two layouts on it: `xeen/phone.js` and `xeen/wide.js`. How to call each part is at the
 top of the file. Checked by `tests/xeen_wide.js` and `tests/xeen_page.js`.
+
+## The Rules download on the loading screen
+
+A game with a ruleset gives `RabLoad.create` its folders under `rulesets/` (`rules: ['doom']`, or several, as Xeen's
+`['xeen', 'xeen-swords']`). The loading screen then shows a **Rules** button at the top, with a hover popup saying what
+it is; it downloads the game's ruleset as one zip (`<game>-rules.zip`), made in the page by `RabZip.make`
+(`import/zip.js`). Only the files `rulesets/index.json` lists are fetched: our own YAML and READMEs, never anything of a
+game's. After adding or removing a ruleset file, run `node tools/rulesets_index.js` (`tests/shared.js` fails until the
+list is current). `tests/rules_page.py` checks the button and the zip on every game's page.

@@ -4,7 +4,7 @@
 # enchant: numbers of the same spell on enchanted things and in traps.
 # Mods override any entry by its id, or add new ones.
 format: "rabblings-ruleset"
-version: 1
+version: 2
 game: "uw2"
 
 spells:
@@ -104,6 +104,9 @@ spells:
     circle: 2
     does: "heal"
     power: 8
+    # measured on DOSBox, six yellow potions (link 523): 4 to 14 vitality each (5, 9, 11, 9, 4, 14), "You are healed."; the
+    # first game's measured spread is kept
+    power_range: [3, 15]
     enchant: [64, 65, 66, 67, 267]
   - id: "rune_of_flame"
     name: "Rune of Flame"
@@ -208,6 +211,8 @@ spells:
     circle: 4
     does: "heal"
     power: 20
+    # measured on DOSBox, one potion (link 537): +25, "You are healed."; the first game's measured spread is kept
+    power_range: [13, 31]
     enchant: [68, 69, 70, 71, 281]
   - id: "missile_protection"
     name: "Missile Protection"
@@ -483,6 +488,9 @@ spells:
     circle: 0
     does: "mana"
     power: 12
+    # measured on DOSBox (link 589, most mana 120): +77, +68, then the rest to the most; more than the first game's quarter to
+    # three eighths. The spread is ours, round the two seen
+    share: [0.55, 0.65]
     enchant: [164, 165, 166, 167, 221, 323]
   - id: "regain_mana"
     name: "Regain Mana"

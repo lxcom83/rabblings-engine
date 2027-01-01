@@ -28,21 +28,21 @@ menus:
     - {id: "inventory", icon: 113, tip: "go to inventory options", menu: "inventory"}
     - {id: "talk", icon: 93, tip: "go to talk options", menu: "talk", needs: {skill: "fast_talk"}}
     - {id: "repeat", icon: 69, tip: "execute last orders"}   # usable from the first round ("Do Nothing")
-    - {id: "back", icon: 61, tip: "go back", needs: {not_first: true}}
+    - {id: "back", icon: 61, tip: "go back to previous character", needs: {not_first: true}}
   attack:
     - {id: "standard", icon: 53, tip: "Standard attack", needs: {weapon_in_hand: true}}
     - {id: "berserk", icon: 121, tip: "Berserk attack", needs: {weapon_in_hand: true}}
     - {id: "vitals", icon: 101, tip: "attack for vitals", needs: {weapon_in_hand: true}}
-    - {id: "feint", icon: 5, tip: "Feint attack", needs: {skill: "fencing"}}
-    - {id: "mighty_blow", icon: 33, tip: "Mighty Blow", needs: {crushing_weapon: true}}   # (rule book) clubs or maces; shaded for a hand axe in the original
+    - {id: "feint", icon: 5, tip: "feint", needs: {skill: "fencing"}}
+    - {id: "mighty_blow", icon: 33, tip: "mighty blow", needs: {crushing_weapon: true}}   # (rule book) clubs or maces; shaded for a hand axe in the original
     - {id: "shield_bash", icon: 77, tip: "Shield Bash", needs: {shield_in_hand: true}}
-    - {id: "kick", icon: 117, tip: "Kick", needs: {skill: "martial_arts"}}
+    - {id: "kick", icon: 117, tip: "drop kick", needs: {skill: "martial_arts"}}
     - {id: "close_combat", icon: 45, tip: "close combat", needs: {small_weapon: true}}
     - {id: "back", icon: 61, tip: "go to main options"}
   defend:
     - {id: "defensive", icon: 81, tip: "defensive attack", needs: {weapon_in_hand: true}}
-    - {id: "stop_thrust", icon: 97, tip: "Stop Thrust", needs: {weapon_skill: "pole_arm"}}   # order from the rule book's hot keys (F2)
-    - {id: "dodge", icon: 17, tip: "Dodge", needs: {skill: "acrobatics"}}                 # F3
+    - {id: "stop_thrust", icon: 97, tip: "stop thrust", needs: {weapon_skill: "pole_arm"}}   # order from the rule book's hot keys (F2)
+    - {id: "dodge", icon: 17, tip: "dodge", needs: {skill: "acrobatics"}}                 # F3
     - {id: "flee", icon: 73, tip: "flee"}
     - {}
     - {}
@@ -59,9 +59,9 @@ menus:
     - {}
     - {}
     - {id: "back", icon: 61, tip: "go to main options"}
-  # stealth, missile and talk: icons chosen by their pictures; their names in the original are still to be read
+  # every tip is the program's own (MAIN.EXE 0xa79d2-0xa7dce, read 29 Dec)
   stealth:
-    - {id: "hide", icon: 105, tip: "Hide"}
+    - {id: "hide", icon: 105, tip: "hide in shadows"}
     - {id: "backstab", icon: 41, tip: "Backstab", needs: {hidden: true}}
     - {}
     - {}
@@ -71,9 +71,9 @@ menus:
     - {}
     - {id: "back", icon: 61, tip: "go to main options"}
   missile:
-    - {id: "shoot", icon: 21, tip: "Shoot"}                     # the rule book's hot keys: F1 shoot, F2 vitals, F3 aim
+    - {id: "shoot", icon: 21, tip: "shoot missile weapon"}                     # the rule book's hot keys: F1 shoot, F2 vitals, F3 aim
     - {id: "missile_vitals", icon: 9, tip: "attack for vitals"}
-    - {id: "aim", icon: 13, tip: "Aim missile weapon"}
+    - {id: "aim", icon: 13, tip: "aim missile weapon"}
     - {}
     - {}
     - {}
@@ -81,9 +81,9 @@ menus:
     - {}
     - {id: "back", icon: 61, tip: "go to main options"}
   talk:
-    - {id: "confuse", icon: 89, tip: "Confuse foe"}
-    - {id: "parlay", icon: 85, tip: "Parlay"}
-    - {id: "bribe", icon: 65, tip: "Bribe"}
+    - {id: "confuse", icon: 89, tip: "confuse foe"}
+    - {id: "parlay", icon: 85, tip: "talk to foe"}
+    - {id: "bribe", icon: 65, tip: "bribe"}
     - {}
     - {}
     - {}
@@ -92,29 +92,29 @@ menus:
     - {id: "back", icon: 61, tip: "go to main options"}
 
 # what each order is called in "<name>'s last order was : <order>"
-order_names:
+order_names:   # (game) the program's own words, the list at MAIN.EXE 0xa79d2
   none: "Do Nothing"
   standard: "Standard attack"
   berserk: "Berserk attack"
   vitals: "attack for vitals"
-  feint: "Feint attack"
-  mighty_blow: "Mighty Blow"
+  feint: "feint"
+  mighty_blow: "mighty blow"
   shield_bash: "Shield Bash"
-  kick: "Kick"
+  kick: "drop kick"
   close_combat: "close combat"
   defensive: "defensive attack"
-  dodge: "Dodge"
-  stop_thrust: "Stop Thrust"
+  dodge: "dodge"
+  stop_thrust: "stop thrust"
   flee: "flee"
-  hide: "Hide"
+  hide: "hide in shadows"
   backstab: "Backstab"
-  aim: "Aim missile weapon"
-  shoot: "Shoot"
+  aim: "aim missile weapon"
+  shoot: "shoot missile weapon"
   missile_vitals: "attack for vitals"
-  confuse: "Confuse foe"
-  parlay: "Parlay"
-  bribe: "Bribe"
-  spell: "Cast spell"
+  confuse: "confuse foe"
+  parlay: "talk to foe"
+  bribe: "bribe"
+  spell: "cast spell"
   ready: "ready and use weapons"
 
 numbers:
@@ -149,8 +149,6 @@ numbers:
   stop_thrust: "the most the dice can do"   # (game)
   feint: "attack against the foe's attack; its defence against blows falls by half the result, against missiles by all of it"   # (game)
   body_part: [5, 2, 2, 1]         # (game) a d10 for where a blow lands on a character: chest 1-5, leg 6-7, head 8-9, foot 10
-  condition_rounds: {short: 3, long: 99}   # (ours) how many rounds a spell's condition lasts: blind and slow long, the rest short
-  difficulty: [25, 50, 75]        # (ours) the options' three steps as the program's 0-100 setting (50 changes nothing)
   aim_bonus: 0                    # (game) aiming only uses up the turn: nothing in the program reads it (the rule book: +50%)
   flee_chance: 1.0                # (game) Flee always works: the party runs away
 
@@ -170,9 +168,10 @@ spell_panel:
   power_steps: 10
   gem: 10                      # the slider's gem, drawn just right of the bar's end
 
-# What spells do now follows the program (spells.yaml: kind, dice, bonus; thunder/tmain.js castSpell). These entries
-# are only used for what Strength, Armor and Magical Barrier add in a fight, which is still (ours): amount x the spell's
-# strength (1-10) as extra damage per blow (strength) or less damage taken (guard).
+# What spells do follows the program (spells.yaml: kind, dice, bonus; thunder/tmain.js castSpell, combat.js speeds):
+# Strength adds its amount to Str, Armor to the armour against impaling, crushing and cutting, Haste and Slow change
+# each hand's blows, all on the one chosen and until dispelled (game, read 29 Dec). The entries below are no longer read
+# for what a spell does; they stay only as a list of the spells.
 magic:
   heal: {kind: "heal", dice: 2}
   aid: {kind: "heal", dice: 1, party: true}
@@ -204,25 +203,36 @@ magic:
   dispel: {kind: "daze", resist: 60}
 
 # the picture each spell shows over the screen when cast (SHAPE/*.SHP, all frames in turn); chosen by name, ours to change
+# The picture each spell shows (game, read 29 Dec): byte 0x37 of its record picks one of ACIDRAIN, BARRIER, BREATH, DEATH,
+# DISIN, FIREBALL, FLASH, TWINKLE, MAELSTOR, SPELL, WEB, WHIRL, SMLTWINK (MAIN.EXE 0xa6e32). SMLTWINK goes over the
+# portrait of the one it is cast on. BARRIER and SPELL are in the table but no spell uses them.
 spell_pictures:
-  heal: "HEAL"
-  aid: "HEAL"
-  cure_poison: "TWINKLE"
-  cure_disease: "TWINKLE"
-  raise_dead: "TWINKLE"
-  strength: "TWINKLE"
-  armor: "BARRIER"
-  magical_barrier: "BARRIER"
-  haste: "TWINKLE"
+  heal: "SMLTWINK"
+  strength: "SMLTWINK"
+  dispel: "SMLTWINK"
+  sleep: "TWINKLE"
+  mana_bolt: "FIREBALL"
+  cure_poison: "SMLTWINK"
+  charm: "TWINKLE"
+  flash: "FLASH"
+  armor: "SMLTWINK"
+  haste: "SMLTWINK"
+  slow: "TWINKLE"
+  aid: "SMLTWINK"
+  magical_barrier: "SMLTWINK"
   fire_ball: "FIREBALL"
   acid_rain: "ACIDRAIN"
   disintegrate: "DISIN"
-  flash: "FLASH"
+  acid_bolt: "FIREBALL"
+  mystic_net: "WEB"
+  lightning_bolt: "FIREBALL"
+  poison_dart: "FIREBALL"
+  ice_missile: "FIREBALL"
+  spit_fire: "BREATH"
+  death: "DEATH"
   maelstorm: "MAELSTOR"
   whirlwind: "WHIRL"
-  mystic_net: "WEB"
-  death: "DEATH"
-  spit_fire: "BREATH"
-  sleep: "TWINKLE"
-  charm: "TWINKLE"
-picture_rate: 15     # frames a second
+  banish: "FLASH"
+  raise_dead: "SMLTWINK"
+  cure_disease: "SMLTWINK"
+picture_rate: 15     # frames a second (ours until measured: the program shows one frame per screen update, 0x4cbc8)

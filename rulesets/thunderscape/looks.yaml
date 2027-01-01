@@ -5,7 +5,8 @@ version: 1
 game: "thunder"
 
 places:
-  - {id: "outdoor", base: "night", ambient: 0.95, torch: 1.5, exposure: 1.9, saturation: 1, sun: {dir: [-0.5, 0.8, 0.35], colour: "#8fa8e8", power: 0.35}}
+  # outdoors: warm and brown into the distance like the original (its fade tables keep a little more red), not the blue of the stock "night"
+  - {id: "outdoor", base: "night", ambient: 0.9, ambientColour: "#b09070", mist: 0.035, mistColour: "#2a1d12", tint: "#fff0dc", torch: 1.5, exposure: 1.6, saturation: 1, sun: {dir: [-0.5, 0.8, 0.35], colour: "#d8b890", power: 0.3}}
   - {id: "dungeon", base: "dungeon", ambient: 0.8, torch: 2, exposure: 1.9}
 
 lamps:

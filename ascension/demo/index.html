@@ -49,16 +49,16 @@ html,body{margin:0;height:100%;background:#120c08;color:#f4e6d0;font:15px system
  <b>WASD</b> move, <b>mouse</b> look, <b>click</b> cast, <b>Shift</b> walk, <b>1 2 3</b> spells, <b>4</b> fists, <b>M</b> map.<br>
  Ember never runs out. Shards and Rift blast use mana: take it from glyph scrolls, the shrine and the fallen.<br>
  <span id="loading">Loading...</span><br><button id="go" disabled>Play</button>
- <button id="padbtn" style="margin-left:8px">Controller and keys</button>
+ <button id="padbtn" style="margin-left:8px">Controller and keys</button><button id="rabbtn" style="margin-left:8px;display:inline-flex;align-items:center;vertical-align:bottom">Rabblings</button>
  <p style="font-size:12px;opacity:.7;margin:12px 0 0">Demo build. Sounds, pickups, punches and some animations are stand-ins.</p></div></div>
-<script src="../../lib/clock.js?v=20261225k"></script>
-<script src="../../ui/options.js?v=20261225k"></script>
+<script src="../../lib/clock.js?v=20261229m5"></script>
+<script src="../../ui/options.js?v=20261229rv"></script>
 <script src="../../render/upscale.js?v=20261225k"></script>
 <script src="../../render/weather.js?v=20261225k"></script>
 <script src="../../render/view3d.js?v=20261225k"></script>
 <script src="../../ui/skin.js?v=20261225k"></script>
-<script src="../../ui/menu.js?v=20261225k"></script>
-<script src="../../input/pad.js?v=20261227f"></script>
+<script src="../../ui/menu.js?v=20261230s1"></script>
+<script src="../../ui/inputdebug.js?v=20261230s1"></script><script src="../../input/pad.js?v=20261229pa"></script>
 <script src="../feel.js?v=20261225m"></script>
 <script src="../sfx.js?v=20261225m"></script>
 <script src="../frommap.js?v=20261225m"></script>
@@ -449,6 +449,8 @@ const RMENU=RabMenu.create({game:'ascension',title:'Rabblings Ascension',how:HOW
  cancel(){$('map').style.display='none';},
  pause(){held0=document.pointerLockElement===cv;still();try{document.exitPointerLock();}catch(e){}RabClock.pause();sfx.hold(true);},resume(){still();RabClock.resume();sfx.hold(false);if(held0)try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}},
  leave(){if(parent!==window){parent.postMessage({type:'menu'},location.origin);return;}location.href=new URL('../../index.html',location.href).href;}});
+/* the Rabblings button on the game's own card (Master Rules, 29 December 2026): the letter badge, and it opens this menu */
+RabMenu.mark($('rabbtn'),28);$('rabbtn').onclick=()=>RMENU.open();
 addEventListener('mousemove',e=>{if(document.pointerLockElement!==cv)return;P.yaw-=e.movementX*.0024;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-e.movementY*.0024));});
 addEventListener('wheel',e=>pick((P.spell+(e.deltaY>0?1:SLOTS-1))%SLOTS));
 let drag=null;   /* follow the finger that started the look, so a thumb on a move button does not get in the way */
@@ -637,7 +639,7 @@ function end(won){running=false;firing=false;try{document.exitPointerLock();}cat
   :won?`<h1>The rift opens</h1>You carried all five crystals through the Kilnworks. The demo ends here.${score}<br><button id="again">Play again</button>`
   :`<h1>You fell in the Kilnworks</h1>Crystals found: ${P.crystals.size} of 5.${score}<br><button id="again">Try again</button>`;
  $('again').onclick=()=>location.reload();}
-if(OURS){$('over').firstChild.innerHTML=`<h1>${esc(map.name)}</h1>${esc(OPT.level.blurb||'A map made in the Rabblings map editor.')}${info.report.warnings.length?'<br><i>'+esc(info.report.warnings.join(' '))+'</i>':''}<br><br><b>WASD</b> move, <b>mouse</b> look, <b>click</b> cast, <b>Shift</b> walk, <b>1 2 3</b> spells, <b>4</b> fists, <b>E</b> or <b>Space</b> open doors and pull levers, <b>M</b> map.<br>Ember never runs out. Shards and Rift blast use mana.${NEED?(NEED===1?' Find the crystal, then reach the rift.':' Find the '+NEED+' crystals, then reach the rift.'):' Reach the rift.'}<br><span id="loading"></span><br><button id="go">Play</button> <button id="padbtn" style="margin-left:8px">Controller and keys</button>`;$('padbtn').onclick=()=>RabPad.openSetup();document.title='Rabblings Ascension: '+map.name;}
+if(OURS){$('over').firstChild.innerHTML=`<h1>${esc(map.name)}</h1>${esc(OPT.level.blurb||'A map made in the Rabblings map editor.')}${info.report.warnings.length?'<br><i>'+esc(info.report.warnings.join(' '))+'</i>':''}<br><br><b>WASD</b> move, <b>mouse</b> look, <b>click</b> cast, <b>Shift</b> walk, <b>1 2 3</b> spells, <b>4</b> fists, <b>E</b> or <b>Space</b> open doors and pull levers, <b>M</b> map.<br>Ember never runs out. Shards and Rift blast use mana.${NEED?(NEED===1?' Find the crystal, then reach the rift.':' Find the '+NEED+' crystals, then reach the rift.'):' Reach the rift.'}<br><span id="loading"></span><br><button id="go">Play</button> <button id="padbtn" style="margin-left:8px">Controller and keys</button><button id="rabbtn" style="margin-left:8px;display:inline-flex;align-items:center;vertical-align:bottom">Rabblings</button>`;$('padbtn').onclick=()=>RabPad.openSetup();RabMenu.mark($('rabbtn'),28);$('rabbtn').onclick=()=>RMENU.open();document.title='Rabblings Ascension: '+map.name;}
 if(DOOM)$('over').firstChild.innerHTML=`<h1>${esc(entry.name)}</h1>A map from ${String(OPT.label||'your file').replace(/[<>&"]/g,'')}, played with the Kilnworks cast.<br><br><b>WASD</b> move, <b>mouse</b> look, <b>click</b> cast, <b>Shift</b> walk, <b>1 2 3</b> spells, <b>4</b> fists, <b>E</b> or <b>Space</b> open doors and press switches, <b>M</b> map.<br>Ember never runs out. Shards and Rift blast use mana. Reach the rift where the map's exit is.<br><span id="loading"></span><br><button id="go">Play</button>`;
 $('loading').textContent='Ready.';$('go').disabled=false;
 $('go').onclick=()=>{$('over').style.display='none';running=true;sfx.start();try{cv.requestPointerLock();}catch(e){}};

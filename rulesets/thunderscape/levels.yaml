@@ -4,7 +4,9 @@
 # Health score (at least a quarter of it), mana by a roll of 1 to Intelligence (at least a quarter), for every character.
 # Two screens of skill points follow: points for combat skills, the best of three rolls of 1 to Dexterity (at least a
 # quarter of it), and points for the other skills, the best of three rolls of 1 to Intelligence (at least a quarter of
-# Dexterity, as the program has it); each point is one more in a skill. No spells are learned by rising a level.
+# Dexterity, as the program has it); each point is one more in a skill; points not given are lost. One who can cast
+# (Cast spells above 0) then learns one spell of their choice among those not known whose minimum Cast spells they reach.
+# All of this happens only at the end of a won fight (MAIN.EXE 0x6d547), checked in DOSBox 29 Dec.
 # A beaten creature's experience is shared out evenly (rounded down) among the characters still standing.
 format: "rabblings-ruleset"
 version: 2
@@ -16,8 +18,7 @@ levels:
   health: ["hlt", 4]       # (game) a roll of 1 to Health, at least Health / 4
   mana: ["int", 4]         # (game) a roll of 1 to Intelligence, at least Intelligence / 4 (every character)
   skill_points: ["dex", "int", 3, 4]   # (game) combat points from Dexterity, others from Intelligence: best of 3 rolls, at least Dex / 4
-  skill_auto: true         # (ours) until a screen to spend them is made: each lot goes to the character's best skill of that sort
-  spells_by_level: false   # (game) none learned by rising a level
+  spell_by_level: 1        # (game) one new spell to learn on each level, for one who casts (shown by gen.js levelUp)
   regen:                   # (game) health and mana coming back out of a fight
     passes_per_second: 33  # the main loop's rate, measured in DOSBox (the program counts passes, not seconds)
     health_every: 500      # passes: 1 health (2 for a troll)

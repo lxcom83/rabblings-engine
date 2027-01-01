@@ -1,0 +1,81 @@
+# Red Baron 3D (Dynamix, 1998), vanilla ruleset: how good the computer's pilots are. Worked out from the player's own
+# copy (the GOG release, 2.1.0.24) by following the program (redbaron/FORMATS.md, "Pilot skill", says where).
+# Marked (game) where the program was followed and the figure is its own, (reading) where the figure is the program's
+# but what it stands for is our reading, and (ours) where the game's way was not found or our fight works otherwise.
+# Mods override any entry by its id (README.md).
+format: "rabblings-ruleset"
+version: 1
+game: "redbaron"
+
+# ---- the five levels a generic pilot can be (game): the mission builder's choices and a squadron's quality, in order.
+# The program also offers "Random", one of the five at even odds (game). name is only used when the player's own
+# files are not to hand (ours).
+levels:
+  - {id: "novice", level: 0, name: "Novice"}
+  - {id: "junior", level: 1, name: "Junior"}
+  - {id: "veteran", level: 2, name: "Veteran"}
+  - {id: "ace", level: 3, name: "Ace"}
+  - {id: "elite", level: 4, name: "Elite"}
+
+# ---- a generic pilot's six skills (game): each is drawn evenly between a floor and a ceiling set by his level and the
+# Enemy AI setting's bonus: floor = min(floor_most, floor_base + floor_step x level + bonus);
+# ceiling = min(1, ceiling_base + ceiling_step x level + bonus).
+generic:
+  floor_base: 0.08
+  floor_step: 0.07
+  floor_most: 0.8
+  ceiling_base: 0.25
+  ceiling_step: 0.05
+
+# ---- the Enemy AI setting (the realism screen's slider, 0 to 1). (game) The program's own figures, kept in its
+# preferences with these as their defaults: a bonus added to every computer pilot's skills (an ace's too, each held
+# to 1), from bonus_easy with the slider at its least to bonus_hard at its most.
+enemy_ai:
+  bonus_easy: 0.0
+  bonus_hard: 0.5
+  # (game) a second pair the program reads by the same slider, from easy to hard: what it scales in the fight was not
+  # followed, so our fight does not use it (reading)
+  g_easy: 1.5
+  g_hard: 1.0
+  # (ours) where our page's three choices sit on the slider; the score modifier reads the same (career.yaml)
+  settings: {novice: 0.15, veteran: 0.5, ace: 0.9}
+
+# ---- an ace of PILOTS.DAT (game): each of his five skills is his file's figure times file_scale, plus the Enemy AI
+# bonus, held to 1. His nerve begins at his courage.
+aces:
+  file_scale: 0.00001
+
+# ---- the six skills, in the program's order, and what each does in the fight. The program gives them no names; ours
+# are from what it does with them (reading). An ace's file holds five: file is which of them each takes (game).
+skills:
+  - {id: "sight", file: 0}       # (reading) counts for little in a kill's value; its use in the fight was not followed
+  - {id: "strength", file: 1}    # (reading) how hard he will pull: the pull is in proportion to it
+  - {id: "handling", file: 2}    # (reading) how true he flies a manoeuvre: the pull is in proportion to it too
+  - {id: "courage", file: 4}     # (reading) his nerve when the fight begins
+  - {id: "tactics", file: 3}     # (reading) how far he will follow one enemy, and where he sets himself to attack
+  - {id: "nerve"}                # (reading) his nerve now: the pull is in proportion to it, and the less of it the more he panics
+
+# ---- the fight (game, the program's own sums; reading, what each part stands for)
+fight:
+  # how hard he pulls: in proportion to strength x handling x nerve, less for his wounds (game)
+  pull: ["strength", "handling", "nerve"]
+  # panic: a chance at each look about of (1 - nerve)^3 x chance (game), times under_fire when an enemy is on him (reading)
+  panic:
+    chance: 0.045
+    under_fire: 5
+    # how long it lasts, seconds (reading): base + a throw of up to (spread + fear) + time x (1 - slider), fear being
+    # fear_base + fear_slider x (1 - slider) when he is under fire, nothing otherwise (game)
+    base: 0.1
+    spread: 0.2
+    fear_base: 0.2
+    fear_slider: 0.8
+    time: 1.2
+  # after chasing one enemy this long he gives him up if he is farther than range_base + range_tactics x tactics (game;
+  # the program counts in feet, given here in metres)
+  persist:
+    after_seconds: 120
+    range_base: 500
+    range_tactics: 305
+  # (ours) our fight's one skill figure, for the parts of it the game's skills do not reach (how well he leads, how soon
+  # he sees an enemy behind him, how near and straight he waits to fire, how his aim wanders): the mean of these
+  ours_mean: ["sight", "handling", "tactics", "courage"]

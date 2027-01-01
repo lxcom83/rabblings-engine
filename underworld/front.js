@@ -48,14 +48,37 @@ class Front{
 
   /* a film, on this screen */
   async film(n,quiet){if(typeof n==='string')n=parseInt(n,8);const io=this.io,S=this.S;const f=new Cuts.Film(this.G,n,{canvas:null,font:this.F('FONTBIG'),text:(b,i)=>this.G.text.get(b,i),
-      voice:k=>quiet||k>=999?io.wait(200).then(()=>0):io.voice(k),stopVoice:()=>io.stopVoice&&io.stopVoice(),klang:()=>io.sfx&&io.sfx('klang'),wait:ms=>io.wait(ms),skip:()=>io.skip(),trace:io.trace});
+      voice:k=>quiet||k>=999?io.wait(200).then(()=>0):io.voice(k),stopVoice:()=>io.stopVoice&&io.stopVoice(),klang:()=>io.sfx&&io.sfx('klang'),wait:ms=>io.wait(ms),skip:()=>io.skip(),trace:io.trace,words:k=>quiet||k>=999||!io.words||io.words(k)});
     f.draw=function(){S.pal=this.pal||S.pal;S.px.set(this.pixels());
-      if(this.text.length&&this.env.font){const F=this.env.font,lh=F.h+1;let y=200-4-this.text.length*lh;for(const l of this.text){S.text(F,l,160,y,this.col,'c');y+=lh;}}
+      /* words at the foot: rows F.h + 1 apart ending 4 above the foot; in the second game F.h apart ending 2 above (measured on DOSBox) */
+      if(this.text.length&&this.env.font){const F=this.env.font,u2=this.uw2,lh=F.h+(u2?0:1);let y=200-(u2?2:4)-this.text.length*lh;for(const l of this.text){if(u2)S.text(F,l,(320-F.width(l))>>1,y,this.col);else S.text(F,l,160,y,this.col,'c');y+=lh;}}
       S.fade=this.fade;io.show(S);};
     /* with no voice, a line stays as long as it takes to read */
     /* a spoken line lasts as long as its recording; a line with no recording (999) is timed by the script's own frames */
     const v=f.env.voice;f.env.voice=k=>k>=999?Promise.resolve():v(k);
     await f.run();S.fade=1;}
+
+  /* the first game's end, after the ending film (seen on DOSBox, from a save a square short of the last trigger on level 9):
+     WIN1.BYT, "Congratulations", until a key or click; then WIN2.BYT, the same scroll empty, with what the player did, until a
+     key or click; then the main menu (no credits). Both in palette 7, the words in FONTCHAR colour 92; every place below measured
+     word by word against the original's screen: four lines centred on x 160 from y 19, 10 apart; the six values in two columns
+     (labels at x 80 and 190, numbers from x 125 and 235, rows from 59); the twenty skills three to a row (labels at 50, 124, 198,
+     numbers ending at 120, 194, 268, rows from 89) */
+  /* the second game's end is the same, seen on DOSBox from a save beside Nystul with story clock 1 at 16, quest 64 set and the
+     horn in the pack: after his last words the ending film (002), then BYT.ARK 8 ("Congratulations") and 9 (the empty scroll)
+     in palette 0, the words in colour 82, three lines from y 28 ("A level 1 Fighter freed Castle British", "after 0 days
+     imprisoned within the Jewel.", strings 202-205 of block 1); the values and skills sit exactly where the first game's do;
+     then the credits film and the main menu (page.js) */
+  async won(P){const G=this.G,S=this.S,F=this.F('FONTCHAR'),T=i=>G.text.get(2,i)||'',t1=i=>G.text.get(1,i)||'',R=this.R,u2=this.uw2,a=u2?G.bitmap(8):G.bitmap('WIN1'),b=u2?G.bitmap(9):G.bitmap('WIN2');if(!a||!b)return;
+    const key=async()=>{for(;;){const e=await this.io.input(0);if(e&&(e.type==='click'||e.type==='key'))return;}};
+    this.pal(u2?0:7);S.bitmap(a);S.fade=0;await this.fade(1,300);await key();
+    S.bitmap(b);const ink=u2?82:92,ci=Math.max(0,R.classes.findIndex(c=>c.id===P.cls)),days=Math.floor(P.time/1440);
+    const lines=u2?[P.name,t1(202)+P.level+' '+T(23+ci)+' '+t1(203),t1(204)+days+t1(205)]:[P.name,t1(187)+P.level+' '+T(23+ci),t1(188),t1(189)+days+t1(190)];
+    const top=u2?-1:0;   /* the second game's screen sits a row higher throughout, and its second line 2 pixels right of centre (measured) */
+    lines.forEach((l,i)=>S.text(F,l,160+(u2&&i===1?2:0),(u2?28:19)+i*10,ink,'c'));
+    [[T(17),P.str],[T(20),P.maxhp],[T(18),P.dex],[T(21),P.maxmana],[T(19),P.int],[T(22),P.exp|0]].forEach(([l,v],i)=>{const x=i&1?190:80,y=59+top+(i>>1)*10;S.text(F,l,x,y,ink);S.text(F,String(v),x+45,y,ink);});
+    R.skills.forEach((k,i)=>{const c=i%3,y=89+top+Math.floor(i/3)*10;S.text(F,T(31+i),50+c*74,y,ink);S.text(F,String(P.skills[k.id]|0),120+c*74,y,ink,'r');});
+    this.show();await key();S.fade=1;}
 
   /* the main menu: returns 'intro', 'create', 'credits' or 'journey' */
   async menu(){const G=this.G,S=this.S,L=LAYOUT.menu.items,btn=G.gr('OPBTN');const bg=this.uw2?G.bitmap(5):G.bitmap('OPSCR');
@@ -101,7 +124,9 @@ class Front{
       for(;;){const e=await this.io.input();if(e.type==='click'){const i=rects.findIndex(([x,y,w,h])=>e.x>=x&&e.x<x+w&&e.y>=y&&e.y<y+h);if(i>=0)return i;}if(e.type==='key'&&e.key==='Escape')return -1;}};
     const askName=async()=>{let s='';const field=btn[6],[fx,fy]=C.nameField;
       const draw=()=>{base();if(field)S.blit(field,fx-(field.w>>1)+72,fy,true);S.text(F,T(7)+s,fx-(field?field.w>>1:0)+72+3,fy+3,C.text);this.show();};draw();
-      for(;;){const e=await this.io.input();if(e.type!=='key')continue;if(e.key==='Enter'&&s.trim())return s.trim();if(e.key==='Escape')return null;if(e.key==='Backspace')s=s.slice(0,-1);else if(e.key.length===1&&s.length<15&&F.width(s+e.key)<120)s+=e.key;draw();}};
+      /* the device's keyboard comes up for the name (io.typing), and a click or tap on the name's field finishes it, as Enter does */
+      const inField=e=>field&&e.x>=fx-(field.w>>1)+72&&e.x<fx+(field.w>>1)+72&&e.y>=fy&&e.y<fy+field.h,done=v=>{this.io.typing&&this.io.typing(false);return v;};this.io.typing&&this.io.typing(true);
+      for(;;){const e=await this.io.input();if(e.type==='click'){if(inField(e)&&s.trim())return done(s.trim());this.io.typing&&this.io.typing(true);continue;}if(e.type!=='key')continue;if(e.key==='Enter'&&s.trim())return done(s.trim());if(e.key==='Escape')return done(null);if(e.key==='Escape')return null;if(e.key==='Backspace')s=s.slice(0,-1);else if(e.key.length===1&&s.length<15&&F.width(s+e.key)<120)s+=e.key;draw();}};
     S.fade=0;base();await this.fade(1,250);
     for(;;){Object.assign(o,{sexSet:false,faceSet:false,cls:null,rolled:null,name:'',skills:{}});
       let k=await ask(T(1),[T(9),T(10)]);if(k<0)return null;o.female=k===1;o.sexSet=true;

@@ -3,7 +3,8 @@
 <title>Ultima Underworld in the Rabblings Engine</title>
 <meta name="robots" content="noindex">
 <style>
-.rab-badge.tr{top:56px}   /* clear of the Map button */
+body:not(.uwclassic) .rab-badge.tr{top:56px!important}   /* clear of the Menu button */
+#uw-rab{position:absolute;z-index:6;display:none;align-items:center;gap:3px;padding:0 2px;margin:0;border:0;background:none;color:#e0c8a0;font:700 11px/1 Georgia,serif;text-transform:uppercase;text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000,0 -1px 0 #000;cursor:pointer;touch-action:manipulation}#uw-rab:hover,#uw-rab:focus-visible{color:#6f6;outline:0}
 :root{--bg:#120e0c;--panel:rgba(26,20,17,.96);--line:#6a5236;--gold:#e8c878;--ink:#efe4cf;--dim:#b3a288;--btn:#3a2c20;--red:#c23a34;--blue:#4a78d8}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:#000;color:var(--ink);font:15px/1.45 system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
 [hidden]{display:none!important}
@@ -33,6 +34,7 @@ h1,h2,h3{color:var(--gold);margin:0 0 8px;line-height:1.15;font-weight:600}h1{fo
 #power{position:absolute;left:50%;top:calc(50% + 40px);width:110px;height:7px;margin-left:-55px;border:1px solid var(--line);border-radius:4px;background:rgba(0,0,0,.5);pointer-events:none}#power i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c23a34,#e8c040,#4ab04a);background-size:108px}
 #arm{position:absolute;left:0;right:0;bottom:0;pointer-events:none;image-rendering:pixelated;width:100%;height:100%}
 #held{position:absolute;left:50%;bottom:140px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--gold);border-radius:8px;padding:5px 10px}
+body.uwclassic #bars,body.uwclassic #compass,body.uwclassic #tools,body.uwclassic #log,body.uwclassic #cross,body.uwclassic #aim{display:none!important}body.uwclassic #view{pointer-events:none}body.uwclassic #view canvas{pointer-events:auto}
 #flash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:4}
 #touch{position:absolute;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));display:none;justify-content:space-between;align-items:flex-end;padding:0 max(10px,env(safe-area-inset-left));pointer-events:none}
 @media (pointer:coarse){#touch{display:flex}#log{bottom:178px;width:92vw}}
@@ -52,6 +54,8 @@ h1,h2,h3{color:var(--gold);margin:0 0 8px;line-height:1.15;font-weight:600}h1{fo
 .runes{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px}.runes button{padding:3px;min-height:0;display:flex;flex-direction:column;align-items:center;font-size:12px}.runes canvas{width:32px;height:32px;image-rendering:pixelated}
 #shelf{display:flex;gap:6px;align-items:center;margin:8px 0}.spells button{display:flex;justify-content:space-between;width:100%;margin-bottom:5px;padding:6px 10px;min-height:38px;text-align:left}
 #talk{left:50%;bottom:10px;transform:translateX(-50%);width:min(760px,calc(100vw - 16px));max-height:min(74vh,620px);display:flex;flex-direction:column}
+/* Classic: the original's conversation screen is drawn on the canvas; only the trade box (when bartering) is ours */
+body.uwctalk #talk .who,body.uwctalk #says,body.uwctalk #opts{display:none}body.uwctalk #talk:has(#trade[hidden]){display:none}
 #talk .who{display:flex;gap:10px;align-items:center;margin-bottom:8px}#talk canvas.face{width:68px;height:68px;image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;background:#000;object-fit:contain}
 #says{overflow:auto;flex:1;min-height:90px;max-height:240px;padding-right:6px;touch-action:pan-y}#says p{margin:0 0 8px;white-space:pre-wrap}#says .me{color:#a9c6ff}#says .pr{color:var(--dim);font-style:italic}
 #opts{display:grid;gap:6px;margin-top:8px}#opts button{text-align:left;padding:8px 12px;min-height:40px}
@@ -87,38 +91,39 @@ h1,h2,h3{color:var(--gold);margin:0 0 8px;line-height:1.15;font-weight:600}h1{fo
 </div></div>
 <div id="title" class="full" hidden><div class="card"></div></div>
 <div id="front" hidden><canvas width="320" height="200"></canvas><button class="opt" title="Engine options: files, mods, controls">Options</button></div>
-<script src="../lib/clock.js?v=20261225k"></script>
+<script src="../lib/clock.js?v=20261229m5"></script>
 <script src="../lib/three/three.min.js"></script>
 <script src="../lib/text.js?v=20261225k"></script>
 <script src="../lib/saves.js?v=20261225m"></script>
 <script src="../lib/gamefolders.js?v=20261225k"></script>
-<script src="../import/zip.js?v=20261225k"></script>
-<script src="../mod/mods.js"></script>
+<script src="../import/zip.js?v=20261231t"></script>
+<script src="../mod/mods.js?v=20261231r"></script>
 <script src="../audio/voc.js?v=20261225k"></script>
 <script src="../audio/mixer.js?v=20261225k"></script>
 <script src="../audio/space.js?v=20261225k"></script>
 <script src="../audio/adlib.js?v=20261225k"></script>
-<script src="../ui/options.js?v=20261225k"></script>
+<script src="../ui/options.js?v=20261229rv"></script>
 <script src="../render/upscale.js?v=20261225k"></script>
 <script src="../render/weather.js?v=20261225k"></script>
 <script src="../render/view3d.js?v=20261225k"></script>
 <script src="../render/looks.js?v=20261225k"></script>
 <script src="../render/gamelooks.js?v=20261225k"></script>
-<script src="../ui/menu.js?v=20261225k"></script>
-<script src="../ui/loadscreen.js?v=20261225k"></script>
-<script src="../mod/yaml.js"></script>
+<script src="../ui/menu.js?v=20261230s1"></script>
+<script src="../ui/loadscreen.js?v=20270102r"></script>
+<script src="../mod/yaml.js?v=20261231b"></script>
 <script src="../import/iso.js?v=20261225k"></script>
-<script src="../input/pad.js?v=20261227f"></script>
+<script src="../ui/inputdebug.js?v=20261230s1"></script><script src="../input/pad.js?v=20261229pa"></script>
 <script src="../ui/skin.js?v=20261225k"></script>
-<script src="uw.js?v=20261225k"></script>
-<script src="cuts.js?v=20261225k"></script>
-<script src="front.js?v=20261225k"></script>
-<script src="rules.js?v=20261225k"></script>
-<script src="world.js?v=20261225k"></script>
-<script src="conv.js?v=20261225k"></script>
-<script src="special.js?v=20261225k"></script>
-<script src="scd.js?v=20261225k"></script>
-<script src="game.js?v=20261225k"></script>
-<script src="view.js?v=20261225k"></script>
-<script src="page.js?v=20261225k"></script>
+<script src="uw.js?v=20270102w"></script>
+<script src="cuts.js?v=20270102w"></script>
+<script src="front.js?v=20270102w"></script>
+<script src="rules.js?v=20270102w"></script>
+<script src="world.js?v=20270102w"></script>
+<script src="conv.js?v=20270102w"></script>
+<script src="special.js?v=20270102w"></script>
+<script src="scd.js?v=20270102w"></script>
+<script src="game.js?v=20270102w"></script>
+<script src="view.js?v=20270102w"></script>
+<script src="classic.js?v=20270102w"></script>
+<script src="page.js?v=20270102w"></script>
 </body></html>

@@ -313,6 +313,12 @@ cab:
 
 **The files.** Each game's ruleset can be downloaded from the engine page, file by file or as one zip, with a README naming each file and what it controls.
 
+## Making 3D models
+
+How a model file is laid out, named and brought into a game through YAML is in `docs/MODEL-FORMAT.md`. How much detail it
+needs and may have (triangle and picture budgets, detail levels, accuracy, and the rule that every marking comes in a
+Plain form) is in `docs/MODEL-QUALITY.md`. Read both before you start.
+
 ## Changing how a game is lit
 
 `rulesets/<game>/looks.yaml` says which things give light in the modern looks, and the mood of each kind of place: colours as `"#ff9a40"`, `range` in metres, `power`, `flicker` from 0 to 1. Classic never reads it. See `docs/PARTS.md`.

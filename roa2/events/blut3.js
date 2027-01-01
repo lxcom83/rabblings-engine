@@ -18,8 +18,9 @@ const hall=[{say:B3(50)},{pick:'worst:Stealth'},{test:'Stealth',mod:0,fail:[{say
   {chance:20,do:[{say:B3(53)},{set:'blut alert'},{fight:{like:'TRAP1',monsters:[[27,5],[72,3],[27,3]]}}],else:[{say:B3(52)}]}]}];
 
 // ---- the box with the copper scales: the mummified hand burns whoever takes it (1..10); the copper disk is safe
-const box=[{ask:B3(21),options:[{text:B3(22),do:[{pick:'chooser'},{say:B3(24),fill:['name','he']},{hurt:'1d10'}]},
-  {text:B3(23),do:[once('blut3 disk',[{say:B3(25)}])]}]}];
+// and once it is gone the box holds the hand alone
+const box=[{if:'blut3 copper disk',do:[{ask:B3(89),options:[{text:B3(22),do:[{pick:'chooser'},{say:B3(24),fill:['name','he']},{hurt:'1d10'}]},{text:NO,do:[]}]}],else:[{ask:B3(21),options:[{text:B3(22),do:[{pick:'chooser'},{say:B3(24),fill:['name','he']},{hurt:'1d10'}]},
+  {text:B3(23),do:[{set:'blut3 copper disk'},{say:B3(25)},{give:'copper disk'}]}]}]}];
 
 // ---- the shrine of Gravesh: take the mace (angers the Dwarves' god by 50) or smash the idol. A hero who knows the
 // gods' rites (Ritual +4) remembers what the cult is about.

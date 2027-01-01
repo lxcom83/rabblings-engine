@@ -1,0 +1,270 @@
+# Aces of the Deep, vanilla ruleset: the boat at sea and the missions. The boats', ships', torpedoes' and aircraft's own
+# figures are read from the player's SIM/AOD.DYN as the game runs (aotd/aotdgame.js); these are the rules for using them.
+# Marked (game) where read from the game's files or program, (reading) where what a figure stands for is our reading,
+# (ours) where the simulator's own figure has not been read yet: those are listed in aotd/ORIGINAL-VS-OURS.md.
+format: "rabblings-ruleset"
+version: 1
+game: "aotd"
+torpedo_names: ["T I", "T II", "T III", "T IV", "T V"]   # (game: the torpedo room's own words for TORPEDO.DAT's rows)
+merchant_classes: ["freighter", "tanker", "troopship"]  # (game: MERCHANT.DAT's first field, LANGUAGE.TXT's words)
+escort_classes: [null, "destroyer", "frigate", "corvette", "sloop"]   # (game: ESCORT.DAT's first field)
+warship_classes: ["light cruiser", "heavy cruiser", "battleship", "aircraft carrier", "patrol boat", "escort carrier"]   # (game)
+mission:
+  hours: [5.5, 10, 18.5, 23]       # (ours) TIME.ST#: dawn, day, dusk, night
+  weather_sea: [0.2, 0.35, 0.5, 0.8]   # (ours) WEATHER.ST#: clear, overcast, cloudy, stormy
+  reload_minutes: [12, 9, 7]       # (ours) a torpedo reloaded by a green, veteran or elite crew; Slow Reload off halves it
+  # dud: see duds below (game)
+  deck_gun_rounds: 220             # (game: the patrol notes' own figure for a Type IXB, F9)
+  time_compression: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096]   # (game: the release notes, "up to 4096x")
+patrol:
+  contact_km: 28                   # (ours) a convoy comes into the tactical world this far off
+  leave_km: 60                     # (ours) and leaves it this far off
+  convoys_per_day: 0.6             # (ours) how often a convoy's course crosses the patrol area
+  aircraft_per_day: [0, 0.2, 0.4, 0.8, 1.0, 1.6, 2.4, 3.0]   # (ours) by the part of the war, within an air base's range
+  home_km: 12                      # (ours) a boat this near her base may end the patrol
+  limit_days: 60                   # (ours) BdU calls a boat home after this
+loadout:
+  boat_class: [0, 0, 1, 1, 1, 2, 2]   # (game: SUBSIM.EXE 0x78030) the row group of LOADOUT.DAT for each boat type
+  slots: [["bow", 4], ["stern", 2], ["bowReload", 6], ["sternReload", 2], ["outFore", 6], ["outAft", 4]]   # (reading: the 24 bytes, matched to SUB.DAT's tubes for every type)
+merchant_tons:                     # (game: SUBSIM.EXE 0x2FC00) a merchant's own tonnage: its row's tons plus up to its spread
+  least: 2000                      # (game) never under this
+  round_in: 4                      # (game) three throws in four put it to a round thousand (rand & 3 not 0) ...
+  round_to: 1000                   # (game) ... of the thousands, a thousand under to two over
+air_cover:                         # (game: SUBSIM.EXE 0x2E004, 0x1A2B0, 0x1A3BC) a single mission's air cover: a carrier group with the convoy
+  near_cm: 409600                  # (game: 0x1A2CC, 0x64000) at least this far from the convoy ...
+  step_cm: 200                     # (game) ... and a throw of 0 to 2047 times this more
+  planes: [62, 63]                 # (game: 0x36561, 0x36585) the carrier launches PLANE.DAT 62, and 63 too from the fifth part of the war
+  planes_from: [0, 4]              # (game: 0x36578, part of the war over 3)
+  report_s: 300                    # (game: 0x7804, 0x28000) a convoy reports a contact (escorts sent, aircraft launched) once in 5 minutes
+crew_quality:                      # (game: SUBSIM.EXE 0x19944) a crew's quality for the escorts and warships
+  expert_per_period: 24
+  trained_per_period: 48
+crash_depth: 150                   # (documented in the manual: a crash dive goes to 150 m unless another depth is ordered; not yet found in the program)
+depth_charges:
+  deepest_early: 150               # (documented: below 150 m charges have little chance early in the war; not yet found in the program)
+  deeper_from: 5                   # (ours: the manual says only "later in the war")
+  deepest_late: 250                # (ours)
+duds:                              # (game: SUBSIM.EXE 0x23754, 0x2AF70) with Dud Torpedoes on
+  per_period: [700, 200, 100, 48, 32, 32, 32, 32]   # (game: 0x793B0) out of 1024: 3/4 strike and fail, 1/4 go off on the way; the Combat Level cuts it by 1/2 (Easy), 1/4 (Medium), 1/8 (Hard), nothing (Expert)
+# Detection and the Combat Level, by the manual (sierrahelp.com's Aces of the Deep manual [M1], archive.org's Command: Aces of
+# the Deep manual [M2]): each rule (documented, not yet found in the program); where the manual gives no number, the number is (ours)
+detection:
+  asdic_end_on: 0.4                # ASDIC hears an end-on boat less well [M1]; the share of its reach lost end-on (ours; Aces of the Deep now plays the program's own, asdic below)
+  third_speed: 0.6                 # a third speed is quieter [M1]; the hydrophones' share at 1/3, stop or back (ours)
+  silent_running:
+    kn: 2                          # about 2 knots running silent [M1] (documented)
+    noise: 0.5                     # the hydrophones' share running silent (ours)
+  merchant_mask:                   # merchants' noise masks the boat [M1]
+    within_m: 1500                 # (ours)
+    hear: 0.35                     # (ours) the hydrophones' share
+    asdic: 0.7                     # (ours) the ASDIC's share
+  deep_hydrophones:
+    below_m: 200                   # hydrophones poor below 200 m [M1] (documented)
+    hear: 0.5                      # (ours) the share below it
+  radar_escort_m: [0, 0, 0, 2500, 4000, 5000, 6000, 6000]     # (ours) an escort's radar on a surfaced boat, by the part of the war
+  radar_air_m: [0, 0, 0, 4000, 8000, 10000, 12000, 12000]     # (ours) an aircraft's
+  radar_scope: 0.15                # (ours) a raised periscope's share of the radar's reach
+combat_level:                      # Easy, Medium, Hard, Expert: the Combat Level changes visibility, TDC accuracy, damage, radar detection and the chart's detail [M1, M2]; every figure (ours)
+  sight: [0.6, 0.8, 0.9, 1]        # how far off the escorts and aircraft see the boat
+  radar: [0.5, 0.7, 0.85, 1]       # their radar's reach
+  damage: [0.5, 0.7, 0.85, 1]      # the damage a charge, bomb or shell does
+  tdc_error: [0.3, 0.6, 0.85, 1]   # the TDC's errors on locking a target
+  chart: ["all", "all", "convoy", "contacts"]   # all: every ship of a reported convoy, escorts too; convoy: its merchants; contacts: only what is seen or heard; sight: only what is seen (a mod's choice)
+crew_tdc:                          # (ours, superseded in Aces of the Deep by tdc below: the program throws its errors once, by the crew, and they do not shrink)
+  error: [1.25, 1, 0.75]
+  learn: [0.8, 1, 1.3]
+deck_gun:                          # (game: SUBSIM.EXE 0x1311C, called from 0x12D1F while the gun fires) the aim's errors
+  elevation_error: [0, 200, 500, 1000]   # (game) Easy, Medium, Hard, Expert: a throw of +- this on the elevation; the gun's damage adds +-10 a point, and over 90 it cannot fire (game)
+  bearing_error: [0, 0, 273, 455]        # (game) +- this of 65536 a turn
+  per_metre: 7.65625               # (reading: the program's 0x3D4/128 of elevation per unit of range, taken as metres)
+  range_m: 6000                    # (ours) the longest shot
+  seconds: 6                       # (ours) between rounds (the program's 0x88 of its clock: its clock's unit not yet known)
+sinking:                           # (game: SUBSIM.EXE) a ship's strength and what a hit takes off it
+  tons_per_point: 8                # (game: 0x2FD3F) strength = tons / 8 = s, then s - s/3 + a throw under s/2 (a merchant's; ours for escorts and warships)
+  torpedo_base: 800                # (game: 0x238F1) a torpedo takes 800 ...
+  torpedo_throw: 400               # (game) ... and a throw under 400
+  torpedo_by_level: [200, 100, 0, -100]   # (game) more or less by the Combat Level (Easy, Medium, Hard, Expert)
+  sink_chance: [25, 20, 15, 10]    # (game) a ship still afloat sinks anyway when a throw under 100 is below this
+  shell_base: 20                   # (game: 0x23AC0) a deck gun's shell takes 20 ...
+  shell_throw: 20                  # (game) ... and a throw under 20
+  shell_by_level: [10, 5, 0, -5]   # (game)
+sight_reach: [2400000, 2200000, 2000000, 1800000]   # (game: SUBSIM.EXE 0xD1E0) a sighting's reach by the Combat Level (Easy to Expert), its units not known: used as shares of Expert's for the boat's own lookouts
+escort_weave:                      # (ours) the escorts sweep across their stations: the original's sweep is wider than the shared convoy's (seen on its chart), its size guessed
+  metres: 1400
+  seconds: 540
+asdic:                             # (game: SUBSIM.EXE) an escort's ASDIC; the program's lengths in centimetres (reading: its ranges in cm)
+  below_m: 4.5                     # (game: 0x16BC3, -450) the boat must be deeper than this
+  steepest_deg: 25                 # (game: 0x167B9, 0x11C7 of 65536 a turn) no contact steeper down than this
+  least_cm: 22727                  # (game: 0x36D2C) the reach's floor ...
+  steep_cm: 227273                 # (game) ... plus this times the sine of the angle down: the reach end-on
+  most_cm: 250000                  # (game) the reach beam-on; between them by the sine of the boat's aspect
+  weather_cut: 0.5                 # (game: 1 - weather/2048; reading: our sea 0..1 taken as the program's weather 0..1024)
+  ping_s: 5                        # (game: 0x16E50; reading: the clock's 32768 a minute) a ping every 5 s
+  beam_deg: 4                      # (game: 0x1680E, 0x2D8) the beam 4 degrees each side, stepped 5 degrees about its aim (0x16B4E)
+  astern_deg: 15                   # (game: 0xB9F8) astern 15 degrees each side, half the pings lost
+  cone_deg: 80                     # (ours) how far each side of the bow an escort sweeps when it holds no contact
+  held: 0.9                        # (ours) the chance a ping aimed at a held contact finds her
+  stir_m: 2500                     # (game: 0x38D98) a BOLD decoy stirs the water this far ...
+  stir_s: 240                      # (game) ... fading over 4 minutes (0x20000 of the clock)
+hydrophones:                       # (game: SUBSIM.EXE 0x16F20) an escort hearing the boat
+  below_m: 7.5                     # (game: -750) only a boat deeper than this
+  # (game: 0x73134) the reach in cm by the boat's speed (in cm/s, (v + 16) / 32, reading) less the same table's figure by her depth ((400 + depth in cm) / 800)
+  reach_cm: [0, 0, 0, 0, 0, 0, 0, 4505, 18984, 35468, 54236, 75604, 99933, 127632, 159169, 195075, 235955, 282499, 335491, 395825, 464518, 542728, 631773, 733154, 848581, 980000, 1129626, 1299981, 1493938, 1714766, 1966188, 2252442]
+tdc:                               # (game: SUBSIM.EXE 0x3AD7C, figures set at 0x41616) the firing computer's errors, thrown once when a target is locked
+  range: 117                       # (game) the range up to 117/1024 too long
+  speed: 290                       # (game) her speed up to 290/1024 too fast
+  speed_cap: 1.125                 # (game: 0x3AF65) but never more than her top speed and an eighth (+0x11C + +0x11C / 8)
+  course: 4186                     # (game) her course up to 4186/65536 of a turn (23 degrees) off
+  near_m: 250                      # (game: 25000, reading cm) none closer than this
+  far_m: 5000                      # (game: 500000) the full errors at this range, less nearer in proportion
+  by_level: [0, 0.75, 1, 1.25]     # (game) Easy none, Medium a quarter less, Expert a quarter more
+  by_crew: [1.25, 1, 0.75]         # (game: [0xA5D23]) green a quarter more, elite a quarter less
+tactics:                           # (game: SUBSIM.EXE) the escorts' hunt as the program plays it (aotd/aotdhunt.js); lengths in the program's cm, speeds in its 1/100 kn, times in its clock (32768 a minute) turned into s
+  # (game: 0x72C50) the next state by the state (rows: QUIET, DIRECTED_SEARCH, SONAR_SEARCH, SURFACE_ATTACK, DEPTH_CHARGE_ATTACK, CHASE_HFDF, BOX_SEARCH, SLAVE, SINKING, INVALID_TRANSITION, CHASE_RADAR_CONTACT) and the event (columns 0 to 15)
+  states: [[0,0,3,0,9,0,5,2,1,0,9,4,0,6,7,10],[0,1,3,1,2,0,5,2,1,1,2,4,0,6,7,10],[0,2,3,2,2,0,2,2,1,2,9,4,0,6,7,2],[0,3,3,3,9,9,3,3,3,3,2,3,0,6,3,3],[0,4,3,4,4,0,4,4,1,4,9,4,0,6,7,4],[0,5,3,5,5,0,5,2,1,5,9,4,6,5,7,10],[0,6,3,6,6,0,6,2,1,6,9,4,0,6,7,6],[7,7,7,7,7,7,7,7,1,7,7,7,0,7,7,7],[8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8],[9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9],[0,10,3,10,0,0,5,2,1,10,0,10,0,6,7,10]]
+  search_kn: 12.5                  # (game: 0x4E2) the speed searching, following a contact, plastering
+  search_with_partner_kn: 10       # (game: 0x3E8) searching with a partner
+  surface_kn: 20                   # (game: 0x7D0) a partner closing a surfaced boat
+  creeping_kn: 5                   # (game: 0x1F4) a creeping attack's speed
+  deaf_kn: 16                      # (game: 0x16A88, 0x640) no ASDIC or hydrophones above this
+  fresh_s: 60                      # (game: 0x14FB4, 0x8000) a fix younger than this is led by the boat's speed and course
+  attack_age_s: 300                # (game: 0x14F9B, 0x28000) no attack run on a fix older than this
+  turn_s: 30                       # (game: 0x14F43, top x 0x4000 >> 15) the run starts within 30 s at top speed of the point
+  bow_deg: 60                      # (game: 0x14F22, 0x2AAA) the point within this of the bow: a run planned; else turned to (a throw of one in two, bit 4, runs at once)
+  arrive_window_s: 120             # (game: 0x15163, 2 x speed, at least 40 m) on arriving, further off than this: planned again, unless a throw of one in two (bit 0x20)
+  above_m: 50                      # (game: 0x151D2, 0x1388) the boat this far above the charges' setting: the ahead-thrown weapon instead
+  throwers_deg: [60, -60, 90, -90, 30, -30, 120, -120]   # (game: 0x7366C) each thrower's bearing off the bow, the first four used
+  throwers: 4                      # (game: 0x1C185) throwers fitted to every escort
+  rails: 2                         # (game: 0x1C188) counted with the throwers in each pattern (one charge rolled)
+  charges: 100                     # (game: 0x1C18C) charges every escort carries (ESCORT.DAT's figure is not used by the program)
+  throw_ms: [16.33, 15]            # (game: 0x1C268, 0x661, 0x5DC: reading cm/s) a thrown charge's speed out and up
+  roll_ms: 3                       # (game: 0x1C2A2, -300) a rolled charge's speed astern
+  reload_s: 600                    # (game: 0x1C2E3, 0x50000) the throwers reloaded after a pattern
+  sink_ms: 3                       # (game: 0x1E19A, -18000 cm a minute) a charge's sinking speed
+  round_ms: 500                    # (game: 0x406D2, 0xC350) the guns' round: its speed along her heading ...
+  round_down_ms: 19.6              # (game: 0x406D7, -1960) ... and down; its harm 1 (0x1E4D0) is under the 10 that does any (0x23E7C)
+  hedgehog_sink_ms: 6.7            # (game: 0x1E30E, -40200 cm a minute) the ahead-thrown weapon's bombs sink this fast
+  hedgehog_set_m: 325              # (game: 0x1E2E3, -32500 cm) and are set this deep; they go off there only (no contact fuse: 0x1E228)
+  # (game: 0x1C1A4) a charge's setting: shallower than 25 m: 25 m; to 65 m: thrown evenly between 25 m and as far past the boat; deeper: within 40 m either way
+  set_shallow_m: 25
+  set_mid_m: 65
+  set_spread_m: 40
+  hedgehog_m: [350, 450]           # (game: 0x14AB8) the ahead-thrown weapon fired between these ranges of the point
+  hedgehog_deg: 22.5               # (game: 0x16469, 0x1000) within this of the bow
+  hedgehog_reload_s: 3600          # (game: 0x16583, 0x1E0000) reloaded after an hour
+  hedgehog_bombs: 16               # (game: 0x16330) four rows of four, 5 m apart
+  hedgehog_ms: [65.33, 30]         # (game: 0x1985, 0xBB8 cm/s, 0x1DC44) thrown up and out: about 400 m ahead, 13 s in the air
+  hedgehog_by_period: [0, 0, 0, 0, 150, 250, 350, 450]   # (game: 0x79480) out of 1024: the chance an escort has it
+  hfdf_by_period: [0, 0, 0, 0, 150, 250, 350, 450]       # (game: 0x79470) out of 1024: the chance of HF/DF (+0x1D4; its use read only as far as the convoy counting it)
+  foxer_by_period: [0, 0, 0, 0, 0, 0, 760, 900]          # (game: 0x79460) out of 1024: streamed at 12 to 18 kn within 500 m of the point, deafening the escort (+0x1D6, reading: a noise-maker)
+  # (game: 0x79280) minutes a contact is hunted before giving up, by the escort crew (green, trained, expert) and the part of the war; times the Combat Level's share below
+  give_up_min: [[5, 10, 15, 18, 21, 24, 27, 30], [15, 30, 45, 60, 75, 90, 105, 120], [30, 60, 90, 120, 150, 180, 210, 300]]
+  by_level: [717, 819, 921, 1024]  # (game: 0x794B0, 0x330D8) out of 1024 by the Combat Level (Easy to Expert): give-up times and radar ranges
+  crew_throw: [24, 48]             # (game: 0x19944) an escort crew: a throw of 0 to 1023 under 24 x the part of the war expert, under 48 x trained, else green; with fewer than three escorts green, fewer than five no better than trained (0x17274)
+  box_leg_m: 800                   # (game: 0x15436, 0x13880) the box search's legs grow by this, turning a right angle each
+  box_first_s: 10                  # (game: 0x152E3, 0x1555) after a pattern the box search begins this much later
+  standoff_m: 500                  # (game: 0x14B91) a partner circles the point this far off, stepping 0x413 a call
+  rendezvous_m: 3200               # (game: 0x149FB, 0x4E200) a joining escort comes abreast within this
+  abreast_m: 200                   # (game: 0x14A53, 0x4E20) on station beside its leader within this
+  abreast_off_m: 1600              # (game: 0x15878, 0x27100) where a partner keeps: this far off her leader's port beam
+  chase_done_m: 500                # (game: 0x14865, 0xC350) at the point of a radar or HF/DF contact: back to station
+  directed_m: 2500                 # (game: 0x1493F, 0x3D090) a directed search reaches the point: sonar search
+  spread_kn: 7                     # (game: 0x5466 a clock step, reading: about 7 kn) the point's spread with its age
+  visibility_cm: 5800000           # (game: 0xF0D8, 0x588040) the visibility in clear daylight, less an eighth a step of the weather (0xF0EB), less the sea's share, times the daylight (0xF054)
+  visibility_floor_cm: 200000      # (game: 0xF13A, 0x30D40) and 2 km more
+  hunters_max: 3                   # (game: 0x6B0C) escorts hunting one contact at most this, and no more than the part of the war
+  # (game: 0x793F0, 0x17418) radar's reach in cm by the part of the war: a throw of one in two (bit 4) this, the better set (kind 2), else (from the third part) the part before's (kind 1, 0x793EC)
+  radar_cm: [0, 280000, 560000, 3704000, 3704000, 5556000, 5556000, 5556000]
+  radar_mast_cm: 1199              # (game: 0x17804, 0x383, + 300) the escort's aerial
+  radar_size: [102, 30, 151, 101, 224, 172, 331, 243, 491, 314, 727, 385, 1077, 456, 1596, 527, 2365, 598, 3503, 669, 5190, 740, 7689, 811, 11391, 882, 16875, 953, 25000, 1024]   # (game: 0x76FBC) the target's size and the share of the reach (of 1024)
+  horizon_cm: [570900, 807400, 1141800, 1614800, 2283700, 3229600, 4567400, 6459200, 9134800, 12918600]   # (game: 0x76FFC) the radar horizon by the heights' mean, 64 to 32768 (0x77024)
+aircraft_attack:                   # (game: SUBSIM.EXE 0x3FFBC, 0x409F0) an aircraft's attack on a boat near the surface
+  height_m: 50                     # (game: 0x401C5, 0x1388) the attack flown at
+  line_deg: 15                     # (game: 0x40184, 0xAAA) lined up within this
+  open_m: 3000                     # (game: 0x40197, 0x493E0) opens out to here when not lined up
+  run_m: 2000                      # (game: 0x401F4, 0x30D40) the run begins within this
+  release_m: 1000                  # (game: 0x40249, 0x186A0) the release is timed from here
+  release_early_s: 10              # (game: 0x40460, 0x1555 clock ticks) the release set for the intercept's time less this
+  release_throw_s: 5                # (game: 0x40485, 0xAAA) plus a throw of up to this
+  aim: seen                         # (seen in DOSBox) the stick falls across the boat, its middle on the intercept point; 'read' flies the release as read above (100 to 400 m short)
+  aim_spread_s: 1                   # (ours) give or take this at the release
+  sink_ms: 3                        # (game: 0x1E19A, -18000 cm a minute) a depth bomb's sinking; it falls from the plane under 9.8 m/s/s (0x1DB6C) carrying her speed, and stops on the water (0x1E0B2)
+  stick: 4                         # (game: 0x40A27) depth charges at most in a stick
+  spacing_m: 50                    # (game: 0x40A62, 0x1388) along the track between them
+  set_m: 25                        # (game: 0x40868, -2500) the charges' setting
+  gun_s: 4.17                      # (game: 0x4066A, 0x88C) between bursts
+  leave_m: 185200                  # (game: 0x4001E, 0x11A97C0) leaves beyond this
+  surface_m: 8                     # (game: 0x402D0, -800) the boat this near the surface to be attacked
+  attack_kmh: 222                  # (game: 0x40234, 0x5A744 cm a minute) a depth-charge run flown at this, or the aircraft's top speed if slower
+broken_contact:                    # (game: SUBSIM.EXE 0x2DBC3, 0x2B155, 0x105F4, 0x13418) a convoy or warship mission ends when contact is broken
+  first_s: 1800                    # (game: 0x2DBD0, 0xF0000 ticks) first looked at half an hour in ...
+  every_s: 900                     # (game: 0x2B15D, 0x78000) ... then every quarter of an hour
+  within_m: 30000                  # (game: 0x13469, 0x2DC6C0 cm) contact kept with a ship this near ...
+  horizon: 1.25                    # (game: 0x13471) ... or within 1.25 times the horizon between her and the boat
+guns:                              # (game: SUBSIM.EXE 0x1BC14, 0x1BCD4, 0x23DB8) the ships' guns at a surfaced boat
+  reach_m: 8000                    # (game: 0x1BD96, 0xC3500) none fired beyond
+  min_m: 500                       # (game: 0x1BD8F, 0xC350) the range counted no shorter than this
+  arc_deg: 135                     # (game: 0x1BEF8, 0x6000) none more than this off the bow
+  quality: 1024                    # (game: 0x78B34) the crews' quality (+0x16)
+  miss_m: 40                       # (game: 0x1BE33, 0xFA0) a shot not laid on her falls this far off ...
+  miss_per: 0.08                   # (game: 0x1BE30, x8 cm) ... and this many metres more a point of the throw's excess
+  short: 0.75                      # (game: 0x1BE50) the share of misses short of her (else beyond)
+  speed_ms: 500                    # (game: 0x1E389, 0xC350 cm a second) the shell's speed
+  meet_m: 5                        # (game: 0xAF78, 0x1F4) a shell strikes what it falls within this of
+  surface_m: 4.5                   # (game: 0x2F81C, -450) fired at a boat no deeper
+  reload_s: {escort: 6, warship: 2, merchant: 12, merchant_throw: 3.75, boat: 6}   # (game: 0x17837 0xCCC, 0x3685A 0x444, 0x2FE5E 0x1999 and a throw, 0x13E43 0xCCC ticks; 546 a second)
+  rounds: {escort: 1000, warship: 10000, boat: 220}   # (game: 0x17837, 0x3685A, 0x13E3E); a merchant (0 to 32) + 50 of a throw >> 10 (0x2FE4E)
+shell_harm:                        # (game: 0x23AC0, 0x2A2C) a shell striking the boat (Vulnerable Boat on), to one of four parts
+  base: 10                         # (game: 0x23AD5 a throw under 20 and 20, 0x23AE5 less 10)
+  throw: 20
+  by_level: [-10, -5, 0, 5]        # (game: 0x23AFD, 0x23B1B, 0x23B39) Easy, Medium, Hard, Expert
+depth_charge_damage:               # (game: SUBSIM.EXE 0x1E010, 0xBCEC, 0x2410, 0x23B0, 0x2984) a charge going off near the boat (Vulnerable Boat on)
+  reach_cm: 6000                   # (game: 0x2428, 0x1770) nothing beyond this from her hull (bow, middle or stern, 15/16 of her half length out: 0xBCEC)
+  lethal_cm: 2000                  # (game: 0x2494, 0x7D0) within this she is destroyed
+  points: 600000                   # (game: 0x24B4, 0x927C0) else this over the distance (cm) in damage points, to the compartment the charge lies off (0x23B0, by its bearing from her)
+  # (game: 0x713C4, 0x5E a compartment) each compartment's armour (points taken off first) and its parts' cumulative shares (of 100): one part takes what is left; the parts are damage.yaml's, zone by zone, in order
+  compartments: [[50, [25, 40, 55, 80, 100]], [50, [20, 35, 55, 65, 95, 100]], [50, [10, 25, 40, 65, 75, 90, 100]], [50, [20, 40, 55, 70, 100]], [50, [50, 100]], [50, [25, 50, 75, 100]], [50, [50, 100]], [1000, [20, 40, 45, 65, 100]]]
+  push: true                       # (game: 0x2444) she is thrown up or down, away from the charge, by the reach less the distance (cm)
+bold:                              # (game: SUBSIM.EXE 0xBF50, 0x38CD4, 0x38D98, 0x42BC0) the decoy (Ctrl+R): what stirs the escorts' ASDIC and hydrophones
+  count: 12                        # (game: 0x42BE8) decoys carried ...
+  by_period: [0, 0, 0, 400, 800, 900, 1000, 1000]   # (game: 0x79440) ... when a throw of 0 to 1023 is under this for the part of the war
+  below_m: 4.5                     # (game: 0xBF63) released only under water
+bdu:                               # (game: SUBSIM.EXE 0x2C8FC, 0x2C9BC, 0x6F20, 0x6E58, 0x6EDC, 0x1AE3C, 0x1AF5C, 0x1B04C, 0x18451) BdU's radio traffic on a war patrol (aotd/aotdbdu.js); times in the program's clock (32768 a minute)
+  first_back: 10080                # (game: 0x2C92D) at the patrol's start each PORTPAIR's convoy has sailed a throw (0..32767) x this ticks already
+  every: [283115520, 2880]         # (game: 0x2C9A4) a pair's next convoy: 0x10E00000 + a throw x 0xB40 ticks (6 to 8 days)
+  slow_kn100: [500, 800]           # (game: 0x2CB4D, 0x2EF0C) CONGEN +0x10 = 1: 5.00 to 7.99 knots, else ...
+  fast_kn100: [800, 1200]          # ... 8.00 to 11.99 knots
+  first_report_nm: 290             # (game: 0x2CC86: 0x1A8CE0 / the speed) the report's time: the time to sail 290 nm ...
+  report_by_period: [133, 266, 205, 102, 307, 512, 205, 205]   # (game: 0x791FC) a convoy is reported when a throw & 1023 is not over this
+  report_kind_by_period: [-1, -1, 1, -2, -2, -2, 2, 2]          # (game: 0x79174) >= 0: a U-boat's report; -1, -2: the pair below at 0x79228
+  report_kind_pairs: [[424, 124], [400, 600]]                   # (game: 0x79228) throw & 1023 under the first: a U-boat's; then under first + second: BdU's; else both
+  second_report: [1966080, 1440]   # (game: 0x2CD09, 0x32E24) "both": the U-boat's an hour and a throw x 0x5A0 ticks after BdU's
+  boat_numbers: [60, 200, 400, 800, 1600, 2400, 3200, 4096]     # (game: 0x10494) a reporting boat's number: (throw & 0xFFF) % this; 0 sends nothing
+  track_nm: 360                    # (game: 0x1B2C2) a report within this of the boat is kept on her chart ...
+  track_periods: [0, 0, 2, 0, 4, 4, 0, 0]                       # (game: 0x79278) ... on a war patrol only in these parts of the war ...
+  track_zones: [3, 6]              # (game: 0x2ABC0) ... and with the convoy in PATROLS.DAT's areas 3 to 6
+  shadow_every: 1966080            # (game: 0x18508) a shadowing boat's report each hour while she sees the convoy
+  shadow_light: 80                 # (game: 0x1858A) in daylight over 0x50 (of 0x7F) she goes in to attack and reports no more
+  # ---- round 15: the convoy's make-up, its smoke, its ships made near the boat, BdU's orders and answers
+  size_by_period: [[500, 524], [400, 524], [350, 474], [300, 424], [250, 374], [200, 374], [150, 374], [100, 324]]   # (game: 0x7644C) small, medium, else large by a throw & 1023
+  escort_by_period: [[20, 350, 674], [0, 350, 574], [0, 250, 574], [0, 200, 600], [0, 100, 500], [0, 50, 450], [0, 0, 450], [0, 0, 300]]   # (game: 0x7648C) the escort's strength 0 to 3
+  merchants: [[5, 15], [20, 35], [40, 60]]   # (game: 0x6916) merchants by the size (from, under)
+  escorts: [[0, 0], [2, 3], [4, 6], [7, 10]] # (game: 0x694E) escorts by the strength
+  carrier_by_period: [0, 0, 100, 0, 0, 400, 250, 250]     # (game: 0x764EC) an escort carrier (+0x26) when its share (x the Combat Level's, 0x794B0) >= a throw & 1023; two escorts more
+  battleship_by_period: [100, 100, 100, 0, 0, 0, 0, 0]    # (game: 0x7652C) a battleship (+0x27, WARSHIP class 2, 0x19C74); four escorts more
+  group_by_period: [100, 100, 100, 100, 100, 100, 100, 100]   # (game: 0x7650C) a carrier group (+0x2B); thrown, not yet played with a war patrol's convoys
+  other_by_period: [300, 200, 100, 100, 100, 100, 100, 100]   # (game: 0x7654C) +0x2A, thrown, its use not read
+  level_share: [717, 819, 921, 1024]                     # (game: 0x794B0) the Combat Level's share, Easy to Expert
+  smoke_size: [102, 34, 151, 105, 224, 176, 331, 246, 491, 317, 727, 388, 1077, 458, 1596, 529, 2365, 600, 3503, 670, 5190, 741, 7689, 812, 11391, 883, 16875, 953, 25000, 1024]   # (game: 0x76F80) a height and its share of the visibility
+  smoke_height: [25000, 12500, 6250, 50]   # (game: 0x60CC) with merchants 25000 (else 12500) less 6250, times the ships over 50, plus 6250
+  made_within: 0.75                # (game: 0xBCA7) the ships are made when the distance less a quarter is under the smoke's reach
+  given_up_cm: 6000000             # (game: 0x19436) and given up when every one is 60 km off
+  intercept_nm: 400                # (game: 0x1AF07) BdU's order to intercept a reported convoy within 400 nm, the nearest to her
+  order_every: 1966080             # (game: 0x12861) at most once an hour
+  reply_soon: [32768, 30]          # (game: 0x1AA86) an answer a minute and a throw x 30 ticks on
+  reply_later: [983040, 120]       # (game: 0x1AA36) half an hour and a throw x 0x78 ticks on (new orders, a supply boat, the results' grade)
+  reply_deep: [327680, 0.5]        # (game: 0x2B096) deeper than 8 m: tried again ten minutes on
+  shadow_order: [655360, 0.25]     # (game: 0x133F5) "shadow" twenty minutes after her contact report
+  escort_arrives: 983040           # (game: 0x35D36) the escort home half an hour after BdU's yes (event 0x27)
+  escort_nm: 60                    # (game: 0x105C4) within 60 of a port
+  low_fuel: 16                     # (game: 0xDA3D) fuel under a sixteenth of her tanks is low

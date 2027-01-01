@@ -4,7 +4,7 @@
 # enchant: numbers of the same spell on enchanted things and in traps.
 # Mods override any entry by its id, or add new ones.
 format: "rabblings-ruleset"
-version: 1
+version: 2
 game: "uw1"
 
 spells:
@@ -66,6 +66,8 @@ spells:
     circle: 2
     does: "heal"
     power: 8
+    # measured on DOSBox, twelve red potions of Lesser Heal: 3 to 15 vitality each (13, 13, 8, 12, 13, 8, 9, 12, 11, 15, 3, 5)
+    power_range: [3, 15]
     enchant: [64, 65, 66, 67, 264]
   - id: "rune_of_warding"
     name: "Rune of Warding"
@@ -123,6 +125,8 @@ spells:
     circle: 4
     does: "heal"
     power: 20
+    # measured on DOSBox, twelve potions of Heal: 13 to 31 each (24, 22, 31, 15, 27, 20, 13, 13, 22, 20, 17, 20)
+    power_range: [13, 31]
     enchant: [68, 69, 70, 71, 275]
   - id: "levitate"
     name: "Levitate"
@@ -369,6 +373,9 @@ spells:
     circle: 0
     does: "mana"
     power: 12
+    # measured on DOSBox: a quarter to three eighths of the most mana (most 120: +46, +31, +31; most 30: +6, +8, +8); not read
+    # from the program, so the spread is ours
+    share: [0.25, 0.375]
     enchant: [164, 165, 166, 167, 307]
   - id: "regain_mana"
     name: "Regain Mana"
@@ -383,6 +390,8 @@ spells:
     circle: 0
     does: "mana"
     power: 255
+    # measured on DOSBox: three quarters of the most mana, not all of it (most 120: +91; most 250: +188)
+    share: 0.75
     enchant: [172, 173, 174, 175, 308]
   - id: "enhanced_heal"
     name: "Enhanced Heal"

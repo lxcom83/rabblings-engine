@@ -72,6 +72,15 @@ await ok('load and apply mods',async()=>{const R=await M.load([
   assert.match(R.report.join('\n'),/broken\.yaml could not be read/);assert.match(R.report.join('\n'),/leaves the mod/);
   const A=M.apply({'monsters.yaml':{monsters:[{id:'rat',hp:3,dmg:1}]}},R.mods);assert.deepStrictEqual(A.rules['monsters.yaml'].monsters[0],{id:'rat',hp:20,dmg:4});
   assert.ok(M.resource(R.mods,'art/RAT.png'));assert.strictEqual(M.resource(R.mods,'art/none.png'),null);});
+await ok('loose mod files: put in a folder of their own and read like a folder or zip',async()=>{const L=require('../ui/loadscreen.js');
+  assert.strictEqual(L.modPath('TANK.DTS'),M.loosePath('TANK.DTS'));assert.strictEqual(L.modPath('tank/Data/TANK.DTS'),'MODS/tank/Data/TANK.DTS');assert.strictEqual(L.modPath('x/MODS/a~1/b.yaml'),'MODS/a~1/b.yaml');
+  const R=await M.load([src(L.modPath('TANK.DTS'),'shape'),src(L.modPath('tank.dml'),'mat'),src(L.modPath('career.yaml'),'version: 9\n')],{files:['career.yaml']});
+  assert.strictEqual(R.mods.length,1);assert.strictEqual(R.mods[0].name,M.LOOSE);assert.ok(M.resource(R.mods,'tank.dts')&&M.resource(R.mods,'TANK.DML'));
+  assert.strictEqual(R.mods[0].yaml['career.yaml'].version,9);assert.match(R.report.join('\n'),/Loose files were read/);assert.doesNotMatch(R.report.join('\n'),/no metadata/);
+  const Z2=await M.load([src('MODS/stray.dts','x'),src('MODS/a~1/ok.dts','y')],{});assert.strictEqual(Z2.mods.length,1);assert.match(Z2.report.join('\n'),/stray\.dts was left out: it sits straight in MODS/);});
+await ok('mod sizes are goals: a file or mod over one still loads, and the report says by how much',async()=>{const big={path:'MODS/big~1/LOWRES.VOL',size:(64<<20)+(3<<20),read:async()=>new Uint8Array(1)};
+  const R=await M.load([big,src('MODS/big~1/metadata.yaml','id: big\nname: Big\nversion: 1\n')],{});assert.ok(M.resource(R.mods,'lowres.vol'));assert.match(R.report.join('\n'),/3\.0 MB over the 64 MB/);
+  const many=[...Array(9)].map((_,i)=>({path:'MODS/huge/f'+i+'.vol',size:60<<20,read:async()=>new Uint8Array(1)}));const H=await M.load(many,{});assert.strictEqual(H.mods[0].resources.size,9);assert.match(H.report.join('\n'),/huge is 28 MB over the 512 MB/);});
 await ok('old MOD folder read as one mod',async()=>{const R=await M.load([src('Game/MOD/items.yaml','items: []\n')],{});assert.strictEqual(R.mods[0].name,'MOD');assert.match(R.report.join(),/older MOD folder/);});
 
 function zip(entries){const parts=[],cd=[];let off=0;
@@ -88,6 +97,22 @@ await ok('zip: escaping paths, links and bombs refused',async()=>{const z=await 
   assert.deepStrictEqual(z.entries.map(e=>e.path),['MODS/ok/fine.yaml']);assert.strictEqual(z.problems.length,5);});
 await ok('zip: not a zip in words',async()=>{await assert.rejects(Z.open(new Blob([Buffer.alloc(100)])),/not a zip/);});
 await ok('mods from a zip',async()=>{const z=await M.fromZip(zip([{name:'MODS/a~1/monsters.yaml',data:'monsters:\n  - id: rat\n    hp: 7\n'}]));const R=await M.load(z.sources,{});assert.strictEqual(R.mods[0].yaml['monsters.yaml'].monsters[0].hp,7);});
+await ok('zip: a zip made here reads back, names and bytes, with true CRCs',async()=>{const z=Z.make([{path:'doom/rules.yaml',data:'a: 1\n'},{path:'doom/README.md',data:'# r\u00e9gles\n'}]);
+  const o=await Z.open(new Blob([z]));assert.deepStrictEqual(o.entries.map(e=>e.path),['doom/rules.yaml','doom/README.md']);assert.strictEqual(Buffer.from(await o.entries[1].read()).toString(),'# r\u00e9gles\n');
+  assert.strictEqual(Z.crc32(Buffer.from('123456789')),0xcbf43926);assert.throws(()=>Z.make([{path:'../x',data:''}]),/not a path/);});
+await ok('rules download: rulesets/index.json is up to date, lists only our YAML and READMEs, and every file it lists is there',()=>{const fs=require('fs'),path=require('path'),IX=require('../tools/rulesets_index.js');
+  const txt=fs.readFileSync(path.join(__dirname,'../rulesets/index.json'),'utf8');assert.strictEqual(txt,IX.text(),'run node tools/rulesets_index.js');const J=JSON.parse(txt);
+  for(const [g,v] of Object.entries(J.games))for(const f of v.files){assert.match(f,/\.(ya?ml|md)$/i);assert.ok(fs.existsSync(path.join(__dirname,'../rulesets',g,f)),g+'/'+f);}});
+await ok('rules download: every game\'s loading screen that has a ruleset offers it, and the zip holds its files',async()=>{const fs=require('fs'),path=require('path'),L=require('../ui/loadscreen.js'),J=JSON.parse(fs.readFileSync(path.join(__dirname,'../rulesets/index.json'),'utf8'));
+  const pages={'redbaron/rbmain.js':['redbaron'],'doom/dmain.js':['doom'],'quarantine/qmain.js':['quarantine'],'thunder/tmain.js':['thunderscape'],'underworld/page.js':['underworld'],'xeen/main.js':['xeen','xeen-swords'],'roa2/roa2lab.html':['startrail'],'aotd/aotdmain.js':['aotd']};
+  const named=new Set();for(const [p,want] of Object.entries(pages)){const src=fs.readFileSync(path.join(__dirname,'..',p),'utf8'),i=src.indexOf('RabLoad.create(');assert.ok(i>=0,p);
+    const m=src.slice(i,i+400).match(/rules:\[([^\]]*)\]/);assert.ok(m,p+' offers no Rules');assert.deepStrictEqual(m[1].split(',').map(x=>x.replace(/['" ]/g,'')),want);want.forEach(w=>named.add(w));}
+  assert.deepStrictEqual([...named].sort(),Object.keys(J.games).sort(),'a ruleset folder no loading screen offers');
+  const get=async p=>new Uint8Array(fs.readFileSync(path.join(__dirname,'../rulesets',p)));
+  const z=await L.rulesZip({game:'xeen',rules:['xeen','xeen-swords']},get),o=await Z.open(new Blob([z.bytes]));
+  assert.strictEqual(z.name,'xeen-rules.zip');assert.strictEqual(o.entries.length,J.games.xeen.files.length+J.games['xeen-swords'].files.length);assert.ok(o.entries.some(e=>e.path==='xeen-swords/items.yaml'));
+  const u=await L.rulesZip({game:'underworld',rules:'underworld'},get),uo=await Z.open(new Blob([u.bytes]));assert.ok(uo.entries.some(e=>e.path==='underworld/uw2/spells.yaml'));
+  await assert.rejects(L.rulesZip({game:'x',rules:['nothing']},get),/no rules are listed/);assert.deepStrictEqual(L.rulesOf({rules:['../x','ok']}),['ok']);});
 const I=require('../import/iso.js');
 function iso(){const S=2048,d=Buffer.alloc(24*S);d[16*S]=1;d.write('CD001',16*S+1);
   const rec=(name,lba,size,dir)=>{const nm=Buffer.from(name),r=Buffer.alloc(33+nm.length+((nm.length+1)&1));r[0]=r.length;r.writeUInt32LE(lba,2);r.writeUInt32LE(size,10);r[25]=dir?2:0;r[32]=nm.length;nm.copy(r,33);return r;};
@@ -96,6 +121,12 @@ function iso(){const S=2048,d=Buffer.alloc(24*S);d[16*S]=1;d.write('CD001',16*S+
 await ok('iso: plain 2048',async()=>{const z=await I.openIso(new Blob([iso()]));assert.strictEqual(Buffer.from(await z.get('game/a.txt')).toString(),'hello');assert.strictEqual(z.raw,false);});
 await ok('iso: raw 2352 sectors',async()=>{const p=iso(),n=p.length/2048,r=Buffer.alloc(n*2352);for(let i=0;i<n;i++)p.copy(r,i*2352+24,i*2048,(i+1)*2048);
   const z=await I.openIso(new Blob([r]));assert.strictEqual(z.raw,true);assert.strictEqual(Buffer.from(await z.get('GAME/A.TXT')).toString(),'hello');});
+await ok('iso: blob() points into the image, plain and raw, the same bytes as get()',async()=>{const p=iso(),z=await I.openIso(new Blob([p]));const b=z.blob('game/a.txt');assert.strictEqual(b.size,5);assert.strictEqual(Buffer.from(await b.arrayBuffer()).toString(),'hello');assert.strictEqual(z.blob('nope'),null);
+  const n=p.length/2048,r=Buffer.alloc(n*2352);for(let i=0;i<n;i++)p.copy(r,i*2352+24,i*2048,(i+1)*2048);const zr=await I.openIso(new Blob([r]));assert.strictEqual(Buffer.from(await zr.blob('GAME/A.TXT').arrayBuffer()).toString(),'hello');});
+await ok('zip: blob() unpacks as a stream, told as it goes, and stops a liar',async()=>{const big='abc'.repeat(400000),z=await Z.open(zip([{name:'d/x.iso',data:big,deflate:true}]),{maxRatio:1e6});let ticks=0,last=0;
+  const b=await z.entries[0].blob(n=>{ticks++;last=n;});assert.strictEqual(b.size,big.length);assert.strictEqual(last,big.length);assert.ok(ticks>=1);assert.strictEqual(Buffer.from(await b.arrayBuffer()).toString(),big);
+  const s=await Z.open(zip([{name:'s.bin',data:'stored'}]));assert.strictEqual(Buffer.from(await (await s.entries[0].blob()).arrayBuffer()).toString(),'stored');
+  const l=await Z.open(zip([{name:'MODS/a/x.bin',data:'x'.repeat(3000000),deflate:true,usize:100}]));await assert.rejects(l.entries[0].blob(),/more than it says/);});
 await ok('iso: not a CD in words',async()=>{await assert.rejects(I.openIso(new Blob([Buffer.alloc(60000)])),/not a CD image/);await assert.rejects(I.openNrg(new Blob([Buffer.alloc(100)])),/not a Nero/);});
 await ok('zip: an entry that lies about its size stops early',async()=>{const z=await Z.open(zip([{name:'MODS/a/x.bin',data:'x'.repeat(3000000),deflate:true,usize:100}]));
   const t=process.memoryUsage().rss;await assert.rejects(z.entries[0].read(),/more than it says/);assert.ok(process.memoryUsage().rss-t<200<<20);});
@@ -175,5 +206,9 @@ await ok('leaving with no room hands over the game as it is now, never an older 
   const S=Sv.open({game:'t',storage:st});let at='old',can=true;const K=M.savesFor({store:()=>S,slots:[['1','Place 1']],menu:()=>null,playing:()=>true,can:()=>can,save:k=>{const r=S.save(k,{at},at);return r.ok?'':r.error;},load(){}});
   assert.ok(S.save('1',{at},at).ok);assert.strictEqual(S.unsaved(),null);at='new';full=true;const l=K.leave();assert.ok(l.why&&l.file&&!l.old);assert.strictEqual(JSON.parse(await S.unsaved().blob.text()).data.at,'new');assert.ok(/new/.test(S.unsaved().name));
   can=false;const c=K.leave();assert.ok(c.old&&c.file&&/last save/.test(c.why));S.remove('1');const n=K.leave();assert.ok(!n.file&&/lost/.test(n.why));full=false;S.save('1',{at},at);assert.strictEqual(S.unsaved(),null);});
+await ok('spoken orders: the longest phrase wins, numbers as words or digits, other languages',()=>{const V=require('../input/voice.js'),Y=require('../mod/yaml.js'),y=Y.parse(require('fs').readFileSync(require('path').join(__dirname,'../rulesets/aotd/voice.yaml'),'utf8'));
+  const O=y.languages.en.orders,m=t=>V.match(O,t);assert.deepStrictEqual([m('Fire tube three!').do,m('Fire tube three!').n],['fire',3]);assert.strictEqual(m('fire 2').n,2);assert.strictEqual(m('fire').n,null);
+  assert.strictEqual(m('secure from silent running').n,0);assert.strictEqual(m('crash dive').do,'crash');assert.strictEqual(m('hello there'),null);assert.strictEqual(V.match(y.languages.de.orders,'Rohr drei los').n,3);const ys=Y.parse(require('fs').readFileSync(require('path').join(__dirname,'../input/voice.yaml'),'utf8'));assert.strictEqual(V.match(ys.languages.en.orders,'crash dive').do,'crash');
+  let heard=null;const v=V.create({orders:O,act:(id,n)=>{heard=[id,n];}});assert.strictEqual(v.supported,false);assert.strictEqual(v.start(),false);v.hear('all stop');assert.deepStrictEqual(heard,['telegraph','stop']);});
 console.log(process.exitCode?'some tests failed':'all '+n+' passed');
 })();

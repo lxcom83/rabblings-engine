@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Theatres of War</title>
+<meta name="description" content="Theatres of War: our own war games on the Rabblings Engine. Air, Sea and Earth, with nothing to add.">
+<meta name="theme-color" content="#0b0d12">
+<!-- Rabblings Engine: Theatres of War, the start screen. Our own page, our own picture (tools/rabblings_hero.py), no game files.
+     Three ways in: Air (skies/), Sea (deep/), Earth (edefence/). Labels are a word; what each one is sits in its hover text
+     and in the two words under it. -->
+<style>
+:root{--bg:#0b0d12;--ink:#f1e8d2;--dim:#b9ad94;--gold:#d8b25a;--line:#6b5a44;--btn:#2a2119;--ember:#c8452f}
+html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at 50% 0%,#1c2634,var(--bg) 70%);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{box-sizing:border-box;max-width:980px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 14px 28px;display:flex;flex-direction:column;gap:16px;min-height:100vh;justify-content:center}
+.pic{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line);box-shadow:0 10px 40px #000a}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.sub{text-align:center;margin:0;color:var(--dim)}
+.ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.way{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:76px;padding:10px 8px;border-radius:10px;text-decoration:none;
+ background:linear-gradient(#d2503a,#a83422);color:#fff6e6;border:1px solid #e9a07a;box-shadow:inset 0 0 0 2px #7d2417,0 4px 14px #0008;font-weight:700;font-size:26px;letter-spacing:.02em}
+.way small{font-weight:500;font-size:14px;letter-spacing:0;color:#ffe2c8}
+.way:hover,.way:focus-visible{filter:brightness(1.12);outline:2px solid var(--gold);outline-offset:2px}
+.back{align-self:center;color:var(--ink);background:var(--btn);border:1px solid var(--line);border-radius:8px;padding:9px 18px;min-height:40px;box-sizing:border-box;text-decoration:none;display:inline-flex;align-items:center}
+.back:hover,.back:focus-visible{border-color:var(--gold)}
+@media (max-width:560px){.ways{grid-template-columns:1fr}.way{min-height:64px;font-size:24px}}
+@media (max-height:520px) and (orientation:landscape){main{gap:10px}.pic{max-height:46vh;width:auto;max-width:100%;align-self:center}.way{min-height:56px}}
+</style></head>
+<body>
+<main>
+ <h1>Theatres of War</h1>
+ <img class="pic" src="../art/theatres/theatres-of-war.jpg?v=20261231c" width="1600" height="675" alt="Theatres of War: a WW1 biplane, a WW2 bomber, a Dwarf zeppelin and a flying saucer over the clouds">
+ <p class="sub" title="Our own war games. Each plays straight away, with nothing to add.">Our own war games. Pick one.</p>
+ <nav class="ways" aria-label="Choose a game">
+  <a class="way" href="../skies/index.html" title="The air war of WW1 and WW2: our own planes, missions by date. Flight games you own can be added inside as optional imports.">Air<small>Two world wars</small></a>
+  <a class="way" href="../deep/index.html" title="An early test: a submarine in the Atlantic, 1941. Find a convoy, slip past its escorts, attack by periscope.">Sea<small>Early test</small></a>
+  <a class="way" href="../edefence/index.html" title="An early test: radar finds UFOs on the globe, you send interceptors and fly the fight.">Earth<small>Early test</small></a>
+ </nav>
+ <a class="back" href="../index.html" title="Back to the engine's front page">Back</a>
+</main>
+</body></html>

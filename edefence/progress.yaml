@@ -1,0 +1,21 @@
+# Earth Defence (Theatres of War): our own interception game. Not listed until the engine owner says so.
+# Checked against the code (edefence/) and docs/EDEFENCE-MODDING.md, 29 December 2026. Our own game: no original.
+name: "Earth Defence"
+group: "Theatres of War"
+listed: false
+status: "Our own interception game. On hold for now."
+tested: "Our own game: no original"
+play: "edefence/index.html"
+checks:
+  files: n/a
+  plays: 40        # the globe and interceptions play; research and management are only planned
+  compared: n/a
+  extras: n/a      # our own game: everything in it is ours
+  yaml: done       # edefence/rules/default.yaml, documented in docs/EDEFENCE-MODDING.md
+  mods: done       # rulesets, models and pictures from the player's own folder (edefence/mods.js)
+  saves: none      # no saved games yet
+  origsaves: n/a
+  menu: done       # the Rabblings badge and menu (ui/menu.js)
+  touch: 60        # a touch stick, Cannon and Missile in the air
+  screens: 50      # the menus lay out upright and for small screens
+  controller: 60   # ui/sticks.js layouts in the air, buttons for view, pause, missile, next weapon; the Rabblings menu by controller; the globe not by controller

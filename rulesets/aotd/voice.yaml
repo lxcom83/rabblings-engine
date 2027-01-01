@@ -1,0 +1,125 @@
+version: 1
+game: "aotd"
+# Spoken orders (ours, after Command: Aces of the Deep's voice control: its own word list was not in the player's copy).
+# Each order: the words said ("{n}" a number), and what it does (the game's own key actions, aotd/aotdmain.js).
+# A mod may add words, or another language under languages.
+default: "en"
+languages:
+  en:
+    lang: "en-US"
+    orders:
+      - say: ["crash dive", "alarm", "emergency dive"]
+        do: "crash"
+      - say: ["dive", "take her down", "submerge"]
+        do: "dive"
+      - say: ["periscope depth"]
+        do: "periscope"
+      - say: ["surface", "blow tanks", "blow all tanks"]
+        do: "surface"
+      - say: ["fire tube {n}", "fire {n}", "tube {n} fire", "los {n}"]
+        do: "fire"
+      - say: ["fire", "torpedo los", "los"]
+        do: "fire"
+      - say: ["all stop", "stop engines", "stop"]
+        do: "telegraph"
+        arg: "stop"
+      - say: ["ahead slow", "one third", "ahead one third"]
+        do: "telegraph"
+        arg: "1/3"
+      - say: ["half ahead", "two thirds", "ahead two thirds"]
+        do: "telegraph"
+        arg: "2/3"
+      - say: ["ahead full", "full ahead", "full speed"]
+        do: "telegraph"
+        arg: "full"
+      - say: ["flank speed", "ahead flank"]
+        do: "telegraph"
+        arg: "flank"
+      - say: ["back", "reverse", "astern"]
+        do: "telegraph"
+        arg: "back"
+      - say: ["silent running", "rig for silent running"]
+        do: "silent"
+        arg: 1
+      - say: ["secure from silent running", "end silent running"]
+        do: "silent"
+        arg: 0
+      - say: ["up periscope", "raise periscope", "periscope up"]
+        do: "scope"
+        arg: 1
+      - say: ["down periscope", "lower periscope", "periscope down"]
+        do: "scope"
+        arg: 0
+      - say: ["left full rudder", "hard to port", "hard a port"]
+        do: "rudder"
+        arg: -1
+      - say: ["right full rudder", "hard to starboard", "hard a starboard"]
+        do: "rudder"
+        arg: 1
+      - say: ["rudder amidships", "amidships", "steady"]
+        do: "rudder"
+        arg: 0
+      - say: ["select target", "lock target", "target"]
+        do: "lock"
+      - say: ["deck gun", "man the gun", "open fire"]
+        do: "gun"
+      - say: ["damage report"]
+        do: "report"
+        arg: "damage"
+      - say: ["battery level", "battery"]
+        do: "report"
+        arg: "battery"
+      - say: ["time normal", "normal time"]
+        do: "time"
+        arg: 1
+      - say: ["faster", "speed up time"]
+        do: "time"
+        arg: 2
+      - say: ["slower", "slow down time"]
+        do: "time"
+        arg: -2
+      - say: ["control room"]
+        do: "station"
+        arg: "control"
+      - say: ["chart", "map"]
+        do: "station"
+        arg: "chart"
+      - say: ["bridge"]
+        do: "station"
+        arg: "bridge"
+      - say: ["torpedo room"]
+        do: "station"
+        arg: "torpedo"
+  de:
+    lang: "de-DE"
+    orders:
+      - say: ["alarm", "schnelltauchen"]
+        do: "crash"
+      - say: ["tauchen", "fluten"]
+        do: "dive"
+      - say: ["sehrohrtiefe"]
+        do: "periscope"
+      - say: ["auftauchen", "anblasen"]
+        do: "surface"
+      - say: ["rohr {n} los", "rohr {n} feuer"]
+        do: "fire"
+      - say: ["los", "feuer"]
+        do: "fire"
+      - say: ["alle maschinen stopp", "stopp"]
+        do: "telegraph"
+        arg: "stop"
+      - say: ["kleine fahrt"]
+        do: "telegraph"
+        arg: "1/3"
+      - say: ["halbe fahrt"]
+        do: "telegraph"
+        arg: "2/3"
+      - say: ["große fahrt", "grosse fahrt"]
+        do: "telegraph"
+        arg: "full"
+      - say: ["äußerste kraft", "aeusserste kraft"]
+        do: "telegraph"
+        arg: "flank"
+      - say: ["schleichfahrt"]
+        do: "silent"
+        arg: 1

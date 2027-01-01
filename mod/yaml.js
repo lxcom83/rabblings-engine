@@ -9,7 +9,8 @@ function yamlObj(o,ind,inList){const keys=Object.keys(o);if(!keys.length)return 
 function scalar(v){return typeof v==='number'||typeof v==='boolean'||v===null?String(v):JSON.stringify(String(v));}
 function parseYaml(text){const raw=text.replace(/\r/g,'').split('\n');
  for(let k=0;k<raw.length;k++)if(/^ *\t/.test(raw[k])&&raw[k].trim()&&!/^\s*#/.test(raw[k]))throw new Error('line '+(k+1)+': this line is indented with a tab; use spaces');
- const L=raw.map((l,n)=>[l.replace(/\s+$/,''),n+1]).filter(([l])=>l&&!/^\s*#/.test(l));let i=0,cur=0;const at=k=>L[k][0];
+ const L=raw.map((l,n)=>[l.trimEnd(),n+1])   /* trimEnd, not a pattern: a pattern for "spaces at the end" tries again from every space of a long run in the middle of a line */
+ .filter(([l])=>l&&!/^\s*#/.test(l));let i=0,cur=0;const at=k=>L[k][0];
  const indent=l=>l.match(/^ */)[0].length;
  /* split "a, b, {c: d}" at top-level commas, minding quotes and brackets */
  const split=t=>{const out=[];let d=0,q=false,b='';for(let k=0;k<t.length;k++){const c=t[k];if(q){b+=c;if(c==='\\'){b+=t[++k]||'';}else if(c==='"')q=false;continue;}

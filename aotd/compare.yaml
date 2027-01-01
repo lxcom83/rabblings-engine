@@ -1,0 +1,23 @@
+# Aces of the Deep: the points compared with the original (tools/compare/README.md). Shots live outside the repository:
+#   python3 tools/compare/pairs.py aotd/compare.yaml ORIG_DIR OURS_DIR
+# OURS_DIR: aotd-compare/shell.js writes the menu screens there (node, from the player's files).
+game: aotd
+tolerance: 24
+threshold: 0.5
+shift: 4
+points:   # the menus' buttons (their words' places); titles, panel edges and covered emblems are not these points' business
+  - id: career2
+    what: the career menu (button words, round 17)
+  - id: main
+    what: the main menu's buttons
+    crop: [32, 42, 100, 122]
+    ours_crop: [32, 42, 100, 122]
+  - id: single
+    what: single mission menu's buttons
+    crop: [22, 56, 130, 110]
+    ours_crop: [22, 56, 130, 110]
+  - id: hof
+    what: hall of fame menu's buttons
+    crop: [24, 68, 120, 106]
+    ours_crop: [24, 68, 120, 106]
+    ignore: [[54, 28, 24, 20], [30, 94, 60, 12]]

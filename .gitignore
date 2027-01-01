@@ -30,3 +30,12 @@ THUNDER.GLB
 *.RAW
 __pycache__/
 *.pyc
+# Amiga disks and BattleTech's own files
+*.adf
+*.ADF
+*.adz
+*.ICN
+*.CMP
+*.MTP
+*.BLD
+*.ANM

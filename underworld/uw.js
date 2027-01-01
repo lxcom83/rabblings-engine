@@ -75,17 +75,19 @@ function readCritters1(files){const as=files.get('CRIT/ASSOC.ANM');const cache=n
         for(let i=0;i<ns;i++){const s=b[2+i];if(s===255)continue;const l=[];for(let k=0;k<8;k++){const f=b[seg+s*8+k];if(f!==255)l.push(base+f);}if(l.length)slots.set(sb+i,l);}}
       const A=(a,v)=>{const vv=(v+4)&7;let l=null;     /* the game's slots start from the back view */
         if(a==='idle')l=slots.get(0x20+vv)||slots.get(0);else if(a==='walk')l=slots.get(0x80+vv)||slots.get(7)||slots.get(0x20+vv);
-        else if(a==='ready')l=slots.get(0);else if(a==='attack1')l=slots.get(1);else if(a==='attack2')l=slots.get(2)||slots.get(1);else if(a==='attack3')l=slots.get(3)||slots.get(1);else if(a==='die')l=slots.get(0xc);
+        else if(a==='ready')l=slots.get(0);else if(a==='attack1')l=slots.get(1);else if(a==='attack2')l=slots.get(2)||slots.get(1);else if(a==='attack3')l=slots.get(3)||slots.get(1);else if(a==='die')l=slots.get(0xc);else if(a==='cast')l=slots.get(0xd)||slots.get(2)||slots.get(1);else if(a==='shoot')l=slots.get(5)||slots.get(1);   /* the first game's picture states: 0x0D casting, 5 throwing (UW.EXE 0x19D22, 0x19F59) */
         return l||slots.get(0x24)||slots.get(0)||[...slots.values()][0]||[0];};
       r={slots,anim:A,frame(n){const f=frames[n];if(!f)return null;if(!f.pic)f.pic=critFrame(f.b,f.o,f.pal);return f.pic;}};}
     cache.set(kind,r);return r;}};}
 function readCritters2(files,dark){const as=files.get('CRIT/AS.AN'),cr=files.get('CRIT/CR.AN'),pg=files.get('CRIT/PG.MP'),cache=new Map();
   return {get(kind){if(cache.has(kind))return cache.get(kind);const an=as[kind*2],ap=as[kind*2+1];let r=null;
     if(an<32){const nm='CRIT/CR'+an.toString(8).padStart(2,'0')+'.',pics=new Map();
-      const act={idle:0,walk:1,ready:2,attack1:3,attack2:4,attack3:5,die:7};
+      const act={idle:0,walk:1,ready:2,attack1:3,attack2:4,attack3:5,cast:6,shoot:6,die:7};   /* 6: shooting or casting (UW2.EXE 0x195A6) */
       r={anim(a,v){const o=an*512+act[a]*64+((v+4)&7)*8,n=Math.min(7,cr[o+7]),l=[];for(let i=0;i<n;i++)if(cr[o+i]!==255)l.push(cr[o+i]);return l.length?l:a==='idle'?[0]:this.anim('idle',v);},
         frame(n){if(pics.has(n))return pics.get(n);let p=0;while(p<7&&pg[an*8+p]!==255&&pg[an*8+p]<n)p++;
-          const b=files.get(nm+p.toString(8).padStart(2,'0'));let f=null;if(b){const o=u16(b,0x80+n*2);if(o&&o<b.length)f=critFrame(b,o,b.subarray((ap&3)*32,(ap&3)*32+32),dark);}pics.set(n,f);return f;}};}
+          const b=files.get(nm+p.toString(8).padStart(2,'0'));let f=null;if(b){const o=u16(b,0x80+n*2),pal=b.subarray((ap&3)*32,(ap&3)*32+32),see=Array.from(pal).some(v=>v>=249&&v<=252);if(o&&o<b.length)f=critFrame(b,o,pal,see?0:dark);}   /* a see-through creature keeps its shadow colour 253 for XFER.DAT's fifth table (view.js) */pics.set(n,f);return f;}}
+      /* does its colour list use the see-through colours 249-252 (drawn through XFER.DAT; view.js) */
+      {const b=files.get(nm+'00');if(b)r.xf=Array.from(b.subarray((ap&3)*32,(ap&3)*32+32)).some(v=>v>=249&&v<=252);}}
     cache.set(kind,r);return r;}};}
 
 /* ---------- levels ---------- */
@@ -96,7 +98,9 @@ function readLevel(b){const tiles=[];
   const things=[];
   for(let i=0;i<1024;i++){const o=i<256?0x4000+i*27:0x5b00+(i-256)*8,w0=u16(b,o),w1=u16(b,o+2),w2=u16(b,o+4),w3=u16(b,o+6);
     const t={i,id:w0&511,flags:w0>>9&7,enchant:w0>>12&1,doordir:w0>>13&1,invis:w0>>14&1,isq:w0>>15,tex:w0>>9&127,z:w1&127,heading:w1>>7&7,y:w1>>10&7,x:w1>>13&7,quality:w2&63,next:w2>>6,owner:w3&63,link:w3>>6};
-    if(i<256&&t.id>=64&&t.id<128){const n=o+8;t.npc={hp:b[n],goal:u16(b,n+3)&15,gtarg:u16(b,n+3)>>4&255,level:u16(b,n+5)&15,talked:u16(b,n+5)>>13&1,attitude:u16(b,n+5)>>14&3,yhome:u16(b,n+14)>>4&63,xhome:u16(b,n+14)>>10&63,hunger:b[n+17]&127,whoami:b[n+18]};}
+    if(i<256&&t.id>=64&&t.id<128){const n=o+8;t.npc={hp:b[n],goal:u16(b,n+3)&15,gtarg:u16(b,n+3)>>4&255,level:u16(b,n+5)&15,talked:u16(b,n+5)>>13&1,attitude:u16(b,n+5)>>14&3,yhome:u16(b,n+14)>>4&63,xhome:u16(b,n+14)>>10&63,hunger:b[n+17]&127,whoami:b[n+18],
+      /* read from UW.EXE's blow code (230C:15DE): bit 10 of the word at 0x0D adds to a creature's aim and damage */
+      fierce:u16(b,n+5)>>10&1};}
     things.push(t);}
   return {tiles,things};}
 function readTexMap(b,uw2){const walls=[],floors=[],doors=[];
@@ -105,10 +109,10 @@ function readTexMap(b,uw2){const walls=[],floors=[],doors=[];
 
 /* ---------- object tables ---------- */
 function readComObj(b){const n=Math.floor((b.length-2)/11),out=[];for(let i=0;i<n;i++){const o=2+i*11,m=u16(b,o+1);
-  out.push({height:b[o],radius:m&7,mass:m>>4,flags:b[o+3],take:b[o+3]>>5&1,container:b[o+3]>>7,value:u16(b,o+4),qclass:b[o+6]>>2&3,own:b[o+7]>>7,qtype:b[o+10]&15,look:b[o+10]>>4&1});}return out;}
+  out.push({height:b[o],radius:m&7,mass:m>>4,flags:b[o+3],take:b[o+3]>>5&1,container:b[o+3]>>7,value:u16(b,o+4),qclass:b[o+6]>>2&3,own:b[o+7]>>7,qtype:b[o+10]&15,look:b[o+10]>>4&1,b6:b[o+6]/* bit 0: it can be bumped into (the place test only gathers such things) */,scale:b[o+8]/* which hurts it shrugs off: bits 0-1 magic (a roll of 0-2 under it), bit 3 fire, bit 7 marks the undead (UW.EXE 0x25EAF) */});}return out;}
 function readObjects(b){const T=(o,n,s,f)=>{const l=[];for(let i=0;i<n;i++)l.push(f(o+i*s));return l;};
   return {melee:T(2,16,8,o=>({slash:b[o],bash:b[o+1],stab:b[o+2],min:b[o+3],speed:b[o+4],max:b[o+5],skill:b[o+6],durability:b[o+7]})),
-    ranged:T(0x82,16,3,o=>({ammo:(u16(b,o)>>9)+16,durability:b[o+2]})),
+    ranged:T(0x82,16,3,o=>({ammo:(u16(b,o)>>9)+16,durability:b[o+2],damage:b[o],speed:b[o+1],uses:b[o+2]})),   /* byte 1: the speed a missile leaves at (UW2.EXE 0x1AE95, 0x29381); byte 2: for a launcher, which missile it takes (0x26B77) */
     armour:T(0xb2,32,4,o=>({protection:b[o],durability:b[o+1],slot:b[o+3]})),
     critters:T(0x132,64,48,o=>({level:b[o],armour:[b[o+1],b[o+2],b[o+3]],hp:b[o+4],strength:b[o+5],dexterity:b[o+6],intelligence:b[o+7],remains:b[o+8]>>4,blood:b[o+8]&15,race:b[o+9],passive:b[o+10],speed:b[o+12],poison:b[o+15],category:b[o+16],equip:b[o+17],defence:b[o+18],
       attacks:[0,1,2].map(k=>({hit:b[o+19+k*3],damage:b[o+20+k*3],chance:b[o+21+k*3]})),exp:u16(b,o+40),raw:Array.from(b.subarray(o,o+48))})),
@@ -149,7 +153,9 @@ function readModels(exe){let tab=-1,base=0;
           case 0x8c:{const v=P(vn(a));v[1]=NaN;V[vn(a+4)]=v;o=a+6;break;}          /* reaches up to the ceiling */
           case 0x7e:{const n=u16(exe,a),ix=[];for(let i=0;i<n;i++)ix.push(vn(a+2+i*2));face(ix);o=a+2+n*2;break;}
           case 0xa8:case 0xb4:case 0xce:{if(op===0xa8){tex=u16(exe,a);a+=2;}const n=u16(exe,a),ix=[],uv=[];for(let i=0;i<n;i++){ix.push(vn(a+2+i*6));uv.push([u16(exe,a+4+i*6)/65535,u16(exe,a+6+i*6)/65535]);}face(ix,uv,tex<0?0:tex);o=a+2+n*6;break;}
-          case 0xa0:case 0xd2:{if(op===0xa0){tex=u16(exe,a);a+=2;}face([0,1,2,3].map(i=>exe[a+i]>>3),[[0,0],[1,0],[1,1],[0,1]],tex<0?0:tex);o=a+4;break;}
+          /* a textured four-sided face: its four corners are vertex numbers, one byte each (not times eight as elsewhere: read that way
+             every corner was vertex 0, so the painting's picture and the levers' faces had no size) */
+          case 0xa0:case 0xd2:{if(op===0xa0){tex=u16(exe,a);a+=2;}face([0,1,2,3].map(i=>exe[a+i]),[[0,0],[1,0],[1,1],[0,1]],tex<0?0:tex);o=a+4;break;}
           case 0xb2:tex=u16(exe,a);o=a+2;break;
           case 0xba:run(o+u16(exe,a+2),depth+1);o=a+4;break;
           case 0xbc:col=u16(exe,a);shade=u16(exe,a+2);o=a+4;break;
@@ -177,6 +183,12 @@ function openGame(files,uw2){const need=n=>{const f=files.get('DATA/'+n);if(!f)t
   if(uw2)G.walls=G.floors=readTR(need('T64.TR'));else{G.walls=readTR(need('W64.TR'));G.floors=readTR(need('F32.TR'));}
   const ter=need('TERRAIN.DAT');G.terrainW=n=>u16(ter,n*2);G.terrainF=n=>u16(ter,uw2?n*2:512+n*2);
   G.hasLevel=n=>!!lev.get(n);
+  /* what a new game's map already shows: LEV.ARK's map blocks (first game 27 + level, second 160 + level; a byte a square, 0 for
+     not seen) and the notes written on it (36 + level / 240 + level: 54-byte records of 50 letters ending in 0, then the note's
+     x and its height from the screen's foot, in the map screen's pixels). The second game's castle comes mapped and labelled. */
+  G.startMap=n=>{const a=lev.get((uw2?160:27)+n),seen=[];if(a&&a.length>=4096)for(let i=0;i<4096;i++){const t=a[i]&15;if(t>=1&&t<=9)seen.push(i);}   /* low nibble 1-9 a seen square's type; the castle's 10 and 11 are not drawn by the original */
+    const b=lev.get((uw2?240:36)+n),notes=[];if(b)for(let o=0;o+54<=b.length;o+=54){let t='';for(let i=0;i<50&&b[o+i];i++)t+=String.fromCharCode(b[o+i]);if(t.trim())notes.push({text:t,x:u16(b,o+50),y:u16(b,o+52)});}
+    return {seen,notes};};
   G.level=n=>{const b=lev.get(n);if(!b||b.length<0x7300)return null;const L=readLevel(b),t=lev.get(uw2?80+n:18+n);L.no=n;L.tex=readTexMap(t,uw2);return L;};
   G.com=readComObj(need('COMOBJ.DAT'));G.obj=readObjects(need('OBJECTS.DAT'));
   {let best=1,sum=999;for(let i=1;i<240;i++){const v=G.pal[i*3]+G.pal[i*3+1]+G.pal[i*3+2];if(v<sum){sum=v;best=i;}}G.black=best;}
@@ -185,6 +197,9 @@ function openGame(files,uw2){const need=n=>{const f=files.get('DATA/'+n);if(!f)t
   {const b=files.get('DATA/BABGLOBS.DAT');G.globs=new Map();if(b)for(let o=0;o+4<=b.length;o+=4)G.globs.set(u16(b,o),u16(b,o+2));}
   {const b=need('CMB.DAT');G.combine=[];for(let o=0;o+6<=b.length;o+=6){const x=u16(b,o),y=u16(b,o+2),z=u16(b,o+4);if(!x&&!y&&!z)break;if(x===0xffff)continue;G.combine.push({a:x&511,b:y&511,make:z&511,useA:x>>15,useB:y>>15});}}
   G.bitmap=(n)=>{if(uw2){const a=readArk(need('BYT.ARK'),true).get(n);return a&&a.length>=64000?{w:320,h:200,px:a.subarray(0,64000)}:null;}const f=files.get('DATA/'+n+'.BYT');return f?{w:320,h:200,px:f}:null;};
+  /* PANELS.GR: the right-hand panels (0 the body and pack, 1 the rune bag, 2 the character's stats), whole pictures without
+     their own size: 83 x 114 in the first game, 79 x 112 in the second */
+  G.panels=()=>{if(G._panels)return G._panels;const b=files.get('DATA/PANELS.GR'),w=uw2?79:83,h=uw2?112:114,L=[];if(b){const n=u16(b,1);for(let i=0;i<n;i++){const o=u32(b,3+i*4);L.push(o+w*h<=b.length?{w,h,px:b.subarray(o,o+w*h)}:null);}}return G._panels=L;};
   G.shades=files.get('DATA/SHADES.DAT')||null;G.lightmap=files.get('DATA/LIGHT.DAT')||null;
   {const b=files.get('DATA/SKILLS.DAT');G.classes=[];if(b){let o=32;for(let c=0;c<8;c++){const pick=[];for(let k=0;k<5;k++){const n=b[o++];pick.push(Array.from(b.subarray(o,o+n)));o+=n;}G.classes.push({stats:Array.from(b.subarray(c*4,c*4+4)),pick});}}}
   {const e=files.get(uw2?'UW2.EXE':'UW.EXE');G.models=e?readModels(e):[];}

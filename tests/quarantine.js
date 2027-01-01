@@ -1,6 +1,6 @@
 // Quarantine player checks, using hand-made data only (no game files). node tests/quarantine.js
 const assert=require('assert');
-const QR=require('../quarantine/qr.js'),QFLI=require('../quarantine/fli.js'),QEXE=require('../quarantine/qexe.js'),QA=require('../audio/voc.js');
+const QR=require('../quarantine/qr.js'),QFLI=require('../lib/fli.js'),QEXE=require('../quarantine/qexe.js'),QA=require('../audio/voc.js');
 const QF=require('../quarantine/qfares.js'),QC=require('../quarantine/qcombat.js'),QS=require('../quarantine/qshop.js'),QSC=require('../quarantine/qscreen.js');
 {const Y=require('../mod/yaml.js'),R=Y.parse(require('fs').readFileSync(require('path').join(__dirname,'../rulesets/quarantine/rules.yaml'),'utf8'));Object.assign(QS.TEXTKEYS,R.shop_text);}   /* the shop texts' keys come from the ruleset */
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};

@@ -14,6 +14,13 @@ const once=(flag,steps,after)=>({if:flag,do:after||[],else:[{set:flag},...steps]
 const alarm=[{count:'blut alarm',by:1},{ifCount:'blut alarm',atLeast:3,do:[once('blut alert',[{say:B1(10)}])]}];
 const sneak=mod=>[{pick:'worst:Stealth'},{test:'Stealth',mod,fail:alarm}];
 
+// two guards' posts (stub 324, 0x303 and 0x635) whose Orcs lose a key when they are beaten: the pliers key of the chest at F44
+// and the golden spectacled key. Who stands there depends on the alarm and the hour.
+const post=(flag,orcs,key,text)=>[{if:flag,do:[],else:[orcs,{set:flag},{say:B2(text)},{give:key}]}];
+const orcs=monsters=>({fight:{like:'TRAP1',monsters}});
+const pliers=post('blut2 post 1',{if:'blut alert',do:[orcs([[72,2],[26,2],[27,2]])],else:[{ifNight:true,do:[orcs([[72,1],[26,3],[2,2]])],else:[orcs([[2,2],[72,1],[27,2]])]}]},'pliers key',48);
+const spectacled=post('blut2 post 2',{if:'blut alert',do:[orcs([[26,2],[27,2],[72,1]])],else:[orcs([[26,2],[27,2]])]},'spectacled key (golden)',46);
+
 // pit traps: Perception +4 by the hero in front sees the seams; otherwise everyone falls (1..6 damage) and the pit
 // stays open (the square shows the trap model, 13)
 const pit=(flag,cell)=>[{if:flag,do:[{say:B2(23)},{wait:10}],else:[{pick:'best:Perception'},{test:'Perception',mod:4,
@@ -47,6 +54,7 @@ const script={map:'BLUT2',height:48,start:[],events:[
   step([sq(7,27)],sneak(-2)),
   step([sq(11,15),sq(9,15)],sneak(2)),
   step([sq(10,15)],sneak(4)),
+  step([sq(16,11)],pliers),step([sq(10,13)],spectacled),
   step([sq(23,15)],[{say:B2(0)}]),
   step([sq(13,1)],[yesNo(B2(5),[{spoil:23}],null,[{say:B2(111)}])]),
   step([sq(15,2)],[{say:B2(21)}]),

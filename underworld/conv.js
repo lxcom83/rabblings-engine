@@ -49,7 +49,11 @@ function* talk(G,slot,host){const c=G.conv(slot);if(!c)return;
           case 'show_inv':{const l=host.offered();l.forEach((o,i)=>{M[at(1)+i&0xffff]=host.handle(o);M[at(2)+i&0xffff]=o.id;});rv=l.length;break;}
           case 'give_to_npc':{const l=[];for(let i=0;i<val(2);i++)l.push(M[at(1)+i&0xffff]);rv=host.giveToNpc(l)?1:0;break;}
           case 'give_ptr_npc':rv=host.giveToNpc([val(2)],val(1))?1:0;break;
-          case 'do_offer':{const n=at(0),t=[];for(let i=1;i<=n;i++)t.push(val(i));const r=host.offer();rv=r?1:0;const l=t.filter(x=>x>0);const k=r?l[l.length-1]:l[Math.max(0,l.length-2-Math.floor(Math.random()*3))];if(k)yield {say:fill(str(k))};break;}
+          case 'do_offer':{const n=at(0),t=[];for(let i=1;i<=n;i++)t.push(val(i));const empty=!host.offered().length,r=host.offer();rv=r?1:0;const l=t.filter(x=>x>0);
+            /* which line, as the original chooses (tried on DOSBox with Shak, again and again): nothing offered, the first ("Are ye
+               joking with me?"); something offered but not enough, the one before the "yes" line ("No, I do not like this deal."),
+               every time; the "yes" line when taken */
+            const k=r?l[l.length-1]:empty?l[0]:l[Math.max(0,l.length-2)];if(k)yield {say:fill(str(k))};break;}
           case 'do_demand':{const r=host.demand();rv=r?1:0;yield {say:fill(str(val(r?2:1)))};break;}
           case 'do_judgement':yield {print:host.judge()};break;
           case 'find_barter_total':{const l=host.offered().filter(o=>o.id===val(4)||(val(4)>=1000&&(o.id>>4)===val(4)-1000));let q=0;l.forEach((o,i)=>{M[at(2)+i&0xffff]=host.handle(o);q+=host.count(o);});M[at(1)&0xffff]=q;M[at(3)&0xffff]=l.length;rv=l.length?1:0;break;}

@@ -1,0 +1,26 @@
+# Aces Over Europe: how far it has come, for the progress page (docs/PROGRESS.md).
+# Checked against aces/FORMATS.md and the code, 29 December 2026. There is no ORIGINAL-VS-OURS.md yet.
+name: "Aces Over Europe"
+group: "Theatres of War"
+listed: true
+status: "An early test. Flying works; the career is not built yet."
+tested: "DOS release (1993)"   # FORMATS.md names the DOS release of 1993; its version number is not recorded yet
+play: "aces/index.html"
+checks:
+  files: 70        # archives, packing, palettes, pictures, shapes, maps, missions and sounds read (FORMATS.md, tests/aces.js); many fields still "not read"; the version number not recorded
+  plays: 40        # the 28 historical missions, sweeps, scrambles and the rest fly; the flying is ours, not the game's; the career is not built
+  compared: none   # no side-by-side comparison yet, and no ORIGINAL-VS-OURS.md
+  extras: 30       # a Classic / Rabblings look (aoelook.js) and Free move; little else of ours yet. A guess
+  yaml: none       # no ruleset in rulesets/ yet
+  mods: none       # the loading screen says it does not read mods yet
+  saves: none      # nothing is saved yet
+  origsaves: none  # the original's career saves are not read
+  menu: 80         # the badge, shared menu and the Rabblings button in its own menu; still to check against rule 1.13 in every screen
+  touch: 40        # a touch stick and Fire in the air; the hangar's buttons are plain buttons; not tried screen by screen
+  screens: 30      # the 3D view fills any window; no layout of its own for tall screens
+  controller: 60   # ui/sticks.js layouts in the air, buttons for view, pause, menu; the Rabblings menu by controller; tried with made-up devices only; the start screens not by controller
+notes:
+  - "31 Dec: plays from the CD image itself: drop the .iso, a zip holding it, or its split parts on the loading screen; a bar shows while it loads."
+  - "Not yet on the engine page's game list."
+  - "No comparison with the original yet."
+  - "No ruleset, mods or saves yet."

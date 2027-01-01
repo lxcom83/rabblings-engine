@@ -4,7 +4,7 @@
 # mantras: chanted at a shrine. A mantra with several skills raises some of them.
 # Mods override any entry by its id, or add new ones.
 format: "rabblings-ruleset"
-version: 1
+version: 2
 game: "uw1"
 
 skill_roll:            # a skill given when making a character: stat / per + a number from low to high (ours, fitted to rolls in the original)

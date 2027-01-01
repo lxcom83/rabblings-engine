@@ -1,0 +1,72 @@
+# Red Baron 3D (Dynamix, 1998), vanilla ruleset: the weather, the season and the hour a flight is flown in, how a flight
+# takes off and lands, and how it keeps formation. Worked out from the player's own copy (the GOG release, 2.1.0.24)
+# by following the program (redbaron/FORMATS.md, "Weather, season and the hour", says where).
+# Marked (game) where the program was followed and the figure is its own, (reading) where the figure is the program's
+# but what it stands for is our reading, and (ours) where the game's way was not found or our flight works otherwise.
+# Mods override any entry by its id (README.md).
+format: "rabblings-ruleset"
+version: 1
+game: "redbaron"
+
+# ---- the weather (game): five states a flight can be flown in, 0 to 4, the words of buildstr.dat 500 + state. A single
+# mission keeps none of its own: it is flown in the weather of the Fly Now settings (preference 0x2d); a career's
+# mission in the career's weather (career.yaml, days.weather; its sixth state stops flying). id is the state.
+# layers: the heights of the cloud layers, in feet above the sea (game, 0x4bda40). haze: the distances the haze starts
+# and is thick at are multiplied by these (game, 0x43f18d; that they are the haze's start and end is a reading).
+# dim: how much the daylight is dimmed (ours: the program's light by the weather was not found; the haze is its).
+weather:
+  - {id: 0, name: "Clear", layers: [], haze: [1, 1], dim: 1}
+  - {id: 1, name: "High Clouds", layers: [20000], haze: [1, 1], dim: 1}
+  - {id: 2, name: "Partly Cloudy", layers: [15000, 8000], haze: [1, 1], dim: 0.92}
+  - {id: 3, name: "Cloudy", layers: [15000, 10000, 7000], haze: [0.75, 0.9], dim: 0.78}
+  - {id: 4, name: "Storm Pending", layers: [15000, 10000, 7000], haze: [0.5, 0.75], dim: 0.62}
+  - {id: 5, name: "No flying", layers: [15000, 10000, 7000], haze: [0.25, 0.5], dim: 0.5}
+
+# ---- how a layer is laid out (game, 0x4bd710): a grid of cells around the plane, each a square of cell feet; in each a
+# throw of 0 to 1: at or under none_under no cloud (unless the weather is at or over always_from), under one_under one
+# cloud, under two_under two, else three. Each cloud is the picture csheet<state>.bmp laid flat (reading: "sheet"),
+# turned at random, set at random within the cell, and up or down from the layer by up to jitter feet.
+clouds:
+  grid: 4
+  cell: 16384
+  none_under: 0.25
+  always_from: 3
+  one_under: 0.75
+  two_under: 0.95
+  jitter: 2500
+  size: 9000            # (ours) how wide a cloud is drawn, in feet: the picture's own size in the world was not followed
+  low_quality_grid: 2   # (ours) on Low quality (phones) the grid is this many cells a side
+
+# ---- the seasons (game, 0x4efb60 for a single mission, 0x50b8e0 for a career): the first whose "to" (month, day) the
+# date is before. ground: which of the game's season archives dresses the ground (s the summer of rb.vol and the
+# 3D patch, f 3dfall.vol, w 3dwinter.vol: the patch's own season folders).
+seasons:
+  - {id: "winter", to: [3, 20], ground: "w"}
+  - {id: "summer", to: [9, 20], ground: "s"}
+  - {id: "autumn", to: [12, 21], ground: "f"}
+  - {id: "midwinter", to: [13, 1], ground: "w"}
+
+# ---- the hour (ours, from the career's sunrise and sunset by season, career.yaml days.seasons): how the light goes.
+# The program's own light by the hour was not followed. dawn and dusk last this many hours either side of sunrise and
+# sunset; night is the hours between.
+daylight:
+  twilight: 1.0
+
+# ---- formations (game): FORMATNS.DAT, read from the player's copy. spacing: the program's five spacings (0x585cd0),
+# by which a formation's distances are multiplied; the one used (reading: the flight's own setting, which the missions
+# do not keep) is "use". Distances are in feet.
+formations:
+  spacings: [0.75, 1, 2, 3, 4]
+  use: 1
+
+# ---- take-off and landing (ours: the program's own take-off and landing were not followed). Seconds between planes
+# of a flight starting their take-off roll, metres over the field at which the climb-out ends, metres from the field of
+# the approach's gate, and how many metres further back each plane after the first begins its approach.
+airfield:
+  stagger: 6
+  climb: 150
+  gate: 2500
+  gate_step: 1400
+  # where a flight stands on its field before it rolls: metres to the side and behind the plane before it (ours)
+  park_side: 28
+  park_back: 30

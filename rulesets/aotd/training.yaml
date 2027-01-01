@@ -1,0 +1,43 @@
+# Aces of the Deep: the training missions. OURS, all of it.
+# The original ships the Training screen (SHELL/SW/TRAINING.TEM), the three titles (TRAIN.ST#) and what each teaches
+# (TRAINTXT.ST#), but no set-up for any of them: SUBSIM.EXE would load SIM/SAVE/TRNGnn.SAV (its file-name builder 0x1FA3C,
+# mission type 1) and no such file is on the floppy, the CD or the floppy's install list (CHUNK.INF). No button of either
+# release leads to the screen. So these set-ups are ours, made from the briefings' words, and the Training button is offered
+# on the Rabblings side only (the Training option); Classic stays as the original, with none.
+# Distances in metres from the boat (x east, z south: negative z is ahead of a boat heading north), courses in degrees.
+lessons:
+  - id: shakedown                 # TRAIN.ST# 1: out to sea, crash dive, run at periscope depth
+    sub: 3                        # a Type VIIC (SUB.DAT row)
+    period: 0
+    hour: 10
+    sea: 0.15
+    ships: []
+    goals:                        # in order; each said when it is done
+      - {do: crash_dive}          # a crash dive ordered and the boat below 20 m
+      - {do: periscope_depth, hold_s: 120}   # 11 to 16 m, two minutes
+      - {do: surface}
+  - id: torpedo_run               # TRAIN.ST# 2: three ships at anchor
+    sub: 3
+    period: 1
+    hour: 10
+    sea: 0.15
+    ships:                        # the three smallest of MERCHANT.DAT, stopped
+      - {merchant: 0, x: -1200, z: -4000, course: 90, kn: 0}
+      - {merchant: 1, x: 300, z: -4600, course: 90, kn: 0}
+      - {merchant: 2, x: 1800, z: -5200, course: 90, kn: 0}
+    goals:
+      - {do: sink, by: torpedo, depth: periscope}   # the first, by torpedo at periscope depth
+      - {do: sink, by: torpedo, depth: surface}     # the second, from the surface
+      - {do: sink, by: gun}                         # the third, with the deck gun
+  - id: escorts_and_air           # TRAIN.ST# 3: a training fleet crossing the Baltic, dummy torpedoes, the Luftwaffe joining in
+    sub: 3
+    period: 2
+    hour: 11
+    sea: 0.3
+    convoy: {cols: 2, rows: 3, kn: 7, course: 90, bearing: 0, distance: 9000}
+    escorts: 2
+    air: true                     # a carrier group of the convoy's (the aircraft of the exercise)
+    dummy: true                   # every torpedo that strikes is a dummy: it hits and does not explode
+    safe: true                    # the escorts' charges and the aircraft's bombs are practice: no harm to the boat
+    goals:
+      - {do: dummy_hits, count: 3}  # three dummy hits on the fleet's ships
