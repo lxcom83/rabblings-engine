@@ -4,13 +4,13 @@
 'use strict';
 const PX=64;                                   /* picture dots to a square */
 let CPX=80;                                    /* creatures: 80 picture dots to a square in the second game (measured on its castle guards in DOSBox: 64 drew them a fifth too big) */
-const CPX1=50;                                 /* and 50 in the first game (measured on Drog, the goblin behind bars, and the mountainmen: at 80 they were two thirds of the original's size) */
 const V=(x,y,z)=>new THREE.Vector3(x,z,-y);
 let DOOR_OPEN1=2.05;   /* how far the first game's doors open, in radians (see pose) */
 /* vD: how far a point is straight ahead of the eye (depth); vR the distance; vH the distance along the floor, which the light
    goes by (uDist 2, the default): measured on DOSBox with no light, a torch and a lantern down a long corridor, the floor-distance
-   fits the original's steps at every depth (depth alone left the sides of the view too bright and the light's edge too near) */
-const VERT='attribute float sh;attribute float lt;varying vec2 vU;varying float vS;varying float vL;varying float vD;varying float vR;varying float vH;varying float vA;varying float vW;varying vec2 vT;void main(){vU=uv;vec4 wp=modelMatrix*vec4(position,1.0);vT=vec2(wp.x,-wp.z);vS=sh;vL=lt;vec4 p=modelViewMatrix*vec4(position,1.0);vD=-p.z;vR=length(p.xyz);vH=length(p.xz);gl_Position=projectionMatrix*p;vA=vH*gl_Position.w;vW=gl_Position.w;}';
+   fits the original's steps at every depth (4, used beside the first game's own drawer below: the program's rule itself, UW.EXE 0xA9A0, the true
+   distance with its stretched sides, in whole numbers at the corners and even between them, and no face darker than another for the way it faces) (depth alone left the sides of the view too bright and the light's edge too near) */
+const VERT='uniform vec4 uSh;attribute float sh;attribute float lt;varying vec2 vU;varying float vS;varying float vL;varying float vD;varying float vR;varying float vH;varying float vA;varying float vW;varying vec2 vT;varying float vE;void main(){vU=uv;vec4 wp=modelMatrix*vec4(position,1.0);vT=vec2(wp.x,-wp.z);vS=sh;vL=lt;vec4 p=modelViewMatrix*vec4(position,1.0);vD=-p.z;vR=length(p.xyz);vH=length(p.xz);vec3 e8=floor(p.xyz*vec3(0.78864,1.0,-0.76282)*8.0);vE=min(15.0,uSh.x+max(0.0,floor(floor(sqrt(dot(e8,e8)))*uSh.y/64.0)+uSh.w));gl_Position=projectionMatrix*p;vA=vH*gl_Position.w;vW=gl_Position.w;}';
 /* uMode: 0 the game's light steps, 1 smooth, 2 bright; 3 and 4 are for tests (distance, and the pictures unlit) */
 /* light as the game works it out: darkness (0 bright to 15 darkest, 16 black) starts at a level for the light you carry and
    grows with distance (LIGHT.DAT's last step, 15, is black); nothing shows past its reach (as DOSBox shows). The pictures hold the game's colour numbers, not colours, and each
@@ -18,16 +18,16 @@ const VERT='attribute float sh;attribute float lt;varying vec2 vU;varying float 
    colours shift as they do there, not only grow dimmer). uLut holds those colours: across the 256 colour numbers, down the
    16 steps and a black row. In the game's steps the original lays two neighbouring steps in a checker where one becomes the
    next; uPix is the size of one of the game's pixels on the screen, so the checker is as coarse as the original's. */
-const FRAG='uniform sampler2D map;uniform sampler2D uLut;uniform vec4 uSh;uniform float uLU;uniform float uLO;uniform float uMode;uniform float uDist;varying float vR;varying float vH;varying float vA;varying float vW;uniform vec4 uAmb[10];uniform vec3 uTint;uniform float uAlpha;uniform float uGlow;uniform float uKeep;uniform vec4 uXfer[5];uniform float uXf;uniform float uCl;uniform vec2 uPix;uniform float uVoid;uniform float uTR;uniform vec2 uTile;uniform float uRgb;uniform float uTab[17];vec3 gC;varying vec2 vT;varying vec2 vU;varying float vS;varying float vL;varying float vD;'+
+const FRAG='uniform sampler2D map;uniform sampler2D uLut;uniform vec4 uSh;uniform float uLU;uniform float uLO;uniform float uMode;uniform float uDist;varying float vR;varying float vH;varying float vA;varying float vW;uniform vec4 uAmb[10];uniform vec3 uTint;uniform float uAlpha;uniform float uGlow;uniform float uKeep;uniform vec4 uXfer[5];uniform float uXf;uniform float uCl;uniform vec2 uPix;uniform float uVoid;uniform float uTR;uniform vec2 uTile;uniform float uRgb;uniform float uTab[17];vec3 gC;varying float vE;varying vec2 vT;varying vec2 vU;varying float vS;varying float vL;varying float vD;'+
  'float lev(vec4 s,float d){float g=(d+uLO)/uLU;if(g>s.z+0.5)return 16.0;return clamp(s.x+max(0.0,g*s.y*0.1767767+s.w),0.0,14.0);}'+
  'vec3 col(float i,float l){if(uRgb>0.5){float r=uTab[0];for(int k=1;k<17;k++)if(float(k)<=l+0.01)r=uTab[k];return gC*r;}return texture2D(uLut,vec2((i+0.5)/256.0,(min(l,16.0)+0.5)/17.0)).rgb;}'+
  'void main(){vec4 c=texture2D(map,vU);if(c.a<0.5)discard;gC=c.rgb;float i=floor(c.r*255.0+0.5);'+
  'if(uMode>3.5){gl_FragColor=vec4(col(i,0.0),1.0);return;}if(uMode>2.5){gl_FragColor=vec4(vD/32.0,fract(vD),0.0,1.0);return;}'+
- 'vec4 a=uAmb[int(vL+0.5)];float dd=uDist>2.5?vA/vW:uDist>1.5?vH:uDist>0.5?vR:vD;float l=min(lev(uSh,dd),a.z>0.0?lev(a,dd):16.0);if(uVoid>0.5||uTR>0.5){vec2 e=vT-vec2(cameraPosition.x,-cameraPosition.z);vec2 q=floor(vT+e*(0.01/max(length(e),0.01)))-uTile;bool past=floor(sqrt(dot(q,q))+0.001)>uSh.z+0.01;if(uVoid>0.5&&uKeep<0.5)l=past?16.0:0.0;else if(past)l=16.0;}if(uCl>-0.5)l=uCl;if(uGlow>0.0)l=min(l,(1.0-uGlow)*16.0);vec3 k;'+
+ 'vec4 a=uAmb[int(vL+0.5)];float dd=uDist>3.5?0.0:uDist>2.5?vA/vW:uDist>1.5?vH:uDist>0.5?vR:vD;float l=min(uDist>3.5?vE:lev(uSh,dd),a.z>0.0?lev(a,dd):16.0);if(uVoid>0.5||uTR>0.5){vec2 e=vT-vec2(cameraPosition.x,-cameraPosition.z);vec2 q=floor(vT+e*(0.01/max(length(e),0.01)))-uTile;bool past=floor(sqrt(dot(q,q))+0.001)>uSh.z+0.01;if(uVoid>0.5&&uKeep<0.5)l=past?16.0:0.0;else if(past)l=16.0;}if(uCl>-0.5)l=uCl;if(uGlow>0.0)l=min(l,(1.0-uGlow)*16.0);vec3 k;'+
  'if(uMode>1.5)k=col(i,0.0)*(1.0-0.25*clamp(vD/20.0,0.0,1.0));'+
  'else if(uMode>0.5){float f=floor(l);k=mix(col(i,f),col(i,f+1.0),l-f);}'+
  'else{vec2 p=floor(gl_FragCoord.xy/uPix);float q=mod(p.x+p.y,2.0);k=col(i,floor(l+(q>0.5?0.25:-0.25)+0.5));}'+
- 'float al=uAlpha;if(uXf>0.5&&uRgb<0.5&&i>248.5&&i<253.5){vec4 x=uXfer[int(i-248.5)];k=x.rgb;al=x.a;}gl_FragColor=vec4(k*(uKeep>0.5?1.0:vS)*uTint,al);}';
+ 'float al=uAlpha;if(uXf>0.5&&uRgb<0.5&&i>248.5&&i<253.5){vec4 x=uXfer[int(i-248.5)];k=x.rgb;al=x.a;}gl_FragColor=vec4(k*(uKeep>0.5||uDist>3.5?1.0:vS)*uTint,al);}';
 const NOTAB=new Array(17).fill(1);
 class View{
   constructor(el){/* the camera, renderer and fitting to the screen are the engine's shared 3D view (render/view3d.js); this file builds the world */
@@ -45,7 +45,7 @@ class View{
       /* r.lens: the original's lens as shares of its window: centre of view (cx, cy) and focal lengths (fx, fy) */
       /* (three.js keeps pixels square in the 'full' picture of setViewOffset, so a part of it ws wide, stretched to the window, gives fx and fy) */
       const L=r.lens||{cx:.5,cy:.5,fx:.5,fy:.5*r.w/r.h},fx=L.fx*r.w,fy=L.fy*r.h,ws=r.w*fy/fx;this.cam.fov=2*Math.atan(r.h/(2*fy))*180/Math.PI;
-      this.cam.setViewOffset(ws,r.h,(.5-L.cx)*ws,(.5-L.cy)*r.h,ws,r.h);this.shear={ws,h:r.h,ox:(.5-L.cx)*ws,oy:(.5-L.cy)*r.h,fy,look:L.look||Math.tan(.465),at:null};}
+      this.cam.setViewOffset(ws,r.h,(.5-L.cx)*ws,(.5-L.cy)*r.h,ws,r.h);this.shear=L.tilt?null:{ws,h:r.h,ox:(.5-L.cx)*ws,oy:(.5-L.cy)*r.h,fy,look:L.look||Math.tan(.465),at:null};}
     else{this.shear=null;this.cam.clearViewOffset();this.cam.fov=innerWidth<innerHeight?80:66;}this.cam.updateProjectionMatrix();
     /* one of the game's pixels on the screen, for the light checker: the window's own, or as if the whole page were the original's 112-row view */
     const dpr=this.r.getPixelRatio(),sz=this.r.getSize(new THREE.Vector2());if(r&&r.px)this.U.uPix.value.set(r.px[0]*dpr,r.px[1]*dpr);else this.U.uPix.value.set(sz.y/112*dpr,sz.y/112*dpr);}
@@ -85,7 +85,12 @@ class View{
      walls' darkening goes, counted 0.4 square further (fitted, ours): on DOSBox in the castle (level 0 from 32.5, 48.5 facing north)
      a guard 1.66 squares off was step 6 and a woman 2.32 off step 8 (from their brightest green and purple, 77 and 65); lit pixel
      by pixel ours had them at about 5 and 6.5, the whole-square rule at 9 */
-  critStep(n,P,sh){if(this.U.uVoid.value)return -1;const t=this.g.L.tiles[Math.floor(n.fy)*64+Math.floor(n.fx)];
+  /* The first game gives every flat picture, thing or creature, one darkness by its true distance from your eyes, height counted
+     (UW.EXE 0x30AEC-0x30BA0): the light's start + its spread x isqrt((dx >> 5)^2 + (dy >> 5)^2 + (dz >> 5)^2) / 64 + its lead, in 256ths of a
+     square, 14 at most; nothing past the light's reach in whole squares */
+  flatStep(x,y,z,P,sh){if(this.U.uVoid.value)return -1;const dx=Math.floor(x)-Math.floor(P.x),dy=Math.floor(y)-Math.floor(P.y);if(Math.floor(Math.sqrt(dx*dx+dy*dy)+1e-6)>sh[2])return 16;
+    const f=v=>Math.floor(v*256)>>5,a=f(x-P.x),b=f(y-P.y),c=f(z-(P.z+this.eye-10/256));return Math.min(14,sh[0]+Math.max(0,(Math.floor(Math.sqrt(a*a+b*b+c*c))*sh[1]>>6)+sh[3]));}
+  critStep(n,P,sh){if(this.dotsOn())return this.flatStep(n.fx,n.fy,n.fz,P,sh);if(this.U.uVoid.value)return -1;const t=this.g.L.tiles[Math.floor(n.fy)*64+Math.floor(n.fx)];
     if(t&&this.amb(t)){const U=this.U,lev=s=>{const gg=(Math.hypot(n.fx-P.x,n.fy-P.y)+.4+U.uLO.value)/U.uLU.value;if(gg>s.z+.5)return 16;return Math.min(14,s.x+Math.max(0,gg*s.y*.1767767+s.w));};
       const a=U.uAmb.value[this.amb(t)];return Math.round(Math.min(lev(U.uSh.value),a&&a.z>0?lev(a):16));}
     const dx=Math.floor(n.fx)-Math.floor(P.x),dy=Math.floor(n.fy)-Math.floor(P.y),i=Math.floor(Math.sqrt(dx*dx+dy*dy)+1e-6);if(i>sh[2])return 16;return Math.min(14,sh[0]+Math.max(0,(Math.floor(Math.sqrt(128*i*i))*sh[1]>>6)+sh[3]));}
@@ -141,10 +146,12 @@ class View{
   shows(o){if(o.npc)return true;if((o.id>=384&&o.id<448)||o.id===288||o.id===271||o.id===461||o.id===462||o.id===365)return !!o.ward;return !o.invis||(o.id>=366&&o.id<368);}
   sig(o){const h=this.g.picHold&&this.g.picHold.get(o);return o.npc?'n'+o.id:[o.id,o.tx,o.ty,o.x,o.y,o.z,o.heading,o.tex,o.owner,o.flags,h?'h'+h.id+'.'+h.flags+'.'+h.tex:''].join();}
   billboard(t,o){if(!this.plane){this.plane=this.geo({p:[-.5,0,0,.5,0,0,.5,1,0,-.5,0,0,.5,1,0,-.5,1,0],u:[0,0,1,0,1,1,0,0,1,1,0,1],s:[1,1,1,1,1,1]});}const m=new THREE.Mesh(this.plane,this.mat(t,{own:true,two:true,glow:o&&o.glow,see:o&&o.see,xf:o&&o.xf}));m.userData.own=true;m.userData.bill=true;return m;}
-  setPic(m,t,flip,px){px=px||PX;m.material.uniforms.map.value=t;const d=t.userData,w=d.w/px,h=d.h/px;m.scale.set(flip?-w:w,h,1);m.userData.lift=d.hy!==undefined?-(d.h-d.hy)/px:0;m.userData.shift=d.hx!==undefined?(d.w/2-d.hx)/px:0;}
+  /* the first game draws every flat picture, things and creatures alike, 4/256 of a square wide and 5/256 high to the dot (the numbers at
+     4723:B0C0 that its scaler at UW.EXE 0x108B3 multiplies by), so 64 dots to a square across and 51.2 up */
+  setPic(m,t,flip,px){px=px||PX;const py=this.G.uw2?px:51.2;if(!this.G.uw2)px=64;m.material.uniforms.map.value=t;const d=t.userData,w=d.w/px,h=d.h/py;m.scale.set(flip?-w:w,h,1);m.userData.lift=d.hy!==undefined?-(d.h-d.hy)/py:0;m.userData.shift=d.hx!==undefined?(d.w/2-d.hx)/px:0;}
   make(o,t,tx,ty){const G=this.G,R=this.R,g=new THREE.Group(),x=tx+(o.x+.5)/8,y=ty+(o.y+.5)/8,z=o.z/32,am=this.amb(t);g.position.copy(V(x,y,z));
     const v={g,o};
-    if(o.npc){const c=G.crit.get(o.id-64);if(!c)return null;const f=this.critTex(o,c.anim('idle',0)[0]);if(!f)return null;const m=this.billboard(f,c.xf?{xf:1}:undefined);this.setPic(m,f,false,self.UW_CPX||(this.G.uw2?CPX:CPX1));g.add(m);v.npc=c;v.m=m;return v;}
+    if(o.npc){const c=G.crit.get(o.id-64);if(!c)return null;const f=this.critTex(o,c.anim('idle',0)[0]);if(!f)return null;const m=this.billboard(f,c.xf?{xf:1}:undefined);this.setPic(m,f,false,self.UW_CPX||CPX);g.add(m);v.npc=c;v.m=m;return v;}
     if(o.id>=320&&o.id<336)return this.door(o,t,tx,ty,v,am);
     if(o.id===366||o.id===367||o.id===358||o.id===353||o.id===354||(o.id>=368&&o.id<384))return this.decal(o,tx,ty,v,am);
     const md=R.model.get(o.id);if(md&&G.models[md.model]&&G.models[md.model].faces.length)return this.shape(o,md,v,t,am);
@@ -162,7 +169,7 @@ class View{
        first level, a chain at 4 on an east wall and a lever at 3 on a south wall at n/8, a button at 3 on a north wall and writings at 3 and 5
        on west walls at (n + 1)/8 */
     const edge=n=>n<=0?.004:n>=7?.996:(n+.5)/8,a=-o.heading*Math.PI/4;const cx=big?(o.heading&2?edge(o.x):o.heading&1?(o.x+.5)/8:.5):edge(o.x),cy=big?(o.heading&2?.5:o.heading&1?(o.y+.5)/8:edge(o.y)):edge(o.y);
-    const q={p:[],u:[],s:[],l:[]};this.quad(q,[[-w/2,0,0],[w/2,0,0],[w/2,0,h],[-w/2,0,h]],[[0,0],[1,0],[1,1],[0,1]],.95,am);const m=new THREE.Mesh(this.geo(q),this.mat(t,{two:true,own:big&&!G.uw2}));m.position.set(big?0:G.uw2?.03125:.0625,0,0);   /* the second game's small pictures sit half as far over: a thirty-second (DOSBox, level 24, the lever 915 and the writing over it from 1.3 squares: ours was 2 pixels right) */if(big&&!G.uw2)v.flat=[tx+cx,ty+cy,m];m.rotation.y=0;v.g.position.copy(V(tx+cx,ty+cy,o.z/32));v.g.rotation.y=a;
+    const q={p:[],u:[],s:[],l:[]};this.quad(q,[[-w/2,0,0],[w/2,0,0],[w/2,0,h],[-w/2,0,h]],[[0,0],[1,0],[1,1],[0,1]],.95,am);const m=new THREE.Mesh(this.geo(q),this.mat(t,{two:true,own:big&&!G.uw2}));m.position.set(big?0:G.uw2?.03125:.0625,0,0);   /* the second game's small pictures sit half as far over: a thirty-second (DOSBox, level 24, the lever 915 and the writing over it from 1.3 squares: ours was 2 pixels right) */if(big&&!G.uw2){v.flat=[tx+cx,ty+cy,m];const A=(f=>[tx+cx+f*Math.cos(a)/2,ty+cy+f*Math.sin(a)/2]);v.patch={a:A(-1),b:A(1),z:o.z/8,tex:G.walls[this.g.L.tex.walls[o.owner]]};}m.rotation.y=0;v.g.position.copy(V(tx+cx,ty+cy,o.z/32));v.g.rotation.y=a;
     /* a small picture's foot is at its height (the original: the chain, a button and a writing on the first level were drawn
        about 0.06 of a square higher than ours, which hung them from 0.06 above their height) */
     /* stand a hair off the wall, on the player's side */
@@ -223,11 +230,12 @@ class View{
   frame(dt){const g=this.g,P=g&&g.P;if(!P||!this.root)return;this.anim+=dt;if(this.gemV){if(this.gemV.g.parent)this.gemPaint();else this.gemV=null;}const k=Math.floor(this.anim*5);if(k!==this.k){this.k=k;this.cycle(k);}
     const M=this.R.movement,bob=P.air||P.swimming?0:Math.sin((P.walk||0)*Math.PI*2/.75)*.012;let eye=M.eye_height+bob;if(P.swimming)eye=(this.G.uw2?.3:.29)+Math.sin(this.anim*2)*.03;   /* swimming: the first game's eye 0.29 of a square up (fitted on DOSBox, swimming along the first level's water channel); the second's 0.3 (fitted the same way: a step into the lake on its third level, 24.5, 25.5 facing south; ours had 0.2) */this.eye=this.eye===undefined?eye:this.eye+(eye-this.eye)*Math.min(1,10*dt);
     const sv=this.vision;if(sv&&(sv.seconds-=dt)<=0)this.vision=null;   /* a crystal ball's vision of a far place (special trap 2) */
-    if(this.vision){this.cam.position.copy(V(sv.x,sv.y,Math.min(3.95,sv.z)));this.cam.rotation.set(0,-sv.yaw,0);}else{    this.cam.position.copy(V(P.x,P.y,Math.min(3.95,P.z+this.eye)));
+    if(this.vision){this.cam.position.copy(V(sv.x,sv.y,Math.min(3.95,sv.z)));this.cam.rotation.set(0,-sv.yaw,0);}else{    const dots=this.dotsOn(),lean=dots?8/256:0;   /* the first game's eye stands 8/256 of a square to the left of your middle (raster.js) */
+      this.cam.position.copy(V(P.x-Math.cos(P.yaw)*lean,P.y+Math.sin(P.yaw)*lean,Math.min(3.95,P.z+this.eye)));
       /* In the original's window the original does not tilt the eye to look up or down: it slides the picture (the horizon moves
          about 9 of its pixels a key press, 36 at most in both games, straight lines stay upright). So there the camera stays level and the centre of view moves. */
       const sh=this.shear;if(sh){const off=sh.oy-sh.fy*sh.look*(P.pitch/.465);if(sh.at!==off){sh.at=off;this.cam.setViewOffset(sh.ws,sh.h,sh.ox,off,sh.ws,sh.h);this.cam.updateProjectionMatrix();}}
-      this.cam.rotation.set(sh?0:P.pitch,-P.yaw,(this.shake||0)*(Math.random()-.5));}if(this.shake>0)this.shake=Math.max(0,this.shake-dt*.3);
+      this.cam.rotation.set(sh?0:P.pitch,-P.yaw,dots?0:(this.shake||0)*(Math.random()-.5));if(dots&&this.shake)this.cam.rotation.x+=this.shake*.4*(Math.random()-.5);}if(this.shake>0)this.shake=Math.max(0,this.shake-dt*.3);
     const here=g.L&&g.L.tiles[Math.floor(P.y)*64+Math.floor(P.x)],lv=here?this.amb(here):0,voidL=this.G.uw2&&g.no>=64&&g.no<72,sh=this.shades()[Math.max(0,Math.min(7,Math.max(g.light(),voidL?lv:lv-1,!this.G.uw2&&g.no===8?3:0)))];   /* the second game lights the whole view by the square you stand in */
     /* the first game's Void: its walls and floors are not darkened (below), and its things (the gates) are shaded as by light 3 with no
        light of your own (DOSBox, level 9 from 31.4, 58.5 facing east: the blue gate 1.1 squares off is mostly colour 199, as ours at
@@ -247,20 +255,39 @@ class View{
        every one (mean difference 7.24 to 6.80) and leaves the darkening inside the reach as it was. (this.squareReach: tests) */
     this.U.uTR.value=(this.squareReach??true)?1:0;   /* the second game too (same light code): over its 26 pairs no worse, the lava hall on level 34 nearer the original (11.9 to 9.8) */this.U.uTile.value.set(Math.floor(P.x),Math.floor(P.y));
     const reach=this.U.uMode.value>1.5?30:Math.max((sh[2]+.5)*this.U.uLU.value-this.U.uLO.value,...this.U.uAmb.value.map(v=>v.z?9:0))+1.5,yaw=-P.yaw;
-    for(const [o,v] of this.objs){if(v.npc){const n=o,d=Math.hypot(n.fx-P.x,n.fy-P.y);v.g.visible=d<reach;if(!v.g.visible)continue;const a=Math.atan2(P.x-n.fx,P.y-n.fy),rel=(((n.face||0)-a)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);let view=Math.round(rel/(Math.PI/4))&7;const act=n.act==='dying'?'die':/^attack/.test(n.act)?n.act:n.act;if(act!=='idle'&&act!=='walk')view=0;
+    const dots1=this.dotsOn();for(const [o,v] of this.objs){if(v.npc){const n=o,d=Math.hypot(n.fx-P.x,n.fy-P.y);v.g.visible=d<reach;if(!v.g.visible)continue;const a=Math.atan2(P.x-n.fx,P.y-n.fy),rel=(((n.face||0)-a)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);let view=Math.round(rel/(Math.PI/4))&7;const act=n.act==='dying'?'die':/^attack/.test(n.act)?n.act:n.act;if(act!=='idle'&&act!=='walk')view=0;
         const l=v.npc.anim(act,view);let i=n.act==='dying'?Math.min(l.length-1,Math.floor(n.t*4.5)):n.cast?Math.min(l.length-1,n.cast.c)/* a spell or throw: one picture a turn, as a swing */:/^attack/.test(n.act)?(this.G.uw2&&n.swing!==undefined?Math.min(l.length-1,n.swing)/* the second game: one picture a turn of the swing (UW2.EXE 0x1ADDC) */:Math.min(l.length-1,Math.floor(n.t/.7*l.length))):Math.floor(this.anim*(act==='walk'?7:2.5)+(n.i||0))%l.length;
-        const t=this.critTex(n,l[i])||this.critTex(n,l[0]);if(t)this.setPic(v.m,t,false,self.UW_CPX||(this.G.uw2?CPX:CPX1));v.g.position.copy(V(n.fx,n.fy,n.fz));v.m.rotation.y=yaw;v.m.position.set(Math.cos(yaw)*v.m.userData.shift,v.m.userData.lift,-Math.sin(yaw)*v.m.userData.shift);const c=v.m.material.uniforms.uTint.value;n.hurt>0?c.setRGB(1.8,.6,.6):n.held>0?c.setRGB(.7,.8,1.5):c.setRGB(1,1,1);v.m.material.uniforms.uGlow.value=0;v.m.material.uniforms.uCl.value=self.UW_CRITSQ===0?-1:this.critStep(n,P,sh);continue;}   /* creatures take the same light as the walls round them (a creature on a lit square of the second game used to glow; the original draws it as dim as its walls, compared on DOSBox) */
+        const t=this.critTex(n,l[i])||this.critTex(n,l[0]);if(t)this.setPic(v.m,t,false,self.UW_CPX||CPX);v.g.position.copy(V(n.fx,n.fy,n.fz));v.m.rotation.y=yaw;v.m.position.set(Math.cos(yaw)*v.m.userData.shift,v.m.userData.lift,-Math.sin(yaw)*v.m.userData.shift);const c=v.m.material.uniforms.uTint.value;n.hurt>0?c.setRGB(1.8,.6,.6):n.held>0?c.setRGB(.7,.8,1.5):c.setRGB(1,1,1);v.m.material.uniforms.uGlow.value=0;v.m.material.uniforms.uCl.value=self.UW_CRITSQ===0?-1:this.critStep(n,P,sh);continue;}   /* creatures take the same light as the walls round them (a creature on a lit square of the second game used to glow; the original draws it as dim as its walls, compared on DOSBox) */
       const d=Math.hypot(v.g.position.x-P.x,-v.g.position.z-P.y);v.g.visible=d<reach;if(!v.g.visible)continue;
       /* A whole-wall picture (366/367, the first game) takes one darkness, from the distance between the eye and its middle with a pull-back of 0.12
          square instead of the walls' 0.3: on DOSBox the patch of big blocks round the banner on level 5 (38, 26) is drawn brighter than the wall
          round it, about step 6.6 from 0.8 square and 10 from 1.5 (ours, darkened as a wall, 8 and 11); 0.12 fits both */
       if(v.flat){const [fx,fy,fm]=v.flat,u=fm.material.uniforms;if(this.U.uVoid.value)u.uCl.value=-1;else{const g=(Math.hypot(fx-P.x,fy-P.y)+.12)/this.U.uLU.value;u.uCl.value=g>sh[2]+.5?16:Math.min(14,Math.max(0,sh[0]+Math.max(0,g*sh[1]*.1767767+sh[3])));}}
-      if(v.m&&v.m.userData.bill){v.m.rotation.y=yaw;if(v.cycle)this.setPic(v.m,v.cycle[1](Math.floor(this.anim*6)%v.cycle[0])||v.m.material.uniforms.map.value);}
+      if(v.m&&v.m.userData.bill){v.m.rotation.y=yaw;if(v.m.material.uniforms.uCl)v.m.material.uniforms.uCl.value=!v.cycle&&dots1?this.flatStep(v.g.position.x,-v.g.position.z,v.g.position.y,P,sh):-1;if(v.cycle)this.setPic(v.m,v.cycle[1](Math.floor(this.anim*6)%v.cycle[0])||v.m.material.uniforms.map.value);}
       if(v.leaf){const to=v.open?1:0;if(v.turn!==to){v.turn+=Math.sign(to-v.turn)*Math.min(Math.abs(to-v.turn),dt*2.6);this.pose(v);}}}
     for(const s of g.shots){if(!s.m){const t=this.shotPic(s);if(!t){s.m=new THREE.Group();}else{s.m=this.billboard(t,{glow:s.picture==='object'?0:1});this.setPic(s.m,t);}this.scene.add(s.m);this.flying=(this.flying||[]).concat({s,m:s.m});}s.m.position.copy(V(s.x,s.y,s.z-.08));s.m.rotation.y=yaw;}
     if(this.flying)this.flying=this.flying.filter(f=>{if(g.shots.includes(f.s))return true;this.scene.remove(f.m);return false;});
     this.fx=this.fx.filter(f=>{f.t+=dt;const i=Math.floor(f.t*12);if(i>=f.n){this.scene.remove(f.m);f.m.material.dispose();return false;}const t=f.pic(i);if(t)this.setPic(f.m,t);f.m.rotation.y=yaw;return true;});
-    this.r.render(this.scene,this.cam);}
+    this.dots(sh);this.r.render(this.scene,this.cam);}
+  /* ---------- the first game's own way of drawing ---------- */
+  /* In the Classic window with its own pictures the first game's walls, floors and ceilings are drawn dot by dot as its program draws
+     them (raster.js), and laid behind the things with each dot's depth, so things still pass behind corners. Everything else (the
+     full view, smoother or Rabblings pictures, the second game, whose drawing is other code) keeps the graphics card's way */
+  dotsOn(){return !!(this.win&&this.G&&!this.G.uw2&&root.UWRaster&&!this.vision&&this.U.uMode.value===0&&this.lookKey()==='plain');}
+  dots(sh){const on=this.dotsOn(),D=this.dt;this.U.uDist.value=on?4:2;this.root.visible=!on;if(D){D.m.visible=on;if(!on&&D.was)for(const v of this.objs.values())if(v.patch)v.flat[2].visible=true;D.was=on;}if(!on)return;const A=root.UWRaster,g=this.g,G=this.G;
+    if(!D||D.scene!==this.scene){const ra=new A.Raster(A.LENS.uw1),n=ra.px.length,tex=(d,t)=>{const x=new THREE.DataTexture(d,ra.W,ra.H,THREE.RGBAFormat,t);x.magFilter=x.minFilter=THREE.NearestFilter;return x;},col=new Uint8Array(n*4),dep=new Uint8Array(n*4);
+      const u={cT:{value:tex(col)},dT:{value:tex(dep)},uLut:this.U.uLut,size:{value:new THREE.Vector2(ra.W,ra.H)},seen:{value:new THREE.Vector2(172,112)},near:{value:this.cam.near},far:{value:this.cam.far}};
+      const m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:u,extensions:{fragDepth:true},depthFunc:THREE.AlwaysDepth,
+        vertexShader:'varying vec2 v;void main(){v=vec2(uv.x,1.0-uv.y);gl_Position=vec4(position.xy,0.0,1.0);}',
+        fragmentShader:'uniform sampler2D cT;uniform sampler2D dT;uniform sampler2D uLut;uniform vec2 size;uniform vec2 seen;uniform float near;uniform float far;varying vec2 v;void main(){vec2 p=(floor(v*seen)+0.5)/size;float i=floor(texture2D(cT,p).r*255.0+0.5);vec4 d=texture2D(dT,p);float q=(d.r*255.0+d.g+d.b/255.0)/255.0;gl_FragDepthEXT=clamp(0.5+0.5*((far+near)/(far-near)-2.0*far*near/(far-near)*q*195.28*0.994),0.0,1.0);gl_FragColor=vec4(texture2D(uLut,vec2((i+0.5)/256.0,0.5/17.0)).rgb,1.0);}'}));
+      m.frustumCulled=false;m.renderOrder=-10;m.raycast=()=>{};this.scene.add(m);this.dt={m,u,ra,col,dep,scene:this.scene};}
+    const {ra,u,col,dep}=this.dt,P=g.P,L=g.L,k=this.k||0,px=ra.px,z=ra.z;
+    const W={tiles:L.tiles,floor:t=>G.floors[L.tex.floors[t.ftex]??L.tex.floors[0]],wall:t=>G.walls[L.tex.walls[t.wtex]],ceil:G.floors[L.tex.ceil],patch:t=>t.list.filter(o=>o.id===366||o.id===367).map(o=>this.objs.get(o)).filter(v=>v&&v.patch&&v.patch.tex).map(v=>v.patch)};
+    for(const v of this.objs.values())if(v.patch)v.flat[2].visible=false;
+    ra.draw({x:P.x,y:P.y,z:Math.min(3.95,P.z+this.eye)-ra.L.up/256,yaw:P.yaw,pitch:this.cam.rotation.x},W,[sh[1],sh[0],sh[3],sh[2]],G.lightmap,{unlit:!!this.U.uVoid.value});
+    /* water and lava move by turning part of the colour table round, so every dot of those colours turns with it */
+    for(let i=0,o=0;i<px.length;i++,o+=4){let v=px[i];if(v>=16&&v<64){if(v<21)v=16+(v-16+495-k%5)%5;else if(v<24)v=21+(v-21+297-k%3)%3;else if(v>=48)v=v&~3|v+k&3;}col[o]=v;let q=Math.min(1,z[i])*255;const a=Math.floor(q);dep[o]=a;q=(q-a)*255;const b=Math.floor(q);dep[o+1]=b;dep[o+2]=Math.floor((q-b)*255);}
+    u.cT.value.needsUpdate=u.dT.value.needsUpdate=true;}
   /* what is under a point of the screen (-1..1)? {o} a thing, or {tx,ty,kind,tex} part of the level */
   pick(nx,ny,max){if(!this.root)return null;this.ray.setFromCamera({x:nx,y:ny},this.cam);const hits=this.ray.intersectObjects([this.root,this.things],true);
     for(const h of hits){if(h.distance>(max||30))break;let p=h.object;if(p.userData.faces){const f=p.userData.faces[Math.floor(h.faceIndex/2)];return {tx:f.tx,ty:f.ty,kind:f.kind,tex:f.tex,d:h.distance,p:h.point};}

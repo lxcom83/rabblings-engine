@@ -3,6 +3,7 @@
    twenty-sixth pass). What makes its picture its own, and not the graphics card's:
    - a wall picture is right across its columns but runs straight down them between the face's corners (0x4045), so close to a slanting
      wall the picture is spread unevenly; a wall with a corner out of view is first cut in four through its middle (0xFEF8);
+   - looking up or down the eye is truly tilted, and a wall's picture then runs straight both ways and is not cut in four (0xFD5D);
    - a floor's picture runs straight both ways between the corners left after cutting to the view (0x3CDA);
    - the darkness is worked out only at those corners, by their true distance, and runs straight between them (0xA9A0, 0x9C59,
      0x4A56), a checker between steps;
@@ -27,7 +28,7 @@ class Raster{
       P=out;if(P.length<3)return null;}
     return P;}
   /* a wall's face: top left, top right, bottom right, bottom left. Split in four when a corner lies out of view */
-  wall(P,tex){let or=0,and=15;for(const p of P){const c=this.code(p);or|=c;and&=c;}if(and)return;if(!or)return this.face(P,tex,true);
+  wall(P,tex){let or=0,and=15;for(const p of P){const c=this.code(p);or|=c;and&=c;}if(and)return;if(!or||!this.level)return this.face(P,tex,this.level);
     const mid=(a,b)=>a.map((v,i)=>(v+b[i])>>1),[a,b,c,d]=P,ab=mid(a,b),bc=mid(b,c),cd=mid(c,d),da=mid(d,a),m=mid(ab,cd);
     for(const q of [[a,ab,m,da],[ab,b,bc,m],[da,m,cd,d],[m,bc,c,cd]])this.face(q,tex,true);}
   floor(P,tex){this.face(P,tex,false);}
@@ -69,10 +70,10 @@ class Raster{
     /* the map turned so that the view looks up it (quarter q: 0 north, 1 east, 2 south, 3 west) */
     const qn=Math.round(cam.yaw/(Math.PI/2)),q=((qn%4)+4)%4,ya=cam.yaw-qn*Math.PI/2,F=[[0,1],[1,0],[0,-1],[-1,0]][q],R=[F[1],-F[0]],tx=Math.floor(cam.x),ty=Math.floor(cam.y),T=w.tiles,ts=(x,y)=>x<0||y<0||x>63||y>63?null:T[y*64+x],far=Math.min(16,shade[3]+2);
     /* where the eye is, in whole 256ths of a square and in the turned map: 8 to the left of your middle and 10 above your eyes' height
-       (the numbers the program writes into its own corner code at 0xF10E, 0xF11A and 0xF126, read from memory at four places) */
+       (tilted, a little further back or on: fitted to the dot at three tilts) (the numbers the program writes into its own corner code at 0xF10E, 0xF11A and 0xF126, read from memory at four places) */
     const s=Math.sin(ya),c=Math.cos(ya),L=this.L,px=Math.floor(cam.x*256),py=Math.floor(cam.y*256),along=d=>(d[0]>0?px:d[0]<0?-1-px:0)+(d[1]>0?py:d[1]<0?-1-py:0),
-      ex=Math.floor(along(R)-L.left*c),ey=Math.floor(along(F)+L.left*s),ez=Math.floor(cam.z*256)+L.up,m=[L.mx*c,L.mx*s,L.mz*s,L.mz*c].map(v=>Math.trunc(v)*2/65536);
-    const at=(x,y,h,u,v)=>{const gx=(x*R[0]+y*R[1])*256-ex,gy=(x*F[0]+y*F[1])*256-ey;return [Math.floor(gx*m[0])+Math.floor(-gy*m[1]),h*64-ez,Math.floor(gx*m[2])+Math.floor(gy*m[3]),u,v];};
+      ex=Math.floor(along(R)-L.left*c),pt=cam.pitch||0,ps=Math.sin(pt),pc=Math.cos(pt),ey=Math.floor(along(F)+L.left*s)-Math.round((L.up+7)*ps),ez=Math.floor(cam.z*256)+Math.round(L.up*pc),m=[L.mx*c,L.mx*s,L.mz*s,L.mz*c].map(v=>Math.trunc(v)*2/65536);
+    const at=(x,y,h,u,v)=>{const gx=(x*R[0]+y*R[1])*256-ex,gy=(x*F[0]+y*F[1])*256-ey;const X=Math.floor(gx*m[0])+Math.floor(-gy*m[1]),hh=h*64-ez;if(!pt)return [X,hh,Math.floor(gx*m[2])+Math.floor(gy*m[3]),u,v];const a=gx*s+gy*c;return [X,Math.floor(hh*pc-a*ps),Math.floor((hh*ps+a*pc)*L.mz/32768),u,v];};this.level=!pt;
     const SL={6:[0,1],7:[0,-1],8:[1,0],9:[-1,0]},SHUT={0:[1,1,1,1],2:[1,0,0,1],3:[1,1,0,0],4:[0,0,1,1],5:[0,1,1,0]};   /* closed to north, east, south, west */
     const square=(i,j)=>{const X=tx+F[0]*j+R[0]*i,Y=ty+F[1]*j+R[1]*i,t=ts(X,Y);if(!t||!t.type)return;const out=Math.floor(Math.sqrt(i*i+j*j)+1e-9)>shade[3],h=t.floor;
       /* a corner of the square in the turned map (a right, b ahead, each 0 or 1) as the world has it, and the floor's height there in quarter squares */
@@ -86,7 +87,9 @@ class Raster{
         if(n&&n.type&&!(SHUT[n.type]&&SHUT[n.type][(dir+2)%4])){t0=H(n,a0-di,b0-dj);t1=H(n,a1-di,b1-dj);}
         const hi=Math.max(t0,t1)-Math.min(z0,z1);if(hi<=0||t0<=z0&&t1<=z1)return;const A=W(a0,b0),B=W(a1,b1);if((B[0]-A[0])*(cam.y-A[1])-(B[1]-A[1])*(cam.x-A[0])>=0)return;this.stand(at,A,B,t0,t1,z0,z1,hi,out?null:w.wall(t));};
       side(1,1,1,0,1,0,(q+1)%4);side(0,1,1,1,0,1,q);side(0,0,0,1,-1,0,(q+3)%4);
-      const D={2:[0,0,1,1],3:[0,1,1,0],4:[1,0,0,1],5:[1,1,0,0]}[t.type];if(D){const A=[X+D[0],Y+D[1]],B=[X+D[2],Y+D[3]];if((B[0]-A[0])*(cam.y-A[1])-(B[1]-A[1])*(cam.x-A[0])<0)this.stand(at,A,B,16,16,h,h,16-h,out?null:w.wall(t));}};
+      const D={2:[0,0,1,1],3:[0,1,1,0],4:[1,0,0,1],5:[1,1,0,0]}[t.type];if(D){const A=[X+D[0],Y+D[1]],B=[X+D[2],Y+D[3]];if((B[0]-A[0])*(cam.y-A[1])-(B[1]-A[1])*(cam.x-A[0])<0)this.stand(at,A,B,16,16,h,h,16-h,out?null:w.wall(t));}
+      /* pictures as big as a wall (things 366 and 367) lie over the wall they stand at; drawn as a wall */
+      if(w.patch&&!out)for(const p of w.patch(t,X,Y)){const [x0,y0]=p.a,[x1,y1]=p.b;if((x1-x0)*(cam.y-y0)-(y1-y0)*(cam.x-x0)>=0)continue;const u=p.tex.w*256-1,v=p.tex.h*64-1;this.face([at(x0,y0,p.z+4,0,0),at(x1,y1,p.z+4,u,0),at(x1,y1,p.z,u,v),at(x0,y0,p.z,0,v)],p.tex,!pt);}};
     for(let j=far;j>=0;j--){for(let i=-far;i<0;i++)square(i,j);for(let i=far;i>0;i--)square(i,j);square(0,j);if(o.row)o.row(j);}
     return this;}
   stand(at,A,B,t0,t1,z0,z1,hi,tex){const u=tex?tex.w*256-256:0x3f00,v=hi*1024-1;this.wall([at(A[0],A[1],t0,0,0),at(B[0],B[1],t1,u,0),at(B[0],B[1],z1,u,v),at(A[0],A[1],z0,0,v)],tex);}
