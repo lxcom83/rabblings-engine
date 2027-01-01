@@ -849,8 +849,8 @@ class Game{
     return hear*4>d2?2:0;}
   strikePlayer(n,m,a,q){if(!a){a=this.pickAttack(m);if(!a)return;n.act='attack'+((m.attacks.indexOf(a)%3)+1);n.t=0;}
     /* the blow's probe is a third of the creature's height, which third picked by a roll (see lands2); where that lands on you: bodyPlace */
-    const P=this.P,ch=((this.G.com[n.id]||{}).height|0)||20,pk=rnd(3),place=this.bodyPlace(n.fz*32+pk*ch/3,n.fz*32+(pk+1)*ch/3),ar=P.wear[place],aw=ar&&this.R.wear.get(ar.id),sh=P.wear.shield&&this.R.wear.get(P.wear.shield.id);
-    const armour=()=>(aw?aw.protection:0)+(sh?Math.ceil(sh.protection/2):0)+this.worn('protection')+this.on('armour');let d,easyDone=false;
+    const P=this.P,ch=((this.G.com[n.id]||{}).height|0)||20,pk=rnd(3),place=this.bodyPlace(n.fz*32+pk*ch/3,n.fz*32+(pk+1)*ch/3);
+    const armour=()=>this.armourAt(place)+this.worn('protection')+this.on('armour');let d,easyDone=false;
     if(!this.G.uw2||q!==undefined){const np=n.npc||{},fierce=np.fierce?1:0,h8=v=>Math.round(((v%TAU)+TAU)%TAU/(Math.PI/4))&7;
       let back=(h8(P.yaw)-h8(n.face!==undefined?n.face:Math.atan2(P.x-n.fx,P.y-n.fy))+4)&7;if(back>4)back=8-back;
       const aim=(a.to_hit||0)+Math.trunc((m.to_hit||0)/2)+(fierce?rnd(6)+7:0)+back,s=aim-P.skills.defence+rnd(31);
@@ -905,14 +905,18 @@ class Game{
      bottom, middle and top of what is struck (heights in z units, 32 to a square; you are 23 tall). Under your bottom + 1: the
      legs (2). Over your top - 1: the head (3). Below your middle: the legs one time in two; at or above it: the head one
      time in three; otherwise the body (0) two times in three and the arms (1) one in three. The number picks one of the four
-     armour bytes of the struck one's table row. Which of your worn pieces fills bytes 1 and 2 was not found in the program;
-     ours takes the gloves for 1 and the leggings or the boots (a coin toss) for 2. Before: a roll among six places */
+     armour bytes of the struck one's table row. Which worn piece fills which: armourAt. Before: a roll among six places */
   bodyPlace(sb,st){const P=this.P,a=Math.round(P.z*32),b=a+23,mid=(a+b)>>1,sm=(Math.round(sb)+Math.round(st))>>1;let k;
     if(a+1>sm)k=2;else if(b-1<sm)k=3;else if(sm<mid&&rnd(2))k=2;else if(sm>=mid&&rnd(3)===0)k=3;else k=rnd(3)?0:1;
-    return ['body','hands',rnd(2)?'legs':'feet','head'][k];}
-  missileHurt(s){const P=this.P,D=Math.max(2,s.power|0),mh=((this.G.com[s.id]||{}).height|0),place=this.bodyPlace(s.z*32,s.z*32+mh),ar=P.wear[place],aw=ar&&this.R.wear.get(ar.id),sh=P.wear.shield&&this.R.wear.get(P.wear.shield.id);
+    return k;}
+  /* what your armour takes off a blow at a place (UW.EXE 0x7E3ED and the bytes 3, 0, 1, 2, 2 at DS:1AF8; UW2.EXE 0x97432, DS:19AC): the helm guards the
+     head, the mail the body, the gloves the arms, the leggings and the boots together the legs; a shield adds to the body and the arms
+     only. Each piece gives its protection x its condition / 64, and one more */
+  armourAt(k){const W=this.P.wear,v=s=>{const o=W[s],a=o&&this.R.wear.get(o.id);return a?((a.protection|0)*(o.quality&63)>>6)+1:0;};
+    return [()=>v('body')+v('shield'),()=>v('hands')+v('shield'),()=>v('legs')+v('feet'),()=>v('head')][k]();}
+  missileHurt(s){const P=this.P,D=Math.max(2,s.power|0),mh=((this.G.com[s.id]||{}).height|0),place=this.bodyPlace(s.z*32,s.z*32+mh);
     let roll=0;for(let i=0;i<Math.floor(D/6);i++)roll+=die(6);if(D%6)roll+=die(D%6);
-    let d=roll-((aw?aw.protection:0)+(sh?Math.ceil(sh.protection/2):0)+this.worn('protection')+this.on('armour'));if(s.picture==='fire'&&this.on('fireproof'))d=Math.ceil(d/3);
+    let d=roll-(this.armourAt(place)+this.worn('protection')+this.on('armour'));if(s.picture==='fire'&&this.on('fireproof'))d=Math.ceil(d/3);
     if(d>0&&P.easy)d>>=1;   /* halved on Easy, as a blow (a 1 halves to nothing) */
     if(d>0)this.hurt(d,'missile',true);else this.ui.sound('block');}
 
