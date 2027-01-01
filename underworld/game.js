@@ -43,8 +43,19 @@ class Game{
   choices(cls){const c=this.R.classes.find(x=>x.id===cls)||this.R.classes[0];return c.skills.filter(l=>l.length>1);}
   pickSkill(r,s){this.rollSkill(s,r);if(!r.order.includes(s))r.order.push(s);}
   vitality(r){const V=this.R.vitality;return V.base+Math.floor(r.str/V.per);}
-  rollSkill(s,P){P=P||this.P;const R=this.R,k=R.skill_roll||{per:5,low:-1,high:6,again:2},sk=R.skills.find(x=>x.id===s);if(!sk)return;if(P.skills[s]){P.skills[s]=clamp(P.skills[s]+(k.again||2),0,30);return;}const st=P[{strength:'str',dexterity:'dex',intelligence:'int'}[sk.stat]];P.skills[s]=clamp(Math.floor(st/k.per)+k.low+rnd(k.high-k.low+1),1,30);}
-  raise(s,by){const P=this.P,sk=this.R.skills.find(x=>x.id===s);if(!sk)return false;const st=P[{strength:'str',dexterity:'dex',intelligence:'int'}[sk.stat]];const before=P.skills[s];P.skills[s]=clamp(before+by+Math.floor(st/12),0,30);return P.skills[s]>before;}
+  /* the program's skill test (UW.EXE 0x3419C, UW2.EXE 0x34FF9): 2 very good, 1 good, 0 not, -1 badly wrong */
+  test(skill,hard){const r=(skill|0)-hard+rnd(31);return r>28?2:r>15?1:r>2?0:-1;}
+  skillStat(s,P){const sk=this.R.skills.find(x=>x.id===s);return sk?{k:{strength:0,dexterity:1,intelligence:2}[sk.stat]|0,v:P[{strength:'str',dexterity:'dex',intelligence:'int'}[sk.stat]]|0}:null;}
+  /* a skill given while a character is made (UW.EXE 0x8141F, UW2.EXE 0x9AF01): 3 for a new one, 1 for one you have; + the stat / 9
+     or / 13; + 0 to 2, or 0 to 1; + three, or two, skill tests of the stat against 20; 30 at most */
+  rollSkill(s,P){P=P||this.P;const q=this.skillStat(s,P);if(!q)return;const had=P.skills[s]|0,n=had?2:3;let v=had+(had?1:3)+Math.floor(q.v/(had?13:9))+rnd(n);for(let i=0;i<n;i++)v+=this.test(q.v,20);P.skills[s]=clamp(v,0,30);}
+  /* a skill advanced in play (UW.EXE 0x814E1, UW2.EXE 0x9AFC3): not past 30, nor once it is over twice its stat. 1 more; 1 more
+     again if it is a skill of dexterity or intelligence under half the stat; and 1 more by chance while it is under the stat (the
+     shortfall against a roll of advance_roll: 25, 40, 10 in the first game, 25, 30, 15 in the second). false: it could not rise */
+  advance(s){const P=this.P,q=this.skillStat(s,P);if(!q)return false;let v=P.skills[s]|0;if(2*q.v<v||v>=30)return false;v++;if(q.k&&v<q.v>>1)v++;if(v<q.v&&rnd((this.R.advance_roll||[25,40,10])[q.k])<q.v-v)v++;P.skills[s]=Math.min(30,v);return true;}
+  /* several skills at once: the fighting ones, the magic ones or the rest. So many tries, each at any of them (the same may come up
+     twice); in the magic ones Mana, while under 8, comes up half the time besides. Gives back those that rose */
+  advanceSome(list){const P=this.P,K=this.R.skills.map(x=>x.id),at=K.indexOf(list[0]),n=list.length,rose=[];for(let i=at===0?3:at===7?2:4;i>0;i--){const s=at===7&&(P.skills[list[0]]|0)<8&&rnd(2)?list[0]:list[rnd(n)];if(this.advance(s))rose.push(s);}return rose;}
   /* The first game's own sums (UW.EXE 0x81305, run when a level is gained or a skill raised): vitality 30 + level x strength / 5,
      mana (mana skill + 1) x intelligence / 8, load 20 x strength: ours' numbers already. ON LEVEL 7 the new mana maximum is
      not put in the flask at all but in the place where the maximum is kept aside (player block + 0xB0), whether the orb
@@ -194,7 +205,7 @@ class Game{
     if(u==='key_gem'&&(R.obj.get(o.id)||{}).use==='portal_gem'){const k=h.id-280;P.faces=(P.faces|0)|1<<k;P.vars[6]=this.gemOpen().indexOf(k);this.consume(h);this.holding=null;this.say(this.t1(338));return true;}
     for(const k of R.combine||[]){const a=R.num(k.a),b=R.num(k.b);if((a===h.id&&b===o.id)||(a===o.id&&b===h.id)){const A=a===h.id?h:o,B=A===h?o:h,own=this.has(o);if(k.uses_a)this.consume(A);if(k.uses_b)this.consume(B);const n=this.make(R.num(k.makes));if(own)this.give(n);else this.put(n,P.x,P.y,P.z);this.say('You make '+this.plain(n)+'.');return true;}}
     if(u==='key'){if(!lock)this.say(this.t1(3));else if((lock.link&63)===h.owner){const was=lock.flags&1;lock.flags^=1;this.say(this.t1(was?5:4));this.ui.sound('lock');if(was)this.fire(o,[422,424,440].slice(uw2?1:0,uw2?3:1));}else this.say(this.t1(2));return true;}
-    if(u==='lockpick'){if(!lock||!(lock.flags&1))this.say(this.t1(uw2?136:122));else if(P.skills.picklock+1+rnd(16)>lock.z+(lock.z>14?99:3)){lock.flags&=~1;this.say(this.t1(uw2?135:121));this.gain(2);}else this.say(this.t1(uw2?133:120));return true;}
+    if(u==='lockpick'){if(!lock||!(lock.flags&1))this.say(this.t1(uw2?136:122));else if(P.skills.picklock+1+rnd(16)>lock.z+(lock.z>14?99:3)){lock.flags&=~1;this.say(this.t1(uw2?135:121));}else this.say(this.t1(uw2?133:120));return true;}
     if(u==='spike'){if(isDoor(o.id)&&o.id<328){o.owner|=2;this.consume(h);this.say(this.t1(129));}else this.say(this.t1(128));return true;}
     if(u==='oil'){const l=R.light.get(o.id);if(l&&!l.on&&/lantern|torch/.test(l.id)){o.quality=63;this.consume(h);this.say(this.t1(uw2?(l.id==='torch'?198:194):(l.id==='torch'?183:179)));}else if(o.id===204||o.id===205){this.consume(o);this.consume(h);this.give(this.make(R.num('torch'),63));this.say(this.t1(uw2?196:181));}else this.say(this.t1(uw2?192:177));return true;}
     if(u==='rock_hammer'&&o.id>=339&&o.id<=342){this.lift(o);if(o.id<342)for(let i=0;i<2;i++)this.put(this.make(o.id===341?342:341),o.tx+.3+i*.3,o.ty+.5,Z(o.z));this.say(this.t1(uw2?149:135));return true;}
@@ -364,6 +375,8 @@ class Game{
   /* ---------- magic ---------- */
   on(does){const s=this.P.spells.find(s=>s.does===does);let p=s?s.power||1:0;return Math.max(p,this.worn(does));}
   cast(spell){const P=this.P,uw2=this.G.uw2,s=spell||this.R.spellRune.get(P.shelf.join(''));if(!s){this.say(this.t1(uw2?227:212));return false;}
+    /* the second game: in Britannia (the castle and what lies under it) nothing above the third circle works; asked before all else (UW2.EXE 0x8DA24) */
+    if(uw2&&this.no<8&&s.circle>(this.R.britannia_circle??3)){this.say(this.t1(228));return false;}
     if(Math.ceil(P.level/2)<s.circle){this.say(this.t1(uw2?225:210));return false;}const cost=s.circle*3;if(P.mana<cost){this.say(this.t1(uw2?226:211));return false;}
     if((this.castWait||0)>0){this.say(uw2?this.t1(11):'You are not yet ready to cast another spell.');return false;}
     /* The cast's skill test, read from the programs (the rune cast UW.EXE 0x78EC8 and UW2.EXE 0x8D9E4; the skill test 0x3419C /
@@ -512,26 +525,44 @@ class Game{
     for(const k of this.npcs()){if(k===n||k.act==='dying')continue;const km=this.R.mon.get(k.id)||{},kr=this.craw(k);if(km.race!==m.race||m.race===undefined)continue;
       const near=kr?Math.abs(Math.floor(k.fx)-tx)+Math.abs(Math.floor(k.fy)-ty)<(kr[0x1e]&15):Math.hypot(k.fx-n.fx,k.fy-n.fy)<5;
       if(near){if(k.g0===undefined)k.g0=k.npc.goal;k.npc.attitude=0;if(k.npc.goal!==9&&k.npc.goal!==6)k.npc.goal=5;k.hunting=6;k.lx=n.fx;k.ly=n.fy;}}}
-  wound(n,d){if(n.act==='dying')return;const m=this.R.mon.get(n.id)||{};n.npc.hp-=d;n.hurt=.25;this.ui.fx('blood',n.fx,n.fy,n.fz+.4,d);if(n.npc.hp<=0)this.kill(n,m);else if(n.npc.hp<n.npc.max*.2&&m.intelligence>6&&rnd(4)===0)n.scared=8;}
-  kill(n,m){n.act='dying';n.t=0;this.gain(m.experience||1);this.ui.sound('die',n.fx,n.fy,n.fz);const G=this.G,nm=n.npc.whoami?G.text.get(7,n.npc.whoami+16):'';
-    if(!G.uw2){const q=this.P.quest;if(nm==='Rodrick')q[11]=1;if(n.id===102&&this.no===1)q[4]=1;if(nm==='Tyball'){q[37]=1;this.tyball();}}}
+  wound(n,d){if(n.act==='dying')return;const m=this.R.mon.get(n.id)||{};n.npc.hp-=d;n.hurt=.25;this.ui.fx('blood',n.fx,n.fy,n.fz+.4,d);if(n.npc.hp<=0){if(this.fallen(n,false))this.kill(n,m);else n.npc.hp=Math.max(1,n.npc.hp);}else if(n.npc.hp<n.npc.max*.2&&m.intelligence>6&&rnd(4)===0)n.scared=8;}
+  kill(n,m){n.act='dying';n.t=0;this.gain(this.worth(n,m));this.ui.sound('die',n.fx,n.fy,n.fz);const G=this.G,nm=n.npc.whoami?G.text.get(7,n.npc.whoami+16):'';
+    if(!G.uw2){const q=this.P.quest;if(n.id===102&&this.no===1)q[4]=1;if(nm==='Tyball'){q[37]=1;this.tyball();}}}
   /* Tyball's last words, then Arial's: she takes her amulet of travel home, so she leaves the Abyss */
   tyball(){const F=this.R.films||{},G=this.G;this.ui.ending('tyball');this.ui.film([F.tyball_dies,F.arial_thanks]).then(()=>{
     for(const n of this.npcs())if(n.npc.whoami&&G.text.get(7,n.npc.whoami+16)==='Arial'){this.lift(n);}this.ui.changed('things');});}
-  bury(n){const m=this.R.mon.get(n.id)||{};this.lift(n);for(const k of this.kids(n))if(!isTrig(k.id)&&!isTrap(k.id)&&this.R.obj.get(k.id))this.put(k,n.fx+(Math.random()-.5)*.4,n.fy+(Math.random()-.5)*.4,n.fz);
+  bury(n){const m=this.R.mon.get(n.id)||{};this.fallen(n,true);this.lift(n);for(const k of this.kids(n))if(!isTrig(k.id)&&!isTrap(k.id)&&this.R.obj.get(k.id))this.put(k,n.fx+(Math.random()-.5)*.4,n.fy+(Math.random()-.5)*.4,n.fz);
     else if(isTrig(k.id))this.trigger(k,n);
     const c=m.remains&&this.R.num(m.remains);if(c)this.put(this.make(c),n.fx,n.fy,n.fz);}
-  gain(x){const P=this.P,E=this.R.experience;P.exp+=x;let l=1;while(l<E.length&&l<16&&P.exp>=E[l])l++;if(l>P.level){while(P.level<l){P.level++;P.points+=1;}const h=P.maxhp;this.derive();P.hp+=P.maxhp-h;this.say(this.t1(this.G.uw2?161:147)+' '+P.level+'!');this.ui.sound('level');}P.points+=0;P.expPoint=(P.expPoint||0)+x;if(P.expPoint>150){P.expPoint-=150;P.points++;}this.ui.changed('stats');}
+  /* Experience, as the programs keep it (UW.EXE 0x341D8, UW2.EXE 0x35035): in tenths of what the character page shows. Deep down the
+     levels count full; where you are stronger than the place (your level over twice the level's number + 2; in the second game the
+     world's) only half, + 1. The second game halves everything first. A skill point comes every skill_point_every of it and with each
+     level; the levels come at level_at (each 500). No more is given past 96000 */
+  gain(x){const P=this.P,uw2=this.G.uw2,R=this.R;x=Math.trunc(x);if(P.xp===undefined){P.xp=Math.round((P.exp||0)*10);P.xpPoints=Math.floor(P.xp/(R.skill_point_every||3000));}
+    if(uw2&&x>0)x=(x+rnd(2))>>1;if(x<0){P.xp=Math.max(0,P.xp+x);P.exp=Math.floor(P.xp/10);this.ui.changed('stats');return;}if(!x||P.xp>96000)return;
+    if((uw2?this.no>>3:this.no+1)*2+2<P.level)x=(x>>1)+1;const pt=Math.floor((P.xp+x)/(R.skill_point_every||3000));if(pt>(P.xpPoints|0)){P.points=(P.points|0)+pt-(P.xpPoints|0);P.xpPoints=pt;}
+    P.xp+=x;P.exp=Math.floor(P.xp/10);const T=R.level_at||[],n=Math.floor(P.xp/500);let up=0;while(P.level+up<16&&T[P.level+up]<=n)up++;
+    if(up){P.level+=up;P.points=(P.points|0)+up;const h=P.maxhp;this.derive();P.hp+=P.maxhp-h;this.say(this.t1(uw2?161:147)+String(P.level).padStart(2)+'.');this.ui.sound('level');}this.ui.changed('stats');}
+  /* what a creature's fall is worth (UW.EXE 0x25B35, UW2.EXE 0x276B7): four times its number in the table, + 2 and two rolls under it,
+     and half again to three times that for a fierce one */
+  worth(n,m){const e=(m.experience|0)||1;let x=4*e+2+rnd(e)+rnd(e);if(n.npc.fierce)x=Math.floor(x*(24+rnd(24))/16);return x;}
+  /* INSAHN (UW.EXE 0x816FD to 0x853AB): where the Cup of Wonder is, at 24, 45 on the third level: a direction when it is more than 4
+     squares off, and how far above or below */
+  cupIs(){const P=this.P,dx=24-Math.floor(P.x),dy=45-Math.floor(P.y),lv=this.no+1;let t=this.t1(35),far=Math.abs(dx)+Math.abs(dy)>4;if(far)t+=this.t1(36+((Math.round(Math.atan2(dx,dy)/(Math.PI/4))+8)&7));
+    if(lv!==3)t+=(far?' and ':'')+this.t1(51+lv-3);else if(!far)t+='very near';return t+'.';}
   chant(text){const P=this.P,uw2=this.G.uw2,m=(this.R.mantras||[]).find(x=>x.id===String(text).trim().toLowerCase());
-    if(!m){const q=String(text).trim().toUpperCase();if(!uw2&&q==='INSAHN')this.say(this.t1(35)+' '+'to be found on the third level.');else if(!uw2&&q==='FANLO'){if(!this.all().some(o=>o.id===225)&&!P.quest.truth){P.quest.truth=1;this.give(this.make(225));this.say(this.t1(136));}}else this.say(this.t1(uw2?29:25));return;}
-    if(P.points<=0){this.say(this.t1(uw2?28:24));return;}P.points--;this.say(this.t1(uw2?30:26));let l=m.skills.slice();if(l.length>1){l=l.sort(()=>Math.random()-.5).slice(0,3);}let any=false;
-    for(const s of l){const nm=this.R.skills.find(x=>x.id===s).name;if(this.raise(s,l.length===1?3:1)){any=true;this.say(this.t1((uw2?32:28)+(l.length===1?0:1))+' '+nm+'.');}}if(!any)this.say(this.t1(uw2?34:30));this.derive();this.ui.changed('stats');}
+    if(!m){const q=String(text).trim().toUpperCase();if(!uw2&&q==='INSAHN')this.say(this.cupIs());else if(!uw2&&q==='FANLO'){if(!this.all().some(o=>o.id===225)&&!P.quest.truth){P.quest.truth=1;this.give(this.make(225));this.say(this.t1(136));}}else this.say(this.t1(uw2?29:25));return;}
+    /* read from UW.EXE 0x816FD: one skill's mantra tries it twice and takes the point only if it rose; a mantra of several always does */
+    const o=uw2?4:0,nm=s=>this.R.skills.find(x=>x.id===s).name;if((P.points|0)<=0){this.say(this.t1(24+o));return;}
+    if(m.skills.length===1){const a=this.advance(m.skills[0]),b=this.advance(m.skills[0]);if(a||b){this.say(this.t1(26+o));P.points--;this.say(this.t1(28+o)+nm(m.skills[0])+'.');}else this.say(this.t1(27+o));}
+    else{const l=this.advanceSome(m.skills).map(nm);P.points--;if(l.length)this.say(this.t1(29+o)+l.map((x,i)=>(i?i===3||i===l.length-1?' and ':', ':'')+x).join('')+'.');else this.say(this.t1(30+o));}
+    this.derive();this.ui.changed('stats');}
   hurt(d,why,asis){const P=this.P;if(P.dead||d<=0)return;if(P.easy&&!asis)d=Math.max(1,Math.round(d*this.R.combat.easy_damage));P.hp-=d;this.ui.flash('#c02020');this.ui.sound('hurt');this.ui.changed('stats');if(P.hp<=0){P.hp=0;P.dead=true;this.died();}}
   /* death: in the first game a planted silver tree brings you back beside it; in the second, dying away from Britannia
      wakes you by the great blackrock gem. Otherwise the death film, then the end. The rules file can turn either off. */
   died(){const P=this.P,F=this.R.films||{},S=this.R.story||{},uw2=this.G.uw2;
-    if(!uw2&&P.sapling&&S.silver_tree!==false){const t=P.sapling;this.ui.film([F.sapling]).then(()=>{this.revive(t.no,t.x,t.y);if(S.silver_tree==='once'){const L=this.level(t.no),tl=L&&L.tiles[Math.floor(t.y)*64+Math.floor(t.x)];if(tl){const k=tl.list.findIndex(o=>o.id===458);if(k>=0)tl.list.splice(k,1);}P.sapling=null;}});return;}
-    if(uw2&&this.no>=8&&S.gem_returns!==false){const g=this.gemRoom();if(g){this.ui.film([F.death]).then(()=>{this.revive(g.no,g.x,g.y);this.say(this.t1(361));});return;}}
+    if(!uw2&&P.sapling&&S.silver_tree!==false){const t=P.sapling;this.ui.film([F.sapling]).then(()=>{this.gain(-Math.floor((P.xp??P.exp*10)/8));this.revive(t.no,t.x,t.y);if(S.silver_tree==='once'){const L=this.level(t.no),tl=L&&L.tiles[Math.floor(t.y)*64+Math.floor(t.x)];if(tl){const k=tl.list.findIndex(o=>o.id===458);if(k>=0)tl.list.splice(k,1);}P.sapling=null;}});return;}
+    if(uw2&&this.no>=8&&S.gem_returns!==false){const g=this.gemRoom();if(g){this.ui.film([F.death]).then(()=>{this.gain(-Math.floor((P.xp??P.exp*10)/9));this.revive(g.no,g.x,g.y);this.say(this.t1(361));});return;}}
     this.ui.film([F.death],true).then(()=>this.ui.ending('death'));}   /* true: in the original's window */
   revive(no,x,y){const P=this.P;P.dead=false;P.hp=P.maxhp;P.mana=Math.max(P.mana,0);P.poison=0;this.enter(no,x,y);this.ui.changed('stats');}
   gemRoom(){for(let n=0;n<8;n++){const L=this.level(n);if(!L)continue;for(let i=0;i<4096;i++)for(const o of L.tiles[i].list)if(o.id===360){const x=i%64+.5,y=(i>>6)+.5;
@@ -874,9 +905,12 @@ class Game{
         if(!uw2){const k=T[o.link],n=k&&T[k.next];if(n&&(isTrap(n.id)||isTrig(n.id)))isTrap(n.id)?this.trap(n,x,y,src,d+1):this.trigger(n,src);}return;}
       case 399:return go();
       case 400:this.say(G.text.get(9,o.quality<<5|o.owner));return go();
-      case 401:if(uw2)this.gain(o.quality<<5|o.owner);return go();
+      case 401:if(uw2)this.gain(((o.quality<<3)+(o.owner&7)-256)*(1<<(o.owner>>3)));return go();
       case 402:P.vz=Math.max(P.vz,o.quality/24*this.R.movement.jump);P.air=true;return go();
-      case 394:if(uw2){const s=this.R.skills[o.quality];if(s&&this.raise(s.id,o.owner))this.say(this.t1(33)+' '+s.name+'.');}return go();
+      case 394:{if(!uw2)return go();/* a test of you (UW2.EXE 0xA1C33): of a stat (0-2), 15 (3) or a skill (4 on) against three times the owner number: heading 1 by the
+             skill test, else it need only be as much. Failed: the chain goes on as usual; passed: the thing after the linked one goes off instead */
+        const v=o.quality<3?[P.str,P.dex,P.int][o.quality]:o.quality===3?15:P.skills[(this.R.skills[o.quality-4]||{}).id]|0,hard=o.owner*3;if(o.heading===1?this.test(v,hard)<=0:v<hard)return go();
+        const k=T[o.link],q=k&&k.next?T[k.next]:null;if(!q)return;return isTrig(q.id)?this.trigger(q,src,(d|0)+1):this.trap(q,x,y,src,(d|0)+1);}
       case 405:{const lo=Math.min(o.quality,o.owner),hi=Math.max(o.quality,o.owner),t=tl;t.up=t.up===undefined?true:t.up;if(t.floor>=hi)t.up=false;if(t.floor<=lo)t.up=true;t.floor=clamp(t.floor+(t.up?1:-1),lo,hi);t.changed=true;this.ui.changed('tiles');return go();}
       case 407:{const f=o.owner,t=tl;const was=t.floor;t.floor=clamp(o.z>>3,0,15);if(was===t.floor)t.floor=clamp(f,0,15);t.ftex=(o.x|((o.y>>1&1)<<3));t.changed=true;this.ui.changed('tiles');return go();}
       case 408:{const v=[[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]][o.heading];for(let i=0;i<Math.max(1,o.quality);i++){const X=x+v[0]*i,Y=y+v[1]*i,t=L.tiles[Y*64+X];if(!t)break;const ex=t.list.find(k=>k.id===356&&k.trapBridge===o.i);if(ex)this.lift(ex);else{const b=this.make(356);b.tex=o.owner;b.trapBridge=o.i;this.put(b,X+.45,Y+.45,Z(o.z));}}return go();}
@@ -938,7 +972,7 @@ class Game{
       npc_xhome:()=>n.npc.xhome,npc_yhome:()=>n.npc.yhome,npc_whoami:()=>n.npc.whoami,npc_hunger:()=>n.npc.hunger,npc_health:()=>n.npc.hp,npc_hp:()=>n.npc.hp,npc_arms:()=>0,npc_power:()=>(this.R.mon.get(n.id)||{}).strength||0,npc_goal:()=>n.npc.goal,npc_attitude:()=>n.npc.attitude,npc_gtarg:()=>n.npc.gtarg,npc_talkedto:()=>n.npc.talked,npc_level:()=>n.npc.level,npc_name:()=>C.name,
       dungeon_level:()=>this.no+1,riddlecounter:()=>P.riddle||0,game_time:()=>Math.floor(P.time),game_days:()=>Math.floor(P.time/1440),game_mins:()=>Math.floor(P.time%1440)};
     const self=this,host={globals:s=>P.globals[s],keep:(s,m)=>{P.globals[s]=m;},getVar:v=>VARS[v]?VARS[v]():0,female:()=>P.female,log:m=>this.ui.log(m),count:o=>this.count(o),handle:o=>this.handle(o),offered:()=>C.mine,
-      setVar(v,x){const a={npc_goal:'goal',npc_attitude:'attitude',npc_gtarg:'gtarg',npc_xhome:'xhome',npc_yhome:'yhome'}[v];if(a)n.npc[a]=x;else if(v==='npc_talkedto')n.npc.talked=1;else if(v==='npc_hp'&&x>0)n.npc.hp=x;else if(v==='riddlecounter')P.riddle=x;else if(v==='play_hunger')P.hunger=clamp(x,0,255);else if(v==='play_hp'&&x>0&&x<=P.maxhp)P.hp=x;else if(v==='play_mana'&&x>=0)P.mana=Math.min(P.maxmana,x);else if(v==='play_poison')P.poison=Math.max(0,x);},
+      setVar(v,x){const a={npc_goal:'goal',npc_attitude:'attitude',npc_gtarg:'gtarg',npc_xhome:'xhome',npc_yhome:'yhome'}[v];if(a)n.npc[a]=x;else if(v==='npc_talkedto')n.npc.talked=1;else if(v==='npc_hp'&&x>0)n.npc.hp=x;else if(v==='new_player_exp'){if(x)self.gain(x);}else if(v==='riddlecounter')P.riddle=x;else if(v==='play_hunger')P.hunger=clamp(x,0,255);else if(v==='play_hp'&&x>0&&x<=P.maxhp)P.hp=x;else if(v==='play_mana'&&x>=0)P.mana=Math.min(P.maxmana,x);else if(v==='play_poison')P.poison=Math.max(0,x);},
       giveToNpc(l,q){let ok=false;for(const h of l){const o=self.handles[h-1];if(!o)continue;const it=q>0&&self.count(o)>q?self.split(o,q):o;C.mine=C.mine.filter(k=>k!==it);if(self.remove(it)||it!==o){self.kids(n).push(it);ok=true;}else if(n.kids.includes(o))ok=true;}self.ui.changed('barter');return ok;},
       judge(){const a=worth(C.mine),b=C.theirs.reduce((s,o)=>s+val(o),0),r=b?a/b:9,sk=P.skills.appraise+die(12);if(sk<8)return 'You are not sure what to make of this trade.';return r>1.6?'This trade is much in their favour.':r>1.1?'This trade is a little in their favour.':r>.85?'This seems a fair trade.':r>.5?'This trade is in your favour.':'You would be getting a wonderful bargain.';},
       offer(){const a=worth(C.mine)*(1+P.skills.charm/60),b=C.theirs.reduce((s,o)=>s+val(o),0);if(!C.mine.length&&C.theirs.length||a<b*(1.15-n.npc.attitude*.08)){C.patience--;return false;}for(const o of C.mine.slice()){self.remove(o);self.kids(n).push(o);}C.mine=[];for(const o of C.theirs.slice())give(o);C.theirs=[];self.ui.changed('barter');return true;},
@@ -946,7 +980,10 @@ class Game{
       call(f,a){const H=i=>self.handles[i-1],match=(o,id)=>o.id===id||(id>=1000&&(o.id>>4)===id-1000);
         switch(f){
           case 'get_quest':return P.quest[a[0]]|0;case 'set_quest':P.quest[a[1]]=a[0];return 0;
-          case 'x_skills':{const s=self.R.skills[a[1]];if(!s)return 0;if(a[0]>=0&&a[0]<=30)P.skills[s.id]=a[0];else if(a[0]===9999)self.raise(s.id,1);self.derive();return P.skills[s.id];}
+          case 'x_skills':{const uw2=self.G.uw2,s=self.R.skills[a[1]];/* 0 to 30 sets it, 9999 only asks, 10000 advances it (Ranthru); in the second game 10001 is a lesson: it takes a skill
+               point, and 0 comes back if you have none or it did not rise (UW.EXE 0x69B53, UW2.EXE 0x76EBB). a[1] -1, -2, -3: a whole group */
+            const v=a[0];if(uw2&&v>10000){if((P.points|0)<=0)return 0;const K=self.R.skills.map(x=>x.id),l=a[1]>=0?(self.advance(K[a[1]])?[1]:[]):self.advanceSome(a[1]===-1?K.slice(0,7):a[1]===-2?K.slice(7,10):K.slice(10,20));self.derive();self.ui.changed('stats');if(!l.length)return 0;P.points--;return 1;}
+            if(!s)return 0;if(v===10000)self.advance(s.id);else if(v>=0&&v<=30)P.skills[s.id]=v;self.derive();self.ui.changed('stats');return P.skills[s.id]|0;}
           case 'x_traps':if(a[0]>=0&&a[0]<=63)P.vars[a[1]]=a[0];return P.vars[a[1]]|0;
           case 'x_clock':if(a[0]>=0&&a[0]<10000)P.xclock[a[1]]=a[0];return P.xclock[a[1]]|0;
           case 'x_exp':self.gain(a[0]);return 0;
@@ -976,7 +1013,7 @@ class Game{
           case 'give_all_stuff':{for(const o of kids())give(o);return 1;}
           case 'x_obj_pos':case 'babl_hack':case 'add_event':case 'gronk_trigger':case 'set_sequence':self.ui.log('talk: '+f+'('+a.join(', ')+') does nothing yet');return 0;}
         self.ui.log('talk: '+f+' does nothing yet');return 0;}};
-    C.run=talk(G,slot,host);this.ui.talk(C);return true;}
+    C.host=host;C.run=talk(G,slot,host);this.ui.talk(C);return true;}
   /* the page asks for the next line; answer is the picked choice or typed words */
   talkStep(answer){const C=this.conv;if(!C)return null;const r=C.run.next(answer);if(!r.done)return r.value;this.endTalk();return null;}
   endTalk(){const C=this.conv,P=this.P;if(!C)return;this.conv=null;const n=C.npc;n.npc.talked=1;if(C.leave)this.lift(n);if(n.npc.attitude===0&&n.npc.goal!==5&&n.id!==127)n.npc.goal=5;this.ui.changed('stats');this.lastTalker=n;if(C.go)this.enter(C.go[0]?C.go[0]-1:this.no,C.go[1]+.5,C.go[2]+.5);if(this.G.uw2)this.scdRun(1);this.lastTalker=null;
@@ -1007,7 +1044,10 @@ class Game{
   light(){let b=0;for(const s of LIGHT_SLOTS){const o=this.P.wear[s],l=o&&this.R.light.get(o.id);if(l&&l.on)b=Math.max(b,l.brightness);}return clamp(Math.max(b,this.on('light')),0,7);}
   douse(){const held=new Set(LIGHT_SLOTS.map(s=>this.P.wear[s]).filter(Boolean));let n=0;const walk=l=>{for(const o of l){const L=this.R.light.get(o.id);if(L&&L.on&&!held.has(o)){o.id=L.other;n++;}if(o.kids)walk(o.kids);}};walk(this.P.pack);for(const s of WEAR){const o=this.P.wear[s];if(o&&!held.has(o)){const L=this.R.light.get(o.id);if(L&&L.on){o.id=L.other;n++;}}}if(n)this.ui.changed('inv');return n;}
   mark(x,y){const k=this.no,s=this.P.seen[k]||(this.P.seen[k]={});s[y*64+x]=1;}
-  see(){const P=this.P,X=Math.floor(P.x),Y=Math.floor(P.y);for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const t=this.w.tile(X+i,Y+j);if(t&&t.type&&(Math.abs(i)+Math.abs(j)<2||this.w.clear(P.x,P.y,P.z+.6,X+i+.5,Y+j+.5,Math.max(this.w.floorH(X+i+.5,Y+j+.5)+.3,P.z+.3),(x,y)=>this.boxes(x,y))))this.mark(X+i,Y+j);}}
+  see(){const P=this.P,seen=P.seen[this.no]||{};let fresh=0;const X=Math.floor(P.x),Y=Math.floor(P.y);for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const t=this.w.tile(X+i,Y+j);if(t&&t.type&&(Math.abs(i)+Math.abs(j)<2||this.w.clear(P.x,P.y,P.z+.6,X+i+.5,Y+j+.5,Math.max(this.w.floorH(X+i+.5,Y+j+.5)+.3,P.z+.3),(x,y)=>this.boxes(x,y)))){if(!seen[(Y+j)*64+X+i])fresh++;this.mark(X+i,Y+j);}}
+    /* squares seen for the first time are worth experience: so many at once x the level's number / 10, the rest dropped (the second game: the world's number); none in the
+       first game's Void (UW.EXE 0x21400, UW2.EXE 0x22BFC; the program counts by the picture drawn, ours by this look round) */
+    if(fresh&&P.level<16&&(this.G.uw2||this.no!==8))this.gain(Math.floor(fresh*(this.G.uw2?((this.no+1)>>3)+1:this.no+1)/10));}
 
   /* one step of play. inp: {fwd, side, turn, run, jump, up, down} each -1..1 or true */
   step(dt,inp){const P=this.P,M=this.R.movement;if(!P||P.dead||this.conv)return;dt=Math.min(dt,.05);this.clock+=dt;if(this.castWait>0)this.castWait-=dt;this.noiseStep(dt);

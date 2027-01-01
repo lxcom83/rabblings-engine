@@ -134,9 +134,62 @@ function qbert(o,x,y,src){const P=this.P,v=P.vars,L=this.L,T=L.things;
       if(s.length>=5){v[105]=5;if(T[666])T[666].invis=0;}}else if(gate)gate.invis=1;retile(this);this.ui.changed('things');return true;}
   return true;}
 
+/* What happens when one of the story's people falls, read from the programs (UW.EXE 0x7460F, UW2.EXE 0x84B6C). Asked twice: dead false,
+   when a blow takes the last of its strength (the answer false: it does not die), and dead true, when it is gone. who is the number the
+   talks know it by; names are the games' own. The beaten mark is kept with the creature, so it is saved. Our own code. */
+function yields(g,n){const c=n.npc;n.act='idle';n.t=0;if(g.G.uw2){c.attitude=2;c.goal=8;c.gtarg=0;}g.talkTo(n);return false;}   /* it stops fighting and speaks */
+function firstTime(g,n,x){if(n.npc.beaten)return false;n.npc.beaten=1;g.gain(x);return true;}
+function fell1(g,n,dead){const q=g.P.quest,who=n.npc.whoami;
+  switch(who){
+    case 22:if(!dead){firstTime(g,n,500);return yields(g,n);}break;   /* the golem: it owns itself beaten, however often */
+    case 11:if(!dead){n.npc.hp=60;return yields(g,n);}break;           /* Thorlson */
+    case 24:if(dead)q[6]=1;break;   /* the prisoner */
+    case 110:if(dead)q[4]=1;break;
+    case 142:if(dead)q[11]=1;break;   /* Rodrick */
+  }
+  return true;}
+/* the castle's alarm: each of the ten guards waiting in the level's trigger square comes, making for the place, and fierce */
+function alarm(g,x,y){const L=g.L,T=L.things,t=L.tiles[29*64+15];if(!t)return;for(const k of t.list.filter(o=>o.id===428)){const tr=T[k.link],c=tr&&T[tr.link];if(!c)continue;if(c.npc){c.npc.xhome=x;c.npc.yhome=y;c.npc.goal=1;c.npc.fierce=1;}g.trigger(k,null);g.lift(k);}}
+/* things set up on a square go off */
+function setOff(g,x,y){const t=g.L.tiles[y*64+x],o=t&&t.list.find(k=>k.id>=384&&k.id<448);if(!o)return;if(o.id>=416)g.trigger(o,null);else g.trap(o,x,y,null,0);}
+function fell2(g,n,dead){const P=g.P,q=P.quest,c=P.xclock,who=n.npc.whoami|0,m=g.R.mon.get(n.id)||{},done=()=>{c[14]=Math.max(c[14]|0,q[129]|0);return true;};let won=false;
+  if(dead){
+    if(m.race===11)for(const k of g.npcs())if(k!==n&&(g.R.mon.get(k.id)||{}).race===11)k.npc.attitude=0;   /* the trilkhai: killing one turns the others on you */
+    if(n.id===78&&g.no===3&&(q[135]|0)<200)q[135]=(q[135]|0)+1;   /* bloodworms under the castle, counted */
+    if(P.arena){const i=P.arena.indexOf(n.i);if(i>=0){P.arena.splice(i,1);won=true;if(!P.arena.length)P.arena=null;q[129]=(q[129]|0)+1;if(who!==100)q[24]=1;}}   /* an opponent in the Pits */
+  }else if((who>=129&&who<=143)||who===168||who===149){if(!(who===141&&(c[1]|0)>=8)){n.npc.hp=Math.max(1,Math.floor((m.hit_points||3)/3)-1);alarm(g,Math.floor(n.fx),Math.floor(n.fy));return false;}}   /* the castle's own people do not die: the guards come */
+  const q1=(i,v)=>{q[i]=v===undefined?1:v;};
+  switch(who){
+    case 75:if(!dead&&n.id!==94){n.id=94;n.npc.hp=92;n.npc.max=92;n.npc.goal=5;n.act='idle';g.ui.changed('things');return false;}break;   /* a guard who is something else */
+    case 3:return true;
+    case 6:if(dead)q1(4);break;            /* Bishop */
+    case 11:q1(10);break;                  /* Freemis */
+    case 31:if(dead)P.vars[243]=1;break;   /* Lord Umbria */
+    case 32:if(dead){for(const k of g.npcs())if(k!==n&&k.act!=='dying'&&(g.R.mon.get(k.id)||{}).race===23)g.bury(k);q1(7);setOff(g,1,2);}break;   /* Praecor Loth: his liches fall with him */
+    case 44:if(dead){q1(66);c[15]=(c[15]|0)+1;}break;   /* Mystell */
+    case 45:q1(69,dead?1:0);break;         /* Altara */
+    case 47:if(!dead){if(g.no>>3===2){if(q[54]){n.act='dying';n.t=0;n.npc.hp=0;g.lift(n);g.ui.changed('things');return false;}return yields(g,n);}   /* Mors Gotha: in Killorn Keep she only speaks, then is gone */
+        yields(g,n);q1(64);c[15]=(c[15]|0)+1;return true;}break;
+    case 49:if(dead)q1(123);break;         /* Relk */
+    case 58:if(dead){q[134]=(q[134]|0)+1;if(q[134]>=2){q1(50);q[134]=24;}}return true;
+    case 72:if(dead){q1(53);c[15]=(c[15]|0)+1;}break;   /* Mokpo */
+    case 98:q1(25);if(won)q[129]+=3;break;      /* Zaria */
+    case 99:if(dead){q1(121);if(!q[23])q[129]=(q[129]|0)+6;}break;   /* Dorstag */
+    case 101:if(dead){q1(65);c[15]=(c[15]|0)+1;if(q[22]&&!q[23])q[22]=0;if(q[23])q[129]=(q[129]|0)+6;}break;   /* Blog */
+    case 100:if(won)q[129]--;if(q[28])return true;/* falls through: Krilner */
+    case 128:if(who===128&&q[119])return true;if(!dead){if(firstTime(g,n,50))return yields(g,n);return true;}break;   /* and Fissif: beaten once, they speak */
+    case 139:if(dead&&(c[1]|0)>=11&&n.npc.xhome>=20&&n.npc.xhome<=22&&n.npc.yhome>=37&&n.npc.yhome<=39)alarm(g,18,40);return true;   /* Nelson */
+    case 140:if(dead){const was=c[1]|0;yields(g,n);c[1]=Math.max(was,(c[3]|0)>=6?14:13);}return true;   /* Patterson */
+    case 141:return true;
+    case 145:if(!dead){const w=g.weapon();if(!w||w.id!==10){n.npc.hp=1;n.npc.goal=5;return false;}w.id=199;c[1]=(c[1]|0)+1;q1(11);g.ui.changed('inv');}break;   /* the Listener: only the jewelled dagger ends it, and breaks */
+    case 152:if(dead){setOff(g,58,18);setOff(g,60,18);q1(122);}break;   /* Bliy Skup Ductosnore */
+  }
+  return done();}
+
 function install(Game){
   /* returns true when the trap's chain should carry on */
   Game.prototype.special=function(o,x,y,src,d){const f=(this.G.uw2?two:one)[o.quality];if(!f){this.ui.log('special trap '+o.quality+' (owner '+o.owner+') does nothing yet');return true;}return f.call(this,o,x,y,src,d)!==false;};
+  Game.prototype.fallen=function(n,dead){return !n.npc||(this.G.uw2?fell2:fell1)(this,n,dead);};
   Game.prototype.newVoidPuzzle=function(){for(let i=101;i<=105;i++)this.P.vars[i]=255;};
 }
 const api={install,VEND};

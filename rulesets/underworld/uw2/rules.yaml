@@ -36,7 +36,11 @@ vitality:
 mana:
   per: 8              # mana = (mana skill + 1) x intelligence / per
 
-experience: [0, 50, 100, 150, 250, 400, 600, 900, 1300, 1800, 2400, 3200, 4200, 5400, 7000, 9000]   # (ours) points needed for each level
+# experience is kept in tenths of what the character page shows; all read from the program
+level_at: [0, 1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192]   # the experience each level is gained at, in steps of 50 as shown
+skill_point_every: 1500   # one skill point for each so much (150 as shown), besides one a level
+advance_roll: [25, 30, 15]   # a skill under its stat rises 1 more when the shortfall beats a roll of this: strength, dexterity, intelligence
+britannia_circle: 3      # no spell above this circle works in Britannia (the castle and below it)
 
 combat:
   roll: 30            # d30 + attack score - defence score: below 16 misses, 29 or more is a telling blow
