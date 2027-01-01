@@ -267,7 +267,7 @@ function create(env){
     /* kept as one of ours (the builder's form: what our flight code flies), with the game's own words for its list */
     function save(name,text){const sq=curSq(),pls=planesOf(),plane=pls[fl.plane%Math.max(1,pls.length)],mt=MTYPES[fl.type];
       const m={own:true,id:'p'+Date.now().toString(36),name,text:text||'',kind:mt[2],type:mt[0],plane,foePlane:null,foes:2,wingmen:Math.max(0,fl.count-1),skill:'veteran',map:regMap(),target:fl.tkind==null?3:[0,2,3,4,5].includes(fl.tkind)?fl.tkind:3,
-        squadron:sq?sq.q.id:null,day:s.day,hour:pad(fl.hour)+':'+pad(fl.minute),weather:s.weather,rockets:fl.ord.some(x=>x&&x.rocket),planner:{start:fl.startL&&fl.startL.name,target:fl.targetL&&fl.targetL.name}};
+        squadron:sq?sq.q.id:null,day:s.day,hour:pad(fl.hour)+':'+pad(fl.minute),weather:s.weather,rockets:fl.ord.some(x=>x&&x.rocket),planner:{start:fl.startL&&fl.startL.name,target:fl.targetL&&fl.targetL.name,startAt:fl.startL?[fl.startL.lat,fl.startL.lon]:null,targetAt:fl.targetL?[fl.targetL.lat,fl.targetL.lon]:null,count:fl.count}};
       env.saveMission(m);}
     B.keys({Escape:()=>{if(stage==='save'){if(nameIn){nameIn.remove();descIn.remove();nameIn=descIn=null;}stage='roster';draw();}else if(stage==='init')env.done('planner',{none:true});else if(stage==='card')stage='init',draw();else if(stage==='start'||stage==='target'){stage='card';draw();}else if(stage==='flight'){stage='card';draw();}else env.done('planner',{none:true});}});
     draw();return {get stage(){return stage;},s,fl,pick};}
