@@ -1,18 +1,18 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BattleTech: The Crescent Hawk's Inception (map viewer)</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BattleTech: The Crescent Hawk's Inception</title>
 <style>
-:root{--line:#3d4a5c;--gold:#e0a84a;--btn:#1b2430}
-html,body{margin:0;height:100%;background:#0b0f14;color:#dbe4ee;font:15px/1.45 system-ui,sans-serif;overflow:hidden}
-#view{position:fixed;inset:0;touch-action:none;cursor:grab}#view.drag{cursor:grabbing}
-#front{position:fixed;inset:0;overflow:auto;padding:24px;background:#0b0f14;z-index:5}#front h1{max-width:760px;margin:0 auto 4px;font-size:22px}#front p{max-width:760px;margin:0 auto 12px;opacity:.85}
-#bar{position:fixed;left:10px;top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:rgba(11,15,20,.82);border:1px solid var(--line);border-radius:8px;padding:7px 10px;max-width:calc(100vw - 42px)}
-#bar button,#bar select{font:inherit;color:inherit;background:var(--btn);border:1px solid var(--line);border-radius:6px;padding:5px 10px;min-height:34px}#bar button.on{border-color:var(--gold);color:var(--gold)}#bar label{display:flex;gap:6px;align-items:center}
+html,body{margin:0;height:100%;background:#000;color:#dbe4ee;font:15px/1.45 system-ui,sans-serif;overflow:hidden}
+#play,#view{position:fixed;inset:0}#view{touch-action:none;display:grid;place-items:center}#view canvas{image-rendering:pixelated}
+#front{position:fixed;inset:0;overflow:auto;padding:24px;background:#0b0f14;z-index:5}#front h1{max-width:760px;margin:0 auto 12px;font-size:22px}
+#err{max-width:760px;margin:12px auto;color:#ffb4a8}
+#touch{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:none;gap:10px;z-index:3}
+#touch button{min-width:64px;min-height:52px;font:600 16px system-ui,sans-serif;color:#dbe4ee;background:rgba(27,36,48,.85);border:1px solid #3d4a5c;border-radius:10px}
 [hidden]{display:none!important}
 </style></head><body>
-<div id="view"></div>
-<div id="bar" hidden><select id="map" aria-label="Map"></select><button id="amiga">Amiga</button><button id="dos">DOS</button><label title="Lean the camera over the map">Lean <input id="lean" type="range" min="0" max="60" value="0"></label><button id="flat" title="Seen straight from above, as in the original">Flat</button></div>
-<div id="front"><h1>BattleTech: The Crescent Hawk's Inception</h1><p>A first look at the game's maps. There is no game to play here yet.</p><div id="load"></div></div>
+<div id="play" hidden><div id="view"></div><div id="touch"><button id="okbtn">OK</button><button id="mbtn">Menu</button></div></div>
+<div id="front"><h1>BattleTech: The Crescent Hawk's Inception</h1><div id="load"></div><div id="err" role="alert" hidden></div></div>
 <script src="../lib/three/three.min.js"></script><script src="../lib/text.js"></script><script src="../lib/gamefolders.js"></script><script src="../import/zip.js"></script><script src="../import/adf.js"></script><script src="../import/amiga.js"></script>
 <script src="../ui/options.js"></script><script src="../ui/loadscreen.js"></script><script src="../render/upscale.js"></script><script src="../render/view3d.js"></script><script src="../render/field2d.js"></script>
-<script src="btfiles.js"></script><script src="btmain.js"></script>
+<script src="../input/pad.js"></script><script src="../ui/menu.js"></script>
+<script src="btfiles.js"></script><script src="btprog.js"></script><script src="btland.js"></script><script src="btscreen.js"></script><script src="btgame.js"></script><script src="btmain.js"></script>
 </body></html>

@@ -30,11 +30,15 @@ with sync_playwright() as pw:
     const px=new Uint8Array(w*h).map((_,i)=>(i*7+(i>>6)*3)&255),pal=new Uint8Array(768).map((_,i)=>i*37&255);F.palette(pal);L.write(px,w);const g=new Uint8Array(w*h);g[5*w+9]=200;G.write(g,w);V.render();
     const gl=V.renderer.getContext(),W=gl.drawingBufferWidth,H=gl.drawingBufferHeight,out=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,out);let bad=0;
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const c=y===5&&x===9?200:px[y*w+x],o=((H-1-Math.floor((y+.5)/h*H))*W+Math.floor((x+.5)/w*W))*4;for(let k=0;k<3;k++)if(Math.abs(out[o+k]-pal[c*3+k])>1)bad++;}
-    const s=F.onField(325,205);F.rig({lean:50});const mid=F.onField(320,200);const before=V.camera.position.z;F.dispose();V.camera.position.z=1;window.dispatchEvent(new Event('resize'));return {bad,s,mid,W,H,left:V.scene.children.filter(c=>c===F.field).length,z:V.camera.position.z};}""")
+    const s=F.onField(325,205),K=RabField2D.create(V,{w:320,h:200,box:4/3});K.rig({});const sq=K.onField(320+160*.999,200);K.rig({lean:40,zoom:2,about:[212,104]});const sq2=K.onField(320,200);K.dispose();F.rig({lean:50});const mid=F.onField(320,200);const before=V.camera.position.z;F.dispose();V.camera.position.z=1;window.dispatchEvent(new Event('resize'));return {bad,s,mid,sq,sq2,W,H,left:V.scene.children.filter(c=>c===F.field).length,z:V.camera.position.z};}""")
   ok(r['bad']==0,'every dot in its place and its own colour (%s wrong)'%r['bad']);ok(r['s']=={'x':32,'y':20,'inside':True},'a place on the page is the right dot');ok(abs(r['mid']['x']-32)<=1 and abs(r['mid']['y']-20)<=1,'and through a leaning camera')
+  ok(abs(r['sq2']['x']-212)<=1 and abs(r['sq2']['y']-104)<=1 and r['sq']['y']==100,'a field of dots that are not square: the camera still looks where it is told')
   p.set_viewport_size({'width':700,'height':400});p.wait_for_timeout(300);ok(r['left']==0 and r['z']==1,'a field put away is gone and lets go of the camera')
   for f in ['a.adf','deep.zip']:
-    p=b.new_page(viewport={'width':900,'height':600});p.on('pageerror',lambda e:er.append(str(e)[:300]));p.goto(U+'battletech/index.html');p.set_input_files('.rl-d1 input >> nth=1',T+'/'+f);p.wait_for_function("()=>!document.querySelector('.rl-go').disabled",timeout=20000);p.click('.rl-go');p.wait_for_function('()=>window.btlab',timeout=20000)
-    ok(p.evaluate('()=>btlab.grids.length===1&&btlab.art.amiga.size===1&&btlab.art.dos.size===0'),'the loading screen reads '+f);p.close()
+    p=b.new_page(viewport={'width':900,'height':600});p.on('pageerror',lambda e:er.append(str(e)[:300]));p.goto(U+'tests/view3d.html');p.set_content('<div id="load"></div>')
+    for x in ['lib/text.js','lib/gamefolders.js','import/zip.js','import/adf.js','ui/options.js','ui/loadscreen.js']:p.add_script_tag(url=U+x)
+    p.evaluate("()=>{RabLoad.create({box:document.getElementById('load'),game:'t',amiga:true,mods:false,titles:[{id:'t',name:'T',needs:['BTTLTECH.ICN','MAPS']}],onStart:r=>{window.got=r.all.map(x=>[x.path,x.amiga,x.file.size]);}});}")
+    p.set_input_files('.rl-d1 input >> nth=1',T+'/'+f);p.wait_for_function("()=>!document.querySelector('.rl-go').disabled",timeout=20000);p.click('.rl-go');g=sorted(p.evaluate('()=>got'))
+    ok([x[0] for x in g]==['Test disk/BATTLETECH/BTTLTECH.ICN','Test disk/BATTLETECH/MAPS'] and all(x[1] for x in g) and g[1][2]==605,'the loading screen reads '+f);p.close()
   ok(not er,'no errors on the page: '+str(er));b.close()
 print('field2d_page: %d checks passed'%n)

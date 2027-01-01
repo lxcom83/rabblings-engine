@@ -11,7 +11,7 @@ stand among them. There is no separate "2D engine".
 
 ```js
 const V = RabView3D.create({parent: holder, box: 4/3});   // the engine's own view
-const F = RabField2D.create(V, {w: 640, h: 480});       // the game's own screen, in its dots
+const F = RabField2D.create(V, {w: 640, h: 480});       // the game's own screen, in its dots; for 320 x 200 on a 4:3 screen add box: 4/3
 const world = F.layer({name: 'world', rect: [60, 30, 520, 360]});
 const glass = F.layer({name: 'glass', rect: [0, 0, 640, 480], order: 1, screen: true});
 glass.hole([60, 30, 520, 360]);                         // the world is seen through this window in the frame

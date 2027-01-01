@@ -35,9 +35,23 @@ function tiles(b){const s=sheet(b),d=s.data,n=Math.floor(d.length/128),px=new Ui
 const HEAD=541;
 /* a map lies in the file as blocks of 8 x 8 tiles, block after block */
 function grid(b,at,w,h){const t=new Uint8Array(w*h);let o=at;for(let by=0;by<h;by+=8)for(let bx=0;bx<w;bx+=8)for(let y=0;y<8;y++)for(let x=0;x<8;x++)t[(by+y)*w+bx+x]=b[o++];return t;}
-function map(b){if(b.length===768)return {w:32,h:24,tiles:grid(b,0,32,24),head:null,chart:true};   /* the star chart: no heading */
-  const w=b[3],h=b[4];if(!w||!h||w%8||h%8||b.length!==HEAD+w*h)throw new Error('this is not one of the game\'s maps');return {w,h,tiles:grid(b,HEAD,w,h),head:b.subarray(0,HEAD)};}
-function maps(b){const out=[];let o=0;while(o<b.length){const left=b.length-o;if(left===768){out.push(map(b.subarray(o)));break;}const n=HEAD+b[o+3]*b[o+4];if(n>left||n===HEAD)throw new Error('the map file is damaged after map '+out.length);out.push(map(b.subarray(o,o+n)));o+=n;}return out;}
-const api={unpack,sheet,picture,tiles,map,maps,EGA};
+/* the heading: who lives there, the houses, their doors (x, y in half tiles of the field), where one stands on coming out, and which building each is */
+function heading(b,big){const txt=(o,n)=>{let s='';for(let i=0;i<n&&b[o+i];i++)s+=String.fromCharCode(b[o+i]);return s;},names=(o,n)=>Array.from({length:n},(_,i)=>txt(o+i*16,16));
+  /* the field and the place in it share one word, whose bytes lie the other way round on the Amiga */
+  const word=o=>big?b[o]<<8|b[o+1]:b[o]|b[o+1]<<8,X=v=>(v>>8&15)*128+(v&127),Y=v=>(v>>12&15)*128+(v&127),list=(o,f)=>Array.from({length:16},(_,i)=>f(word(o+i*2)));
+  return {at:[b[1],b[2]],people:names(5,8),houses:names(133,16),doorX:list(389,X),doorY:list(421,Y),outX:list(453,X),outY:list(485,Y),building:b.slice(517,533),walk:b.slice(533,541)};}
+function map(b,big){if(b.length===768)return {w:32,h:24,tiles:grid(b,0,32,24),head:null,chart:true};   /* the star chart: no heading */
+  const w=b[3],h=b[4];if(!w||!h||w%8||h%8||b.length!==HEAD+w*h)throw new Error('this is not one of the game\'s maps');return {w,h,tiles:grid(b,HEAD,w,h),head:b.subarray(0,HEAD),...heading(b,big)};}
+function maps(b){const out=[];let o=0;while(o<b.length){const left=b.length-o;if(left===768){out.push(map(b.subarray(o)));break;}const n=HEAD+b[o+3]*b[o+4];if(n>left||n===HEAD)throw new Error('the map file is damaged after map '+out.length);out.push(map(b.subarray(o,o+n),true));o+=n;}return out;}
+/* the buildings' scripts: text and small commands (btscript.js), under a simple cipher; on the Amiga all in one file, and its words in letter pairs */
+const BUILDINGS=['TRAINING','CITADEL','COMSTAR','WEAPON','ARMOR','REPAIR','BARRACKS','LOUNGE','GARAGE','HOSPITAL','ARENA','PARTY','CLOTHES','JAIL','MAYOR','WEAPON2','THEATER','FROB','VIEWDISK','BARRACK2','ENTRANCE','HUT','ENDMECH','INSTRUCT','FINDIT','WINSCENE'];
+const plain=d=>{const o=new Uint8Array(d.length);for(let i=0;i<d.length;i++)o[i]=(d[i]+0xa9&255)^0x69;return o;};
+function building(b){const n=b[0]|b[1]<<8;if(n!==b.length-2)throw new Error('this is not one of the game\'s buildings');return plain(b.subarray(2));}
+function buildings(b,starts){return BUILDINGS.map((_,i)=>{const o=starts[i],n=b[o]<<8|b[o+1];if(!n||o+2+n>b.length)throw new Error('the buildings file is damaged at number '+i);return plain(b.subarray(o+2,o+2+n));});}
+/* letter pairs: a byte over 127 is two letters, the second one by its first */
+function words(s,pairs){let t='';for(const c of s)t+=c&128&&pairs?String.fromCharCode(pairs[c>>3&15],pairs[16+(c&127)]):String.fromCharCode(c);return t;}
+/* the DOS release's colours while walking about: it gives three of the sixteen to others (seen on its own screen) */
+const EGA_LAND=EGA.slice();EGA_LAND[9]=EGA[1];EGA_LAND[5]=EGA[9];EGA_LAND[1]=EGA[0];
+const api={unpack,sheet,picture,tiles,map,maps,building,buildings,BUILDINGS,words,EGA,EGA_LAND};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabBT=api;
 })(typeof self!=='undefined'?self:this);
