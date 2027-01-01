@@ -936,7 +936,7 @@ As in the earlier passes, the original also writes an opened door's record with 
 
 Brought up to date in the twenty-third pass. Two kinds are kept apart: what cannot be matched, and what could be but is still open.
 
-Cannot be matched (or is not worth forcing):
+Cannot be matched (or is not worth forcing). The engine owner accepted all three on 2 January 2027 (Master Rules 1.14):
 
 1. **The second game's see-through creatures' bodies** (the ice golem): drawn in ours as a fitted blend over what is behind (XFER.DAT's tables are colour-number tables, and ours draws in full colour); a little weaker than the original on the cave's blues. Matching it exactly would need ours to draw the window in colour numbers.
 2. **Dice**: where the original's dice fall the same way on every fresh start, ours' do not. The level 7 gazer is the plain case: its rules are now the program's (twenty-third pass, 1), the original's gazer backs out to 10 eighths in its first seconds every time, ours does so in about one fight in eight.
@@ -1066,6 +1066,21 @@ Read this pass (UW.EXE): the draw-list builders for a floor (0x21B4A) and a wall
 - **The intro's 7-second hold**: not looked at this pass.
 
 (The scripts named in these notes, such as `u/x.py`, are working tools kept by the engine owner, not part of the engine.)
+
+## Open points, kept for later (2 January 2027)
+
+Live as it is, with the engine owner's agreement. None of these stops play.
+
+- Rules: a thrown thing's bounce and slide, and your look added to a throw; which worn piece guards the arms and legs (a guess).
+- Rules, first game: Confusion and Reveal on the block of squares ahead.
+- Rules, second game: spells over the third circle on its first eight levels (the original seems to refuse them; look on DOSBox first); skill raises; its own area-spell routine.
+- Rules: how soon a creature's thrown stone comes down, not timed again on DOSBox since the fall was changed.
+- Looks: wall pictures close at a steep slant; the light at the level 1 doors and the level 7 far wall; the raised square on level 65; the last guard's 7 seconds in the first game's intro.
+- Page: the original's Detail setting does nothing; a talk or map opened with the mouse or keys cannot be taken over by a controller halfway.
+- Not done: the original's own saved games are not read; no layout of its own for tall screens.
+- Not tested: real phones and controllers; a save out to a file and back through the buttons; a natural barter across a change of look; one whole playthrough of either game beside the original.
+
+Where to start on the rules and looks: "Twenty-third pass: where this stopped" and "Cannot match, and why", below.
 
 ## Joined to the live engine (2 January 2027)
 
