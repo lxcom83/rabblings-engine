@@ -89,6 +89,7 @@ function frontIO(){const cv=$('front').firstElementChild,ctx=cv.getContext('2d')
     /* words under a film's pictures: the original shows none while its speech plays (seen on DOSBox with a Sound Blaster); they
        come back with the Rabblings menu's Subtitles row, or when there is no sound to hear */
     words(n){const v=G&&G.sound(String(n).padStart(2,'0'));ac();return opt.get('subs')==='1'||mute||!v||!AC;},
+    speech(){ac();return !mute&&!!AC;},
     typing(on){if(on)TYPE.on('',e=>frontPush({type:'key',key:e.key}));else TYPE.off();},
     stopVoice(){MIX.stopSpeech();FR.voices=[];},sfx(n){play(n==='klang'?'block':n);}};}
 async function front(g){try{which=g;G=games[g];R=await rules(g);}catch(e){alert(e.message);return;}
