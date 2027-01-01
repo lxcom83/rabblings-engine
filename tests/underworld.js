@@ -94,6 +94,9 @@ if(dir&&which==='uw2'){const files=new Map();for(const s of ['DATA','CRIT'])for(
  g.enter(68,21.5,52.3,0);P.xclock[1]=13;const jar=g.make(278);g.put(jar,21.5,52.8,0);g.broken(jar);ok(P.xclock[3]===6&&P.xclock[1]===14&&P.quest[105]===1,'the air daemon goes into you');
  P.xclock[3]=0;P.hp=30;const jar2=g.make(278);g.put(jar2,21.5,52.8,0);g.broken(jar2);ok(P.hp<=0||P.dead,'without the glaze it kills');P.hp=P.maxhp;P.dead=false;
  const rod=g.make(274);Object.assign(rod,{isq:1,enchant:1,link:576});let c=0;for(let l=8;l<72;l++){if(!G.hasLevel(l))continue;g.enter(l,32.5,32.5,0);const m=g.L.things.find(o=>o&&o.id===53&&o.doordir&&o.tx!==undefined);if(m){g.enter(l,m.tx+.5,m.ty+.5,0);g.use(rod);c++;}}
+ {P.wear={head:null,body:g.make(35),hands:g.make(38),legs:g.make(41),feet:g.make(44),shield:g.make(60)};for(const k in P.wear)if(P.wear[k])P.wear[k].quality=63;
+  const v=i=>((R.wear.get(i).protection*63)>>6)+1;ok(g.armourAt(0)===v(35)+v(60)&&g.armourAt(1)===v(38)+v(60)&&g.armourAt(2)===v(41)+v(44)&&g.armourAt(3)===0,'each piece of armour guards its own place, the shield body and arms');
+  let hurt=0;const foe=g.spawn(64,P.x+1,P.y,0);for(let i=0;i<400;i++){P.hp=P.maxhp=200;P.dead=false;g.strikePlayer(foe,R.mon.get(64),undefined);g.strikePlayer(foe,R.mon.get(64),{to_hit:40,damage:60,chance:100},100);hurt+=P.hp<200;}ok(hurt>0,'blows land on you, armoured');}
  ok(c===8&&P.quest[128]===255&&P.quest[14]===1,'Altara\'s rod breaks the mark in each of the eight worlds');}
 
 /* the second game's scheduled events (scd.js), over a hand-made block */

@@ -850,6 +850,7 @@ class Game{
   strikePlayer(n,m,a,q){if(!a){a=this.pickAttack(m);if(!a)return;n.act='attack'+((m.attacks.indexOf(a)%3)+1);n.t=0;}
     /* the blow's probe is a third of the creature's height, which third picked by a roll (see lands2); where that lands on you: bodyPlace */
     const P=this.P,ch=((this.G.com[n.id]||{}).height|0)||20,pk=rnd(3),place=this.bodyPlace(n.fz*32+pk*ch/3,n.fz*32+(pk+1)*ch/3);
+    const ar=P.wear[['body','hands',rnd(2)?'legs':'feet','head'][place]],aw=ar&&this.R.wear.get(ar.id);   /* the piece that may wear: of leggings and boots either (ours) */
     const armour=()=>this.armourAt(place)+this.worn('protection')+this.on('armour');let d,easyDone=false;
     if(!this.G.uw2||q!==undefined){const np=n.npc||{},fierce=np.fierce?1:0,h8=v=>Math.round(((v%TAU)+TAU)%TAU/(Math.PI/4))&7;
       let back=(h8(P.yaw)-h8(n.face!==undefined?n.face:Math.atan2(P.x-n.fx,P.y-n.fy))+4)&7;if(back>4)back=8-back;
@@ -897,7 +898,7 @@ class Game{
       if(gone){this.shots.splice(this.shots.indexOf(s),1);this.ui.fx(s.picture==='object'?'hit':s.picture,s.x,s.y,s.z);
         if(s.burst)for(const n of this.npcs())if(!s.hitNpc&&n.act!=='dying'&&Math.hypot(n.fx-s.x,n.fy-s.y)<s.burst){if(s.mine)this.anger(n);this.wound(n,die(s.power/2));}
         if(s.thing){/* your thrown thing lies where its flight ended; an orb rock that ends at the orb breaks it */this.land(s.thing,s.x,s.y,{x:s.x,y:s.y},s.z);}
-        if(s.drops&&!s.hitNpc&&rnd(3)){const f=this.w.floorH(s.x,s.y);this.put(this.make(s.drops),s.x,s.y,Math.min(f,s.z));}}}}
+        const fr=s.drops?(this.G.com[s.drops]||{}).frag|0:0;if(s.drops&&!s.hitNpc&&!(fr<=8&&rnd(8)<fr)){const f=this.w.floorH(s.x,s.y);this.put(this.make(s.drops),s.x,s.y,Math.min(f,s.z));}}}}
 
   /* a creature's missile striking you: see release. No roll to hit; the table's hurt thrown as dice, less the armour where it lands */
   /* Where a blow or a missile lands on a body, both games (UW.EXE 0x2441A, called for a missile from 0x258CF with the missile's

@@ -1,14 +1,14 @@
 # Ultima Underworld I and II: how far it has come, for the progress page (docs/PROGRESS.md).
-# Checked against underworld/ORIGINAL-VS-OURS.md (twenty-third pass and the joining of 2 January), underworld/FORMATS.md, rulesets/underworld/ and the code, 2 January 2027.
+# Checked against underworld/ORIGINAL-VS-OURS.md (twenty-fifth pass), underworld/FORMATS.md, rulesets/underworld/ and the code, 2 January 2027.
 name: "Ultima Underworld I and II"
 group: "Older games"
 listed: true
-status: "The first game to its ending; the second through all its worlds, its ending not yet reached by play alone."
+status: "Both games play from the start to their endings."
 tested: "GOG CD image (game.gog, both games)"
 play: "underworld/index.html"
 checks:
   files: done      # both games' files read from the CD image; tests/underworld.js
-  plays: 85        # the first game to its ending; the second game's story marks were missing until 2 January 2027 and its whole story has not been played through since; a few small rules open
+  plays: 92        # the first game to its ending; the second from a new game to its ending by a script that sets no story mark by hand (2 January 2027); a few small rules open
   compared: 80     # every level of the first game and every world of the second, fights, talks, keys, switches, puzzles and the endings, side by side with DOSBox in Classic; neither original was played through in one go, and five small differences in looks are listed
   extras: 40       # the shared modern looks (view.js); few improvements of the game's own yet. A guess
   yaml: done       # rulesets/underworld/uw1 and uw2 with a README

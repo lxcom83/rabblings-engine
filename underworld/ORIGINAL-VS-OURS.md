@@ -2,13 +2,13 @@
 
 Release built against: the GOG copy (game.gog, one CD image holding both games: UW and UW2 folders). The originals were run in DOSBox 0.74 beside ours. Updated 2 January 2027.
 
-## Where Underworld stands (27 December 2026, after the twenty-third pass)
+## Where Underworld stands (2 January 2027, after the twenty-fifth pass)
 
-Is anything open? Yes, a short list, and none of it stops play: both games play to their endings in ours.
+Is anything open? Yes, a short list, and none of it stops play: both games play to their endings in ours, the second now from a new game to its last scene with nothing set by hand (twenty-fifth pass).
 
 Still different from the originals:
 - Looks: wall pictures seen very close at a steep slant are spread a little differently; a few places are one step darker or lighter (the level 1 doors with no light, the far wall on level 7); one raised square in the second game's Void is a few pixels off; the first game's intro does not hold 7 seconds on the last guard; the ice golem's see-through body is a little weaker.
-- Rules: a thrown thing does not bounce or slide where it lands; which worn piece takes a hit to the arms or legs is a guess; in the second game, spells over the third circle work on the first eight levels (the original seems to refuse them there) and skill raises were not compared.
+- Rules: a thrown thing does not bounce or slide where it lands (about a quarter of a square).
 
 What a player would notice from the last pass (the code-reading list):
 - Creatures no longer stand still while they swing: they keep backing off, closing in or drifting, so fights move about more, and a creature can back right out of reach.
@@ -1069,19 +1069,38 @@ Read this pass (UW.EXE): the draw-list builders for a floor (0x21B4A) and a wall
 
 ## Open points, kept for later (2 January 2027)
 
-Live as it is, with the engine owner's agreement. None of these stops play.
+None of these stops play.
 
-- Rules: a thrown thing's bounce and slide, and your look added to a throw; which worn piece guards the arms and legs (a guess).
-- The second game's story played from start to finish in ours, without setting anything by hand.
-- Rules, first game: Confusion and Reveal on the block of squares ahead.
-- Rules, second game: its own area-spell routine. (The circle limit and the skill raises are done: see the twenty-fourth pass.)
+- Rules: a thrown thing's bounce and slide, and your look added to a throw.
+- Rules, second game: the single-target spells (Cause Fear, Charm, Poison, Paralyze and the rest of class 7, the table after DS:1B3D) still work by ours' sums, as do the lengths of Fear and Paralysis in the first game; the barter tricks of two talks (babl_hack 7, 8 and 9: Silanus, Kintara, Merzan).
 - Rules: how soon a creature's thrown stone comes down, not timed again on DOSBox since the fall was changed.
-- Looks: wall pictures close at a steep slant; the light at the level 1 doors and the level 7 far wall; the raised square on level 65; the last guard's 7 seconds in the first game's intro.
+- Looks: wall pictures close at a steep slant; the light at the level 1 doors and the level 7 far wall; the raised square on level 65; the last guard's 7 seconds in the first game's intro. The great gem's colours are from the program, not compared on DOSBox.
 - Page: the original's Detail setting does nothing; a talk or map opened with the mouse or keys cannot be taken over by a controller halfway.
 - Not done: the original's own saved games are not read; no layout of its own for tall screens.
 - Not tested: real phones and controllers; a save out to a file and back through the buttons; a natural barter across a change of look; one whole playthrough of either game beside the original.
 
 Where to start on the rules and looks: "Twenty-third pass: where this stopped" and "Cannot match, and why", below.
+
+## Twenty-fifth pass (2 January 2027): the second game's story played through
+
+A script plays a new game of Labyrinth of Worlds in ours: it walks, takes, uses, talks, fights and sleeps through the game's own routines and sets no story mark by hand (it does move between places directly, has high statistics and is kept alive). It now goes from the first speech to the ending. What had stopped it, each read from UW2.EXE, none watched on DOSBox unless it says so:
+
+- **The schedule** counted levels from 0; the program counts from 1, so events went to the wrong levels. Old saves drop the wrongly kept copies.
+- **The castle's day** (special effect 36, 0x85B34): every two hours people go to bed, to their rooms or about the castle; it had run once only.
+- **Story marks set by the levels** (trap 397 and x_traps in the talks): one numbering covers variables, quests and story clocks. Arriving on a level sets off its enter triggers; traps 388, 403, 404, 406 and 407; two-way switches; special effects 11, 18, 34 (the castle garden withers as the story goes on).
+- **Who will talk** (0x7BA80): ours refused everyone on an errand, and so the Bishop in the Prison Tower, who sends you to Altara, never spoke. In the program only those asleep, or hostile and not marked as talkers, stay silent.
+- **The great gem** (0x94229, 0x8701B, 0x8715E, 0x31392): only key gems Nystul has treated do anything; each lights its face, shakes the room harder than the last, and is counted in story clock 2; the fourth moves the main story on. The face lit now is picked at random among those the story has reached. The pads are the eight directions round the gem; ours had the Pits and the Tomb changed about, and carried you by a guess. Touching the gem does nothing. Its faces have the program's colours.
+- **The air daemon** (story clock 3): basilisk oil on the mud, the mud on you, baked in lava, hardened by Iron Flesh, the stoppered bottle broken at its stone in the Ethereal Void. Broken too soon, it kills you. The horn of Praecor Loth sounds only after.
+- **Altara's rod** (0xA030A) breaks the Guardian's mark in each of the eight worlds; all eight are needed.
+- **Talks**: x_obj_stuff reads as well as sets (Altara knows Relk's head, Nystul a treated gem); lists of sentences (@GS70SI1).
+- **Mors Gotha's book** (0x28806, 0x94E62): taking or reading it is marked, and Nystul asks for it.
+- **Things break** (0x27810, 0x27B84): a thing worn to nothing becomes a broken weapon, rubble or debris.
+
+And these rules:
+
+- **Area spells.** Second game (0x9DF43, the table at DS:1B0C): Sheet Lightning strikes 6 squares for 6 dice of 5; Flame Wind burns up to 10, five of them under creatures, 10 dice of 6; Shockwave hurts all round you for half your casting + 15; Frost 10 to five things ahead; Mass Confusion sends up to 12 wandering; "Mass Paralyze" in fact makes them flee. First game: Confusion (0x34D13) and Reveal (0x34963) on the block ahead.
+- **Armour** (UW.EXE 0x7E3ED, UW2.EXE 0x97432): leggings and boots together guard the legs, gloves the arms; a shield adds to the body and the arms only; each piece gives protection x condition / 64, and one more.
+- **Missiles break** on landing 3 (arrows), 4 (bolts, sling stones) or 5 (stones) times in 8 (0x2D69A); ours had one in three for all.
 
 ## Twenty-fourth pass (2 January 2027): lessons, experience and the story's people, read from the programs
 
