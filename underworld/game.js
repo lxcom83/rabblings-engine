@@ -11,6 +11,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=n=>Math.floor(Math.random()*n
 const Z=z=>z/32;
 const RUSE1=152;   /* the first game's "You cannot use that." (block 1) */
 const isTrap=i=>i>=384&&i<416,isTrig=i=>i>=416&&i<448,isDoor=i=>i>=320&&i<336,isNpc=o=>!!o.npc;
+const TOUCH=new Set(['bleed','fear','smite_undead','charm','poison','paralyse','smite_foe','study']),TOUCH2=new Set(['dispel_rune','mend','remove_trap','identify','open','detect_trap','enchant','gate']);
 const T_USE=[418,434],T_LOOK=[419,435],T_PICK=[417,433];
 const WEAR=['head','body','hands','legs','feet','ring1','ring2','shoulder1','shoulder2','weapon','shield'],LIGHT_SLOTS=['shoulder1','shoulder2','weapon','shield'];
 
@@ -297,6 +298,7 @@ class Game{
     if(this.load()+this.mass(o)>this.P.maxload){this.say(this.t1(uw2?108:95));return false;}
     this.kids(o);if((this.R.obj.get(o.id)||{}).owned&&(this.G.uw2?o.owner&&o.owner<30:(o.owner&31)&&(o.owner&31)<29))this.theft(o);
     if(uw2&&o.id===312&&o.doordir&&o.tx!==undefined){this.P.quest[106]=1;this.theft({owner:28});}   /* Mors Gotha's spellbook (UW2.EXE 0x28806): Nystul asks for it, and its owners are angry */
+    if(o.id===294&&this.P.stones){const i=this.P.stones.indexOf(this.no);if(i>=0)this.P.stones.splice(i,1);}
     this.lift(o);this.fire(o,T_PICK);if(this.R.hold.has(o.id))this.unpackKids(o);this.give(o);this.ui.sound('take');return true;}
   unpackKids(o){for(const k of this.kids(o))if(!isTrig(k.id)&&!isTrap(k.id))this.unpackKids(k);}
   /* taking a thing that belongs to a race: each of that race who sees it thinks less of you. The first game (DOSBox, level 1: the rat's
@@ -371,6 +373,7 @@ class Game{
     /* an orb rock thrown at the orb breaks it as using it does (see orbMana); the rock stays */
     if(!this.G.uw2&&it.id===274&&at){let orb=null;for(let j=-1;j<=1&&!orb;j++)for(let i=-1;i<=1&&!orb;i++){const t=this.w.tile(x+i,y+j);if(t)orb=t.list.find(q=>q.id===279&&Math.hypot(q.tx+(q.x+.5)/8-x,q.ty+(q.y+.5)/8-y)<.6)||null;}
       if(orb){this.put(it,x,y,f===null?zz:f);this.ui.changed('inv');this.smashOrb(orb,null);return true;}}
+    if(it.id===294){P.stones=P.stones||[];P.stones.push(this.no);if(P.stones.length>2)P.stones.shift();}   /* where your moonstones lie (player block + 0x5E), for Gate Travel */
     this.put(it,x,y,f===null?zz:f);this.ui.changed('inv');return true;}
   /* the talismans: the strings after "You see " (first game's block 1, 261-269) name them in this order: book, taper, lit taper,
      wine, standard, shield, cup, sword, ring (the ring is the iron ring, 54, the level 5 puzzle's reward) */
@@ -417,8 +420,9 @@ class Game{
      (UW.EXE 0x38B5C, 0x384E4), so nothing could happen. With the record made as the game's own (flags 4), a left click on the
      wand in the pack fires at once with no words and takes a charge (12 to 11); from three squares off, facing them, one of the
      two skeletons on level 4 was gone. What it strikes: see area1 */
-  needsMark(s){return s.does==='missile'||(s.does==='smite_undead'&&!!this.G.uw2);}
-  markKind(s){return s&&s.does==='smite_undead'?'creature':'ring';}
+  /* the second game's spells on one creature or one thing (class 7, UW2.EXE 0x9E030) all wait for the pointer */
+  needsMark(s){return s.does==='missile'||!!this.G.uw2&&(TOUCH.has(s.does)||TOUCH2.has(s.does));}
+  markKind(s){return s&&this.G.uw2&&TOUCH.has(s.does)?'creature':s&&this.G.uw2&&TOUCH2.has(s.does)?'thing':'ring';}
   /* The first game's area spells, read from UW.EXE (the block 0x35017, the scan 0x34D67, the point ahead 0x38E1D with the sine
      table at 5624:04E0; nothing from another project). The block is six squares by six: its middle is 4 squares ahead of the
      caster along the heading (the heading in 256ths of a turn; each of the two offsets is sine or cosine x 4 cut to a whole
@@ -477,7 +481,7 @@ class Game{
     else if(kind==='confuse')run(12,'all',(x,y,o)=>!!(o&&o.npc&&this.confused(o)),4,2);
     else if(kind==='terror'){let sum=0;run(50,false,(x,y,o)=>{if(this.resists(o,0x80)||c*10<sum)return false;sum+=o.npc.hp;if(o.npc.goal===6)burn(x,y,o,c,3);else{o.npc.goal=6;o.npc.gtarg=1;o.scared=60;}this.ui.fx('magic',o.fx,o.fy,o.fz+.4);return true;},4,2);}}
   /* the mark given (Classic): aim = {yaw, pitch} through the pointer, o = the creature under it if any */
-  fireAimed(aim){const a=this.aiming;if(!a)return false;if(this.markKind(a.spell)==='creature'&&!(aim&&aim.o&&aim.o.npc)){if(!this.G.uw2)this.say(this.t1(RUSE1));return false;}this.aiming=null;this.ui.changed('aim');if(a.wand){if(a.wand.quality>0)a.wand.quality--;}
+  fireAimed(aim){const a=this.aiming;if(!a)return false;const mk=this.markKind(a.spell);if(mk==='creature'&&!(aim&&aim.o&&(aim.o.npc||a.spell.does==='study'||a.spell.does==='smite_undead'&&aim.o.id===19))||mk==='thing'&&!(aim&&aim.o)){if(!this.G.uw2)this.say(this.t1(RUSE1));return false;}this.aiming=null;this.ui.changed('aim');if(a.wand){if(a.wand.quality>0)a.wand.quality--;}
     this.effect(a.spell,{aim});return true;}
   effect(s,o){if(this.G.uw2&&s.id==='iron_flesh'&&this.P.xclock[3]===4){this.P.xclock[3]=5;this.say(this.t1(335));}   /* the baked mud hardens (0x9CBD7) */
     const P=this.P,R=this.R,uw2=this.G.uw2,add=()=>{P.spells=P.spells.filter(x=>x.id!==s.id&&x.does!==s.does);if(P.spells.length>=3)P.spells.shift();P.spells.push({id:s.id,name:s.name,does:s.does,power:s.power||1,left:s.seconds||120,all:s.seconds||120});this.ui.changed('spells');this.ui.flash('#4060ff');};
@@ -497,22 +501,40 @@ class Game{
       case 'freeze_time':this.frozen=s.seconds;add();break;
       case 'missile':this.shoot({x:P.x,y:P.y,z:P.z+R.movement.eye_height-.08,...(o&&o.aim?{yaw:o.aim.yaw,pitch:o.aim.pitch}:this.line()),speed:7,power:s.power,burst:s.burst||0,picture:s.picture||'magic',mine:true,homing:s.homing});break;
       case 'wind':if(uw2){this.area2(s.picture);break;}if(!uw2&&s.picture!=='rock'){this.areaWind(P.x,P.y,P.yaw,null,s.picture==='fire'?1:2);break;}for(let i=-2;i<=2;i++)if(s.picture!=='rock')this.shoot({x:P.x,y:P.y,z:P.z+.5,yaw:P.yaw+i*.22,pitch:P.pitch,speed:6,power:Math.round(s.power*.6),burst:.8,picture:s.picture,mine:true});if(s.picture==='rock'){for(const n of nearby(5))this.wound(n,die(s.power));this.ui.flash('#806040');}break;
-      case 'poison':{const n=uw2?foe():near1();if(n){n.poisoned=s.power;n.poisonT=0;this.anger(n);}else this.nothing();break;}
+      /* the spells on one creature, both games (UW.EXE 0x34C29-0x34D66; UW2.EXE 0x9D293-0x9DB45 and the table at DS:1B4B). Poison: five dice of four at once,
+         of the poison kind. Cause Fear: what does not shrug off magic runs (goal 6). Paralyze: the first game leaves it standing, calm (goal 7); the second holds
+         all but the undead for 16 turns and a roll of 0-15 times a third of your casting more (goal 15, a turn a quarter second), and then it wanders.
+         Ally / Charm: in the second game only those the game marks as weak to it (strings 350 and 351, by number) */
+      case 'poison':{const n=uw2?foe():near1();if(!n){this.nothing();break;}let d=5;for(let i=0;i<5;i++)d+=rnd(4);this.ui.fx('magic',n.fx,n.fy,n.fz+.4);this.touch(n,d,0x13);break;}
+      case 'bleed':case 'smite_foe':{const n=foe();if(!n){this.nothing();break;}const raw=this.craw(n);if(raw&&!(raw[8]>>3&3)){this.say(this.t1(299));break;}const c=P.skills.casting|0;this.ui.fx('blood',n.fx,n.fy,n.fz+.4);this.touch(n,s.does==='bleed'?(c>>1)+10:c*3+110,4);break;}
       case 'terror':this.area2('terror');break;
-      case 'paralyse':{const n=uw2?foe():near1();if(n)n.held=s.seconds;else this.nothing();break;}
-      case 'charm':{const n=uw2?foe():near1();if(n){n.npc.attitude=3;n.npc.goal=8;n.held=0;}else this.nothing();break;}
-      case 'fear':{if(!uw2){const n=near1();if(n&&(!s.undead||undead(n)))n.scared=s.seconds;break;}for(const n of nearby(7))if(!s.undead||undead(n))n.scared=s.seconds;break;}
+      case 'paralyse':{const n=uw2?foe():near1();if(!n){this.nothing();break;}if(this.resists(n,uw2?0x80:3))break;this.ui.fx('magic',n.fx,n.fy,n.fz+.4);n.npc.attitude=1;n.npc.gtarg=1;n.hunting=0;n.swing=undefined;n.cast=undefined;
+        if(uw2){n.npc.goal=15;n.held=(rnd(16)*Math.floor((P.skills.casting|0)/3)+16)/4;}else n.npc.goal=7;break;}
+      case 'charm':{const n=uw2?foe():near1();if(!n){this.nothing();break;}if(this.resists(n,3))break;this.ui.fx('magic',n.fx,n.fy,n.fz+.4);
+        if(uw2){const w=n.npc.whoami|0,t=w<140?this.t1(350):this.t1(351);if(t[w<140?w:w-140]!=='+')break;n.npc.goal=8;n.npc.gtarg=0;}else{if(!(n.npc.hunger&64)){n.npc.goal=2;n.npc.gtarg=0;}n.npc.hunger|=64;}n.npc.attitude=3;n.held=0;n.hunting=0;break;}
+      case 'fear':{const n=uw2?foe():near1();if(!n){if(uw2)this.nothing();break;}if(s.undead&&!undead(n)||this.resists(n,3))break;if(uw2)n.npc.attitude=1;n.npc.goal=6;n.npc.gtarg=1;n.scared=60;this.ui.fx('magic',n.fx,n.fy,n.fz+.4);break;}
       case 'confuse':if(uw2)this.area2('confuse');else{let c=3;for(let i=0;i<3;i++)c+=rnd(4);this.area1(P.x,P.y,P.yaw,null,c,false,(x,y,n)=>this.confused(n));}break;
       case 'smite_undead':{if(!uw2){/* first game (UW.EXE 0x34B8A): the first creature in the block ahead that carries the undead bit takes 255, unless its magic bits save it; no words either way */
           this.area1(P.x,P.y,P.yaw,null,1,false,(x,y,n)=>{const b=(this.G.com[n.id]||{}).scale|0;if(!(b&0x80))return false;if(!(rnd(3)<(b&3))){this.anger(n);this.wound(n,255);}return true;});break;}
-        const n=foe();if(n&&undead(n))this.wound(n,s.power);else this.nothing();break;}
-      case 'study':{const n=foe();if(n)this.say(this.describe(n)+' Vitality '+n.npc.hp+' of '+n.npc.max+'.');else this.nothing();break;}
+        /* the second game (0x9D293): only the undead bit counts; 255, but a lich loses only half of what it has left. A lich's skull (19) falls to bones */
+        if(o&&o.aim&&o.aim.o&&o.aim.o.id===19){const k=o.aim.o;k.id=195;this.ui.changed('things');break;}
+        const n=foe();if(!n){this.nothing();break;}if(((this.G.com[n.id]||{}).scale|0)&0x80){const lich=(this.craw(n)||[])[9]===0x17;this.touch(n,lich?n.npc.hp>>1:255,3);}break;}
+      /* Study Monster (0x9EAD8), in the game's own words */
+      case 'study':{const th=o&&o.aim?o.aim.o:this.aimThing,n=foe();if(!n&&!(th&&(th.id===19||th.id===461))){this.nothing();break;}
+        const un=n?(this.resists(n,0x80)?2:0):th.id===19?2:0,f=(n&&n.npc.fierce?1:0)|un;const sp=i=>this.t1(i)+' ';let t=sp(309+f);
+        if(!n){this.say(t+'the '+this.plain(th).replace(/^(an?|some) /,'')+'.');this.say(sp(313)+((th.quality&63)|3)+'.');this.say(sp(317)+this.t1(326)+', '+this.t1(327)+'.');break;}
+        const raw=this.craw(n)||[],hide=n.npc.whoami===100;this.say(t+this.plain(n)+'.');this.say(sp(313)+(hide?30:n.npc.hp)+'.');if(raw[15])this.say(this.t1(316).trim());
+        const l=[3,4,8,16,32,64].map((ty,i)=>this.resists(n,ty)&&!(ty===8&&raw[9]===0x17)?this.t1(326+i):'').filter(Boolean);if(l.length)this.say(sp(317)+l.join(', ')+'.');break;}
       case 'detect':{const l=this.npcs().filter(n=>this.dist(n)<12);const k=uw2?63:59;if(!l.length)this.say(this.t1(k+3));else{const n=l.sort((a,b)=>this.dist(a)-this.dist(b))[0],a=(Math.round(Math.atan2(n.fx-P.x,n.fy-P.y)/(Math.PI/4))+8)%8;this.say(this.t1(k+(l.length===1?0:l.length<5?1:2))+' '+this.t1((uw2?40:36)+a)+'.');}break;}
-      case 'open':{const d=this.aimThing;if(d&&this.near(d,4)){const l=this.kids(d).find(k=>k.id===271);if(l&&(l.flags&1)){l.flags&=~1;this.say(this.t1(uw2?286:270));}else if(isDoor(d.id)&&d.id<328&&(d.id&7)!==6)this.setDoor(d,true);else this.nothing();}else this.nothing();break;}
+      case 'open':{const d=o&&o.aim?o.aim.o:this.aimThing;if(d&&this.near(d,4)){const l=this.kids(d).find(k=>k.id===271);if(l&&(l.flags&1)){l.flags&=~1;this.say(this.t1(uw2?286:270));}else if(!uw2&&isDoor(d.id)&&d.id<328&&(d.id&7)!==6)this.setDoor(d,true);else this.nothing();}else this.nothing();break;}
       case 'spike_door':{const d=this.aimThing;if(d&&isDoor(d.id)&&d.id<328)d.owner|=2;else this.nothing();break;}
-      case 'identify':{const l=this.all();let n=0;for(const x of l)if(!x.known&&this.enchantOf(x)){x.known=true;n++;this.say(this.describe(x));}if(!n)this.nothing();break;}
-      case 'mend':{const w=P.wear.weapon;if(w)w.quality=63;for(const k of WEAR)if(P.wear[k]&&R.wear.has(P.wear[k].id))P.wear[k].quality=63;break;}
-      case 'remove_trap':case 'detect_trap':case 'reveal':{let n=0;if(s.does==='reveal'){if(uw2)this.area1(P.x,P.y,P.yaw,null,100,'all',(x,y,o)=>{if(!o)n+=this.revealIn(this.L.tiles[y*64+x]);return false;},1,2);else this.area1(P.x,P.y,P.yaw,null,3+rnd(4)+rnd(4)+rnd(4),'all',(x,y,o)=>{const k=o?0:this.revealIn(this.L.tiles[y*64+x]);n+=k;return k>0;});if(!n)this.nothing();this.ui.changed('things');break;}const X=Math.floor(P.x),Y=Math.floor(P.y);for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const t=this.w.tile(X+i,Y+j);if(!t)continue;for(const o of t.list.slice()){if(isDoor(o.id)&&(o.id&7)===7)o.found=true;if(o.id===416&&this.L.things[o.link]&&[384,386,390].includes(this.L.things[o.link].id)){n++;if(s.does==='remove_trap')this.lift(o);}if(s.does==='reveal'&&o.invis&&o.id<384)o.invis=0;}}this.say(n?(s.does==='remove_trap'?'You disarm a trap.':this.t1(uw2?304:98).split('!')[0]+'!'):this.t1(uw2?110:97));this.ui.changed('things');break;}
+      case 'identify':{if(uw2){const k=o&&o.aim?o.aim.o:this.aimThing;if(!k){this.nothing();break;}if(!k.npc)k.known=true;this.say(this.describe(k));break;}const l=this.all();let n=0;for(const x of l)if(!x.known&&this.enchantOf(x)){x.known=true;n++;this.say(this.describe(x));}if(!n)this.nothing();break;}
+      /* Mending (0x9F470): one weapon, piece of armour, wand, door or thing of the 176-191 row is made whole */
+      case 'mend':{const k=o&&o.aim?o.aim.o:this.aimThing||(!(o&&o.aim)&&P.wear.weapon);if(k&&!k.npc&&(k.id<64||k.id>=144&&k.id<160||k.id>=176&&k.id<192||k.id>=320&&k.id<336)){this.say(this.t1(303)+' '+this.plain(k).replace(/^(an?|some) /,'')+'.');k.quality=63;this.ui.changed('inv');}else this.say(this.t1(322));break;}
+      case 'dispel_rune':{const k=o&&o.aim?o.aim.o:this.aimThing;if(k&&(k.id===414||k.id===415)){this.lift(k);this.ui.changed('things');}else this.say(this.t1(302));break;}
+      case 'remove_trap':case 'detect_trap':case 'reveal':{let n=0;if(uw2&&s.does!=='reveal'){/* on the thing pointed at (0x9C510, 0x9C5A7 with a skill of 45, which cannot fail): a trigger of the trapped kind (432-447) in it, and its trap */
+          const k=o&&o.aim?o.aim.o:this.aimThing,t=k&&this.kids(k).find(q=>q.id>=432&&q.id<448);if(s.does==='detect_trap'){this.say(this.t1(t?304:305));break;}
+          if(t){const tr=this.L.things[t.link],nm=!tr?'trap':(tr.id&63)===15?'trap':tr.id===384&&tr.owner?'poison trap':this.plain(tr).replace(/^(an?|some) /,'');const i=k.kids.indexOf(t);if(i>=0)k.kids.splice(i,1);this.say('The '+nm+' on the '+this.plain(k).replace(/^(an?|some) /,'')+' '+this.t1(360));this.ui.changed('things');}break;}if(s.does==='reveal'){if(uw2)this.area1(P.x,P.y,P.yaw,null,100,'all',(x,y,o)=>{if(!o)n+=this.revealIn(this.L.tiles[y*64+x]);return false;},1,2);else this.area1(P.x,P.y,P.yaw,null,3+rnd(4)+rnd(4)+rnd(4),'all',(x,y,o)=>{const k=o?0:this.revealIn(this.L.tiles[y*64+x]);n+=k;return k>0;});if(!n)this.nothing();this.ui.changed('things');break;}const X=Math.floor(P.x),Y=Math.floor(P.y);for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const t=this.w.tile(X+i,Y+j);if(!t)continue;for(const o of t.list.slice()){if(isDoor(o.id)&&(o.id&7)===7)o.found=true;if(o.id===416&&this.L.things[o.link]&&[384,386,390].includes(this.L.things[o.link].id)){n++;if(s.does==='remove_trap')this.lift(o);}if(s.does==='reveal'&&o.invis&&o.id<384)o.invis=0;}}this.say(n?(s.does==='remove_trap'?'You disarm a trap.':this.t1(uw2?304:98).split('!')[0]+'!'):this.t1(uw2?110:97));this.ui.changed('things');break;}
       /* Altara's ring (the spell number 208; UW2.EXE 0xA02B1, 0xA030A): the nearest of the Guardian's marks (a signet ring nobody can see, flags 2 and
          4) within two squares each way is broken. Quest 128 keeps a mark for each world done (the castle has none), quest 52 the Ice Caverns', and all eight set quest 14 */
       case 'break_line':{const X=Math.floor(P.x),Y=Math.floor(P.y);let hit=null;for(let i=-2;i<=2&&!hit;i++)for(let j=-2;j<=2&&!hit;j++){const t=this.w.tile(X+i,Y+j);hit=t&&t.list.find(q=>q.id===53&&q.doordir&&q.invis)||null;}
@@ -520,7 +542,11 @@ class Game{
         if(!((P.quest[128]|0)&b)){P.quest[128]=(P.quest[128]|0)|b;if((P.quest[128]&255)===255)P.quest[14]=1;if(this.no>>3===3)P.quest[52]=1;this.ui.shake&&this.ui.shake(.05);this.ui.sound('rumble');}break;}
       case 'map_area':{const X=Math.floor(P.x),Y=Math.floor(P.y),r=Math.min(20,s.power);for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const t=this.w.tile(X+i,Y+j);if(t&&t.type)this.mark(X+i,Y+j);}this.ui.map&&this.ui.map();break;}
       case 'locate':this.say(uw2?this.t1(298):'You are at '+Math.floor(P.x)+', '+Math.floor(P.y));this.ui.map&&this.ui.map();break;
-      case 'gate':{if(P.moon){const m=P.moon;this.enter(m.no,m.x,m.y);this.ui.flash('#a060ff');}else this.say(this.t1(uw2?289:273));break;}
+      /* Gate Travel: to the moonstone you let go of. The second game (0x9E28E): cast on a moonstone, it takes you to the other one */
+      case 'gate':{const k=o&&o.aim?o.aim.o:this.aimThing,here=uw2&&k&&k.id===294?k:null;if(uw2&&!here){this.say(this.t1(323));break;}
+        const lv=(P.stones||[]).filter(v=>v!==undefined),other=lv.find(v=>v!==this.no),find=n=>{const L=this.level(n);if(!L)return null;for(const t of L.tiles)for(const q of t.list||[])if(q.id===294&&q!==here)return q;return null;};
+        let n=uw2?(other!==undefined?other:this.no):lv[lv.length-1],q=n===undefined||!lv.length?null:find(n);if(!q){this.say(this.t1(uw2?289:273));break;}
+        this.enter(n,q.tx+(q.x+.5)/8,q.ty+(q.y+.5)/8);this.ui.flash('#a060ff');break;}
       case 'ward':this.put(Object.assign(this.make(uw2?414:455),{ward:s.power||12,quality:63}),P.x+Math.sin(P.yaw)*.6,P.y+Math.cos(P.yaw)*.6,P.z);this.say(uw2?'The rune is placed.':this.t1(276));break;
       case 'summon':{const l=[...R.mon.values()].filter(m=>m.level<=P.level+2&&m.level>0&&m.speed);const m=l[rnd(l.length)];if(m)this.spawn(m.num,P.x+Math.sin(P.yaw),P.y+Math.cos(P.yaw),0);break;}
       case 'curse':this.hurt(die(8),'spell');this.say('You feel cursed.');break;
@@ -528,6 +554,8 @@ class Game{
       case 'enchant':{const w=P.wear.weapon;if(w&&!w.enchant&&!this.kids(w).length){w.enchant=1;w.isq=1;w.link=512+192+rnd(uw2?4:3);w.known=true;this.say(this.t1(uw2?301:26)+' '+R.obj.get(w.id).name+'.');}else this.nothing();break;}
       default:this.ui.log('spell effect "'+s.does+'" is not known');}
     this.ui.changed('stats');}
+  /* a spell's hurt on one creature: nothing if it shrugs that kind off */
+  touch(n,d,type){this.anger(n);if(!this.resists(n,type))this.wound(n,d);}
   nothing(){this.say(this.t1(this.G.uw2?287:271));}
 
   /* ---------- fights ---------- */
@@ -1045,12 +1073,19 @@ class Game{
     if(!G.conv(slot)){this.say(G.uw2?G.text.get(7,1):G.text.get(7,0)||this.t1(156));return false;}
     if(!G.uw2&&n.npc.attitude===0&&n.npc.goal===5&&n.id!==127){this.say(this.t1(156));return false;}
     this.handles=[];const kids=()=>this.kids(n).filter(k=>!isTrig(k.id)&&!isTrap(k.id)&&this.R.obj.get(k.id)&&k.id!==271);
-    const C=this.conv={npc:n,slot,name:G.text.get(7,n.npc.whoami+16)||this.plain(n,1).replace(/^an? /,''),mine:[],theirs:[],barter:false,likes:[],dislikes:[],goods:kids,patience:3+rnd(3)};
+    const C=this.conv={npc:n,slot,name:G.text.get(7,n.npc.whoami+16)||this.plain(n,1).replace(/^an? /,''),mine:[],theirs:[],barter:false,likes:[],dislikes:[],goods:kids};
     /* what the original puts out in the talker's four trade places: their things after the weapon in their hand (the first
        thing, when it is a weapon), four at most in the first game (seen on DOSBox: Shak keeps his axe back and shows four of his other five) */
     C.wares=(k)=>{let l=kids().filter(o=>o.id<464);if(l.length&&this.R.weapon.has(l[0].id))l=l.slice(1);return l.slice(0,k||(this.G.uw2?6:4));};   /* the second game has six places a side */
-    const val=o=>((this.R.obj.get(o.id)||{}).value||0)*this.count(o)*(.4+o.quality/80),liked=(l,o)=>l.some(v=>v===o.id||(v>=1000&&(o.id>>4)===v-1000));
-    const worth=l=>l.reduce((s,o)=>s+val(o)*(liked(C.likes,o)?1.5:liked(C.dislikes,o)?.5:1),0);
+    /* The bargain, as both programs strike it (UW2.EXE 0x77CCF, 0x78D32, 0x792EB, 0x79355, 0x79B5E, 0x7917B, 0x78EDD; the first game's setting-up at
+       0x6A875 has the same numbers). Each trader has, from bytes 13 and 14 of its table row, each bent a little one way or the other and the same
+       every time you talk: the gain it wants in hundredths (less twice your charm), its patience (more by half your charm) and how wrong it is about
+       what things are worth. A thing is worth its value x how many x its condition / 64, at least 1; to them half as much again if they like its kind, nothing if they do not */
+    const raw=this.craw(n)||[],cut=Math.trunc,skew=(v,lo,hi,r)=>v+cut(v*(lo+Math.floor(r*(hi-lo)))/100),sd=k=>{const q=Math.sin((n.i||n.id)*12.9898+k*78.233+this.no)*43758.5453;return q-Math.floor(q);},ch=P.skills.charm|0;
+    const B={greed:skew(((raw[14]|0)&15)*6,-25,25,sd(1))-2*ch,patience:skew((raw[14]|0)>>4,-20,100,sd(2))+(ch>>1),wrong:skew((15-((raw[13]|0)>>4))*6,-25,50,sd(3)),last:0,extra:0};C.bargain=B;
+    const inl=(l,o)=>l.some(v=>v===o.id||v===1000+(o.id>>4)),err=new Map(),unit=(o,ofYours)=>{let v=(this.G.com[o.id]||{}).value|0;if(ofYours){if(!v||inl(C.dislikes,o))return 0;if(inl(C.likes,o))v=v*3>>1;}v*=this.count(o);const q=o.id===160?63:o.quality&63;return v<=0?v:q?Math.max(1,v*q>>6):0;},
+      sum=(l,ofYours,wrong)=>l.reduce((t,o)=>{if(!err.has(o))err.set(o,Math.random());return t+skew(unit(o,ofYours),-wrong,wrong,err.get(o));},0),gain=(a,b)=>b>0?cut((a-b)*100/b):100;
+
     const give=(o)=>{const i=n.kids.indexOf(o);if(i>=0)n.kids.splice(i,1);C.theirs=C.theirs.filter(k=>k!==o);if(this.load()+this.mass(o)>P.maxload){this.put(o,P.x,P.y,P.z);return 2;}this.give(o);return 1;};
     const list=a=>{const l=[];const m=this.convMem;return l;};
     const VARS={play_hunger:()=>P.hunger,play_health:()=>P.hp,play_hp:()=>P.hp,play_arms:()=>0,play_power:()=>P.str,play_mana:()=>P.mana,play_level:()=>P.level,new_player_exp:()=>0,play_name:()=>P.name,play_poison:()=>P.poison,play_drawn:()=>P.drawn?1:0,play_sex:()=>P.female?1:0,
@@ -1059,9 +1094,18 @@ class Game{
     const self=this,host={globals:s=>P.globals[s],keep:(s,m)=>{P.globals[s]=m;},getVar:v=>VARS[v]?VARS[v]():0,female:()=>P.female,log:m=>this.ui.log(m),count:o=>this.count(o),handle:o=>this.handle(o),offered:()=>C.mine,
       setVar(v,x){const a={npc_goal:'goal',npc_attitude:'attitude',npc_gtarg:'gtarg',npc_xhome:'xhome',npc_yhome:'yhome'}[v];if(a)n.npc[a]=x;else if(v==='npc_talkedto')n.npc.talked=1;else if(v==='npc_hp'&&x>0)n.npc.hp=x;else if(v==='new_player_exp'){if(x)self.gain(x);}else if(v==='riddlecounter')P.riddle=x;else if(v==='play_hunger')P.hunger=clamp(x,0,255);else if(v==='play_hp'&&x>0&&x<=P.maxhp)P.hp=x;else if(v==='play_mana'&&x>=0)P.mana=Math.min(P.maxmana,x);else if(v==='play_poison')P.poison=Math.max(0,x);},
       giveToNpc(l,q){let ok=false;for(const h of l){const o=self.handles[h-1];if(!o)continue;const it=q>0&&self.count(o)>q?self.split(o,q):o;C.mine=C.mine.filter(k=>k!==it);if(self.remove(it)||it!==o){self.kids(n).push(it);ok=true;}else if(n.kids.includes(o))ok=true;}self.ui.changed('barter');return ok;},
-      judge(){const a=worth(C.mine),b=C.theirs.reduce((s,o)=>s+val(o),0),r=b?a/b:9,sk=P.skills.appraise+die(12);if(sk<8)return 'You are not sure what to make of this trade.';return r>1.6?'This trade is much in their favour.':r>1.1?'This trade is a little in their favour.':r>.85?'This seems a fair trade.':r>.5?'This trade is in your favour.':'You would be getting a wonderful bargain.';},
-      offer(){const a=worth(C.mine)*(1+P.skills.charm/60),b=C.theirs.reduce((s,o)=>s+val(o),0);if(!C.mine.length&&C.theirs.length||a<b*(1.15-n.npc.attitude*.08)){C.patience--;return false;}for(const o of C.mine.slice()){self.remove(o);self.kids(n).push(o);}C.mine=[];for(const o of C.theirs.slice())give(o);C.theirs=[];self.ui.changed('barter');return true;},
-      demand(){const m=self.R.mon.get(n.id)||{level:3};if(P.level*3+P.str/3+P.skills.charm/3+die(12)>m.level*3+18){for(const o of C.theirs.slice())give(o);n.npc.attitude=Math.max(1,n.npc.attitude-1);self.ui.changed('barter');return true;}n.npc.attitude=0;n.npc.goal=5;return false;},
+      /* your own view of it: wrong by 50 less one and a half times your appraising, in the game's own words (block 7, 2-16) */
+      likes(l,d){C.likes=l;C.dislikes=d;},
+      judge(){const A=P.skills.appraise|0,w=50-cut(A*45/30),b=sum(C.theirs,false,w)+B.extra,g=-gain(sum(C.mine,false,w),b),how=A<6?0:A<12?1:A<18?2:A<24?3:4,v=-g,k=v>50?0:v>35?1:v>25?2:v>10?3:v>-10?4:v>-25?5:v>-35?6:v>-50?7:8;return G.text.get(7,3+how)+G.text.get(7,2)+G.text.get(7,8+k);},
+      /* the line to say, by its place among the talk's five: 1 nothing there to trade, 2 out of patience, 3 worse than before, 4 not enough, 5 done */
+      offer(){if(B.patience<0)return {line:2};if(!C.mine.length||!C.theirs.length)return {line:1};const g=gain(sum(C.mine,true,B.wrong),sum(C.theirs,false,B.wrong));
+        if(g>=B.greed){for(const o of C.mine.slice()){self.remove(o);self.kids(n).push(o);}C.mine=[];for(const o of C.theirs.slice())give(o);C.theirs=[];self.ui.changed('barter');return {ok:true,line:5};}
+        let line=0;if(B.last||g*2>=B.greed){if(g<B.last){line=3;B.patience-=2;}else if(cut((B.greed-B.last)*3/2)>B.greed-g){line=4;B.patience--;}}else{line=4;B.patience--;}B.last=g;return {line};},
+      /* a demand: your level, a drawn weapon, a sixth of your charm and how whole you are, against its own boldness, mood, health and a tenth of what
+         you ask for. Too weak, and it attacks. 1 refused, 2 given, 3 nothing asked for */
+      demand(){const less=()=>{if(n.npc.attitude>1)n.npc.attitude--;};if(!C.theirs.length){less();return {line:3};}const mx=raw[4]|0,whole=(hp,m)=>m>0?2-cut((m-hp)*2/m):1;
+        const mine=(P.level|0)+(P.drawn?1:0)+whole(P.hp,P.maxhp)+cut(ch/6);let its=((raw[13]|0)&15)+(n.npc.hunger&64?-1:n.npc.attitude<2?1:0)+whole(n.npc.hp,mx)+cut(sum(C.theirs,false,B.wrong)/10);if(G.uw2&&(self.no===8||self.no===16))its=cut(its*3/2);
+        if(mine>its){for(const o of C.theirs.slice())give(o);C.theirs=[];less();self.ui.changed('barter');return {ok:true,line:2};}n.npc.goal=5;n.npc.gtarg=1;n.npc.attitude=0;return {line:1};},
       call(f,a){const H=i=>self.handles[i-1],match=(o,id)=>o.id===id||(id>=1000&&(o.id>>4)===id-1000);
         switch(f){
           case 'get_quest':return P.quest[a[0]]|0;case 'set_quest':P.quest[a[1]]=a[0];return 0;
@@ -1081,7 +1125,7 @@ class Game{
           case 'do_inv_create':{const o=self.make(a[0]);self.kids(n).push(o);return self.handle(o);}
           case 'do_inv_delete':{const k=self.kids(n),i=k.findIndex(o=>match(o,a[0]));if(i>=0)k.splice(i,1);return 0;}
           case 'check_inv_quality':{const o=H(a[0]);return o?o.quality:0;}case 'set_inv_quality':{const o=H(a[1]);if(o)o.quality=a[0]&63;return 0;}
-          case 'identify_inv':{const o=H(a[3]);return o?Math.round(val(o)):0;}
+          case 'identify_inv':{const o=H(a[3]);return o?unit(o,false):0;}
           case 'x_obj_stuff':{/* (UW.EXE 0x6A0CA, UW2.EXE 0x7758E) a[7] 1 sets what is not -1, a[7] 0 fills in what is not -1 with what the thing has
                (put by conv.js back where the talk keeps it): quality, the two bits under it in the first word, link, flags, owner, heading */
             const o=H(a[8]);if(!o)return 0;const K=['quality',null,null,'link',null,'owner','heading'];
@@ -1092,7 +1136,7 @@ class Game{
           case 'gronk_door':{const t=self.L.tiles[a[1]*64+a[2]],dr=t&&t.list.find(k=>isDoor(k.id));if(dr){const l=self.kids(dr).find(k=>k.id===271);if(l)l.flags&=~1;self.setDoor(dr,!a[0]);}return dr?1:0;}
           case 'set_attitude':for(const k of self.npcs())if(k.npc.whoami===a[1]){k.npc.attitude=a[0]&3;}return 0;
           case 'set_race_attitude':{const rc=(self.R.mon.get(n.id)||{}).race;for(const k of self.npcs())if((self.R.mon.get(k.id)||{}).race===rc&&Math.hypot(k.fx-(n.fx||P.x),k.fy-(n.fy||P.y))<12)k.npc.attitude=a[0]&3;n.npc.attitude=a[0]&3;return 0;}
-          case 'set_likes_dislikes':C.wantLists=a;return 0;
+          case 'set_likes_dislikes':return 0;
           case 'setup_to_barter':C.barter=true;self.ui.changed('barter');return 0;
           case 'end_barter':case 'do_decline':C.mine=[];C.theirs=[];self.ui.changed('barter');return 0;
           case 'remove_talker':C.leave=true;return 0;
@@ -1205,6 +1249,7 @@ class Game{
       if(n.act==='dying'){if(n.t>1.1)this.bury(n);continue;}
       const d=this.dist(n);if(!m||d>14)continue;if(n.cool>0)n.cool-=dt;
       if(n.poisoned>0){n.poisonT=(n.poisonT||0)+dt;if(n.poisonT>1.5){n.poisonT=0;n.poisoned-=2;this.wound(n,3);if(n.act==='dying')continue;}}
+      if(n.npc.goal===15&&!(n.held>0))n.npc.goal=2;   /* no longer held: it wanders */
       if(n.held>0){n.held-=dt;n.act='idle';continue;}
       if(n.swing!==undefined){n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&n.swing!==undefined){n.tick-=C.creature_tick;this.fightTick(n,m);}this.fightMove(n,m,dt);/* it keeps the walk its last fighting step set all through the swing (see fightMotion) */if(n.swing!==undefined||n.t<.7)continue;n.act='ready';n.t=0;}   /* a swing under way runs to its blow (first game) */
       if(n.cast){n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&n.cast){n.tick-=C.creature_tick;this.castTick(n,m);}if(n.cast)continue;}   /* a spell or throw under way runs on wherever you go (UW2.EXE 0x1AE03) */
@@ -1222,7 +1267,7 @@ class Game{
         const raw=this.craw(n),hx=n.npc.xhome-Math.floor(n.fx),hy=n.npc.yhome-Math.floor(n.fy),roam=raw?raw[0x1c]>>4:4,g0=n.g0===undefined?n.npc.goal:n.g0;
         if(hostile&&d>2&&!n.far&&n.swing===undefined&&(g0===4||g0===8||n.npc.level===4)&&hx*hx+hy*hy>4*roam*roam){n.hunting=0;n.seen=false;n.hurt=0;n.stand=false;if(n.npc.goal===5&&n.g0!==undefined&&n.g0!==5)n.npc.goal=n.g0;}}
       const sp=m.speed/12*2.5;let tx,ty,go=0,jump=0;
-      if(n.scared>0){n.scared-=dt;tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=1;}
+      if(n.scared>0||n.npc.goal===6){if(n.scared>0)n.scared-=dt;tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=1;}
       else if(hostile&&n.hunting>0){const reach=C.creature_reach,face0=n.face;n.face=Math.atan2(P.x-n.fx,P.y-n.fy);
         /* the original measures reach in whole eighths of a square (the two fine places), so ours does: seen on DOSBox under the
            debugger, the level 7 gazer at 39, 2 (fine 4, 2) and you at 39.5, 3.5 are 10 eighths apart, which is NOT under 10, so it

@@ -223,6 +223,11 @@ function pitTalk(g,C,a){const P=g.P,q=P.quest;switch(a[0]){
     case 3:{const r=q[133]|0;q[133]=0;return r;}
     case 4:return P.arena&&P.arena.length?1:0;
     case 5:for(const n of g.npcs())if(n.npc.whoami===a[1])n.npc.made=1;return 0;   /* Nelson: this one of the castle's people may be fought like any other (Patterson, once he is found out) */
+    /* 7: Merzan wears down a wand: its spell loses so many charges, and with none left is lost four times in ten (0x369B1). 8: Kintara wants so many
+       times the gain. 9: Merzan's prices look worse to you by this much */
+    case 7:{const o=g.handles[a[1]-1],k=o&&!o.isq&&g.kids(o).find(q=>q.id===288);if(!k||!(k.flags&4))return 0;const q=k.quality-a[2];if(q>=0)k.quality=Math.min(63,q);else if(Math.floor(Math.random()*10)<4)o.kids.splice(o.kids.indexOf(k),1);return Math.max(0,q);}
+    case 8:if(C.bargain)C.bargain.greed*=a[1];return C.bargain?C.bargain.greed:0;
+    case 9:if(C.bargain)C.bargain.extra=a[1];return a[1];
     case 10:return ['ring1','ring2'].some(s=>P.wear[s]&&P.wear[s].id===53)?1:0;   /* the Guardian's signet ring is on your finger */
   }g.ui.log('talk: babl_hack('+a.join(', ')+') does nothing yet');return 0;}
 
