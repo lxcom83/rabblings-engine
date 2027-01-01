@@ -15,16 +15,17 @@ function create(o){const px=new Uint8Array(64000),land=new Uint8Array(216*200),W
   const letter=(c,x,y,ink,paper)=>{if(x<0||x>39||y<0||y>24)return;const g=F[c-32]||F[0];for(let v=0;v<8;v++){let r=v<7?g[v]<<2:0;if(WIDE[c])r=v<7?WIDE[c][v]:0;else if(!THIN.has(c))r|=r>>1;for(let u=0;u<8;u++)px[(y*8+v)*320+x*8+u]=r>>6-u&1?ink:paper;}};
   const line=(s,x,y,ink,paper)=>{for(let i=0;i<s.length;i++)letter(s.charCodeAt(i),x+i,y,ink,paper);};
   const S={px,land,SEE,rect,line,windows:at,get now(){return cur;},get w(){return at[cur];},use(n){cur=n;},
-    clear(){const w=at[cur];rect(w.x*8,w.y*8,(w.x+w.w)*8-1,(w.y+w.h)*8-1,w.paper);w.cx=w.cy=0;},
+    clear(){const w=at[cur];rect(w.x*8,w.y*8,(w.x+w.w)*8-1,(w.y+w.h)*8-1,w.paper);w.cx=w.cy=0;w.full=false;},
     open(n){cur=n;S.w.ink=15;S.w.paper=0;S.clear();},
-    at(x,y){at[cur].cx=x;at[cur].cy=y;},
+    at(x,y){at[cur].cx=x;at[cur].cy=y;at[cur].full=false;},
     /* the game's words: kept whole, a line full begins the next, and a full window moves up */
     print(s){const w=at[cur];let i=0;const nl=()=>{w.cx=0;w.cy++;},room=()=>{if(w.cy<w.h)return;const n=w.cy-w.h+1;for(let y=w.y*8;y<(w.y+w.h-n)*8;y++)px.copyWithin(y*320+w.x*8,(y+n*8)*320+w.x*8,(y+n*8)*320+(w.x+w.w)*8);rect(w.x*8,(w.y+w.h-n)*8,(w.x+w.w)*8-1,(w.y+w.h)*8-1,w.paper);w.cy=w.h-1;};
       while(i<s.length){const c=s.charCodeAt(i);
-        if(c===13){nl();i++;}else if(c===6){w.ink=s.charCodeAt(i+1)&15;i+=2;}else if(c===2){w.paper=s.charCodeAt(i+1)&15;i+=2;}else if(c===9){w.cx=s.charCodeAt(i+1);i+=2;if(w.cx>=w.w)w.cx=0;}
+        if(c===13){if(w.full)w.full=false;else nl();i++;}   /* a line that was just filled has gone on by itself */
+        else if(c===6){w.ink=s.charCodeAt(i+1)&15;i+=2;}else if(c===2){w.paper=s.charCodeAt(i+1)&15;i+=2;}else if(c===9){w.cx=s.charCodeAt(i+1);i+=2;if(w.cx>=w.w)w.cx=0;}
         else if(c===19){const n=s.charCodeAt(i+1);i+=2;while(w.cx<n){room();letter(32,w.x+w.cx,w.y+w.cy,w.ink,w.paper);w.cx++;}}
-        else if(c===32){if(w.cx===0&&i&&s.charCodeAt(i-1)!==13&&w.wrapped){i++;continue;}if(w.cx>=w.w){nl();w.wrapped=true;i++;continue;}room();letter(32,w.x+w.cx,w.y+w.cy,w.ink,w.paper);w.cx++;i++;}
-        else{let e=i;while(e<s.length&&s.charCodeAt(e)>32)e++;const t=s.slice(i,e);if(w.cx&&w.cx+t.length>w.w)nl();for(const q of t){if(w.cx>=w.w)nl();room();letter(q.charCodeAt(0),w.x+w.cx,w.y+w.cy,w.ink,w.paper);w.cx++;}i=e;w.wrapped=false;if(w.cx>=w.w){nl();w.wrapped=true;}}}
+        else if(c===32){w.full=false;if(w.cx===0&&i&&s.charCodeAt(i-1)!==13&&w.wrapped){i++;continue;}if(w.cx>=w.w){nl();w.wrapped=true;i++;continue;}room();letter(32,w.x+w.cx,w.y+w.cy,w.ink,w.paper);w.cx++;i++;}
+        else{let e=i;while(e<s.length&&s.charCodeAt(e)>32)e++;const t=s.slice(i,e);if(w.cx&&w.cx+t.length>w.w)nl();for(const q of t){if(w.cx>=w.w)nl();room();letter(q.charCodeAt(0),w.x+w.cx,w.y+w.cy,w.ink,w.paper);w.cx++;}i=e;w.wrapped=w.full=false;if(w.cx>=w.w){nl();w.wrapped=w.full=true;}}}
     },
     /* the border: pieces of 8 x 8 from the game's own picture; the corners first, then the runs for top, left, right and foot */
     frame(n){framed.set(cur,n);const B=o.border();const f=at[cur],T=o.frames[n]||o.frames[0];const put=(k,x,y)=>{if(x<0||x>39||y<0||y>24)return;for(let v=0;v<8;v++)for(let u=0;u<8;u++)px[(y*8+v)*320+x*8+u]=B[v*320+k*8+u];};

@@ -30,7 +30,7 @@ The heading: bytes 1, 2 where in its field the map begins (in patches); 5, eight
 16 x 16 fields of 64 x 64 tiles, moved over by half tiles. Only the towns are in files. The rest is grown by the program from a chart of 16 x 16 heights by halving and nudging, then drawn with 16 edge patterns. `btland.js` was checked against the original's own routine: 451,584 tiles, none different. Places: a chart of 16 x 16 says which map lies in which field (map 1 becomes map 11 once the Citadel has fallen).
 
 ## Buildings (`.BLD`; on the Amiga joined in `BUILDS.BLD`)
-A length, then bytes under a simple cipher (take 0x57 off, flip with 0x69). On the Amiga the words are also in letter pairs: a byte over 127 is two letters, by a table in the program. Inside is a script: text, and commands from 228 to 255: windows, menus, yes or no, go to, set and test, money, skills, films, someone joining. All are in `btgame.js`, `script`. 48 numbered jobs (command 245) are done by the program: those to do with 'Mechs and fights are not in yet.
+A length, then bytes under a simple cipher (take 0x57 off, flip with 0x69). On the Amiga the words are also in letter pairs: a byte over 127 is two letters, by a table in the program. Inside is a script: text, and commands from 228 to 255: windows, menus, yes or no, go to, set and test, money, skills, films, someone joining. All are in `btgame.js`, `script`. 48 numbered jobs (command 245) are done by the program.
 
 ## Films (`.ANM`; on the Amiga joined in `ANIMATION.ANM`)
 88 x 88 dots, two to a byte. 32 letters for the frames and then 18 bytes of speeds, a number they are multiplied by, then each frame as changes flipped into the one before.
@@ -45,3 +45,17 @@ This DOS copy never gives the written test; the Amiga one does.
 ## Ours, or not read yet
 - The letters (the original uses the machine's own), walking speed, the settings menu's wording, and keeping games in the browser. The original's own saved games are not read yet.
 - Fights, missions from the third on, 'Mech repair, refitting and ammunition, the Arena, the Star League base, and all sound.
+
+## Fights
+Read in the Amiga program 2.3 and checked against it by running its own routines on the same positions: the computer's choices of 1057 units (one apart, because of our test's own window on the map), and 110 whole rounds, dice, hits, wounds, heat and steps alike, but for a few that came from the test's stand-in animations. DOS 1.03 holds the same tables.
+- **Units**: 0-3 our 'Mechs, 4-11 our people, 12-15 enemy 'Mechs, 16-23 enemy people. A round has twelve beats: each unit takes a step, then may fire one weapon.
+- **A 'Mech's record** is 125 bytes: 0 name (15, then a 0), 16 tons, 17 armour (11 places), 28 structure (8), 36 and 37 joints of the left and right side (low half leg, high half arm), 38 heat sinks, 39 ammunition (10; 255 needs none), 49 walking, 50 jumping, 51 slots (left arm 7, left torso 7, right arm 7, right torso 7, left leg 2, right leg 2, middle 2, head 1), 86-116 the same when whole, 117 engine, 118 gyro, 119 sensors, 120 life support, 121 pilot, 122 rider, 123 kind (for refits), 124 refits done.
+- **Weapons** are 18 bytes (17 in DOS): name, [11] damage, [12] shots (bit 7: harms only people), [13] heat, [14] near and middle range, [15] far, [16] the skill used.
+- **Kept as they are**, though they look like slips: distances halve the longer way; from an odd place the ground's cost is read a tile to the side; enemy 'Mechs shoot with Jason's skill; an enemy's kick looks for its legs in the map of what has been explored; cover counts only for units in sight of Jason; the computer judges each weapon's range by the one after it in the table.
+
+## Mods, and programs that have been changed
+Every 'Mech in the program is found by the shape of its record, and every table by a mark (a number made from its first 16 bytes) when it is not where it was: so a program with more 'Mechs, other lists or moved towns is read as it is. A town's doors and the places in its scripts go with it. What a changed program does in new *code* cannot be read; that needs a mod here.
+A mod is `MODS/<name>/metadata.yaml` and any of these, laid over what the program says:
+- `mechs.yaml`: `mechs:` a list; an `id` already there changes only what is written, a new one adds a 'Mech: name, tons, walk, jump, engine_heat_sinks, arms (hands or guns), look (walker or man), refits_as, armour and structure by place, slots by place: weapon names, or `{weapon: srm_4, shots: 25}`, or `heat_sink`.
+- `encounters.yaml`: who turns up: `practice`, `wild`, `arena_lent` (in the lent 'Mech), `arena_own` (in one's own; eleven names are thrown for with two dice, any other number is even odds), `lent`, `trainers`, `raiders`, `arena_guards`, `hangar`, `rescued`, `crowd`.
+- `world.yaml`: `towns:` a list of `id`, `across`, `down` (0-15 each).

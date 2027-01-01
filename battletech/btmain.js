@@ -2,10 +2,10 @@
    render/field2d.js, in the engine's 3D view), keys, mouse, finger and controller, and what is kept. Our own code. */
 (function(){
 'use strict';
-const $=id=>document.getElementById(id),SETS={amiga:null,dos:null};let who='amiga',game=null,V=null,F=null,glass=null,land=null,wide=null,px=null,MENU=null,ending=false;
-const HOW=RabOptions.game('battletech',[{k:'view',name:'Camera',c:'Flat',r:'Leaning',why:'Lean over the land in 3D, and see further, instead of looking straight down.'},{k:'quiz',name:'Written test',c:'Asked',r:'Skipped',why:'The test on \'Mech parts before the first mission. Its answers were in the printed manual.'}],()=>{if(game)draw('land');});
-RabLoad.create({box:$('load'),game:'battletech',start:'Play',accept:'.icn,.cmp,.mtp,.bld,.anm,.exe',amiga:true,mods:false,together:true,
-  about:{status:'In progress: walk the land, its towns, shops, banks and the first two training missions. Fights and \'Mech repairs are not in yet.',bring:'your own copy: the Amiga disk (.adf), the DOS game folder, or a zip of either or both.'},
+const $=id=>document.getElementById(id),SETS={amiga:null,dos:null};let REPORT=[],who='amiga',game=null,V=null,F=null,glass=null,land=null,wide=null,px=null,MENU=null,ending=false;
+const HOW=RabOptions.game('battletech',[{k:'view',name:'Camera',c:'Flat',r:'Leaning',why:'Lean over the land in 3D, and see further, instead of looking straight down.'},{k:'quiz',name:'Written test',c:'Asked',r:'Skipped',why:'The test on \'Mech parts before the first mission. Its answers were in the printed manual.'},{k:'towns',name:'Towns',c:'Charted',r:'Shuffled',why:'The cities change places with each other when a new game starts. What people say about the way to them may then be wrong.'}],()=>{if(game)draw('land');});
+RabLoad.create({box:$('load'),game:'battletech',start:'Play',accept:'.icn,.cmp,.mtp,.bld,.anm,.exe',amiga:true,ruleset:{version:1,files:['mechs.yaml','encounters.yaml','world.yaml']},together:true,
+  about:{status:'In progress: walk the land, its towns, shops, banks and the first two training missions. Fights, repairs and the Arena are in, and new \'Mechs by mod. The Star League cache and the ending are not in yet.',bring:'your own copy: the Amiga disk (.adf), the DOS game folder, or a zip of either or both.'},
   titles:[{id:'bt',name:'The Crescent Hawk\'s Inception',needs:['BTTLTECH.ICN',['MAPS','MAP1.MTP'],['BUILDS.BLD','TRAINING.BLD'],['BATTLETECH','BTECH.EXE']]}],onStart:r=>start(r).catch(e=>{$('err').textContent='The game could not start: '+e.message+'.';$('err').hidden=false;console.error(e);})});
 const bytes=async f=>new Uint8Array(await f.arrayBuffer());
 /* one version's files: the Amiga's and the DOS ones share names, so each is told by what it is */
@@ -14,14 +14,14 @@ async function read(all,amiga){const M=new Map();for(const x of all){const n=x.p
   const main=M.get(amiga?'BATTLETECH':'BTECH.EXE');if(!main||!M.has('BTTLTECH.ICN'))return null;const prog=RabBTProg.open(await bytes(main)),get=async n=>{const f=M.get(n);if(!f)throw new Error(n+' is missing');return bytes(f);};
   const maps=amiga?RabBT.maps(await get('MAPS')):await Promise.all([...Array(15)].map(async(_,i)=>RabBT.map(await get('MAP'+(i+1)+'.MTP')))),buildings=amiga?RabBT.buildings(await get('BUILDS.BLD'),prog.longs('buildings',26)):await Promise.all(RabBT.BUILDINGS.map(async n=>RabBT.building(await get(n+'.BLD'))));
   const sheets={},pals={},pics={};for(const n of ['BTTLTECH','DESTRUCT','STARLEAG']){const t=RabBT.tiles(await get(n+'.ICN'));sheets[n]=t.px;if(n==='BTTLTECH')pals.land=amiga?t.pal:RabBT.EGA_LAND;}
-  for(const n of ['BTBORDER','MECHSHAP','BTSTATS','BTTITLE','INFOCOM','TINYLAND']){const p=RabBT.picture(await get(n+'.CMP'));pics[n]=p.px;pals[n]=p.pal;}
+  for(const n of ['BTBORDER','MECHSHAP','BTSTATS','BTTITLE','INFOCOM','TINYLAND']){const p=RabBT.picture(await get(n+'.CMP'));pics[n]=p.px;pals[n]=p.pal;}if(M.has('ENDMECH.CMP')){const p=RabBT.picture(await get('ENDMECH.CMP'));pics.ENDMECH=p.px;pals.ENDMECH=p.pal;}
   const reel=amiga&&M.has('ANIMATION.ANM')?await get('ANIMATION.ANM'):null,at=reel?prog.longs('films',22):null,films={};if(!amiga)for(let i=0;i<22;i++)if(M.has('O'+i+'.ANM'))films[i]=await get('O'+i+'.ANM');
   return {amiga,prog,maps,buildings,pals,film:n=>n>21?null:reel?reel.subarray(at[n],n<21?at[n+1]:reel.length):films[n]||null,art:{border:pics.BTBORDER,figures:RabBTScreen.figures(pics.MECHSHAP),quiz:pics.BTSTATS,tiny:pics.TINYLAND,picture:n=>pics[n],sheet:n=>sheets[n===11?'DESTRUCT':n===14?'STARLEAG':'BTTLTECH']}};}
 const D={};const use=w=>{who=w;Object.assign(D,{amiga:SETS[w].amiga,pals:SETS[w].pals,film:SETS[w].film,art:SETS[w].art});};
 const WIDE=[688,560,336,280];
-async function start(r){for(const w of ['amiga','dos']){try{SETS[w]=await read(r.all,w==='amiga');}catch(e){if(!SETS.amiga&&w==='dos')throw e;console.warn(w,e);}}
+async function start(r){REPORT=[...(r.report||[])];for(const w of ['amiga','dos']){try{SETS[w]=await read(r.all,w==='amiga');}catch(e){if(!SETS.amiga&&w==='dos')throw e;console.warn(w,e);}}
   if(SETS.dos&&SETS.dos.amiga&&!SETS.amiga){SETS.amiga=SETS.dos;SETS.dos=null;}if(!SETS.amiga&&!SETS.dos)throw new Error('the program (BATTLETECH or BTECH.EXE) is missing');
-  let w=null;try{w=localStorage.getItem('rabblings.battletech.art');}catch(e){}if(!SETS[w])w=SETS.amiga?'amiga':'dos';const S=SETS[w];Object.assign(D,{prog:S.prog,maps:S.maps,buildings:S.buildings});use(w);
+  let w=null;try{w=localStorage.getItem('rabblings.battletech.art');}catch(e){}if(!SETS[w])w=SETS.amiga?'amiga':'dos';const S=SETS[w];const base=RabBTRules.base(S.prog),laid=r.mods&&r.mods.length?RabMods.apply(base,r.mods):{rules:base,report:[]};D.rules=RabBTRules.ready(laid.rules);REPORT.push(...laid.report,...D.rules.problems);if(REPORT.length)console.info(REPORT.join('\n'));Object.assign(D,{prog:S.prog,maps:S.maps,buildings:S.buildings});use(w);
   $('front').hidden=true;$('play').hidden=false;V=RabView3D.create({parent:$('view'),fov:40,box:4/3,background:0});F=RabField2D.create(V,{w:320,h:200,box:4/3});land=F.layer({name:'land',rect:[104,0,216,200]});wide=F.layer({name:'wide',rect:[104+104-WIDE[2],96-WIDE[3],WIDE[0],WIDE[1]]});glass=F.layer({name:'glass',rect:[0,0,320,200],order:1,screen:true,clear:16});px=new Uint8Array(WIDE[0]*WIDE[1]);
   game=RabBTGame.create(D,io);window.btlab={game,D,V,F,io,use:w=>{use(w);draw('land');}};makeMenu();V.start(()=>{});const how=await game.run(new URLSearchParams(location.search).has('skip'));if(!ending){ending=true;location.reload();}void how;}
 /* the picture: the glass over the land */
@@ -33,7 +33,7 @@ const queue=[];let wake=null,paused=false;const held=new Map();let point=null,wa
 const KEYS={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],Numpad8:[0,-1],Numpad2:[0,1],Numpad4:[-1,0],Numpad6:[1,0],Numpad7:[-1,-1],Numpad9:[1,-1],Numpad1:[-1,1],Numpad3:[1,1],KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0]},NAME={Numpad8:'ArrowUp',Numpad2:'ArrowDown',Numpad4:'ArrowLeft',Numpad6:'ArrowRight',NumpadEnter:'Enter',KeyW:'ArrowUp',KeyS:'ArrowDown',KeyA:'ArrowLeft',KeyD:'ArrowRight'};
 const WAYS=['0,-1','1,-1','1,0','1,1','0,1','-1,1','-1,0','-1,-1'];
 const push=e=>{queue.push(e);if(queue.length>8)queue.shift();if(wake)wake();};
-const io={show:draw,rabblings:()=>MENU.open(),skipQuiz:()=>HOW.get('quiz')||!D.prog.amiga,   /* the DOS release known here never asks */
+const io={show:draw,rabblings:()=>MENU.open(),shuffle:()=>HOW.get('towns'),pressed(){const e=queue.length>0;queue.length=0;return e;},skipQuiz:()=>HOW.get('quiz')||!D.prog.amiga,   /* the DOS release known here never asks */
   way(){walking=true;if(paused)return -1;let x=0,y=0;for(const k of held.values()){x+=k[0];y+=k[1];}let w=x||y?WAYS.indexOf(Math.sign(x)+','+Math.sign(y)):-1;if(w<0&&point)w=towards(point);if(w>=0)for(let i=queue.length-1;i>=0;i--)if(queue[i].way!=null)queue.splice(i,1);return w;},
   event(ticks,why){if(why!=='walk'&&why!=='still')walking=why===undefined&&ticks===10;return new Promise(ok=>{const end=ticks?performance.now()+ticks*20:0;let left=ticks*20,last=performance.now(),t=0;
       const done=v=>{wake=null;clearTimeout(t);ok(v);};
