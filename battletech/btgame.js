@@ -130,7 +130,7 @@ function create(D,io){
   async function visitHouse(b){if(scenes[b])await film(scenes[b],1);await script(D.buildings[b]);V.v[14]=others();
     if(!V.v[50]&&(b===8||b===10)&&V.v[48]&&!V.v[24]&&V.v[14]){win(6);S.print(say('When you get outside'));await tell(say("holoviewer to watch"));await disk();}
     else if(b===19&&V.v[14])await disk();
-    if(b===20&&V.v[54])await goIn();}
+    if(b===20&&V.v[54]){for(let i=0;i<8;i++)G.seen[(96+i)*16+12]=0;await goIn();}}   /* the map of the first town's field begins anew for the cache */
   /* ---- the Star League cache: a maze of doors, each with a red, a blue and a yellow code; terminals give a code each, the card holds one of each colour. In the map room
      the right stars have to be lit for the white code; then the power, the store and the message to Katrina. Its tables are the player's own program's */
   const C7=v=>v&127,hall=()=>D.maps[13],coded=(n,k)=>P.bytes(n,12)[k]-1&255,CODES=['doorRed','doorBlue','doorYellow'];
@@ -240,7 +240,7 @@ function create(D,io){
   async function give(what,k,points){const arm=what==='armour',nm=i=>arm?coat(i):gun(i);
     for(let guard=0;guard<40;guard++){if(!k)return;const who=G.men.map((m,i)=>m?i:-1).filter(i=>i>=0);
       if(who.length<2){const m=G.men[0];if(arm){m.armour=k;m.points=points;}else m.weapon=k;return;}
-      S.clear();S.print(say('Give '));S.print(nm(k));S.print(say(' to:'));for(const i of who){const m=G.men[i];S.print(names(m.name));S.w.cx=10;S.print(nm(arm?m.armour:m.weapon)+'\r');}S.print(say('Drop it'));if(arm)S.print(String(points));
+      S.clear();S.print(say('Give '));S.print(nm(k));S.print(say(' to:'));for(const i of who){const m=G.men[i];S.print(names(m.name));S.w.cx=10;S.print(nm(arm?m.armour:m.weapon)+'\r');}S.print(say(arm?'Drop it\r\r\rArmor':'Drop it'));if(arm)S.print(String(points));
       const c=await menu(4,who.length+1);if(c===who.length)return;const m=G.men[who[c]],old=arm?m.armour:m.weapon,op=m.points;if(arm){m.armour=k;m.points=points;}else m.weapon=k;
       if(old===k){S.at(0,20);await tell(say(arm?'He already has that type':'He already has that weapon'));}k=old;points=op;}}
   async function mend(m){const per=P.bytes('mendPrice',5)[m.armour-1]||0,full=armour[m.armour-1]||0;let lost=full-m.points;if(!lost){await tell(say('Why, this armor'));return;}
@@ -359,7 +359,7 @@ function create(D,io){
   async function run(skip){S.look='land';if(!skip)await intro();else{fresh();world();}S.px.fill(0);back();while(!quit){await turn(10);if(!G.alive||G.won){msg();if(!G.alive){S.print(names(G.lost||0)+say(' has died.  You cannot'));await pause();S.clear();}S.print(say('Do you want to play again?'));if(!await yesno(1))return 'over';breach(false);G.won=false;fresh();world();S.px.fill(0);status(true);back();}}return 'quit';}
     /* the pictures have been changed to the other machine's: what shows is drawn again in its colours */
   const repaint=()=>{if(S.look!=='land')return;S.reframe();const now=S.now,w=S.windows.map(q=>({...q}));status();S.use(now);w.forEach((q,i)=>Object.assign(S.windows[i],q));draw();};
-  return {G,S,land,amount,run,repaint,overview,paint,corner,sheet,tiles,townsIn,picture,fresh,special,script,enter,step,folk,draw,look,status,menu,rows,yesno,film,names,others,six,dice,turn,pack,unpack,heal,give,quiz,world,toward,fights:W,work:K,rules,get town(){return town;},get walkers(){return walkers;},NOT_YET};}
+  return {G,S,land,amount,goIn,run,repaint,overview,paint,corner,sheet,tiles,townsIn,picture,fresh,special,script,enter,step,folk,draw,look,status,menu,rows,yesno,film,names,others,six,dice,turn,pack,unpack,heal,give,quiz,world,toward,fights:W,work:K,rules,get town(){return town;},get walkers(){return walkers;},NOT_YET};}
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabBTGame=api;
 })(typeof self!=='undefined'?self:this);
