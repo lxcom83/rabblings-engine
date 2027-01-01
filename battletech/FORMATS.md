@@ -77,3 +77,7 @@ In 3D a 'Mech wades between standing trees that lean out of its way, where the o
 ## 3D buildings (Rabblings)
 
 `bttown.js` sorts the tiles for `render/town3d.js`, with a second table for the sheet of the town after the attack.
+
+## The small window's pictures in three looks (2 January 2027)
+
+`btfaces.js`: Classic shows the player's own films and shop pictures sharpened (chequered dots evened out, Scale2x twice, a light blur; the menu's Small films can put them back dot for dot). 2D and 3D show six new Rabblings portraits (`faces/*.jpg`) for films 2, 5, 12, 13 and the two shop pictures 18 and 21, in the original's place and time; the other films stay the player's own, sharpened.
