@@ -86,7 +86,7 @@ function game(setup){const G=fake(),g=new Game(G,rules('uw1'),{msg:m=>g.log.push
 /* the second game's scheduled events (scd.js), over a hand-made block */
 {const SCD=require('../underworld/scd.js');class F{};SCD.install(F);
  const mk=()=>{const g=new F();const n1={id:80,act:'idle',fx:10.5,fy:10.5,npc:{whoami:7,attitude:1,goal:1,gtarg:0,xhome:10,yhome:10}};
-  g.no=3;g.P={x:40,y:40,yaw:0,vars:new Array(256).fill(0),quest:{},xclock:new Array(32).fill(0)};g.R={mon:new Map([[80,{race:2}]])};
+  g.no=2;g.P={x:40,y:40,yaw:0,vars:new Array(256).fill(0),quest:{},xclock:new Array(32).fill(0)};g.R={mon:new Map([[80,{race:2}]])};
   g.L={things:[],tiles:Array.from({length:4096},()=>({type:1,list:[],ftex:0,floor:0}))};g.L.tiles[10*64+10].list.push(n1);
   g.npcs=()=>[n1];g.lift=n=>{for(const t of g.L.tiles){const i=t.list.indexOf(n);if(i>=0)t.list.splice(i,1);}};g.put=(n,x,y)=>{n.fx=x;n.fy=y;g.L.tiles[Math.floor(y)*64+Math.floor(x)].list.push(n);};
   g.w={floorH:()=>0};g.ui={log(){},changed(){},sound(){}};g.G={uw2:true};g.n1=n1;return g;};
@@ -97,7 +97,7 @@ function game(setup){const G=fake(),g=new Game(G,rules('uw1'),{msg:m=>g.log.push
  g.P.xclock[1]=2;g.scdRun(1);ok(g.n1.npc.attitude===0&&g._scd[1][0]===1,'an event runs at its time and a one-off row is deleted');
  g.P.xclock[1]=5;g.scdRun(1);ok(g.P.vars[4]===9,'a variable is set by a scheduled row');
  ok(g.P.scd&&typeof g.P.scd[1]==='string','changed blocks are kept for the save');
- g=mk();g.no=9;g.G.scd={get:b=>b===1?block([[2,0,3,1,8,0,7,0]]):null};g.P.xclock[1]=2;g.scdRun(1);ok(g.n1.npc.attitude===1,'a row for another level waits');
+ g=mk();g.no=3;g.G.scd={get:b=>b===1?block([[2,0,3,1,8,0,7,0]]):null};g.P.xclock[1]=2;g.scdRun(1);ok(g.n1.npc.attitude===1,'a row for another level waits');
  /* move people only out of the player's sight unless told otherwise */
  g=mk();g.G.scd={get:b=>b===2?block([[1,0,3,0,2,20,20,0,7,0,0,0]]):null};g.P.xclock[2]=1;g.P.x=20.5;g.P.y=15.5;g.P.yaw=0;g.scdRun(1);
  ok(g.n1.fx===10.5,'a move the player would see does not happen');

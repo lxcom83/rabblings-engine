@@ -96,7 +96,9 @@ class Game{
   kids(o){if(!o.kids){o.kids=[];if(!o.isq&&o.link&&!isTrap(o.id)&&!isTrig(o.id)&&this.L){const T=this.L.things,seen=new Set();for(let i=o.link;i&&!seen.has(i)&&T[i];i=T[i].next){seen.add(i);o.kids.push(T[i]);}}}return o.kids;}
   enter(n,x,y,yaw){this.pendTp=null;if(this.picHold)this.picHold.clear();const L=this.level(n);if(!L){this.ui.log('there is no level '+(n+1));return false;}
     if(this.P&&this.L){this.landAll();if(n!==this.no&&this.G.uw2)this.fled(false);}const P=this.P,was=this.no;this.L=L;this.no=n;if(!this.G.uw2&&was!==n)this.orbMana(was,n);P.deepest=Math.max(P.deepest|0,n);this.w=L.world;P.x=x;P.y=y;if(yaw!==undefined)P.yaw=yaw;P.vz=0;P.air=false;
-    const f=this.w.stand(x,y,TOP,.05,.1,9,this.boxes(x,y));P.z=f===null?this.w.floorH(x,y):this.lowFloor(x,y);this.lastTile=Math.floor(y)*64+Math.floor(x);this.shots=[];if(was!==n)this.ui.changed('level');this.see();if(this.G.uw2&&was!=null&&was!==n&&!this.conv)this.scdRun(1);return true;}
+    const f=this.w.stand(x,y,TOP,.05,.1,9,this.boxes(x,y));P.z=f===null?this.w.floorH(x,y):this.lowFloor(x,y);this.lastTile=Math.floor(y)*64+Math.floor(x);this.shots=[];if(was!==n)this.ui.changed('level');this.see();if(this.G.uw2&&was!=null&&was!==n&&!this.conv)this.scdRun(1);if(this.G.uw2)this.arrive();return true;}
+  /* arriving on a square, however you came, sets off its enter triggers (UW2.EXE 0x88C40 to 0x1D13B) */
+  arrive(){const t=this.L.tiles[this.lastTile],no=this.no;if(!t||this.arriving)return;this.arriving=true;try{for(const o of t.list.slice())if((o.id===422||o.id===438)&&Math.abs(Z(o.z)-this.P.z)<=1.3){this.trigger(o,o);if(!(o.flags&2)){const i=t.list.indexOf(o);if(i>=0)t.list.splice(i,1);}if(this.no!==no)break;}}finally{this.arriving=false;}}
   lowFloor(x,y){const f=this.w.floorH(x,y);let best=f;for(const b of this.boxes(x,y))if(b.bridge&&b.z1<f+3&&b.z1>best&&!this.w.stand(x,y,f,.1,.7,.32,this.boxes(x,y)))best=b.z1;return best;}
   tile(x,y){return this.w.tile(x,y);}
   liquid(x,y){const t=this.tile(x,y);if(!t||!t.type)return '';const k=this.G.terrainF(this.L.tex.floors[t.ftex]??0);return k===0x10||(k&0xc0)===0x40?'water':k===0x20||(k&0xc0)===0x80?'lava':(k&0xc0)===0xc0?'ice':'';}
@@ -156,7 +158,10 @@ class Game{
   lookWallTex(n){const s=this.G.text.get(10,n);if(s)this.say(this.t1(this.G.uw2?276:260)+' '+s.trim()+'.');}
   lookFloor(tx,ty){const t=this.L.tiles[ty*64+tx];if(!t)return;const n=this.L.tex.floors[t.ftex],s=this.G.text.get(10,this.G.uw2?256+n:510-n);if(s)this.say(this.t1(this.G.uw2?276:260)+' '+s.trim()+'.');}
   say(s){s=String(s||'').replace(/\\\w/g,'').trim();if(s)this.ui.msg(s);}
-  fire(o,kinds){for(const k of this.kids(o).slice())if(kinds.includes(k.id)){this.trigger(k,o);if(!(k.flags&2)){const i=o.kids.indexOf(k);if(i>=0)o.kids.splice(i,1);}return true;}return false;}
+  fire(o,kinds){for(let k of this.kids(o).slice())if(kinds.includes(k.id)){
+      /* a switch with two triggers: turned on (its second picture) it sets off the second, turned off the first (UW2.EXE 0xA1322) */
+      if(kinds===T_USE&&o.id>=368&&o.id<384&&(o.id&15)>7&&k.next){const q=this.kids(o).find(j=>j.i===k.next);if(q&&isTrig(q.id))k=q;}
+      this.trigger(k,o);if(!(k.flags&2)){const i=o.kids.indexOf(k);if(i>=0)o.kids.splice(i,1);}return true;}return false;}
   near(o,r){const P=this.P,x=o.fx??o.tx+(o.x+.5)/8,y=o.fy??o.ty+(o.y+.5)/8;return Math.hypot(x-P.x,y-P.y)<(r||this.R.movement.reach)*(this.on('telekinesis')?4:1);}
   /* the first game's program writes "Use " + the thing's name + " on what?" (its own words in UW.EXE, seen on DOSBox with a key:
      "Use key on what?", and a lockpick: "Use lockpick on what?"); its strings' "Use key on..." is not what it shows. The second game keeps ours' words until compared */
@@ -223,14 +228,14 @@ class Game{
     if(lock&&(lock.flags&1)){const key=!uw2&&this.ui.classic&&this.ui.classic()?null:this.all().find(k=>(this.R.obj.get(k.id)||{}).use==='key'&&k.owner===(lock.link&63));if(key)return this.useOn(key,o)&&this.setDoor(o,true);this.say('The '+(this.R.obj.get(o.id)||{name:'door'}).name+' is locked.');this.ui.sound('locked');return false;}
     this.setDoor(o,true);this.fire(o,uw2?[426,442]:[421]);return true;}
   setDoor(o,open){if(open===(o.id>=328))return;if(!open){const P=this.P;if(Math.floor(P.x)===o.tx&&Math.floor(P.y)===o.ty)return;o.id-=8;}else o.id+=8;o.swing=1;this.ui.sound('door',o.tx+.5,o.ty+.5);this.ui.changed('doors');if(!open&&this.G.uw2)this.fire(o,[427,443]);return true;}
-  flip(o){const w=o.id>=368?this.t1((this.G.uw2?209:194)+(o.id-368)):'You move the lever.';
+  flip(o,quiet){const w=quiet?'':o.id>=368?this.t1((this.G.uw2?209:194)+(o.id-368)):'You move the lever.';
     /* In the original a used switch keeps its old picture until you next move (DOSBox, level 1: the button at 49, 2). Classic does
        the same (the page sets lazySwitch); Rabblings shows the new picture at once (a Rabblings upgrade) */
     if(this.lazySwitch){this.picHold=this.picHold||new Map();if(!this.picHold.has(o))this.picHold.set(o,{id:o.id,flags:o.flags,tex:o.tex});}
     if(o.id===353||o.id===354){o.flags=(o.flags+1)&7;o.tex=(o.tex&~7)|o.flags;}else if(o.id>=368)o.id^=8;
     // Neither game says anything when a switch is used (checked on DOSBox: the first game's pull chain and button on level 1; the second's
     // lever at 28, 31 in the castle, whose portcullis opens with no line in the scroll). The Rabblings view keeps the second game's words
-    if(this.G.uw2&&!(this.ui.classic&&this.ui.classic()))this.say(w);this.ui.sound('switch');this.ui.changed('things');this.lever=o;this.flipping=true;try{this.fire(o,T_USE);}finally{this.flipping=false;}return true;}
+    if(this.G.uw2&&!(this.ui.classic&&this.ui.classic()))if(w)this.say(w);this.ui.sound('switch');this.ui.changed('things');this.lever=o;this.flipping=true;try{this.fire(o,T_USE);}finally{this.flipping=false;}return true;}
   /* the first game (DOSBox, from the pack): a spell scroll is used up with no words, its spell begins (Daylight: the sun among
      the spell pictures); a scroll or a book with writing says "You read the scroll..." (or book) and then its text, in the
      scroll at the bottom, not in a page of its own. Classic does the same; the Rabblings view keeps ours' words and book page */
@@ -880,6 +885,8 @@ class Game{
         if(!(t.flags&2))for(const k of T)if(k&&k.link&&gone.has(T[k.link])&&!k.isq&&!gone.has(k))k.link=0;}
       trap.link=0;}}
   next(o,x,y,src,d){if(o.isq||!o.link||d>40)return;const n=this.L.things[o.link];if(!n)return;if(isTrap(n.id))this.trap(n,x,y,src,d+1);else if(isTrig(n.id))this.trigger(n,src,d+1);}
+  /* the other way out of a check: what comes after the thing it is linked to */
+  elseGo(o,x,y,src,d){const T=this.L.things,k=T[o.link],q=k&&k.next?T[k.next]:null;if(!q)return;if(isTrig(q.id))this.trigger(q,src,(d|0)+1);else if(isTrap(q.id))this.trap(q,x,y,src,(d|0)+1);}
   trap(o,x,y,src,d){const P=this.P,L=this.L,T=L.things,G=this.G,uw2=G.uw2,tl=L.tiles[(y&63)*64+(x&63)],go=()=>this.next(o,x,y,src,d);
     switch(o.id){
       case 384:if(uw2&&o.owner){P.poison=Math.min(20,P.poison+o.quality);}else if(o.owner)P.hp=Math.min(P.maxhp,P.hp+o.quality);else this.hurt(Math.max(1,Math.round(o.quality*(.5+Math.random()*.5))),'trap');this.ui.changed('stats');return go();
@@ -889,16 +896,19 @@ class Game{
       case 389:{const ty=(o.quality&1)|(o.heading<<1),ft=o.quality>>1,nf=L.tex.floors.length-(uw2?1:0);for(let j=0;j<=o.y;j++)for(let i=0;i<=o.x;i++){const t=L.tiles[((y+j)&63)*64+((x+i)&63)];t.type=ty>9?1:ty;t.floor=o.z>>3;if(ft<Math.min(nf,uw2?15:10))t.ftex=ft;if(o.owner<(uw2?63:48))t.wtex=o.owner;t.changed=true;for(const k of t.list){if(k.npc)k.fz=Math.max(k.fz,0);}}
         this.ui.changed('tiles');if(Math.hypot(P.x-x,P.y-y)<8)this.ui.sound('rumble',x+.5,y+.5);if(this.w.floorH(P.x,P.y)>P.z)P.z=this.w.floorH(P.x,P.y);return go();}
       case 390:{const e=this.bySpell(((o.quality&15)<<4)|(o.owner&15));if(e&&e.spell){const s=e.spell;if(s.does==='missile')this.shoot({x:x+(o.x+.5)/8,y:y+(o.y+.5)/8,z:Z(o.z)+.1,yaw:o.heading*Math.PI/4,pitch:0,speed:6,power:s.power,burst:s.burst||0,picture:s.picture});else if(s.does==='wind'){this.ui.flash('#806040');this.hurt(die(Math.ceil(s.power/3)),'spell');}else this.effect(s,{free:true});}return go();}
-      case 391:{const c=T[o.link];if(!c||rnd(64)<o.quality)return;if(!c.id)return;const n=this.copy(c);if(n.npc&&this.npcs().length>140)return;this.put(n,x+(c.x+.5)/8,y+(c.y+.5)/8,Math.max(Z(c.z),0));if(n.npc)n.fz=this.w.floorH(n.fx,n.fy);return;}
+      case 391:{const c=T[o.link];if(!c||rnd(64)<o.quality)return;if(!c.id)return;const n=this.copy(c);if(n.npc)n.npc.made=1;/* brought in by a trap: see special.js fell2 */if(n.npc&&this.npcs().length>140)return;this.put(n,x+(c.x+.5)/8,y+(c.y+.5)/8,Math.max(Z(c.z),0));if(n.npc)n.fz=this.w.floorH(n.fx,n.fy);return;}
       case 392:{const dr=tl&&tl.list.find(k=>isDoor(k.id));if(!dr)return go();const lk=this.kids(dr).find(k=>k.id===271),op=dr.id>=328,want=o.quality===1?true:o.quality===2?false:!op,relock=o.link&&!o.isq&&T[o.link]&&T[o.link].id===271;
         // (DOSBox, level 7, the four door switches used twice each: the door keeps its one lock, never a second copy)
         // First game, checked on DOSBox: a door trap with no lock of its own takes the door's lock away (level 1, the button at 49, 2); one that carries a lock (level 3, the three buttons at 5, 7) leaves the door's lock as it was, so the door is locked again once shut
         if(lk&&!(relock&&!uw2))lk.flags&=~1;else if(!want&&!lk&&o.link&&!o.isq&&T[o.link]&&T[o.link].id===271)dr.kids.push(this.copy(T[o.link]));if(want!==op)this.setDoor(dr,want);return go();}
       case 395:{const t=L.tiles[o.owner*64+o.quality],k=T[o.link];if(t&&k){const i=t.list.indexOf(k);if(i>=0){t.list.splice(i,1);this.ui.changed('things');}}return;}
       case 396:{const id=(o.quality<<5|o.owner)&511;if(this.all().some(k=>k.id===id))return go();return;}
-      case 397:{const v=((o.quality&63)<<8)|((o.owner&31)<<3)|o.y,b=P.vars;if(o.z===0){const w=v>>5,m=1<<(v&31),q=P.bits||(P.bits={});q[w]=o.heading===1?(q[w]|0)&~m:o.heading===5?(q[w]|0)^m:(q[w]|0)|m;}
+      /* the second game (UW2.EXE 0xA1A60): which mark is z + x x 128 (under 256 a variable, then the quest marks, then the story clocks: scd.js), the number quality x 64 + owner, heading what to do
+         with it; a y but 0 moves story clock 15 on as well. Ours had known only the variables, so the levels never moved the story */
+      case 397:if(uw2){this.storySet(o.z+o.x*128,o.heading,(o.quality&63)*64+(o.owner&63));if(o.y)P.xclock[15]=(P.xclock[15]|0)+1;return go();}{const v=((o.quality&63)<<8)|((o.owner&31)<<3)|o.y,b=P.vars;if(o.z===0){const w=v>>5,m=1<<(v&31),q=P.bits||(P.bits={});q[w]=o.heading===1?(q[w]|0)&~m:o.heading===5?(q[w]|0)^m:(q[w]|0)|m;}
         else{const a=b[o.z]|0;b[o.z]=[a+v,a-v,v,a&v,a|v,a^v,a<<v,a][o.heading]&63;}return go();}
-      case 398:{const v=((o.quality&63)<<8)|((o.owner&31)<<3)|o.y;let c=0;for(let i=o.z;i<=o.z+o.heading;i++){if(o.x)c+=P.vars[i]|0;else c=c<<3|((P.vars[i]|0)&7);}if(c===v)return go();if(uw2&&o.next&&T[o.next]&&(isTrap(T[o.next].id)||isTrig(T[o.next].id)))isTrap(T[o.next].id)?this.trap(T[o.next],x,y,src,d+1):this.trigger(T[o.next],src);
+      /* the second game (0xA1ACE): the marks from z | (x & 3) x 128 on, heading more of them, added up (x over 3) or as octal digits. Right: the chain goes on; wrong: the thing after the linked one goes off */
+      case 398:if(uw2){const v=((((o.quality&63)<<5)|(o.owner&63))<<3)|o.y,a=o.z|(o.x&3)<<7;let c=0;for(let i=a;i<=a+o.heading;i++)c=o.x>>2?c+this.storyGet(i):c<<3|(this.storyGet(i)&7);if(c===v)return go();return this.elseGo(o,x,y,src,d);}{const v=((o.quality&63)<<8)|((o.owner&31)<<3)|o.y;let c=0;for(let i=o.z;i<=o.z+o.heading;i++){if(o.x)c+=P.vars[i]|0;else c=c<<3|((P.vars[i]|0)&7);}if(c===v)return go();
         /* the first game, when the sum is wrong: what comes after the trap's own link runs instead (DOSBox, level 3, the three buttons
            at 5, 7: the middle one alone leaves 3, not 51, and a skeleton is made at 1, 8 by the trigger after the check's link; the
            right sum opens the door at 6, 8 and makes no skeleton). Ours had done nothing */
@@ -910,9 +920,21 @@ class Game{
       case 394:{if(!uw2)return go();/* a test of you (UW2.EXE 0xA1C33): of a stat (0-2), 15 (3) or a skill (4 on) against three times the owner number: heading 1 by the
              skill test, else it need only be as much. Failed: the chain goes on as usual; passed: the thing after the linked one goes off instead */
         const v=o.quality<3?[P.str,P.dex,P.int][o.quality]:o.quality===3?15:P.skills[(this.R.skills[o.quality-4]||{}).id]|0,hard=o.owner*3;if(o.heading===1?this.test(v,hard)<=0:v<hard)return go();
-        const k=T[o.link],q=k&&k.next?T[k.next]:null;if(!q)return;return isTrig(q.id)?this.trigger(q,src,(d|0)+1):this.trap(q,x,y,src,(d|0)+1);}
+        return this.elseGo(o,x,y,src,d);}
+      /* the second game's others, read from UW2.EXE */
+      case 388:if(uw2&&o.quality===4)this.ui.sound('rumble');return go();   /* 0x84A63: the place shakes (quality 2: a noise, not done) */
+      case 403:{/* change from ... to ... (0x8443D): in the squares named (all of them when x is 0) each whose wall, floor picture, shape and height are as this says becomes as the "change to" it is linked
+           to says; a number at its top (63, 15, 10, 15) is left alone in the one and fits anything in the other */
+        const to=T[o.link];if(!uw2||!to||to.id!==404)return go();const f=k=>[k.quality&63,(k.heading&7)+((k.z&16)>>1),k.owner&63,k.z&15],A=f(o),B=f(to),top=[63,15,10,15],all=!o.x,w=all?62:o.x,h=all?62:o.y||o.x,x0=all?1:x,y0=all?1:y;let any=false;
+        for(let i=x0;i<x0+w&&i<64;i++)for(let j=y0;j<y0+h&&j<64;j++){const t=L.tiles[j*64+i],c=[t.wtex,t.ftex,t.type,t.floor];if([0,1,2,3].some(k=>B[k]<top[k]&&A[k]!==c[k]&&A[k]!==top[k]))continue;
+          if(B[0]<63)t.wtex=B[0];if(B[1]<15)t.ftex=B[1];if(B[2]<10)t.type=B[2];if(B[3]<15)t.floor=B[3];t.changed=true;any=true;}
+        if(any)this.ui.changed('tiles');return go();}
+      case 404:return go();
+      case 406:{if(!uw2)return go();const px=Math.floor(P.x),py=Math.floor(P.y),pz=Math.round(P.z*32);/* are you inside a box of quality by owner squares from here; x 0: and no higher than this; y 0: and higher (0xA1D81) */
+        return px>=x&&py>=y&&px-x<=o.quality&&py-y<=o.owner&&(o.x||pz<=o.z)&&(o.y||pz>o.z)?go():this.elseGo(o,x,y,src,d);}
       case 405:{const lo=Math.min(o.quality,o.owner),hi=Math.max(o.quality,o.owner),t=tl;t.up=t.up===undefined?true:t.up;if(t.floor>=hi)t.up=false;if(t.floor<=lo)t.up=true;t.floor=clamp(t.floor+(t.up?1:-1),lo,hi);t.changed=true;this.ui.changed('tiles');return go();}
-      case 407:{const f=o.owner,t=tl;const was=t.floor;t.floor=clamp(o.z>>3,0,15);if(was===t.floor)t.floor=clamp(f,0,15);t.ftex=(o.x|((o.y>>1&1)<<3));t.changed=true;this.ui.changed('tiles');return go();}
+      case 407:if(uw2){/* (0xA2106) a floor that is up drops to nothing, with the picture quality; one that is down comes up to x + 8 y, with the picture owner; and the square opens or closes */
+          const up=!tl.floor,h=up?o.x+8*(o.y&7):0;tl.ftex=(up?o.owner:o.quality)&15;if(h>15)tl.type=0;else{tl.type=1;tl.floor=h;}tl.changed=true;this.ui.changed('tiles');return go();}{const f=o.owner,t=tl;const was=t.floor;t.floor=clamp(o.z>>3,0,15);if(was===t.floor)t.floor=clamp(f,0,15);t.ftex=(o.x|((o.y>>1&1)<<3));t.changed=true;this.ui.changed('tiles');return go();}
       case 408:{const v=[[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]][o.heading];for(let i=0;i<Math.max(1,o.quality);i++){const X=x+v[0]*i,Y=y+v[1]*i,t=L.tiles[Y*64+X];if(!t)break;const ex=t.list.find(k=>k.id===356&&k.trapBridge===o.i);if(ex)this.lift(ex);else{const b=this.make(356);b.tex=o.owner;b.trapBridge=o.i;this.put(b,X+.45,Y+.45,Z(o.z));}}return go();}
       default:this.ui.log('trap '+o.id+' ('+(G.text.get(4,o.id)||'?')+' q'+o.quality+' o'+o.owner+') does nothing yet');return go();}}
   hack1(o,x,y,src,d){const P=this.P,L=this.L,t=L.tiles[y*64+x];
@@ -1150,7 +1172,9 @@ class Game{
           n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&!n.cast){n.tick-=C.creature_tick;const df=(h8(n.face)-n.h8+8)&7;if(df)n.h8=(n.h8+(df<=4?1:7))&7;n.stand=this.rangedTurn(n,m);}
           n.mvS=0;if(n.keep===undefined){/* its standing distance is known before its first ranged turn, or it would walk back in for a moment */const kr=this.craw(n);n.keep=kr&&(kr[0x2d]&1)&&!(!this.G.uw2&&this.no===6&&!P.orb&&kr[9]===0x13)?4:1;}if(n.cast||n.stand||(n.keep===4&&d<=4)){if(!n.cast)n.act='ready';n.face=n.h8*Math.PI/4;}else{tx=n.lx;ty=n.ly;go=1;n.h8=undefined;}}}
       else{/* wander (wanderTurn), go to look at a noise, or stand */const still=[0,7,11,12].includes(n.npc.goal)||!m.speed;
-        if(!still){if(n.wx!==undefined){n.wait=(n.wait||0)-dt;if(n.wait<=0||Math.hypot(n.wx-n.fx,n.wy-n.fy)<=.3)n.wx=undefined;else{tx=n.wx;ty=n.wy;go=.45;}}
+        /* goal 1, second game: on the way to its place (the castle's people, special.js 36) */
+        if(this.G.uw2&&n.npc.goal===1&&!hostile&&m.speed&&(Math.floor(n.fx)!==n.npc.xhome||Math.floor(n.fy)!==n.npc.yhome)){const p=this.stepTo(n,n.npc.xhome,n.npc.yhome);if(p){tx=p[0];ty=p[1];go=.45;}}
+        else if(!still){if(n.wx!==undefined){n.wait=(n.wait||0)-dt;if(n.wait<=0||Math.hypot(n.wx-n.fx,n.wy-n.fy)<=.3)n.wx=undefined;else{tx=n.wx;ty=n.wy;go=.45;}}
           else{n.wt=(n.wt||0)-dt;if(n.wt<=0)this.wanderTurn(n,hostile);if(n.wgo){tx=n.fx+Math.sin(n.wh)*2;ty=n.fy+Math.cos(n.wh)*2;go=.45;}else if(n.wh!==undefined)n.face=n.wh;}}}
       if(go){const a=Math.atan2(tx-n.fx,ty-n.fy)+(n.dizzy>0?(n.dizzy-=dt,Math.sin(n.t*3)*1.5):0)+(n.side||0),st=jump||sp*go*dt;n.face=a;const q={x:n.fx,y:n.fy,z:n.fz},fly=m.kind==='flying'||m.kind==='ethereal';
         const solids=(x,y)=>this.boxes(x,y).concat(this.near2(n,x,y));const before=q.x*1e3+q.y;let ok=this.w.move(q,Math.sin(a)*st,Math.cos(a)*st,.16,Math.min(.6,Z((this.R.obj.get(n.id)||{height:16}).height)),fly?1:.3,solids);
@@ -1159,6 +1183,15 @@ class Game{
         else{n.act=hostile&&n.hunting>0?'ready':'idle';n.stuck=(n.stuck||0)+1;n.bump=1;if(n.hunting>0)n.side=(n.stuck%2?1:-1)*(.8+Math.random());n.wx=undefined;const dr=hostile&&n.hunting>0&&m.intelligence>6&&this.boxes(q.x,q.y).find(b=>isDoor(b.o.id)&&b.o.id<326&&Math.hypot(b.o.tx+.5-n.fx,b.o.ty+.5-n.fy)<1.1);if(dr&&!(this.kids(dr.o).find(k=>k.id===271&&(k.flags&1)))&&!(dr.o.owner&2))this.setDoor(dr.o,true);}}
       else if(!/^attack|ready|cast|shoot/.test(n.act)||!(n.hunting>0))n.act='idle';
       const fly=m.kind==='flying',fh=this.w.floorH(n.fx,n.fy);let f=fh;/* a flier keeps the height it has (the brain creature on level 17 of the second game stays at z 48, 24 over its floor, seen in saves on DOSBox; ours held all fliers at 0.45); after you it keeps 14 z units above you (UW.EXE 0x19999). Ours' gentle bob is Rabblings only */if(fly||m.kind==='ethereal'){if(n.hov===undefined)n.hov=n.fz-fh>=.2?Math.min(n.fz-fh,3):fly?.45:0;if(n.hov>0)f=(n.hunting>0?Math.max(fh,this.P.z+14/32):fh+n.hov)+(this.ui.classic&&this.ui.classic()?0:Math.sin(n.t*2)*.08);}   /* an ethereal one (the brain creature) too, when its record has it off the floor */const br=this.boxes(n.fx,n.fy).find(b=>b.bridge&&Math.floor(n.fx)===b.x0&&Math.floor(n.fy)===b.y0&&b.z1<=n.fz+.3);const aim=br?Math.max(f,b2(br)):f;n.fz+=clamp(aim-n.fz,-4*dt,3*dt);}}
+  /* the next spot on the way to a square: the shortest way over the open squares, one height step at a time, shut doors that are not locked
+     opened on coming to them; worked out afresh when the place changes or the way is blocked. null: there is no way, or it is there (ours:
+     the program's own way-finding was not followed) */
+  stepTo(n,X,Y){const x0=Math.floor(n.fx),y0=Math.floor(n.fy),to=Y*64+X,at=y0*64+x0;if(!n.way||n.way.to!==to||(n.stuck|0)>40||!n.way.on.has(at)){n.stuck=0;
+      const from=new Map([[to,-1]]),q=[to],W=this.w;for(let h=0;h<q.length&&!from.has(at);h++){const k=q[h],x=k&63,y=k>>6,a=W.tile(x,y);for(const [dx,dy] of [[0,1],[1,0],[0,-1],[-1,0]]){const i=x+dx,j=y+dy,b=W.tile(i,j),c=j*64+i;if(i<0||j<0||i>63||j>63||!b||!b.type||from.has(c)||Math.abs(b.floor-a.floor)>1||this.liquid(i+.5,j+.5))continue;
+          const dr=b.list.find(o=>isDoor(o.id)&&o.id<328);if(dr&&this.kids(dr).some(o=>o.id===271&&(o.flags&1)))continue;from.set(c,k);q.push(c);}}
+      n.way={to,on:from};}
+    const k=n.way.on.get(at);if(k===undefined||k<0)return null;const x=k&63,y=k>>6;for(const t of [this.L.tiles[at],this.L.tiles[k]]){const dr=t.list.find(o=>isDoor(o.id)&&o.id<328);if(dr&&!this.kids(dr).some(o=>o.id===271&&(o.flags&1)))this.setDoor(dr,true);}
+    return [x+.5,y+.5];}
   /* how a creature moves while it fights, both games (UW.EXE 0x19814-0x19988; UW2.EXE 0x19131-0x19210), set afresh on each
      fighting step from the squared distance in eighths of a square and the heading toward you in eighths of a turn:
      under 49 (7 eighths) it backs straight off at speed 2, or one time in four steps to one side (a quarter turn left or right)
