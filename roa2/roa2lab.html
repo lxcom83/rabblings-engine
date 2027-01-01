@@ -299,8 +299,9 @@ body.pscreen.bigmap #mini{display:block!important;left:50%;top:50%;right:auto;tr
 <script src="../mod/modfolder.js?v=20261226a"></script>
 <script src="../lib/gamefolders.js?v=20261226a"></script>
 <script src="../ui/menu.js?v=20261230s1"></script>
-<script src="../import/zip.js?v=20261231t"></script>
-<script src="../ui/loadscreen.js?v=20261231t"></script>
+<script src="../import/zip.js?v=20261231cd"></script>
+<script src="../import/iso.js?v=20261231cd"></script>
+<script src="../ui/loadscreen.js?v=20270102r"></script>
 <script src="roa2text.js?v=20261226a"></script>
 <script src="roa2sound.js?v=20261226a"></script>
 <script src="roa2media.js?v=20261226a"></script>
@@ -332,7 +333,7 @@ body.pscreen.bigmap #mini{display:block!important;left:50%;top:50%;right:auto;tr
 <script src="roa2rules.js?v=20261226a"></script>
 <script src="roa2levels.js?v=20261226a"></script>
 <script src="roa2subclasses.js?v=20261226a"></script>
-<script src="roa2art.js?v=20261226a"></script>
+<script src="roa2art.js?v=20270102r"></script>
 <script src="roa2create.js?v=20261226a"></script>
 <script src="roa2events.js?v=20261226a"></script>
 <script src="events/finster.js"></script>
@@ -1458,7 +1459,7 @@ if(GAME){document.body.classList.add('game','booting');
     $('gmSub').textContent='Reading your game files\u2026';
     addFiles([...picked.values()]);};
   /* the shared loading screen (ui/loadscreen.js) hands the chosen files to the same reader as before */
-  if(window.RabLoad)RabLoad.create({box:$('loadbox'),game:'roa2',rules:['startrail'],mods:false,modsNote:'A MOD folder inside your game folder is read along with the game. The newer MODS layout comes later.',start:'Start Star Trail',
+  if(window.RabLoad)RabLoad.create({box:$('loadbox'),game:'roa2',discs:true,discSkip:/^INSTALL\/(FRENCH|GERMAN|ITALIAN|SPANISH)\//i,rules:['startrail'],mods:false,modsNote:'A MOD folder inside your game folder is read along with the game. The newer MODS layout comes later.',start:'Start Star Trail',
    about:{"status": "An early test, from the opening to the closing films, on the original's own screens: making a party, the towns and dungeons, conversations, shops, camps, travelling by map and compass, spells and battles. Instant Battle on the start menu fights at once, any heroes against any creatures. Choose Original below for the original's own battle screen, or Rabblings for our newer one; you can change it in the game. Still missing: reading documents and recipes, people in the streets and some events on the roads. Not yet played through from start to end.", "bring": "your own copy (its STAR.EXE and DATA folder). Blade of Destiny and Shadows over Riva will join it here.", "buy": {"label": "Realms of Arkania 1+2 on GOG", "href": "https://www.gog.com/en/game/realms_of_arkania_1_2"}},
    titles:[{id:'star',name:'Realms of Arkania: Star Trail',needs:['STAR.EXE','STAR.DAT','RAW.DAT'],note:'The other files are optional: CHARS1.DAT for the ready-made heroes, FX.DAT for music and sound, SPEECH.DAT and SPEECHCD.DAT for voices, STARCD.DAT for the films.'}],
    how:{mode:()=>{const r=OPTS.filter(o=>SET[o.k]==='r').length;return r===0?'c':r===OPTS.length?'r':'mix';},set:v=>setLevel(v==='r'?OPTS.length:0)},

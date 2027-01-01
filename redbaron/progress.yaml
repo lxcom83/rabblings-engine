@@ -1,5 +1,5 @@
 # Red Baron 3D: how far it has come, for the progress page (docs/PROGRESS.md).
-# Checked against redbaron/ORIGINAL-VS-OURS.md, redbaron/FORMATS.md, rulesets/redbaron/ and the code, 30 December 2026.
+# Checked against redbaron/ORIGINAL-VS-OURS.md, redbaron/FORMATS.md, rulesets/redbaron/ and the code, 2 January 2027.
 name: "Red Baron 3D"
 group: "Theatres of War"
 listed: true
@@ -22,6 +22,8 @@ checks:
 parked:
   files: "the intro film (Indeo video): later"
 notes:
+  - "31 Dec: the map's turned pictures now lie the right way (shores, roads and rail bends meet), rails keep their curves, and the Rabblings grass no longer repeats to the eye. Plays from the CD image too."
+  - "2 Jan: ten more of the game's fighters built as our own 3D models from the published sizes and period photos (Fokker E.III, Nieuport 11, 17 and 28, Sopwith Pup and Triplane, SPAD VII, Albatros D.II, Halberstadt D.II, Pfalz D.III); not yet flown in the game."
   - "30 Dec: the career's missions are made by the game's own mission generator (flight, pilots, take-off time, waypoints, counterpart); the debrief's map, board and pictures as the game's; the squadron's pilots fly with you; the original's own pilot files come in and go back. Then: the intelligence room, medal case, transfer form, the newspapers and the flat cockpit ahead. Still to do: duels, the other dispatch pages, the French dashboard's three wrong dials."
   - "30 Dec: autumn and winter now have their own countryside and front (they were drawn as summer, and winter had no living front); summer's railway has lost its broad brown verge; the front is browner, and is built a little at a time as you fly."
   - "30 Dec: the railways are narrow tracks again (they drew as broad straight brown strips); on the Rabblings side the front is a wandering no man's land with trenches, wire and craters along the game's own line."

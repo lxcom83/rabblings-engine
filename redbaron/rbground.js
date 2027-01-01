@@ -102,13 +102,26 @@ function composeMixed(kind,w,h,o){const out=new Uint8Array(w*h*4),B=o.base,K=o.m
 /* the railway's bed: the game's summer pictures give the line a band a fifth of a cell across (60 m and more), which in
    our pictures read as a broad brown road; ours keeps the middle of it, a bed of some 20 m with soft edges, and the rest
    of the band goes back to the field (a yard, wide in the game's picture, stays wide) */
-function bed(M,w,h){const r=Math.max(2,Math.round(w/11)),b=box(M,w,h,r),o=new Float32Array(w*h);for(let i=0;i<w*h;i++){const t=Math.max(0,Math.min(1,(b[i]-.66)/.26));o[i]=t*t*(3-2*t);}return o;}
+function bed(M,w,h){const r=Math.max(2,Math.round(w/11)),b=box(M,w,h,r),c=box(M,w,h,Math.max(1,Math.round(w/64))),o=new Float32Array(w*h);
+  for(let i=0;i<w*h;i++){const t=Math.max(0,Math.min(1,(b[i]-.66)/.26));o[i]=Math.max(t*t*(3-2*t),Math.min(1,c[i]*1.6));}return o;}   /* the broad bed, and the line itself however thin (the curves' pieces draw it a third as wide) */
+/* which way a road or a railway runs at each place of its picture, from its own outline: the structure tensor of the
+   outline's slope, gathered over a stretch of the course. n: across the course (unit, per pixel), and how far across the
+   middle of the course each place lies (the outline's weighted centre along n), so the rails sit on their bed */
+function courseField(M,w,h){const N=w*h,r1=Math.max(1,Math.round(w/48)),r2=Math.max(2,Math.round(w/10)),S=box(M,w,h,r1),xx=new Float32Array(N),xy=new Float32Array(N),yy=new Float32Array(N),
+    mx=new Float32Array(N),my=new Float32Array(N);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,gx=S[y*w+Math.min(w-1,x+1)]-S[y*w+Math.max(0,x-1)],gy=S[Math.min(h-1,y+1)*w+x]-S[Math.max(0,y-1)*w+x];
+    xx[i]=gx*gx;xy[i]=gx*gy;yy[i]=gy*gy;mx[i]=M[i]*x;my[i]=M[i]*y;}
+  const Jxx=box(xx,w,h,r2,1),Jxy=box(xy,w,h,r2,1),Jyy=box(yy,w,h,r2,1),r3=Math.max(r2,Math.round(w/4)),Bm=box(M,w,h,r3,1),Bx=box(mx,w,h,r3,1),By=box(my,w,h,r3,1),nx=new Float32Array(N),ny=new Float32Array(N),across=new Float32Array(N);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,t=.5*Math.atan2(2*Jxy[i],Jxx[i]-Jyy[i]);let cx=Math.cos(t),cy=Math.sin(t);if(cx<0||(cx===0&&cy<0)){cx=-cx;cy=-cy;}
+    nx[i]=cx;ny[i]=cy;const m=Bm[i]>1e-4?Bm[i]:1e-4;across[i]=(x-Bx[i]/m)*cx+(y-By[i]/m)*cy;}
+  return {nx,ny,across};}
 function compose(kind,w,h,o){if(MIXED.has(kind))return composeMixed(kind,w,h,o);const out=new Uint8Array(w*h*4),B=o.base,M=o.mask&&kind==='rail'?bed(o.mask,w,h):o.mask,ring=M?box(M,w,h,2*(o.scale||1)):null,P=o.part||[0,0,1,1];
+  const CF=M&&(kind==='rail'||kind==='road')?courseField(o.mask,w,h):null;   /* the ruts and the sleepers follow the course, not the picture's edge */
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;let c=samp(B,P[0]+P[2]*(x+.5)/w,P[1]+P[3]*(y+.5)/h);
     if(M){const a=M[i],e=Math.max(0,ring[i]-a);   /* a: on the feature; e: just beside it (banks, verges, a trench's lip) */
       if(kind==='trench'){const k=1-.55*a;c=c.map(v=>v*k*(1+.12*e));}
       else{let f;if(kind==='river'){const l=(c[0]+c[1]+c[2])/3/128;f=o.water.map(v=>v*(.88+.24*Math.min(1.4,l)));}
-        else{const W=o.way,u=kind==='rail'?x/w:x/w*4,v=kind==='rail'?y/h*3:y/h*4;f=samp(W,u,v).map(t=>t*(kind==='road'?.86:1));}   /* a road a shade darker than the dirt it is sampled from */
+        else{const W=o.way,tx=-CF.ny[i],ty=CF.nx[i],along=x*tx+y*ty,u=kind==='rail'?along/w:along/w*4,v=kind==='rail'?.5+CF.across[i]/(h/3):(x*CF.nx[i]+y*CF.ny[i])/h*4;f=samp(W,u,v).map(t=>t*(kind==='road'?.86:1));}   /* a road a shade darker than the dirt it is sampled from */
         const d=kind==='river'?.72:.86;c=c.map((v,j)=>(v*(1-a)+f[j]*a)*(1-e*(1-d)));}}
     out[i*4]=Math.max(0,Math.min(255,c[0]));out[i*4+1]=Math.max(0,Math.min(255,c[1]));out[i*4+2]=Math.max(0,Math.min(255,c[2]));out[i*4+3]=255;}
   return out;}

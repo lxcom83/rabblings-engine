@@ -21,6 +21,7 @@ checks:
   screens: 40      # our screens fold for narrow windows; the original's screens keep their shape
   controller: none # no controller support yet (no input/pad.js)
 notes:
+  - "31 Dec: plays from the CD image itself: drop the .iso, a zip holding it, or its split parts on the loading screen; a bar shows while it loads."
   - "No comparison document yet."
   - "Mods only from a MOD folder inside the game folder."
   - "No controller support yet."

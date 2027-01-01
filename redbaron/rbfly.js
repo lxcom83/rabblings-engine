@@ -33,9 +33,19 @@ function ground(files,map,o){const R=root.RabRB||require('./rbfiles.js');const L
   const names=[...new Set([map.mapList||map.lists[0]||'sbaron',...map.lists])],base=listNamed(names[0]).base,all=names.filter(n=>files.has(n+'.dml')||files.has(season+n.slice(1)+'.dml')).map(n=>listNamed(n).list);
   const listOf=map.listAt?(x,y)=>listNamed(map.listAt(x,y)).list:()=>listNamed(names[0]).list;   /* (x, y): a level 4 cell */
   const W=g.n+1,H=HT?(x,y)=>HT[g.h[y*W+x]]/UNIT:(x,y)=>heightOf(g.h[y*W+x]);
-  const ROT=[[0,0,1,0,1,1,0,1],[1,0,1,1,0,1,0,0],[1,1,0,1,0,0,1,0],[0,1,0,0,1,0,1,1]];   /* tl tr br bl, turned */
-  const UVS=ROT.map(q=>[[q[0],1-q[1]],[q[2],1-q[3]],[q[4],1-q[5]],[q[6],1-q[7]]]);   /* the picture's rows run the other way to the map's: measured by how well neighbours meet at their edges */
-  const fileOf=(mi,x,y)=>{const md=listOf(x,y)[mi];return md&&md.kind==='bitmap'?md.file:'generic1.bmp';},whole=(mi,x,y)=>({key:fileOf(mi,x,y),uv:UVS[mi&3]});
+  /* a cell's material is picture * 4 + quarter turns. How a turn lays the picture was measured over all five maps by how
+     well the game's own pictures meet their neighbours at every edge (the shores, roads, rails and rivers; 30 Dec 2026):
+     the picture turned a quarter per step, three steps on from its first place, never mirrored. uv: tl, tr, br, bl */
+  const Q4=[(s,t)=>[s,t],(s,t)=>[1-t,s],(s,t)=>[1-s,1-t],(s,t)=>[t,1-s]];
+  /* the eight ways to lay a unit square: (s, t) on the map -> (a, b) in the picture, b down from its top row. Each family of
+     pictures has its own, measured the same way, family by family (tests/rbturns.js): */
+  const D8=[...Q4,(s,t)=>[1-s,t],(s,t)=>[t,s],(s,t)=>[s,1-t],(s,t)=>[1-t,1-s]];
+  const lay=f=>[0,1,2,3].map(k=>[[0,0],[1,0],[1,1],[0,1]].map(([s,t])=>{const [a,b]=f(k,s,t);return [a,1-b];}));   /* the picture's rows run up the texture */
+  const UVS=lay((k,s,t)=>D8[3](...D8[k](s,t))),                 /* most of the game's ground: the roads, the trenches, the fields */
+        UVR=lay((k,s,t)=>D8[4](...D8[k](s,t))),                 /* the railway's own list (srails) */
+        UVW=[[0,0,1,0,1,1,0,1],[1,0,1,1,0,1,0,0],[1,1,0,1,0,0,1,0],[0,1,0,0,1,0,1,1]].map(q=>[[q[0],1-q[1]],[q[2],1-q[3]],[q[4],1-q[5]],[q[6],1-q[7]]]);   /* the rivers: the table they were first laid by, which they join by (checked by eye from above, 31 Dec) */
+  const uvsOf=key=>/^srail/i.test(key)?UVR:/^river/i.test(key)?UVW:UVS;
+  const fileOf=(mi,x,y)=>{const md=listOf(x,y)[mi];return md&&md.kind==='bitmap'?md.file:'generic1.bmp';},whole=(mi,x,y)=>{const key=fileOf(mi,x,y);return {key,uv:uvsOf(key)[mi&3]};};
   const SUB=root.RabFlyLand||require('../flight/land.js');
   function square(x,y){const mi=g.m[y*g.n+x];if(mi!==255)return whole(mi,x,y);
     const s=whole(g3.m[(y>>1)*g3.n+(x>>1)],x,y);return {key:s.key,uv:SUB.sub(s.uv,(x&1)/2,(y&1)/2,.5)};}   /* a quarter of the coarser cell's picture */

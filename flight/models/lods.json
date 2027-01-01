@@ -1,6 +1,7 @@
 {
  "about": "The far copies each model here has (docs/MODEL-QUALITY.md, Detail levels): a name is listed when its <name>_lod1.glb or <name>_lod2.glb is in this folder. The engine fetches only what is listed, so add a name when its file is added.",
  "lod1": [
+  "albatros-d2",
   "albatros-d3",
   "albatros-d5a",
   "avro-lancaster-b1",
@@ -9,12 +10,21 @@
   "focke-wulf-fw190a8",
   "fokker-d7",
   "fokker-dr1",
+  "fokker-e3",
+  "halberstadt-d2",
   "messerschmitt-bf109g",
+  "nieuport-11",
+  "nieuport-17",
+  "nieuport-28",
   "north-american-p51d",
+  "pfalz-d3",
   "raf-re8",
   "raf-se5a",
   "sopwith-camel-f1",
+  "sopwith-pup",
+  "sopwith-triplane",
   "spad-s13",
+  "spad-s7",
   "supermarine-spitfire-ix"
  ],
  "lod2": []
