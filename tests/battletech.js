@@ -75,4 +75,5 @@ const game=(keys,b)=>{const kept={};return GM.create({amiga:true,prog:fake,maps:
   no(()=>P.open(Uint8Array.from([0,0,3,0xf3,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0xeb,1,0,0,0])),'a program that claims a huge empty part is refused');
   /* a film of two frames */
   const fb=[65,65,...Array(30).fill(0),4,...Array(17).fill(0),2,0,0x0f,0x20,0x12,0xff,0x01,0,0x0f,0x1f,0];while(fb.length<32+19)fb.push(0);const fl=SC.film(Uint8Array.from([...fb.slice(0,51),0,15,32,0x12,0xff,0x13,0,15,31,0]));ok(fl.length===2&&fl[0].px[0]===1&&fl[0].px[1]===2&&fl[1].px[0]===0&&fl[1].px[1]===1&&fl[1].px[2]===1&&fl[0].ticks===4,'a film\'s frames, each from the one before');
-  console.log('battletech: '+n+' checks passed');})().catch(e=>{console.error('FAILED: '+(e.stack||e));process.exit(1);});
+  {const FA=require('../battletech/btfaces.js'),pal=[[0,0,0],[200,100,40],[0,0,0]];const q=new Uint8Array(88*88);for(let y=0;y<88;y++)for(let x=0;x<88;x++)q[y*88+x]=(x+y)&1;const r=FA.sharp(q,88,pal),o=(176*352+176)*4;ok(r.size===352&&Math.abs(r.rgba[o]-100)<2&&Math.abs(r.rgba[o+1]-50)<2&&r.rgba[o+3]===255,'a chequer becomes the colour between');q.fill(1);ok(FA.sharp(q,88,pal).rgba[0]===200,'a flat picture stays as it is');}
+console.log('battletech: '+n+' checks passed');})().catch(e=>{console.error('FAILED: '+(e.stack||e));process.exit(1);});

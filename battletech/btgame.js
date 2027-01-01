@@ -88,7 +88,7 @@ function create(D,io){
   function money(){const n=S.now;S.use(3);S.at(0,9);S.print(say('\x06\x0fC-Bills:'));S.w.ink=10;S.w.cx=0;S.print(String(G.money).padEnd(10));S.w.ink=15;S.use(n);}
   /* ---- films in the small window ---- */
   async function film(n,how){if(!n&&n!==0)return;const r=dice()&[3,15,63][G.films],run=r===0||how===2||(n!==16&&(n===0||n>7||n===6||n===2));if(!run)return;let b;try{b=D.film(n);}catch(e){return;}if(!b)return;let fr;try{fr=SC.film(b);}catch(e){return;}const old=S.now;
-    for(let k=n===8?7:1;k>0;k--)for(const f of fr){for(let y=0;y<88;y++)S.px.set(f.px.subarray(y*88,y*88+88),(y+8)*320+8);const e=await event(f.ticks);if(e){k=0;break;}}
+    for(let k=n===8?7:1;k>0;k--)for(const [i,f] of fr.entries()){for(let y=0;y<88;y++)S.px.set(f.px.subarray(y*88,y*88+88),(y+8)*320+8);if(io.film)io.film(n,i,fr.length,f.px);const e=await event(f.ticks);if(e){k=0;break;}}
     if(!how){await event(50);S.open(4);}S.use(old);}
   /* ---- towns and the people in them ---- */
   function visit(){const n=land.place(G.x>>1,G.y>>1);if(!n||n===townNo&&town)return;townNo=n;const map=D.maps[n-1],[dx,dy]=moved(n),by=(l,d)=>l.map(v=>v>0&&v<2048?v+d:v);town={...map,doorX:by(map.doorX,dx),doorY:by(map.doorY,dy),outX:by(map.outX,dx),outY:by(map.outY,dy)};town.doors=town.doorX.map((x,i)=>({x,y:town.doorY[i],name:town.houses[i],building:town.building[i],outX:town.outX[i],outY:town.outY[i]}));
