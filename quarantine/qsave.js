@@ -37,6 +37,6 @@ function scene(mode,{img,font,onDone,make,load}){const slots=all();let sel=0,t=0
       else if(e.code==='Escape')onDone();
       else if(e.code==='Enter'){if(mode==='save'){const v=make();v.name=(name||'GAME '+(sel+1)).toUpperCase();put(sel,v);slots[sel]=v;onDone();}else if(slots[sel]){const v=take(sel,slots[sel]);if(v)load(v);}}
       else if(mode==='save'){if(e.code==='Backspace')name=name.slice(0,-1);else if(e.key&&e.key.length===1&&/[ -~]/.test(e.key)&&name.length<16)name+=e.key.toUpperCase();}}};}
-const api={scene,all,put,use,take,KEY,get notes(){return notes;},get store(){return store;}};
+const api={scene,all,put,use,KEY,get notes(){return notes;}};
 if(typeof module!=='undefined')module.exports=api;else root.QSAVE=api;
 })(typeof window!=='undefined'?window:globalThis);

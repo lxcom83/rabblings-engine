@@ -1,0 +1,11 @@
+# Modern looks for Quarantine: the mood of each kind of place, and what gives light. Used only when the player turns the
+# modern looks on (render/gamelooks.js); Classic never reads it. Colours, ranges (in metres) and powers are ours, made up to suit.
+format: "rabblings-ruleset"
+version: 1
+game: "quarantine"
+
+places:
+  - {id: "city", base: "night", ambient: 0.62, torch: 1.6, torchColour: "#fff2d0", torchRange: 26, mist: 0.012, haze: 0.35}
+
+lamps:
+  - {id: "lamp", colour: "#ffd890", range: 14, power: 1.3, flicker: 0, up: 3}

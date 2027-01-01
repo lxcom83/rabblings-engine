@@ -1,0 +1,200 @@
+# The countryside laid over a Rabblings level (world/country.js): read by every game that draws it (Rabblings Skies).
+# A mod may lay its own over these, key by key: world/country.yaml in the mod.
+# Written by tools/make-country-yaml.js from the rules as shipped; the two must agree (tests/country.js checks).
+
+# 0: the level's own seed. Any other number lays the same level out another way
+seed: 0
+
+# the fields: regions of country about region metres across, each with its own lie; rows and columns in metres; strips: up to this many to a field; size: how much smaller or larger a region's fields run; hedged: the share of field edges hedged (pasture regions to arable); stretch: metres of a row edge hedged or not as one; gap, gate, tree: the share of 10 m hedge pieces left out, made a gate, given a tree; track, lane: half-widths of the farm tracks and lanes; yard: the farmyard's radius
+fields:
+  region: 2100
+  rows: [150, 280]
+  columns: [170, 430]
+  strips: 4
+  size: [0.75, 1.3]
+  hedged:
+    arable: 0.5
+    pasture: 0.78
+  stretch: 120
+  gap: 0.1
+  gate: 0.035
+  tree: 0.11
+  trees:
+    - ["tree-oak", 5]
+    - ["tree-beech", 2]
+    - ["tree-poplar", 1]
+  track: 3
+  lane: 2.4
+  yard: 42
+  way_grid: 25
+  min_piece: 5000
+  min_width: 22
+  roadside: 0.72
+
+# a farm at the middle of each region where there is farmland, this share of them (its buildings: groups.farm); orchard trees behind
+farms:
+  share: 0.6
+  orchard: 8
+  away_from_roads: 70
+
+# one map object drawn as a small group: each member [model, along, across (metres from the object, its front to its heading), turn (degrees), chance]; a level may place a farm or a cottage_garden as one object
+groups:
+  farm:
+    - ["farmhouse", 0, 14, 180, 1]
+    - ["barn", -4, -18, 0, 1]
+    - ["barn", -24, 0, 90, 0.7]
+    - ["cottage", 20, -14, 270, 0.4]
+    - ["wall", -11, -31, 0, 0.8]
+    - ["wall", -6, -31, 0, 0.8]
+    - ["wall", 4, -31, 0, 0.8]
+    - ["wall", 9, -31, 0, 0.8]
+    - ["wall", 14, -28, 90, 0.8]
+    - ["wall", 14, -23, 90, 0.8]
+  cottage_garden:
+    - ["cottage", 0, 0, 0, 1]
+    - ["wall", -4, -13, 0, 1]
+    - ["wall", 1, -13, 0, 1]
+    - ["wall", -6.5, -10.5, 90, 1]
+    - ["wall", 3.5, -10.5, 90, 1]
+    - ["tree-orchard", -2, -9, 0, 0.8]
+
+# hamlets along the roads: every so many metres, with so many houses, a church now and then, walled gardens behind this share of the cottages; none within keep_off of a town
+hamlets:
+  every: 2600
+  houses: [9, 18]
+  church: 0.55
+  r: 260
+  keep_off: 900
+  gardens: 0.8
+
+# a station where the railway passes within near_town of a town: platforms platform metres long and a passing loop
+stations:
+  near_town: 1500
+  platform: 150
+  loop: 420
+
+# water wider than deep_over metres is deep (boats only); narrower is bank (crossed only at a ford or bridge)
+rivers:
+  deep_over: 30
+  stream: "bank"
+  bank_trees: 0.5
+
+# the bridge (or ford) each kind of way gets over each kind of water, by type (docs/MODEL-FORMAT.md)
+crossings:
+  road: "stone-arch"
+  rail: "rail"
+  lane:
+    stream: "ford"
+    river: "footbridge"
+  canal:
+    road: "iron-girder"
+    lane: "timber-trestle"
+    rail: "iron-girder"
+  front: "pontoon"
+
+# WW1 only: the front wanders this much; no man's land, the support and reserve lines, the communication trenches, the wire belt, in metres; craters: how torn the ground is in no man's land and at the front, and how far behind it the shell holes go on
+trenches:
+  era: "ww1"
+  wander: 260
+  no_mans_land: [110, 380]
+  support: [70, 150]
+  reserve: [380, 620]
+  communication: 620
+  wire: [14, 32]
+  wire_width: 9
+  craters:
+    no_mans_land: 1
+    front: 0.55
+    rear: 2200
+
+# the season's look: each crop [name, share, [r, g, b], how it is drawn: grass | rows | furrow | stubble | snow | flower]; pasture [name, share, colour]; grass, the open ground; woods, the picture of the woods; snow, 0..1; leaves, the trees' leaves (none: as modelled)
+seasons:
+  spring:
+    arable:
+      - ["young wheat", 0.26, [104, 122, 68], "rows"]
+      - ["barley", 0.14, [114, 126, 74], "rows"]
+      - ["ploughed", 0.14, [92, 76, 60], "furrow"]
+      - ["harrowed", 0.12, [114, 100, 80], "furrow"]
+      - ["beans", 0.1, [86, 102, 64], "rows"]
+      - ["fallow", 0.1, [110, 110, 80], "grass"]
+      - ["clover", 0.08, [94, 112, 66], "grass"]
+      - ["mustard", 0.06, [160, 152, 84], "flower"]
+    pasture:
+      - ["pasture", 0.6, [88, 104, 64]]
+      - ["meadow", 0.4, [100, 110, 70]]
+    grass: [88, 100, 62]
+    woods: "spring"
+    snow: 0
+    leaves: [118, 140, 76]
+  summer:
+    arable:
+      - ["wheat", 0.24, [146, 128, 86], "rows"]
+      - ["barley", 0.14, [156, 142, 102], "rows"]
+      - ["oats", 0.1, [134, 126, 88], "rows"]
+      - ["stubble", 0.1, [158, 144, 110], "stubble"]
+      - ["beet", 0.12, [70, 88, 52], "rows"]
+      - ["potatoes", 0.08, [80, 94, 58], "rows"]
+      - ["hay", 0.12, [120, 120, 82], "grass"]
+      - ["ploughed", 0.1, [98, 82, 64], "furrow"]
+    pasture:
+      - ["pasture", 0.6, [82, 94, 60]]
+      - ["meadow", 0.4, [100, 104, 70]]
+    grass: [80, 92, 58]
+    woods: "summer"
+    snow: 0
+    leaves: null
+  autumn:
+    arable:
+      - ["stubble", 0.24, [142, 126, 96], "stubble"]
+      - ["ploughed", 0.3, [86, 70, 56], "furrow"]
+      - ["winter wheat", 0.16, [102, 102, 74], "rows"]
+      - ["beet", 0.1, [82, 92, 58], "rows"]
+      - ["fallow", 0.1, [122, 110, 82], "grass"]
+      - ["harrowed", 0.1, [108, 92, 74], "furrow"]
+    pasture:
+      - ["pasture", 0.6, [98, 104, 66]]
+      - ["rough grass", 0.4, [124, 114, 82]]
+    grass: [104, 104, 68]
+    woods: "autumn"
+    snow: 0
+    leaves: [156, 102, 54]
+  winter:
+    arable:
+      - ["snow on plough", 0.4, [172, 174, 182], "snow"]
+      - ["snow on stubble", 0.3, [184, 186, 194], "snow"]
+      - ["ploughed", 0.15, [112, 102, 96], "furrow"]
+      - ["winter wheat", 0.15, [156, 162, 160], "snow"]
+    pasture:
+      - ["snow", 0.7, [188, 190, 198]]
+      - ["grass in snow", 0.3, [158, 164, 158]]
+    grass: [182, 184, 192]
+    woods: "winter"
+    snow: 0.85
+    leaves: [106, 96, 90]
+
+# how much is drawn at each quality: trees, the share kept; hedges, gates, trenches3d, wire: metres out to which they are drawn in 3D; craters: the shell holes; far: the scenery's reach
+quality:
+  low:
+    trees: 0.35
+    hedges: 900
+    gates: 0
+    trenches3d: 0
+    wire: 0
+    craters: false
+    far: 0.6
+  medium:
+    trees: 0.65
+    hedges: 1500
+    gates: 250
+    trenches3d: 500
+    wire: 300
+    craters: true
+    far: 0.8
+  high:
+    trees: 1
+    hedges: 2400
+    gates: 450
+    trenches3d: 900
+    wire: 600
+    craters: true
+    far: 1

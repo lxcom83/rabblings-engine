@@ -1,6 +1,6 @@
 # Ultima Underworld I and II: the originals against ours
 
-Release built against: the GOG copy (game.gog, one CD image holding both games: UW and UW2 folders). The originals were run in DOSBox 0.74 beside ours. Updated 27 December 2026.
+Release built against: the GOG copy (game.gog, one CD image holding both games: UW and UW2 folders). The originals were run in DOSBox 0.74 beside ours. Updated 2 January 2027.
 
 ## Where Underworld stands (27 December 2026, after the twenty-third pass)
 
@@ -1065,6 +1065,15 @@ Read this pass (UW.EXE): the draw-list builders for a floor (0x21B4A) and a wall
 - **Each square carries one darkness step** in that map (0x21F13), by its whole-square distance from yours, as the earlier passes read. The smooth darkening along a face that the screenshots show (and that ours fits as 2 squares a step from 0.3 of a square behind the eye) is therefore made further down, in the per-square routine and the span drawers (segment 5624), which were NOT read. That is where the remaining light differences (the level 1 doors with no light, the level 7 far wall, one to one and a half steps) and the wall-picture spread at close slants and the level 65 raised square come from. They can be done in a browser; they are open because the routines were not read through, not because they cannot be matched.
 - **The intro's 7-second hold**: not looked at this pass.
 
+## Joined to the live engine (2 January 2027)
+
+The work of the passes above was joined to the engine as it is live (engine 1efa984): its shared menu, picture styles, modern light and weather, controller actions, sounds with a place, and the clock that stops for the menu.
+
+- Checked: 15 levels (9 places of the second game, 6 of the first) drawn in Classic before and after the joining, 960x600: the same to the pixel, apart from the Rabblings badge in the top right corner.
+- Classic's pictures hold the game's own colour numbers, so its darkness steps are exact. The Rabblings styles that need true colours (Smooth, and the wear laid over walls) switch those pictures to colours, and each picture then keeps the share of its brightness that the game's own table gives it at each step.
+- New: a Rabblings button in the game's own menu and on the original's options screen, in the clear place under its last row (Master Rules 1.13). It is not part of the original's picture.
+- Tried in the browser with no errors: the films and title, walking, a fight, saving and loading from the shared menu, each picture style, wear, modern light and back to Classic, and the second game's start.
+
 ## Twenty-third pass: where this stopped (for the next agent)
 
 - Done, in the list's order: 1 the gazer's distance (settled: no second standing distance; the walk through a swing, the step's entry, the side step, the eight headings), 2 Smite Undead (the earlier result corrected; the block ahead, no mark, the wand's rules), 3 letting go over the window (put down, thrown, refused; the place test; the fall), 4 where a blow or missile lands, 5 Sheet Lightning and Flame Wind for you and for the mages, 6 the skill test (Hallucination confirmed, the rune cast ported), 7 the level gained on level 7. Commits on g-underworld after 2d5da7e: 1e94443, 6e3821a, 325d4f9, 68d1b33, 79756b2, 81b0810 and the notes after them. `node tests/underworld.js` and `node tests/shared.js` pass. No shared file was changed.
@@ -1080,7 +1089,7 @@ Read this pass (UW.EXE): the draw-list builders for a floor (0x21B4A) and a wall
 
 ## What was not compared
 
-- **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.
+- **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game to its ending film (seventh pass); neither original was played through in one go beside ours.
 - **Every conversation.** All conversation scripts run, but only some were played in both.
 - **Every trap and puzzle.** The one-off puzzle scripts were built from the games' data and tested in ours; not every one was played in the original.
 - **Film timing.** The first game's intro runs about 20 s (9%) shorter than the original's with a Sound Blaster (sixth pass: where the time goes).

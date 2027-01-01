@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rabblings Engine: the Old Keep</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#15181c;color:#ece4d2;font:15px/1.45 Georgia,'Times New Roman',serif}
+body{display:flex;flex-direction:column}#wrap{position:relative;flex:1;min-height:0;touch-action:none;overflow:hidden}#wrap canvas{display:block;width:100%;height:100%}
+#bar{flex:none;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:10px max(14px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom));background:#211d18;border-top:2px solid #6d5636}
+#bar label{display:flex;gap:8px;align-items:center}#bar input[type=range]{width:150px;accent-color:#d99a3c}button,select{font:inherit;color:#ece4d2;background:#3a3126;border:1px solid #7d6440;border-radius:4px;padding:7px 12px;min-height:38px;cursor:pointer}button:hover,select:hover{background:#4b3f30}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #f0b95a;outline-offset:2px}button[aria-pressed=true]{background:#8a5a1f;border-color:#d99a3c}
+#say{position:fixed;left:50%;top:18px;transform:translateX(-50%);padding:8px 16px;background:#211d18e6;border:1px solid #6d5636;border-radius:4px;max-width:min(92vw,620px);text-align:center;opacity:0;pointer-events:none;transition:opacity .4s}#dot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-3px;border-radius:50%;background:#fff9;pointer-events:none}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:#15181cd9;padding:20px}#start div{max-width:560px}#start h1{font-size:34px;line-height:1.1;margin:0 0 12px}#start p{margin:0 0 14px}#start button{font-size:18px;padding:11px 24px}
+#stick{position:fixed;left:22px;bottom:150px;width:120px;height:120px;border-radius:50%;border:2px solid #ece4d255;display:none;touch-action:none}#stick i{position:absolute;left:38px;top:38px;width:40px;height:40px;border-radius:50%;background:#ece4d288}#acts{position:fixed;right:22px;bottom:150px;display:none;gap:12px}#acts button{width:72px;height:72px;border-radius:50%}
+.touch #stick{display:block}.touch #acts{display:flex}.touch .keys{display:none}
+</style></head><body>
+<div id="wrap"><div id="dot"></div></div><div id="say" role="status"></div>
+<div id="stick" aria-hidden="true"><i></i></div><div id="acts"><button id="tj">Jump</button><button id="tf">Cast</button></div>
+<div id="bar"><button id="looks" aria-pressed="true">Modern looks</button><label>Hour <input id="hour" type="range" min="0" max="24" step=".1" value="17.2"></label><label>Weather <select id="wx"><option value="">Clear</option><option value="rain">Rain</option><option value="snow">Snow</option><option value="leaves">Falling leaves</option></select></label><label>Detail <select id="q"><option value="auto">By itself</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label><button id="flow" aria-pressed="false">Let time pass</button><span class="keys">W A S D walk, mouse looks, Space jumps, click casts, B drops a ball</span></div>
+<div id="start"><div><h1>The Old Keep</h1><p>A small valley that shows what the Rabblings Engine can do now: real light and shadow, a turning sky, weather, water, sound that comes from somewhere, and creatures that find their own way up the stairs.</p><p>Every picture, sound and creature here is made by the engine itself.</p><button id="go">Walk in</button></div></div>
+<script src="../lib/three/three.min.js"></script><script src="../lib/three/GLTFLoader.js"></script>
+<script src="../render/view3d.js"></script><script src="../render/looks.js"></script><script src="../render/particles.js"></script><script src="../render/sky.js"></script><script src="../render/terrain.js"></script><script src="../render/models.js"></script>
+<script src="../audio/mixer.js"></script><script src="../audio/foley.js"></script><script src="../audio/space.js"></script><script src="../world/solid.js"></script><script src="../world/nav.js"></script>
+<script src="art.js"></script><script src="keep.js"></script>
+</body></html>

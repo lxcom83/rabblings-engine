@@ -291,8 +291,7 @@ weapon_slayers:
     damage_times: 3
 # The powers other items carry ("wand of fireballs"): an other item's material is its kind (the list above), its item number
 # the power, its bonus the charges left. Using one casts the spell free, at the holder's level, and takes a charge.
-# price: what the power adds to the kind's price (the game's steps, 100 to 600 by power number, as ScummVM records them;
-# no table of them was found in XEEN.DAT, so the game seems to work them out)
+# price: what the power adds to the kind's price (the game's own table, which its price sum adds)
 item_powers:
   - id: 1
     name: "light"

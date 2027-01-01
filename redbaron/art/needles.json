@@ -1,0 +1,31 @@
+{
+ "_about": "Our needles, pointing right: pivot is the hole they turn on, tip the point, in the picture's pixels",
+ "brass": {
+  "pivot": [
+   67.5,
+   32.9
+  ],
+  "tip": [
+   509.9,
+   32.9
+  ],
+  "size": [
+   512,
+   67
+  ]
+ },
+ "black": {
+  "pivot": [
+   116.7,
+   29.3
+  ],
+  "tip": [
+   510.4,
+   29.3
+  ],
+  "size": [
+   512,
+   58
+  ]
+ }
+}

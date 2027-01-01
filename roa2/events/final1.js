@@ -33,13 +33,12 @@ const gate=[{if:'final1 gate up',do:[],else:[{ask:F(67),options:[
 const gateFalls=[{if:'final1 gate up',do:[{unset:'final1 gate up'},{unset:'final1 hooks held'},{cell:sq(19,1),model:22},
   once('final1 gate fell',[{say:F(65)}],[{say:F(66)}])]}];
 
-// the madman's thorn tree: whoever looks is pricked and grows tired (F88; OUR READING: the program also makes the hero
-// sick); the flame key in it takes Sleight of Hand +10 (F92), a failure stings again (F91)
+// the madman's thorn tree: whoever looks is pricked and gets arax poison (F88; overlay 117); the flame key in it takes Sleight of Hand +10 (F92), a failure stings again (F91)
 const tree=[{if:'final1 flame key',do:[],else:[{say:F(86)},yesNo(F(87),[
-  once('final1 tree looked',[{pick:'random'},{say:F(88),fill:['name','his','he']},{hurt:4},{wait:5}]),
+  once('final1 tree looked',[{pick:'random'},{say:F(88),fill:['name','his','he']},{poison:2},{hurt:4},{wait:5}]),
   yesNo(F(89),[{say:F(90)},{pick:'chooser'},{test:'Sleight of Hand',mod:10,
     pass:[{say:F(92),fill:['name']},{give:'flame key'},{set:'final1 flame key'}],
-    fail:[{say:F(91),fill:['name','he','his']},{hurt:3}]}])])]}];
+    fail:[{say:F(91),fill:['name','he','his']},{poison:2},{hurt:3}]}])])]}];
 
 // the walls of branches: pull one twice in vain (F93), the third time a wall opens (F95); after that the next step there
 // makes the false section vanish (F96/F97)
@@ -70,7 +69,7 @@ const forms=[once('final1 forms',[{say:F(117)},{move:sq(21,17)}])];
 // the flame key opens the door at T4 and sticks in the lock (F118); the guards behind it come (monsters 64 and 119), and
 // one of them carries a document (F85)
 const keyDoor=[{has:'flame key',do:[once('final1 key door',[{say:F(118)},{take:'flame key'},
-  {fight:{like:'TRAP1',monsters:[[64,2],[119,3]]}},{say:F(85)},{give:'document'},{cell:sq(1,12),model:13}])]}];
+  {fight:{like:'TRAP1',monsters:[[64,2],[119,3]]}},{say:F(85)},{give:'#346'},{cell:sq(1,12),model:13}])]}];
 
 // false walls (F120): the hero in play sees through them
 const falseWall=(flag,cell)=>[once(flag,[{pick:'best:Perception'},{say:F(120),fill:['name']},{cell,model:7}])];
@@ -95,7 +94,8 @@ const script={map:'FINAL1',height:22,start:[],events:[
   step([sq(18,1),sq(19,2),sq(20,2),sq(21,1)],gateFalls),
   step([sq(27,1),sq(27,2),sq(27,3)],wallGone),
   // back up into the house in Tjolmar
-  face([sq(28,0)],[yesNo(F(116),[{move:'F12',map:'TJOLMAR'}])]),
+  // (after the last battle that is the end of the story: s117:86c)
+  face([sq(28,0)],[yesNo(F(116),[{if:'final3 last battle',do:[{ending:'won'}],else:[{move:'F12',map:'TJOLMAR'}]}])]),
   face([sq(30,20)],[{move:'^20',map:'FINAL2'}]),
   face([sq(19,1)],gate),
   face([sq(15,1),sq(15,3)],skull),

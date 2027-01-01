@@ -95,11 +95,11 @@ li.ck{list-style:none;margin-left:-1.2em}li{margin:3px 0}
 .dl a{display:block;text-decoration:none;color:var(--ink);background:#2c1d13;border:1px solid var(--line);border-radius:12px;padding:12px 14px}.dl a b{color:var(--ember);display:block;font-size:17px}.dl a span{font-size:14px;color:var(--dim)}
 @media (max-width:560px){section,h3{scroll-margin-top:116px}nav.top div{grid-template-columns:repeat(2,minmax(0,1fr))}.dl{grid-template-columns:1fr}section{padding:4px 12px 12px}body{font-size:15px}}
 </style></head><body>
-<header><h1>Making games for the Rabblings Engine</h1><p>The game format, a guide for AI helpers, and two example games to download. Make games in the <a href="../builder/index.html">map builder</a>, by hand, or with an AI helper. Before adding a game to the engine or changing it, read the <a href="rules.html">Master Rules</a>.</p></header>
+<header><h1>Making games for the Rabblings Engine</h1><p>The game format, a guide for AI helpers, and two example games to download. Make games in the <a href="../editor/index.html">map editor</a>, by hand, or with an AI helper. Before adding a game to the engine or changing it, read the <a href="rules.html">Master Rules</a>.</p></header>
 <nav class="top" aria-label="Sections"><div><a href="#get">Examples</a><a href="#format">Game format</a><a href="#ai">AI helpers</a><a href="../index.html">Engine menu</a></div></nav>
 <main>
 <section id="get"><h2>Example games</h2>
-<p>Each zip loads in the map builder with <b>Load .zip</b>. Open one, change anything, and press <b>Save out</b> to get your own copy.</p>
+<p>Each zip opens in the map editor: press <b>Files</b>, then <b>Open a file</b>. Change anything, then press <b>Files</b> and <b>Save a copy</b>.</p>
 <div class="dl"><a href="kilnworks-road.zip" download><b>Kilnworks Road</b><span>Three maps: a town, the Old Kiln dungeon (with a lever, key, plate, spawner and teleport puzzle) and the Ash Road. Every file explains its fields.</span></a>
 <a href="little-cellar.zip" download><b>The Little Cellar</b><span>The small two-map template from the AI guide: a yard and a cellar with a lever, a gate and a plate.</span></a></div>
 <p>The Rabblings art and the engine are under PolyForm Noncommercial 1.0.0: free to use and build on, not for profit.</p></section>

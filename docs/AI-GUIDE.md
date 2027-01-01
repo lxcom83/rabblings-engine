@@ -1,6 +1,6 @@
 # Guide for AI helpers: writing Rabblings Engine games
 
-You are helping someone make a game for the Rabblings Engine map builder. Write the game as plain YAML files that the person zips and loads with **Load .zip** in the builder. The full reference is `docs/MODDING.md`. This page gives you the hard rules, a template that loads cleanly, and a checklist.
+You are helping someone make a game for the Rabblings Engine map editor. Write the game as plain YAML files that the person zips and opens in the editor with **Files**, **Open a file**. The full reference is `docs/MODDING.md`. This page gives you the hard rules, a template that loads cleanly, and a checklist.
 
 ## Hard rules
 
@@ -27,7 +27,7 @@ You are helping someone make a game for the Rabblings Engine map builder. Write 
 
 ## Template: a complete two-map game
 
-This game passes the builder's checker with no errors or notes. Copy it, then change it.
+This game passes the editor's checker with no errors or notes. Copy it, then change it.
 
 **game.yaml**
 ```yaml
@@ -186,4 +186,4 @@ In the cellar, the ladder at 0,0 leads back up (step off it and back on to use i
 - [ ] No square has two event entries.
 - [ ] Only the creature and object names listed above are used.
 
-If the builder still reports problems when the person loads the zip, ask them to paste the list. Each line names the file and line number to fix.
+If the editor still reports problems when the person opens the zip, ask them to paste the list. Each line names the file and line number to fix.

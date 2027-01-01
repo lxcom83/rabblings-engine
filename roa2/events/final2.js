@@ -70,9 +70,11 @@ const script={map:'FINAL2',height:32,start:[],events:[
   face([sq(17,20)],[{chest:5}]),face([sq(17,23)],[{chest:6}]),
   face([sq(14,6),sq(18,6),sq(16,8)],[{say:F(5)}]),
   face([sq(30,3)],shelves),
-  face([sq(19,27)],[{move:'T2',map:'FINAL3'}]),
-  // the well (F3): a drink. OUR READING: the program refills the water skins
-  face([sq(25,7)],[yesNo(F(3),[{heal:2}])])]};
+  // down to the last level: on arriving there the stranger steals the Stone (s115:17d arms it, s116:1054 plays it; F126, F127)
+  face([sq(19,27)],[{move:'T2',map:'FINAL3'},{if:'final3 stone stolen',do:[],else:[{has:'#279',do:[{pick:'holder:#279',as:'other'},{pick:'any'},
+    {set:'final3 stone stolen'},{say:F(126),fill:['name','other','otherHis']},{say:F(127)},{take:'#279'}]}]}]),
+  // the well (F3): a drink, and the water skins are filled
+  face([sq(25,7)],[yesNo(F(3),[{fillSkins:true}])])]};
 
 if(typeof module==='object'&&module.exports)module.exports=script;
 else (root.ROA2EVENT_SCRIPTS=root.ROA2EVENT_SCRIPTS||{})[script.map]=script;

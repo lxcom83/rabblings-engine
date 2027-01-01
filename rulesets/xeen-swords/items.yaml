@@ -1,0 +1,135 @@
+# Swords of Xeen, vanilla ruleset: what its items change from World of Xeen (rulesets/xeen/items.yaml), which it is laid over.
+# Read from the player's own game by tools/xeen_ruleset.py. Every other weapon, armour, material and price is the same in both programs.
+format: "rabblings-ruleset"
+version: 1
+game: "xeen-swords"
+
+weapons:
+  - id: 35
+    name: "Elder LongSword"
+    damage: {dice: 6, sides: 4}
+    price: 0
+  - id: 36
+    name: "Elder Dagger"
+    damage: {dice: 4, sides: 2}
+    price: 0
+  - id: 37
+    name: "Elder Mace"
+    damage: {dice: 5, sides: 2}
+    price: 0
+  - id: 38
+    name: "Elder Spear"
+    damage: {dice: 4, sides: 3}
+    price: 0
+  - id: 39
+    name: "Elder Staff"
+    damage: {dice: 2, sides: 5}
+    price: 0
+  - id: 40
+    name: "Elder LongBow"
+    damage: {dice: 6, sides: 2}
+    price: 0
+# Special items the story hands out, by the number its scripts use (game value = 87 + id).
+special_items:
+  - id: 1
+    name: "Pass to Hart"
+  - id: 2
+    name: "Pass to Impery"
+  - id: 3
+    name: "Pass to town3"
+  - id: 4
+    name: "Pass to town4"
+  - id: 5
+    name: "Pass to town5"
+  - id: 6
+    name: "Key to Hart Sewers"
+  - id: 7
+    name: "Key to Rettig's Pyramid"
+  - id: 8
+    name: "Key to the Old Temple"
+  - id: 9
+    name: "Key to Canegtut's Pyramid"
+  - id: 10
+    name: "Key to Ascihep's Pyramid"
+  - id: 11
+    name: "Key to Dragon Tower"
+  - id: 12
+    name: "Key to Darkstone Tower"
+  - id: 13
+    name: "Key to Temple of Bark"
+  - id: 14
+    name: "Key to Dungeon of Lost Souls"
+  - id: 15
+    name: "Key to Ancient Pyramid"
+  - id: 16
+    name: "Key to Dungeon of Death"
+  - id: 17
+    name: "Red Magic Hammer"
+  - id: 18
+    name: "Green Magic Hammer"
+  - id: 19
+    name: "Golden Magic Wand"
+  - id: 20
+    name: "Silver Magic Hammer"
+  - id: 21
+    name: "Magic Coin"
+  - id: 22
+    name: "Ruby"
+  - id: 23
+    name: "Diamond Mineral"
+  - id: 24
+    name: "Emerald"
+  - id: 25
+    name: "Sapphire"
+  - id: 26
+    name: "Treasure Map (Goto E1 x1, y11)"
+  - id: 27
+    name: "NOTUSED"
+  - id: 28
+    name: "Melon"
+  - id: 29
+    name: "Princess Crown"
+  - id: 30
+    name: "Emerald Wand"
+  - id: 31
+    name: "Druid Carving"
+  - id: 32
+    name: "High Sign"
+  - id: 33
+    name: "Holy Wheel"
+  - id: 34
+    name: "Double Cross"
+  - id: 35
+    name: "Sky Hook"
+  - id: 36
+    name: "Sacred Cow"
+  - id: 37
+    name: "Staff of the Mountain"
+  - id: 38
+    name: "Hard Rock"
+  - id: 39
+    name: "Soft Rock"
+  - id: 40
+    name: "Rock Candy"
+  - id: 41
+    name: "Ivy Plant"
+  - id: 42
+    name: "Spirit Gem"
+  - id: 43
+    name: "Temple of Sun holy lamp oil"
+  - id: 44
+    name: "Noams Hammer"
+  - id: 45
+    name: "Positive Orb"
+  - id: 46
+    name: "Negative Orb"
+  - id: 47
+    name: "FireBane Staff"
+  - id: 48
+    name: "Diamond Edged Pick"
+  - id: 49
+    name: "Monga Melon"
+  - id: 50
+    name: "Energy Disk"
+  - id: 51
+    name: "Old XEEN Quest Item / Removed"

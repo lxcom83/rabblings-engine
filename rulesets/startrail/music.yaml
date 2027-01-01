@@ -1,0 +1,20 @@
+# Star Trail (Realms of Arkania 2), vanilla ruleset: music. Read from the game; see README.md.
+format: "rabblings-ruleset"
+version: 1
+game: "star-trail"
+
+# which of the music files plays in which place
+place_songs:
+  temple: "TEMPLE"
+  healer: "HEALER"
+  inn: "INN"
+  smith: "SMITH"
+  tavern: "TAVERN"
+  shop: "SHOP"
+  status: "STATUS"
+  options: "OPTIONS"
+  automap: "AUTOMAP"
+  diary: "DIARY"
+  disk: "DISKMENU"
+  create: "GENERATE"
+  brothel: "BROTHEL"

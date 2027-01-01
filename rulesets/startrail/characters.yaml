@@ -1,0 +1,454 @@
+# Star Trail (Realms of Arkania 2), vanilla ruleset: characters. Read from the game; see README.md.
+format: "rabblings-ruleset"
+version: 1
+game: "star-trail"
+
+# in the order the game numbers them, from 1
+gods: ["Praios", "Rondra", "Efferd", "Travia", "Boron", "Hesinde", "Firun", "Tsa", "Phex", "Peraine", "Ingerimm", "Rahja", "Swafnir", "Ifirn"]
+
+illnesses: ["Tetanus", "Numbskull", "Blue Cough", "Paralysis", "Battlefield Fever", "Frostbite", "Rabies"]
+
+# skills and spells: the starting value of each, in the order of the lists below
+classes:
+  - id: 1
+    name: "Jester"
+    female_name: "She-Jester"
+    skills: [4, 1, 3, 1, 0, 1, -2, 0, 3, 5, 5, 5, 3, 4, 1, 0, 5, 4, 2, -4, 2, 1, 3, 4, 2, 2, -3, 5, -1, -3, -2, -3, -2, -4, 3, -4, 1, -6, -2, -2, 2, 3, 0, 4, 0, 0, 2, 4, 2, 2, 1, 1]
+  - id: 2
+    name: "Hunter"
+    female_name: "Huntress"
+    skills: [3, 2, 1, 1, 1, 4, -4, 5, 3, -1, 2, 3, 1, 6, 4, 4, -1, 5, 3, -3, -3, -1, -3, 0, 0, 0, 5, 4, 4, 4, 6, 5, -5, -3, 2, -4, 0, -4, -1, -3, 1, 2, -1, 1, 1, 1, 3, -1, -1, -2, 3, 3]
+  - id: 3
+    name: "Warrior"
+    female_name: "She-Warrior"
+    skills: [4, 4, 1, 6, 2, 3, 4, 3, 3, 0, 1, 3, 4, 0, 2, 4, 0, -1, 3, -4, -2, -1, 0, 0, 0, 0, -1, -2, 1, -3, -2, 2, -5, -1, 1, 2, 3, 3, 2, 0, 0, -2, 0, 0, -1, 0, 2, 0, 0, -2, 0, 0]
+  - id: 4
+    name: "Rogue"
+    female_name: "She-Rogue"
+    skills: [4, 2, 4, 1, 1, 1, -2, -2, 3, 1, 3, 4, 1, 4, 0, 1, 2, 4, 3, 2, 4, 3, 7, 5, 3, 3, -2, 2, 0, -2, -2, -2, -2, -2, 0, -3, 2, -4, -1, -2, 2, -3, 0, 6, 3, 1, 3, 1, 4, 5, 3, 2]
+  - id: 5
+    name: "Thorwalian"
+    female_name: "Thorwalian"
+    skills: [4, 3, 0, 1, 4, 2, 2, -3, 2, -1, 3, 2, -1, -1, 5, 4, 0, -2, 6, -4, 0, -2, -2, -1, 0, 0, -5, 3, 4, -4, -2, -2, -4, -1, 2, 0, 2, 0, 1, -3, 1, -4, -2, 0, -1, 1, 2, 1, 0, -2, -3, 2]
+  - id: 6
+    name: "Dwarf"
+    female_name: "Dwarvess"
+    skills: [3, 3, 0, 2, 4, 3, 1, 2, 2, -2, 4, 1, -5, 0, -5, 5, -4, 3, 5, -5, -2, 0, -4, -2, -3, 5, 0, 2, 1, 0, -3, 0, 2, 2, -2, 3, 0, 1, 1, 0, -2, -3, 0, 0, 2, 3, 3, -1, 3, 0, 2, 4]
+  - id: 7
+    name: "Warlock"
+    female_name: "Witch"
+    skills: [1, 0, 2, -5, -5, 2, -6, 0, 2, -2, 0, 2, -1, 2, 1, 4, 4, 2, 1, -2, 4, 2, -2, 3, 2, -1, 2, 2, 2, 5, 3, 2, 0, -2, 0, 0, 1, -6, 0, 2, 0, 2, -2, 3, 4, 3, 1, 2, 0, -2, 2, 3]
+    spells: [-4, -10, -9, -7, -5, -6, -10, -6, 1, -8, -8, -10, -15, -6, 2, -6, -12, -12, -7, -5, -10, 2, -15, -18, -15, -10, -8, -6, -6, -5, -18, -15, -8, 5, -8, -10, 3, -4, -10, -4, 0, -1, -8, -5, -7, -6, 2, 0, 0, -12, -8, -10, -10, -10, 2, -15, -8, 5, -8, -7, -3, -8, 0, 2, 0, -3, 1, -3, -1, -3, -19, -15, -12, -10, -10, -4, -4, -10, -8, -5, -10, 0, -10, -6, -12]
+  - id: 8
+    name: "Druid"
+    female_name: "Druidess"
+    skills: [1, -3, 0, -7, -6, 2, -7, 1, 1, -2, 2, 0, -1, 3, 1, 4, -2, 0, 1, -7, -3, 0, -2, 2, 1, 0, 2, 2, 2, 5, 4, 3, 0, -4, 1, 2, 1, -4, 0, 4, 0, 2, -2, -1, 3, 4, 2, 0, -2, -4, 2, 3]
+    spells: [2, -10, -8, -9, -12, -6, -10, 3, -6, 2, 2, -6, -4, -4, -8, -8, 1, -10, -3, -2, -12, -8, -12, -15, -15, -12, -10, -8, -12, -5, -19, -15, -8, -19, -6, -10, -8, -4, -10, -10, -4, -3, -8, -8, -7, -6, -6, -10, 1, -8, -3, -8, -12, -7, -19, -10, -8, -19, -6, -8, -8, -8, -5, -6, 0, -3, 0, -3, -3, -1, -18, -15, -15, -10, -12, -6, -4, -8, -8, -1, -8, 0, -8, -6, -15]
+  - id: 9
+    name: "Magician"
+    female_name: "Magicienne"
+    skills: [1, 0, 2, -4, -5, 3, -5, -3, 0, -3, 1, 0, 1, 0, 0, 2, -1, 0, 1, -2, 0, 1, 0, 3, 2, 1, -5, 0, -2, 3, -2, -4, 6, 4, 0, 3, 3, -4, 6, 7, 6, -2, 0, 0, 2, 2, 2, -2, 0, -2, 1, 3]
+    spells: [-2, -6, -1, -5, -8, -6, 0, -6, -9, -12, -10, -2, -10, -2, -10, -3, -15, -5, -7, -5, -8, -12, -6, -18, -10, -10, -6, 0, -2, -10, -10, -15, 2, -19, -2, -10, -10, -7, -4, -4, -10, 3, 0, 0, -10, 0, -6, -15, 2, -6, -2, 0, -3, -1, -19, -3, -4, -19, -6, -10, -2, 0, 0, -10, 0, 0, 0, -1, 0, -1, -15, -5, -10, -15, -4, -2, 0, -7, 0, -3, -6, 3, -6, -6, -15]
+  - id: 10
+    name: "Green Elf"
+    female_name: "Green Elf"
+    skills: [1, 2, 3, 3, -1, 2, -1, 4, 2, 1, 2, 2, 2, 3, 2, 2, 4, 3, -1, -1, 3, -1, -3, 3, 0, -2, 3, 1, 2, 2, 2, 2, -5, 2, -1, 1, 0, -5, 1, 3, 2, 1, 0, 0, 2, 4, 3, 4, -1, -2, 1, 4]
+    spells: [0, -12, -10, -7, -10, -4, 4, -10, -9, -10, -5, -12, -15, -6, -4, -1, -15, -12, -8, -6, -15, -12, -19, -19, -13, -8, -2, -6, -6, -2, -15, -7, 5, -19, -4, -3, -2, 2, -10, 2, 1, 3, -2, 2, -1, -8, -6, -15, 4, -10, -4, 4, -10, -7, -19, -8, -2, -19, -10, -6, -4, 4, -1, -8, 2, 0, 1, -1, -1, 0, -19, -15, -15, -2, 2, -2, 1, -10, -5, -5, -10, 5, -10, 0, -6]
+  - id: 11
+    name: "Ice Elf"
+    female_name: "Ice Elf"
+    skills: [3, 2, 2, 2, -2, 4, -5, 2, 4, 0, 0, 2, -2, 5, 0, 3, 3, 5, 4, -3, 2, -3, -7, 3, -2, -2, 2, 0, 5, -2, 1, 3, -7, 2, -4, -2, -2, -5, 0, 1, 0, 1, 2, 0, 0, 2, 4, 3, -5, -4, 2, 6]
+    spells: [-2, -16, -11, -9, -12, -2, 0, -10, -9, -10, -7, -12, -15, -6, -4, 0, -15, -15, -10, -8, -19, -12, -19, -19, -12, -4, -2, -8, -4, -2, -12, -2, 2, -19, -4, 1, -2, 1, -10, -2, 2, -1, -2, 1, 0, -8, -8, -15, 4, -12, -6, 0, -10, -7, -19, -6, -1, -19, -8, -5, -4, 2, -1, -12, 1, 0, 1, 0, -1, 1, -19, -15, -15, -4, 1, -4, 3, -10, -7, -7, -10, 6, -10, -4, -2]
+  - id: 12
+    name: "Silvan Elf"
+    female_name: "Silvan Elf"
+    skills: [2, 3, 3, 3, -1, 3, -3, 4, 2, 2, 5, 3, 0, 4, -2, 2, 4, 5, -2, -1, 2, -2, -6, 3, -1, -2, 4, 1, 3, 4, 2, 4, -6, 2, -2, -1, -1, -5, 0, 2, 1, 2, -2, 0, 3, 4, 3, 3, -3, -3, 2, 5]
+    spells: [-1, -14, -10, -8, -11, 0, 2, -10, -9, -10, -5, -12, -15, -6, -2, 1, -15, -15, -9, -7, -19, -12, -19, -19, -14, -8, 2, -7, -5, -1, -15, -7, 4, -19, -4, -1, 0, 1, -10, 0, 3, 1, -4, -1, 2, -8, -7, -15, 5, -11, -5, 2, -10, -7, -19, -7, 0, -19, -9, -4, -4, 3, -1, -8, 1, 0, 2, -1, -1, 0, -19, -15, -15, -4, 1, 0, 1, -10, -6, -6, -10, 5, -10, -2, -6]
+
+skills:
+  - id: 0
+    name: "Unarmed"
+    group: "Combat"
+  - id: 1
+    name: "Edged Weap."
+    group: "Combat"
+  - id: 2
+    name: "Point. Weap."
+    group: "Combat"
+  - id: 3
+    name: "Swords"
+    group: "Combat"
+  - id: 4
+    name: "Axes"
+    group: "Combat"
+  - id: 5
+    name: "Polearms"
+    group: "Combat"
+  - id: 6
+    name: "2-Hnd. Weap."
+    group: "Combat"
+  - id: 7
+    name: "Missile Weap."
+    group: "Combat"
+  - id: 8
+    name: "Thrown Weap."
+    group: "Combat"
+  - id: 9
+    name: "Acrobatics"
+    group: "Body"
+  - id: 10
+    name: "Climb"
+    group: "Body"
+  - id: 11
+    name: "Physical Control"
+    group: "Body"
+  - id: 12
+    name: "Ride"
+    group: "Body"
+  - id: 13
+    name: "Stealth"
+    group: "Body"
+  - id: 14
+    name: "Swim"
+    group: "Body"
+  - id: 15
+    name: "Self Control"
+    group: "Body"
+  - id: 16
+    name: "Dance"
+    group: "Body"
+  - id: 17
+    name: "Hide"
+    group: "Body"
+  - id: 18
+    name: "Carouse"
+    group: "Body"
+  - id: 19
+    name: "Convert"
+    group: "Social"
+  - id: 20
+    name: "Seduce"
+    group: "Social"
+  - id: 21
+    name: "Haggle"
+    group: "Social"
+  - id: 22
+    name: "Streetwise"
+    group: "Social"
+  - id: 23
+    name: "Lie"
+    group: "Social"
+  - id: 24
+    name: "Human Nature"
+    group: "Social"
+  - id: 25
+    name: "Evaluate"
+    group: "Social"
+  - id: 26
+    name: "Track"
+    group: "Nature"
+  - id: 27
+    name: "Bind"
+    group: "Nature"
+  - id: 28
+    name: "Orientation"
+    group: "Nature"
+  - id: 29
+    name: "Herb Lore"
+    group: "Nature"
+  - id: 30
+    name: "Animal Lore"
+    group: "Nature"
+  - id: 31
+    name: "Survival"
+    group: "Nature"
+  - id: 32
+    name: "Alchemy"
+    group: "Lore"
+  - id: 33
+    name: "Anc. Tongues"
+    group: "Lore"
+  - id: 34
+    name: "Geography"
+    group: "Lore"
+  - id: 35
+    name: "History"
+    group: "Lore"
+  - id: 36
+    name: "Ritual"
+    group: "Lore"
+  - id: 37
+    name: "Tactics"
+    group: "Lore"
+  - id: 38
+    name: "Read/Write"
+    group: "Lore"
+  - id: 39
+    name: "Arcane Lore"
+    group: "Lore"
+  - id: 40
+    name: "Tongues"
+    group: "Lore"
+  - id: 41
+    name: "Train Animals"
+    group: "Craftsmanship"
+  - id: 42
+    name: "Drive"
+    group: "Craftsmanship"
+  - id: 43
+    name: "Cheat"
+    group: "Craftsmanship"
+  - id: 44
+    name: "Treat Poison"
+    group: "Craftsmanship"
+  - id: 45
+    name: "Treat Disease"
+    group: "Craftsmanship"
+  - id: 46
+    name: "Treat Wounds"
+    group: "Craftsmanship"
+  - id: 47
+    name: "Instrument"
+    group: "Craftsmanship"
+  - id: 48
+    name: "Locks"
+    group: "Craftsmanship"
+  - id: 49
+    name: "Pickpocket"
+    group: "Craftsmanship"
+  - id: 50
+    name: "Danger Sense"
+    group: "Intuition"
+  - id: 51
+    name: "Perception"
+    group: "Intuition"
+
+# the three attributes a skill is tested on, and the tries to raise it at a new level
+skill_tests:
+  - id: 0
+    name: "Unarmed"
+    test: null
+    tries: 1
+  - id: 1
+    name: "Edged Weap."
+    test: null
+    tries: 1
+  - id: 2
+    name: "Point. Weap."
+    test: null
+    tries: 1
+  - id: 3
+    name: "Swords"
+    test: null
+    tries: 1
+  - id: 4
+    name: "Axes"
+    test: null
+    tries: 1
+  - id: 5
+    name: "Polearms"
+    test: null
+    tries: 1
+  - id: 6
+    name: "2-Hnd. Weap."
+    test: null
+    tries: 1
+  - id: 7
+    name: "Missile Weap."
+    test: null
+    tries: 1
+  - id: 8
+    name: "Thrown Weap."
+    test: null
+    tries: 1
+  - id: 9
+    name: "Acrobatics"
+    test: ["courage", "agility", "strength"]
+    tries: 2
+  - id: 10
+    name: "Climb"
+    test: ["courage", "agility", "strength"]
+    tries: 2
+  - id: 11
+    name: "Physical Control"
+    test: ["courage", "intuition", "agility"]
+    tries: 2
+  - id: 12
+    name: "Ride"
+    test: ["charisma", "agility", "strength"]
+    tries: 2
+  - id: 13
+    name: "Stealth"
+    test: ["courage", "intuition", "agility"]
+    tries: 2
+  - id: 14
+    name: "Swim"
+    test: ["courage", "agility", "strength"]
+    tries: 2
+  - id: 15
+    name: "Self Control"
+    test: ["courage", "strength", "strength"]
+    tries: 2
+  - id: 16
+    name: "Dance"
+    test: ["courage", "intuition", "agility"]
+    tries: 2
+  - id: 17
+    name: "Hide"
+    test: ["charisma", "agility", "agility"]
+    tries: 2
+  - id: 18
+    name: "Carouse"
+    test: ["wisdom", "intuition", "strength"]
+    tries: 2
+  - id: 19
+    name: "Convert"
+    test: ["wisdom", "intuition", "charisma"]
+    tries: 2
+  - id: 20
+    name: "Seduce"
+    test: ["intuition", "charisma", "charisma"]
+    tries: 2
+  - id: 21
+    name: "Haggle"
+    test: ["courage", "wisdom", "charisma"]
+    tries: 2
+  - id: 22
+    name: "Streetwise"
+    test: ["wisdom", "intuition", "charisma"]
+    tries: 2
+  - id: 23
+    name: "Lie"
+    test: ["courage", "intuition", "charisma"]
+    tries: 2
+  - id: 24
+    name: "Human Nature"
+    test: ["wisdom", "intuition", "charisma"]
+    tries: 2
+  - id: 25
+    name: "Evaluate"
+    test: ["wisdom", "intuition", "intuition"]
+    tries: 2
+  - id: 26
+    name: "Track"
+    test: ["wisdom", "intuition", "agility"]
+    tries: 2
+  - id: 27
+    name: "Bind"
+    test: ["dexterity", "agility", "strength"]
+    tries: 2
+  - id: 28
+    name: "Orientation"
+    test: ["wisdom", "intuition", "dexterity"]
+    tries: 2
+  - id: 29
+    name: "Herb Lore"
+    test: ["wisdom", "intuition", "intuition"]
+    tries: 2
+  - id: 30
+    name: "Animal Lore"
+    test: ["courage", "wisdom", "intuition"]
+    tries: 2
+  - id: 31
+    name: "Survival"
+    test: ["intuition", "dexterity", "agility"]
+    tries: 2
+  - id: 32
+    name: "Alchemy"
+    test: ["courage", "wisdom", "dexterity"]
+    tries: 3
+  - id: 33
+    name: "Anc. Tongues"
+    test: ["wisdom", "wisdom", "intuition"]
+    tries: 3
+  - id: 34
+    name: "Geography"
+    test: ["wisdom", "wisdom", "intuition"]
+    tries: 3
+  - id: 35
+    name: "History"
+    test: ["wisdom", "wisdom", "intuition"]
+    tries: 3
+  - id: 36
+    name: "Ritual"
+    test: ["wisdom", "intuition", "charisma"]
+    tries: 3
+  - id: 37
+    name: "Tactics"
+    test: ["courage", "wisdom", "charisma"]
+    tries: 3
+  - id: 38
+    name: "Read/Write"
+    test: ["wisdom", "wisdom", "dexterity"]
+    tries: 3
+  - id: 39
+    name: "Arcane Lore"
+    test: ["wisdom", "wisdom", "dexterity"]
+    tries: 3
+  - id: 40
+    name: "Tongues"
+    test: ["wisdom", "intuition", "charisma"]
+    tries: 3
+  - id: 41
+    name: "Train Animals"
+    test: ["courage", "intuition", "charisma"]
+    tries: 2
+  - id: 42
+    name: "Drive"
+    test: ["intuition", "charisma", "dexterity"]
+    tries: 2
+  - id: 43
+    name: "Cheat"
+    test: ["courage", "charisma", "dexterity"]
+    tries: 2
+  - id: 44
+    name: "Treat Poison"
+    test: ["courage", "wisdom", "intuition"]
+    tries: 2
+  - id: 45
+    name: "Treat Disease"
+    test: ["courage", "wisdom", "charisma"]
+    tries: 2
+  - id: 46
+    name: "Treat Wounds"
+    test: ["wisdom", "charisma", "dexterity"]
+    tries: 2
+  - id: 47
+    name: "Instrument"
+    test: ["wisdom", "intuition", "dexterity"]
+    tries: 2
+  - id: 48
+    name: "Locks"
+    test: ["intuition", "dexterity", "dexterity"]
+    tries: 2
+  - id: 49
+    name: "Pickpocket"
+    test: ["courage", "intuition", "dexterity"]
+    tries: 2
+  - id: 50
+    name: "Danger Sense"
+    test: ["wisdom", "intuition", "intuition"]
+    tries: 1
+  - id: 51
+    name: "Perception"
+    test: ["wisdom", "intuition", "intuition"]
+    tries: 1
+
+level_rules:
+  experience_for_level: "2500 x level x (level - 1)"
+  monster_experience_scale: 50
+  share: "split between the heroes still standing"
+  life_up: "1d6"
+  magic_points: 8
+  attribute_up: 1
+  negative_down: 2
+  skill_tries: {default: 20, Magician: 15}
+  spell_tries: {Magician: 40, Druid: 25, Warlock: 25, "Green Elf": 20, "Ice Elf": 20, "Silvan Elf": 20}
+  raise_roll: "2d6 above the value (3d6 from 10 up)"
+  max_value: 18
+
+starting_kit:
+  everyone: ["shirt", "pants", "shoes", "water skin", "ration package", "ration package"]
+  weapon_from_price: 150
+  armour_classes: ["Warrior", "Thorwalian", "Dwarf"]
+  armour: ["quilt armor", "leather cap"]

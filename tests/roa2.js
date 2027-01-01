@@ -197,7 +197,7 @@ const C=require('../roa2/roa2chars.js');
   assert.strictEqual(rules.classes[8].spells.Destructibo,-2,'spell starting values: a row of 86 per magic class, from the warlock');
   assert.ok(!rules.classes[0].spells,'only the six magic classes have spell values');
   assert.strictEqual(rules.skills[0].group,'Combat');assert.strictEqual(rules.spells[0].group,'Antimagic');
-  assert.deepStrictEqual(rules.items[0],{id:1,name:'sword',plural:'swords',type:2,group:3,row:0,weight:80,price:850,common:19});
+  assert.deepStrictEqual(rules.items[0],{id:1,name:'sword',plural:'swords',type:2,group:3,row:0,weight:80,price:850,common:19,magic:false});
   assert.deepStrictEqual(C.forms('kni.fe.ves'),{one:'knife',many:'knives'});
   assert.deepStrictEqual(rules.monsters,[{id:1,name:'Ogre'}]);
   const d=C.describeHero(x,rules);
@@ -284,14 +284,34 @@ const SP=require('../roa2/roa2spells.js');
   const aif=B.readAIF(new Uint8Array(Buffer.concat([aifHead,len,packed,apal])));
   assert.deepStrictEqual([aif.w,aif.h,[...aif.pixels]],[3,2,px]);assert.deepStrictEqual([...aif.palette.slice(3,6)],[255,0,0]);
   assert.strictEqual(aif.palette[6],255,'255 means not set');
-  // ACE: one sequence with one packed frame and one byte-run frame
+  // ACE: two sequences, the first with one packed frame and one byte-run frame
   const frame=(w,h,kind,data,x=1,y=2)=>{const f=Buffer.alloc(14);f.writeUInt32LE(data.length,0);f.writeInt16LE(x,4);f.writeInt16LE(y,6);f.writeUInt16LE(w,8);f.writeUInt16LE(h,10);f[12]=kind;return Buffer.concat([f,data]);};
   const f1=frame(3,2,0x32,Buffer.concat([Buffer.from([0,0,0,0]),packed])),f2=frame(2,1,2,Buffer.from([0xff,5]));
-  const aceHead=Buffer.alloc(8+16);aceHead.write('ACE',0,'latin1');aceHead[4]=1;aceHead[6]=1;
-  aceHead.writeUInt32LE(24,8);aceHead.writeUInt16LE(9,12);aceHead.writeUInt16LE(20,14);aceHead.writeUInt16LE(30,16);aceHead.writeInt16LE(-8,18);aceHead.writeInt16LE(-25,20);aceHead[22]=2;
+  const aceHead=Buffer.alloc(8+32);aceHead.write('ACE',0,'latin1');aceHead[4]=1;aceHead[6]=2;aceHead.writeUInt32LE(40,24);
+  aceHead.writeUInt32LE(40,8);aceHead.writeUInt16LE(9,12);aceHead.writeUInt16LE(20,14);aceHead.writeUInt16LE(30,16);aceHead.writeInt16LE(-8,18);aceHead.writeInt16LE(-25,20);aceHead[22]=2;
   const ace=B.readACE(new Uint8Array(Buffer.concat([aceHead,f1,f2,Buffer.alloc(768)])));
   const sq=ace.sequences[0];assert.deepStrictEqual([sq.id,sq.w,sq.h,sq.x,sq.y,sq.frames.length],[9,20,30,-8,-25,2]);
   assert.deepStrictEqual([...sq.frames[0].pixels],px);assert.deepStrictEqual([...sq.frames[1].pixels],[5,5]);
+  // a file with one film has no table: width, height, frame count, then the frames
+  const one=Buffer.alloc(14);one.write('ACE',0,'latin1');one[4]=1;one[6]=1;one[7]=3;one.writeUInt16LE(196,8);one.writeUInt16LE(96,10);one[12]=2;
+  const film=B.readACE(new Uint8Array(Buffer.concat([one,f1,f2,Buffer.alloc(768)]))),fq=film.sequences[0];
+  assert.deepStrictEqual([film.sequences.length,film.speed,fq.w,fq.h,fq.frames.length,fq.frames[1].x,[...fq.frames[1].pixels]],[1,3,196,96,2,1,[5,5]]);
+  // facings: 0 down-right, 1 down-left, 2 up-left, 3 up-right on the screen (columns run down-right, rows up-right)
+  assert.deepStrictEqual([B.faceOf(1,0),B.faceOf(0,-1),B.faceOf(-1,0),B.faceOf(0,1)],[0,1,2,3]);
+  B.FACE.forEach(([c,r],f)=>assert.strictEqual(B.faceOf(c,r),f));
+  // which film a fighter shows: standing 1 3 5 7, a hero's swing and parry by the weapon, monsters always 71 and 111
+  {const set=[1,2,3,4,5,6,7,8,9,14,16,18,20,22,24,26,28,30,32,34,36,38,39,55,63,69,71,73,75,77,79,95,103,109,111,113,115,117,119,143,179,185,195,197].map(id=>({id}));
+   const h=(swing,farSwing)=>({monster:null,swing,farSwing}),id=(...a)=>{const q=B.pose(set,...a);return q&&q.id;};
+   assert.deepStrictEqual([0,1,2,3].map(f=>id(h(2),'stand',f)),[1,3,5,7]);assert.strictEqual(id(h(0,4),'stand',3),185,'a bow in hand');
+   assert.deepStrictEqual([id(h(3),'swing',3),id(h(3),'parry',3),id(h(2),'swing',0),id(h(1),'parry',0),id(h(0),'swing',1)],[69,109,39,95,73],'axe, sword, staff, knife');
+   assert.deepStrictEqual([id({monster:5,swing:3},'swing',2),id({monster:5},'parry',2)],[75,115]);
+   assert.deepStrictEqual([id(h(0),'walk',1),id(h(0),'step',1),id(h(0),'turn',3),id(h(0),'fall'),id(h(0),'lie'),id(h(0),'magic',1)],[24,16,8,38,9,32]);
+   assert.strictEqual(id({monster:5,status:{kind:'petrified'}},'stand',2),197);assert.strictEqual(id(h(5,5),'shot',0),143,'no throwing film: the bow\'s');}
+  // a path in the original's films: two squares at a time where it runs straight, single steps round corners
+  assert.deepStrictEqual(B.strides([[13,8],[13,7],[13,6],[13,5],[12,5],[11,5]]),[[0,2,1],[2,1,1],[3,2,2]]);assert.deepStrictEqual(B.strides([[1,1]]),[]);
+  // where the battlefield's objects stand: found in the program by the pairs of pictures 73 to 76
+  {const exe=Buffer.alloc(2000),at=700;for(let k=0;k<128;k++){exe.writeInt16LE(k===86?0:-k,at+4*k);exe.writeInt16LE(k+1,at+4*k+2);}[[3,5],[0,5],[-2,5],[0,4]].forEach(([x,y],k)=>{exe.writeInt16LE(x,at+4*(73+k));exe.writeInt16LE(y,at+4*(73+k)+2);});
+   const o=B.objectOffsets(new Uint8Array(exe));assert.strictEqual(o.length,128);assert.deepStrictEqual([o[0],o[10],o[75],o[86]],[[0,1],[-10,11],[-2,5],[0,87]]);assert.strictEqual(B.objectOffsets(new Uint8Array(900)),null);assert.strictEqual(B.objectOffsets(null),null);}
   // NVF kind 3: count, sizes, pictures, colour count, palette
   const nvf=Buffer.alloc(3+8);nvf[0]=3;nvf.writeUInt16LE(1,1);nvf.writeUInt16LE(3,3);nvf.writeUInt16LE(2,5);nvf.writeUInt32LE(packed.length+4,7);
   const nv=B.readNVF(new Uint8Array(Buffer.concat([nvf,Buffer.alloc(4),packed,Buffer.from([0,1]),Buffer.alloc(768)])));
@@ -310,7 +330,7 @@ const SP=require('../roa2/roa2spells.js');
   assert.deepStrictEqual(fi.monsters,[{monster:7,column:2,row:1,facing:3,round:0},{monster:7,column:9,row:9,facing:0,round:2}]);
   assert.deepStrictEqual(fi.heroes.slice(0,2),[{column:1,row:1,facing:1,round:0},{column:0,row:0,facing:2,round:0}]);
   assert.deepStrictEqual([fi.items,fi.money.silver],[[3],17]);
-  assert.deepStrictEqual(B.screenOf(0,0),{x:10,y:118});assert.deepStrictEqual(B.screenOf(1,0),{x:20,y:123});assert.deepStrictEqual(B.screenOf(0,1),{x:20,y:113});
+  assert.deepStrictEqual(B.screenOf(0,0),{x:10,y:116});assert.deepStrictEqual(B.screenOf(1,0),{x:20,y:121});assert.deepStrictEqual(B.screenOf(0,1),{x:20,y:111});
 
   // the battle: hero at (1,1) next to a rat at (2,1); a second rat joins in round 2
   const rat={id:7,name:'Rat',picture:30,armour:0,attacks:1,attack:0,parry:0,move:3,life:F.dice(6,0),damage:F.dice(1,0),damage2:F.dice(0,0)};
@@ -321,11 +341,39 @@ const SP=require('../roa2/roa2spells.js');
   const h=b.units[0];
   // moving: 8 steps along the grid lines, not onto the object at (3,1) or through the rat
   const reach=B.reach(b,h);assert.ok(!reach.has(1*25+3),'objects block');assert.ok(!reach.has(1*25+2),'people block');assert.ok(reach.has(9*25+1));
-  assert.strictEqual(B.attack(b,h,b.units[2]),'hit');assert.strictEqual(b.units[2].life,4,'1d6+1 rolled low is 2: 6 - 2 = 4, out at 5 or less');
+  assert.strictEqual(B.attack(b,h,b.units[2]),'critical');assert.strictEqual(b.units[2].life,3,'a 1 is a critical hit: 1d6+1 rolled low is 2, and 1 of d10 on top');
   assert.strictEqual(B.attack(b,h,b.units[2]),null,'one action per turn');
   assert.strictEqual(b.over,null,'the late rat still counts');
   B.endTurn(b,true);assert.strictEqual(b.round,2);assert.strictEqual(b.waiting.length,0,'the second rat joined in round 2');
   let guard=0;while(!b.over&&guard++<50)B.endTurn(b,true);assert.strictEqual(b.over,'party');
+  // the program's blow, with the dice laid out (each number is what the die shows, and of how many sides)
+  {const play=(dice,o={})=>{const q=dice.slice(),rng=()=>{if(!q.length)throw new Error('one roll too many');const [v,n]=q.shift();return (v-.5)/n;};let live=()=>.5;
+      const foe={...rat,life:F.dice(30,0),attack:10,parry:o.pa==null?8:o.pa,armour:o.armour||0,damage:F.dice(2,0x11),magical:!!o.magical},d=[];d[6]=foe;const its=[{slot:3,item:1,...(o.wear?{wear:o.wear}:{})}];
+      const b=B.startBattle({...fi,monsters:fi.monsters.slice(0,1)},fields[0],[{...hero,life:20,attack:o.at==null?8:o.at,parry:5,damage:F.dice(3,0x11),breakage:3,bare:{attack:-3,parry:-2},swing:3,items:its,...(o.hero||{})}],d,{fight:F,rules:o.rules,rng:()=>live()});
+      const h=b.units[0],m=b.units.find(u=>u.side==='monsters');h.column=1;h.row=1;m.column=2;m.row=1;b.acted=new Set();b.mp=new Map();b.round=o.round||1;b.pressed=new Set(o.pressed?[m.id]:[]);if(o.quick)b.quick=true;live=rng;const res=B.attack(b,h,m);assert.strictEqual(q.length,0,'every die laid out was rolled');
+      return {res,h,m,b,notes:b.ev.find(e=>e.k==='blow').dice.notes.map(n=>n.t+(n.dmg?' '+n.dmg:'')).join(', ')};};
+    let x=play([[12,20],[9,20],[4,6]]);assert.deepStrictEqual([x.res,30-x.m.life],['hit',7],'attack 8 is 12 for a hero; 9 is over the parry of 8');assert.strictEqual(play([[13,20]]).res,'miss');
+    x=play([[12,20],[8,20]]);assert.deepStrictEqual([x.res,x.notes],['parry','parry']);
+    x=play([[1,20],[9,20],[4,6],[6,10]],{armour:5});assert.deepStrictEqual([x.res,30-x.m.life],['critical',13],'through the armour, d10 on top');assert.strictEqual(play([[2,20],[9,20],[4,6]],{armour:5}).res,'hit');assert.strictEqual(play([[2,20],[9,20],[4,6],[6,10]],{armour:5,round:3}).res,'critical','likelier every other round');
+    x=play([[14,20],[4,6]],{pressed:true});assert.deepStrictEqual([x.res,30-x.m.life],['hit',7],'struck at already: +2, and no parry');
+    assert.strictEqual(play([[20,20],[3,20]]).res,'miss','a 20 not confirmed only misses (12 - 9 = 3)');
+    x=play([[20,20],[4,20],[1,11]]);assert.deepStrictEqual([x.res,x.notes,x.h.broken,x.h.attack,F.diceText(x.h.damage),x.h.items[0].broken],['fumble','fumble, break',true,5,'1d6',true]);
+    x=play([[20,20],[4,20],[2,11],[10,20],[5,6]]);assert.deepStrictEqual([x.notes,x.h.life],['fumble, wound 7',13],'3 to 8: the foe strikes back');x=play([[20,20],[4,20],[7,11],[11,20]]);assert.strictEqual(x.h.life,20);
+    x=play([[20,20],[4,20],[8,11],[5,6]]);assert.deepStrictEqual([x.notes,x.h.life],['fumble, self 5',15],'9 to 11: hurt by the own weapon');assert.strictEqual(play([[20,20],[4,20],[11,11]]).notes,'fumble','12: nothing more');
+    x=play([[5,20],[20,20],[2,20],[8,11],[6,6],[1,6]]);assert.deepStrictEqual([x.res,x.notes,x.m.life],['hit','parry fumble, self 6, wound 4',20],'a fumbled parry, and the blow lands too');
+    x=play([[8,20],[8,20],[12,12]],{wear:4});assert.deepStrictEqual([x.notes,x.h.broken],['parry, break',true],'12 + 4 is over 15');x=play([[8,20],[8,20]]);assert.strictEqual(x.h.items[0].wear,4,'worn a little');
+    x=play([[12,20],[9,20],[4,6]],{magical:true});assert.deepStrictEqual([x.notes,x.m.life],['nothing',30]);x=play([[12,20],[9,20],[1,6]],{magical:true,hero:{magicWeapon:true}});assert.strictEqual(x.m.life,26);
+    x=play([[14,20],[9,20],[1,6]],{quick:true});assert.strictEqual(x.m.life,22,'the computer combat window: +2, and twice as deep');
+    x=play([[20,20],[8,20],[8,11],[2,6]],{rules:F.RULE_PRESETS.rabblings,at:9});assert.deepStrictEqual([x.res,x.notes],['fumble','fumble, self 2'],'fumbles are in the Rabblings rules too');
+    // Guardian, Exposami, Witch's Knot
+    {const SP=require('../roa2/roa2spells.js'),sp=(id,cost)=>({id,name:'s'+id,cost,when:1,test:['courage','courage','courage'],resisted:false});const go=(o,id,cost,opts)=>{const y=play([[13,20]],o),c=y.h;c.astral=30;c.level=2;c.attributes={courage:{now:18}};c.spells=Array(86).fill(18);y.b.rng=()=>.3;y.b.acted=new Set();return {y,c,r:SP.cast(y.b,c,sp(id,cost),c,opts||{})};};
+      for(const ours of [false,true]){const {y,c,r}=go(ours?{rules:F.RULE_PRESETS.rabblings,at:7}:{},3,-1,{power:4});assert.strictEqual(r,'ok');assert.deepStrictEqual([c.astral,c.shield],[26,6]);const l=c.life;y.m.attack=19;y.b.acted=new Set();y.b.round=9;c.parry=0;c.armour=0;y.b.parried=new Map();y.b.rng=()=>.45;const res=B.attack(y.b,y.m,c);assert.strictEqual(res,'hit');assert.strictEqual(l-c.life>0,!ours,'soaked up only under the Rabblings rules');}
+      const x=go({},41,5);x.y.b.waiting=[{name:'Rat'},{name:'Rat'}];assert.strictEqual(x.r,'ok');assert.ok(/nobody else/.test(x.y.b.log.map(l=>l.join(' ')).join()));assert.deepStrictEqual([x.c.astral,go({},48,4).c.astral],[25,26]);}
+    {const y=play([[13,20]]);y.b.dice=null;y.b.breakWeapon(y.h);assert.strictEqual(y.h.broken,true,'a spell may break a weapon before the first blow');}
+    // the chance shown is the chance there is: counted over many blows, under both sets of rules
+    for(const rules of [F.RULE_PRESETS.original,F.RULE_PRESETS.rabblings])for(const [at,pa] of [[12,14],[8,10],[4,8],[14,20],[17,21]]){const y=play([[13,20]]),b=y.b,rng=F.seeded(9);b.rules=rules;b.rng=rng;b.S=null;Object.assign(y.h,{attack:at,armour:0,items:[],breakage:-99});Object.assign(y.m,{parry:pa,armour:0,breakage:-99,items:[]});let hurt=0,said=0;const N=6000;
+      for(let i=0;i<N;i++){y.m.life=1e6;y.h.life=1e6;b.acted=new Set();b.pressed=new Set();b.parried=new Map();b.mp=new Map();b.round=1;b.over=null;y.h.column=1;y.m.column=2;if(!i)said=B.chance(b,y.h,y.m);const r=B.attack(b,y.h,y.m);if(['hit','critical','power','glance'].includes(r))hurt++;}
+      assert.ok(Math.abs(hurt/N-said)<.025,rules.name+' '+at+'/'+pa+': said '+said.toFixed(3)+', was '+(hurt/N).toFixed(3));}}
   assert.strictEqual(B.heroFigure(3,true),5,'a she-warrior uses the sixth figure set');assert.strictEqual(B.heroFigure(12,false),18,'elves share one');
 }
 // ---- bows, thrown weapons and loot ----
@@ -338,12 +386,12 @@ const SP=require('../roa2/roa2spells.js');
   const arms=F.readArms(new Uint8Array(exe),items);
   assert.deepStrictEqual(arms.ranged,[{bands:[1,0,0,-1,-99,-99,-99],last:6},{bands:[2,2,1,0,0,-1,-2],last:4}]);
   const archer={name:'Archer',life:30,lifeMax:30,attack:[6,0,0,0,0,0,0],parry:[5,0,0,0,0,0,0],skills:[0,0,0,0,0,0,0,4,0],
-    attributes:{strength:{now:12},intuition:{now:13},dexterity:{now:15}},items:[{slot:3,item:3}]};
+    attributes:{strength:{now:12},wisdom:{now:13},agility:{now:15}},items:[{slot:3,item:3}]};
   const ctx={items,weapons:arms.weapons,armour:arms.armour,ranged:arms.ranged,rules:F.DEFAULT_RULES};
   const a=F.heroFighter(archer,ctx);
   assert.deepStrictEqual([a.weapon,a.attack,F.diceText(a.damage)],['long bow',6,'1d6'],'close up, a bow-holder fights bare-handed');
-  assert.deepStrictEqual([a.missile.value,F.diceText(a.missile.damage),a.missile.bands[0]],[8+4,'1d6+4',2],'(13+15+12)/5 = 8, plus missile skill 4');
-  assert.deepStrictEqual([F.bandOf(1,F.DEFAULT_RULES),F.bandOf(3,F.DEFAULT_RULES),F.bandOf(4,F.DEFAULT_RULES)],[0,0,1]);
+  assert.deepStrictEqual([a.missile.value,F.diceText(a.missile.damage),a.missile.bands[0]],[10+4,'1d6+4',2],'(13+15+12)/4 = 10, plus missile skill 4');
+  assert.deepStrictEqual([1,2,3,4,5,7,10,16,20,21].map(d=>F.bandOf(d,F.DEFAULT_RULES)),[0,0,1,1,2,3,4,5,5,6]);
 
   const field={name:'OPEN',background:2,cells:new Uint8Array(600)};
   const fight={name:'T',scenario:0,monsters:[{monster:1,column:10,row:2,facing:0,round:0}],heroes:[{column:2,row:2,facing:0,round:0}],items:[3],
@@ -352,7 +400,7 @@ const SP=require('../roa2/roa2spells.js');
   const b=B.startBattle(fight,field,[{...a,side:'party'}],[rat],{fight:F,rng:()=>0.01});
   const [h,r]=b.units;
   assert.ok(B.canShoot(b,h,r),'8 squares away is band 2, in reach');
-  assert.strictEqual(B.shoot(b,h,r),'hit');assert.strictEqual(r.life,6-(1+4+1),'1d6+4 rolled low, +1 for band 2, no armour');
+  assert.strictEqual(B.shoot(b,h,r),'hit');assert.strictEqual(r.life,6-(1+4),'1d6+4 rolled low, 8 squares is the fourth band: 0, no armour');
   assert.strictEqual(B.shoot(b,h,r),null,'one action per turn');
   assert.strictEqual(b.over,'party');assert.deepStrictEqual(B.loot(b,items),{items:['long bow'],money:'1D 2S 3B'});
   const far=B.startBattle({...fight,monsters:[{monster:1,column:24,row:20,facing:0,round:0}],heroes:[{column:0,row:0,facing:0,round:0}]},field,
@@ -373,15 +421,16 @@ const SP=require('../roa2/roa2spells.js');
   const fu=spells[51],balm=spells[32],sleep=spells[15];
   assert.deepStrictEqual([spells.length,fu.name,SP.testText(fu),fu.cost,fu.when,fu.target,fu.resisted],[85,'Fulminictus','KL/GE/KK',-1,1,3,false]);
   assert.deepStrictEqual([SP.testText(balm),balm.when,sleep.cost,sleep.resisted],['KL/IN/CH',0,8,true]);
-  // the test: dice over the attribute are paid from the spell value; below 0, every die must clear the attribute by that much
+  // the test (read from the program): three dice added up, against the three attributes and the spell value
   const dice=(...d)=>{let k=0;return ()=>(d[k++]-1)/20;};
-  assert.deepStrictEqual(SP.spellTest([12,12,12],3,0,dice(14,13,5)),{ok:true,left:0,dice:[14,13,5]},'2 + 1 over, paid from 3');
-  assert.strictEqual(SP.spellTest([12,12,12],3,0,dice(15,13,5)).ok,false,'3 + 1 over is too much');
-  assert.strictEqual(SP.spellTest([12,12,12],-2,0,dice(10,10,11)).ok,false,'a value of -2 needs every die at 10 or less');
-  assert.strictEqual(SP.spellTest([12,12,12],-2,0,dice(10,10,10)).ok,true);
+  assert.deepStrictEqual(SP.spellTest([12,12,12],3,0,dice(14,13,12)),{ok:true,left:1,dice:[14,13,12]},'39 against 36 + 3');
+  assert.strictEqual(SP.spellTest([12,12,12],3,0,dice(15,13,12)).ok,false,'40 is one too many');
+  assert.strictEqual(SP.spellTest([12,12,12],-2,0,dice(19,5,10)).ok,true,'one bad die can be made up by the others');
   assert.strictEqual(SP.spellTest([12,12,12],18,0,dice(20,20,1)).ok,false,'two 20s always fail');
-  assert.strictEqual(SP.spellTest([5,5,5],0,0,dice(1,1,20)).ok,true,'two 1s always work');
   assert.strictEqual(SP.spellTest([12,12,12],5,4,dice(13,13,12)).ok,false,'difficulty (magic resistance) comes off the value');
+  // the chance shown is the exact one
+  {const u={side:'party',spells:Array(85).fill(0),attributes:{courage:12,wisdom:12,charisma:12,dexterity:12,agility:12,intuition:12,strength:12}};let n=0;
+   for(let a=1;a<21;a++)for(let c=1;c<21;c++)for(let d=1;d<21;d++)if(SP.spellTest([12,12,12],0,2,dice(a,c,d)).ok)n++;assert.strictEqual(SP.chance(u,spells[51],2,0),n/8000);}
 
   // in a battle: a mage next to a rat and a wounded friend
   const field={name:'OPEN',background:2,cells:new Uint8Array(600)};
@@ -396,16 +445,39 @@ const SP=require('../roa2/roa2spells.js');
   let b=start(()=>0.01);const [m,friend,r]=b.units;
   assert.deepStrictEqual(SP.castable(b,m,spells).map(s=>s.name),['Sleep','Balm','Fulminictus'],'known, usable in battle, affordable, with a battle effect');
   assert.strictEqual(B.castSpell(b,m,fu,r),'ok');
-  assert.strictEqual(r.life,30-(2+10),'2d6 rolled low, plus 10 points left; armour does not stop Fulminictus');
-  assert.strictEqual(m.astral,30-12,'Fulminictus costs what it does');
+  assert.strictEqual(r.life,30-(3+1),'3d6 rolled low, plus the level; armour does not stop Fulminictus');
+  assert.strictEqual(m.astral,30-4,'Fulminictus costs what it does');
   assert.strictEqual(B.castSpell(b,m,fu,r),null,'one action per turn');
   b=start(()=>0.01);assert.strictEqual(B.castSpell(b,b.units[0],balm,b.units[1]),'ok');
   assert.deepStrictEqual([b.units[1].life,b.units[0].astral],[20,18],'Balm heals 12 for 12 astral points');
   assert.strictEqual(B.castSpell(b,b.units[1],balm,b.units[0]),null,'no astral points, no spell');
   b=start(()=>0.01);assert.strictEqual(B.castSpell(b,b.units[0],sleep,b.units[2]),'ok');
-  assert.strictEqual(b.units[2].status.kind,'asleep');B.autoTurn(b,b.units[2]);assert.deepStrictEqual(b.log.at(-1).slice(1,3),['Rat','is asleep']);
+  assert.strictEqual(b.units[2].status.kind,'asleep');b.rng=()=>0.99;B.autoTurn(b,b.units[2]);assert.deepStrictEqual(b.log.at(-1).slice(1,3),['Rat','is asleep']);
+  b.tried=new Set();b.acted=new Set();b.rng=()=>0.1;B.autoTurn(b,b.units[2]);assert.strictEqual(b.units[2].status,null,'11 in 100 in round 1: awake again');
   b=start(()=>0.99);assert.strictEqual(B.castSpell(b,b.units[0],sleep,b.units[2]),'failed');
-  assert.strictEqual(b.units[0].astral,30-4,'a failed spell costs half, rounded up');
+  assert.strictEqual(b.units[0].astral,30-4,'a failed spell costs half');
+  assert.strictEqual(B.castSpell(b,b.units[1],balm,b.units[1]),null);
+  // the others, one by one, on a wide open field: what each leaves behind (known at 10, dice always low)
+  {const ex=new Uint8Array([...exe]);const by=(id,over)=>({...spells[id-1],when:1,cost:5,resisted:false,...over}),all=Array(85).fill(10);
+   const M2={...mage,spells:all,astral:60,astralMax:60,level:3},go=(id,ti,over={},foe={},rng=()=>0.01)=>{const bb=B.startBattle({...fight,monsters:[{monster:1,column:3,row:2,facing:0,round:0}]},field,[M2,{...M2,name:'Friend',life:8}],[{...rat,attack:10,parry:10,armed:true,...foe}],{fight:F,rng,spellsModule:SP,spells});
+     const res=B.castSpell(bb,bb.units[0],Object.assign(spells[id-1],by(id,over)),bb.units[ti]);return {bb,res,u:bb.units[0],f:bb.units[1],m:bb.units.find(x=>x.id==='m0')};};
+   let q=go(27,1);assert.deepStrictEqual([q.f.attack,q.f.parry,q.f.attacks],[12,10,2],'Acceleratus');for(let i=0;i<10;i++){q.bb.over=null;B.newRound(q.bb);}assert.deepStrictEqual([q.f.attack,q.f.attacks,q.f.under.accelerated],[10,1,undefined],'and off after ten rounds');
+   q=go(54,2);assert.strictEqual(q.m.attack,7,'Plumbumbarum');q=go(10,2);assert.deepStrictEqual([q.m.attack,q.m.parry],[8,8],'Confusion');
+   q=go(53,2,{cost:-1});assert.deepStrictEqual([q.res,q.m.life,q.u.astral,q.m.attack],['ok',30-4,60-4,8],'Ignifaxius: level 4, 4d6 low; pays the damage; attack and parry -2');
+   q=go(53,2,{cost:-1},{picture:27});assert.deepStrictEqual([q.m.life,q.u.astral],[30-8,60-4],'twice as much to the ice creature, for half');
+   q=go(72,2);assert.strictEqual(q.m.status.kind,'petrified');assert.strictEqual(q.bb.over,'party','nobody left standing who could fight');
+   q=go(7,2,{},{animal:true});assert.deepStrictEqual([q.res,q.m.status],['ok',undefined],'Bambaladam means nothing to animals');q=go(11,2,{cost:-1},{animal:true,experience:9});assert.deepStrictEqual([q.m.status.kind,q.u.astral],['pacified',51]);
+   q=go(16,2,{},{picture:25});assert.deepStrictEqual([q.res,q.m.status],['failed',undefined],'the undead do not sleep');
+   q=go(8,2);assert.deepStrictEqual([q.m.side,q.m.turned,q.bb.over],['party',true,'party'],'Evil Eye turns the last foe');
+   q=go(62,0,{cost:-1});assert.deepStrictEqual([q.u.armour,q.u.astral],[3,51],'Magic Armor: 3 points for 9');
+   q=go(46,1);assert.strictEqual(q.f.doubles,1);q=go(51,2);assert.ok(q.m.broken);q=go(34,1,{cost:-1});assert.deepStrictEqual([q.f.life,q.u.astral],[20,60-24],"Witch's Spit costs double");
+   {const rec={};for(const k in M2.attributes)rec[k]={start:1,now:M2.attributes[k]};assert.strictEqual(SP.chance({...M2,attributes:rec},spells[51],0,0),SP.chance(M2,spells[51],0,0),"a hero's attributes may be records");}
+   {const r=go(56,0,{cost:-1});const u0=r.u;assert.deepStrictEqual([u0.attack,u0.parry,u0.damage.plus],[15,3,6]);u0.attack=10;u0.parry=8;u0.damage=F.dice(1,0x11);SP.reapply(u0);assert.deepStrictEqual([u0.attack,u0.parry,u0.damage.plus],[15,3,6],'a new weapon gets it too');
+    r.bb.over=null;r.bb.round=99;SP.wearOff(r.bb);assert.deepStrictEqual([u0.attack,u0.parry,u0.damage.plus],[10,8,1],'and it goes again');}
+   {const r=go(7,2);const bb=r.bb;bb.over=null;bb.units[0].life=0;bb.units.push({...bb.units[1],id:'c9',ally:true,monster:5});bb.fled=[bb.units[1]];bb.units.splice(1,1);bb.units.find(x=>x.id==='m0').status=null;B.newRound(bb);assert.strictEqual(bb.over,'fled','who got away is alive, whatever an ally does');
+    assert.deepStrictEqual(require('../roa2/roa2levels.js').battleExperience({...bb,units:[...bb.units,{...r.f,side:'party',life:9}]}).heroes,['Friend'],'a called creature takes no experience');}
+   q=go(24,0,{cost:-1},{});assert.strictEqual(q.res,'failed','no elemental without its monster row');
+   void ex;}
   // the computer's choice: heal a friend below a third of their life first, otherwise attack
   b=start(()=>0.01);b.units[1].life=6;assert.deepStrictEqual(SP.autoCast(b,b.units[0],spells).map(x=>x.name),['Balm','Friend']);
   b=start(()=>0.01);assert.deepStrictEqual(SP.autoCast(b,b.units[0],spells).map(x=>x.name),['Fulminictus','Rat']);
@@ -520,9 +592,9 @@ const SP=require('../roa2/roa2spells.js');
   const attrs={wisdom:{now:12},intuition:12,dexterity:12,agility:12};
   const hero=(name,sk)=>({name,life:10,lifeMax:20,astral:0,astralMax:0,attributes:attrs,skills:sk,items:[]});
   const a=hero('Ann',{29:3}),b=hero('Bo',{29:0});
-  assert.deepStrictEqual(K.skillTest(a,tests[29],0,seq([die(14),die(12),die(10)])),{ok:true,left:1,dice:[14,12,10]});
-  assert.strictEqual(K.skillTest(b,tests[29],0,seq([die(13),die(5),die(5)])).ok,false);
-  assert.strictEqual(K.skillTest(b,tests[29],0,seq([die(1),die(1),die(20)])).ok,true);
+  assert.deepStrictEqual(K.skillTest(a,tests[29],0,seq([die(14),die(12),die(10)])),{ok:true,left:4,dice:[14,12,10]});
+  assert.strictEqual(K.skillTest(b,tests[29],0,seq([die(19),die(19),die(19)])).ok,false);
+  assert.strictEqual(K.skillTest(b,tests[29],0,seq([die(20),die(1),die(20)])).ok,false);
   const R={...K.CAMP_RULES,hunt_skill:29,herb_skill:29,guard_skill:29,guard_shifts:1};
   assert.deepStrictEqual(K.defaultJobs([b,a,hero('Cy',{29:1})],tests,R),{Ann:'hunt',Cy:'herbs',Bo:'watch'});
   const items=[{id:5,name:'ration package',type:24},{id:7,name:'whirlweed',type:52,common:3},{id:8,name:'dried whirlweed',type:52}];
@@ -555,6 +627,13 @@ const SP=require('../roa2/roa2spells.js');
   const k={name:'Bo',class:1,skills:{3:5,2:1},items:[]},got=C.giveKit(k,{items,classes:[{name:'Warrior'}]},{everyone:['shirt'],weapon_from_price:100,armour_classes:['Warrior'],armour:['quilt armor','leather cap']});
   assert.deepStrictEqual(got,['short sword','quilt armor','leather cap','shirt']);
   assert.deepStrictEqual(k.items.map(x=>x.slot).sort((a,b)=>a-b),[0,3,10,15]);
+  // the original's own gear, from the table in the program: made here, with a false start before it
+  {const exe=Buffer.alloc(400),o=60,row=(c,...v)=>[0,1,2,3].forEach(k=>exe.writeUInt16LE(v[k]==null?0xffff:v[k],o+10+8*c+2*k));exe[10]=30;[30,45,45,72,49].forEach((v,k)=>exe.writeUInt16LE(v,o+2*k));for(let c=0;c<12;c++)row(c,14);row(2,1,14,53);row(9,19,14);
+   const kit=C.readKit(new Uint8Array(exe));assert.deepStrictEqual([kit.everyone,kit.classes[2],kit.classes[0]],[[30,45,45,72,49,50],[1,14,53],[14]]);assert.strictEqual(C.readKit(new Uint8Array(200)),null);assert.strictEqual(C.readKit(null),null);
+   const all=Array.from({length:80},(_,i)=>({id:i+1,name:'i'+(i+1),type:0}));Object.assign(all[0],{type:2,group:3});Object.assign(all[13],{type:2,group:2});Object.assign(all[18],{type:2,group:7});Object.assign(all[9],{type:2,group:0});assert.strictEqual(C.wornSlot(all[9]),12,'arrows go in their own place');for(const [id,g] of [[53,10],[48,10],[49,5],[50,14]])Object.assign(all[id-1],{type:1,group:g});
+   const who=(cls,female)=>{const x={class:cls,female,skills:{},items:[]};C.giveKit(x,{items:all,classes:[],kit});return x.items.map(q=>q.slot+':'+q.item+(q.count?'x'+q.count:'')).sort((a,b)=>parseInt(a)-parseInt(b)).join(' ');};
+   assert.strictEqual(who(3,true),'3:1 5:49 10:53 14:50 15:30 16:45 17:45 18:72 19:14','a warrior: sword and harness on, the dagger in the pack');
+   assert.strictEqual(who(10,true),'3:19 5:49 10:48 12:10x20 14:50 15:30 16:45 17:45 18:72 19:14','a bow with its arrows, and a shirt');assert.strictEqual(who(10,false).includes('10:48'),false,'no shirt for him');}
 }
 
 { // rule presets: the original rules stay the default; faster only moves attack, parry and casting
@@ -795,3 +874,200 @@ console.log('roa2 tests passed');
  const t=C.readTexts(new Uint8Array([0x47,0x72,0x75,0xe1,0x65,0,0x25,0x64,0xf0,0x58,0]));
  assert.deepStrictEqual(t,['Gruße','%d\u200bX']);
  console.log('roa2 text tests passed');}
+{ // --- every packed byte used, every pixel filled (a picture that merely looks right is not proof) ---
+ const assert=require('assert'),B=require('../roa2/roa2battle.js'),A=require('../roa2/roa2art.js');let left=null;const t=(k,u,w)=>{left=[k,u,w];};B.meter.tally=t;A.meter.tally=t;
+ for(const M of [B,A]){assert.deepStrictEqual([...M.unrle(new Uint8Array([0x7f,3,9,1]),4)],[9,9,9,1]);assert.deepStrictEqual(left,['unrle',0,0]);
+  M.unrle(new Uint8Array([0x7f,3,9,1,1]),4);assert.deepStrictEqual(left,['unrle',1,0],'a byte too many is noticed');
+  M.unrle(new Uint8Array([0x7f,2,9]),4);assert.deepStrictEqual(left,['unrle',0,2],'a short picture is noticed');}
+ assert.deepStrictEqual([...B.unrun(new Uint8Array([1,5,6,254,7]),5)],[5,6,7,7,7]);assert.deepStrictEqual(left,['unrun',0,0]);
+ B.meter.tally=A.meter.tally=null;
+ // a one-sequence ACE and a figure set, both with a 0x7f frame
+ const frame=Buffer.alloc(14+4);frame.writeUInt32LE(4,0);frame.writeInt16LE(-2,4);frame.writeInt16LE(3,6);frame.writeUInt16LE(2,8);frame.writeUInt16LE(2,10);frame[12]=1;frame.set([0x7f,3,9,1],14);
+ const one=Buffer.alloc(14);one.write('ACE');one[4]=1;one[6]=1;one[7]=3;one.writeUInt16LE(2,8);one.writeUInt16LE(2,10);one.writeUInt16LE(1,12);
+ const d=A.readDoll(new Uint8Array(Buffer.concat([one,frame,Buffer.alloc(768)])));assert.deepStrictEqual([d.frames.length,d.frames[0].x,d.frames[0].y,[...d.frames[0].pixels]],[1,-2,3,[9,9,9,1]]);
+ const two=Buffer.alloc(8+32);two.write('ACE');two[4]=1;two[6]=2;for(const i of [0,1]){two.writeUInt32LE(40+18*i,8+16*i);two[8+16*i+14]=1;}
+ const s=B.readACE(new Uint8Array(Buffer.concat([two,frame,frame,Buffer.alloc(768)])));assert.deepStrictEqual(s.sequences.map(q=>[...q.frames[0].pixels]),[[9,9,9,1],[9,9,9,1]],'0x7f frames are not blank');
+ console.log('roa2 byte-exact tests passed');}
+{ // --- hunger and thirst ---
+ const assert=require('assert'),N=require('../roa2/roa2needs.js');const items=[];items[29]={name:'water skin',type:8,group:0,row:50};items[44]={name:'ration package',type:8,group:1,row:60};
+ const hero=o=>({name:'A',life:20,items:[],...o});
+ let h=hero();N.pass([h],10,items);assert.deepStrictEqual([h.hunger,h.thirst],[20,40]);
+ N.pass([h],6,items,{asleep:true});assert.deepStrictEqual([h.hunger,h.thirst],[20,46],'asleep: nothing and one');
+ h=hero({hunger:92,items:[{item:45}]});let r=N.pass([h],1,items);assert.deepStrictEqual([r[0].kind,h.hunger,h.items.length],['eat',34,0]);
+ h=hero({hunger:100,thirst:100});N.pass([h],3,items);assert.strictEqual(h.life,14,'one for hunger and one for thirst an hour');
+ N.pass([h],3,items,{asleep:true});assert.strictEqual(h.life,14,'asleep nobody starves');
+ h=hero({thirst:80,items:[{item:30}]});N.camp([h],items);assert.deepStrictEqual([h.thirst,h.items[0].used],[30,1]);
+ h.thirst=95;N.drink(h,[h],items);h.thirst=95;assert.strictEqual(N.drink(h,[h],items),null,'a skin holds two drinks');assert.strictEqual(N.fillSkins([h]),1);assert.ok(N.drink(h,[h],items));
+ h=hero({hunger:95,items:[{item:N.NEEDS.bread_bag}]});N.pass([h],5,items);assert.strictEqual(h.hunger,0);
+ const x=hero({life:0});N.pass([x],5,items);assert.ok(!x.hunger,'the dead do not get hungry');
+ console.log('roa2 hunger and thirst tests passed');}
+{ // --- the ruleset: writing, reading back, laying a mod over it ---
+ const assert=require('assert'),U=require('../roa2/roa2rules.js'),Y=require('../mod/yaml.js'),fs=require('fs'),path=require('path');
+ const T=()=>({rules:{items:[{id:1,name:'Dagger',price:50},{id:2,name:'"Odd": name',price:7}]},monsters:[{id:1,name:'Orc',life:{count:3,sides:6,code:1,plus:4},names:{'Green Elf':20}}],needs:{hunger_per_hour:2}});
+ const a=T(),files=U.write(a);const yaml=t=>(Y.parse||Y.read||Y.load)(t);
+ for(const f of Object.keys(files)){const q=U.apply(a,yaml(files[f]),f);assert.deepStrictEqual([q.changed,q.errors],[0,[]],f+' written and read back changes nothing');}
+ const m=U.apply(a,yaml('monsters:\n  - id: 1\n    life: "2d6+1"\n  - id: 2\n    like: 1\n    name: "Big Orc"\nitems:\n  - id: 1\n    price: "cheap"\n  - id: 2\n    delete: true\nneeds:\n  hunger_per_hour: 1\nnonsense:\n  a: 1\n'),'my.yaml');
+ assert.deepStrictEqual([a.monsters[0].life.count,a.monsters[1].name,a.monsters[1].life.plus,a.needs.hunger_per_hour,a.rules.items[0].price,a.rules.items.length],[2,'Big Orc',1,1,50,2]);
+ assert.strictEqual(m.errors.length,3,'a bad price, a delete that is not allowed, an unknown part: '+m.errors.join(' | '));
+ assert.throws(()=>U.diceIn('2d7'),/d3, d4, d6, d20 or d100/);
+ const dir=path.join(__dirname,'../rulesets/startrail');for(const f of U.FILES){const d=yaml(fs.readFileSync(path.join(dir,f+'.yaml'),'utf8'));assert.strictEqual(d.game,'star-trail',f);assert.strictEqual(d.version,U.VERSION);}
+ // hostile or broken mods: named, and nothing leaks
+ for(const [t,re] of [['monsters:\n  - id: 1\n    life: "999999999d6"\n',/100 dice/],['monsters:\n  - id: 1\n    name: null\n',/must be text/],['monsters:\n  - id: 1\n    names: 5\n',/group/]]){const q=U.apply(a,yaml(t),'x');assert.ok(q.errors.length===1&&re.test(q.errors[0]),t+' -> '+q.errors);}
+ {const k={battleSpells:{},rules:{}},q=U.apply(k,{battle_spells:[{id:'__proto__',polluted:'yes'},{id:3,constructor:{x:1}}]},'x');assert.strictEqual(q.errors.length,2);assert.strictEqual({}.polluted,undefined);}
+ console.log('roa2 ruleset tests passed');}
+(async()=>{ // --- casting outside a battle ---
+ const assert=require('assert'),M=require('../roa2/roa2magic.js');const at=()=>({courage:{start:12,now:12},wisdom:{start:12,now:12},charisma:{start:12,now:12},dexterity:{start:12,now:12},agility:{start:12,now:12},intuition:{start:12,now:12},strength:{start:12,now:12}});
+ const h={name:'Mage',level:3,life:20,lifeMax:30,astral:30,astralMax:40,attributes:at(),spells:Array(85).fill(5)},f={name:'Bo',level:1,life:10,lifeMax:30,astral:10,astralMax:10,attributes:at(),spells:[]};
+ const said=[];let works=true,who=f,n=5,clock=600;const io={say:async t=>{said.push(t);},number:async()=>n,pick:async()=>who,line:(k,...a)=>k+':'+a.join('/'),clock:()=>clock,test:()=>works};
+ const go=(id,cost)=>M.cast(h,{id,name:'s'+id,cost,when:0},[h,f],io);
+ assert.strictEqual(await go(33,-1),'ok');assert.deepStrictEqual([f.life,h.astral],[15,23],'Balm: 5 life, at least 7 points');
+ assert.strictEqual(await go(34,-1),'ok');assert.deepStrictEqual([f.life,h.astral],[20,13],"Witch's Spit costs double");who=h;assert.strictEqual(await go(34,-1),null,'never oneself');who=f;
+ works=false;assert.strictEqual(await go(33,-1),'failed');assert.deepStrictEqual([f.life,h.astral],[20,10]);works=true;
+ assert.strictEqual(await go(68,7),'ok');assert.deepStrictEqual([f.attributes.strength.now,h.astral],[14,3]);M.wearOff([f],clock+119);assert.strictEqual(f.attributes.strength.now,14);M.wearOff([f],clock+120);assert.deepStrictEqual([f.attributes.strength.now,f.raised],[12,undefined]);
+ assert.strictEqual(await go(68,7),'poor');h.astral=20;n=9;assert.strictEqual(await go(13,6),'ok');assert.deepStrictEqual([f.astral,h.astral],[1,23],'Astral Theft');
+ h.astral=20;assert.strictEqual(await go(28,6),'ok');assert.strictEqual(h.astral,20,'no use here: free');assert.strictEqual(await go(86,-1),null);
+ // the ten that need a thing, the map or the clock
+ {const I=[{id:1,name:'sword',type:2},{id:2,name:'shield',plural:'shields',type:64},{id:22,name:'burning torch'},{id:54,name:'arrow',plural:'arrows',type:16},{id:65,name:'torch'},{id:162,name:'crown',magic:true},{id:185,name:'waterskin',magic:true},{id:25,name:'lantern'},{id:41,name:'oil'}];
+  let nth=0,well=5,st={},jumped=0,un=0;Object.assign(io,{items:I,other:k=>'g'+k,choose:async(t,L,name)=>{said.push(t+'>'+L.map(name).join(','));return nth<0?null:L[nth];},rnd:k=>k,state:st,test:()=>well,dungeon:0,teleport:async()=>{jumped++;return true;},uncover:k=>{un=k;},party:6});
+  const last=()=>said[said.length-1],set=(...L)=>{h.items=L.map(i=>typeof i==='object'?i:{slot:9,item:i});h.astral=60;};
+  set({slot:9,item:54,count:20},2);assert.strictEqual(await go(2,-1),'ok');assert.deepStrictEqual([last(),h.items.length,h.astral],['260:The arrows/ve',1,10]);assert.strictEqual(await go(2,-1),null,'a shield like that stays');assert.strictEqual(last(),'261:the shield');nth=-1;assert.strictEqual(await go(2,-1),null);nth=0;
+  set();assert.strictEqual(await go(31,-1),null);assert.strictEqual(last(),'18:');io.dungeon=3;assert.strictEqual(await go(31,-1),'ok');assert.deepStrictEqual([jumped,h.astral],[1,40]);io.dungeon=10;assert.strictEqual(await go(31,-1),'ok');assert.deepStrictEqual([jumped,h.astral,last()],[1,20,'271:Mage']);
+  set(162);assert.strictEqual(await go(39,4),'ok');assert.deepStrictEqual([last(),h.items[0].known,h.astral],['53:Mage/150:@54:',true,56]);well=1;delete h.items[0].known;await go(39,4);assert.deepStrictEqual([last(),h.items[0].known],['53:Mage/150:@55:',undefined]);set(1);await go(39,4);assert.strictEqual(last(),'53:Mage/52:');
+  well=0;assert.strictEqual(await go(39,4),'failed');well=5;set(185);await go(42,3);assert.strictEqual(last(),'151:');set(162);await go(42,3);assert.strictEqual(last(),'81:The crown');set(1);await go(42,3);assert.strictEqual(last(),'82:the sword');
+  set();await go(43,8);assert.deepStrictEqual([un,h.astral],[2,52]);n=10;set();assert.strictEqual(await go(74,-1),'ok');assert.deepStrictEqual([st.water_until,h.astral,last()],[610,18,'222:10']);
+  n=3;set();who=f;assert.strictEqual(await go(75,-1),'ok');assert.deepStrictEqual([f.invisible_until,h.astral],[615,45]);assert.strictEqual(await go(75,-1),null,'already');
+  set(310,310);await go(76,4);assert.deepStrictEqual([h.items.map(x=>x.item),h.astral],[[309,309],56]);await go(76,4);assert.strictEqual(h.astral,54,'nothing spoiled: 2 points');
+  set(65);await go(78,-1);assert.deepStrictEqual([h.items[0].item,h.items[0].burn,h.astral],[22,10,40]);set(25);assert.strictEqual(await go(78,-1),null);assert.strictEqual(last(),'120:Mage');set(25,41);await go(78,-1);assert.deepStrictEqual(h.items.map(x=>x.item),[249,42]);set();await go(78,-1);assert.strictEqual(last(),'121:Mage');
+  set();assert.strictEqual(await go(84,5),'ok');assert.strictEqual(st.silent_until,605);assert.strictEqual(await go(84,5),null);assert.strictEqual(last(),'226:');}
+ console.log('roa2 outside magic tests passed');})();
+{ // --- roads: known ones, the ways out of a point, towns' gates, and heroes kept in a file ---
+ const assert=require('assert'),T=require('../roa2/roa2travel.js'),L=(...p)=>p;
+ const sec=(id,a,b,dirA,dirB,miles,c,d,flag,line)=>({id,a,b,dirA,dirB,miles,c,d,way:3,e:0,flag,line});
+ const S=[sec(0,1,2,4,0,20,1,1,1,L([50,0],[50,10],[50,20])),sec(1,2,3,2,6,30,4,5,0,L([50,20],[60,20],[70,20])),sec(2,2,4,2,6,10,3,8,0,L([50,20],[55,30],[60,40]))];
+ assert.deepStrictEqual([T.isKnown(S[0]),T.isKnown(S[1]),T.isKnown(S[1],[1])],[true,false,true]);
+ const W=T.waysFrom(S,2);assert.deepStrictEqual(W.map(w=>[w.section.id,w.reversed,w.to]).sort(),[[0,true,1],[1,false,3],[2,false,4]].sort());assert.strictEqual(new Set(W.map(w=>w.dir)).size,3,'two roads the same way each get a direction');
+ assert.deepStrictEqual(T.pointAt(S,3),[86,40]);assert.strictEqual(T.pointAt(S,99),null);assert.deepStrictEqual(T.alongAt(S[0],false,10),[66,30,1]);assert.deepStrictEqual(T.alongAt(S[0],true,0),[66,40,0]);
+ assert.deepStrictEqual([[0,-9],[9,-9],[9,0],[9,9],[0,9],[-9,9],[-9,0],[-9,-9]].map(p=>T.heading([[0,0],p])),[0,1,2,3,4,5,6,7]);
+ assert.deepStrictEqual(T.roadOf(S[1]),{land:4,quality:5,landPicture:3,roadPicture:2});assert.strictEqual(T.roadOf(S[2]).roadPicture,null,'a river has no road');
+ assert.strictEqual(T.speedOf(S[0],1,false).pace,4);assert.strictEqual(T.speedOf(S[0],3,false).pace,3,'rain slows the horse');assert.ok(T.speedOf(S[0],0,true).miles>T.speedOf(S[0],0,false).miles);
+ const G=[[5,0],[10,9],[0,9]],P=[[0,40],[20,0],[40,40]];assert.deepStrictEqual([0,1,2].map(i=>T.matchGate(G,P,i,false)),[1,2,0]);assert.deepStrictEqual([0,1,2].map(i=>T.matchGate(G,P,i,true)),[2,0,1]);
+ const R=require('../ui/roster.js'),RR=require('../roa2/roa2roster.js');
+ const rules={classes:[{id:1,name:'Jester'}],gods:['Praios','Rondra'],skills:[],spells:[],items:[{id:7,name:'Dagger'}]},A=RR.adapter({rules,ready:[],level:()=>'novice',onLevel(){},heads:()=>null,figures:()=>null});
+ const at={};for(const k of ['courage','wisdom','charisma','dexterity','agility','intuition','strength','superstition','acrophobia','claustrophobia','avarice','necrophobia','curiosity','violent_temper'])at[k]={now:9,normal:9,change:0};
+ const hero={name:'Bo <b>',class:1,female:true,god:2,level:1,life:20,lifeMax:25,attributes:at,skills:[3],spells:[],items:[{slot:15,item:7},{slot:15,item:7},{slot:16,item:999}],evil:'<script>',portraitImage:'data:image/png;base64,AAAA'};
+ const text=R.pack([{id:'abc12345',game:'startrail',made:'x',hero},{id:'q',game:'doom',hero},{id:'z',game:'startrail',hero:{...hero,class:9}},{id:'y',game:'startrail',hero:{...hero,attributes:{}}},{id:'w1w1w1',game:'startrail',hero:{...hero,portraitImage:'https://example.com/x.png',life:'9e9'}}]);
+ const u=R.unpack(text,A);assert.strictEqual(u.heroes.length,2);assert.strictEqual(u.left.length,3);const h=u.heroes[0].hero;
+ assert.deepStrictEqual([h.name,h.female,h.god,h.life,h.skills[0],h.skills.length,h.items,h.evil,h.portraitImage],['Bo <b>',true,2,20,3,52,[{slot:15,item:7,extra:0}],undefined,'data:image/png;base64,AAAA']);
+ assert.strictEqual(u.heroes[1].hero.portraitImage,undefined,'no pictures from the internet');assert.strictEqual(u.heroes[1].hero.life,25,'words are not numbers');
+ for(const bad of ['','{','{}','[]','null','{"format":"rabblings-heroes","version":9,"heroes":[]}','{"format":"rabblings-heroes","version":1,"heroes":{}}'])assert.throws(()=>R.unpack(bad,A));
+ assert.deepStrictEqual(R.unpack('{"format":"rabblings-heroes","version":1,"heroes":[null,5,{"hero":[]}]}',A).heroes,[]);
+ console.log('roa2 roads and hero file tests passed');}
+
+{ // instant battle: the ground, the points, the chance, the matching, and heroes and creatures on either side
+  const I=require('../roa2/roa2instant.js'),P=require('../roa2/roa2points.js'),B=require('../roa2/roa2battle.js'),K=require('../roa2/roa2combat.js'),SP=require('../roa2/roa2spells.js'),G=B.GRID,cells=new Uint8Array(G.columns*G.rows);
+  for(let r=0;r<G.rows;r++)cells[r*G.columns+20]=60;                         // a wall: nobody may start behind it
+  const base={scenario:0,heroes:[0,1,2,3,4,5,6].map(i=>({column:3+i%3,row:8+(i/3|0),facing:0,round:0})),monsters:[{monster:9,column:14,row:9,facing:0,round:0}]},ids=Array(20).fill(2),f=I.setUp(base,{cells},20,ids),at=m=>m.column+','+m.row;
+  assert.strictEqual(f.monsters.length,20);assert.strictEqual(f.heroes.length,20);assert.ok(f.instant);
+  assert.strictEqual(new Set([...f.monsters,...f.heroes].map(at)).size,40,'one to a square');
+  assert.ok(f.monsters.every(m=>m.column<20&&f.heroes.every(h=>Math.abs(h.column-m.column)+Math.abs(h.row-m.row)>=3)));
+  assert.strictEqual(I.setUp(base,{cells:cells.map((v,i)=>i%G.columns>8||i>=G.columns*12?60:0)},20,ids),null,'no room');
+  { const g=I.setUp(base,{cells},[true,false,false,false],[{monster:2,behind:true},2,2,2]),near=(a,l)=>Math.min(...l.map(b=>Math.abs(a.column-b.column)+Math.abs(a.row-b.row)));
+    assert.ok(near(g.heroes[0],g.monsters)>=Math.max(...g.heroes.slice(1).map(h=>near(h,g.monsters)))-1,'archers and casters stand behind');assert.strictEqual(g.monsters[0].behind,undefined); }
+  assert.strictEqual(I.chance(500,500,5),.5);assert.ok(I.chance(600,500,5)>.6&&I.chance(500,600,5)<.4);assert.strictEqual(I.chance(5,0,5),1);assert.strictEqual(I.chance(0,5,5),0);
+  assert.ok(Math.abs(I.measured(0,0,.7)-.7)<1e-9);assert.ok(I.measured(300,300,.1)>.95);
+  const h={name:'A',level:1,attack:10,parry:8,armour:2,life:30,lifeMax:30,astral:0,astralMax:0,magic_resistance:0,damage:{count:1,sides:6,plus:4},attacks:1};let n=0;const rng=()=>(n=(n*16807+11)%2147483647)/2147483647;
+  for(const k of ['original','rabblings']){const w=P[k].hero,v=x=>I.heroPoints({...h,...x},w),b=v({});
+    assert.strictEqual(P[k].points[2],100,'an ordinary Orc is 100');for(const x of [{attack:14},{armour:5},{lifeMax:60},{damage:{count:1,sides:6,plus:8}},{magic:{52:3}}])assert.ok(v(x)>b,k+' '+JSON.stringify(x)+' counts');
+    // more of anything never costs points
+    for(let a=2;a<20;a+=3)for(let q=0;q<16;q+=3)for(let r=0;r<10;r+=3)for(const m of [null,{value:a,damage:{count:1,sides:6,plus:5}}]){const x={attack:a,parry:q,armour:r,missile:m},o=v(x);for(const y of [{attack:a+1},{parry:q+1},{armour:r+1},{lifeMax:33},{level:9}])assert.ok(v({...x,...y})>=o,k+' '+JSON.stringify([x,y]));}
+    const cands=[...Object.keys(P[k].points).map(id=>({v:P[k].points[id]/100,back:id%5===0,id:+id})),{v:6,back:true,once:true,p:1},{v:7,back:false,once:true,p:2}];
+    for(const t of [300,1400,6000]){const o=I.muster(cands,t,w,rng);assert.ok(o.list.length>=1&&o.list.length<=I.MOST&&Math.abs(o.all-t)<t*.12,k+' '+t+' '+o.all);for(const c of o.list)if(c.once)assert.strictEqual(o.list.filter(x=>x===c).length,1,'a hero comes once');}
+    assert.strictEqual(I.muster(cands.filter(c=>c.v>1),10,w,rng).list.length,1,'always somebody');assert.strictEqual(I.muster([],10,w,rng),null);
+    const A={...h,missile:{value:12,damage:{count:1,sides:6,plus:4}}},m=x=>I.heroMember(x,w),t=I.armyPoints([m(h),m(h),m(A)],w);assert.strictEqual(t.all,t.sum+t.bonus);assert.ok(t.bonus>0,'fighters with an archer behind them');assert.strictEqual(I.armyPoints([m(h),m(h)],w).bonus,0);}
+  { const w=P.original.hero,help={v:1,help:6,back:true},man={v:4,help:0,back:false},one=I.armyPoints([help],w),with4=I.armyPoints([help,man,man,man,man],w);
+    assert.ok(with4.each[0]>one.each[0]*1.5,'help is worth more beside fighters');assert.ok(one.bonus===0&&with4.bonus>0);assert.strictEqual(with4.all,with4.sum+with4.bonus);const o=I.muster([help,man],1500,w,rng);assert.ok(Math.abs(I.armyPoints(o.list,w).all-o.all)<8,'matching and score agree'); }
+  // creatures on our side are ours to move, heroes among the foes are the computer's
+  const def=(id,x)=>({id,name:'C'+id,picture:1,attack:10,parry:6,armour:1,attacks:1,life:{count:0,sides:6,plus:15},astral:{count:0,sides:6,plus:0},damage:{count:1,sides:6,plus:2},damage2:null,magic_resistance:0,level:1,move:6,spell_list:null,...x}),M=[1,2,3].map(i=>def(i)),
+    X={fight:K,monsters:M,fields:[{cells}],rules:{...K.DEFAULT_RULES,morale_rout:true},options:{}};
+  const d=I.deploy(X,[h,2,3],[1,{...h,name:'B'},h],base,rng),b=B.startBattle(d.fight,X.fields[0],d.team,M,{fight:K,rules:X.rules,rng}),who=id=>b.units.find(u=>u.id===id);
+  assert.deepStrictEqual(b.units.map(u=>[u.id,u.side,u.monster==null]),[['h0','party',true],['h1','party',false],['h2','party',false],['m0','monsters',false],['m1','monsters',true],['m2','monsters',true]]);
+  assert.ok(B.own(who('h1'))&&!B.own(who('m1')));assert.strictEqual(who('h1').name,'C2');
+  who('h0').life=who('h1').life=-20;assert.ok(!B.check(b),'a creature of ours still stands');who('m0').life=who('m1').life=-20;who('m2').life=8;B.newRound(b);assert.ok(!b.over,'no pack gives up in an instant battle');
+  who('m2').life=-20;assert.strictEqual(B.check(b),'party');
+  { const c=B.startBattle(I.deploy(X,[2],[1],base,rng).fight,X.fields[0],I.deploy(X,[2],[1],base,rng).team,M,{fight:K,rules:X.rules,rng}),u=c.units[0],v=c.units[1];
+    const x=c.newMonster(c,M[2],true,v,'monsters'),y=c.newMonster(c,M[2],true,u,'party'),z=c.newMonster(c,M[2],false,v,'monsters');assert.deepStrictEqual([x.side,y.side,z.side],['monsters','party','party']);assert.ok(!B.own(y)&&!B.own(z));
+    v.life=-20;assert.strictEqual(B.check(c),'party','what was called does not keep a fallen side in the fight'); }
+  // the same army on both sides is an even fight, and a trial leaves the fighters as they were
+  { const team=[h,{...h,name:'B'},2,2],was=JSON.stringify(team);let w=0;for(let i=0;i<600;i++)w+=I.trial(X,team,team,base,rng);assert.ok(w>240&&w<360,'even: '+w);assert.strictEqual(JSON.stringify(team),was); }
+  // running away is not half a win: with the last of ours gone the fight is lost
+  { const armed={...h,items:[{slot:3,item:1}],breakage:3,bare:{attack:-3,parry:-2},swing:3},team=[armed,armed,armed],was=JSON.stringify(team);let broke=0;const real=B.startBattle;B.startBattle=(...x)=>{const b=real(...x);b.breakWeapon(b.units[0]);broke+=b.units[0].items.some(x=>x.broken);return b;};
+    try{for(let i=0;i<20;i++)I.trial(X,team,[2,2],base,rng);}finally{B.startBattle=real;}assert.ok(broke>0);assert.strictEqual(JSON.stringify(team),was,'trial fights leave the heroes\' own weapons whole'); }
+  { const real=B.startBattle;B.startBattle=(...x)=>({over:'fled'});try{assert.strictEqual(I.trial(X,[2],[1],base,rng),0);}finally{B.startBattle=real;} }
+  console.log('roa2 instant battle tests passed');
+}
+
+{ // the clock that holds the whole game still while the Rabblings menu is open (lib/clock.js)
+  let T=0,id=0;const q=new Map(),fr=new Map(),w={performance:{now:()=>T},setTimeout:(f,ms)=>{q.set(++id,{f,at:T+ms});return id;},clearTimeout:k=>q.delete(k),requestAnimationFrame:f=>{fr.set(++id,f);return id;}};
+  const C=require('../lib/clock.js').install(w),go=ms=>{for(const end=T+ms;T<end;){T++;for(const [k,t] of [...q])if(t.at<=T){q.delete(k);t.f();}for(const [k,f] of [...fr]){fr.delete(k);f(T);}}};
+  let one=0,many=0,frames=0,gone=0,said='';w.setTimeout((a,b)=>{one++;said=a+b;},100,'a','b');w.setInterval(()=>many++,40);const x=w.setTimeout(()=>gone++,50);(function f(){frames++;w.requestAnimationFrame(f);})();
+  go(30);w.clearTimeout(x);C.pause();const t=w.performance.now(),n=frames;go(5000);assert.deepStrictEqual([w.performance.now(),one,many,frames],[t,0,0,n],'nothing moves while paused');
+  let late=0;w.setTimeout(()=>late++,20);C.pause();C.resume();C.resume();assert.strictEqual(w.performance.now(),t,'and it goes on from there');go(25);assert.deepStrictEqual([one,many,late,gone],[0,1,1,0]);assert.ok(frames>n);
+  go(60);assert.deepStrictEqual([one,said],[1,'ab']);const per=frames;go(10);assert.ok(frames-per<=11,'one frame at a time after a pause');
+  for(let i=0;i<5;i++){C.pause();C.resume();}const b=frames;go(10);assert.ok(frames-b<=11,'however often it was paused');console.log('roa2 clock tests passed'); }
+
+// ---------- poisons, lights and using things ----------
+(async()=>{const assert=require('assert'),P=require('../roa2/roa2poison.js'),U=require('../roa2/roa2use.js'),A=['courage','wisdom','charisma','dexterity','agility','intuition','strength','superstition','acrophobia','claustrophobia','avarice','necrophobia','curiosity','violent_temper'];
+ const hero=o=>({name:'Gorm',class:3,life:50,lifeMax:60,astral:20,astralMax:20,level:1,items:[],skills:Array(52).fill(3),attributes:Object.fromEntries(A.map(k=>[k,{now:10,normal:10}])),...o}),v=(h,k)=>h.attributes[k].now,mid=()=>.5;   // d6 = 4
+ let h=hero();assert.ok(P.give(h,1));assert.ok(!P.give(h,1),'once in the blood');assert.ok(!P.give(h,9),'bane dust: magic folk only');P.pass([h],6,mid);assert.deepStrictEqual([h.life,v(h,'strength')],[26,10]);P.pass([h],2,mid);assert.deepStrictEqual([h.life,v(h,'strength'),v(h,'agility')],[18,8,8],'shurin: weaker after half an hour');
+ P.cure(h);P.pass([h],1,mid);assert.deepStrictEqual([v(h,'strength'),v(h,'agility'),h.life],[9,9,18]);P.pass([h],127,mid);assert.strictEqual(v(h,'strength'),9);P.pass([h],1,mid);assert.strictEqual(v(h,'strength'),10);P.pass([h],1,mid);assert.ok(!h.poisons,'gone when all has come back');
+ h=hero();P.give(h,1);P.pass([h],99,mid);assert.strictEqual(h.life,0);assert.strictEqual(v(h,'strength'),10,'the dead get their values back');
+ h=hero();P.give(h,2);let log=P.pass([h],3,mid);assert.deepStrictEqual([log[0].line,v(h,'strength'),v(h,'agility'),h.life],[4,8,8,50]);log=P.pass([h],118,mid);assert.deepStrictEqual([log[0].line,v(h,'strength'),!!h.poisons],[5,10,false],'arax: ten hours');
+ h=hero();P.give(h,3);log=P.pass([h],1,mid);assert.deepStrictEqual([log[0].line,v(h,'courage'),v(h,'violent_temper')],[6,8,12]);P.cure(h);log=P.pass([h],1,mid);assert.deepStrictEqual([log[0].line,v(h,'courage'),v(h,'superstition'),!!h.poisons],[7,10,10,false]);
+ h=hero();P.give(h,4);P.pass([h],1,mid);assert.ok(P.asleep(h));log=P.pass([h],20,mid);assert.ok(!P.asleep(h)&&log[0].line===9);
+ h=hero();P.give(h,7);P.pass([h],2,mid);assert.strictEqual(h.life,34,'lotus: 2d6 each time');h=hero();P.give(h,8);P.pass([h],1,mid);assert.strictEqual(h.life,0,'kukris');h=hero({class:8});P.give(h,9);P.pass([h],1,mid);assert.strictEqual(h.astral,14);
+ h=hero();for(let k=1;k<9;k++)P.give(h,k);P.cureAll(h);assert.strictEqual(P.poisoned(h),0);
+ h=hero({items:[{slot:15,item:22,burn:10},{slot:16,item:249}]});P.burn([h],9);assert.strictEqual(h.items[0].burn,1);P.burn([h],1);assert.deepStrictEqual(h.items.map(x=>x.item),[249],'a torch lasts two and a half hours');P.burn([h],90);assert.deepStrictEqual(h.items[0],{slot:16,item:25},'a lantern a day and an hour');
+ const T={60:52,63:52,62:52,123:52,125:52,145:36,154:36,180:36,55:36,65:4,25:4,41:4,85:4,22:4,249:4,45:24,30:8,1:2,151:36,341:36},items=Object.keys(T).map(k=>({id:+k,name:'i'+k,type:T[k],group:[45].includes(+k)?1:T[k]===52?0:1,row:+k===45?50:100}));items.find(i=>i.id===30).group=0;
+ let said=[],ans=0,clock=600;const io={say:async t=>{said.push(t);},line:(n,...a)=>n+':'+a.join('/'),other:n=>'g'+n,items,clock:()=>clock,rng:mid,ask:async()=>ans,him:()=>'he',freeSlot:h=>{for(let s=15;s<31;s++)if(!h.items.some(x=>x.slot===s))return s;return -1;}};
+ const go=async(id,o,more=[])=>{h=hero(o);h.items=[id,...more].map((item,i)=>({slot:15+i,item,extra:0}));said=[];return U.use(h,h.items[0],io);},has=()=>h.items.map(x=>x.item);
+ assert.strictEqual(await go(145),'used');assert.deepStrictEqual([h.life,has(),said[0].slice(0,5)],[60,[31],'44:10']);h=hero({life:20});h.items=[{slot:15,item:60,count:3}];await U.use(h,h.items[0],io);assert.deepStrictEqual([h.life,h.items[0].count],[24,2]);
+ await go(63);assert.strictEqual(v(h,'strength'),12);const g=h;assert.strictEqual(await U.use(g,(g.items.push({slot:20,item:63}),g.items[0]),io),'used');assert.strictEqual(v(g,'strength'),12,'twice does nothing more');
+ assert.strictEqual(await go(62),'no');assert.deepStrictEqual([said[0],has()],['34:',[62]]);assert.strictEqual(await go(1),'no');assert.strictEqual(said[0],'1:The i1');
+ h=hero();P.give(h,1);h.items=[{slot:15,item:180}];await U.use(h,h.items[0],io);assert.strictEqual(P.poisoned(h),0);h=hero();P.give(h,7);h.items=[{slot:15,item:180}];said=[];await U.use(h,h.items[0],io);assert.ok(P.poisoned(h)===7&&/^89/.test(said[0]),'too strong for the antidote');
+ ans=0;await go(55);assert.deepStrictEqual([P.poisoned(h),has()],[1,[31]]);ans=1;assert.strictEqual(await go(55),'no');ans=-1;assert.strictEqual(await go(55),null);
+ await go(154);assert.strictEqual(said[0],'48:');await go(154,{class:8,astral:5});assert.strictEqual(h.astral,15);
+ assert.strictEqual(await go(65),'no');assert.strictEqual(said[0],'25:Gorm','no tinderbox');assert.strictEqual(await go(65,{},[85]),'used');assert.deepStrictEqual([h.items[0].item,h.items[0].burn],[22,10]);assert.strictEqual(await go(25,{},[85]),'no');assert.strictEqual(said[0],'24:Gorm');await go(25,{},[85,41]);assert.deepStrictEqual([has(),h.items[0].burn],[[249,85,42],100]);await go(249,{},[41]);assert.strictEqual(h.items[0].burn,100);
+ ans=1;await go(85,{},[65,25,41]);assert.deepStrictEqual(has(),[85,22,25,41]);await go(45,{hunger:70});assert.deepStrictEqual([h.hunger,has()],[20,[]]);await go(30,{thirst:100});assert.deepStrictEqual([h.thirst,h.items[0].used],[0,1]);
+ await go(151);assert.strictEqual(v(h,'agility'),15);P.give(h,2);P.pass([h],3,mid);U.plain(h);assert.deepStrictEqual([v(h,'agility'),v(h,'strength'),h.poisons,h.raised],[10,10,undefined,undefined],'a hero file takes no passing effects along');
+ // whatever overlaps, everything comes back to what it was; damaged poisons and names are harmless
+ {let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;for(let t=0;t<1500;t++){h=hero();h.life=h.lifeMax=1e6;h.class=9;for(const a of A)h.attributes[a].now=h.attributes[a].normal=1+Math.floor(rnd()*12);const was=A.map(a=>v(h,a));let clock=0;
+   for(let i=0;i<14;i++){const r=rnd();if(r<.5)P.give(h,1+Math.floor(rnd()*7));else{h.items=[{slot:15,item:r<.7?147+Math.floor(rnd()*7):226+Math.floor(rnd()*7)}];await U.use(h,h.items[0],{...io,clock:()=>clock});}
+     const n=Math.floor(rnd()*9);clock+=5*n;P.pass([h],n,rnd);require('../roa2/roa2magic.js').wearOff([h],clock);if(h.life<=0)break;}
+   U.plain(h);assert.deepStrictEqual(A.map(a=>v(h,a)),was,'round '+t);}
+  h=hero();h.poisons={3:null,12:{state:'on',n:0},x:{state:'on'}};P.pass([h],3,mid);assert.strictEqual(P.poisoned(h),0);assert.strictEqual(h.life,50);
+  h=hero();h.raised=[{attribute:'__proto__',add:5},null];U.plain(h);assert.strictEqual(({}).now,undefined);}
+ console.log('roa2 poison and use tests passed');})().catch(e=>{console.error(e);process.exit(1);});
+
+// ---------- chests ----------
+{const assert=require('assert'),E=require('../roa2/roa2events.js'),P=require('../roa2/roa2poison.js'),names=['Locks'],items=[];const it=(id,name)=>{items[id-1]={id,name,type:0};};it(35,'lockpicks');it(1,'sword');it(54,'arrow');it(302,'pliers key');it(266,'skeleton key');it(120,'copper disk');
+ const hero=(name,o)=>({name,class:3,life:40,astral:0,astralMax:0,money:0,items:[],attributes:{strength:{now:12},violent_temper:{now:0}},...o});
+ const play=(c,answers,o={})=>{const party=o.party||[hero('Gorm'),hero('Norat',{class:9,astral:30,astralMax:30})],ctx={party,rng:()=>.5,texts:r=>r.startsWith('CHEST')?'#'+r.split('#')[1]+' %s %s %s %s':'Return',tests:[{id:1,name:'Locks',test:[1]}],items,flags:o.flags||new Set(),vars:o.vars||{},skillTest:(h,t,mod)=>({ok:!!o.skill,mod:(ctx.mod=mod)}),spellTest:(h,id,mod)=>{ctx.mod=mod;return !!o.spell;}};
+  const g=E.openChest({row:5,money:3,extra:0,lock:null,trap:null,kind:4,items:[{item:1,count:1},{item:54,count:20}],...c},ctx),out=[];let r=g.next();while(!r.done){out.push(r.value.kind==='say'?r.value.text.split(' ')[0]:r.value.kind);r=g.next(r.value.kind==='say'?undefined:answers.shift());}return {out:out.join(' '),party,ctx};};
+ let x=play({},[0]);assert.strictEqual(x.out,'ask #6','strength 12 is not the 15 it takes');assert.strictEqual(JSON.parse(x.ctx.vars['chest 5']).tries,1);
+ x=play({kind:1},[0,0,0,12,1]);assert.strictEqual(x.out,'ask ask ask number ask #26');assert.deepStrictEqual([x.party[0].items.length,x.party[0].money,x.ctx.flags.has('chest 5')],[13,30,false],'eight arrows wait, three silver');
+ x=play({kind:1},[0,8],{vars:x.ctx.vars,flags:x.ctx.flags,party:x.party});assert.strictEqual(x.out,'ask number #27');assert.ok(x.ctx.flags.has('chest 5'));assert.strictEqual(play({},[],{flags:x.ctx.flags}).out,'#3');
+ assert.strictEqual(play({},[1]).out,'ask #1','no lockpicks');const thief=()=>[hero('Gorm',{items:[{slot:15,item:35}]})];x=play({},[1,2],{party:thief(),skill:true});assert.deepStrictEqual([x.out,x.ctx.mod],['ask ask #26',8]);assert.strictEqual(play({},[1],{party:thief()}).out,'ask #2');
+ x=play({},[2,2],{spell:true});assert.deepStrictEqual([x.out,x.ctx.mod,x.party[1].astral],['ask ask #26',10,24]);x=play({},[2]);assert.deepStrictEqual([x.out,x.party[1].astral],['ask #5',27]);assert.strictEqual(play({},[2],{party:thief()}).out,'ask #4');
+ x=play({trap:2},[0]);assert.deepStrictEqual([x.out,x.party[0].life],['ask #14',28]);x=play({trap:2},[0],{vars:x.ctx.vars});assert.deepStrictEqual([x.out,x.party[0].life],['ask #13',40],'once only');
+ x=play({trap:4},[2]);assert.deepStrictEqual([x.out,P.poisoned(x.party[1])],['ask #22',9]);assert.strictEqual(play({trap:4},[0]).out,'ask #13');
+ assert.strictEqual(play({kind:13,extra:302},[0]).out,'ask #6','no key, no way in');assert.strictEqual(play({kind:13,extra:302},[2],{party:[hero('Gorm',{items:[{slot:15,item:302}]})]}).out,'#16 ask #26');
+ assert.strictEqual(play({lock:0,trap:4},[3]).out,'#25 ask');x=play({lock:0,kind:10},[0,2],{party:[hero('Gorm',{attributes:{strength:{now:20},violent_temper:{now:0}}})]});assert.strictEqual(x.out,'#25 ask ask #26','no skeleton key is to be had: ours, a hard way in');
+ assert.strictEqual(play({kind:13,extra:306},[1,2],{party:thief(),skill:true}).ctx.mod,18,'nor an iron key');assert.ok(x.ctx.flags.has('chest 5 open')&&!play({},[3]).ctx.flags.has('chest 5 open'));
+ // the keys that are to be had are given where the program gives them, and by their right names
+ {const B=JSON.stringify(require('../roa2/events/blut2.js')),C=JSON.stringify(require('../roa2/events/blut3.js'));assert.ok(B.includes('"give":"pliers key"')&&B.includes('"give":"spectacled key (golden)"')&&C.includes('"give":"copper disk"'));}
+ assert.strictEqual(play({lock:0},[2],{party:[hero('A',{items:[{slot:15,item:266},{slot:16,item:120}]})]}).out,'#23 ask #26');assert.strictEqual(play({lock:1},[]).out,'#28');assert.strictEqual(play({lock:1},[2],{vars:{'lowangen eolan':2}}).out,'ask #26');
+ x=play({},[0],{party:[hero('Gorm',{attributes:{strength:{now:9},violent_temper:{now:12}}})]});assert.deepStrictEqual([x.out,x.party[0].life],['ask #6 #8',38],'a kick');assert.strictEqual(play({},[3]).out,'ask');
+ console.log('roa2 chest tests passed');}
+// every script of the page at least reads as one (a stray quote in a help line once stopped the whole game)
+{const fs=require('fs'),path=require('path'),vm=require('vm'),D=path.join(__dirname,'../roa2');for(const d of [D,path.join(D,'events')])for(const f of fs.readdirSync(d).filter(f=>/\.js$/.test(f)))new vm.Script(fs.readFileSync(path.join(d,f),'utf8'),{filename:f});
+ const h=fs.readFileSync(path.join(D,'roa2lab.html'),'utf8');for(const m of h.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(m[1],{filename:'roa2lab.html'});console.log('roa2 scripts read');}

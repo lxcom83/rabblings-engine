@@ -8,6 +8,7 @@
    The page hands in everything this needs (ctx); nothing here reaches into the page. */
 (function(){
 'use strict';
+const esc=t=>window.XeenSettings.esc(t);
 const STYLES={c:'classic',r:'mm6',x:'mm6'};
 /* difficulty: the monsters' own Xeen numbers stay the baseline (a dragon is always a dragon);
    these only change what happens around them.
@@ -24,7 +25,7 @@ const DIFF={
  classic:   {name:'Classic',   engage:3,pace:650,swing:1,   dmg:1,   join:1,rest:1,   smart:false},
  expert:    {name:'Expert',    engage:4,pace:500,swing:0.85,dmg:1.15,join:2,rest:1.1, smart:true}};
 function create(ctx){
- const {S,player,game}=ctx,wait=ms=>new Promise(r=>setTimeout(r,ms)),now=()=>performance.now();
+ const {S,player,game}=ctx,wait=ms=>new Promise(r=>XeenClock.later(r,ms)),now=()=>XeenClock.now();
  const style=()=>STYLES[ctx.set('fight')]||'classic',D=()=>DIFF[ctx.set('diff')]||DIFF.classic;
  const here=()=>[Math.floor(player.x/S),Math.floor(-player.z/S)];
  const party=()=>{const P=ctx.play();return P&&P.party?P.party.members:[];};
@@ -32,7 +33,7 @@ function create(ctx){
  /* paralysed or stone heroes are alive but can't act */
  const able=m=>m.hp>0&&(!ctx.canAct||ctx.canAct(m));
 
- // ---------- the rules (the same in every style; numbers are our own stand-ins until the game's are read) ----------
+ // ---------- the rules (the same in every style). The game's own come from the page; the numbers here are (ours), used only when the ruleset will not load ----------
  const stat=(m,i)=>(m.stats[i]||{value:12}).value;
  function memberHit(m,f){const acc=stat(m,5),mig=stat(m,0);
   const B=k=>ctx.buff?ctx.buff(k):0,C=m.cond||{};   /* Bless: better aim; Heroism, Holy Bonus: harder blows; a curse spoils aim, confusion wastes blows */
@@ -41,6 +42,7 @@ function create(ctx){
   if(Math.random()*100>=Math.max(10,65+(acc-10)*2+B('bless')*5-(C.cursed?10:0)+(f.sp&&f.sp.userData.held>0?20:0)-f.st.ac))return 0;   /* a held monster is easier to hit */
   return Math.max(1,(ctx.weaponRoll?ctx.weaponRoll(m):ctx.roll(ctx.weaponDie(m)))+B('hero')+B('holy')+Math.max(0,Math.floor((mig-10)/2))+Math.floor(m.level/2));}
  function foeHit(f,m,blocking){
+  if(ctx.gameRules&&ctx.gameRules()&&f.st.hitChance!=null&&ctx.monsterStrike)return ctx.monsterStrike(f.st,m,blocking,D().dmg);   /* the game's own rule (fight-rules.js), what comes with the wound included */
   if(ctx.gameRules&&ctx.gameRules()&&f.st.hitChance!=null){   /* the game's own rule (rulesets/xeen/characters.yaml) */
    const R=ctx.rand,hc=f.st.hitChance|0,sh=ctx.buff?ctx.buff('shield'):0;
    const blow=()=>{const n=f.st.strikes|0,dm=Math.max(1,f.st.damage|0);if(dm===1)return n;let d=0;for(let s=0;s<n;s++)d+=R(1,dm);return d;};   /* one roll per strike (Lord Xeen: 1000 strikes of 1) */
@@ -56,20 +58,19 @@ function create(ctx){
  function stays(u){if(!(u.held>0))return false;u.held--;if(!u.held||(ctx.monSave&&ctx.monSave(u.stats))){u.held=0;u.asleep=false;ctx.toast((u.stats.name||'The monster')+' comes to its senses.');return false;}return true;}
  function foeOf(sp){const u=sp.userData;if(u.hp===undefined)u.hp=Math.max(1,u.stats.hp);
   return {sp,name:u.stats.name,st:u.stats,get hp(){return u.hp;},set hp(v){u.hp=v;}};}
- function reward(foes){const P=ctx.play();let exp=0,gold=0;
-  for(const f of foes){if(f.sp.userData.paid)continue;f.sp.userData.paid=true;exp+=f.st.exp||0;gold+=f.st.gold||0;}
-  if(!exp&&!gold)return {exp,gold};P.exp=(P.exp||0)+exp;P.gold+=gold;const u=up();for(const m of u)m.exp=(m.exp||0)+Math.floor(exp/Math.max(1,u.length));
-  return {exp,gold};}
+ /* what those who fell were worth: given as each one fell (fight-world.js, fell); here only the words for it */
+ function reward(foes){const r={exp:0,gold:0,gems:0,things:[]};for(const f of foes){const p=f.sp.userData.paid;if(!p||!p.things)continue;r.exp+=p.exp;r.gold+=p.gold;r.gems+=p.gems;r.things.push(...p.things);}
+  r.text=[r.exp&&'+'+r.exp+' experience',r.gold&&'+'+r.gold+' gold',r.gems&&'+'+r.gems+(r.gems===1?' gem':' gems'),...r.things.map(t=>'found: '+t)].filter(Boolean).join(', ');return r;}
  const sfx=(n,v)=>{if(ctx.sound)ctx.sound(n,v);};
  /* a blow that lands sounds heavier the bigger the weapon (pow1-5.voc); spells sound of their kind */
  const SPELL_SFX=['pow1','spell001','fire','elecspel','splash3','hiss','photon'];
  function powOf(m){const d=ctx.weaponDie?ctx.weaponDie(m):4;return 'pow'+Math.max(1,Math.min(5,Math.round((d||4)/2.4)));}
- function hitMember(f,m,blocking){const dmg=foeHit(f,m,blocking);if(!dmg)return 0;m.hp=Math.max(0,m.hp-dmg);if(m.hp>0&&ctx.afflict)ctx.afflict(m,f.st.special);if(m.hp<=0)sfx('unnh');if(ctx.heroHurt)ctx.heroHurt(m,dmg);
+ function hitMember(f,m,blocking){const dmg=foeHit(f,m,blocking);if(!dmg)return 0;if(ctx.hurtHero)ctx.hurtHero(m,dmg);else m.hp=Math.max(0,m.hp-dmg);if(m.hp>0&&ctx.afflict&&!(ctx.monsterStrike&&ctx.gameRules&&ctx.gameRules()))ctx.afflict(m,f.st.special);if(ctx.heroHurt)ctx.heroHurt(m,dmg);
   ctx.toast(f.name+' hits '+m.name+' for '+dmg+(m.hp<=0?' - '+m.name+' goes down!':''));return dmg;}
  function memberStrikes(m,f){let dmg=memberHit(m,f);if(dmg&&ctx.resisted&&!(ctx.gameRules&&ctx.gameRules()))dmg=ctx.resisted(f.st,0,dmg);   /* physical resistance */
   if(dmg&&f.sp&&f.sp.userData.asleep){f.sp.userData.held=0;f.sp.userData.asleep=false;}   /* a blow wakes a sleeper */
   if(!dmg){sfx('miss');ctx.toast(m.name+' misses.');return;}sfx(powOf(m));
-  ctx.hurtFoe(f,dmg,m.name+' hits',ctx.play());if(f.hp<=0&&style()!=='classic'){const r=reward([f]);if(r.exp||r.gold)ctx.toast('+'+r.exp+' experience'+(r.gold?', +'+r.gold+' gold':''));}}
+  ctx.hurtFoe(f,dmg,m.name+' hits',ctx.play());if(f.hp<=0&&style()!=='classic'){const r=reward([f]);if(r.text)ctx.toast(r.text);}}
 
  // ---------- where monsters are ----------
  const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a;};
@@ -117,8 +118,8 @@ function create(ctx){
 
  // ---------- classic: the fight menu ----------
  const fightText=foes=>'Enemies: '+foes.filter(f=>f.hp>0).map(f=>f.name+' ('+f.hp+' HP)').join(', ')+
-  '\nParty: '+party().map(m=>m.name+' '+(m.hp>0?m.hp+'/'+m.maxHp:'down')).join(', ');
- async function classic(sprites){const P=ctx.play();if(!P.party||game.busy)return;game.busy=true;const gen=game.gen;let back=null;
+  (ctx.heroesShown&&ctx.heroesShown()?'':'\nParty: '+party().map(m=>m.name+' '+(m.hp>0?m.hp+'/'+m.maxHp:'down')).join(', '));   /* on a phone they stand right above, with their numbers */
+ async function classic(sprites){const P=ctx.play();if(!P.party||game.busy)return;if(ctx.noteFight)ctx.noteFight();game.busy=true;const gen=game.gen;let back=null;
   const extra=D().join>1?nearFoes(D().join).filter(sp=>!sprites.includes(sp)):[];
   const foes=ahead([...sprites,...extra]).slice(0,6).map(foeOf);
   try{
@@ -141,7 +142,7 @@ function create(ctx){
      memberStrikes(m,f);await wait(250);if(gen!==game.gen)return;}
     if(M.escaped){M.escaped=false;if(back){back();back=null;}break;}
     if(fled){ctx.toast('The party runs away!');if(back){back();back=null;}ctx.runFrom(foes[0].sp);break;}
-    if(!foes.some(f=>f.hp>0)){const r=reward(foes);await ctx.choose('Victory!','The party wins: +'+r.exp+' experience'+(r.gold?', +'+r.gold+' gold':'')+'.',['Carry on']);break;}
+    if(!foes.some(f=>f.hp>0)){const r=reward(foes);await ctx.choose('Victory!','The party wins: '+(r.text||'nothing more')+'.',['Carry on']);break;}
     for(const f of foes){if(f.hp<=0)continue;for(let a=0;a<Math.max(1,f.st.attacks);a++){const u=up();if(!u.length)break;
      if(a===0&&stays(f.sp.userData))break;if(f.sp.userData.held>0)break;
      const m=u[Math.floor(Math.random()*u.length)];attacked(f.sp);hitMember(f,m,blocking.has(m));await wait(450);if(gen!==game.gen)return;}}
@@ -169,8 +170,10 @@ function create(ctx){
  function clear(sp){const u=sp.userData;let [x,y]=here(),n=0;
   while((x!==u.gx||y!==u.gy)&&n++<24){let nx=x,ny=y;if(Math.abs(u.gx-x)>=Math.abs(u.gy-y))nx+=Math.sign(u.gx-x);else ny+=Math.sign(u.gy-y);
    if(ctx.wallBetween(x,y,nx,ny))return false;x=nx;y=ny;}return true;}
+ /* what may strike the party may be struck back: round a corner either way about, though the straight look past it is shut */
+ const open=sp=>reach(sp)||clear(sp);
  /* the monster under the crosshair: in front, in sight, nearest the middle of the view */
- function aim(){let best=null,bs=1e9;for(const sp of nearFoes(9)){const o=Math.abs(offView(sp));if(o>0.32||!clear(sp))continue;const sc=o*4+far(sp)*.15;if(sc<bs){bs=sc;best=sp;}}return best;}
+ function aim(){let best=null,bs=1e9;for(const sp of nearFoes(9)){const o=Math.abs(offView(sp));if(o>0.32||!open(sp))continue;const sc=o*4+far(sp)*.15;if(sc<bs){bs=sc;best=sp;}}return best;}
  const eye=()=>{const v=new THREE.Vector3();ctx.camera.getWorldPosition(v);v.y-=0.25;return v;};
  const mid=sp=>sp.position.clone();
  /* monsters glide from square to square instead of jumping */
@@ -180,26 +183,26 @@ function create(ctx){
   sp.position.x=x;sp.position.z=z;const b=ctx.groundY(x,z);if(sp.userData.anim)sp.userData.anim.base=b;sp.position.y=b+sp.scale.y/2;if(g.t>=1)glides.delete(sp);}}
  function partyHit(f,m,sp){if(M.fallen||m.hp<=0)return;attacked(sp);const d=hitMember(f,m,false);if(d){const F=FX();if(F)F.hurt();}else ctx.toast(f.name+' misses '+m.name+'.');
   if(!up().length){M.fallen=true;if(M.turns)leaveTurns();game.busy=true;ctx.partyFalls(game.gen);return;}
-  if(M.turns&&Q.cur&&!able(Q.cur)){Q.cur=null;clearTimeout(Q.timer);Q.timer=setTimeout(advance,300);}}   /* the hero whose turn it was went down */
+  if(M.turns&&Q.cur&&!able(Q.cur)){Q.cur=null;XeenClock.cancel(Q.timer);Q.timer=XeenClock.later(advance,300);}}   /* the hero whose turn it was went down */
  function monsterShoots(sp){const f=foeOf(sp),ms=up(),F=FX();if(!ms.length||!F)return;const m=ms[Math.floor(Math.random()*ms.length)];
   ctx.playAttack(sp);marker(sp);const gen=game.gen;
   const ep=M.escapes|0;F.shot(mid(sp),()=>eye(),f.st.dmgType|0,9*S/4,()=>{if(gen!==game.gen||ep!==(M.escapes|0)||sp.userData.dead||M.fallen||(game.busy&&!Q.held))return;   /* a shot in the air misses a party that has slipped away */
   const u2=up();if(!u2.length)return;partyHit(f,u2.includes(m)?m:u2[Math.floor(Math.random()*u2.length)],sp);});}
  /* a hero's blow or arrow lands (or doesn't) */
- function lands(sp,dmg,m,kind,spell,note){const F=FX(),f=foeOf(sp);if(sp.userData.dead||!sp.visible)return;
+ function lands(sp,dmg,m,kind,spell,note){if(spell&&ctx.harmOf)sp.userData.glow={kind:ctx.harmOf(spell),from:XeenClock.now()};const F=FX(),f=foeOf(sp);if(sp.userData.dead||!sp.visible)return;
   if(!spell&&dmg&&ctx.resisted&&!(ctx.gameRules&&ctx.gameRules()))dmg=ctx.resisted(f.st,0,dmg);   /* weapons: the monster's physical resistance (the game's rule does it in the blow) */
   if(note){if(note.held){sp.userData.held=Math.max(sp.userData.held||0,note.held);sp.userData.asleep=!!note.asleep;sp.userData.next=now()+monRec(sp.userData);}if(note.text){ctx.toast(m.name+'\'s '+spell+': '+f.name+' '+note.text);if(!dmg){if(F)F.float(mid(sp),note.short||'','#9fd0ff');return;}}}
   if(dmg&&sp.userData.asleep){sp.userData.held=0;sp.userData.asleep=false;}   /* a blow wakes a sleeper */
   if(F)F.burst(mid(sp),dmg?kind:-1);sfx(!dmg?'miss':spell?SPELL_SFX[kind|0]||'pow1':powOf(m));if(!dmg){if(F)F.float(mid(sp),'miss','#cfc8b8');ctx.toast(m.name+' misses the '+f.name+'.');return;}
   if(F)F.float(mid(sp),String(dmg),'#ffd860');if(f.hp-dmg<=0&&F)F.sink(sp);else if(F&&F.flinch)F.flinch(sp);
-  ctx.hurtFoe(f,dmg,spell?m.name+'\'s '+spell+' hits':m.name+' hits',ctx.play());if(f.hp<=0){const r=reward([f]);if(r.exp||r.gold)setTimeout(()=>ctx.toast('+'+r.exp+' experience'+(r.gold?', +'+r.gold+' gold':'')),600);}}
+  ctx.hurtFoe(f,dmg,spell?m.name+'\'s '+spell+' hits':m.name+' hits',ctx.play());if(f.hp<=0){const r=reward([f]);if(r.text)XeenClock.later(()=>ctx.toast(r.text),600);}}
  function shotHit(m,f,die){if(ctx.gameRules&&ctx.gameRules()&&ctx.heroBlow){const b=(m.gear||[]).find(g=>g.cat==='weapons'&&g.worn===4);if(b)return ctx.heroBlow(m,f,b);}const acc=stat(m,5);if(Math.random()*100>=Math.max(10,60+(acc-10)*3-f.st.ac))return 0;return Math.max(1,ctx.roll(die)+Math.floor(m.level/2));}
  function used(m){M.pick=null;if(M.turns)heroDone(m);else ready.set(m,now()+recovery(m));hud();}
  /* quiet: a mouse-look click; with nothing to hit it just looks around and says nothing */
  function attack(at,quiet){if(style()!=='mm6'){return;}if(game.busy)return;
   if(quiet&&!at&&!M.target&&!aim())return;
   const m=who();if(!m){ctx.toast(M.turns?'Everyone has acted this turn.':'Everyone is still recovering.');return;}
-  const sp=at||M.target||aim();if(!sp){if(!quiet)ctx.toast('Nothing to attack ahead.');return;}if(!clear(sp)){ctx.toast('Something is in the way.');return;}
+  const sp=at||M.target||aim();if(!sp){if(!quiet)ctx.toast('Nothing to attack ahead.');return;}if(!open(sp)){ctx.toast('Something is in the way.');return;}
   const f=foeOf(sp);
   if(reach(sp)){used(m);ctx.playSwing&&ctx.playSwing();lands(sp,memberHit(m,f),m,0);return;}
   const bow=ctx.bowDie(m),F=FX();
@@ -218,14 +221,14 @@ function create(ctx){
   const SP=ctx.spells(),n=spell||m.quick||null;
   if(!n){ctx.toast(m.name+' has no Quick Spell yet: press K to choose one.');return;}
   const sp=SP[n];if(!sp){ctx.toast('The effect of '+n+' is not in yet.');return;}const cost=ctx.spCost?ctx.spCost(n,m):sp.sp;
-  if(sp.cure){const w=party().find(x=>x.cond&&x.cond[sp.cure]);if(!w){ctx.toast('No one needs '+n+'.');return;}if(ctx.payFor(m,n)){delete w.cond[sp.cure];used(m);ctx.toast(w.name+' is cured.');if(window.xeenLayout)xeenLayout.draw(true);}return;}
-  if(sp.do||sp.buff){if(game.busy)return;game.busy=true;return Promise.resolve(ctx.castWorld(m,n,true)).then(ok=>{if(ok)used(m);}).finally(()=>{game.busy=false;});}
+  /* a spell for one of the heroes goes to whoever needs it most */
+  const one=ctx.onOne&&ctx.onOne[n];if(one){const need={'Cure Poison':'poisoned','Suppress Poison':'poisoned','Cure Disease':'diseased','Suppress Disease':'diseased','Cure Paralysis':'paralysed','Stone to Flesh':'stone','Raise Dead':'dead','Resurrect':'eradicated','Revitalize':'weak'}[n];
+   const w=need?party().find(x=>x.cond&&x.cond[need]):party().filter(x=>x.hp<x.maxHp&&!ctx.gone(x)).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];if(!w){ctx.toast('No one needs '+n+'.');return;}
+   if(!ctx.payFor(m,n))return;ctx.toast(one(w,w.maxHp,ctx.casterNow(m))||n+' does nothing for '+w.name+'.');used(m);if(window.xeenLayout)xeenLayout.draw(true);return;}
+  if((ctx.onAll&&ctx.onAll[n])||sp.do||sp.buff){if(game.busy)return;game.busy=true;return Promise.resolve(ctx.castWorld(m,n,true)).then(ok=>{if(ok)used(m);}).finally(()=>{game.busy=false;});}
   if(m.sp<cost){ctx.toast(m.name+' hasn\'t the spell points for '+n+'.');return;}
-  if(sp.heal||sp.revive){const w=party().filter(x=>sp.revive?x.hp<=0:(x.hp>0&&x.hp<x.maxHp)).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];if(!w){ctx.toast('No one needs '+n+'.');return;}
-   if(ctx.payFor&&!ctx.payFor(m,n))return;if(!ctx.payFor)m.sp-=cost;if(sp.revive){w.hp=sp.full?w.maxHp:Math.max(1,Math.floor(w.maxHp/4));ctx.toast(w.name+' is back on their feet!');}else{const h=ctx.dice(sp.heal);w.hp=Math.min(w.maxHp,w.hp+h);ctx.toast(m.name+'\'s '+n+' heals '+w.name+' for '+h+'.');}
-   used(m);return;}
   const atk=ctx.spellAttack?ctx.spellAttack(n,m):{all:!!sp.all,roll:()=>ctx.dice(sp.all||sp.one)};
-  const tg=atk.all?nearFoes(9).filter(x=>clear(x)&&inView(x)):[at||M.target||aim()].filter(x=>x&&clear(x));
+  const tg=atk.all?nearFoes(9).filter(x=>open(x)&&inView(x)):[at||M.target||aim()].filter(x=>x&&open(x));
   if(!tg.length){ctx.toast('Nothing in sight to cast '+n+' at.');return;}
   if(ctx.payFor&&!ctx.payFor(m,n))return;if(!ctx.payFor)m.sp-=cost;used(m);const kind=SPELL_FX[n]!==undefined?SPELL_FX[n]:1,F=FX(),gen=game.gen;
   for(const x of tg){const fx=foeOf(x),h=atk.hit?atk.hit(fx.st,fx):{dmg:atk.roll()},dmg=h.dmg;if(F)F.shot(eye(),()=>x.visible?mid(x):null,kind,12*S/4,()=>{if(gen===game.gen)lands(x,dmg,m,kind,n,h);});else lands(x,dmg,m,kind,n,h);}}
@@ -240,28 +243,29 @@ function create(ctx){
  function releaseBusy(){if(Q.held){game.busy=false;Q.held=false;}}
  function toggleTurns(){if(style()!=='mm6')return;if(M.turns){if(game.busy&&!Q.held)return;   /* not from behind a menu */leaveTurns();ctx.toast('Real time.');hud();return;}if(game.busy)return;
   M.turns=true;Q.at.clear();Q.clock=0;Q.cur=null;Q.ending=false;M.sq=here().join();ctx.toast('Turn-based: time stands still. Heroes and monsters act in turn, the quickest most often. '+(ctx.set('keys')==='r'?'Enter':'B')+' for real time.');advance();}
- function leaveTurns(){clearTimeout(Q.timer);M.turns=false;Q.cur=null;Q.ending=false;releaseBusy();}
+ function leaveTurns(){XeenClock.cancel(Q.timer);M.turns=false;Q.cur=null;Q.ending=false;releaseBusy();}
  /* a step in turn-based mode spends the party's turn (as the game's action points do): every ready hero is marked done,
     and control passes to the monsters, so you can edge away but not simply outrun them */
- function endPartyTurn(){if(Q.ending)return;Q.ending=true;for(const m of up())Q.at.set(m,Q.clock+recovery(m)/1000);Q.cur=null;hud();clearTimeout(Q.timer);Q.timer=setTimeout(advance,120);}
- function actors(){const dd=D(),out=up().filter(able);for(const sp of nearFoes(dd.engage+3))if(reach(sp)||clear(sp))out.push(sp);return out;}
+ function endPartyTurn(){if(Q.ending)return;Q.ending=true;for(const m of up())Q.at.set(m,Q.clock+recovery(m)/1000);Q.cur=null;hud();XeenClock.cancel(Q.timer);Q.timer=XeenClock.later(advance,120);}
+ function actors(){const dd=D(),out=up().filter(able);for(const sp of nearFoes(dd.engage+3))if(open(sp))out.push(sp);return out;}
  function nextOf(a){if(!Q.at.has(a))Q.at.set(a,Q.clock+(a.userData?Math.random()*monRec(a.userData):Math.max(0,(ready.get(a)||0)-now()))/1000);return Q.at.get(a);}
  function order(){return actors().map(a=>[nextOf(a),a]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);}
- function advance(){clearTimeout(Q.timer);if(!M.turns)return;const all=order(),a=all[0];
+ function advance(){XeenClock.cancel(Q.timer);if(!M.turns)return;const all=order(),a=all[0];
   if(!a||!all.some(x=>x.userData)||!up().length){leaveTurns();if(up().length)ctx.toast('No monsters near: back to real time.');hud();return;}
   Q.clock=Q.at.get(a);
   if(!a.userData){Q.cur=a;Q.ending=false;releaseBusy();hud();return;}   /* a hero: a fresh party turn, wait for the player */
   Q.cur=null;holdBusy();hud();
-  const gen=game.gen;Q.timer=setTimeout(()=>{if(!M.turns||gen!==game.gen)return;if(game.busy&&!Q.held){Q.timer=null;Q.timer=setTimeout(advance,400);return;}monsterActs(a);Q.at.set(a,Q.clock+monRec(a.userData)/1000);Q.timer=setTimeout(advance,450);},280);}
+  const gen=game.gen;Q.timer=XeenClock.later(()=>{if(!M.turns||gen!==game.gen)return;if(game.busy&&!Q.held){Q.timer=null;Q.timer=XeenClock.later(advance,400);return;}monsterActs(a);Q.at.set(a,Q.clock+monRec(a.userData)/1000);Q.timer=XeenClock.later(advance,450);},280);}
  function monsterActs(sp){const u=sp.userData;if(u.dead||!sp.visible)return;if(stays(u))return;const [px,py]=here();
-  if(reach(sp)){const f=foeOf(sp);for(let a=0;a<Math.max(1,f.st.attacks);a++){const gen=game.gen;setTimeout(()=>{const ms=up();if(gen===game.gen&&M.turns&&!u.dead&&ms.length)partyHit(f,ms[Math.floor(Math.random()*ms.length)],sp);},a*250);}}
+  if(reach(sp)){const f=foeOf(sp);for(let a=0;a<Math.max(1,f.st.attacks);a++){const gen=game.gen;XeenClock.later(()=>{const ms=up();if(gen===game.gen&&M.turns&&!u.dead&&ms.length)partyHit(f,ms[Math.floor(Math.random()*ms.length)],sp);},a*250);}}
   else if(u.stats.ranged&&dist(sp)<=6&&clear(sp))monsterShoots(sp);
   else glideStep(sp,px,py);}
- function heroDone(m){Q.at.set(m,Q.clock+recovery(m)/1000);Q.cur=null;hud();clearTimeout(Q.timer);Q.timer=setTimeout(advance,250);}
+ function heroDone(m){Q.at.set(m,Q.clock+recovery(m)/1000);Q.cur=null;hud();XeenClock.cancel(Q.timer);Q.timer=XeenClock.later(advance,250);}
  /* X: the hero whose turn it is waits a little */
- function waitTurn(){if(!M.turns||!Q.cur)return;ctx.toast(Q.cur.name+' waits.');const m=Q.cur;Q.at.set(m,Q.clock+recovery(m)/2000);Q.cur=null;clearTimeout(Q.timer);Q.timer=setTimeout(advance,150);}
+ function waitTurn(){if(!M.turns||!Q.cur)return;ctx.toast(Q.cur.name+' waits.');const m=Q.cur;Q.at.set(m,Q.clock+recovery(m)/2000);Q.cur=null;XeenClock.cancel(Q.timer);Q.timer=XeenClock.later(advance,150);}
  function tickMM6(t){const W=ctx.world;if(!W||!W.mons||!party().length){if(M.turns)leaveTurns();if(t>=M.hudAt){M.hudAt=t+200;hud();}return true;}
   if(t>=M.hudAt){M.hudAt=t+200;hud();}
+  if(ctx.standing())return true;   /* the party has not stirred since the game began */
   if(M.turns){const sq=here().join();if(sq!==M.sq){M.sq=sq;endPartyTurn();}return true;}   /* a step spends the party's turn, then the monsters act */
   {const sq=here().join();if(sq!==M.sq)M.movedAt=now();M.sq=sq;}const [px,py]=here(),dd=D(),move=t>=M.moveAt;if(move)M.moveAt=t+dd.pace;
   for(const sp of W.mons.values()){const u=sp.userData;if(!u.stats||u.dead||!sp.visible)continue;const d=dist(sp);if(d>dd.engage+3)continue;
@@ -303,16 +307,19 @@ function create(ctx){
 
  // ---------- the strip along the bottom in a Day of the Destroyer fight ----------
  /* monsters close enough to get at the party (no resting, the strip shows) */
- function threat(){return nearFoes(D().engage+1).some(sp=>!sp.userData.dead&&(reach(sp)||clear(sp)));}
- function hud(){railShow();const el=ctx.hud;if(!el)return;const show=style()==='mm6'&&(M.turns||threat());
+ function threat(){return nearFoes(D().engage+1).some(sp=>!sp.userData.dead&&open(sp));}
+ function hud(){railShow();const el=ctx.hud;if(!el)return;const show=style()==='mm6'&&(M.turns||threat()),B=document.body.classList,frame=B.contains('lay-classic')&&B.contains('lay-on');
+  /* in Xeen's frame a light round the face tells whose turn it is */
+  {const at=show&&frame?party().indexOf(who()):-1;for(const f of document.querySelectorAll('#lay-classic .lay-hot[data-face]'))f.classList.toggle('acts',+f.dataset.face===at);}
   if(!show){el.style.display='none';if(M.inFight&&!M.quietAt)M.quietAt=now();if(M.quietAt&&now()-M.quietAt>10000)M.inFight=false;return;}M.quietAt=0;const act=who();
   /* the key reminders show for the first few fights, then step aside (Might and Magic VI shows none) */
-  if(!M.inFight){M.inFight=true;try{M.fights=(+localStorage.getItem('xeenlab-fights')||0)+1;localStorage.setItem('xeenlab-fights',String(M.fights));}catch(e){M.fights=1;}}
-  const hints=(M.fights||1)<=3||M.turns,wide=document.body.classList.contains('lay-wide');
-  if(!hints&&wide){el.style.display='none';return;}
-  const head=M.turns?(Q.cur?'Turn-based: '+Q.cur.name+'\'s turn':'Turn-based: the monsters act'):'Real time';
-  el.innerHTML='<div class="h">'+head+'<span class="k"'+(hints?'':' style="display:none"')+'> · '+(ctx.set('keys')==='r'?'A/click: attack · S/right-click: Quick Spell · C: spells · Tab: next hero · '+(M.turns?'Enter or Esc: real time · X: wait':'Enter: turns'):'Enter/click: attack · right-click: Quick Spell · K: spells · '+(M.turns?'B or Esc: real time · X: wait':'B: turns'))+'</span><span class="tc"> · ⚔ attack · tap a monster</span></div>'+
-   party().map(m=>{const r=isReady(m);return '<span class="'+(m.hp<=0?'down':r?'ok':'wait')+(m===act?' act':'')+'">'+(m===act?'▸':'')+m.name+' '+(m.hp>0?m.hp+'/'+m.maxHp:'down')+(m.hp>0?(r?' ●':' ○'):'')+(m.quick?' · '+m.quick:'')+'</span>';}).join('');
+  if(!M.inFight){M.inFight=true;M.fights=(+window.XeenSettings.get('fights',0)||0)+1;window.XeenSettings.keep('fights',M.fights);}
+  const hints=(M.fights||1)<=3||M.turns,wide=B.contains('lay-wide');
+  if(!hints&&(wide||frame)){el.style.display='none';return;}
+  const head=M.turns?(Q.cur?'Turn-based: '+esc(Q.cur.name)+'\'s turn':'Turn-based: the monsters act'):'Real time';
+  if(frame){el.innerHTML='<div class="h">'+(M.turns?(Q.cur?esc(Q.cur.name)+'\'s turn':'The monsters act'):'Real time<span class="k">&nbsp;· '+(ctx.set('keys')==='r'?'A':'Enter')+' attacks</span><span class="tc">&nbsp;· tap a monster</span>')+'</div>';el.style.display='block';return;}   /* the faces and gems are there already */
+  el.innerHTML='<div class="h">'+head+'<span class="k"'+(hints?'':' style="display:none"')+'> · '+(ctx.set('keys')==='r'?'A/click: attack · S/right-click: Quick Spell · C: spells · Tab: next hero · '+(M.turns?'Enter or Esc: real time · X: wait':'Enter: turns'):'Enter/click: attack · right-click: Quick Spell · K: spells · '+(M.turns?'B or Esc: real time · X: wait':'B: turns'))+'</span><span class="tc"> · the attack button, or tap a monster</span></div>'+
+   party().map(m=>{const r=isReady(m);return '<span class="'+(m.hp<=0?'down':r?'ok':'wait')+(m===act?' act':'')+'">'+(m===act?'▸':'')+esc(m.name)+' '+(m.hp>0?esc(m.hp+'/'+m.maxHp):'down')+(m.hp>0?(r?' ●':' ○'):'')+(m.quick?' · '+esc(m.quick):'')+'</span>';}).join('');
   el.style.display='block';}
 
  /* called every frame by the page; true while the view is turning (moving waits) */

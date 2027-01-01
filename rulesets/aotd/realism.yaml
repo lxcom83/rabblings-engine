@@ -1,0 +1,25 @@
+# Aces of the Deep, vanilla ruleset: the realism settings as the game has them (REALISM.TEM's screen, the program
+# SHELL/PS.EXE). Each of the eight boxes is a bit of the game's realism word, in this order (game); a box left off
+# multiplies the realism factor by its share, as do the Combat Level and the Sailing Model (game). The factor multiplies
+# a patrol's score (career.yaml). The settings are the engine's naval sibling of flight/realism.js (sea/realism.js).
+format: "rabblings-ruleset"
+version: 1
+game: "aotd"
+boxes:
+  - {id: "limited-ammo", tem: "LIM_AMO", off_percent: 40}         # (game)
+  - {id: "dud-torpedoes", tem: "TORPS", off_percent: 85}          # (game)
+  - {id: "slow-reload", tem: "RELOAD", off_percent: 92}           # (game)
+  - {id: "realistic-repairs", tem: "REPAIRS", off_percent: 87}    # (game)
+  - {id: "limited-battery", tem: "COL_DAM", off_percent: 74}      # (game: the box's own name is COL_DAM, its words LIMITED BATTERY)
+  - {id: "limited-fuel", tem: "LIM_FUE", off_percent: 95}         # (game)
+  - {id: "vulnerable-boat", tem: "INV_BOA", off_percent: 20}      # (game)
+  - {id: "limited-visibility", tem: "LIM_VIS", off_percent: 70}   # (game)
+combat_level: [40, 70, 85, 100]     # (game) Easy, Medium, Hard, Expert (EASY.ST#)
+sailing_model: [92, 96, 100]        # (game) Novice, Intermediate, Expert (NOVICE.ST#)
+least_factor: 1                     # (game) the factor is never below 1 per cent
+# the Set Default choice (REA_DEF: Novice, Intermediate, Expert): the realism word each sets (game: 0x1161, 0x22f1, 0x48ff)
+defaults:
+  - {id: "novice", boxes: ["limited-ammo", "limited-fuel", "vulnerable-boat"], combat: 0, sailing: 0}
+  - {id: "intermediate", boxes: ["limited-ammo", "limited-battery", "limited-fuel", "vulnerable-boat", "limited-visibility"], combat: 1, sailing: 1}
+  - {id: "expert", boxes: ["limited-ammo", "dud-torpedoes", "slow-reload", "realistic-repairs", "limited-battery", "limited-fuel", "vulnerable-boat", "limited-visibility"], combat: 3, sailing: 2}
+start: "novice"                     # (reading) the screen's choice opens on Novice (REALISM.TEM)

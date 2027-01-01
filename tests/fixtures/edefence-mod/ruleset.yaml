@@ -1,0 +1,23 @@
+format: "rabblings-ruleset/1"
+crafts:
+  - id: kestrel
+    topSpeed: 1600
+    hp: 75
+ufos:
+  - id: gleaner
+    extends: warden
+    name: "Gleaner"
+    about: "A test UFO: the Warden's shape, quicker and tougher."
+    model: "models/ufo-gleaner.glb"
+    hp: 200
+    combatSpeed: 1100
+    score: 220
+missions:
+  - id: gleaning
+    name: "Gleaning"
+    ufo: gleaner
+    behaviour: harvester
+    perMonth: 20
+    regions: ["all"]
+  - id: raid
+    delete: true

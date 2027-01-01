@@ -1,6 +1,6 @@
 /* Ultima Underworld I and II, the game itself: the player, things, creatures, fights, magic, traps, talking and saving.
    No graphics and no page here (index.html and view.js draw it), so tests can play it. Rules come from the YAML ruleset. Our own code.
-   ui: {msg(text), sound(name), fx(kind,x,y,z), changed(what), flash(colour), talk(who), ending(name), film([names]) -> promise, log(text)} */
+   ui: {msg(text), sound(name, x, y, z) (x, y, z: where it happened, or nothing when it is the player's own), fx(kind,x,y,z), changed(what), flash(colour), talk(who), ending(name), film([names]) -> promise, log(text)} */
 (function(root){
 'use strict';
 const need=(n,g)=>typeof require!=='undefined'?require(n):root[g];
@@ -79,7 +79,7 @@ class Game{
      the maximum is aside puts the new maximum aside (derive); what the program does then was not read */
   orbMana(was,n){const P=this.P;if(!P||P.orb)return;if(was===6&&P.orbHold){P.orbHold=false;P.maxmana=P.manaKept|0;P.mana=P.maxmana>>2;}
     if(n===6){P.orbHold=true;P.manaKept=P.maxmana|0;P.maxmana=0;P.mana=0;}this.ui.changed('stats');}
-  smashOrb(o,h){const P=this.P;this.say(this.t1(133));if(h)this.consume(h);this.ui.fx('fire',o.tx+.5,o.ty+.5,Z(o.z)+.2);this.ui.sound('hit');this.lift(o);
+  smashOrb(o,h){const P=this.P;this.say(this.t1(133));if(h)this.consume(h);this.ui.fx('fire',o.tx+.5,o.ty+.5,Z(o.z)+.2);this.ui.sound('hit',o.tx+.5,o.ty+.5);this.lift(o);
     P.orb=true;if(P.orbHold||P.manaKept!==undefined){P.orbHold=false;P.maxmana=P.manaKept|0;}P.mana=P.maxmana;this.ui.changed('stats');
     const ty=this.npcs().find(c=>c.npc.whoami===231&&c.act!=='dying');if(ty)ty.npc.hp=(ty.npc.hp>>1)+1;return true;}
   kids(o){if(!o.kids){o.kids=[];if(!o.isq&&o.link&&!isTrap(o.id)&&!isTrig(o.id)&&this.L){const T=this.L.things,seen=new Set();for(let i=o.link;i&&!seen.has(i)&&T[i];i=T[i].next){seen.add(i);o.kids.push(T[i]);}}}return o.kids;}
@@ -211,7 +211,7 @@ class Game{
        "The door is locked." even with the key in the pack (DOSBox, level 1, 57, 6) */
     if(lock&&(lock.flags&1)){const key=!uw2&&this.ui.classic&&this.ui.classic()?null:this.all().find(k=>(this.R.obj.get(k.id)||{}).use==='key'&&k.owner===(lock.link&63));if(key)return this.useOn(key,o)&&this.setDoor(o,true);this.say('The '+(this.R.obj.get(o.id)||{name:'door'}).name+' is locked.');this.ui.sound('locked');return false;}
     this.setDoor(o,true);this.fire(o,uw2?[426,442]:[421]);return true;}
-  setDoor(o,open){if(open===(o.id>=328))return;if(!open){const P=this.P;if(Math.floor(P.x)===o.tx&&Math.floor(P.y)===o.ty)return;o.id-=8;}else o.id+=8;o.swing=1;this.ui.sound('door');this.ui.changed('doors');if(!open&&this.G.uw2)this.fire(o,[427,443]);return true;}
+  setDoor(o,open){if(open===(o.id>=328))return;if(!open){const P=this.P;if(Math.floor(P.x)===o.tx&&Math.floor(P.y)===o.ty)return;o.id-=8;}else o.id+=8;o.swing=1;this.ui.sound('door',o.tx+.5,o.ty+.5);this.ui.changed('doors');if(!open&&this.G.uw2)this.fire(o,[427,443]);return true;}
   flip(o){const w=o.id>=368?this.t1((this.G.uw2?209:194)+(o.id-368)):'You move the lever.';
     /* In the original a used switch keeps its old picture until you next move (DOSBox, level 1: the button at 49, 2). Classic does
        the same (the page sets lazySwitch); Rabblings shows the new picture at once (a Rabblings upgrade) */
@@ -487,13 +487,13 @@ class Game{
   strike(charge,how){const P=this.P,R=this.R,o=this.weapon();
     const mw=o&&R.missile.get(o.id);if(mw){const am=this.all().find(x=>x.id===R.num(mw.ammo));if(!am){this.say('You have no '+(R.objId.get(mw.ammo)||{name:'missiles'}).name+'s left.');return false;}this.consume(am);
       this.shoot({x:P.x,y:P.y,z:P.z+R.movement.eye_height-.08,...this.line(),speed:9,power:Math.round(mw.damage*(.5+charge*.8)+P.skills.missile/3),picture:'object',id:am.id,mine:true,drops:am.id});this.ui.sound('swing');return true;}
-    const w=o?R.weapon.get(o.id):R.weapon.get(15);this.ui.sound('swing');const n=this.aimed(R.combat.player_reach,.5);if(!n){const d=this.aimThing;if(d&&isDoor(d.id)&&d.id<326&&this.near(d,1.3)){d.quality-=1+Math.floor(w.bash*charge/3);this.ui.sound('hit');if(d.quality<=0&&!(this.kids(d).find(k=>k.id===271)||{z:0}).z){this.setDoor(d,true);d.owner&=~2;this.say('The door breaks open.');}}return false;}
+    const w=o?R.weapon.get(o.id):R.weapon.get(15);this.ui.sound('swing');const n=this.aimed(R.combat.player_reach,.5);if(!n){const d=this.aimThing;if(d&&isDoor(d.id)&&d.id<326&&this.near(d,1.3)){d.quality-=1+Math.floor(w.bash*charge/3);this.ui.sound('hit',d.tx+.5,d.ty+.5);if(d.quality<=0&&!(this.kids(d).find(k=>k.id===271)||{z:0}).z){this.setDoor(d,true);d.owner&=~2;this.say('The door breaks open.');}}return false;}
     this.anger(n);const m=R.mon.get(n.id)||{defence:5,armour:[0,0,0]};
     const att=P.skills.attack/2+P.skills[w.skill]+P.dex/7+this.worn('accuracy')+this.on('valor')+(P.easy?4:0),r=this.roll(att,m.defence);
     if(!r){this.ui.sound('miss');return true;}
     let d=(w[how]+(w.skill==='unarmed'?P.skills.unarmed/4:0)+P.str/R.combat.spare_strength)*(w.charge_min+(w.charge_max-w.charge_min)*charge)/128*(.6+Math.random()*.5)+this.worn('damage')+this.on('poison_weapon');
     if(r===2)d*=R.combat.crit_damage;d=Math.max(1,Math.round(d-(m.armour[how==='bash'?2:0]||0)));
-    this.wound(n,d);this.ui.sound('hit');if(o&&w.durability<255&&rnd(w.durability+12)===0){o.quality=Math.max(0,o.quality-3);if(!o.quality){this.say('Your '+R.obj.get(o.id).name+' breaks.');P.wear.weapon=null;this.ui.changed('inv');}}
+    this.wound(n,d);this.ui.sound('hit',n.fx,n.fy,n.fz);if(o&&w.durability<255&&rnd(w.durability+12)===0){o.quality=Math.max(0,o.quality-3);if(!o.quality){this.say('Your '+R.obj.get(o.id).name+' breaks.');P.wear.weapon=null;this.ui.changed('inv');}}
     return true;}
   /* the creature table's raw 48 bytes for a creature (null with hand-made data) */
   craw(n){const G=this.G,c=G.obj&&G.obj.critters&&G.obj.critters[n.id&63];return c&&c.raw&&c.raw.length>=48?c.raw:null;}
@@ -513,7 +513,7 @@ class Game{
       const near=kr?Math.abs(Math.floor(k.fx)-tx)+Math.abs(Math.floor(k.fy)-ty)<(kr[0x1e]&15):Math.hypot(k.fx-n.fx,k.fy-n.fy)<5;
       if(near){if(k.g0===undefined)k.g0=k.npc.goal;k.npc.attitude=0;if(k.npc.goal!==9&&k.npc.goal!==6)k.npc.goal=5;k.hunting=6;k.lx=n.fx;k.ly=n.fy;}}}
   wound(n,d){if(n.act==='dying')return;const m=this.R.mon.get(n.id)||{};n.npc.hp-=d;n.hurt=.25;this.ui.fx('blood',n.fx,n.fy,n.fz+.4,d);if(n.npc.hp<=0)this.kill(n,m);else if(n.npc.hp<n.npc.max*.2&&m.intelligence>6&&rnd(4)===0)n.scared=8;}
-  kill(n,m){n.act='dying';n.t=0;this.gain(m.experience||1);this.ui.sound('die');const G=this.G,nm=n.npc.whoami?G.text.get(7,n.npc.whoami+16):'';
+  kill(n,m){n.act='dying';n.t=0;this.gain(m.experience||1);this.ui.sound('die',n.fx,n.fy,n.fz);const G=this.G,nm=n.npc.whoami?G.text.get(7,n.npc.whoami+16):'';
     if(!G.uw2){const q=this.P.quest;if(nm==='Rodrick')q[11]=1;if(n.id===102&&this.no===1)q[4]=1;if(nm==='Tyball'){q[37]=1;this.tyball();}}}
   /* Tyball's last words, then Arial's: she takes her amulet of travel home, so she leaves the Abyss */
   tyball(){const F=this.R.films||{},G=this.G;this.ui.ending('tyball');this.ui.film([F.tyball_dies,F.arial_thanks]).then(()=>{
@@ -854,7 +854,7 @@ class Game{
       case 386:{const id=(o.quality<<5|o.owner)&511,sx=(src&&src.tx!==undefined&&!o.tx?x:x)+(o.x+.5)/8,sy=y+(o.y+.5)/8,c=this.R.obj.get(id)||{name:''},mg=id>=20&&id<24;this.shoot({x:sx,y:sy,z:Z(o.z)+.03,yaw:o.heading*Math.PI/4,pitch:0,speed:5,power:mg?12:8,burst:mg?.8:0,picture:id===20?'fire':id===21?'lightning':id===22||id===23?'magic':'object',id});return go();}
       case 387:return uw2?this.hack2(o,x,y,src,d):this.hack1(o,x,y,src,d);
       case 389:{const ty=(o.quality&1)|(o.heading<<1),ft=o.quality>>1,nf=L.tex.floors.length-(uw2?1:0);for(let j=0;j<=o.y;j++)for(let i=0;i<=o.x;i++){const t=L.tiles[((y+j)&63)*64+((x+i)&63)];t.type=ty>9?1:ty;t.floor=o.z>>3;if(ft<Math.min(nf,uw2?15:10))t.ftex=ft;if(o.owner<(uw2?63:48))t.wtex=o.owner;t.changed=true;for(const k of t.list){if(k.npc)k.fz=Math.max(k.fz,0);}}
-        this.ui.changed('tiles');if(Math.hypot(P.x-x,P.y-y)<8)this.ui.sound('rumble');if(this.w.floorH(P.x,P.y)>P.z)P.z=this.w.floorH(P.x,P.y);return go();}
+        this.ui.changed('tiles');if(Math.hypot(P.x-x,P.y-y)<8)this.ui.sound('rumble',x+.5,y+.5);if(this.w.floorH(P.x,P.y)>P.z)P.z=this.w.floorH(P.x,P.y);return go();}
       case 390:{const e=this.bySpell(((o.quality&15)<<4)|(o.owner&15));if(e&&e.spell){const s=e.spell;if(s.does==='missile')this.shoot({x:x+(o.x+.5)/8,y:y+(o.y+.5)/8,z:Z(o.z)+.1,yaw:o.heading*Math.PI/4,pitch:0,speed:6,power:s.power,burst:s.burst||0,picture:s.picture});else if(s.does==='wind'){this.ui.flash('#806040');this.hurt(die(Math.ceil(s.power/3)),'spell');}else this.effect(s,{free:true});}return go();}
       case 391:{const c=T[o.link];if(!c||rnd(64)<o.quality)return;if(!c.id)return;const n=this.copy(c);if(n.npc&&this.npcs().length>140)return;this.put(n,x+(c.x+.5)/8,y+(c.y+.5)/8,Math.max(Z(c.z),0));if(n.npc)n.fz=this.w.floorH(n.fx,n.fy);return;}
       case 392:{const dr=tl&&tl.list.find(k=>isDoor(k.id));if(!dr)return go();const lk=this.kids(dr).find(k=>k.id===271),op=dr.id>=328,want=o.quality===1?true:o.quality===2?false:!op,relock=o.link&&!o.isq&&T[o.link]&&T[o.link].id===271;
@@ -1077,7 +1077,7 @@ class Game{
       if(/^attack/.test(n.act)){if(n.t>.7){n.act='ready';n.t=0;}continue;}
       const hostile=n.npc.attitude===0||n.npc.goal===5||n.npc.goal===9;n.look=(n.look||0)-dt;
       if(n.look<=0&&!(n.hunting>0)&&!(n.hurt>0)){n.look=C.creature_tick;   /* both games: the original's senses, one test a turn (see notice2; UW.EXE has the same test at file offset 0x1A99B) */
-        const k=hostile?this.notice2(n):0;n.seen=k===1;if(n.seen){if(!(this.clock-n.nt<5))this.ui.sound('notice');n.nt=this.clock;n.hunting=6;n.lx=P.x;n.ly=P.y;}else if(k===2&&rnd(2)===0){n.wx=P.x;n.wy=P.y;n.wait=4;}}
+        const k=hostile?this.notice2(n):0;n.seen=k===1;if(n.seen){if(!(this.clock-n.nt<5))this.ui.sound('notice',n.fx,n.fy,n.fz);n.nt=this.clock;n.hunting=6;n.lx=P.x;n.ly=P.y;}else if(k===2&&rnd(2)===0){n.wx=P.x;n.wy=P.y;n.wait=4;}}
       /* a creature after you, both games (UW2.EXE the attack goal 0x18ED2; UW.EXE 0x19541): it makes for the square you are in
          (0x190E3), whether it can see you or not, and does not tire. It gives the chase up only by this rule (0x19056): you are
          more than 2 squares from it, it was a wanderer before (its earlier goal, kept in the low four bits of its word 0x0D, is 4:

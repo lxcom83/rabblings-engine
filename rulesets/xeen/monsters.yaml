@@ -1,7 +1,9 @@
 # World of Xeen, vanilla ruleset: monsters (the games' own numbers). Read from the player's own game by tools/xeen_ruleset.py.
 # ids: clouds_<n> and dark_<n>, n = the place in the game's list (maps name monsters by it). Mods override any entry by its id.
+# hates: who it goes for (a class number, or 15 all of them). sways: its pictures go to and fro. look: painted in a special way (0 plain, 1 to 15: tints, ghosts,
+# shimmer; xeen/view-classic.js says which). growl: the AdLib effect it makes while it waits.
 format: "rabblings-ruleset"
-version: 1
+version: 2
 game: "xeen"
 
 monsters:
@@ -26,6 +28,10 @@ monsters:
     flying: false
     picture: 0
     attack_sound: "Slime"
+    hates: 16
+    sways: true
+    look: 0
+    growl: 100
   - id: "clouds_1"
     name: "Giant Bat"
     experience: 60
@@ -47,6 +53,10 @@ monsters:
     flying: true
     picture: 1
     attack_sound: "Bat"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 101
   - id: "clouds_2"
     name: "Doom Bug"
     experience: 75
@@ -68,6 +78,10 @@ monsters:
     flying: false
     picture: 2
     attack_sound: "noise"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 102
   - id: "clouds_3"
     name: "Giant Snake"
     experience: 100
@@ -89,6 +103,10 @@ monsters:
     flying: false
     picture: 3
     attack_sound: "hiss"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 103
   - id: "clouds_4"
     name: "Giant Spider"
     experience: 100
@@ -110,6 +128,10 @@ monsters:
     flying: false
     picture: 4
     attack_sound: "web"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 104
   - id: "clouds_5"
     name: "Goblin"
     experience: 150
@@ -131,6 +153,10 @@ monsters:
     flying: false
     picture: 5
     attack_sound: "unnh"
+    hates: 4
+    sways: false
+    look: 0
+    growl: 105
   - id: "clouds_6"
     name: "Orc"
     experience: 200
@@ -152,6 +178,10 @@ monsters:
     flying: false
     picture: 6
     attack_sound: "Orc"
+    hates: 1
+    sways: false
+    look: 0
+    growl: 106
   - id: "clouds_7"
     name: "Mad Dwarf"
     experience: 200
@@ -173,6 +203,10 @@ monsters:
     flying: false
     picture: 7
     attack_sound: "ooh"
+    hates: 12
+    sways: false
+    look: 0
+    growl: 107
   - id: "clouds_8"
     name: "Skeleton"
     experience: 250
@@ -194,6 +228,10 @@ monsters:
     flying: false
     picture: 8
     attack_sound: "Skeleton"
+    hates: 3
+    sways: false
+    look: 0
+    growl: 108
   - id: "clouds_9"
     name: "Zombie"
     experience: 300
@@ -215,6 +253,10 @@ monsters:
     flying: false
     picture: 9
     attack_sound: "laff3d2"
+    hates: 3
+    sways: false
+    look: 0
+    growl: 109
   - id: "clouds_10"
     name: "Mad Fool"
     experience: 350
@@ -236,6 +278,10 @@ monsters:
     flying: false
     picture: 10
     attack_sound: "spell001"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 110
   - id: "clouds_11"
     name: "Tiger Mole"
     experience: 400
@@ -257,6 +303,10 @@ monsters:
     flying: false
     picture: 11
     attack_sound: "tiger1"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 111
   - id: "clouds_12"
     name: "Insane Begger"
     experience: 450
@@ -278,6 +328,10 @@ monsters:
     flying: false
     picture: 12
     attack_sound: "Begger"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 112
   - id: "clouds_13"
     name: "Giant Toad"
     experience: 500
@@ -299,6 +353,10 @@ monsters:
     flying: false
     picture: 13
     attack_sound: "ribbit"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 113
   - id: "clouds_14"
     name: "Wicked Witch"
     experience: 1200
@@ -320,6 +378,10 @@ monsters:
     flying: false
     picture: 76
     attack_sound: "spell002"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 114
   - id: "clouds_15"
     name: "Insect Swarm"
     experience: 1300
@@ -341,6 +403,10 @@ monsters:
     flying: true
     picture: 23
     attack_sound: "insects"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 115
   - id: "clouds_16"
     name: "Bat Queen"
     experience: 700
@@ -362,6 +428,10 @@ monsters:
     flying: false
     picture: 16
     attack_sound: "snakeman"
+    hates: 3
+    sways: false
+    look: 0
+    growl: 116
   - id: "clouds_17"
     name: "Cleric of Yak"
     experience: 1600
@@ -383,6 +453,10 @@ monsters:
     flying: false
     picture: 17
     attack_sound: "electric"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 117
   - id: "clouds_18"
     name: "Robber"
     experience: 900
@@ -404,6 +478,10 @@ monsters:
     flying: false
     picture: 80
     attack_sound: "whoosh2"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 118
   - id: "clouds_19"
     name: "Giant Scorpion"
     experience: 1000
@@ -425,6 +503,10 @@ monsters:
     flying: false
     picture: 19
     attack_sound: "Scorpion"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 119
   - id: "clouds_20"
     name: "Harpy"
     experience: 1200
@@ -446,6 +528,10 @@ monsters:
     flying: false
     picture: 20
     attack_sound: "Harpy"
+    hates: 2
+    sways: false
+    look: 0
+    growl: 120
   - id: "clouds_21"
     name: "Guardian"
     experience: 1500
@@ -467,6 +553,10 @@ monsters:
     flying: true
     picture: 83
     attack_sound: "boltelec"
+    hates: 16
+    sways: false
+    look: 9
+    growl: 121
   - id: "clouds_22"
     name: "Killer Sprite"
     experience: 1600
@@ -488,6 +578,10 @@ monsters:
     flying: true
     picture: 22
     attack_sound: "Sprite"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 122
   - id: "clouds_23"
     name: "Stingers"
     experience: 3600
@@ -509,6 +603,10 @@ monsters:
     flying: true
     picture: 23
     attack_sound: "insects"
+    hates: 15
+    sways: true
+    look: 0
+    growl: 123
   - id: "clouds_24"
     name: "Ninja"
     experience: 2000
@@ -530,6 +628,10 @@ monsters:
     flying: false
     picture: 24
     attack_sound: "whaa-kee"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 124
   - id: "clouds_25"
     name: "Yak Priest"
     experience: 5000
@@ -551,6 +653,10 @@ monsters:
     flying: false
     picture: 25
     attack_sound: "gazong1"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 125
   - id: "clouds_26"
     name: "Flying Feet"
     experience: 3000
@@ -572,6 +678,10 @@ monsters:
     flying: true
     picture: 26
     attack_sound: "punchooh"
+    hates: 4
+    sways: false
+    look: 0
+    growl: 126
   - id: "clouds_27"
     name: "Ghoul"
     experience: 3500
@@ -593,6 +703,10 @@ monsters:
     flying: false
     picture: 27
     attack_sound: "Ghoul"
+    hates: 1
+    sways: false
+    look: 0
+    growl: 127
   - id: "clouds_28"
     name: "Water Golem"
     experience: 4000
@@ -614,6 +728,10 @@ monsters:
     flying: false
     picture: 28
     attack_sound: "splash3"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 128
   - id: "clouds_29"
     name: "Jouster"
     experience: 5000
@@ -635,6 +753,10 @@ monsters:
     flying: false
     picture: 29
     attack_sound: "yaa"
+    hates: 1
+    sways: false
+    look: 0
+    growl: 129
   - id: "clouds_30"
     name: "Snake Man"
     experience: 5000
@@ -656,6 +778,10 @@ monsters:
     flying: false
     picture: 30
     attack_sound: "snakeman"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 130
   - id: "clouds_31"
     name: "Sorceress"
     experience: 10000
@@ -677,6 +803,10 @@ monsters:
     flying: false
     picture: 31
     attack_sound: "zonga1"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 131
   - id: "clouds_32"
     name: "Ogre"
     experience: 6000
@@ -698,6 +828,10 @@ monsters:
     flying: false
     picture: 32
     attack_sound: "ogre"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 132
   - id: "clouds_33"
     name: "Tomb Guard"
     experience: 6000
@@ -719,6 +853,10 @@ monsters:
     flying: true
     picture: 33
     attack_sound: "Phantom"
+    hates: 1
+    sways: false
+    look: 0
+    growl: 133
   - id: "clouds_34"
     name: "Swamp Thing"
     experience: 6000
@@ -740,6 +878,10 @@ monsters:
     flying: false
     picture: 34
     attack_sound: "tree"
+    hates: 8
+    sways: false
+    look: 0
+    growl: 134
   - id: "clouds_35"
     name: "Evil Ranger"
     experience: 7000
@@ -761,6 +903,10 @@ monsters:
     flying: false
     picture: 35
     attack_sound: "huah"
+    hates: 8
+    sways: false
+    look: 0
+    growl: 135
   - id: "clouds_36"
     name: "Snow Beast"
     experience: 7000
@@ -782,6 +928,10 @@ monsters:
     flying: false
     picture: 36
     attack_sound: "hit1"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 136
   - id: "clouds_37"
     name: "Sand Golem"
     experience: 8000
@@ -803,6 +953,10 @@ monsters:
     flying: false
     picture: 37
     attack_sound: "monsterb"
+    hates: 16
+    sways: true
+    look: 0
+    growl: 137
   - id: "clouds_38"
     name: "Yang Knight"
     experience: 8000
@@ -824,6 +978,10 @@ monsters:
     flying: false
     picture: 38
     attack_sound: "nyaahh"
+    hates: 0
+    sways: true
+    look: 0
+    growl: 138
   - id: "clouds_39"
     name: "Werewolf"
     experience: 9000
@@ -845,6 +1003,10 @@ monsters:
     flying: false
     picture: 39
     attack_sound: "gargrwl"
+    hates: 1
+    sways: false
+    look: 0
+    growl: 139
   - id: "clouds_40"
     name: "Mummy"
     experience: 9000
@@ -866,6 +1028,10 @@ monsters:
     flying: false
     picture: 40
     attack_sound: "bang"
+    hates: 8
+    sways: false
+    look: 0
+    growl: 140
   - id: "clouds_41"
     name: "Yak Lich"
     experience: 20000
@@ -887,6 +1053,10 @@ monsters:
     flying: true
     picture: 83
     attack_sound: "boltelec"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 141
   - id: "clouds_42"
     name: "Wizard"
     experience: 25000
@@ -908,6 +1078,10 @@ monsters:
     flying: true
     picture: 42
     attack_sound: "photon"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 142
   - id: "clouds_43"
     name: "Evil Archer"
     experience: 10000
@@ -929,6 +1103,10 @@ monsters:
     flying: false
     picture: 43
     attack_sound: "bow"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 143
   - id: "clouds_44"
     name: "Wood Golem"
     experience: 10000
@@ -950,6 +1128,10 @@ monsters:
     flying: false
     picture: 44
     attack_sound: "fx7"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 144
   - id: "clouds_45"
     name: "Barbarian"
     experience: 10000
@@ -971,6 +1153,10 @@ monsters:
     flying: false
     picture: 45
     attack_sound: "swipe1"
+    hates: 4
+    sways: false
+    look: 0
+    growl: 145
   - id: "clouds_46"
     name: "Castle Guard"
     experience: 10000
@@ -992,6 +1178,10 @@ monsters:
     flying: false
     picture: 84
     attack_sound: "nyaahh"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 146
   - id: "clouds_47"
     name: "Gargoyle"
     experience: 11000
@@ -1013,6 +1203,10 @@ monsters:
     flying: false
     picture: 47
     attack_sound: "siktroll"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 147
   - id: "clouds_48"
     name: "Gnome Vampire"
     experience: 12000
@@ -1034,6 +1228,10 @@ monsters:
     flying: false
     picture: 48
     attack_sound: "monstera"
+    hates: 1
+    sways: false
+    look: 0
+    growl: 148
   - id: "clouds_49"
     name: "Carnage Hand"
     experience: 12000
@@ -1055,6 +1253,10 @@ monsters:
     flying: true
     picture: 49
     attack_sound: "zombie"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 149
   - id: "clouds_50"
     name: "Sorcerer"
     experience: 30000
@@ -1076,6 +1278,10 @@ monsters:
     flying: false
     picture: 50
     attack_sound: "elecbolt"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 150
   - id: "clouds_51"
     name: "Tomb Terror"
     experience: 13000
@@ -1097,6 +1303,10 @@ monsters:
     flying: true
     picture: 51
     attack_sound: "scream"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 151
   - id: "clouds_52"
     name: "Earth Golem"
     experience: 14000
@@ -1118,6 +1328,10 @@ monsters:
     flying: false
     picture: 52
     attack_sound: "barkl"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 152
   - id: "clouds_53"
     name: "Ice Troll"
     experience: 14000
@@ -1139,6 +1353,10 @@ monsters:
     flying: false
     picture: 53
     attack_sound: "fx7"
+    hates: 12
+    sways: false
+    look: 0
+    growl: 153
   - id: "clouds_54"
     name: "Guardian Asp"
     experience: 15000
@@ -1160,6 +1378,10 @@ monsters:
     flying: false
     picture: 3
     attack_sound: "hiss"
+    hates: 16
+    sways: false
+    look: 12
+    growl: 154
   - id: "clouds_55"
     name: "Stone Golem"
     experience: 20000
@@ -1181,6 +1403,10 @@ monsters:
     flying: false
     picture: 55
     attack_sound: "stonegol"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 155
   - id: "clouds_56"
     name: "Sand Worm"
     experience: 10000
@@ -1202,6 +1428,10 @@ monsters:
     flying: false
     picture: 56
     attack_sound: "fxa"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 156
   - id: "clouds_57"
     name: "Cyclops"
     experience: 10000
@@ -1223,6 +1453,10 @@ monsters:
     flying: false
     picture: 57
     attack_sound: "whip"
+    hates: 4
+    sways: false
+    look: 0
+    growl: 157
   - id: "clouds_58"
     name: "Iron Golem"
     experience: 25000
@@ -1244,6 +1478,10 @@ monsters:
     flying: false
     picture: 58
     attack_sound: "bong"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 158
   - id: "clouds_59"
     name: "Water Dragon"
     experience: 50000
@@ -1265,6 +1503,10 @@ monsters:
     flying: false
     picture: 59
     attack_sound: "splash2"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 159
   - id: "clouds_60"
     name: "Cloud Golem"
     experience: 30000
@@ -1286,6 +1528,10 @@ monsters:
     flying: true
     picture: 60
     attack_sound: "windblow"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 160
   - id: "clouds_61"
     name: "Acid Dragon"
     experience: 60000
@@ -1307,6 +1553,10 @@ monsters:
     flying: false
     picture: 61
     attack_sound: "explode1"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 161
   - id: "clouds_62"
     name: "Xeen's Guard"
     experience: 20000
@@ -1328,6 +1578,10 @@ monsters:
     flying: false
     picture: 62
     attack_sound: "beam1"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 162
   - id: "clouds_63"
     name: "Darzog Clone"
     experience: 30000
@@ -1349,6 +1603,10 @@ monsters:
     flying: false
     picture: 63
     attack_sound: "elecspel"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 163
   - id: "clouds_64"
     name: "Demon"
     experience: 30000
@@ -1370,6 +1628,10 @@ monsters:
     flying: true
     picture: 64
     attack_sound: "boom1"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 164
   - id: "clouds_65"
     name: "Lava Golem"
     experience: 20000
@@ -1391,6 +1653,10 @@ monsters:
     flying: false
     picture: 65
     attack_sound: "fire"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 165
   - id: "clouds_66"
     name: "Roc"
     experience: 20000
@@ -1412,6 +1678,10 @@ monsters:
     flying: true
     picture: 66
     attack_sound: "Roc"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 166
   - id: "clouds_67"
     name: "Diamond Golem"
     experience: 30000
@@ -1433,6 +1703,10 @@ monsters:
     flying: false
     picture: 67
     attack_sound: "pop4"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 167
   - id: "clouds_68"
     name: "Fire Dragon"
     experience: 80000
@@ -1454,6 +1728,10 @@ monsters:
     flying: false
     picture: 68
     attack_sound: "Dragon"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 168
   - id: "clouds_69"
     name: "Frost Dragon"
     experience: 100000
@@ -1475,6 +1753,10 @@ monsters:
     flying: false
     picture: 88
     attack_sound: "Dragon"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 169
   - id: "clouds_70"
     name: "Devil"
     experience: 40000
@@ -1496,6 +1778,10 @@ monsters:
     flying: true
     picture: 70
     attack_sound: "fx2"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 170
   - id: "clouds_71"
     name: "Great Hydra"
     experience: 50000
@@ -1517,6 +1803,10 @@ monsters:
     flying: false
     picture: 71
     attack_sound: "blob"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 171
   - id: "clouds_72"
     name: "Dragon King"
     experience: 250000
@@ -1538,6 +1828,10 @@ monsters:
     flying: false
     picture: 72
     attack_sound: "gleen"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 172
   - id: "clouds_73"
     name: "Breeder Slime"
     experience: 200
@@ -1559,6 +1853,10 @@ monsters:
     flying: false
     picture: 73
     attack_sound: "slimebos"
+    hates: 16
+    sways: true
+    look: 0
+    growl: 173
   - id: "clouds_74"
     name: "Clan Sargent"
     experience: 600
@@ -1580,6 +1878,10 @@ monsters:
     flying: false
     picture: 7
     attack_sound: "ooh"
+    hates: 12
+    sways: false
+    look: 0
+    growl: 174
   - id: "clouds_75"
     name: "Clan King"
     experience: 2000
@@ -1601,6 +1903,10 @@ monsters:
     flying: false
     picture: 75
     attack_sound: "ooh"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 175
   - id: "clouds_76"
     name: "Head Witch"
     experience: 5000
@@ -1622,6 +1928,10 @@ monsters:
     flying: false
     picture: 76
     attack_sound: "spell002"
+    hates: 15
+    sways: false
+    look: 8
+    growl: 176
   - id: "clouds_77"
     name: "Spirit Bones"
     experience: 2000
@@ -1643,6 +1953,10 @@ monsters:
     flying: false
     picture: 8
     attack_sound: "Skeleton"
+    hates: 3
+    sways: false
+    look: 6
+    growl: 177
   - id: "clouds_78"
     name: "Polter-Fool"
     experience: 3000
@@ -1664,6 +1978,10 @@ monsters:
     flying: false
     picture: 10
     attack_sound: "spell001"
+    hates: 3
+    sways: false
+    look: 6
+    growl: 178
   - id: "clouds_79"
     name: "Ghost Rider"
     experience: 4000
@@ -1685,6 +2003,10 @@ monsters:
     flying: false
     picture: 29
     attack_sound: "yaa"
+    hates: 3
+    sways: false
+    look: 6
+    growl: 179
   - id: "clouds_80"
     name: "Robber Boss"
     experience: 5000
@@ -1706,6 +2028,10 @@ monsters:
     flying: false
     picture: 80
     attack_sound: "whoosh2"
+    hates: 16
+    sways: false
+    look: 14
+    growl: 180
   - id: "clouds_81"
     name: "Harpy Queen"
     experience: 10000
@@ -1727,6 +2053,10 @@ monsters:
     flying: false
     picture: 20
     attack_sound: "harpy"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 181
   - id: "clouds_82"
     name: "Captain Yang"
     experience: 25000
@@ -1748,6 +2078,10 @@ monsters:
     flying: false
     picture: 38
     attack_sound: "nyaahh"
+    hates: 1
+    sways: false
+    look: 14
+    growl: 182
   - id: "clouds_83"
     name: "Yak Master"
     experience: 50000
@@ -1769,6 +2103,10 @@ monsters:
     flying: true
     picture: 83
     attack_sound: "boltelec"
+    hates: 15
+    sways: false
+    look: 7
+    growl: 183
   - id: "clouds_84"
     name: "King's Guard"
     experience: 10000
@@ -1790,6 +2128,10 @@ monsters:
     flying: false
     picture: 84
     attack_sound: "nyaahh"
+    hates: 16
+    sways: false
+    look: 14
+    growl: 184
   - id: "clouds_85"
     name: "Cult Leader"
     experience: 30000
@@ -1811,6 +2153,10 @@ monsters:
     flying: true
     picture: 42
     attack_sound: "photon"
+    hates: 15
+    sways: false
+    look: 5
+    growl: 185
   - id: "clouds_86"
     name: "Count Draco"
     experience: 35000
@@ -1832,6 +2178,10 @@ monsters:
     flying: false
     picture: 48
     attack_sound: "monstera"
+    hates: 15
+    sways: false
+    look: 8
+    growl: 186
   - id: "clouds_87"
     name: "Darzog"
     experience: 50000
@@ -1853,6 +2203,10 @@ monsters:
     flying: false
     picture: 63
     attack_sound: "elecspel"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 187
   - id: "clouds_88"
     name: "Xeen's Pet"
     experience: 100000
@@ -1874,6 +2228,10 @@ monsters:
     flying: false
     picture: 88
     attack_sound: "crash2a"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 188
   - id: "clouds_89"
     name: "Lord Xeen"
     experience: 600000
@@ -1895,6 +2253,10 @@ monsters:
     flying: true
     picture: 89
     attack_sound: "Xeen"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 189
   - id: "dark_0"
     name: ""
     experience: 0
@@ -1916,6 +2278,10 @@ monsters:
     flying: false
     picture: 0
     attack_sound: "Slime"
+    hates: 0
+    sways: false
+    look: 0
+    growl: 100
   - id: "dark_1"
     name: "Whirlwind"
     experience: 250000
@@ -1937,6 +2303,10 @@ monsters:
     flying: false
     picture: 1
     attack_sound: "airmon"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 176
   - id: "dark_2"
     name: "Annihilator"
     experience: 1000000
@@ -1958,6 +2328,10 @@ monsters:
     flying: false
     picture: 2
     attack_sound: "alien1"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 102
   - id: "dark_3"
     name: "Autobot"
     experience: 1000000
@@ -1979,6 +2353,10 @@ monsters:
     flying: true
     picture: 3
     attack_sound: "alien2"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 101
   - id: "dark_4"
     name: "Sewer Stalker"
     experience: 50000
@@ -2000,6 +2378,10 @@ monsters:
     flying: false
     picture: 4
     attack_sound: "iguana"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 113
   - id: "dark_5"
     name: "Armadillo"
     experience: 60000
@@ -2021,6 +2403,10 @@ monsters:
     flying: false
     picture: 5
     attack_sound: "unnh"
+    hates: 16
+    sways: true
+    look: 0
+    growl: 113
   - id: "dark_6"
     name: "Barbarian"
     experience: 5000
@@ -2042,6 +2428,10 @@ monsters:
     flying: false
     picture: 6
     attack_sound: "barbarch"
+    hates: 4
+    sways: false
+    look: 0
+    growl: 100
   - id: "dark_7"
     name: "Electrapede"
     experience: 10000
@@ -2063,6 +2453,10 @@ monsters:
     flying: false
     picture: 7
     attack_sound: "centi"
+    hates: 1
+    sways: true
+    look: 0
+    growl: 107
   - id: "dark_8"
     name: "Cleric of Mok"
     experience: 30000
@@ -2084,6 +2478,10 @@ monsters:
     flying: false
     picture: 8
     attack_sound: "cleric"
+    hates: 3
+    sways: false
+    look: 0
+    growl: 117
   - id: "dark_9"
     name: "Mok Heretic"
     experience: 50000
@@ -2105,6 +2503,10 @@ monsters:
     flying: false
     picture: 8
     attack_sound: "cleric"
+    hates: 3
+    sways: false
+    look: 0
+    growl: 117
   - id: "dark_10"
     name: "Mantis Ant"
     experience: 40000
@@ -2126,6 +2528,10 @@ monsters:
     flying: false
     picture: 10
     attack_sound: "spell001"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 104
   - id: "dark_11"
     name: "Cloud Dragon"
     experience: 500000
@@ -2147,6 +2553,10 @@ monsters:
     flying: false
     picture: 11
     attack_sound: "tiger1"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 140
   - id: "dark_12"
     name: "Phase Dragon"
     experience: 2000000
@@ -2168,6 +2578,10 @@ monsters:
     flying: false
     picture: 11
     attack_sound: "Begger"
+    hates: 15
+    sways: false
+    look: 10
+    growl: 140
   - id: "dark_13"
     name: "Green Dragon"
     experience: 500000
@@ -2189,6 +2603,10 @@ monsters:
     flying: false
     picture: 13
     attack_sound: "tiger1"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 140
   - id: "dark_14"
     name: "Energy Dragon"
     experience: 2000000
@@ -2210,6 +2628,10 @@ monsters:
     flying: false
     picture: 13
     attack_sound: "begger"
+    hates: 15
+    sways: false
+    look: 7
+    growl: 140
   - id: "dark_15"
     name: "Dragon Mummy"
     experience: 2000000
@@ -2231,6 +2653,10 @@ monsters:
     flying: false
     picture: 15
     attack_sound: "dragmum"
+    hates: 3
+    sways: false
+    look: 0
+    growl: 140
   - id: "dark_16"
     name: "Scraps"
     experience: 2000000
@@ -2252,6 +2678,10 @@ monsters:
     flying: false
     picture: 15
     attack_sound: "dragmum"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 140
   - id: "dark_17"
     name: "Earth Blaster"
     experience: 250000
@@ -2273,6 +2703,10 @@ monsters:
     flying: false
     picture: 17
     attack_sound: "earthmon"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 100
   - id: "dark_18"
     name: "Beholder Bat"
     experience: 10000
@@ -2294,6 +2728,10 @@ monsters:
     flying: true
     picture: 18
     attack_sound: "eyeball"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 120
   - id: "dark_19"
     name: "Fire Blower"
     experience: 250000
@@ -2315,6 +2753,10 @@ monsters:
     flying: false
     picture: 19
     attack_sound: "fire"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 110
   - id: "dark_20"
     name: "Hell Hornet"
     experience: 50000
@@ -2336,6 +2778,10 @@ monsters:
     flying: true
     picture: 20
     attack_sound: "insect"
+    hates: 8
+    sways: false
+    look: 0
+    growl: 123
   - id: "dark_21"
     name: "Gargoyle"
     experience: 30000
@@ -2357,6 +2803,10 @@ monsters:
     flying: false
     picture: 21
     attack_sound: "gargrwl"
+    hates: 16
+    sways: false
+    look: 10
+    growl: 100
   - id: "dark_22"
     name: "Giant"
     experience: 100000
@@ -2378,6 +2828,10 @@ monsters:
     flying: false
     picture: 22
     attack_sound: "giant"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 100
   - id: "dark_23"
     name: "Goblin"
     experience: 1000
@@ -2399,6 +2853,10 @@ monsters:
     flying: false
     picture: 25
     attack_sound: "gremlin"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 131
   - id: "dark_24"
     name: "Onyx Golem"
     experience: 1000000
@@ -2420,6 +2878,10 @@ monsters:
     flying: true
     picture: 24
     attack_sound: "golem"
+    hates: 15
+    sways: false
+    look: 10
+    growl: 100
   - id: "dark_25"
     name: "Gremlin"
     experience: 2000
@@ -2441,6 +2903,10 @@ monsters:
     flying: false
     picture: 26
     attack_sound: "gremlink"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 101
   - id: "dark_26"
     name: "Gremlin Guard"
     experience: 3000
@@ -2462,6 +2928,10 @@ monsters:
     flying: false
     picture: 26
     attack_sound: "gremlink"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 101
   - id: "dark_27"
     name: "Griffin"
     experience: 60000
@@ -2483,6 +2953,10 @@ monsters:
     flying: false
     picture: 27
     attack_sound: "screech"
+    hates: 0
+    sways: false
+    look: 0
+    growl: 120
   - id: "dark_28"
     name: "Gamma Gazer"
     experience: 1000000
@@ -2504,6 +2978,10 @@ monsters:
     flying: false
     picture: 28
     attack_sound: "hydra"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 140
   - id: "dark_29"
     name: "Iguanasaurus"
     experience: 100000
@@ -2525,6 +3003,10 @@ monsters:
     flying: false
     picture: 29
     attack_sound: "iguana"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 113
   - id: "dark_30"
     name: "Slayer Knight"
     experience: 50000
@@ -2546,6 +3028,10 @@ monsters:
     flying: false
     picture: 30
     attack_sound: "knight"
+    hates: 1
+    sways: false
+    look: 0
+    growl: 141
   - id: "dark_31"
     name: "Death Knight"
     experience: 100000
@@ -2567,6 +3053,10 @@ monsters:
     flying: false
     picture: 30
     attack_sound: "knight"
+    hates: 1
+    sways: false
+    look: 0
+    growl: 141
   - id: "dark_32"
     name: "Lava Dweller"
     experience: 500000
@@ -2588,6 +3078,10 @@ monsters:
     flying: false
     picture: 19
     attack_sound: "fire"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 110
   - id: "dark_33"
     name: "Lava Roach"
     experience: 50000
@@ -2609,6 +3103,10 @@ monsters:
     flying: false
     picture: 33
     attack_sound: "Phantom"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 131
   - id: "dark_34"
     name: "Power Lich"
     experience: 200000
@@ -2630,6 +3128,10 @@ monsters:
     flying: true
     picture: 34
     attack_sound: "lich"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 141
   - id: "dark_35"
     name: "Mystic Mage"
     experience: 100000
@@ -2651,6 +3153,10 @@ monsters:
     flying: true
     picture: 35
     attack_sound: "monsterb"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 163
   - id: "dark_36"
     name: "Magic Mage"
     experience: 200000
@@ -2672,6 +3178,10 @@ monsters:
     flying: true
     picture: 35
     attack_sound: "monsterb"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 163
   - id: "dark_37"
     name: "Minotaur"
     experience: 250000
@@ -2693,6 +3203,10 @@ monsters:
     flying: false
     picture: 37
     attack_sound: "stonegol"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 141
   - id: "dark_38"
     name: "Gorgon"
     experience: 250000
@@ -2714,6 +3228,10 @@ monsters:
     flying: false
     picture: 37
     attack_sound: "stonegol"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 141
   - id: "dark_39"
     name: "Higher Mummy"
     experience: 100000
@@ -2735,6 +3253,10 @@ monsters:
     flying: false
     picture: 39
     attack_sound: "mummy"
+    hates: 3
+    sways: false
+    look: 0
+    growl: 141
   - id: "dark_40"
     name: "Orc Guard"
     experience: 5000
@@ -2756,6 +3278,10 @@ monsters:
     flying: false
     picture: 40
     attack_sound: "orc"
+    hates: 12
+    sways: false
+    look: 0
+    growl: 125
   - id: "dark_41"
     name: "Octopod"
     experience: 250000
@@ -2777,6 +3303,10 @@ monsters:
     flying: true
     picture: 41
     attack_sound: "photon"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 101
   - id: "dark_42"
     name: "Ogre"
     experience: 10000
@@ -2798,6 +3328,10 @@ monsters:
     flying: false
     picture: 42
     attack_sound: "ogre"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 136
   - id: "dark_43"
     name: "Orc Shaman"
     experience: 10000
@@ -2819,6 +3353,10 @@ monsters:
     flying: false
     picture: 43
     attack_sound: "fx7"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 125
   - id: "dark_44"
     name: "Sabertooth"
     experience: 10000
@@ -2840,6 +3378,10 @@ monsters:
     flying: false
     picture: 44
     attack_sound: "saber"
+    hates: 16
+    sways: true
+    look: 0
+    growl: 101
   - id: "dark_45"
     name: "Sand Flower"
     experience: 10000
@@ -2861,6 +3403,10 @@ monsters:
     flying: false
     picture: 45
     attack_sound: "sand"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 106
   - id: "dark_46"
     name: "Killer Cobra"
     experience: 25000
@@ -2882,6 +3428,10 @@ monsters:
     flying: false
     picture: 46
     attack_sound: "hiss"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 100
   - id: "dark_47"
     name: "Sewer Rat"
     experience: 2000
@@ -2903,6 +3453,10 @@ monsters:
     flying: false
     picture: 47
     attack_sound: "rat"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 136
   - id: "dark_48"
     name: "Sewer Slug"
     experience: 1000
@@ -2924,6 +3478,10 @@ monsters:
     flying: false
     picture: 48
     attack_sound: "zombie"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 111
   - id: "dark_49"
     name: "Skeletal Lich"
     experience: 500000
@@ -2945,6 +3503,10 @@ monsters:
     flying: false
     picture: 49
     attack_sound: "elecbolt"
+    hates: 4
+    sways: false
+    look: 0
+    growl: 140
   - id: "dark_50"
     name: "Enchantress"
     experience: 40000
@@ -2966,6 +3528,10 @@ monsters:
     flying: false
     picture: 50
     attack_sound: "disint"
+    hates: 3
+    sways: false
+    look: 0
+    growl: 163
   - id: "dark_51"
     name: "Sorceress"
     experience: 80000
@@ -2987,6 +3553,10 @@ monsters:
     flying: false
     picture: 50
     attack_sound: "disint"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 163
   - id: "dark_52"
     name: "Arachnoid"
     experience: 4000
@@ -3008,6 +3578,10 @@ monsters:
     flying: false
     picture: 52
     attack_sound: "web"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 104
   - id: "dark_53"
     name: "Medusa Sprite"
     experience: 5000
@@ -3029,6 +3603,10 @@ monsters:
     flying: true
     picture: 53
     attack_sound: "hiss"
+    hates: 9
+    sways: false
+    look: 0
+    growl: 42
   - id: "dark_54"
     name: "Rogue"
     experience: 5000
@@ -3050,6 +3628,10 @@ monsters:
     flying: false
     picture: 54
     attack_sound: "thief"
+    hates: 5
+    sways: false
+    look: 0
+    growl: 100
   - id: "dark_55"
     name: "Thief"
     experience: 10000
@@ -3071,6 +3653,10 @@ monsters:
     flying: false
     picture: 54
     attack_sound: "thief"
+    hates: 5
+    sways: false
+    look: 0
+    growl: 100
   - id: "dark_56"
     name: "Troll Grunt"
     experience: 10000
@@ -3092,6 +3678,10 @@ monsters:
     flying: false
     picture: 56
     attack_sound: "troll"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 136
   - id: "dark_57"
     name: "Vampire"
     experience: 200000
@@ -3113,6 +3703,10 @@ monsters:
     flying: false
     picture: 57
     attack_sound: "vamp"
+    hates: 3
+    sways: false
+    look: 0
+    growl: 42
   - id: "dark_58"
     name: "Vampire Lord"
     experience: 300000
@@ -3134,6 +3728,10 @@ monsters:
     flying: false
     picture: 58
     attack_sound: "vamp"
+    hates: 3
+    sways: false
+    look: 0
+    growl: 42
   - id: "dark_59"
     name: "Vulture Roc"
     experience: 200000
@@ -3155,6 +3753,10 @@ monsters:
     flying: true
     picture: 59
     attack_sound: "vulture"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 120
   - id: "dark_60"
     name: "Sewer Hag"
     experience: 50000
@@ -3176,6 +3778,10 @@ monsters:
     flying: false
     picture: 62
     attack_sound: "elecspel"
+    hates: 1
+    sways: false
+    look: 0
+    growl: 108
   - id: "dark_61"
     name: "Tidal Terror"
     experience: 500000
@@ -3197,6 +3803,10 @@ monsters:
     flying: true
     picture: 61
     attack_sound: "splash3"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 101
   - id: "dark_62"
     name: "Witch"
     experience: 80000
@@ -3218,6 +3828,10 @@ monsters:
     flying: false
     picture: 63
     attack_sound: "elecspel"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 114
   - id: "dark_63"
     name: "Coven Leader"
     experience: 120000
@@ -3239,6 +3853,10 @@ monsters:
     flying: false
     picture: 63
     attack_sound: "elecspel"
+    hates: 15
+    sways: false
+    look: 10
+    growl: 114
   - id: "dark_64"
     name: "Master Wizard"
     experience: 120000
@@ -3260,6 +3878,10 @@ monsters:
     flying: false
     picture: 64
     attack_sound: "boltelec"
+    hates: 0
+    sways: false
+    look: 0
+    growl: 163
   - id: "dark_65"
     name: "Wizard"
     experience: 60000
@@ -3281,6 +3903,10 @@ monsters:
     flying: false
     picture: 65
     attack_sound: "wizard"
+    hates: 1
+    sways: false
+    look: 0
+    growl: 163
   - id: "dark_66"
     name: "Dark Wolf"
     experience: 10000
@@ -3302,6 +3928,10 @@ monsters:
     flying: false
     picture: 66
     attack_sound: "wolf"
+    hates: 16
+    sways: true
+    look: 0
+    growl: 100
   - id: "dark_67"
     name: "Screamer"
     experience: 500000
@@ -3323,6 +3953,10 @@ monsters:
     flying: false
     picture: 67
     attack_sound: "dragon"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 110
   - id: "dark_68"
     name: "Cult Leader"
     experience: 100000
@@ -3344,6 +3978,10 @@ monsters:
     flying: false
     picture: 8
     attack_sound: "cleric"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 100
   - id: "dark_69"
     name: "Mega Dragon"
     experience: 100000000
@@ -3365,6 +4003,10 @@ monsters:
     flying: false
     picture: 11
     attack_sound: "tiger1"
+    hates: 15
+    sways: false
+    look: 7
+    growl: 100
   - id: "dark_70"
     name: "Gettlewaithe"
     experience: 5000
@@ -3386,6 +4028,10 @@ monsters:
     flying: false
     picture: 25
     attack_sound: "gremlin"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 100
   - id: "dark_71"
     name: "Doom Knight"
     experience: 500000
@@ -3407,6 +4053,10 @@ monsters:
     flying: false
     picture: 30
     attack_sound: "knight"
+    hates: 1
+    sways: false
+    look: 10
+    growl: 100
   - id: "dark_72"
     name: "Sandro"
     experience: 200000
@@ -3428,6 +4078,10 @@ monsters:
     flying: true
     picture: 34
     attack_sound: "lich"
+    hates: 15
+    sways: false
+    look: 10
+    growl: 100
   - id: "dark_73"
     name: "Mega Mage"
     experience: 500000
@@ -3449,6 +4103,10 @@ monsters:
     flying: true
     picture: 35
     attack_sound: "monsterb"
+    hates: 15
+    sways: false
+    look: 11
+    growl: 100
   - id: "dark_74"
     name: "Orc Elite"
     experience: 15000
@@ -3470,6 +4128,10 @@ monsters:
     flying: false
     picture: 40
     attack_sound: "orc"
+    hates: 12
+    sways: false
+    look: 0
+    growl: 100
   - id: "dark_75"
     name: "Shaalth"
     experience: 20000
@@ -3491,6 +4153,10 @@ monsters:
     flying: false
     picture: 43
     attack_sound: "fx7"
+    hates: 15
+    sways: false
+    look: 10
+    growl: 100
   - id: "dark_76"
     name: "Rooka"
     experience: 5000
@@ -3512,6 +4178,10 @@ monsters:
     flying: false
     picture: 47
     attack_sound: "rat"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 100
   - id: "dark_77"
     name: "Morgana"
     experience: 200000
@@ -3533,6 +4203,10 @@ monsters:
     flying: false
     picture: 50
     attack_sound: "disint"
+    hates: 15
+    sways: false
+    look: 10
+    growl: 100
   - id: "dark_78"
     name: "Master Thief"
     experience: 20000
@@ -3554,6 +4228,10 @@ monsters:
     flying: false
     picture: 54
     attack_sound: "thief"
+    hates: 5
+    sways: false
+    look: 14
+    growl: 100
   - id: "dark_79"
     name: "Royal Vampire"
     experience: 400000
@@ -3575,6 +4253,10 @@ monsters:
     flying: false
     picture: 57
     attack_sound: "vamp"
+    hates: 3
+    sways: false
+    look: 0
+    growl: 100
   - id: "dark_80"
     name: "Ct. Blackfang"
     experience: 2000000
@@ -3596,6 +4278,10 @@ monsters:
     flying: false
     picture: 58
     attack_sound: "vamp"
+    hates: 3
+    sways: false
+    look: 10
+    growl: 100
   - id: "dark_81"
     name: "Troll Guard"
     experience: 15000
@@ -3617,6 +4303,10 @@ monsters:
     flying: false
     picture: 56
     attack_sound: "troll"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 100
   - id: "dark_82"
     name: "Troll Chief"
     experience: 20000
@@ -3638,6 +4328,10 @@ monsters:
     flying: false
     picture: 56
     attack_sound: "troll"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 100
   - id: "dark_83"
     name: "Hobstadt"
     experience: 25000
@@ -3659,6 +4353,10 @@ monsters:
     flying: false
     picture: 56
     attack_sound: "troll"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 100
   - id: "dark_84"
     name: "Graalg"
     experience: 20000
@@ -3680,6 +4378,10 @@ monsters:
     flying: false
     picture: 42
     attack_sound: "ogre"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 100
   - id: "dark_85"
     name: "Vampire King"
     experience: 3000000
@@ -3701,6 +4403,10 @@ monsters:
     flying: false
     picture: 58
     attack_sound: "vamp"
+    hates: 3
+    sways: false
+    look: 0
+    growl: 100
   - id: "dark_86"
     name: "Valio"
     experience: 60000
@@ -3722,6 +4428,10 @@ monsters:
     flying: false
     picture: 65
     attack_sound: "wizard"
+    hates: 1
+    sways: false
+    look: 0
+    growl: 100
   - id: "dark_87"
     name: "Sky Golem"
     experience: 200000
@@ -3743,6 +4453,10 @@ monsters:
     flying: true
     picture: 24
     attack_sound: "golem"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 100
   - id: "dark_88"
     name: "Gurodel"
     experience: 100000
@@ -3764,6 +4478,10 @@ monsters:
     flying: false
     picture: 22
     attack_sound: "giant"
+    hates: 16
+    sways: false
+    look: 0
+    growl: 100
   - id: "dark_89"
     name: "Yog"
     experience: 25000
@@ -3785,6 +4503,10 @@ monsters:
     flying: false
     picture: 6
     attack_sound: "barbarch"
+    hates: 4
+    sways: false
+    look: 10
+    growl: 100
   - id: "dark_90"
     name: "Sharla"
     experience: 10000
@@ -3806,6 +4528,10 @@ monsters:
     flying: true
     picture: 53
     attack_sound: "hiss"
+    hates: 9
+    sways: false
+    look: 0
+    growl: 100
   - id: "dark_91"
     name: "Ghost Mummy"
     experience: 500000
@@ -3827,6 +4553,10 @@ monsters:
     flying: false
     picture: 40
     attack_sound: "orc"
+    hates: 3
+    sways: false
+    look: 6
+    growl: 100
   - id: "dark_92"
     name: "Phase Mummy"
     experience: 500000
@@ -3848,6 +4578,10 @@ monsters:
     flying: false
     picture: 39
     attack_sound: "mummy"
+    hates: 3
+    sways: false
+    look: 7
+    growl: 100
   - id: "dark_93"
     name: "Xenoc"
     experience: 250000
@@ -3869,6 +4603,10 @@ monsters:
     flying: false
     picture: 64
     attack_sound: "boltelec"
+    hates: 15
+    sways: false
+    look: 0
+    growl: 100
   - id: "dark_94"
     name: "Barkman"
     experience: 4000000
@@ -3890,3 +4628,7 @@ monsters:
     flying: false
     picture: 19
     attack_sound: "fire"
+    hates: 16
+    sways: false
+    look: 11
+    growl: 100

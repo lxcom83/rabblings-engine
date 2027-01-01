@@ -1,0 +1,21 @@
+# Rabblings Skies: our own flight game. Not listed until the engine owner says so.
+# Checked against the code (skies/, flight/), 29 December 2026. Our own game: no original.
+name: "Skies"
+group: "Theatres of War"
+listed: false
+status: "Our own flight game. Free flight and a first campaign."
+tested: "Our own game: no original"
+play: "skies/index.html"
+checks:
+  files: n/a
+  plays: 50        # free flight and the first campaign's missions fly; a guess at what is left
+  compared: n/a
+  extras: n/a      # our own game: everything in it is ours
+  yaml: 50         # levels and missions are data files (JSON); the planes' figures in flight/. A guess
+  mods: none
+  saves: 20        # only a plane's damage is carried between missions, in this browser
+  origsaves: n/a
+  menu: done       # the Rabblings badge and menu (ui/menu.js)
+  touch: 60        # a touch stick, Fire and throttle in the air
+  screens: 50      # the flight fills any window; the HUD folds for a phone held upright
+  controller: 60   # ui/sticks.js layouts in the air, buttons for view, pause, gear, flaps, menu; the Rabblings menu by controller; tried with made-up devices only; the start screens not by controller

@@ -1,0 +1,239 @@
+{
+ "redbaron": {
+  "airspeed": {
+   "lowest": 0,
+   "highest": 160,
+   "from": -150,
+   "to": 150,
+   "shows": "speed",
+   "unit": "mph"
+  },
+  "altimeter": {
+   "lowest": 0,
+   "highest": 20000,
+   "from": -150,
+   "to": 150,
+   "shows": "height",
+   "unit": "feet"
+  },
+  "compass": {
+   "card": "turns: heading 0 at the top, numbers are tens of degrees",
+   "from": 0,
+   "to": 360,
+   "shows": "heading"
+  },
+  "rpm": {
+   "lowest": 0,
+   "highest": 2000,
+   "from": -150,
+   "to": 150,
+   "shows": "engine turns",
+   "unit": "rpm"
+  },
+  "fuel": {
+   "lowest": 0,
+   "highest": 4,
+   "from": -100,
+   "to": 100,
+   "marks": "E 1/4 1/2 3/4 F",
+   "shows": "fuel",
+   "unit": "share of a full tank"
+  },
+  "oil": {
+   "lowest": 0,
+   "highest": 60,
+   "from": -120,
+   "to": 120,
+   "shows": "oil pressure",
+   "unit": "lb per square inch"
+  },
+  "clock": {
+   "hour hand": "one turn per 12 hours",
+   "minute hand": "one turn per hour",
+   "from": 0,
+   "to": 360,
+   "shows": "time"
+  },
+  "slip": {
+   "ball": "centre (256, 349) level; the tube bends up 29 px at 120 px either side",
+   "shows": "slip"
+  },
+  "tilt": {
+   "lowest": -30,
+   "highest": 30,
+   "from": -60,
+   "to": 60,
+   "unit": "degrees of bank",
+   "shows": "bank"
+  }
+ },
+ "aces": {
+  "imperial": {
+   "airspeed": {
+    "lowest": 0,
+    "highest": 450,
+    "from": -150,
+    "to": 150,
+    "shows": "speed",
+    "unit": "mph"
+   },
+   "altimeter": {
+    "lowest": 0,
+    "highest": 1000,
+    "from": 0,
+    "to": 360,
+    "long hand": "one turn per 1000",
+    "short hand": "one turn per 10000",
+    "shows": "height",
+    "unit": "feet"
+   },
+   "horizon": {
+    "middle": "see-through, radius 170 px: the game draws sky and ground behind it",
+    "shows": "attitude"
+   },
+   "turn": {
+    "from": -40,
+    "to": 40,
+    "turn": "needle at L or R mark for a full turn in two minutes",
+    "ball": "centre (256, 349) level; the tube bends up 29 px at 120 px either side",
+    "shows": "turn and slip"
+   },
+   "climb": {
+    "zero": -90,
+    "climb": {
+     "to": 85,
+     "highest": 4
+    },
+    "descent": {
+     "to": -265,
+     "highest": 4
+    },
+    "unit": "x1000 FT/MIN",
+    "shows": "climb"
+   },
+   "rpm": {
+    "lowest": 0,
+    "highest": 3500,
+    "from": -150,
+    "to": 150,
+    "shows": "engine turns",
+    "unit": "rpm"
+   },
+   "boost": {
+    "lowest": -4,
+    "highest": 16,
+    "from": -120,
+    "to": 120,
+    "shows": "boost",
+    "unit": "lb per square inch"
+   },
+   "compass": {
+    "card": "turns: heading 0 at the top, numbers are tens of degrees",
+    "from": 0,
+    "to": 360,
+    "shows": "heading"
+   },
+   "fuel": {
+    "lowest": 0,
+    "highest": 4,
+    "from": -100,
+    "to": 100,
+    "marks": "E 1/4 1/2 3/4 F",
+    "shows": "fuel",
+    "unit": "share of a full tank"
+   },
+   "oil": {
+    "lowest": 0,
+    "highest": 120,
+    "from": -120,
+    "to": 120,
+    "shows": "oil temperature",
+    "unit": "degrees C"
+   }
+  },
+  "metric": {
+   "airspeed": {
+    "lowest": 0,
+    "highest": 750,
+    "from": -150,
+    "to": 150,
+    "shows": "speed",
+    "unit": "km/h"
+   },
+   "altimeter": {
+    "lowest": 0,
+    "highest": 1000,
+    "from": 0,
+    "to": 360,
+    "long hand": "one turn per 1000",
+    "short hand": "one turn per 10000",
+    "shows": "height",
+    "unit": "metres"
+   },
+   "horizon": {
+    "middle": "see-through, radius 170 px: the game draws sky and ground behind it",
+    "shows": "attitude"
+   },
+   "turn": {
+    "from": -40,
+    "to": 40,
+    "turn": "needle at L or R mark for a full turn in two minutes",
+    "ball": "centre (256, 349) level; the tube bends up 29 px at 120 px either side",
+    "shows": "turn and slip"
+   },
+   "climb": {
+    "zero": -90,
+    "climb": {
+     "to": 85,
+     "highest": 30
+    },
+    "descent": {
+     "to": -265,
+     "highest": 30
+    },
+    "unit": "M/S",
+    "shows": "climb"
+   },
+   "rpm": {
+    "lowest": 0,
+    "highest": 3500,
+    "from": -150,
+    "to": 150,
+    "shows": "engine turns",
+    "unit": "rpm"
+   },
+   "boost": {
+    "lowest": 0.6,
+    "highest": 1.8,
+    "from": -120,
+    "to": 120,
+    "shows": "boost",
+    "unit": "atmospheres"
+   },
+   "compass": {
+    "card": "turns: heading 0 at the top, numbers are tens of degrees",
+    "from": 0,
+    "to": 360,
+    "shows": "heading"
+   },
+   "fuel": {
+    "lowest": 0,
+    "highest": 4,
+    "from": -100,
+    "to": 100,
+    "marks": "E 1/4 1/2 3/4 F",
+    "shows": "fuel",
+    "unit": "share of a full tank"
+   },
+   "oil": {
+    "lowest": 0,
+    "highest": 120,
+    "from": -120,
+    "to": 120,
+    "shows": "oil temperature",
+    "unit": "degrees C"
+   }
+  }
+ },
+ "_about": "Angles are degrees clockwise from straight up, for the needle at the lowest and highest marks. Every face is 512x512 with its centre at (256, 256)."
+}

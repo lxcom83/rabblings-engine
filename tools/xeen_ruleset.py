@@ -1,11 +1,15 @@
 """Builds the vanilla World of Xeen ruleset (rulesets/xeen/*.yaml) from the player's own game: the numbers the game plays by,
 read from its program (XEEN.DAT, unpacked by xeen_unpack.py) and its data (DARK.CC). Our own tool.
-Usage: python3 tools/xeen_ruleset.py "<game folder>"      (pip install unicorn)
+Usage: python3 tools/xeen_ruleset.py "<game folder>"      (pip install unicorn capstone)
+Give it the folder that holds XEEN.CC and DARK.CC. The CD version's program (WORLD/XEEN.DAT) is used when it is there, otherwise the
+floppy one beside the archives; both hold the same tables with the same numbers. Give it a Swords of Xeen folder (SWRD.CC) and it writes
+rulesets/xeen-swords/*.yaml: only what differs from World of Xeen, which the player lays over the World of Xeen files.
 
 Where each table was found (offsets from the game's data segment, GOG version): we followed the item screen's own code
 (the "%d to %d" damage line and the shop's "Buy %s for %lu gold?") to the tables it reads.
   weapon damage: dice 0x2242 x sides 0x2265     weapon price 0x2190 (words)     armour class 0x2234, price 0x21d6
-  accessory price 0x21f2      other price 0x2208      material tables 0x20a6..0x218f
+  accessory price 0x21f2      other price 0x2208      power price 0x22de (words)
+      material tables 0x20a6..0x218f
   spell points 0x1eb4 (words; negative = per caster level)   gems 0x1f4e   school lists 0x2010 (the casting code's own reads)
 Only rules and numbers go in the ruleset, with the items' short names so modders can find them."""
 import os,sys,struct
@@ -24,29 +28,68 @@ def cc_files(path):
 
 def signed(v):return v-256 if v>127 else v
 
+"""The three programs we know, told apart by where "long sword " sits. at() turns the offsets above (from the floppy version's data
+segment, where they were first found) into places in each file. The CD and Swords programs are not packed, so their files are read as they
+are. Each run of tables sits a fixed distance from its floppy place; the distances were found by searching for the tables themselves."""
+class Program:
+    def __init__(self,folder):
+        cd=os.path.join(folder,'WORLD','XEEN.DAT');self.path=cd if os.path.exists(cd) else os.path.join(folder,'XEEN.DAT')
+        b=open(self.path,'rb').read();sword=lambda a:b[a:a+11]==b'long sword '
+        if sword(0x50aeb):self.kind='cd';self.mem=b;self.runs=[(0,0x4d89e),(0x2de2,0x4d856),(0x7210,0x4d4b2)];self.guilds=0x4d6e0
+        elif sword(0x4f575):self.kind='swords';self.mem=b;self.runs=[(0,0x4c392),(0x21d6,0x4c39e),(0x2265,0x4c3a4),(0x28c8,0x4c340),(0x2de2,0x4c2e0),(0x7210,0x53022-0x7210)];self.guilds=None
+        else:
+            self.kind='floppy';self.mem=unpack(self.path);self.runs=[(0,0x47260)];self.guilds=0x470b0
+            if self.mem[0x47260+0x3295:0x47260+0x32a0]!=b'long sword ':raise SystemExit('This XEEN.DAT is not a version these tables were found in (GOG). Nothing written.')
+    def at(self,o):return o+[d for a,d in self.runs if o>=a][-1]
+    def bytes(self,o,n):a=self.at(o);return self.mem[a:a+n]
+    @property
+    def extra(self):return 6 if self.kind=='swords' else 0   # Swords has six more weapons (the Elder weapons), before the armour
+
+def build_swords(folder):
+    """what Swords of Xeen changes. Its program holds World of Xeen's tables number for number, plus six weapons and its own quest items and
+    guild stretches; so only those are written.."""
+    P=Program(folder);X=P.extra;names=[];j=P.at(0x3295)
+    while len(names)<34+X:k=P.mem.index(b'\0',j);names.append(P.mem[j:k].decode('latin1').strip());j=k+1
+    dice,sides,cost=P.bytes(0x2242,35+X),P.bytes(0x2265,35+X),struct.unpack('<%dH'%(35+X),P.bytes(0x2190,70+2*X))
+    j=P.mem.index(b'bogus\0',P.at(0x3295))+6;quest=[]
+    while True:
+        k=P.mem.index(b'\0',j);t=P.mem[j:k].decode('latin1');j=k+1
+        if t=='Dragons' or len(quest)>120:break
+        quest.append(t)
+    items=['# Swords of Xeen, vanilla ruleset: what its items change from World of Xeen (rulesets/xeen/items.yaml), which it is laid over.',
+      '# Read from the player\'s own game by tools/xeen_ruleset.py. Every other weapon, armour, material and price is the same in both programs.',
+      'format: "rabblings-ruleset"','version: 1','game: "xeen-swords"','','weapons:']
+    for i in range(34,34+X):items.append('  - id: %d\n    name: "%s"\n    damage: {dice: %d, sides: %d}\n    price: %d'%(i+1,names[i],dice[i+1],sides[i+1],cost[i+1]))
+    items.append('# Special items the story hands out, by the number its scripts use (game value = 87 + id).');items.append('special_items:')
+    for i,n in enumerate(quest,1):items.append('  - id: %d\n    name: "%s"'%(i,n.replace('"',"'")))
+    d=[list(P.bytes(0x7210,24)[c*8:c*8+8]) for c in range(3)];o=[list(P.bytes(0x1f9b,117)[c*39:c*39+39]) for c in range(3)]
+    if o[2]==list(range(39)):o[2]=[x for x in P.bytes(0x2010,120)[80:120] if x<76][:39]
+    spells=['# Swords of Xeen, vanilla ruleset: what its guilds teach. Costs, schools and effects are World of Xeen\'s (rulesets/xeen/spells.yaml).',
+      'format: "rabblings-ruleset"','version: 1','game: "xeen-swords"','','guilds:','  swords:   # each guild teaches a stretch [from, to) of each school\'s learning order']
+    for k,sch in enumerate(['cleric','sorcerer','druid']):spells.append('    %s: {order: [%s], stretches: [%s]}'%(sch,', '.join(map(str,o[k])),', '.join('[%d, %d]'%(d[k][g*2],d[k][g*2+1]) for g in range(4))))
+    return '\n'.join(items)+'\n','\n'.join(spells)+'\n'
+
 def build(folder):
-    mem=unpack(os.path.join(folder,'XEEN.DAT'))
-    DS=0x47260
-    if mem[DS+0x3295:DS+0x32a0]!=b'long sword ':raise SystemExit('This XEEN.DAT is not the version these tables were found in (GOG). Nothing written.')
-    u8=lambda o,n:list(mem[DS+o:DS+o+n]);u16=lambda o,n:list(struct.unpack('<%dH'%n,mem[DS+o:DS+o+2*n]))
+    P=Program(folder);mem=P.mem;X=P.extra;names_at=P.at(0x3295)
+    u8=lambda o,n:list(P.bytes(o,n));u16=lambda o,n:list(struct.unpack('<%dH'%n,P.bytes(o,2*n)))
     # item names, in the game's order, straight after "long sword"
-    names=[];j=DS+0x3295
-    while len(names)<70:
+    names=[];j=names_at
+    while len(names)<70+X:
         k=mem.index(b'\0',j);names.append(mem[j:k].decode('latin1').strip());j=k+1
-    weapons,armour,acc,misc=names[0:34],names[34:47],names[47:57],names[57:69]
+    weapons,armour,acc,misc=names[0:34+X],names[34+X:47+X],names[47+X:57+X],names[57+X:69+X]
     # special (quest) items follow 'bogus': the Deed to New Castle ... up to the list of monster kinds ('Dragons')
-    j=mem.index(b'bogus\0',DS)+6;quest=[]
+    j=mem.index(b'bogus\0',names_at)+6;quest=[]
     while True:
         k=mem.index(b'\0',j);t=mem[j:k].decode('latin1');j=k+1
         if t=='Dragons' or len(quest)>120:break
         quest.append(t)
     # material names (burning, fiery ... wooden, leather ... might, strength ...) from DARK.CC
     mats=None
-    dk=os.path.join(folder,'DARK.CC')
-    if os.path.exists(dk):
+    dk=next((f for f in (os.path.join(folder,n) for n in ('DARK.CC','SWRD.CC')) if os.path.exists(f)),'')
+    if dk:
         for v in cc_files(dk).values():
             if v.startswith(b'\0burning \0'):mats=[s.decode('latin1').strip() for s in v.split(b'\0')];break
-    dice,sides,wcost=u8(0x2242,35),u8(0x2265,35),u16(0x2190,35)
+    dice,sides,wcost=u8(0x2242,35+X),u8(0x2265,35+X),u16(0x2190,35+X)
     ac,acost,xcost,mcost=u8(0x2234,14),u16(0x21d6,14),u16(0x21f2,11),u16(0x2208,22)
     elem_amt,elem_price=u8(0x20a6,37),u8(0x20cb,37)
     m_hit,m_dmg,m_ac,m_price=[signed(x) for x in u8(0x20f0,22)],[signed(x) for x in u8(0x2106,22)],[signed(x) for x in u8(0x211c,22)],u8(0x2132,22)
@@ -72,12 +115,12 @@ def build(folder):
     for i,n in enumerate(misc,1):w('  - id: %d\n    name: "%s"\n    price: %d'%(i,n,mcost[i] if i<len(mcost) else 0))
     # the powers of other items ("wand of fireballs"): names straight after "Beast Bopper", and the spell each casts (0x28c8, one byte each, 76 = none).
     # an other item's material byte is its kind (rod, wand, potion ...), its item byte the power, its bonus byte the charges (low 6 bits)
-    j=mem.index(b'Beast Bopper\0',DS)+13;powers=['']
+    j=mem.index(b'Beast Bopper\0',names_at)+13;powers=['']
     while len(powers)<74:
         k=mem.index(b'\0',j);powers.append(mem[j:k].decode('latin1'));j=k+1
     pspell=u8(0x28c8,74)
     # weapons that slay one kind of monster: the six names before the powers; a weapon's bonus byte (low 6 bits) is which (the game's)
-    j=mem.index(b'Dragon Slayer\0',DS);slayers=[]
+    j=mem.index(b'Dragon Slayer\0',names_at);slayers=[]
     while len(slayers)<6:
         k=mem.index(b'\0',j);slayers.append(mem[j:k].decode('latin1'));j=k+1
     w('# A weapon\'s bonus (low 6 bits) is the kind of monster it slays: three times the damage against that kind.')
@@ -86,11 +129,10 @@ def build(folder):
     for i,(n,kd) in enumerate(zip(slayers,[6,4,5,2,0,1]),1):w('  - id: %d\n    name: "%s"\n    monster_kind: %d\n    damage_times: 3'%(i,n,kd))
     w('# The powers other items carry ("wand of fireballs"): an other item\'s material is its kind (the list above), its item number')
     w('# the power, its bonus the charges left. Using one casts the spell free, at the holder\'s level, and takes a charge.')
-    w('# price: what the power adds to the kind\'s price (the game\'s steps, 100 to 600 by power number, as ScummVM records them;')
-    w('# no table of them was found in XEEN.DAT, so the game seems to work them out)')
+    w('# price: what the power adds to the kind\'s price (the game\'s own table, which its price sum adds)')
     w('item_powers:')
-    step=lambda i:100 if i<=15 else 200 if i<=30 else 300 if i<=40 else 400 if i<=50 else 500 if i<=60 else 600
-    for i in range(1,74):w('  - id: %d\n    name: "%s"\n    spell: %d\n    price: %d'%(i,powers[i].replace('"',"'"),pspell[i],step(i)))
+    pprice=u16(0x22de,74)
+    for i in range(1,74):w('  - id: %d\n    name: "%s"\n    spell: %d\n    price: %d'%(i,powers[i].replace('"',"'"),pspell[i],pprice[i]))
     w('# Materials: the first word of an item\'s name. Elemental ones add damage of their element; metals change hitting,')
     w('# damage, armour and price; the rest add to an attribute. Price: base x (element price x 100 added, or metal factor).')
     w('materials:')
@@ -145,10 +187,15 @@ def spell_effects(mem):
 def build_spells(folder):
     """spells: costs from the program (spell points 0x1eb4, words, negative = per level of the caster; gems 0x1f4e),
     each school's spell list in order (0x2010: cleric, sorcerer, druid, 40 places each, 76 = none), names from spells.xen"""
-    mem=unpack(os.path.join(folder,'XEEN.DAT'));DS=0x47260
-    if mem[DS+0x3295:DS+0x32a0]!=b'long sword ':raise SystemExit('This XEEN.DAT is not the version these tables were found in (GOG). Nothing written.')
-    sp=struct.unpack('<76h',mem[DS+0x1eb4:DS+0x1eb4+152]);gems=list(mem[DS+0x1f4e:DS+0x1f4e+76]);effects=spell_effects(mem)
-    lists={sch:[x for x in mem[DS+0x2010+k*40:DS+0x2010+k*40+40] if x<76] for k,sch in enumerate(['cleric','sorcerer','druid'])}
+    P=Program(folder);mem=P.mem
+    sp=struct.unpack('<76h',P.bytes(0x1eb4,152));gems=list(P.bytes(0x1f4e,76))
+    # what each spell does was followed through the floppy program's code, so that file is read for it (GOG puts it beside the archives)
+    if P.kind=='floppy':effects=spell_effects(mem)
+    else:
+        f=os.path.join(folder,'XEEN.DAT')
+        if f==P.path or not os.path.exists(f):raise SystemExit('The spells\' effects can only be read from the floppy version\'s XEEN.DAT so far; put it beside XEEN.CC. Nothing written.')
+        effects=spell_effects(unpack(f))
+    lists={sch:[x for x in P.bytes(0x2010,120)[k*40:k*40+40] if x<76] for k,sch in enumerate(['cleric','sorcerer','druid'])}
     names=None
     for f in ('DARK.CC','XEEN.CC'):
         pth=os.path.join(folder,f)
@@ -173,9 +220,9 @@ def build_spells(folder):
     Y.append('# attack: kind 0 physical, 2 fire, 3 electricity, 4 cold, 5 poison, 6 energy (7 and up: special effects such as sleep,')
     Y.append('# death, undead, distortion); targets 0 one monster, 1 a group, 2 all in sight; damage fixed, or per_level = a..b x caster level.')
     Y.append('# Guild price (the game\'s rule): spell points x 100, or 500 per point for spells that cost per level; Paladins, Archers and Rangers pay double.')
-    clouds=[[x for x in mem[0x470b0+t*20:0x470b0+t*20+20] if x<76] for t in range(5)]
-    dark=[list(mem[DS+0x7210+c*8:DS+0x7210+c*8+8]) for c in range(3)]
-    orders=[[x for x in mem[DS+0x1f9b+c*39:DS+0x1f9b+c*39+39]] for c in range(3)]
+    clouds=[[x for x in mem[P.guilds+t*20:P.guilds+t*20+20] if x<76] for t in range(5)]
+    dark=[list(P.bytes(0x7210,24)[c*8:c*8+8]) for c in range(3)]
+    orders=[[x for x in P.bytes(0x1f9b,117)[c*39:c*39+39]] for c in range(3)]
     if orders[2]==list(range(39)):orders[2]=lists['druid'][:39]   # no own table for druids there: their book order
     Y.append('guild_price: {per_point: 100, per_level_point: 500, hybrid_factor: 2}')
     Y.append('guilds:')
@@ -190,6 +237,33 @@ def build_spells(folder):
     return '\n'.join(Y)+'\n'
 
 
+def monster_entry(mid,r):
+    """one 60-byte monster record as YAML"""
+    name=r[0:16].split(b'\0')[0].decode('latin1').strip();u16=lambda o:r[o]|r[o+1]<<8;voc=r[51:60].split(b'\0')[0].decode('latin1')
+    return '  - id: "%s"\n    name: "%s"\n    experience: %d\n    hit_points: %d\n    armour_class: %d\n    speed: %d\n    attacks: %d\n    strikes: %d\n    damage: %d\n    damage_type: %d\n    special: %d\n    to_hit: %d\n    ranged: %s\n    kind: %d\n    resist: [%s]\n    gold: %d\n    gems: %d\n    item_drop: %d\n    flying: %s\n    picture: %d\n    attack_sound: "%s"\n    hates: %d\n    sways: %s\n    look: %d\n    growl: %d'%(
+              mid,name.replace('"',"'"),struct.unpack('<I',r[16:20])[0],u16(20),r[22],r[23],r[24],u16(26),r[28],r[29],r[30],r[31],'true' if r[32] else 'false',r[33],
+              ', '.join(str(x) for x in r[34:41]),u16(42),r[44],r[45],'true' if r[46] else 'false',r[47],voc,r[25],'true' if r[48] else 'false',r[49],r[50])
+
+LOOKS=['# hates: who it goes for (a class number, or 15 all of them). sways: its pictures go to and fro. look: painted in a special way (0 plain, 1 to 15: tints, ghosts,',
+       '# shimmer; xeen/view-classic.js says which). growl: the AdLib effect it makes while it waits.']
+def build_swords_monsters(folder):
+    """Swords of Xeen keeps its monsters in its program (XEEN.DAT): 60-byte records, number 0 without a name, number 1 Whirlwind"""
+    d=open(os.path.join(folder,'XEEN.DAT'),'rb').read();at=d.find(b'Whirlwind\0')
+    while at>=0:
+        n=0
+        while at+(n+1)*60<=len(d) and n<255:
+            nm=d[at+n*60:at+n*60+16];t=nm.split(b'\0')[0]
+            if not t or any(c<32 or c>126 for c in t) or nm[len(t):].strip(b'\0'):break
+            n+=1
+        if n>=20:break
+        at=d.find(b'Whirlwind\0',at+1)
+    if at<60:raise SystemExit('The monster table is not where it was found. Nothing written.')
+    Y=['# Swords of Xeen, vanilla ruleset: monsters (the game\'s own numbers). Read from the player\'s own game by tools/xeen_ruleset.py.',
+       '# ids: swords_<n>, n = the place in the game\'s list (maps name monsters by it). Mods override any entry by its id.']+LOOKS+[
+       'format: "rabblings-ruleset"','version: 2','game: "xeen-swords"','','monsters:']
+    for k in range(n+1):Y.append(monster_entry('swords_%d'%k,d[at-60+k*60:at+k*60]))
+    return '\n'.join(Y)+'\n'
+
 def build_monsters(folder):
     """monsters: the 60-byte records of xeen.mon (Clouds) and dark.mon (Darkside), both kept in DARK.CC"""
     pth=os.path.join(folder,'DARK.CC')
@@ -200,26 +274,19 @@ def build_monsters(folder):
         for c in n[1:]:t=((t<<9|t>>7)&0xffff);t=(t+ord(c))&0xffff
         return t
     Y=['# World of Xeen, vanilla ruleset: monsters (the games\' own numbers). Read from the player\'s own game by tools/xeen_ruleset.py.',
-       '# ids: clouds_<n> and dark_<n>, n = the place in the game\'s list (maps name monsters by it). Mods override any entry by its id.',
-       'format: "rabblings-ruleset"','version: 1','game: "xeen"','','monsters:']
+       '# ids: clouds_<n> and dark_<n>, n = the place in the game\'s list (maps name monsters by it). Mods override any entry by its id.']+LOOKS+[
+       'format: "rabblings-ruleset"','version: 2','game: "xeen"','','monsters:']
     DMG=['physical','fire','electricity','cold','poison','energy','magic','sleep','dragon breath']
     for world,fname in (('clouds','xeen.mon'),('dark','dark.mon')):
         b=files.get(hid(fname))
         if not b:continue
         for k in range(len(b)//60):
-            r=b[k*60:k*60+60];name=r[0:16].split(b'\0')[0].decode('latin1').strip()
-            u16=lambda o:r[o]|r[o+1]<<8
-            voc=r[51:60].split(b'\0')[0].decode('latin1')
-            Y.append('  - id: "%s_%d"\n    name: "%s"\n    experience: %d\n    hit_points: %d\n    armour_class: %d\n    speed: %d\n    attacks: %d\n    strikes: %d\n    damage: %d\n    damage_type: %d\n    special: %d\n    to_hit: %d\n    ranged: %s\n    kind: %d\n    resist: [%s]\n    gold: %d\n    gems: %d\n    item_drop: %d\n    flying: %s\n    picture: %d\n    attack_sound: "%s"'%(
-              world,k,name.replace('"',"'"),struct.unpack('<I',r[16:20])[0],u16(20),r[22],r[23],r[24],u16(26),r[28],r[29],r[30],r[31],'true' if r[32] else 'false',r[33],
-              ', '.join(str(x) for x in r[34:41]),u16(42),r[44],r[45],'true' if r[46] else 'false',r[47],voc))
+            Y.append(monster_entry('%s_%d'%(world,k),b[k*60:k*60+60]))
     return '\n'.join(Y)+'\n'
 
 def build_characters(folder):
     """characters: the stat bonus table (0x2de2: 24 thresholds, words; 0x2e12: the 24 bonuses, signed bytes) and the combat rules that use it"""
-    mem=unpack(os.path.join(folder,'XEEN.DAT'));DS=0x47260
-    if mem[DS+0x3295:DS+0x32a0]!=b'long sword ':raise SystemExit('This XEEN.DAT is not the version these tables were found in (GOG). Nothing written.')
-    vals=list(struct.unpack('<24H',mem[DS+0x2de2:DS+0x2de2+48]));bon=[signed(x) for x in mem[DS+0x2e12:DS+0x2e12+24]]
+    P=Program(folder);vals=list(struct.unpack('<24H',P.bytes(0x2de2,48)));bon=[signed(x) for x in P.bytes(0x2e12,24)]
     if vals[:3]!=[3,5,7]:raise SystemExit('The stat bonus table is not where it was found. Nothing written.')
     return '\n'.join(['# World of Xeen, vanilla ruleset: characters. Read from the player\'s own game by tools/xeen_ruleset.py. Mods override any entry.',
       'format: "rabblings-ruleset"','version: 1','game: "xeen"','',
@@ -233,6 +300,11 @@ def build_characters(folder):
 
 if __name__=='__main__':
     if len(sys.argv)!=2:raise SystemExit(__doc__)
-    out=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'rulesets','xeen');os.makedirs(out,exist_ok=True)
+    rules=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'rulesets')
+    if os.path.exists(os.path.join(sys.argv[1],'SWRD.CC')) and Program(sys.argv[1]).kind=='swords':
+        out=os.path.join(rules,'xeen-swords');os.makedirs(out,exist_ok=True)
+        for name,text in list(zip(('items.yaml','spells.yaml'),build_swords(sys.argv[1])))+[('monsters.yaml',build_swords_monsters(sys.argv[1]))]:open(os.path.join(out,name),'w').write(text);print('Wrote',os.path.join(out,name),len(text),'bytes')
+        sys.exit(0)
+    out=os.path.join(rules,'xeen');os.makedirs(out,exist_ok=True)
     for name,fn in (('items.yaml',build),('spells.yaml',build_spells),('monsters.yaml',build_monsters),('characters.yaml',build_characters)):
         text=fn(sys.argv[1]);open(os.path.join(out,name),'w').write(text);print('Wrote',os.path.join(out,name),len(text),'bytes')

@@ -24,16 +24,12 @@ function readSkillTests(exe,names){const s=findSkillTable(exe);if(s<0)throw new 
   return out;}
 const testText=t=>t.test?t.test.map(a=>SHORT[ATTR.indexOf(a)]).join('/'):'combat';
 
-// The Dark Eye 3rd edition skill test: three d20 against the tested attributes; skill points (less any penalty) pay for
-// dice that roll over. Two 1s always pass, two 20s always fail. Same rule as spells (roa2spells.js spellTest).
+// The skill test, as the program does it (stub 98): three d20 added up, plus any penalty, against the three attributes and
+// the skill value added up. Two 20s always fail. The same rule as spells (roa2spells.js spellTest).
 function skillTest(hero,skill,mod,rng){
   const attrs=skill.test.map(a=>{const v=hero.attributes[a];return v&&typeof v==='object'?v.now:v;}),value=(hero.skills[skill.id]||0)-(mod||0);
-  const d=[0,0,0].map(()=>1+Math.floor(rng()*20)),ones=d.filter(x=>x===1).length,twenties=d.filter(x=>x===20).length;
-  if(twenties>=2)return {ok:false,left:0,dice:d};
-  if(ones>=2)return {ok:true,left:Math.max(0,value),dice:d};
-  if(value<0){const ok=d.every((x,k)=>x<=attrs[k]+value);return {ok,left:0,dice:d};}
-  let left=value;for(let k=0;k<3;k++)if(d[k]>attrs[k])left-=d[k]-attrs[k];
-  return {ok:left>=0,left:Math.max(0,left),dice:d};}
+  const d=[0,0,0].map(()=>1+Math.floor(rng()*20));if(d.filter(x=>x===20).length>=2)return {ok:false,left:0,dice:d};
+  const left=attrs[0]+attrs[1]+attrs[2]+value-d[0]-d[1]-d[2]+1;return {ok:left>0,left:Math.max(0,left),dice:d};}
 // The chance of passing, worked out by trying (for showing in the lab).
 function skillChance(hero,skill,mod){let s=1,ok=0;const rng=()=>{s=(s*16807)%2147483647;return s/2147483647;};
   for(let i=0;i<2000;i++)if(skillTest(hero,skill,mod,rng).ok)ok++;return ok/2000;}
@@ -57,7 +53,7 @@ const pick=(list,rng)=>list[Math.floor(rng()*list.length)];
 // Herbs (item kind 52), weighted by how common the game says each one is (ITEMS.DAT byte 11), dried ones left out.
 function herbList(items){return items.filter(i=>i.type===52&&!/^dried /.test(i.name)).map(i=>({id:i.id,name:i.name,weight:Math.max(1,i.common||1)}));}
 function pickHerb(herbs,rng){const total=herbs.reduce((a,h)=>a+h.weight,0);let r=rng()*total;for(const h of herbs)if((r-=h.weight)<0)return h;return herbs[herbs.length-1];}
-function give(hero,item){for(let s=15;s<23;s++)if(!hero.items.some(x=>x.slot===s)){hero.items.push({slot:s,item});return true;}return false;}
+function give(hero,item){for(let s=15;s<31;s++)if(!hero.items.some(x=>x.slot===s)){hero.items.push({slot:s,item});return true;}return false;}
 const alive=h=>h.life>0;
 
 // Suggested jobs for the night: the best trackers hunt, the best herbalist looks for herbs, the most watchful keep watch.

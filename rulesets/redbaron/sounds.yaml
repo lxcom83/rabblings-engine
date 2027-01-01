@@ -1,0 +1,267 @@
+# Red Baron 3D (Dynamix, 1998), vanilla ruleset: sounds
+# Which of the game's numbered sound files plays for which event, and the figures the game plays them by: how far each
+# is heard, how many sound at once, how an engine's note follows its speed. Worked out from the player's own program
+# (Baron.exe of the GOG release 2.1.0.24) and archives; no sound is copied here, only file names, ids and figures.
+# The page (redbaron/rbsound.js) reads this file each time it starts; a mod lays its own sounds.yaml over it by id.
+#
+# How sure each line is:
+#   certain  the program's own code was followed to it
+#   reading  the use is certain, what it is called here is our reading of that use (we have not heard the sound)
+#   ours     our own figure or rule, until the game's is read or the page has the thing it belongs to
+#   unknown  not placed: the program never asks for it by this number
+format: "rabblings-ruleset"
+version: 1
+game: "redbaron3d"
+
+# ---------- names ----------
+# The game names a sound by four bytes written as hex: 80, the sound's number, 00, 00 (certain).
+naming:
+  pattern: "80{no}0000.wav"
+  archive: "rb.vol"
+
+# ---------- how a sound is heard (certain) ----------
+hearing:
+  law: "square"              # loudness = (the sound's own volume - distance / its range) squared; nothing beyond the range
+  range_unit: "feet"         # every range below is in feet (the game's world is eight units to the foot)
+  # past_zero: "silent"     (ours, not set) the game's square rises again past the distance where a quieter-than-full
+  #                         sound reached nothing, so a far one can be nearly as loud as a near one; set this to keep it silent
+  silent_under: 0.01         # quieter than this a sound gives its voice up; a looping one waits and comes back
+  pan_width: 1.2             # left and right: the arc cosine of this times how far to the side the sound lies, across half a turn
+  pan_law: "near ear full"   # as the game's sound library pans: both ears full in the middle, the far ear falling in a line to nothing
+  doppler_share: 0.5         # the note rises and falls by (c + share x listener's speed towards) / (c + share x source's speed away)
+  doppler_speed: "the sound's own sample rate, in world units a second"   # c above: the program uses the file's rate as the figure
+  units_per_foot: 8
+  rate_one: 65536            # a playing rate is written in these: this many ...
+  rate_hz: 11025             # ... is this many samples a second
+
+# ---------- voices: how many sounds of a group play at once (certain) ----------
+# A new sound takes a free voice of its group; with none free it takes the quietest one's, if that is quieter than itself.
+# A looping sound that loses its voice waits and returns when it can be heard; a single sound without a voice is dropped.
+groups:
+  - {id: "blast", no: 1, voices: 3}
+  - {id: "engine", no: 2, voices: 5}
+  - {id: "gun", no: 3, voices: 3}
+  - {id: "effect", no: 4, voices: 3}
+  - {id: "near", no: 5, voices: 5}
+
+# ---------- every numbered sound ----------
+# no: the number in the file's name (hex). range: feet. group: above. loop: it goes round until stopped.
+# ours: the sound of our own that stands in when a player's copy lacks the file (audio/foley.js, and two of this page's).
+sounds:
+  - {id: "unplaced_01", no: "01", file: "80010000.wav", range: 10560, group: "blast", sure: "unknown", use: "loaded with the explosions, never asked for"}
+  - {id: "unplaced_02", no: "02", file: "80020000.wav", range: 10560, group: "blast", sure: "unknown", use: "loaded with the explosions, never asked for"}
+  - {id: "explosion_a", no: "03", file: "80030000.wav", range: 10560, group: "blast", sure: "certain", use: "explosion", ours: "thunder"}
+  - {id: "explosion_b", no: "04", file: "80040000.wav", range: 10560, group: "blast", sure: "certain", use: "explosion", ours: "thunder"}
+  - {id: "explosion_c", no: "05", file: "80050000.wav", range: 10560, group: "blast", sure: "certain", use: "explosion", ours: "thunder"}
+  - {id: "engine_spare_run", no: "06", file: "80060000.wav", range: 5280, group: "engine", loop: true, sure: "unknown", use: "a fourth engine kind's running note; no plane is given that kind"}
+  - {id: "engine_rotary_run", no: "07", file: "80070000.wav", range: 5280, group: "engine", loop: true, sure: "certain", use: "engine running", ours: "drone"}
+  - {id: "engine_inline_run", no: "08", file: "80080000.wav", range: 5280, group: "engine", loop: true, sure: "certain", use: "engine running", ours: "drone"}
+  - {id: "engine_late_run", no: "09", file: "80090000.wav", range: 5280, group: "engine", loop: true, sure: "certain", use: "engine running", ours: "drone"}
+  - {id: "engine_spare_start", no: "0a", file: "800a0000.wav", range: 5280, group: "near", sure: "unknown", use: "the fourth kind's starting"}
+  - {id: "engine_spare_cut", no: "0b", file: "800b0000.wav", range: 5280, group: "near", sure: "unknown", use: "the fourth kind's cutting out"}
+  - {id: "engine_spare_stop", no: "0c", file: "800c0000.wav", range: 5280, group: "near", sure: "unknown", use: "the fourth kind's running down"}
+  - {id: "engine_spare_extra", no: "0d", file: "800d0000.wav", range: 5280, group: "effect", sure: "unknown", use: "fourth of the set; never asked for"}
+  - {id: "engine_rotary_start", no: "0e", file: "800e0000.wav", range: 5280, group: "near", sure: "certain", use: "engine starting"}
+  - {id: "engine_rotary_cut", no: "0f", file: "800f0000.wav", range: 5280, group: "near", sure: "certain", use: "engine cutting out"}
+  - {id: "engine_rotary_stop", no: "10", file: "80100000.wav", range: 5280, group: "near", sure: "certain", use: "engine running down"}
+  - {id: "engine_rotary_extra", no: "11", file: "80110000.wav", range: 5280, group: "effect", sure: "unknown", use: "fourth of the set; never asked for"}
+  - {id: "engine_inline_start", no: "12", file: "80120000.wav", range: 5280, group: "near", sure: "certain", use: "engine starting"}
+  - {id: "engine_inline_cut", no: "13", file: "80130000.wav", range: 5280, group: "near", sure: "certain", use: "engine cutting out"}
+  - {id: "engine_inline_stop", no: "14", file: "80140000.wav", range: 5280, group: "near", sure: "certain", use: "engine running down"}
+  - {id: "engine_inline_extra", no: "15", file: "80150000.wav", range: 5280, group: "effect", sure: "unknown", use: "fourth of the set; never asked for"}
+  - {id: "engine_late_start", no: "16", file: "80160000.wav", range: 5280, group: "near", sure: "certain", use: "engine starting"}
+  - {id: "engine_late_cut", no: "17", file: "80170000.wav", range: 5280, group: "near", sure: "certain", use: "engine cutting out"}
+  - {id: "engine_late_stop", no: "18", file: "80180000.wav", range: 5280, group: "near", sure: "certain", use: "engine running down"}
+  - {id: "engine_late_extra", no: "19", file: "80190000.wav", range: 5280, group: "effect", sure: "unknown", use: "fourth of the set; never asked for"}
+  - {id: "wind", no: "1a", file: "801a0000.wav", range: 1742.4, group: "near", loop: true, sure: "certain", use: "the air past the plane, engine silent", ours: "wind"}
+  - {id: "airframe_creak_rare", no: "1b", file: "801b0000.wav", range: 1742.4, group: "effect", sure: "reading", use: "the airframe under load, now and then"}
+  - {id: "wing_break", no: "1c", file: "801c0000.wav", range: 1742.4, group: "effect", sure: "certain", use: "a wing part breaking off"}
+  - {id: "propeller_break", no: "1d", file: "801d0000.wav", range: 1742.4, group: "effect", sure: "certain", use: "the propeller destroyed"}
+  - {id: "tail_damaged", no: "1e", file: "801e0000.wav", range: 1742.4, group: "effect", sure: "certain", use: "a tail part damaged"}
+  - {id: "unplaced_1f", no: "1f", file: "801f0000.wav", range: 1742.4, group: "effect", sure: "unknown", use: "never asked for"}
+  - {id: "wing_damaged", no: "20", file: "80200000.wav", range: 1742.4, group: "effect", sure: "certain", use: "a wing part damaged"}
+  - {id: "pilot_strain", no: "21", file: "80210000.wav", range: 1742.4, group: "near", sure: "reading", use: "the pilot under heavy load"}
+  - {id: "bullet_strike", no: "22", file: "80220000.wav", range: 1584, group: "effect", sure: "certain", use: "a round striking", ours: "hit"}
+  - {id: "splinters", no: "23", file: "80230000.wav", range: 1584, group: "effect", sure: "reading", use: "a shell burst's splinters striking a plane"}
+  - {id: "rocket_launch", no: "24", file: "80240000.wav", range: 1742.4, group: "gun", sure: "certain", use: "a rocket fired"}
+  - {id: "wheel_damaged", no: "25", file: "80250000.wav", range: 1742.4, group: "effect", sure: "certain", use: "a wheel damaged"}
+  - {id: "unplaced_26", no: "26", file: "80260000.wav", range: 100, group: "effect", sure: "unknown", missing: true, use: "in the program's table, not in the archive"}
+  - {id: "gun_vickers", no: "27", file: "80270000.wav", range: 6600, group: "gun", loop: true, sure: "certain", use: "gun kind 2 firing; the Allied machine gun on the ground", ours: "rattle"}
+  - {id: "gun_lewis", no: "28", file: "80280000.wav", range: 6600, group: "gun", loop: true, sure: "certain", use: "gun kinds 3 and 4 firing", ours: "rattle"}
+  - {id: "gun_spandau", no: "29", file: "80290000.wav", range: 6600, group: "gun", loop: true, sure: "certain", use: "gun kind 0 firing", ours: "rattle"}
+  - {id: "gun_ground_german", no: "2a", file: "802a0000.wav", range: 6600, group: "gun", loop: true, sure: "certain", use: "the German machine gun on the ground", ours: "rattle"}
+  - {id: "gun_parabellum", no: "2b", file: "802b0000.wav", range: 6600, group: "gun", loop: true, sure: "certain", use: "gun kind 1 firing", ours: "rattle"}
+  - {id: "unplaced_2c", no: "2c", file: "802c0000.wav", range: 6600, group: "gun", sure: "unknown", use: "never asked for"}
+  - {id: "gun_report", no: "2d", file: "802d0000.wav", range: 13200, group: "gun", sure: "reading", use: "an anti-aircraft gun's shot"}
+  - {id: "bomb_fall", no: "2e", file: "802e0000.wav", range: 6600, group: "near", loop: true, sure: "certain", use: "carried by a falling bomb"}
+  - {id: "unplaced_2f", no: "2f", file: "802f0000.wav", range: 100, group: "gun", sure: "unknown", use: "never asked for"}
+  - {id: "tank_moving", no: "30", file: "80300000.wav", range: 2640, group: "effect", loop: true, sure: "reading", use: "a tank moving"}
+  - {id: "ambulance_moving", no: "31", file: "80310000.wav", range: 1500, group: "effect", loop: true, sure: "reading", use: "the ambulance driving"}
+  - {id: "unplaced_32", no: "32", file: "80320000.wav", range: 2640, group: "effect", sure: "unknown", use: "never asked for"}
+  - {id: "unplaced_33", no: "33", file: "80330000.wav", range: 500, group: "effect", sure: "unknown", use: "never asked for"}
+  - {id: "unplaced_34", no: "34", file: "80340000.wav", range: 7920, group: "effect", sure: "unknown", use: "never asked for"}
+  - {id: "unplaced_35", no: "35", file: "80350000.wav", range: 100, group: "effect", sure: "unknown", missing: true, use: "in the program's table, not in the archive"}
+  - {id: "fire", no: "36", file: "80360000.wav", range: 3000, group: "effect", loop: true, sure: "certain", use: "burning", ours: "fire"}
+  - {id: "siren", no: "37", file: "80370000.wav", range: 15840, group: "effect", loop: true, sure: "reading", use: "the observation tower, alerted"}
+  - {id: "church_bell", no: "38", file: "80380000.wav", range: 15840, group: "effect", loop: true, sure: "reading", use: "the church"}
+  - {id: "ambulance_bell", no: "39", file: "80390000.wav", range: 2640, group: "effect", loop: true, sure: "reading", use: "the ambulance on its way out"}
+  - {id: "unplaced_3a", no: "3a", file: "803a0000.wav", range: 1500, group: "gun", sure: "unknown", use: "never asked for"}
+  - {id: "gun_empty", no: "3b", file: "803b0000.wav", range: 1500, group: "gun", loop: true, sure: "certain", use: "an empty or overheated gun, trigger held (kinds 1 to 4)"}
+  - {id: "gun_jam", no: "3c", file: "803c0000.wav", range: 1500, group: "gun", loop: true, sure: "certain", use: "a jammed gun, trigger held"}
+  - {id: "gun_empty_spandau", no: "3d", file: "803d0000.wav", range: 1500, group: "gun", loop: true, sure: "certain", use: "an empty gun of kind 0, trigger held"}
+  - {id: "crew_killed", no: "3e", file: "803e0000.wav", range: 5280, group: "effect", sure: "certain", use: "the pilot or observer killed by a round"}
+  - {id: "air_burst", no: "3f", file: "803f0000.wav", range: 13200, group: "gun", sure: "certain", use: "a shell or rocket bursting in the air"}
+  - {id: "touchdown", no: "40", file: "80400000.wav", range: 1500, group: "effect", sure: "certain", use: "the wheels meeting the ground"}
+  - {id: "ground_roll", no: "41", file: "80410000.wav", range: 1500, group: "effect", loop: true, sure: "certain", use: "rolling on the ground"}
+  - {id: "gun_overheat", no: "42", file: "80420000.wav", range: 1500, group: "effect", sure: "certain", use: "a gun overheating"}
+  - {id: "splash", no: "43", file: "80430000.wav", range: 1500, group: "effect", sure: "certain", use: "a bomb or shell into water"}
+  - {id: "falling_man", no: "44", file: "80440000.wav", range: 1500, group: "effect", sure: "reading", use: "a man falling from a plane"}
+  - {id: "airframe_creak", no: "45", file: "80450000.wav", range: 1742.4, group: "effect", sure: "reading", use: "the airframe under load"}
+  - {id: "unplaced_46", no: "46", file: "80460000.wav", range: 1742.4, group: "effect", sure: "unknown", missing: true, use: "in the program's table, not in the archive"}
+  - {id: "unplaced_47", no: "47", file: "80470000.wav", range: 1742.4, group: "effect", sure: "unknown", missing: true, use: "in the program's table, not in the archive"}
+  - {id: "crew_hit", no: "48", file: "80480000.wav", range: 1584, group: "effect", sure: "certain", use: "the pilot or observer hit by a round and alive"}
+  - {id: "unplaced_49", no: "49", file: "80490000.wav", range: 1584, group: "effect", sure: "unknown", use: "loaded with the explosions, never asked for"}
+  - {id: "unplaced_4a", no: "4a", file: "804a0000.wav", range: 1584, group: "effect", sure: "unknown", use: "loaded with the explosions, never asked for"}
+  - {id: "unplaced_4b", no: "4b", file: "804b0000.wav", range: 0, group: "effect", sure: "unknown", use: "loaded with the explosions; beyond the program's table"}
+  - {id: "unplaced_start", no: "", file: "start.wav", range: 0, group: "near", sure: "unknown", use: "in the archive; the program never names it"}
+
+# ---------- engines (certain) ----------
+# The program gives each plane one of three kinds of engine sound by the plane's NUMBER (its place in the game's list
+# of aircraft); every plane not listed takes the default. What the kinds are called here is our reading of which planes
+# they are (the three rotary scouts; the three late, strong scouts; all the rest).
+# run: loops on the plane, as loud as `volume`. cut: once, when the engine misses, starves or cuts. stop: once, as a dead
+# or switched-off engine runs down. start: the player's own, while his engine is on and still slow.
+# The running note's rate, in the units of `hearing.rate_one`: rate_at_rest + rate_per_step x (turns a minute / speed_step).
+engines:
+  - {id: "rotary", kind: 7, planes: [10, 28, 36], run: "engine_rotary_run", cut: "engine_rotary_cut", stop: "engine_rotary_stop", start: "engine_rotary_start", volume: 0.511811, rate_at_rest: 98000, rate_per_step: 1150}
+  - {id: "inline", kind: 8, planes: [8, 12, 23], run: "engine_inline_run", cut: "engine_inline_cut", stop: "engine_inline_stop", start: "engine_inline_start", volume: 0.787402, rate_at_rest: 90112, rate_per_step: 655.35}
+  - {id: "late", kind: 9, planes: [15, 27, 37], run: "engine_late_run", cut: "engine_late_cut", stop: "engine_late_stop", start: "engine_late_start", volume: 0.779528, rate_at_rest: 120000, rate_per_step: 1200}
+  - {id: "spare", kind: 6, planes: [], run: "engine_spare_run", cut: "engine_spare_cut", stop: "engine_spare_stop", start: "engine_spare_start", volume: 0.590551, rate_at_rest: 65535, rate_per_step: 655.35, sure: "unknown"}
+engine:
+  default: "inline"
+  speed_step: 16             # the engine's turns a minute over this is the figure the rules below go by
+  most: 150                  # the figure is never taken above this
+  none_under: 2.5            # under this it counts as stopped
+  runs_over: 10              # the running note starts once the figure is over this (and the engine is on and not cut)
+  stop_under: 20             # a dead engine's run-down is heard when the figure has fallen to this
+  dead_at: 95                # engine damage, per cent, at which the running note stops for good
+  cut_volume: 0.5            # how loud the cutting-out sound is
+  misfire_chance: 0.0001     # a second, times the square of the engine's damage in per cent: the engine misses
+  # under negative load the engine cuts: at or under `cut_at` it cuts (the cut sound, the note stops); at or under
+  # `silent_at` it is silent; over `cut_at` it runs again. The player's figures, then other pilots'.
+  cut_at: [0, -0.25]
+  silent_at: [-0.25, -0.5]
+
+# ---------- the air, the ground and the airframe (certain, but for the names) ----------
+wind:
+  sound: "wind"
+  over_mph: 20               # indicated speed; only while the player's running note is NOT sounding (a dead or stopped engine)
+  rate_at_rest: 65535        # the rate, in `hearing.rate_one` units: this ...
+  rate_per_mph: 1000         # ... and this for each mile an hour
+  full_at_mph: 120           # as loud as (speed / this) squared, never over 1
+ground:
+  touchdown: "touchdown"     # once, on first touching down (the program's own further condition is not fully read: reading)
+  roll: "ground_roll"
+  roll_from_mph: 11          # the roll starts at this speed on the ground ...
+  roll_to_mph: 8             # ... and stops at this, or in the air
+airframe:
+  sound: "airframe_creak"
+  rare: "airframe_creak_rare"
+  rare_chance: 0.0196078     # how often the other of the two is the one heard
+  # the load against a wing part's limit (the plane's own g limit, less the part's damage): once as it passes each mark
+  marks:
+    - {share: 0.6, volume: 0.5}
+    - {share: 0.8, volume: 1}
+  floor_up: 3                # a part's limit is never taken below this upward ...
+  floor_down: -2             # ... or this downward
+pilot:
+  sound: "pilot_strain"      # the player only, once as the load passes this share of what the pilot himself stands
+  share: 0.625
+  down_share: 0.55           # downward he stands this share of it
+  floor_up: 3
+  floor_down: -2
+  limit: 6                   # (ours) what a pilot stands: the game keeps a figure for each pilot, not read yet
+fire:
+  sound: "fire"
+  volume: 0.5
+
+# ---------- guns (certain) ----------
+# kind: the number the game's aircraft file gives each gun place. While the trigger is held the gun's state sounds, looping
+# on the plane: firing, jammed, or empty. The names are our reading of the kinds (from which planes carry them).
+guns:
+  - {id: "spandau", kind: 0, fire: "gun_spandau", jam: "gun_jam", empty: "gun_empty_spandau"}
+  - {id: "parabellum", kind: 1, fire: "gun_parabellum", jam: "gun_jam", empty: "gun_empty"}
+  - {id: "vickers", kind: 2, fire: "gun_vickers", jam: "gun_jam", empty: "gun_empty"}
+  - {id: "lewis", kind: 3, fire: "gun_lewis", jam: "gun_jam", empty: "gun_empty"}
+  - {id: "none", kind: 4, fire: "gun_lewis", jam: "gun_jam", empty: "gun_empty"}
+gun:
+  default: "vickers"         # (ours) for a plane whose gun kinds cannot be read
+  hold: 0.15                 # (ours) seconds a gun's loop is kept after its last round here: our fight counts rounds, not a held trigger
+
+# ---------- events: what happens, and the sound it asks for ----------
+# sound: one sound's id. any: one of several, by chance. on: "plane" it travels with the plane, "place" it stays where it
+# happened, "none" it is not placed at all. loop: true while it lasts. A mod points an event at another sound by its id.
+events:
+  - {id: "explosion", any: ["explosion_a", "explosion_b", "explosion_c"], on: "place", sure: "certain", when: "a bomb or shell on the ground, a plane hitting the ground, a ground object destroyed"}
+  - {id: "air_burst", sound: "air_burst", on: "place", sure: "certain", when: "an anti-aircraft shell or a rocket bursting in the air"}
+  - {id: "splash", sound: "splash", on: "place", sure: "certain", when: "a bomb or shell falling in water"}
+  - {id: "bullet_strike", sound: "bullet_strike", on: "place", sure: "certain", when: "a round striking a plane, the ground or an object"}
+  - {id: "splinters", sound: "splinters", on: "plane", sure: "reading", when: "a shell burst damaging a part of a plane"}
+  - {id: "wing_damaged", sound: "wing_damaged", on: "plane", sure: "certain", when: "a wing part's damage passing the mark below"}
+  - {id: "tail_damaged", sound: "tail_damaged", on: "plane", sure: "certain", when: "a tail part's damage passing the mark"}
+  - {id: "wheel_damaged", sound: "wheel_damaged", on: "plane", sure: "certain", when: "a wheel's damage passing the mark"}
+  - {id: "wing_lost", sound: "wing_break", on: "place", sure: "certain", when: "a wing part breaking off"}
+  - {id: "propeller_lost", sound: "propeller_break", on: "plane", sure: "certain", when: "the propeller destroyed (once a plane)"}
+  - {id: "crew_hit", sound: "crew_hit", on: "plane", sure: "certain", when: "the pilot or observer hit by a round and still alive"}
+  - {id: "crew_killed", sound: "crew_killed", on: "plane", sure: "certain", when: "the pilot or observer killed by a round"}
+  - {id: "plane_burning", sound: "fire", on: "plane", loop: true, volume: 0.5, sure: "certain", when: "while a plane is on fire"}
+  - {id: "ground_burning", sound: "fire", on: "place", loop: true, sure: "reading", when: "a fire on the ground"}
+  - {id: "rocket_fired", sound: "rocket_launch", on: "place", sure: "certain", when: "a plane firing a rocket"}
+  - {id: "bomb_falling", sound: "bomb_fall", on: "plane", loop: true, sure: "certain", when: "carried by each bomb from its release to its burst"}
+  - {id: "gun_overheated", sound: "gun_overheat", on: "plane", sure: "certain", when: "a gun overheating"}
+  - {id: "man_falling", sound: "falling_man", on: "place", sure: "reading", when: "a man leaving a plane in the air"}
+  - {id: "flak_fired", sound: "gun_report", on: "place", sure: "reading", when: "an anti-aircraft gun firing, at the gun"}
+  - {id: "ground_gun_allied", sound: "gun_vickers", on: "place", loop: true, sure: "certain", when: "an Allied machine gun on the ground firing"}
+  - {id: "ground_gun_german", sound: "gun_ground_german", on: "place", loop: true, sure: "certain", when: "a German machine gun on the ground firing"}
+  - {id: "tower_alarm", sound: "siren", on: "place", loop: true, sure: "reading", when: "an observation tower alerted"}
+  - {id: "church_alarm", sound: "church_bell", on: "place", loop: true, sure: "reading", when: "a church, while its state is set"}
+  - {id: "tank_moving", sound: "tank_moving", on: "place", loop: true, sure: "reading", when: "a tank moving"}
+  - {id: "ambulance_moving", sound: "ambulance_moving", on: "place", loop: true, sure: "reading", when: "the ambulance driving"}
+  - {id: "ambulance_called", sound: "ambulance_bell", on: "place", loop: true, sure: "reading", when: "the ambulance on its way out"}
+damage:
+  noise_at: 0.2              # the share of a part's strength at which its damage is heard (wings, tail and wheels) (certain)
+
+# ---------- the shell: the menus, the books and the films (certain of the names; where each is heard is a reading) ----------
+# from: where the file is. Shellsnd is the folder beside the program; the rest are in rbshell.vol.
+shell:
+  - {id: "click", file: "click.wav", from: "rbshell.vol", sure: "certain", when: "a button pressed"}
+  - {id: "page_a", file: "pgturn1.wav", from: "rbshell.vol", sure: "reading", when: "a page turned"}
+  - {id: "page_b", file: "pgturn2.wav", from: "rbshell.vol", sure: "reading", when: "a page turned"}
+  - {id: "book_a", file: "bookcls1.wav", from: "rbshell.vol", sure: "reading", when: "a book closed"}
+  - {id: "book_b", file: "bookcls2.wav", from: "rbshell.vol", sure: "reading", when: "a book closed"}
+  - {id: "projector", file: "prjctr16.wav", from: "rbshell.vol", sure: "certain", when: "with the intelligence films"}
+  - {id: "projector_b", file: "prjctr35.wav", from: "rbshell.vol", sure: "unknown", when: "in the archive; the program never names it"}
+  - {id: "flight_begins", file: "lerhonestart2b.wav", from: "rbshell.vol", sure: "certain", when: "once, as a flight is entered"}
+  - {id: "menu_a", file: "MENU1.WAV", from: "Shellsnd", sure: "certain", when: "the menus' music"}
+  - {id: "menu_b", file: "MENU2.WAV", from: "Shellsnd", sure: "certain", when: "the menus' music"}
+  - {id: "menu_c", file: "MENU3.WAV", from: "Shellsnd", sure: "certain", when: "the menus' music"}
+  - {id: "brief_a", file: "BRIEF1.WAV", from: "Shellsnd", sure: "reading", when: "the briefing's music"}
+  - {id: "brief_b", file: "BRIEF2.WAV", from: "Shellsnd", sure: "reading", when: "the briefing's music"}
+  - {id: "debrief", file: "DEBRIEF.WAV", from: "Shellsnd", sure: "reading", when: "the debriefing's music"}
+  - {id: "reports", file: "{voice}{no}.WAV", from: "Shellsnd", sure: "reading", when: "the sixteen spoken intelligence reports: voice A, B, F or G, no 1 to 16"}
+
+# ---------- ours: our own figures, where the page's flying is not the game's ----------
+ours:
+  # the engine's turns a minute, which our flight does not keep: top speed x (idle + (1 - idle) x power + air x how far
+  # the plane's speed is ahead of its power), never over `over` of the top speed
+  engine_idle: 0.3
+  engine_air: 0.35
+  engine_over: 1.15
+  engine_top: 1400           # turns a minute, for a plane whose own figure is not in the player's files
+  engine_lag: 0.4            # seconds the figure takes to follow
+  damage_as_engine: 1        # a plane's whole damage stands in for its engine's until the page keeps damage by part
+  negative_cut: false        # the engine's cutting under negative load is not played: our flight does not cut the engine
+  hit_gap: 0.05              # seconds between two strikes heard on one plane
+  volume: 0.7                # the page's own loudness to begin with
+  # sounds of our own that stand in for a file the player's copy lacks, by the name each sound gives under `ours`
+  stand_ins: ["drone", "rattle", "thunder", "wind", "fire", "hit"]

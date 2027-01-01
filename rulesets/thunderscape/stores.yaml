@@ -4,18 +4,17 @@
 # buying costs cost + cost x (100 - M) / 100 (never under a quarter of the cost); selling fetches cost x (100 + M) / 200.
 # Stealing: the shop's watchfulness (the item's cost / 25 + 1, at least 30 at normal difficulty, and 25 more after each
 # try) against Pick pockets in a contest: losing it steals the item; winning it on a critical (x2) catches the thief and
-# throws the party out (it may come back); otherwise the try fails unnoticed. Shops have no names in the game: the keeper
-# greets the party in a voice line, given with the shop by script event 59.
+# throws the party out; otherwise the try fails unnoticed. The program has no names for its shops, and draws the same
+# keeper's face (STORE.SHP 1) in every one: its shop table (MAIN.EXE 0xa9f24) never changes it.
 format: "rabblings-ruleset"
-version: 3
+version: 2
 game: "thunderscape"
 
-stores:   # (game) each shop's keeper face (STORE.SHP 1 + keeper) and the voice line when a thief is caught (VOICE/n.RAW), MAIN.EXE 0x22015b and 0x256f25
-  - {number: 0, keeper: 0, caught_voice: 65}
-  - {number: 1, keeper: 0, caught_voice: 65}
-  - {number: 2, keeper: 0, caught_voice: 65}
-  - {number: 3, keeper: 1, caught_voice: 79}
-  - {number: 4, keeper: 2, caught_voice: 74}
+stores:
+  - {number: 1, keeper: 0}
+  - {number: 2, keeper: 0}
+  - {number: 3, keeper: 0}
+  - {number: 4, keeper: 0}
 prices:
   buy: 100               # (game) cost + cost x (buy - Merchant) / 100
   buy_floor: 4           # (game) never under cost / this
@@ -23,3 +22,4 @@ prices:
   steal_skill: "pick_pockets"
   steal_watch: [25, 30, 25]   # (game) cost / 25 + 1, at least 30 (x difficulty / 50), plus 25 after each try
   steal_critical: 2      # (game) a critical win of the contest catches the thief
+  caught_bans: false     # (game) the program throws the party out (0x71c66) and keeps nothing that bars them later

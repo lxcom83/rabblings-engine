@@ -11,10 +11,7 @@ const u16=(b,o)=>b.readUInt16LE(o),i8=(b,o)=>b.readInt8(o),str=(b,o,n)=>{let s='
 const find=(b,s,from)=>b.indexOf(Buffer.from(s+'\0','latin1'),from||0);
 const q=v=>Array.isArray(v)?'['+v.map(q).join(', ')+']':v&&typeof v==='object'?'{'+Object.entries(v).map(([k,x])=>k+': '+q(x)).join(', ')+'}':typeof v==='string'?JSON.stringify(v):String(v);
 const list=(name,rows)=>name+':\n'+rows.map(r=>Object.entries(r).filter(([,v])=>v!==undefined).map(([k,v],i)=>(i?'    ':'  - ')+k+': '+q(v)).join('\n')).join('\n')+'\n';
-/* each file's ruleset version: raised whenever what the tool writes into it changes */
-const VERSIONS={'spells.yaml':3};
-const save=(file,what,notes,body)=>{fs.writeFileSync(path.join(out,file),`# Thunderscape (World of Aden), vanilla ruleset: ${what}\n${notes.split('\n').map(l=>'# '+l).join('\n')}\n# Mods override any entry by its id, or add new ones.\nformat: "rabblings-ruleset"\nversion: ${VERSIONS[file]||2}
-game: "thunderscape"\n\n${body}`);console.log(file,'written');};
+const save=(file,what,notes,body)=>{fs.writeFileSync(path.join(out,file),`# Thunderscape (World of Aden), vanilla ruleset: ${what}\n${notes.split('\n').map(l=>'# '+l).join('\n')}\n# Mods override any entry by its id, or add new ones.\nformat: "rabblings-ruleset"\nversion: 2\ngame: "thunderscape"\n\n${body}`);console.log(file,'written');};
 const slug=s=>s.toLowerCase().replace(/'/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
 
 /* ---------- skills, in the program's order (0xf5f6e, 20 bytes each) ---------- */
@@ -62,15 +59,12 @@ making:
   party_size: 4                 # characters you make; up to 6 with those who join
 `);
 /* ---------- spells: 0xf6576, 64 bytes each ---------- */
-const spAt=find(E,'Heal');
-/* (game) each spell's picture: a name from the program's list of eight-letter names (spell +0x37), shown frame by frame
-   with the frame times in its table (50ths of a second, 36 a spell) */
-const PNAMES=find(E,'ACIDRAINBARRIER'),PICS=[];for(let k=0;k<13;k++)PICS.push(str(E,PNAMES+k*8,8));const PICT=E.indexOf(Buffer.from([4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4]))-3*0x24;const TG={1:'one_ally',2:'party',3:'one_foe',4:'close_foes',5:'all_foes'};const spells=[];
+const spAt=find(E,'Heal');const TG={1:'one_ally',2:'party',3:'one_foe',4:'close_foes',5:'all_foes'};const spells=[];
 for(let i=0;i<28;i++){const o=spAt+i*64,n=str(E,o,20);if(!n||n==='Do Nothing')break;
   const KIND=['heal','destroy','enhance','paralyse','sleep','damage','charm','none','none','speed','blind','dispel','banish'];
-  const dice=[...E.slice(o+0x22,o+0x2b)],bonus=[...E.slice(o+0x2b,o+0x34)];const sp={id:slug(n),name:n,cost:u16(E,o+25),cost_more:u16(E,o+27),min_skill:u16(E,o+29),bonus_every:u16(E,o+31),target:TG[E[o+33]]||String(E[o+33]),kind:KIND[E[o+0x3a]]||String(E[o+0x3a]),lasts:[E[o+0x34],E.readInt16LE(o+0x35)],picture:PICS[E[o+0x37]]||undefined,picture_ticks:E[PICT+i*0x24]};
+  const dice=[...E.slice(o+0x22,o+0x2b)],bonus=[...E.slice(o+0x2b,o+0x34)];const sp={id:slug(n),name:n,cost:u16(E,o+25),cost_more:u16(E,o+27),min_skill:u16(E,o+29),bonus_every:u16(E,o+31),target:TG[E[o+33]]||String(E[o+33]),kind:KIND[E[o+0x3a]]||String(E[o+0x3a])};
   if(dice.some(x=>x))sp.dice=dice;if(bonus.some(x=>x))sp.bonus=bonus;spells.push(sp);}
-save('spells.yaml','spells','cost: mana to cast; cost_more: mana for each step of extra power; min_skill: Cast spells needed to learn it;\nbonus_every: skill points above the minimum that make it stronger; target: who it works on;\nkind: what the program does with it (+0x3a); lasts: how long its condition lasts, [a, b] (+0x34, +0x35): a x b x the\npower level, in ticks of 50 a second (see combat.yaml conditions); dice and bonus: d6s and adds for the nine kinds of damage, in the\nprogram\'s order (impaling, crushing, cutting, fire, cold, death, electricity, acid, poison); for healing spells the first\nis the healing dice and the last the poison cure. Read from MAIN.EXE.',list('spells',spells));
+save('spells.yaml','spells','cost: mana to cast; cost_more: mana for each step of extra power; min_skill: Cast spells needed to learn it;\nbonus_every: skill points above the minimum that make it stronger; target: who it works on;\nkind: what the program does with it (+0x3a); dice and bonus: d6s and adds for the nine kinds of damage, in the\nprogram\'s order (impaling, crushing, cutting, fire, cold, death, electricity, acid, poison); for healing spells the first\nis the healing dice and the last the poison cure. Read from MAIN.EXE.',list('spells',spells));
 /* ---------- items: THUNDER.GLB chunk GITM ---------- */
 /* the program's nine kinds of damage, in its order: d6 dice for each at +0x3f, bonus at +0x48; armour: u16 for each at +0x3f */
 const DTYPES=['impaling','crushing','cutting','fire','cold','death','electricity','acid','poison'];
@@ -88,7 +82,11 @@ for(let i=0;i<n;i++){const r=gitm+2+i*142,name=str(G,r+0x19,22);if(!name)continu
      last). Every scroll named for its spell fits this. */
   else if(kind==='potion'){const s=G[r+0x3f],cd=spells.findIndex(x=>x.id==='cure_disease'),j=s<=8?s:s===9?-1:s<12?s-1:s===12?cd:s-2;
     if(j>=0&&spells[j])it.spell=spells[j].id;else it.spell_number=s;if(G[r+0x41])it.power=G[r+0x41];}
+  /* chests (kind 14): eight i16 at +0x3f, each an item number, or minus an item kind for one of that kind at random, or -99 for
+     none; +0x4f the gold inside */
+  if(k===14){const c=[];for(let j=0;j<8;j++){const v=G.readInt16LE(r+0x3f+2*j);if(v===-99)continue;c.push(v>=0?{num:v}:{random:KIND[-v]||'any'});}it.chest={contents:c,gold:u16(G,r+0x4f),lock:u16(G,r+0x51)};   /* lock: the difficulty the opener's skill is set against (MAIN.EXE 0x400c2, item +0x3b) */}
   items.push(it);}
+for(const it of items)if(it.chest)it.chest.contents=it.chest.contents.map(c=>c.num!=null?(items.find(x=>x.num===c.num)||{id:'item_'+c.num}).id:'random '+c.random);
 save('items.yaml','items','Read from THUNDER.GLB (GITM). damage: [d6 dice, plus] for each kind of damage; max_damage and strength as in the rule book\'s tables;\nprotection: points of each kind of damage armour stops; spell and power: what a potion or scroll casts, and how strongly (+0x3f, +0x41); creation_shop: offered when you make a detailed character (shop 0);\nshops: the shops that sell it (script event 59 n; the program stocks shop n with every item that has bit n);\ndoll: its picture on the paper doll (PAPRDOLL.SHP) and in the pouches (ICON.SHP).',list('items',items));
 
 /* ---------- the starting party and companions ----------

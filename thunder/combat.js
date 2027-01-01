@@ -71,11 +71,13 @@ Combat.prototype.dtypes=DT;
 Combat.prototype.scale=function(v,forMonster){const d=this.difficulty==null?50:this.difficulty;
  if(d>50)return forMonster?q(v*50,2*d):q(d*v*2,50);return forMonster?q((150-d)*v,100):q((d+50)*v,100);};
 /* a party member's fight values, as the program sets them at the start of each round */
-/* (game) what a character's spell conditions add, as the program works them into its values each round (MAIN.EXE
-   0x20c3..0x20cb, 24 Dec): Strengthened adds its amount to Strength, Diseased takes 4 from Strength and halves Health;
-   Hasted adds its amount (8 at most) to each hand that has blows, Slowed takes its amount off (not below 0).
-   m.fx = {strength, haste, slow, armour: [9 kinds]} is filled by the game from the character's conditions. */
-Combat.prototype.values=function(m){const sk=id=>this.skill(m,id),FX=m.fx||{},St=Math.max(1,(m.st[0]|0)+(FX.strength|0)-(FX.diseased?4:0)),Dx=m.st[1];
+/* spells working on someone (MAIN.EXE 0x4fab5, kept until dispelled or death; read 29 Dec): m.cond holds the amount of
+   each. Strength adds to Str, Armor to the armour against impaling, crushing and cutting on every body part (0x5c9cb), Haste
+   gives each hand that strikes at all that many more blows, at most 8, and Slow takes that many away, never below none
+   (0x5d436). Magical Barrier, by a slip in the program, looks up the poison on the one it is cast on (condition 0, not 11,
+   at 0x5ca71), so it adds nothing unless that one is poisoned; we keep no poison amount, so it adds nothing here. */
+function speeds(H,c){if(!c)return;const h=c.hasted|0,s=c.slowed|0;for(const x of H){if(h&&x.blows>0)x.blows+=Math.min(8,h);if(s)x.blows=x.blows<s?0:x.blows-s;}}
+Combat.prototype.values=function(m){const sk=id=>this.skill(m,id),St=m.st[0]+((m.cond&&m.cond.strengthened)|0),Dx=m.st[1];
  const H=[0,1].map(()=>({type:null,range:0,attack:0,blows:0,dice:Array(9).fill(0),bonus:Array(9).fill(0),cap:0}));
  const V={hands:H,defence:[Dx,Dx],defType:[null,null],shield:0,party:true};
  H[0].attack=Dx;H[0].blows=1;H[0].dice[1]=1;H[0].bonus[1]=Math.max(-4,Math.min(6,St-10));
@@ -91,9 +93,7 @@ Combat.prototype.values=function(m){const sk=id=>this.skill(m,id),FX=m.fx||{},St
  H.forEach((h,k)=>{if(!h.type){h.blows=k?0:1;return;}const s=sk(h.type);h.attack=dual?Math.trunc(s*f('dual_weapons',.667)+1e-9):s;
   h.blows=q(h.attack,h.type==='martial_arts'?(this.N.extra_attack_every_martial||75):(this.N.extra_attack_every||150))+1;
   if(h.range<1){const p=V.defType[k]==='fencing'?q(h.attack*2,3):Math.trunc(h.attack*f('parry',.5));if(p>V.defence[0]){V.defence[0]=p;V.defType[0]=h.type;}}});
- if(!H[1].type)H[1].blows=0;
- for(const h of H){if(h.blows>0&&FX.haste)h.blows+=Math.min(8,FX.haste);if(FX.slow)h.blows=h.blows<FX.slow?0:h.blows-FX.slow;}
- return V;};
+ if(!H[1].type)H[1].blows=0;speeds(H,m.cond);return V;};
 /* a creature's, from its record (thunder.js readThings) */
 Combat.prototype.monValues=function(f){const F=f.fight||{};const H=(F.hands||[]).map(h=>({type:'creature',range:0,attack:this.scale(h.attack|0,false),blows:h.blows|0,dice:h.dice.slice(),bonus:h.bonus.slice(),cap:0}));
  while(H.length<2)H.push({attack:0,blows:0,dice:Array(9).fill(0),bonus:Array(9).fill(0),cap:0});
@@ -114,7 +114,7 @@ Combat.prototype.strike=function(A,D,hand,o){const N=this.N,f=(k,d)=>N[k]==null?
  let text=open+(c.crit?'and critically hits':'and hits');
  if(n<=0)text+=D.v.party?' in the '+PARTS[part]+' but '+D.name+' is protected':' but '+D.name+' is protected';
  else text+=D.v.party?' in the '+PARTS[part]+' for '+n:' for '+n;
- return {hit:true,crit:c.crit,part:PARTS[part],damage:Math.max(0,n),text,skill:h.type||null,hard:D.v.defence[missile?1:0]};};   /* skill and hard: what the striker practised (MAIN.EXE 0x2178c6) */
+ return {hit:true,crit:c.crit,part:PARTS[part],damage:Math.max(0,n),text};};
 /* damage of a blow that landed: the worst of impaling, crushing and cutting, plus every other kind added on */
 Combat.prototype.blowDamage=function(A,D,h,o,crit,part){const N=this.N,f=(k,d)=>N[k]==null?d:N[k],kd=f('kick_damage',[2,6]),arm=j=>D.v.party?this.partArmour(D.m,part,j):(D.v.armour[j]|0);
  let phys=0,total=0;
@@ -129,13 +129,11 @@ Combat.prototype.blowDamage=function(A,D,h,o,crit,part){const N=this.N,f=(k,d)=>
   if(n>0&&!crit){const a=arm(j);if(a)n-=die(a);}if(n>0){total+=n;if(j===8)D.poisoned=(D.poisoned|0)+n;}}
  return total;};
 /* armour worn over a body part, for one kind of damage */
-/* (game) Armored adds its amount against impaling, crushing and cutting over every body part; Magical barrier against all nine kinds */
-Combat.prototype.partArmour=function(m,part,j){const slot=['chest','legs','feet','head'][part];const it=this.item(m.equip&&m.equip[slot]);
- return ((it&&it.protection&&it.protection[DT[j]])|0)+((m.fx&&m.fx.armour&&m.fx.armour[j])|0);};
+Combat.prototype.partArmour=function(m,part,j){const slot=['chest','legs','feet','head'][part];const it=this.item(m.equip&&m.equip[slot]);return ((it&&it.protection&&it.protection[DT[j]])|0)+(j<3&&m.cond?m.cond.armored|0:0);};
 /* Feint: the feinter's attack against the foe's; the foe's defence against blows falls by half the result, against
    missiles by all of it (and rises when the feint fails), never below 1 */
 Combat.prototype.feint=function(A,D){const c=contest(A.v.hands[0].attack,D.v.hands[0].attack,5);
  D.v.defence[0]=Math.max(1,D.v.defence[0]-q(c.r,2));D.v.defence[1]=Math.max(1,D.v.defence[1]-c.r);return c.r>0;};
-const api={Combat,equipFrom,armourSlot,contest,DT};
+const api={Combat,equipFrom,armourSlot,contest,DT,speeds};
 if(typeof module!=='undefined')module.exports=api;else window.TSCombat=api;
 })();

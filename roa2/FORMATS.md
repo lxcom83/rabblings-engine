@@ -1,7 +1,15 @@
 # Realms of Arkania 2 (Star Trail) file notes
 
-Our own notes, made by looking at the bytes of a copy of the game (the GOG release) and testing guesses in the lab page.
-No other project's code or notes were used. All numbers are little-endian. "6-bit colour" means a VGA value 0 to 63;
+Our own notes, made by looking at the bytes of a copy of the game (the GOG release, CD version, `STAR.EXE` of 1,370,208
+bytes) and testing guesses in the lab page.
+
+**What was read, and with what.** The player's own files: `STAR.EXE`, the `.DAT` archives, the films. The program was read
+with our own small scripts around the Capstone disassembler, and the original was run in DOSBox 0.74 to compare screens.
+The printed manual gave the names of rules. No other project's code or notes were used for Star Trail.
+
+**Proof that the pictures are read right.** `node tools/roa2_bytes.js <STAR.DAT>` unpacks every AIF, ACE and NVF picture
+and reports any with packed bytes left over. In this release all of them use every byte, but for one 14 x 7 frame of
+`GHAUPTMA.ACE` whose last run asks for 35 bytes more than the file holds. All numbers are little-endian. "6-bit colour" means a VGA value 0 to 63;
 the top two bits are sometimes set as flags, so we read `value & 63` and scale to 0 to 255.
 
 ## Archives: `DATA/STAR.DAT`, `RAW.DAT`, `FX.DAT`, `SPEECH.DAT`, `STARCD.DAT`
@@ -134,7 +142,8 @@ eight people who can join the party are the `*.NPC` files in `STAR.DAT`.
 | 0x11a | 52 skill values, signed |
 | 0x14f | 86 spell values, signed; the first is unused |
 | 0x1a6 | a magician's school |
-| 0x1a8 | 23 item places of 27 bytes: u16 item number, and at +6 a u16 that holds a count or wear. The rest is not read yet |
+| 0x91 | hunger, 0x92 thirst (0 sated to 100) |
+| 0x1a8 | 31 item places of 27 bytes (0-14 worn, 15-30 the pack): u16 item number, and at +6 a u16 that holds a count or wear. The rest is not read yet |
 
 Which life-point value is the normal one is a guess: one joining person has 4 out of 43.
 
@@ -161,8 +170,7 @@ Item and monster names (`ITEMS.LTX`, `MONNAMES.LTX`) hold both forms: `kni.fe.ve
 ## Monsters, weapons and armour (`roa2combat.js`)
 
 **Dice** are stored as two bytes: a plus value, then a byte whose high 4 bits are the number of dice and whose low 4 bits
-are the die: 1 is d6, 2 is d20, 3 is d3. Codes 4 and 5 appear only in a few casters' astral points and one boss's life,
-and we do not know their sides yet.
+are the die: 1 is d6, 2 is d20, 3 is d3, 4 is d4, anything else d100 (read from the program's roller, stub 76).
 
 **Monsters.** `MONSTER.DAT` has 48-byte rows, one per name in `MONNAMES.LTX` (row 0 unused).
 
@@ -211,7 +219,16 @@ skip. The bits are read from the end backwards, 32 at a time, lowest bit first, 
   (after a u32 copy of the length). Kind 2 is byte runs: a count n below 128 copies n+1 bytes, and 128 or more repeats
   the next byte 257-n times. Two frames in the whole game use kind 1, which we leave blank.
 - The file's last 768 bytes are its palette. It only sets its own colours; the rest are magenta.
-- The first four sequences are the figure standing in its four facings. A monster's sequence 9 is its body on the ground.
+- A file with only one film (count 1) has no table: from byte 8 u16 width, u16 height, u8 frames, u8 play mode, then the
+  frames as above (`FI_CALC.ACE`, the loose armour pictures, scene details: 53 files, all read to their exact end).
+- Facings, for the films and for `FIGHT.LST`: 0 down-right (a column on), 1 down-left (a row back), 2 up-left, 3 up-right.
+- Each film's number, plus 2 for each facing: 1 standing (179 with a bow, 187 with a spear), 2 half way round to the next
+  facing, 14 one step, 22 two steps, 30 struck by magic, 119 casting, 167 drinking. One film for all facings: 9 lying,
+  38 falling. 195 to 198: turned to stone, one apart.
+- Striking and parrying go by the last byte of the weapon's row in `STAR.EXE`: 0 knife or bare hands 71 / 111, 1 staff or
+  mace 55 / 95, 2 sword 39 / 79, 3 axe 63 / 103, 4 bow 143, 5 thrown 135, 6 spear 151. Monsters use 71 and 111.
+- Read off a film of the original by matching every picture (1, 2, 14, 22, 32, 69, 75, 103, 125 and 185 were seen); the
+  others are told by what they show. A step's film carries the figure along by itself from the square it starts on.
 
 **Figure numbers.** The ACE files in `STAR.DAT`, in archive order from `M_GAUKLE.ACE`, make one list:
 - Heroes are 0 to 19: male then female for jester, hunter, warrior, rogue, Thorwalian, dwarf, witch, druid, magician and elf.
@@ -221,34 +238,52 @@ skip. The bits are read from the end backwards, 32 at a time, lowest bit first, 
 - Kind 3: u16 count, then per picture u16 width, u16 height, u32 length; then the pictures (u32 length, packed pixels);
   then u16 colour count and a palette.
 - All-white pictures are masks and all-black ones are shadows. We skip masks and draw shadows half dark.
+- Where each stands on its square: `STAR.EXE` has two i16 for each of the first 128 pictures (GOG copy: file offset
+  0x2b79e; found by the pairs of pictures 73 to 76: 3,5 0,5 -2,5 0,4). Left edge = the square's middle - half the width
+  (rounded down) + the first; lower edge = the middle + the second.
+- Drawing order: column by column, each from the highest row to the lowest.
 
 **`SCENARIO.LST`**, the battlefields:
 - u16 count, then 621-byte rows: name (20 bytes), background (0 dungeon, 1 town, 2 land, 3 ship), and 25 x 24 squares, row by row.
 - A square is 0 for open ground, FE for off the field (outside the picture), or 50 and up for battlefield object (value - 50).
-- The middle of square (column c, row r) is at (10 + 10c + 10r, 118 + 5c - 5r) on the picture. We checked this against the
-  background's tiles and its field edge.
+- The middle of square (column c, row r) is at (10 + 10c + 10r, 116 + 5c - 5r) on the picture. Checked pixel for pixel against the
+  original (fight 131, `FST000`).
 
 **`FIGHT.LST`**, the 171 battles:
 - u16 count, then 216-byte rows.
 - Name (20 bytes), then u16 battlefield (counting from 1).
 - 20 monsters of 5 bytes: monster number, column, row, facing, round it joins.
 - 7 hero places of 4 bytes: column, row, facing, round.
-- 30 u16 items, and u16 ducats, silver and copper. The items and money are our reading, not checked in play.
+- 30 u16 items, and u16 ducats, silver and copper: what the party may take after winning (checked in play).
 - All 2,514 placements land on open squares of their battlefield.
+
+### The battle screen (`roa2classicfight.js`), measured in DOSBox on 24 Dec 2026
+
+The whole field on one 320 x 200 picture. Compared with ours at the same moment of the same fight (131): the field, the
+fighters and every menu agree pixel for pixel, but for the mouse arrow.
+- **Whose turn:** name at 1,1; portrait (`CHEADS.NVF`, `CHEADS2.NVF` when badly hurt) in a red frame at 1,9, 34 x 34; life at
+  x 36 to 38, astral at 40 to 42, 31 high with a dark line on top. A monster shows its standing figure in a frame 42 high.
+  Whoever is pointed at or struck: the same with the name below, the frame ending at y 190.
+- **Squares:** two pixels to a step. Yellow under whose turn it is, blue under the pointer (a line of them for spells and
+  missiles), 22 x 11; red round a foe too far to strike, 18 x 9.
+- **Boxes:** right edge x 319 and middle y 70 for a fighter on the left half, left edge x 0 and middle y 130 on the right half.
+  Texts are `FIGHT.LTX` 0 to 107, the line below is `HLIST.LTX`.
+- **Star:** 8,146 to 83,194 with the damage at 42,167. Red a hero hurt, green a monster, yellow parried, dark blue (8,32,125)
+  missed, blue a fumble (then red: "gets hurt"). Light red for armour is from the manual only.
+- **Time:** a film's picture lasts 4/30 s. The target shows for about 2.7 of them, both turn to each other, the parry begins one
+  before the swing, the star comes 1.33 into it and stays about 0.97 s. A spell's spark hops a square every 0.077 s.
+- **What flies** (`FIGHTDIV.ACE`): 239 a spell's spark; one for each facing: 204 arrows, 241 knives and stars, 245 spears. 217 is the toadstool.
+- **Computer combat:** `FI_CBACK.NVF` at 54,45; shadows `FI_CALC.ACE` at 62,52 (six pictures a second), then `FI_DEAD1` when the
+  heroes win or `FI_DEAD2`; heads at half size (every second pixel) from x 63, 28 apart, y 25, with life and astral 36 high; over a head a skull
+  (`CHEADS` 123) for the dead and `ICONS` 2 for those out of it; the monsters' life in all from 64,160, 200 wide.
+- **After:** a win asks which things to take, one at a time, then says the money. A defeat shows `DEATH.AIF`.
+- **Not seen yet:** missiles in flight and their pace, wounded faces' exact limit (8 of 36 did, 17 of 36 did not), the films for
+  a potion, what the original says of experience. Our rules have no fumbles yet, the original has.
 
 ## Fights
 
-The default rules are the game's own (The Dark Eye, 3rd edition), as we read them:
-
-- An attack hits on a d20 at or under the attack value. A 1 always hits and a 20 always misses.
-- A defender who has not parried yet this round parries on a d20 at or under their parry value.
-- A hit that is not parried does its damage roll minus the defender's armour.
-- A fighter at 5 life or fewer is out of the fight, and at 0 or less dies.
-- A hero's attack and parry are the values in the hero file for their weapon's skill, plus the weapon's changes, minus
-  half the armour hindrance each.
-
-Every number is in `DEFAULT_RULES` and written to the YAML file as `combat_rules`, so the faster rules can be a separate
-set of numbers later. The fight test has no map: each fighter attacks a random enemy each round.
+The default rules are the game's own, read from the program: see "A blow, from the program" below. Every number is in
+`DEFAULT_RULES` (`roa2combat.js`) and in `rulesets/startrail/combat.yaml`.
 
 On the battlefield (`roa2battle.js`):
 - Heroes and monsters move up to their movement points along the grid lines, not through objects or people. Heroes have 8;
@@ -256,13 +291,10 @@ On the battlefield (`roa2battle.js`):
 - A fighter strikes a neighbour in one of the four grid directions, as the manual says.
 - Each turn, every hero may move and then strike once. Then the monsters step towards the nearest hero and strike.
 - Monsters with a later round join when that round starts, if their square is free.
-- A hero holding a bow or thrown weapon shoots at anyone not next to them. The shot hits on a d20 at or under their
-  missile value, and cannot be parried. Damage gets the range table's change for the distance band, then armour comes off.
-  Close up, that hero fights bare-handed.
-- Two numbers are our stand-ins until we find the game's own: a distance band is 3 squares, and the missile value is
-  (intuition + dexterity + strength) / 5 plus the missile or thrown skill. Both are in the rules table.
-- Monsters with missile shots or thrown weapons in their file shoot when no hero is next to them. They use their attack
-  value and the short bow's or throwing star's distance changes.
+- A hero holding a bow or thrown weapon shoots at anyone not next to them ("A shot, from the program"). Close up, that hero
+  fights bare-handed.
+- Monsters with missile shots or thrown weapons in their file shoot when no hero is next to them. Their reach comes from the
+  short bow's or throwing star's row (ours).
 - After a win the lab lists the battle's items and money.
 - The manual says a missile reaches up to 10 squares (`missile_max_squares`). We do not check line of sight yet.
 - Spells: see the next section.
@@ -293,36 +325,44 @@ Heroes keep their magic resistance at byte 0x78 of the hero record (Gorm 1, Vira
 Norat 7). Monsters roll theirs from MONSTER.DAT byte 22. Byte 34 of a monster with astral points looks like an index
 into a spell list (0-12; 255 for Arkandor), but we have not found that list yet.
 
-The spell test (3rd edition, as we understand it):
-- Roll three d20, one against each tested attribute.
-- Every point a die rolls over its attribute is paid from the caster's spell value, less the difficulty. The target's
-  magic resistance is the difficulty when byte 9 is set.
-- With a value below 0, every die must come in that far under its attribute instead.
-- Two 1s always work, and two 20s always fail.
+**What each spell does** (read from the program, 23 Dec 2026). A table at DS:0x2fc (DS starts at file offset 0x265e0) has
+8 bytes a spell, the first four a far pointer to its routine: 1-8 in stub 302, 9-26 in 127, 27-48 in 128, 49-71 in 129,
+72-85 in 130. `BATTLE_SPELLS` (roa2spells.js, and `battle_spells` in the ruleset) is those routines written as numbers;
+`roa2magic.js` is what they do outside a battle, with the SPELLS.LTX line of each.
 
-What happens in a battle is in the game's code, so `BATTLE_SPELLS` is our own reading, with stand-in numbers:
+- **The test** (stub 98, entry 0x703; skills use the same): three d20 added up, plus the difficulty, less the value, against
+  the three attributes added up. Two 20s always fail. The difficulty is the target's magic resistance when byte 9 is set,
+  +5 against Arkandor. A spell known worse than -5 cannot be tried.
+- **A failure** costs half, rounded down (1 stays 1); 5 to 10 for a spell without a fixed cost.
+- **A round** is 9 ticks of the clock (5400 an hour), so 0x5a ticks are ten rounds and 0x1c2 fifty.
+- **Damage:** Fulminictus 3d6 + level; Ignifaxius d6 a level put in (up to the caster's level + 1). Neither is stopped by
+  armour, both cost what they really did, never more than the caster has or the target had. Ignifaxius also takes a tenth of
+  its damage off the armour and half its level off attack and parry; the ice creature (picture 27) takes twice as much.
+- **Shaking it off:** at each of its turns a monster is free with (round + n) in 100, never over 50: n is 10 asleep, 5 tied,
+  pacified or dancing, 2 petrified, dominated or a toadstool. A hero wakes with 74 in 100 and stays under everything else.
+- **Under a spell** a fighter's attack and parry change: blinded -6, tied -2, dancing -5, stone or toadstool 0. Monsters hit
+  at a hero under Chameleony at -5, at one doubled once with half their attack, twice with a third. Darkness: -4 for all.
+- **Calling demons:** Blood & Furor tests at +4 and one in two times +5, then at -1 or 0; Heptagon at +6, then +0; Conjure Elemental at +2.
+  Each can cost its points for nothing, or bring a Zant or Heshthot against the party.
 
-| spell | effect |
-|---|---|
-| Fulminictus | 2d6 plus the points left over, not stopped by armour; costs what it does |
-| Ignifaxius | 1d6 per 2 astral points, up to 6 dice; armour counts |
-| Lightning | the target loses its next turn |
-| Somnigravis | asleep for up to 10 rounds; wakes up when hurt |
-| Paralyze | no turns for 5 rounds |
-| Horriphobus, Bambaladam | no turns for 3 rounds |
-| Plumbumbarum | attack value -3 for the rest of the battle |
-| Balm of Roond | heals a neighbour or the caster, 1 astral point per life point |
+**Monsters' spells** (stub 120): 14 of their own, at DS:0xa02, 10 bytes each: cost, target (1 its own side, 2 a hero next to
+it, 3 any hero), reach, three attributes, resisted, own side, u16 group. Lists of five at DS:0xa98; MONSTER.DAT byte 34 says
+which list (255 none), byte 33 marks magical creatures. A monster with 5 astral points and 5 movement points left
+tries one at random, up to five times, before it shoots or strikes. Dice code 4 is d4 and 5 is d100.
 
-Other spell rules, all in `DEFAULT_SPELL_RULES` and in the YAML file as `spell_rules`:
-- A failed spell costs half its astral points, rounded up, or 2 for a spell whose cost depends on its effect.
-- Monsters' spell value is 5 + level, and casting monsters use Fulminictus. Both are stand-ins until we find their
-  spell lists.
-- The computer only casts a spell that works at least 30% of the time. It heals a friend below a third of their life
-  first, then tries Fulminictus, Ignifaxius, Paralyze, Somnigravis, Lightning, Horriphobus, Bambaladam and
-  Plumbumbarum, in that order.
-- The manual says casting costs 5 movement points and ends the caster's turn. In the lab, casting ends the turn.
+Not the same on purpose: the program's healing spell for monsters hurts a badly wounded friend by 4 (a slip: it reads "no
+cost" as the amount); ours heals 7. Not read yet, so (ours): what Darkness' Power's shadow
+does (we give one more attack a round), and where a panicking fighter runs.
 
-The other 76 spells have no battle effect yet.
+**Three spells that surprise** (25 Dec 2026): **Guardian** asks for points, takes them, and adds points + level to a number nothing
+in the program ever reads, so in the original it protects nobody. Ours does the same under the original's rules; the Rabblings rules
+let it soak up that much damage (`magic_shield`, ours). **Witch's Knot** only sets the caster's action to "none". **Exposami** names
+the foes still on their way.
+
+**Outside a battle** (`roa2magic.js`): all spells are in. Transversalis costs 20, has no test, and fails in dungeons 10 and 16 (the
+costs are lost). Destruction costs 5 to 50 at random and refuses items of type bit 6 and numbers 255 and 256. Analyze compares how
+well the test went with a table at DS:0x345a (item, margin, line). Ocean's Floor: 7 x party / 2 points for each 5 minutes; Visibili:
+5 points for each 5 minutes; Silentium: 5 points, 5 minutes. The clocks of these three are kept, but nothing in the engine asks for them yet.
 
 ## Places in towns (`roa2towns.js`)
 
@@ -411,6 +451,17 @@ How the lab plays a conversation (our reading of the scripts):
 - Places are not stored with their points in the data we have read; the game keeps that in `STAR.EXE` code. The names are `GLOBLTXT.LTX` strings 356-374 (Kvirasim, Gashok, Finsterkoppen, Lowangen, Tiefhusen, Tjolmar, then the villages). Which point is which place is our own reading, from where the roads end and the printed map: Kvirasim 1 (its road leaves the map to the north), Gashok 2-4, Finsterkoppen 5, Lowangen 7 and 9, Tiefhusen 12-16, Tjolmar 19-20, Reichsend 24, Nordhag 25, Arsingen 27, Svellmia 28, Sibra 29. The other villages (Ansvell, Aumond, Hillhouse, New Lowangen, Yrramis, Hilvalla, Norhus, Hiltorp) are not placed yet.
 - A journey takes the shortest road by miles. Stand-in rules (`TRAVEL_RULES`, also in the YAML): 30 miles a day; each hero eats one `ration package` a day and gets 1 life back overnight; without one they lose 1 life (never below 1). The game's own travel speed, weather, camping and road encounters are in `STAR.EXE` code and not read yet.
 
+### The travel screen (`roa2screen.js` drawRoad, `roa2journey.js`), measured in DOSBox on 24 Dec 2026
+
+- **`SECTION.DAT`, the small numbers worked out:** byte 4 is the landscape (0 steppe, 1 forest, 2 river meadows, 3 swamp, 4 mountains, 5 mountain valley, 6 boat, 7 ferry) and byte 5 the road's quality (0 imperial road ... 7 hardly a path, 8 river). Each picks its three texts in `MMASK.LTX` (30 + 3 x landscape, 54 + 3 x quality). Byte 9 is 1 on the 30 roads the party knows from the start; the original draws only known roads (checked against every road in three captures).
+- **`MMASK.LTX`** 0-14 are the five speeds, 15-29 the five kinds of weather, three texts each.
+- **NVF kind 4** (`WEATHER`, `LANDS`, `STREETS`, `HORSE0-4`): u16 count, width, height, u32 lengths, then each picture run-length packed (7F, count, value).
+- **Layout:** the map window is 240 x 200 at the left, one map pixel to a screen pixel, centred on the party and kept inside the map's border (16 and 20 pixels). Panel `MMASK.NVF` at x 240; time of day 244,30; sky (`WEATHER.NVF` 0-4 by day, 5-9 by night), landscape and road at 244,56; the horse 244,137 over `HORSEBAK.NVF`, whose two rows of hills scroll by 0-42 pixels, the near one faster; icons 53 at 241,175 (the way) and 52 at 268,175 (view a hero). The horse grazes (HORSE0) at a stop, HORSE4 gallops on an imperial road under clouds, HORSE3 there in the rain. The landscape is not darkened at night.
+- **Compass `ROSE.NVF`** at 10,10: picture 0 the star, 1-8 orange points (N, S, W, E, NW, NE, SE, SW), 9-16 the same in blue for the chosen one. Directions in the file run 0 north, clockwise.
+- **Marks:** known roads white, the planned route (or, without a plan, the way walked) 162,20,4, places 2 x 2 red, the party a red ring of radius 3 that blinks at a stop.
+- **What happens:** the signpost asks `GLOBLTXT` 448; then Travel System (`FEATURE` 0) with Commence Marching and Route Planning. A planned leg runs through crossings where only one known road goes on. While marching a right click opens Travel Options, View Character, Travel Information. Dusk (`FEATURE` 3) comes as the sun reaches the box's right edge, midnight forces a camp (6). The road's camp has the picture `CAMP2` and icons 69 actions, 25 talent, 11 magic, 40 disk, 51 party, 17 sleep, 71 former settings.
+- **OUR READING:** miles an hour by road and weather, what a force march costs, how often there is a fight or water, which gate of a town lies at which road point (matched by side), the roads a visitor at the camp fire describes (those within 45 pixels), and the pictures for swamp and for roads of quality 2 to 7. **Not there yet:** events along a road section (`SECTION0-6.LTX`), roping up and securing in the mountains.
+
 ## On the road (`roa2camp.js`)
 
 - **Skill table in `STAR.EXE`:** 52 rows of 4 bytes: the three tested attributes (0 courage, 1 wisdom, 2 charisma, 3 dexterity, 4 agility, 5 intuition, 6 strength) and how many tries a hero gets to raise the skill on a new level. The nine combat skills read courage three times (they have no test). The table is followed at once by the skill groups as (first skill, count) byte pairs `0 9 9 10 19 7 26 6 32 9 41 9 50 2`, which is how we find it (0x267fe in our copy).
@@ -424,6 +475,36 @@ How the lab plays a conversation (our reading of the scripts):
 - A hero record has 23 item places of 27 bytes at 0x1a8: 0-14 are worn, 15-22 are the pack. The people who join the party show that a piece of armour sits in the place given by its item group (0 head, 1 armour, 5 legs, 10 torso, 14 feet) and the weapon in hand in place 3. We put shields (group 9) in place 9, which no hero record shows yet. Jewellery (amulets in place 8, rings in place 4) is not handled.
 - Two-handed weapons (group 6) and shields cannot be held together (our rule).
 - The ready-made heroes carry nothing; the game gives starting gear in its code. Stand-in `STARTING_KIT` (also in the YAML): clothes, a water skin and two ration packages for everyone, the cheapest weapon of 1D 5S or more for the hero's best close-combat skill, and padded armour and a leather cap for Warriors, Thorwalians and Dwarves.
+
+**Starting gear.** `STAR.EXE` holds it as u16 item numbers (GOG copy: 0x2a478): 30 45 45 72 49 for everyone (water skin, two
+ration packages, blanket, pants), then four for each of the twelve classes (0xffff nothing). Shoes come on top, a woman with
+nothing for her upper body gets a shirt, and a long bow comes with 20 arrows in place 12. Checked against the `CHARS2.DAT` the
+running original keeps in `TEMP`.
+
+## Instant Battle (`roa2instant.js`, `roa2instantui.js`, `roa2points.js`): ours
+
+Two armies of up to 20, heroes and creatures mixed on either side, on the ground of one of the game's own fights. Nothing of
+it is the original's; it uses the game's creatures, heroes, fields and battle rules. It never touches a saved game.
+
+- **An army** is a list of creatures' numbers and heroes as fighters. `deploy` places both alike: a close group round the middle
+  of the places the game's fight had, hand-to-hand fighters in front, archers and casters behind. The same army on both sides
+  wins 50% (seven armies at 800 fights and three with spells that frighten at 1,500, both sets of rules: 46 to 54%).
+- **In the battle engine** a creature may be the player's (`monster` set, side `party`: the player moves it) and a hero the foes'
+  (`fight.monsters[i].hero`). `fight.instant`: no pack gives up when beaten below a share of its life (that rule is one-sided),
+  casters of both sides cast with a foe next to them (heroes in the game's own battles do not when the computer plays them), and what was called into the fight does not keep a fallen side in it.
+- **Points:** an ordinary Orc is 100. Every creature has its own number; a hero's comes from their harm a turn (against an
+  ordinary and a well armoured foe), staying power, life, attack, armour and damage, plus their battle spells. A side: the sum, a
+  bonus for a front line with others behind, and help (healing, blinding) only as far as there are
+  fighters to use it. In a list a helper counts as in a company worth 1,500; in an army, as what the help is worth there.
+  Chance = 1 / (1 + (theirs / ours) ^ steep), steep about 8 to 9: a 10% lead in points already wins about 7 fights in 10.
+- **Where the numbers come from:** `tools/roa2_trials.js` plays random armies against each other, `tools/roa2_points.py` solves the
+  points. 90,000 fights each (25 Dec, with the blows read from the program) with the original rules and with the Rabblings rules at Quicker fights on (preset `upgraded`; with it
+  off the same points are used, and the measured chance makes up for it). On the tenth kept out of the solving the favourite was
+  said to win / won: 55/57, 65/65, 75/77, 85/85, 94/93 (Rabblings 55/54, 65/64, 75/76, 85/86, 94/93).
+- **What points cannot do:** one number says nothing of who is good against whom. Three heroes of one class against creatures of the
+  same points win 25 to 70% of the time, by class and level; three Druids only 2 to 25%. So the screen **plays the very match-up
+  shown** up to 300 times in the background and shows that chance; Easy, Even and Hard try their pick out and correct it.
+- The chance is for the computer playing both sides, not for a person playing one.
 
 ## Rule presets (`roa2combat.js`, `roa2spells.js`)
 
@@ -650,6 +731,69 @@ Read from STAR.EXE with our own disassembly (Borland overlays: a far call's segm
   magic potion (154) 10 AE, strong magic potion (155) 30 AE, these two only for classes 7 and up. Never above the
   maximum. The dice helper is dice(count, sides, bonus).
 
+### A blow, from the program (25 Dec 2026)
+Overlays 229 (hero at hero), 230 (hero at monster), 231 (monster at monster), 232 (monster at hero). `rules.blow: "program"`.
+- **Attack:** a hero adds 4. A target struck at already this round is hit at +2 more and **cannot parry** (a flag cleared each
+  round). Darkness: -4 on both. Guard: parry +3.
+- d20 at or under the attack value hits. A 20 is a **fumble** when a second d20 is over attack - 9; if not, it counts like any
+  other roll, so it still hits at 20 or more.
+- **Parry:** d20 at or under the parry value. A 20 is a fumble, and lets the blow through, when a second d20 is over parry - 7;
+  if not, it counts like any other roll.
+- **A fumble** rolls 2 to 12, each as likely: 2 the weapon breaks (only a hero attacking), 3 to 8 the other one gets a blow
+  (d20 at or under their value), 9 to 11 hurt oneself for d6, 12 nothing more.
+- **Critical hit** (only a hero at a monster): the roll is under 2 + half the round (the first round counts as 0). It goes
+  through all armour and adds d10.
+- **Wear:** when the parry roll equals the attack roll, both heroes' weapons wear. With a breakage above 3, d12 + breakage over
+  15 breaks it; otherwise the breakage goes up by 1 (20 at most; -99 never breaks). A broken weapon is bare hands: d6.
+- **Magical creatures** (MONSTER.DAT byte 33) take nothing from weapons that are not magical (ITEMS.DAT byte 12).
+- **Computer combat window:** attack +2, and every wound counts twice.
+- Hero item slot, byte +4: 1 broken, 8 made magical, 0x80 recognised; +6 is the wear.
+
+### A shot, from the program
+- A hero's value is (wisdom + agility + strength) / 4 + the skill, less the last byte of the weapon's range row, less 2 a
+  distance band, plus 2 a step of the target's size. d20: 1 hits, 20 misses. Bands end at 2, 4, 6, 9, 15 and 20 squares.
+- A monster shoots with its attack value; the hero may then duck: d20 at or under (courage + agility + intuition) / 4.
+
+### Poisons, from the program (25 Dec 2026, `roa2poison.js`)
+Nine, five bytes each from 0xe8 + 5k in the hero record: state (0xff runs, 1 easing off), a counter, strength lost, agility lost,
+flags (1 its effect is on, 2 a healer knows which it is). One step is **five minutes** (overlay 166).
+| | Poison | What it does | Level |
+|---|---|---|---|
+| 1 | shurin bulb | d6 life a step; after 6 steps also 1 strength and 1 agility a step, death at 0 | 6 |
+| 2 | arax | from step 2: strength and agility -2; over after 120 | 5 |
+| 3 | fear poison | courage -2, all seven negative attributes +2; over after 7 | 4 |
+| 4 | sleeping poison | asleep for 20 steps | 5 |
+| 5 | golden glue | 2d6 - 3 every 12 steps; over at a step above 2d6 | 5 |
+| 6 | toadstool | d6 + 2 every 12 steps, 48 steps | 4 |
+| 7 | lotus | 2d6 a step, 24 steps | 10 |
+| 8 | kukris | 50d6 a step, 3 steps | 12 |
+| 9 | bane dust | magic users only: d6 + 2 astral points a step, over at a step above 3d6 | 15 |
+
+What shurin took comes back one point at the cure and then only every 128 steps: the program asks for "not n, divided by 12".
+**Cures:** Treat Poison (overlay 104) is tested once to know the poison and once at level - 5 to draw it, once in four hours. The
+spell (128) costs the levels of all poisons and has no test. A healer (245) asks 20 silver a level and succeeds at d100 up to
+120 - 5 x the healer's number - 5 x level; a failure costs half. The antidote helps against 1 to 4. **No monster poisons anybody**; the
+"poisoned needle" of a chest only wounds. Poison comes from one kind of chest trap (9), the thorn tree of FINAL.LTX (2) and drinking it.
+
+### Light, from the program
+A torch burns 10 and a lantern 100 quarters of an hour (the resident clock); a burnt torch is gone, a lantern goes dark. **Nothing in
+the program asks whether a light burns** except one cave web: the original's dungeons are no darker without one.
+
+### Using things (`roa2use.js`)
+ITEMS.DAT type bits: 4 can be used, 8 food, 32 taken by mouth (herbs with byte 4 = 0). Overlay 83 sends the rest to the routine
+in byte 5. Built: food, herbs, potions, elixirs, poisons, torch, lantern, oil, tinderbox. Not built: recipes, books and
+documents, keys on a ring, instruments, whetstone, heather, fire powder. Ours: what a sound night's sleep is worth, and the lines for the
+attribute elixirs, which have none.
+
+### Chests (overlay 158, `openChest`)
+Force it (strength), pick the lock (needs lockpicks) or cast Foramen (6 astral points, 3 for a failure), against three numbers from a
+table by the chest's strength (`CHEST_KINDS`, DS:0x3e12). Traps, byte 7: 0 strain 2d6, 1 gas 2d6 (each time), 2 needle 3d6,
+3 Ignifaxius 5d6 (twice), 4 bane dust; the others go off once. Kinds 11 and 13 have their own key. Money is in silver.
+Keys: the Blood Peaks' second level has two guards' posts (stub 324, 0x303 and 0x635) whose Orcs lose the pliers key (302) and
+the golden spectacled key (222); the box of its third level gives the copper disk (120; stub 141, 0x14ad). The iron key (306) and
+the skeleton key (266) are in the program's list of keys (DS:0x3078, for the key ring) but we found nothing that gives them, so
+chests 26 and 31, which only they open, can also be forced, picked or opened by Foramen like a kind 11 chest (ours).
+
 ## The play screen (`roa2screen.js`, `roa2classic.js`)
 Measured from the original in DOSBox (CD version, 23 Dec 2026) and read from STAR.EXE.
 - **Icons:** every screen hands its icon numbers (ICONS.NVF) to one routine (overlay row 261, entry 12): towns and
@@ -672,6 +816,31 @@ Measured from the original in DOSBox (CD version, 23 Dec 2026) and read from STA
 - **Shop prices:** the shop's change is worked on the price in its own coin and rounded up; selling brings half of that,
   to the nearest silver.
 - **Portraits of the opening:** DIALOG.NVF 2 (Elsurion) and 3 (Alatzer). **Temple emblems:** TSYMBOLS.NVF[god - 1] at (83,0).
+
+## The automap (`roa2story.js`)
+AMAPBACK.AIF is the parchment. Each level's row in the level table names its tile file at +10 (u16, a STAR.DAT number);
+the tile's number is the low byte of the square. The party stands at (160,128) and the map moves under it. Squares are
+shown once the party has stood on or beside them.
+**A click on a square** (overlay 145; TJOLMAR.LTX 37 to 40) takes the party there when a way over known squares leads to it. Only
+in towns; below ground the game says to use the teleport spell, and Transversalis opens the same map for one jump, to any square
+one can stand on. The program has a list of square numbers for each place (pointers at DS:0x3c1f for the dungeons, 0x3a66 for
+towns); ours asks the map itself whether the square is free.
+The program puts the party there at once, so nothing on the way happens; that a click takes no time is ours. A flag 0x40 on a square forbids the jump; we have not found
+what sets it. (Shared automap planned: this drawing becomes Star Trail's adapter.)
+
+## Hunger and thirst (`roa2needs.js`)
+Read from stubs 98, 99, 135 and 153. Hero record 0x91 hunger, 0x92 thirst, 0 to 100. Each hour awake +2 and +4, asleep a
+third of that (whole numbers: 0 and 1). Over 90 the hero eats or drinks unasked, from anybody's pack. At 100, a life point
+an hour, awake only. A camp feeds those over 60 and gives drink to those over 70. An inn's or tavern's meal takes 90 off
+both. ITEMS.DAT kind 8: byte 4 is 1 for food, 0 for drink; byte 5 how much. A water skin (30) holds two drinks. The bread
+bag (184) and the magic skin (185) keep their need at 0.
+
+## How the story ends (`roa2story.js`, `events/final*.js`)
+Two items are named Salamander Stone: 279 is the real one, 252 the imitation. Arriving on FINAL3 with the real one, a
+stranger takes it. Winning battle 0x493 brings it back, Ingramosch (NPC 2) joins, and the passages open. Leaving FINAL1
+for Tjolmar then plays OUTRO01 to OUTRO09.FLI with OUTRO.LTX 0 to 8, line 10 last, and line 9 first when the party is
+split. The story is lost when the whole party is dead, when Ingramosch is dead, or twelve midnights after the theft in
+Lowangen (SEQUENCE.LTX 45 to 48).
 
 ## Not read yet
 

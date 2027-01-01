@@ -1,0 +1,21 @@
+# Rabblings Deep (Sea, in Theatres of War): our own submarine game. Not listed until the engine owner says so.
+# Checked against the code (deep/, sea/), 29 December 2026. Our own game: no original, so the original's checks do not apply.
+name: "Sea"
+group: "Theatres of War"
+listed: false
+status: "Our own submarine game. Being built."
+tested: "Our own game: no original"
+play: "deep/index.html"
+checks:
+  files: n/a
+  plays: 40        # a patrol plays from the menu to the debrief; a guess, as there is no plan of the whole game yet
+  compared: n/a
+  extras: n/a      # our own game: everything in it is ours
+  yaml: 30         # some rules read from YAML; most numbers still in the code (sea/). A guess
+  mods: none
+  saves: none
+  origsaves: n/a
+  menu: done       # the Rabblings badge and menu (ui/menu.js)
+  touch: 40        # hover popups open on a long press; the tabbed layout works by tapping
+  screens: 60      # a tabbed layout for phones, upright or on the side (dpmain.js)
+  controller: none

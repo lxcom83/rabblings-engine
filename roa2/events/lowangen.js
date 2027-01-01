@@ -163,8 +163,8 @@ const toll=[menu(L(111),[[L(112),[{turn:2}]],[L(113),[{ifMoney:10,do:[{money:-10
 // 0xd5e; L117 is the party's grumbling). The scene's own pictures and words are in a resource the lab does not read
 // yet, so the lab says it in one line: OUR READING.
 const theftSquares=[[6,5],[5,6],[5,5],[6,6],[7,6],[6,7],[9,42],[10,42],[11,42],[12,42],[28,4],[29,5],[30,4]].map(([c,r])=>sq(c,r));
-const theft=[{if:'lowangen eolan done',do:[{has:'Salamander Stone',do:[
-  {say:L(117),fill:['name']},{take:'Salamander Stone'},{take:'#252'},{set:'lowangen stone stolen'},{setCount:'gavron',to:0}]}]}];
+const theft=[{if:'lowangen eolan done',do:[{has:'#279',do:[
+  {say:L(117),fill:['name']},{take:'#279'},{take:'#252'},{set:'lowangen stone stolen'},{setCount:'gavron',to:0}]}]}];
 
 // The tavern sighting (TAVERN.LTX 144-147, stub 361 0x820): of an evening in a Lowangen tavern, with the stone gone,
 // Gavron looks in and runs. "After him!" starts the chase (DS:0xe84 = 1); shrugging it off ends it for good.

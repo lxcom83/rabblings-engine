@@ -86,8 +86,8 @@ function readMap(b){const w=u16(b,0),h=u16(b,2);if(!w||!h||4+2*w*h>b.length)thro
 function readKinds(b){const k=[];for(let i=0;i<256;i++){const o=3*i;k.push({model:b[o]|0,turn:(b[o+1]|0)&3,mark:!!((b[o+1]|0)&0x80),flags:b[o+2]|0});}return k;}
 
 // ---------- the level table in STAR.EXE ----------
-// Rows of 18 bytes: u16 STAR.DAT numbers of the .MAD, .CYB, .DBG and .INF files, the palette and a picture file,
-// a u16 we do not use, then a far pointer (offset, segment) to the level's model list. The list is rows of
+// Rows of 18 bytes: u16 STAR.DAT numbers of the .MAD, .CYB, .DBG and .INF files, the palette and the automap's
+// pictures (.NVF: one 16 x 16 picture for each square number), a u16 we do not use (the level's song), then a far pointer (offset, segment) to the level's model list. The list is rows of
 // (u8 model number, u16 STAR.DAT number of a .3D file), ending at model number 255; number 254 is a gap.
 // We find the rows by looking for four file numbers that name .MAD, .CYB, .DBG and .INF, so no fixed places are needed.
 function findLevels(exe,star){
@@ -104,7 +104,7 @@ function findLevels(exe,star){
     if(!ok||!models.length)continue;
     const key=u16(e,p)+'/'+u16(e,p+2);if(seen.has(key))continue;seen.add(key);
     const nm=i=>L[i].name.toUpperCase();
-    out.push({map:nm(u16(e,p)),kinds:nm(u16(e,p+2)),info:nm(u16(e,p+6)),palette:u16(e,p+8)<L.length?nm(u16(e,p+8)):null,models,
+    out.push({map:nm(u16(e,p)),kinds:nm(u16(e,p+2)),info:nm(u16(e,p+6)),palette:u16(e,p+8)<L.length?nm(u16(e,p+8)):null,tiles:u16(e,p+10)<L.length?nm(u16(e,p+10)):null,models,
       sky:models.some(m=>/SKY/i.test(m.name))});}
   // name them by their map, adding the kinds file where two levels share a map (Finsterkoppe town and its mine)
   const count=new Map();for(const l of out)count.set(l.map,(count.get(l.map)||0)+1);
@@ -117,12 +117,15 @@ const CELL=172;
 function wallSides(m){const s=new Set();
   for(const f of m.faces){if(!(f.flags&8)||f.corners.length<3)continue;const P=f.corners.map(c=>m.verts[c.v].pos);
     const ys=P.map(p=>p[1]);if(Math.max(...ys)-Math.min(...ys)<40)continue;
+    if(Math.max(...ys)<=-40)continue;   // it hangs above everyone's head (the low passages of the Dwarves' city, B1HOUSE4)
     for(const [ax,sg,name] of [[0,1,'E'],[0,-1,'W'],[2,1,'S'],[2,-1,'N']])if(P.every(p=>p[ax]*sg>=CELL/2-4))s.add(name);}
   return s;}
 
 // A square blocks the way when its model closes three or more sides with walls (houses, wall blocks, palisades),
 // or when it is a pit: water and holes whose faces sink below the floor (y 60).
-function blocking(m){if(wallSides(m).size>=3)return true;
+// The Pit's brook is waded and its basin is climbed down into (the program has events for standing in both).
+const WADED=/^K5BROOK|^K5BRIDG|^K6FLOOR|^K6WATER/i;
+function blocking(m,name){if(name&&WADED.test(name))return false;if(wallSides(m).size>=3)return true;
   for(const f of m.faces){if(f.corners.length<3)continue;if(f.corners.every(c=>m.verts[c.v].pos[1]>=80)&&f.corners.every(c=>Math.abs(m.verts[c.v].pos[0])<=90&&Math.abs(m.verts[c.v].pos[2])<=90)){
     const xs=f.corners.map(c=>m.verts[c.v].pos[0]),zs=f.corners.map(c=>m.verts[c.v].pos[2]);if(Math.max(...xs)-Math.min(...xs)>100&&Math.max(...zs)-Math.min(...zs)>100)return true;}}
   return false;}
@@ -189,7 +192,7 @@ function buildLevel(star,raw,level){
   const map=readMap(star.get(level.map)),kinds=readKinds(star.get(level.kinds));
   const pal=level.palette?readPalette(star.get(level.palette)):null;
   const models=new Map(),missing=new Set(),blocks=new Map();
-  for(const m of level.models){try{const r=readModel(star.get(m.file));models.set(m.id,{...r,name:m.name});blocks.set(m.id,blocking(r));}catch(e){missing.add(m.name);}}
+  for(const m of level.models){try{const r=readModel(star.get(m.file));models.set(m.id,{...r,name:m.name});blocks.set(m.id,blocking(r,m.name));}catch(e){missing.add(m.name);}}
   const emit=emitter(raw,missing),sink=newSink(),solid=new Uint8Array(map.w*map.h),movers=[];
   const isSky=id=>{const m=models.get(id);return m&&/SKY/i.test(m.name);};
   // level.cellModels: {square index: model} for squares the game's events have changed (a floor dropped, a wall opened)

@@ -52,7 +52,7 @@ const across=side=>[{if:'pit3 pit closed',do:[],else:[yesNo(B4(39),[{pick:'choos
 // Dwarves' god: the program lowers a running score by 100 and 300 (we keep it as 'pit favour', OUR READING that
 // it is the same score as the altar's on level 1)
 const grave=spot=>[{if:'pit3 grave '+spot,do:[],else:[
-  {if:'pit3 axe '+spot,do:[],else:[{say:B4(50)},yesNo(B4(51),[{count:'pit favour',by:-100},{give:'hatchet'},
+  {if:'pit3 axe '+spot,do:[],else:[{say:B4(50)},yesNo(B4(51),[{count:'pit favour',by:-100},{give:'#135'},
     {cell:spot,model:24},{say:B4(53)},{set:'pit3 axe '+spot}])]},
   yesNo(B4(52),[{count:'pit favour',by:-300},{cell:spot,model:0},{say:B4(54)},{set:'pit3 grave '+spot}])]}];
 const GRAVES=[[4,12],[5,12],[6,12],[1,13],[4,14],[5,14],[6,14]];

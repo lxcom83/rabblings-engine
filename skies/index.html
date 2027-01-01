@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Air · Theatres of War</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-ui,sans-serif;overflow:hidden}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#menu{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#1b2734cc,#07090cf0)}
+#menu[hidden],#flybar[hidden],#touch[hidden],#thr[hidden]{display:none!important}
+#menu .box{background:#0b0d10ee;border:1px solid #d8b25a;border-radius:10px;padding:18px 22px;width:min(460px,92vw)}
+#menu h1{margin:0 0 4px;color:#d8b25a;font-size:24px;text-align:center}#menu .sub{text-align:center;color:#9aa;margin:0 0 14px}
+#menu .row{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}#menu .row label{width:70px;color:#bbb}
+#menu select,#menu button,#flybar button,.filebtn{background:#151a20;color:#ddd;border:1px solid #5b6470;border-radius:6px;padding:7px 12px;font:inherit;cursor:pointer}
+#menu select{flex:1}#menu button.go{background:#d8b25a;color:#201a0c;font-weight:600;min-width:110px}
+#about{color:#bcc;min-height:2.8em;margin:6px 0}#msg{color:#e9a;min-height:1.2em}
+.filebtn input{display:none}
+#flybar{position:fixed;right:64px;top:8px;display:flex;gap:6px;z-index:3;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:92vw}
+/* the settings are in the Rabblings menu: the shared sky's own buttons are kept out of the bar */#flybar #skyb,#flybar #cumb{display:none!important}#rabb{display:inline-flex;align-items:center}
+#flybar button.on,#eras button.on,#foos button.on{background:#d8b25a;color:#201a0c}#eras,#foos{display:flex;gap:8px;flex:1}#eras button,#foos button{flex:1}
+#menu .row[hidden],#flybar button[hidden],#campmap[hidden]{display:none!important}#menu button:disabled{opacity:.45;cursor:not-allowed}#menu .box{max-height:94vh;overflow:auto}
+#thr{writing-mode:vertical-lr;direction:rtl;position:fixed;right:14px;bottom:60px;height:180px;z-index:3}
+#touch{position:fixed;inset:0;z-index:2;pointer-events:none}#stick{position:absolute;left:0;top:20%;bottom:0;width:50%;pointer-events:auto;touch-action:none}
+#firebtn{position:absolute;right:70px;bottom:70px;pointer-events:auto;width:72px;height:52px;border-radius:8px;background:#222c;color:#fff;border:1px solid #888;font:inherit}
+#unhide{display:none;position:fixed;right:64px;top:8px;z-index:5;opacity:.35;padding:4px 8px}body.bare #unhide{display:block}body.bare #flybar,body.bare #hud,body.bare #touch,body.bare #thr{display:none!important}
+#hud{position:fixed;left:8px;bottom:6px;font:12px monospace;color:#e6eef4;pointer-events:none;white-space:pre-wrap;max-width:calc(100vw - 16px);box-sizing:border-box;z-index:4;text-shadow:0 0 3px #000,0 0 2px #000}
+/* a narrow screen (a phone held upright): the HUD's lines wrap and stand taller, so Fire and the throttle sit above them */
+@media (max-width:560px){#firebtn{bottom:176px}#thr{bottom:176px}}
+#sight{position:fixed;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border:2px solid #ffd86688;border-radius:50%;pointer-events:none;z-index:2}#sight::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#ffd866;border-radius:50%}
+#sight[hidden]{display:none}
+/* the player's own damage: a short line when something is hit, and the panel behind the Damage button (X) */
+#hitline{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:4;pointer-events:none;color:#ffe2a8;font:600 18px system-ui,sans-serif;text-shadow:0 0 4px #000,0 0 2px #000;opacity:0;transition:opacity .4s}#hitline.on{opacity:1}
+#dmgpanel{position:fixed;right:8px;top:52px;z-index:4;background:#0b0d10e6;border:1px solid #d8b25a;border-radius:8px;padding:8px 12px;min-width:180px;max-width:min(300px,80vw);font:13px/1.5 system-ui,sans-serif;cursor:pointer}
+#dmgpanel[hidden]{display:none}#dmgpanel b{color:#d8b25a;display:block;margin-bottom:2px}#dmgpanel .r{display:flex;justify-content:space-between;gap:12px}#dmgpanel .r.bad span:last-child{color:#f08a6a}body.bare #hitline,body.bare #dmgpanel{display:none!important}
+</style></head><body>
+<canvas id="view"></canvas>
+<div id="menu"><div class="box">
+ <h1>Theatres of War</h1><p class="sub" title="Theatres of War: our own war games. This is the air, WW1 and WW2.">Air. Our own planes, no game files needed.</p>
+ <div class="row"><label for="mission">Mission</label><select id="mission" title="What to fly. Hover over a mission for what it asks."></select></div>
+ <div class="row" id="erarow" hidden><label>Era</label><span id="eras" title="The years to fly in: each has its own planes and its own airfields"></span></div>
+ <div class="row" id="camprow" hidden><label for="campmonth">Date</label><select id="campmonth" title="Campaign date: the month. The planes, the formations, the heights and the front are those of that month."></select><select id="campyear" title="Campaign date: the year, 1915 to 1918"></select></div>
+ <div class="row" id="camprow2" hidden><label for="campside">Side</label><select id="campside" title="Whose side you fly for: the plane list shows what that side flew that month"></select><label for="camptask" style="margin-left:6px">Task</label><select id="camptask" title="What Generate makes: Any picks a task that suits the plane and the date"></select><button id="gen" title="Make a quick mission for that month, added to the mission list">Generate</button></div>
+ <div class="row" id="seasonrow"><label for="season">Season</label><select id="season" title="The time of year over the Vale: the crops in the fields, the leaves on the trees, snow in winter. By date: the campaign's month (summer for a free flight)."><option value="">By date</option><option value="spring">Spring</option><option value="summer">Summer</option><option value="autumn">Autumn</option><option value="winter">Winter</option></select></div>
+ <div class="row"><label for="plane">Plane</label><select id="plane" title="Your plane, for missions that let you choose"></select></div>
+ <div class="row" id="foorow" title="Foo fighters: the glowing balls of light that aircrews reported pacing their planes at night over the Rhine in 1944-45. Harmless; they never show on any map and cannot be shot. WW2 flights only."><label style="width:auto;min-width:70px">Foo fighters</label><span id="foos"></span></div>
+ <div id="about"></div><div id="campmap" hidden></div>
+ <div class="row"><button class="go" id="fly" title="Fly the mission (Enter)">Fly</button>
+  <label class="filebtn" title="Open a Rabblings level or mission file of your own (.json or .yaml). A level on its own is flown as a free flight.">Open file<input id="file" type="file" accept=".json,.yaml,.yml" multiple></label>
+  <a class="filebtn" href="../theatres/index.html" style="text-decoration:none" title="Back to Theatres of War">Back</a><button class="filebtn" id="rabb" type="button">Rabblings</button></div>
+ <div class="row" id="imports" hidden title="Optional. Fly a classic flight game you own in this engine: its files load from your own copy and never leave your device."><label>Imports</label></div>
+ <div id="msg"></div>
+</div></div>
+<div id="flybar" hidden><button id="back" title="Back to the menu (Escape)">Menu</button><button id="hideb" title="Hide the buttons and text for a picture (H)">Hide</button><button id="viewb" title="Cockpit or outside (C)">View</button><button id="pauseb" title="Pause (P)">Pause</button><button id="gearb" title="Wheels up or down (G)">Gear</button><button id="flapb" title="Flaps up or down (F): slower landings, more drag">Flaps</button><button id="dmgb" title="Damage: what has been hit on your plane (X)">Damage</button><button id="again" hidden title="Fly again (R)">Again</button></div>
+<div id="hitline" aria-live="polite"></div><div id="dmgpanel" hidden title="What has been hit on your plane, worst first. Damage (X) closes it."></div>
+<button id="unhide" title="Show the buttons again (H)">Show</button>
+<div id="touch" hidden><div id="stick" title="Stick: drag to steer"></div><button id="firebtn" title="Fire">Fire</button></div>
+<input id="thr" type="range" min="0" max="100" value="80" title="Throttle" hidden>
+<div id="sight" hidden></div>
+<div id="hud"></div>
+<script src="../lib/clock.js?v=20261229m5"></script>
+<script src="../lib/three/three.min.js"></script>
+<script src="../lib/three/GLTFLoader.js"></script>
+<script src="../mod/yaml.js?v=20261231b"></script>
+<script src="../ui/options.js?v=20261229m4"></script><script src="../ui/inputdebug.js?v=20261230s1"></script><script src="../ui/sticks.js?v=20261230s4"></script><script src="../input/pad.js?v=20261229pa"></script><script>/* the controller works the menus (input/pad.js); the flying is ui/sticks.js */addEventListener('DOMContentLoaded',()=>RabPad.setup({game:'skies',menusOnly:true,menus:['.rab-menu']}));</script><script>addEventListener('DOMContentLoaded',()=>{const r=document.querySelector('#menu .row:has(#fly)');if(r)RabSticks.button(r);});</script>
+<script src="../levels/level.js?v=20261231b"></script><script src="../levels/landgen.js?v=20261231b"></script><script src="../levels/mission.js?v=20261231b"></script>
+<script src="../flight/plane.js?v=20261231rl2"></script><script src="../flight/damage.js?v=20261231rbf"></script><script src="../flight/planes.js?v=20261231f"></script><script src="../render/detail.js?v=20261228dt"></script><script src="../flight/planemodel.js?v=20261228dt"></script>
+<script src="../flight/land.js?v=20261231a"></script><script src="../flight/fx.js?v=20261231f"></script><script src="../flight/realism.js?v=20261230s2"></script><script src="../flight/fight.js?v=20261231rl2"></script><script src="../flight/controls.js?v=20261229m3"></script>
+<script src="../flight/mission.js?v=20261231b"></script><script src="../flight/missionui.js?v=20261229a"></script><script src="../flight/foo.js?v=20261231b"></script><script src="../flight/sortie.js?v=20261231f"></script>
+<script src="../render/sky.js?v=20261231a"></script><script src="../flight/look.js?v=20261229w"></script><script src="../flight/art.js?v=20261229cv"></script><script src="../flight/scatter.js?v=20261228dt"></script><script src="../levels/front.js?v=20261231b"></script><script src="../world/country.js?v=20261231zd"></script><script src="../flight/country.js?v=20261231zd"></script><script src="../flight/gfx.js?v=20261231zd"></script><script src="../world/nav.js?v=20261229w"></script><script src="../world/routes.js?v=20261229w"></script><script src="../flight/traffic.js?v=20261228dt"></script><script src="../flight/world.js?v=20261229rv"></script>
+<script src="../flight/roster.js?v=20261231b"></script><script src="../levels/missiongen.js?v=20261231b"></script><script src="../flight/balloon.js?v=20261231b"></script><script src="skcampaign.js?v=20261231b"></script>
+<script src="../ui/skin.js?v=20261229m"></script><script src="../ui/menu.js?v=20261230s1"></script>
+<script src="skmain.js?v=20261229pa"></script>
+<script>/* the optional imports: listed in ../imports/flight.json, outside this game, and each shown only if its folder is there,
+   so taking an import out of the engine leaves Skies whole */
+(async()=>{try{const r=await fetch('../imports/flight.json');if(!r.ok)return;const row=document.getElementById('imports');
+  for(const g of await r.json()){try{const h=await fetch(g.href,{method:'HEAD'});if(!h.ok)continue;}catch(e){continue;}
+    const a=document.createElement('a');a.className='filebtn';a.href=g.href;a.style.textDecoration='none';a.textContent=g.name;a.title=g.why||'';row.append(a);row.hidden=false;}}catch(e){}})();</script>
+</body></html>

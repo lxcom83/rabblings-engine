@@ -1,0 +1,18 @@
+{
+ "_about": "Measured on our seasons' pictures by tools/redbaron_art.py: the water's mean colour (0 to 255)",
+ "river-fall": [
+  51,
+  57,
+  59
+ ],
+ "river-winter": [
+  90,
+  100,
+  102
+ ],
+ "river-spring": [
+  60,
+  71,
+  71
+ ]
+}

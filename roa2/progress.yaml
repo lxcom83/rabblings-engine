@@ -1,0 +1,26 @@
+# Realms of Arkania II: Star Trail: how far it has come, for the progress page (docs/PROGRESS.md).
+# Checked against roa2/FORMATS.md, roa2/README.md, rulesets/startrail/, docs/ENGINE-STATUS.md and the code, 29 December 2026.
+# There is no roa2/ORIGINAL-VS-OURS.md yet.
+name: "Realms of Arkania"
+group: "Older games"
+listed: true
+status: "An early test of Star Trail, from the opening to the closing films."
+tested: "GOG CD version (STAR.EXE of 1,370,208 bytes)"
+play: "roa2/realms.html"
+checks:
+  files: 90        # every picture, archive and film read, each byte used (tools/roa2_bytes.js); documents, recipes and some records not read yet
+  plays: 60        # party, towns, 22 levels, battles and travel play; documents, illnesses, notices, people in the streets and road events missing; not played through
+  compared: 10     # screens compared in DOSBox while reading the files; no comparison document or fixed list of points yet
+  extras: 50       # our battle screen, Instant Battle with points, modern looks; all optional. A guess
+  yaml: done       # rulesets/startrail/ (nine files) with a README
+  mods: 50         # the older MOD folder inside the game folder is read; the MODS layout of Step 2 is not yet
+  saves: 70        # saved in this browser, and to a file and back; the file is our own JSON, not the shared .rabsave
+  origsaves: none  # the original's own saved games are not read
+  menu: done       # the Rabblings badge and menu (ui/menu.js)
+  touch: 30        # tap and long-press on lists and fights; most screens not made for a finger
+  screens: 40      # our screens fold for narrow windows; the original's screens keep their shape
+  controller: none # no controller support yet (no input/pad.js)
+notes:
+  - "No comparison document yet."
+  - "Mods only from a MOD folder inside the game folder."
+  - "No controller support yet."

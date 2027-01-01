@@ -31,7 +31,10 @@ async function take(list){const say=m=>{$('loadmsg').textContent=m;};say('Readin
     say(newMods?'The .yaml files were not loaded: a mod goes in a MODS folder, one folder per mod, in Step 2.':'');const one=['uw1','uw2'].filter(g=>games[g]);if(one.length===1&&!take.noFront)front(one[0]);else showTitle();}
   catch(e){console.error(e);say('Could not read the files: '+e.message);}}
 /* Step 1 and Step 2 of the shared loading screen (ui/loadscreen.js) */
-RabLoad.create({box:$('loadbox'),game:'underworld',start:'Open Ultima Underworld',accept:'.gog,.iso,.bin,.ark,.gr,.tr,.dat,.xmi,.voc,.exe',
+const UW_HOW_KEYS=['view','textures','wear','space','looks'];   /* the option keys of view.js, for the toggle before the view exists */
+RabLoad.create({box:$('loadbox'),game:'underworld',rules:['underworld'],how:{mode:()=>view&&view.HOW?view.HOW.mode():RabOptions.ends('underworld',UW_HOW_KEYS).mode(),set:v=>view&&view.HOW?view.HOW.all(v):RabOptions.ends('underworld',UW_HOW_KEYS).set(v)},
+ about:{"status": "The Stygian Abyss and Labyrinth of Worlds, from the opening films and character creation to both endings, with the original sound and music. Classic plays on the original's own screen, checked level by level against the originals.", "bring": "your GOG copy's game.gog, which holds both games.", "buy": {"label": "Ultima Underworld 1+2 on GOG", "href": "https://www.gog.com/en/game/ultima_underworld_1_2"}},
+ start:'Open Ultima Underworld',accept:'.gog,.iso,.bin,.ark,.gr,.tr,.dat,.xmi,.voc,.exe',
  titles:[{id:'uw',name:'Ultima Underworld I and II',needs:[['*.GOG','*.ISO','*.BIN','LEV.ARK']],note:'The GOG copy\'s game.gog holds both games. A folder with DATA, CRIT, SOUND and CUTS inside works too.'}],
  ruleset:{version:1,files:UWRules.FILES.map(f=>f+'.yaml')},
  onStart(got){modList=got.mods||[];if(got.report&&got.report.length)console.info(got.report.join('\n'));take(got.all.map(x=>{try{x.file.relPath=x.path;}catch(e){}return x.file;}));}});
@@ -127,7 +130,12 @@ function showTitle(){running=false;if(classic&&classic.cur)classic.cur.hidden=tr
   for(const g of have){const s=saves(g),b=el('div',{className:'grid2'});b.append(el('button',{className:'go wide',textContent:'Play '+NAMES[g],onclick:()=>front(g)}));b.append(el('button',{textContent:'Quick new game',onclick:()=>create(g)}));if(s.length)b.append(el('button',{textContent:'Continue: '+s[0].name+', level '+s[0].level,onclick:()=>loadGame(g,s[0].n)}));if(s.length>1)b.append(el('button',{className:'wide',textContent:'Load another save',onclick:()=>pickSave(g,c,showTitle)}));c.append(el('h2',{textContent:NAMES[g],style:'margin-top:14px'}),b);}
   c.append(el('p',{className:'small',style:'margin:14px 0 8px',textContent:modList.length?'Mods on: '+modList.map(m=>m.name+(m.num!=null?' ~'+m.num:'')).join(', '):'No mods loaded.'}),el('div',{className:'grid2'},el('button',{textContent:'Game files and mods',onclick:()=>{T.hidden=true;$('load').hidden=false;}}),el('button',{textContent:'Controls',onclick:()=>RabPad.openSetup()})));}
 function pickSave(g,box,back){box.innerHTML='';box.append(el('h2',{textContent:'Load a save'}));const l=el('div',{style:'display:grid;gap:8px'});for(const s of saves(g))l.append(el('button',{style:'text-align:left',textContent:(s.n==='auto'?'Autosave':'Slot '+s.n)+': '+s.name+', level '+s.level+' '+s.cls+', '+s.place+' ('+new Date(s.t).toLocaleString()+')',onclick:()=>loadGame(g,s.n)}));l.append(el('button',{textContent:'Back',onclick:back}));box.append(l);}
-async function start(g){which=g;G=games[g];R=await rules(g);if(R.notes.length)console.warn(R.notes.join('\n'));game=new UWGame.Game(G,R,ui);if(!view){view=new UWView.View($('view'));view.V.start((dt,t)=>loop(t),{selfDraw:true});makeClassic();}   /* the shared redraw loop; view.frame draws */view.use(game);view.U.uMode.value=+(opt.get('light')||0);armPics=null;}
+/* modern looks (off unless chosen): what gives light on this level, near the player */
+let looks=null;
+function lamps(){const L=[],P=game&&game.P;if(!P||!game.L)return L;const X=Math.floor(P.x),Y=Math.floor(P.y);for(let y=Math.max(0,Y-14);y<=Math.min(63,Y+14);y++)for(let x=Math.max(0,X-14);x<=Math.min(63,X+14);x++){const t=game.L.tiles[y*64+x];if(!t.type)continue;
+    for(const o of t.list){const l=R.light.get(o.id);let k=l&&l.on?String(l.id).replace(/^lit_/,''):null;if(!k){const n=game.G.text.get(4,o.id)||'';if(/^(a |an )?_?(fire|campfire|flame|brazier)/i.test(n.replace(/^an?_/,'')))k='fire';else if(/fountain/i.test(n))k='fountain';}if(k)L.push({key:'o'+o.i+'.'+x+'.'+y,kind:k,x:x+(o.x+.5)/8,y:o.z/32,z:-(y+(o.y+.5)/8)});}
+    if(x%3===0&&y%3===0&&game.liquid(x+.5,y+.5)==='lava')L.push({key:'l'+x+'.'+y,kind:'lava',x:x+.5,y:t.floor*.25,z:-(y+.5)});}return L;}
+async function start(g){which=g;G=games[g];R=await rules(g);if(R.notes.length)console.warn(R.notes.join('\n'));game=new UWGame.Game(G,R,ui);if(!view){view=new UWView.View($('view'));view.V.start((dt,t)=>loop(t),{selfDraw:true});makeClassic();badge();}   /* the shared redraw loop; view.frame draws */view.use(game);view.U.uMode.value=+(opt.get('light')||0);if(!looks&&window.RabGameLooks)looks=RabGameLooks.start({V:view.V,rules:'../rulesets/underworld/looks.yaml',store:RabGameLooks.kept(()=>view.HOW),unit:.45,ownLight:on=>{view.U.uMode.value=on?+(opt.get('light')||0):2;},lamps});armPics=null;view.onHow=k=>{if(classic&&game)classic.set(classicOn());if(looks&&(k==='looks'||k===null))looks.choose(view.HOW.get('looks'));};}
 async function create(g){try{which=g;G=games[g];R=await rules(g);}catch(e){alert(e.message);return;}
   const T=$('title'),c=T.firstElementChild,o={female:false,left:false,easy:false,cls:R.classes[0].id,face:0,name:'',skills:{}};
   const draw=()=>{const nm=c.querySelector('input');if(nm)o.name=nm.value;c.innerHTML='';const cl=R.classes.find(k=>k.id===o.cls),two=(a,b,k)=>el('div',{className:'grid2'},el('button',{className:!o[k]?'go':'',textContent:a,onclick:()=>{o[k]=false;draw();}}),el('button',{className:o[k]?'go':'',textContent:b,onclick:()=>{o[k]=true;draw();}}));
@@ -152,7 +160,7 @@ async function loadGame(g,n){try{const S=saveStore(g),r=S&&S.load(n);if(!r)retur
 /* ---------- what the game tells the page ---------- */
 const dirty=new Set();
 const ui={classic:()=>!!(classic&&classic.on),msg(t){if(classic)classic.msg(t);const L=$('log');for(const s of String(t).split('\n').filter(Boolean)){const d=el('div',{textContent:s});L.append(d);setTimeout(()=>d.classList.add('old'),9000);setTimeout(()=>d.remove(),10200);}while(L.children.length>6)L.firstChild.remove();},
-  sound:s=>play(s),fx(k,x,y,z,n){view&&view.spark(k,x,y,z,n);},changed(w){dirty.add(w);if(w==='hold')held();},
+  sound:(s,x,y,z)=>play(s,x,y,z),fx(k,x,y,z,n){view&&view.spark(k,x,y,z,n);},changed(w){dirty.add(w);if(w==='hold')held();},
   flash(c){const f=$('flash');f.style.background=c;f.style.transition='none';f.style.opacity=.45;requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transition='opacity .5s';f.style.opacity=0;}));if(c==='#c02020'){view.shake=.09;window.RabRumble&&RabRumble.hit&&RabRumble.hit();}},
   talk:c=>talkOpen(c),log(t){if(LAB){const d=$('trig');d.append(t+'\n');while(d.childNodes.length>80)d.firstChild.remove();d.scrollTop=1e6;}},
   open(o){if(game.has(o)||game.near(o)){if(o.kids===undefined)game.kids(o);const lock=o.kids.find(k=>k.id===271);if(lock&&(lock.flags&1)){const key=game.all().find(k=>(R.obj.get(k.id)||{}).use==='key'&&k.owner===(lock.link&63));if(!key)return ui.msg('It is locked.');game.useOn(key,o);}bagOpen=[o];show('bag');}},
@@ -200,8 +208,10 @@ function magic(){const P=game.P,box=el('div'),names={A:'An',B:'Bet',C:'Corp',D:'
   draw();panel='magic';mid('Magic',el('div',{className:'small',textContent:'Mana '+P.mana+' of '+P.maxmana+'. Aim, then press V (or the cast button) to cast what is on the shelf.'}),box);}
 function cast(){const s=R.spellRune.get(game.P.shelf.join(''));if(!game.P.shelf.length){show('magic');return;}if(game.cast()&&s){(game.P.known||(game.P.known={}))[s.id]=1;}}
 function tune(){const g=el('div',{style:'display:grid;grid-template-columns:repeat(5,1fr);gap:6px'});let t='';const hit=n=>{t=(t+n).slice(-12);note([262,294,330,349,392,440,494,523,587,659][(n+9)%10]);if(!G.uw2&&t.endsWith('354237875')&&game.no===2&&!game.P.quest.cup){game.P.quest.cup=1;game.give(game.make(174));ui.msg(game.t1(136));}};for(let i=0;i<10;i++)g.append(el('button',{textContent:i,onclick:()=>hit(i)}));tune.hit=hit;panel='tune';mid('Play a tune',g);}
+/* the Rabblings button in the game's own menu (Master Rules 1.13): opens the shared menu (UMENU, badge below) */
+function rabButton(){const b=el('button',{type:'button',textContent:'Rabblings'});if(!window.RabMenu||!UMENU)return '';RabMenu.mark(b,28);b.onclick=()=>UMENU.open();return b;}
 function menu(){const L=view.U.uMode.value,W=['Light: the game\'s steps','Light: smooth','Light: bright'];const sl=el('div',{style:'display:grid;gap:8px'},el('div',{className:'grid2'},...['1','2','3','4'].map(n=>{const i=saves(which).find(s=>s.n===n);return el('button',{textContent:'Save '+n+(i?': '+i.name+' L'+i.level:' (empty)'),onclick:()=>{ui.msg(save(n)?'Game saved.':'Could not save: this browser has no room left.');closeAll();}});})),
-   el('button',{textContent:'Load a save',disabled:!saves(which).length,onclick:()=>{const b=el('div');mid('Load',b);pickSave(which,b,()=>{closeAll();});}}),el('div',{className:'grid2'},el('button',{textContent:W[L],onclick:e=>{const v=(view.U.uMode.value+1)%3;view.U.uMode.value=v;opt.set('light',v);e.target.textContent=W[v];}}),el('button',{textContent:'Sound: '+(mute?'off':'on'),onclick:e=>{mute=!mute;opt.set('mute',mute?1:0);sndVol();e.target.textContent='Sound: '+(mute?'off':'on');}}),el('button',{textContent:'Controls',onclick:()=>RabPad.openSetup()}),el('button',{textContent:'Rest here (camp)',onclick:()=>{closeAll();game.sleep(game.all().some(o=>o.id===289));}})),el('button',{textContent:'Main menu',onclick:()=>{save('auto');showTitle();}}));
+   el('button',{textContent:'Load a save',disabled:!saves(which).length,onclick:()=>{const b=el('div');mid('Load',b);pickSave(which,b,()=>{closeAll();});}}),el('div',{className:'grid2'},el('button',{textContent:W[L],onclick:e=>{const v=(view.U.uMode.value+1)%3;view.U.uMode.value=v;opt.set('light',v);e.target.textContent=W[v];}}),el('button',{textContent:'Sound: '+(mute?'off':'on'),onclick:e=>{mute=!mute;opt.set('mute',mute?1:0);sndVol();e.target.textContent='Sound: '+(mute?'off':'on');}}),el('button',{textContent:'Controls',onclick:()=>RabPad.openSetup()}),el('button',{textContent:'Rest here (camp)',onclick:()=>{closeAll();game.sleep(game.all().some(o=>o.id===289));}})),el('button',{textContent:'Main menu',onclick:()=>{save('auto');showTitle();}}),rabButton());
   panel='menu';mid('Menu',sl,el('p',{className:'small',style:'margin:10px 0 0',textContent:'WASD move, arrows or drag to look, hold Shift to walk carefully (you stop at ledges), Space jump. E or click uses what you point at, L looks at it. Hold F (or right mouse) to draw back, let go to strike: look up to bash, down to stab. I bag, C character, R magic, V cast, M map.'}));}
 
 /* ---------- the map ---------- */
@@ -318,7 +328,8 @@ const SND={node:null,ready:null,game:null,fx:[],turn:{},song:null,mood:null};
 function sndStart(){const a=ac();if(!a||!a.audioWorklet||SND.ready)return SND.ready;
   SND.ready=(async()=>{try{const url=URL.createObjectURL(new Blob([RabAdlib.workletSource()],{type:'text/javascript'}));await a.audioWorklet.addModule(url);
     SND.node=new AudioWorkletNode(a,'rab-adlib',{numberOfInputs:0,outputChannelCount:[2]});SND.node.connect(MIX.output());if(window.UW_TEST){SND.an=a.createAnalyser();SND.node.connect(SND.an);}sndVol();}catch(e){console.warn('original sound unavailable',e);SND.node=null;}})();return SND.ready;}
-function sndVol(){if(SND.node)SND.node.port.postMessage({musicVol:mute||opt.get('musicOff')==='1'?0:+(opt.get('music')||.5),fxVol:mute||opt.get('sfxOff')==='1'?0:+(opt.get('sfx')||.6)});}   /* musicOff, sfxOff: the original's options screen */
+const level=(k,def)=>{const v=opt.get(k);return v==null||v===''||isNaN(v)?def:+v;};   /* 0 is a level too: silent */
+function sndVol(){if(SND.node)SND.node.port.postMessage({musicVol:mute||opt.get('musicOff')==='1'?0:level('music',.5),fxVol:mute||opt.get('sfxOff')==='1'?0:level('sfx',.6)});}   /* musicOff, sfxOff: the original's options screen */
 async function sndGame(g){const GG=games[g];if(!GG)return;await sndStart();if(!SND.node||SND.game===g)return;SND.game=g;SND.song=null;
   SND.node.port.postMessage({bank:RabAdlib.readAD(GG.files.get('SOUND/UW.AD'))});SND.fx=UW.readEffects(GG.files.get('SOUND/SOUNDS.DAT'),GG.uw2);}
 /* a song by name, looped; the same song again does nothing */
@@ -326,10 +337,16 @@ async function song(name){if(!name){if(SND.node&&SND.song){SND.node.port.postMes
   const f=G&&G.files.get('SOUND/'+name+'.XMI');const x=f&&RabAdlib.readXMI(f);if(!x)return;SND.song=name;SND.node.port.postMessage({song:x,loop:true});}
 /* the music for what is going on: called now and then while playing */
 function mood(m){if(!R||!R.music||SND.mood===m)return;SND.mood=m;let l=R.music[m];if(l==null&&m!=='explore')l=R.music.explore;if(Array.isArray(l))l=l[Math.floor(Math.random()*l.length)];song(l||null);}
-function voc(n){const k='SOUND/SP'+String(n).padStart(2,'0')+'.VOC',v=G&&G.files.get(k);if(!v||!AC||mute)return false;
-  if(!MIX.has(k)){let d;try{d=RabVOC.readVoc(v);}catch(e){return false;}MIX.add(k,d.samples,d.rate);}return !!MIX.play(k,{vol:+(opt.get('sfx')||.6)});}
-function play(s){if(mute)return;const S=R&&R.sounds;
+function loadVoc(k){const v=G&&G.files.get(k);if(!v||!AC||mute)return false;if(!MIX.has(k)){let d;try{d=RabVOC.readVoc(v);}catch(e){return false;}MIX.add(k,d.samples,d.rate);}return true;}
+function voc(n){const k='SOUND/SP'+String(n).padStart(2,'0')+'.VOC';return loadVoc(k)&&!!MIX.play(k,{vol:+(opt.get('sfx')||.6)});}
+/* sounds from where they happen (audio/space.js), when the player chose that: four more synthesiser voices, each put where its sound is */
+const EAR=RabSpace.create(MIX,{unit:.45,blocked:(a,b)=>game&&game.w&&game.w.clear(a.x,-a.z,a.y,b.x,-b.z,b.y)?0:.8}),FAR={list:[],turn:0,game:null};let measured=0;
+const spaceOn=()=>!!(view&&view.HOW&&view.HOW.get('space'));
+function farVoices(){if(!SND.node||!AC)return null;if(FAR.game!==SND.game){for(const v of FAR.list){v.s.stop();v.node.port.postMessage({quit:true});}FAR.list=[];FAR.game=SND.game;const g=games[SND.game],bank=RabAdlib.readAD(g.files.get('SOUND/UW.AD'));for(let i=0;i<4;i++){const node=new AudioWorkletNode(AC,'rab-adlib',{numberOfInputs:0,outputChannelCount:[2]});node.port.postMessage({bank});const s=EAR.from(node,{range:18,vol:1.25});if(!s)return null;FAR.list.push({node,s});}}return FAR.list;}
+function hear(){if(!spaceOn()||!game||!game.w)return;const P=game.P;EAR.listen({x:P.x,y:P.z+.55,z:-P.y,yaw:-P.yaw,pitch:P.pitch});if(performance.now()-measured>500){measured=performance.now();EAR.measure((dx,dy,dz)=>{const e=P.z+.55;for(let d=.25;d<14;d+=.25){const t=game.w.tile(P.x+dx*d,P.y-dz*d);if(!t||!t.type)return d/.45;const z=e+dy*d;if(z>=4||z<=game.w.floorH(P.x+dx*d,P.y-dz*d))return d/.45;}return 14/.45;});}EAR.update();}
+function play(s,x,y,z){if(mute)return;const S=R&&R.sounds,at=x!=null&&spaceOn()&&game&&{x,y:(z==null?game.P.z:z)+.4,z:-y};
   if(S&&s in S&&SND.node){let n=S[s];if(n===null)return;if(Array.isArray(n)){const k=SND.turn[s]=((SND.turn[s]||0)+1)%n.length;n=n[k];}const e=SND.fx[n];if(!e)return;
+    if(at){if(G&&G.uw2&&e.voc>=0){const k='SOUND/SP'+String(e.voc).padStart(2,'0')+'.VOC';if(loadVoc(k)&&EAR.play(k,{...at,vol:+(opt.get('sfx')||.6)*1.4,range:18}))return;}const L=farVoices();if(L){const v=L[FAR.turn++%L.length];v.s.move(at.x,at.y,at.z);v.node.port.postMessage({musicVol:0,fxVol:+(opt.get('sfx')||.6)});v.node.port.postMessage({fx:e});return;}}
     if(G&&G.uw2&&e.voc>=0&&voc(e.voc))return;SND.node.port.postMessage({fx:e});return;}
   old(s);}
 function old(s){if(!AC||mute)return;const slide=(a,b,d,v,t)=>{const o=note(a,d,v,t);if(o)o.frequency.exponentialRampToValueAtTime(b,AC.currentTime+d);};
@@ -345,7 +362,7 @@ function stats(){const P=game&&game.P;if(!P)return;const b=$('bars').children;b[
 /* which music fits: death, a fight, low health, the map, or wandering */
 function moodNow(){if(!game||!game.P)return;const P=game.P;if(P.dead)return mood('death');if(panel==='map')return mood('map');
   const fight=game.npcs().some(n=>n.hunting>0&&n.act!=='dying'&&game.dist(n)<8);if(fight)return mood('combat');if(P.hp<P.maxhp*.3)return mood('injured');mood('explore');}
-setInterval(()=>{if(running&&!menuHold)moodNow();},1500);
+setInterval(()=>{if(running)moodNow();},1500);
 function update(dt){const P=game.P;game.lazySwitch=classicOn();   /* Classic: a used switch's picture waits for your next move, as in both originals (the second's: the castle's lever at 28, 31, DOSBox) */if(!panel&&!game.conv&&$('talk').hidden){const k=c=>keys[c]?1:0;game.step(dt,{fwd:k('KeyW')+k('ArrowUp')-k('KeyS')-k('ArrowDown'),side:k('KeyD')-k('KeyA'),turn:k('ArrowRight')-k('ArrowLeft'),walk:!!(keys.ShiftLeft||keys.ShiftRight),jump:!!keys.Space,down:!!keys.KeyQ});
     if(charge>=0){charge=Math.min(1,charge+dt*game.drawRate());$('power').hidden=false;$('power').firstChild.style.width=charge*100+'%';}
     if(!P.dead){autoT+=dt;if(autoT>120){autoT=0;save('auto');}}}
@@ -370,7 +387,6 @@ function makeClassic(){if(!window.UWClassic)return;classic=new UWClassic.Classic
        r=k==='save'?classic.optRow(x,y):-1,onLine=k==='save'?r>=0&&classic.L.opts.save&&classic.L.opts.save.rows[r]===T.n:y>=classic.L.scroll.y;
      if(onLine){e.stopImmediatePropagation();e.preventDefault();TYPE.enter();}},true);   /* before the screen's own click */
    classic.cv.addEventListener('pointerdown',()=>{const k=typing();if(!k){TYPE.off();return;}if(!TYPE.active)TYPE.on(k==='save'?classic.opt.typing.text:classic.asking.text,send);});}   /* after it */
-  view.onHow=()=>{if(classic&&game)classic.set(classicOn());};
   classic.onLayout=r=>{const a=$('arm').style;if(r){a.left=r.x+'px';a.top=r.y+'px';a.width=r.w+'px';a.height=r.h+'px';a.right=a.bottom='auto';}else a.cssText='';};}
 /* a click in the original's window does what the lit icon says; with none lit, what a click does in ours */
 /* the target pointer's mark (Classic, first game): the spell or wand goes off along the line through the pointer, at the creature
@@ -381,15 +397,23 @@ function classicAct(h,look){const m=classic.mode;if(classic.view(game))return;
   if(m==='talk'){if(o.npc)return game.talkTo(o);return ui.msg(classic.noTalk(game));}
   if(m==='get'){if(game.canTake(o)&&(game.near(o)||h.d<=game.R.movement.reach*1.25))return game.take(o);return act(h,true);}
   act(h,false);}
-let menuHold=false;   /* the Rabblings menu (uwmenu.js) is open: the world is drawn, nothing moves */
-function loop(t){if(!running||!game||!game.P)return;const dt=Math.min(.05,(t-last)/1000);last=t;if(menuHold){view.frame(0);return;}update(dt);draw(dt);}
-function draw(dt){view.frame(dt);arm(dt);if(classic)classic.frame();const P=game.P;if(tick++%6===0){const h=mouse.on&&!drag?target(mouse.x,mouse.y):target(0,0);aimAt=mouse.on&&!drag?h:h;const o=h&&h.o,ok=o&&h.d<6&&!(o.id===327&&!o.found)&&![366,367,365].includes(o.id);$('aim').textContent=ok?nice(o):'';game.aimThing=o||null;cv.style.cursor=o&&h.d<3?'pointer':'default';const d=Math.round(P.yaw/(Math.PI/4))&7;$('compass').textContent=['N','NE','E','SE','S','SW','W','NW'][d];if(panel)$('aim').textContent='';}}
-if(window.UWMenuSetup)UWMenuSetup({opt,
-  hold:b=>{menuHold=b;for(const k in keys)keys[k]=false;charge=-1;try{if(AC){if(b&&AC.state==='running')AC.suspend();else if(!b&&AC.state==='suspended')AC.resume();}}catch(e){}if(!b)last=performance.now();},
-  playing:()=>!!(running&&game&&game.P),which:()=>which,title:()=>which?NAMES[which]:'Ultima Underworld',
-  saves:()=>which?saves(which):[],store:()=>which?saveStore(which):null,load:n=>loadGame(which,n),
-  light:()=>view?view.U.uMode.value:+(opt.get('light')||0),setLight:v=>{opt.set('light',v);if(view)view.U.uMode.value=v;},
-  mute:()=>mute,setMute:v=>{mute=!!v;opt.set('mute',v?'1':'0');sndVol();},sndVol,
-  ownMenu:()=>{if(running&&game&&!panel)menu();},mods:()=>modList,view:()=>view,picture:()=>classic&&classic.on?classic.cv.getBoundingClientRect():null});
-window.UWPage={msg:t=>{try{ui.msg(t);}catch(e){}},take,front,snd:()=>{let rms=0;if(SND.an){const d=new Float32Array(2048);SND.an.getFloatTimeDomainData(d);rms=Math.sqrt(d.reduce((a,v)=>a+v*v,0)/d.length);}return {node:!!SND.node,song:SND.song,mood:SND.mood,fx:SND.fx.length,ctx:AC&&AC.state,rms};},play:s=>play(s),get game(){return game;},get view(){return view;},update,draw,show,closeAll,start:async(g,o)=>{await start(g);game.newPlayer(Object.assign({name:'Tester',cls:'fighter'},o));begin();},stop(){running=false;},go(){running=true;last=performance.now();},act,target,useAhead,save,loadGame,talkNext,showTitle,create};
+function loop(t){if(!running||!game||!game.P)return;const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);draw(dt);}
+function draw(dt){view.frame(dt);hear();arm(dt);if(classic){classic.frame();optBadge();}const P=game.P;if(tick++%6===0){const h=mouse.on&&!drag?target(mouse.x,mouse.y):target(0,0);aimAt=mouse.on&&!drag?h:h;const o=h&&h.o,ok=o&&h.d<6&&!(o.id===327&&!o.found)&&![366,367,365].includes(o.id);$('aim').textContent=ok?nice(o):'';game.aimThing=o||null;cv.style.cursor=o&&h.d<3?'pointer':'default';const d=Math.round(P.yaw/(Math.PI/4))&7;$('compass').textContent=['N','NE','E','SE','S','SW','W','NW'][d];if(panel)$('aim').textContent='';}}
+/* the same button on the original's options screen: under its last row, in the clear place above the crystal, while the first list shows */
+let OB=null,obWas='';
+function optBadge(){const c=classic,on=!!(c.on&&c.opt&&c.opt.at==='main'&&UMENU),O=c.L&&c.L.opts,r=on&&O?c.cv.getBoundingClientRect():null,k=r?[r.left,r.top,r.width].map(Math.round).join():'';if(k===obWas)return;obWas=k;
+  if(!OB){OB=el('button',{type:'button',id:'uw-rab',textContent:'Rabblings'});RabMenu.mark(OB,20);OB.onclick=e=>{e.stopPropagation();UMENU.open();};OB.onpointerdown=e=>e.stopPropagation();document.body.append(OB);}
+  OB.style.display=r?'flex':'none';if(!r)return;const s=r.width/320;OB.style.left=Math.max(0,r.left+O.at[0]*s-4)+'px';OB.style.top=r.top+r.height*OPTROOM+'px';OB.style.fontSize=Math.max(8,Math.round(3.6*s))+'px';}
+const OPTROOM=.625;   /* how far down the screen that clear place starts */
+/* the Rabblings badge and menu (ui/menu.js): made with the 3D view, whose options it shows */
+let UMENU=null;
+function badge(){if(UMENU||!window.RabMenu)return;const KEEP=RabMenu.savesFor({store:()=>which&&saveStore(which),slots:['1','2','3','4'].map(k=>[k,'Place '+k]),last:'auto',menu:()=>UMENU,playing:()=>!!(running&&game&&game.P),can:()=>!!(running&&game&&game.P&&!game.P.dead),
+  label:r=>{try{const i=JSON.parse(r.label);return [i.name,i.place].filter(Boolean).join(', ');}catch(e){return '';}},save:n=>save(n)?'':'The game could not be saved.',load:n=>loadGame(which,n)});
+ UMENU=RabMenu.create({game:'underworld',title:'Ultima Underworld',how:view.HOW,fade:true,saves:KEEP.tab,leave:KEEP.leave,settings:[...view.look.rows,
+   {id:'light',tab:'how',label:'Darkness',type:'choice',def:'0',options:[['0','Original'],['1','Smooth'],['2','None']],get:()=>String(+(opt.get('light')||0)),set:v=>{opt.set('light',v);if(!view.HOW.get('looks'))view.U.uMode.value=+v;},note:'How the dark falls off: in steps as the original, without steps, or not at all.'},
+   {id:'snd',tab:'sound',label:'Sound',type:'toggle',def:true,get:()=>!mute,set:v=>{mute=!v;opt.set('mute',mute?1:0);sndVol();}},
+   {id:'subs',tab:'sound',label:'Subtitles',type:'toggle',def:false,get:()=>opt.get('subs')==='1',set:v=>opt.set('subs',v?'1':'0'),note:'Words under the films while a line is spoken. The original shows none when its speech plays. With the sound off they always show.'},
+   ...[['music','Music',.5],['sfx','Effects',.6]].map(([id,label,def])=>({id,tab:'sound',label,type:'range',min:0,max:1,step:.05,def,get:()=>level(id,def),set:v=>{opt.set(id,v);sndVol();}}))],
+  mods:{list:()=>modList.map(m=>m.name||m.id)},ownMenu:()=>{if(running&&game&&!panel)menu();},cancel(){if(panel&&!(game&&game.P&&game.P.dead))closeAll();},pause(){keys={};charge=-1;$('power').hidden=true;RabClock.pause();MIX.hold(true);},resume(){keys={};last=performance.now();RabClock.resume();MIX.hold(false);}});}
+window.UWPage={get how(){return view&&view.HOW;},msg:t=>{try{ui.msg(t);}catch(e){}},take,front,snd:()=>{let rms=0;if(SND.an){const d=new Float32Array(2048);SND.an.getFloatTimeDomainData(d);rms=Math.sqrt(d.reduce((a,v)=>a+v*v,0)/d.length);}return {node:!!SND.node,song:SND.song,mood:SND.mood,fx:SND.fx.length,ctx:AC&&AC.state,rms};},play:s=>play(s),get game(){return game;},get view(){return view;},update,draw,show,closeAll,start:async(g,o)=>{await start(g);game.newPlayer(Object.assign({name:'Tester',cls:'fighter'},o));begin();},stop(){running=false;},go(){running=true;last=performance.now();},act,target,useAhead,save,loadGame,talkNext,showTitle,create};
 })();

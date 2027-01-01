@@ -1,0 +1,24 @@
+# Doom II and Final Doom: how far it has come, for the progress page (docs/PROGRESS.md).
+# Checked against doom/ORIGINAL-VS-OURS.md, doom/FORMATS.md, rulesets/doom/ and the code, 29 December 2026.
+name: "Doom II and Final Doom"
+group: "Older games"
+listed: true
+status: "An early test. The maps play; the monsters are not yet the original's."
+tested: "DOS release 1.9 (Doom II, TNT and Plutonia)"
+play: "doom/index.html"
+checks:
+  files: 90        # maps, pictures, flats, sounds, music and palettes read; the words kept in the program are not (our own messages stand in)
+  plays: 60        # every map plays with doors, lifts, weapons, monsters, music, menus, automap and saves; monsters do not move as the original, several specials and the demos are missing
+  compared: 25     # MAP01's first view, the status bar, weapon, sky, automap, menus and music compared with DOSBox; fights and the rest of the maps not
+  extras: 30       # the shared modern looks; few improvements of the game's own yet. A guess
+  yaml: done       # rulesets/doom/ (five files and looks) with a README
+  mods: none       # the loading screen takes mods, but they are not laid over the ruleset yet (dmain.js)
+  saves: done      # six places kept by lib/saves.js, with .rabsave export and import from the Rabblings menu
+  origsaves: none  # the original's own saved games are not read
+  menu: done       # the Rabblings badge and menu (ui/menu.js)
+  touch: none      # no on-screen controls yet
+  screens: none    # the game's own screen sizes only; no layout for tall screens
+  controller: 55   # input/pad.js in play, every weapon on a button (View is the map: the controls set-up is in the Rabblings menu); the menus are not worked by a controller
+notes:
+  - "Mods are taken on the loading screen but not used yet."
+  - "No touch controls yet."

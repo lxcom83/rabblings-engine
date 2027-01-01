@@ -50,7 +50,12 @@ async function rules(){const T=async f=>{const r=await fetch('../rulesets/doom/'
   const li=await T('lines.yaml');LINES={};for(const k of ['doors','floors','ceilings','crushers','stairs','lights'])LINES[k]=new Map((li[k]||[]).map(e=>[e.id,e]));LINES.perpetual=new Set(li.perpetual_lifts||[]);LINES.damage=new Map((li.damage_floors||[]).map(e=>[e.special,e.damage]));
   LEVELS=await T('levels.yaml');
   const mo=await T('monsters.yaml');MON=new Map(mo.monsters.map(m=>[m.id,m]));WEAPONS=mo.weapons;RULES.armor_absorb=mo.armor_absorb;}
-RabLoad.create({box:$('loadbox'),game:'doom',start:'Start',accept:'.wad,.WAD',
+/* the Classic / Rabblings options (ui/options.js), all Classic until the player chooses, behind the Rabblings badge */
+let LOOK=null;const HOW=RabOptions.game('doom',[{k:'textures',name:'Pictures',c:'Original',r:'Sharper',why:'Smooth the stair-steps on walls and monsters while keeping hard edges.'},{...RabWeather.OPTION},{...RabGameLooks.OPTION}],(s,k)=>{if(LOOK)LOOK.show();if((k==='looks'||k===null)&&RabGameLooks.current)RabGameLooks.current.choose(s.looks==='r');});
+LOOK=V.lookRows(HOW,{game:'doom'});V.onLook(l=>{if(LIGHT)LIGHT.setLook(l);});
+RabLoad.create({box:$('loadbox'),game:'doom',rules:['doom'],how:{mode:()=>HOW.mode(),set:v=>HOW.all(v)},
+ about:{"status": "An early test of the maps as the originals played them: the lighting, doors, lifts, moving floors, crushers and stairs, the weapons and monsters, the music, the menus, the map screen and saves. Monsters do not yet behave quite as the original's, and the title's demos and the help screens are not in yet.", "bring": "your own DOOM2.WAD, TNT.WAD or PLUTONIA.WAD.", "buy": {"label": "DOOM + DOOM II on Steam, which includes TNT: Evilution and The Plutonia Experiment", "href": "https://store.steampowered.com/app/2280/DOOM__DOOM_II/"}},
+ start:'Start',accept:'.wad,.WAD',
   titles:[{id:'doom2',name:'Doom II: Hell on Earth',needs:['DOOM2.WAD']},{id:'tnt',name:'Final Doom: TNT: Evilution',needs:['TNT.WAD']},
           {id:'plutonia',name:'Final Doom: The Plutonia Experiment',needs:['PLUTONIA.WAD']},{id:'doom',name:'The Ultimate Doom',needs:[['DOOM.WAD','DOOMU.WAD']]}],
   async onStart({title,files,mods}){try{
@@ -72,7 +77,17 @@ function keepSettings(){for(const k in SET)OPT.set(k,SET[k]);}
 function applySettings(){MIX.setMusicVolume&&MIX.setMusicVolume(SET.music/15);fit();}
 let MENU=null;const menuUp=()=>!!(MENU&&(MENU.list||MENU.asking));
 function openMenu(l){MENU.open(l);}
-function makeMenu(){MENU=DoomMenu.create({pic:(n,x,y)=>pic(n,x,y),text,textWidth,sfx,rules:RULES.menu,game,inGame:()=>scene==='play'&&!!P&&!(C&&C.dead),
+/* (ours) the main menu's Rabblings row: the letter badge (ui/skins) in the game's own colours, and the word in the game's own font
+   at the menu's size (the small font, each pixel doubled), red as the menu's words are */
+let RABPIC=null,RABIMG=null;
+function rabPic(){if(RABPIC&&RABPIC.A===A)return RABPIC;if(!RABIMG){RABIMG=new Image();RABIMG.src=RabMenu.badgeSrc();}if(!RABIMG.complete||!RABIMG.naturalWidth||!A)return null;
+  const N=16,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(RABIMG,0,0,N,N);const d=g.getImageData(0,0,N,N).data,P=A.palette(0),px=new Uint8Array(N*N),mask=new Uint8Array(N*N);
+  for(let i=0;i<N*N;i++){if(d[i*4+3]<128)continue;mask[i]=1;let b=0,bd=1e9;for(let k=0;k<256;k++){const e=(P[k*3]-d[i*4])**2+(P[k*3+1]-d[i*4+1])**2+(P[k*3+2]-d[i*4+2])**2;if(e<bd){bd=e;b=k;}}px[i]=b;}
+  RABPIC={w:N,h:N,left:0,top:0,px,mask,A};return RABPIC;}
+function bigText(s,x,y){for(const ch of s.toUpperCase()){if(ch===' '){x+=8;continue;}const p=A.picture('STCFN'+String(ch.charCodeAt(0)).padStart(3,'0'));if(!p){x+=8;continue;}
+  for(let j=0;j<p.h;j++)for(let i=0;i<p.w;i++){const k=j*p.w+i;if(!p.mask[k])continue;for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){const sx=x+i*2+dx,sy=y+j*2+dy;if(sx>=0&&sx<SW&&sy>=0&&sy<SH){scr[sy*SW+sx]=p.px[k];smask[sy*SW+sx]=1;}}}x+=p.w*2;}}
+function rabRow(x,y){const b=rabPic();if(b)pic(b,x,y-1);bigText('Rabblings',x+20,y+1);}
+function makeMenu(){MENU=DoomMenu.create({pic:(n,x,y)=>pic(n,x,y),text,textWidth,sfx,rabRow,rabblings:()=>RMENU.open(),rules:RULES.menu,game,inGame:()=>scene==='play'&&!!P&&!(C&&C.dead),
   slots:()=>{const L=new Array(6).fill(null);if(SAVES)for(const s of SAVES.list())if(s.slot>=0&&s.slot<6)L[s.slot]=s.label;return L;},
   get:n=>SET[n],set:(n,v)=>{SET[n]=v;keepSettings();applySettings();},
   do:{newGame:s=>{skill=s;newGame();},endGame:()=>{endGame();},quit:()=>{endGame();},save:(slot,label)=>saveGame(slot,label),load:slot=>loadGame(slot)}});}
@@ -86,7 +101,7 @@ function saveGame(slot,label){if(!SAVES||!P)return;const M=info.map,L=level;
     ST:Object.assign({},ST,{weapons:[...ST.weapons],keys:[...ST.keys],totals:Object.assign({},ST.totals)}),
     heights,lights,used:[...used],movers:[...movers.values()].map(m=>({s:m.s,what:m.what,to:m.to,speed:m.speed})),crushing:[...crushing],things,drops,
     automap:AMAP.toJSON()};
-  const r=SAVES.save(slot,data,label);say(r&&r.ok===false?(r.error||'the game could not be saved.'):'game saved.');}
+  const r=SAVES.save(slot,data,label);say(r&&r.ok===false?(r.error||'the game could not be saved.'):'game saved.');return r;}
 function loadGame(slot){if(!SAVES)return;const r=SAVES.load(slot);if(!r.ok){say(r.error||'that save could not be read.');return;}const d=r.data;
   if(!d||typeof d!=='object'||typeof d.map!=='string'||!d.ST||!d.P){say('that save is damaged and could not be loaded.');return;}
   try{loadInto(d);}catch(e){say('that save is damaged: '+e.message);startMap(d.map);}}
@@ -105,6 +120,12 @@ function loadInto(d){
 function endGame(){scene='title';tScene=0;P=null;if(level){V.scene.remove(level.group);}MIX.stopMusic();fit();song(LEVELS.music_title[game==='doom'?'doom':'doom2'],true);}
 function drawMenu(){const back=scene==='play'?null:'TITLEPIC';if(back){clear();pic(back,0,0);}MENU.draw(skullT);present();}
 
+/* ---------- modern looks (render/gamelooks.js; off unless the player chooses them) ---------- */
+let LOOKS=null;
+function lookLamps(){const L=[];if(!P||!level)return L;const put=(o,i)=>{if(o.gone||o.boom||!o.sp||!o.sp.visible)return;const dx=o.t.x-P.x,dy=o.t.y-P.y;if(dx*dx+dy*dy>1000*1000)return;const p=level.toWorld(o.t.x,o.t.y,floorAt(o.t.x,o.t.y));L.push({key:mapName+i,kind:o.t.type,x:p.x,y:p.y,z:p.z});};
+  sprites.forEach(put);return L;}
+setTimeout(()=>{if(window.RabGameLooks)LOOKS=window.DOOM_LOOKS=RabGameLooks.start({V,rules:'../rulesets/doom/looks.yaml',store:RabGameLooks.kept(()=>HOW),unit:1,ownLight:on=>{if(LIGHT)LIGHT.setFullBright(!on||!!ST.powers.visor);},place:()=>'level',lamps:lookLamps});},0);
+
 /* ---------- the player ---------- */
 let LIGHT=null,P=null,level=null,info=null,mapName='',movers=new Map(),used=new Set(),sprites=[],skyTex=null,skyName='';
 const ST={health:100,armor:0,aclass:0,ammo:{bullets:50,shells:0,rockets:0,cells:0},max:null,weapons:new Set(['fist','pistol']),weapon:'pistol',keys:new Set(),pal:0,palT:0,face:0,faceT:0,kills:0,items:0,secrets:0,totals:{kills:0,items:0,secrets:0},time:0,powers:{},berserk:false,fullmap:false};
@@ -114,7 +135,7 @@ function newGame(){Object.assign(ST,{health:RULES.player.start.health,armor:RULE
 function startMap(name){const entry=wads.flatMap(w=>w.maps).filter(m=>m.name===name).pop();if(!entry){note('There is no '+name+' in this game.');scene='menu';openMenu('main');return;}
   mapName=name;info=WAD.describe(WAD.loadMap(entry),{game:'doom'});
   if(level){V.scene.remove(level.group);V.dispose(level.group);}for(const s of sprites)V.scene.remove(s.sp);sprites=[];movers.clear();used.clear();ST.keys.clear();waits=[];lifts.clear();crushing.clear();effects.clear();ST.powers={};ST.berserk=false;ST.fullmap=false;hurtT=0;crushT=0;tics=0;
-  const art=DoomLight.art(THREE,A);level=WADMESH.buildLevel(THREE,info,{art});V.scene.add(level.group);LIGHT=art;startEffects();{const s=mapSong();if(s)song(s,false);}
+  const art=DoomLight.art(THREE,A);art.setLook({style:V.style,wear:V.wear});level=WADMESH.buildLevel(THREE,info,{art});V.scene.add(level.group);LIGHT=art;if(LOOKS&&LOOKS.on)art.setFullBright(true);startEffects();{const s=mapSong();if(s)song(s,false);}
   sky(WADMESH.wadArt(THREE,wads));placeThings();for(const f of FX)V.scene.remove(f.sp);FX=[];
   C=null;V.setFog(null);   /* light falls off through the game's own light tables (doom/dlight.js) */Object.assign(ST,{kills:0,items:0,secrets:0,time:0,pal:0,palT:0});
   const s=info.start||Object.assign(level.biggestRoom(),{angle:90});P={x:s.x,y:s.y,z:floorAt(s.x,s.y),vz:0,yaw:(s.angle||0)*Math.PI/180,bob:0,sector:level.sectorAt(s.x,s.y)};
@@ -183,7 +204,7 @@ function tic(){tics++;if(tics%4===0&&P&&P.sector>=0)amLook();if(waits.length){co
     else if(e.kind==='fire'){if(--e.t>0)continue;e.t=4;level.setLight(s,Math.max(e.lo,e.hi-(Math.floor(Math.random()*4))*16));}
     else if(e.kind==='strobe'){if(--e.t>0)continue;e.on=!e.on;level.setLight(s,e.on?e.hi:e.lo);e.t=e.on?5:e.dark;}
     else if(e.kind==='blink'){if(--e.t>0)continue;e.on=!e.on;level.setLight(s,e.on?e.hi:e.lo);e.t=e.on?Math.floor(Math.random()*64)+1:Math.floor(Math.random()*8)+1;}}
-  for(const k in ST.powers){ST.powers[k]-=1/35;if(ST.powers[k]<=0){delete ST.powers[k];if(k==='visor'&&LIGHT)LIGHT.setFullBright(false);}}
+  for(const k in ST.powers){ST.powers[k]-=1/35;if(ST.powers[k]<=0){delete ST.powers[k];if(k==='visor'&&LIGHT&&!(LOOKS&&LOOKS.on))LIGHT.setFullBright(false);}}
   const s=P.sector;if(s==null||s<0||!C||C.dead)return;const h=level.heights(s);
   /* floors that hurt: every 32 tics while standing on them, unless in the radiation suit (the 20-point floors still get through now and then) */
   const dmg=LINES.damage.get(info.map.sectors[s].special&31)||info.sectors[s].damage;
@@ -358,8 +379,8 @@ if(window.RabPad)RabPad.setup({game:'doom',title:'Doom',menus:[],active:()=>scen
   {id:'fire',label:'Fire',press:()=>{if(C&&scene==='play'&&!menuUp())C.trigger(true);},release:()=>{if(C)C.trigger(false);},pad:['b7']},
   {id:'use',label:'Use (open, press switches)',key:'Space',pad:['b0']},{id:'run',label:'Run',key:'ShiftLeft',pad:['b6']},
   {id:'map',label:'Map',key:'Tab',pad:['b8']},{id:'menu',label:'Menu',key:'Escape',pad:['b9']},
-  {id:'w1',label:'Fist or chainsaw',key:'Digit1',pad:[]},{id:'w2',label:'Pistol',key:'Digit2',pad:['b2']},{id:'w3',label:'Shotgun',key:'Digit3',pad:['b3']},
-  {id:'w4',label:'Chaingun',key:'Digit4',pad:['b4']},{id:'w5',label:'Rocket launcher',key:'Digit5',pad:['b5']},{id:'w6',label:'Plasma gun',key:'Digit6',pad:[]},{id:'w7',label:'BFG 9000',key:'Digit7',pad:[]}]});
+  {id:'w1',label:'Fist or chainsaw',key:'Digit1',pad:['b10']},{id:'w2',label:'Pistol',key:'Digit2',pad:['b2']},{id:'w3',label:'Shotgun',key:'Digit3',pad:['b3']},
+  {id:'w4',label:'Chaingun',key:'Digit4',pad:['b4']},{id:'w5',label:'Rocket launcher',key:'Digit5',pad:['b5']},{id:'w6',label:'Plasma gun',key:'Digit6',pad:['b11']},{id:'w7',label:'BFG 9000',key:'Digit7',pad:['b1']}]});
 /* ---------- input ---------- */
 const down=new Set();
 addEventListener('keydown',e=>{if(scene==='load')return;const k=e.key;down.add(e.code);
@@ -381,14 +402,13 @@ addEventListener('mousemove',e=>{if(document.pointerLockElement!==V.canvas||!P||
 /* ---------- the loop ---------- */
 let looping=false;
 function loop(){if(looping)return;looping=true;V.start((dt)=>frame(dt),{selfDraw:true});}
-var menuHold=false;   /* the Rabblings menu (doom/drabmenu.js) is open: drawn, nothing moves */
 function frame(dt){dt=Math.min(.05,dt);skullT+=dt;if(noteT>0){noteT-=dt;if(noteT<=0)$('note').textContent='';}
   if(scene==='title'){tScene+=dt;drawTitle();V.render();return;}
   if(scene==='menu'){drawMenu();V.render();return;}
   if(scene==='inter'){interT+=dt;drawInter();V.render();return;}
   if(scene!=='play'||!P)return;
-  if(!menuUp()&&!menuHold&&C&&C.dead){C.tick(dt);if(!noteT)note('Press Space to try again.');}
-  if(!menuUp()&&!menuHold&&!(C&&C.dead)){ST.time+=dt;if(C)C.tick(dt);ST.ouch=Math.max(0,(ST.ouch||0)-dt);
+  if(!menuUp()&&C&&C.dead){C.tick(dt);if(!noteT)note('Press Space to try again.');}
+  if(!menuUp()&&!(C&&C.dead)){ST.time+=dt;if(C)C.tick(dt);ST.ouch=Math.max(0,(ST.ouch||0)-dt);
     for(const [k,mv] of movers){const h=level.heights(mv.s),cur=mv.what==='ceil'?h.ceil:h.floor,step=mv.speed*35*dt,nx=Math.abs(mv.to-cur)<=step?mv.to:cur+Math.sign(mv.to-cur)*step;
       if(mv.reopen&&nx<cur&&mv.s===P.sector&&nx-h.floor<RULES.player.height){movers.delete(k);mv.reopen();continue;}
       level.setHeights(mv.s,mv.what==='floor'?nx:undefined,mv.what==='ceil'?nx:undefined);if(nx===mv.to){movers.delete(k);mv.then&&mv.then();}}
@@ -410,5 +430,13 @@ function frame(dt){dt=Math.min(.05,dt);skullT+=dt;if(noteT>0){noteT-=dt;if(noteT
   if(skyTex)skyTex.offset.x=-(P.yaw/(Math.PI*2));level.flushLights&&level.flushLights();
   drawPlay();V.render();}
 
+/* the Rabblings badge and menu (ui/menu.js) */
+const PLACES=[0,1,2,3,4,5].map(k=>[String(k),'Place '+(k+1)]),KEEP=RabMenu.savesFor({store:()=>SAVES,slots:PLACES,menu:()=>RMENU,playing:()=>scene==='play'&&!!P,can:()=>scene==='play'&&!!P&&!(C&&C.dead),
+ save(k){const r=saveGame(k,mapName);return r&&r.ok!==false?'':(r&&r.error)||'The game could not be saved.';},load(k){if(MENU&&MENU.list)MENU.close();loadGame(k);}});
+const RMENU=RabMenu.create({cancel(){if(MENU&&menuUp())dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',cancelable:true}));},game:'doom',title:'Doom',how:HOW,fade:true,saves:KEEP.tab,leave:KEEP.leave,
+ settings:[...LOOK.rows,...[['sfx','Effects'],['music','Music']].map(([k,label])=>({id:k,tab:'sound',label,type:'range',min:0,max:15,def:8,get:()=>SET[k],set:v=>{SET[k]=v;keepSettings();applySettings();}})),
+  {id:'mouse',tab:'controls',label:'Mouse speed',type:'range',min:0,max:9,def:5,get:()=>SET.mouse,set:v=>{SET.mouse=v;keepSettings();}}],
+ ownMenu(){if(scene==='title'||scene==='menu'||scene==='play'){if(scene==='title')scene='menu';if(!menuUp())openMenu('main');}},
+ pause(){down.clear();if(C)C.trigger(false);RabClock.pause();MIX.hold(true);},resume(){down.clear();RabClock.resume();MIX.hold(false);}});
 window.dlab={V,get MENU(){return MENU;},SET,saveGame,loadGame,get SAVES(){return SAVES;},MIX,AM,AMAP,runAction:a=>runAction(a),get movers(){return movers;},get effects(){return effects;},frame:dt=>frame(dt),get C(){return C;},get P(){return P;},get ST(){return ST;},get scene(){return scene;},get info(){return info;},get level(){return level;},startMap,newGame,tryUse,leave,
   setSkill:s=>skill=s,get sprites(){return sprites;},get A(){return A;}};

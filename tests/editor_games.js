@@ -1,0 +1,35 @@
+// The map editor against the engine's games: every map of the player's own copies is opened, saved, opened again and compared,
+// and the way people can walk is compared with each game's own rules, square by square.
+//     node tests/editor_games.js <folder with a game> [more folders]
+'use strict';
+const fs=require('fs'),path=require('path'),D=path.join(__dirname,'..')+'/',E=require(D+'editor/model.js'),G=require(D+'editor/games.js'),S=require(D+'editor/shape.js');
+const R={XEEN:require(D+'xeen/xeen.js'),THUNDER:require(D+'thunder/thunder.js'),ROA2:require(D+'roa2/roa2.js'),UW:require(D+'underworld/uw.js'),RabIso:require(D+'import/iso.js')},{World}=require(D+'underworld/world.js');
+class Disk{constructor(p,a=0,b){this.p=p;this.a=a;this.size=(b??fs.statSync(p).size)-a;}slice(a,b){return new Disk(this.p,this.a+a,this.a+Math.min(this.size,b));}
+  async arrayBuffer(){const f=fs.openSync(this.p),n=Math.max(0,this.size),q=Buffer.alloc(n);fs.readSync(f,q,0,n,this.a);fs.closeSync(f);return q.buffer.slice(q.byteOffset,q.byteOffset+n);}}
+const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(d,e.name)):[path.join(d,e.name)]);
+const sorted=v=>Array.isArray(v)?v.map(sorted):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,sorted(v[k])])):v;
+const norm=m=>JSON.stringify(sorted({s:m.size,g:m.grid,p:m.step,w:m.walk,f:m.surfaces.map(q=>[q.name,q.blocks]),st:m.storeys.map(s=>({...s,things:s.things.map(t=>JSON.stringify(sorted(t))).sort()}))}));
+let fails=0;const say=(ok,t)=>{console.log((ok?'ok    ':'FAIL  ')+t);if(!ok)fails++;};
+// each game's own answer to "can I step from the middle of this square's side into the next?", given the floor you are on (null: not asked)
+const RULES={
+  xeen(files,M){const X=R.XEEN,pass=t=>!t||[1,2,4,7,13,14,15].includes(t);return m=>{const [key,i]=m.id.split(':'),a=M.sides[key].areas[+i];if(a.outdoors)return null;const g=new Map(a.mazes.map(q=>[q.gx+','+q.gy,q.maze])),h=a.h,sq=(x,y)=>{const z=x<0||y<0||x>=a.w||y>=h?null:g.get((x>>4)+','+(y>>4));return z?X.square(z,x&15,y&15):null;},K=['north','east','south','west'],rock=q=>K.every(k=>q[k]&&!pass(q[k]));
+    return (s,x,y,d)=>{const q=sq(x,h-1-y),r=sq(x+E.DIRS[d][0],h-1-y-E.DIRS[d][1]);return !!q&&!!r&&!rock(r)&&pass(q[K[d]])&&pass(r[K[(d+2)%4]]);};};},
+  thunder(files,M){return m=>{const L=M.maps[m.id],W=64,id=(x,y)=>y*W+x;let low=Infinity;for(let i=0;i<4096;i++)for(const v of [L.fZ[i],L.nH[i]&&L.nZ[i],L.wH[i]&&L.wZ[i]])if(v&&v<low)low=v;const cz=(A,x,y,own)=>{if(x>=W||y>=W)return own;const v=A[id(x,y)];return v&&Math.abs(v-own)<400?v:own;};
+    const at=(A,x,y,fx,fy)=>{const a=A[id(x,y)],b=cz(A,x+1,y,a),c=cz(A,x+1,y+1,a),e=cz(A,x,y+1,a);return a*(1-fx)*(1-fy)+b*fx*(1-fy)+c*fx*fy+e*(1-fx)*fy;};
+    const floor=(x,y,fx,fy,reach)=>{if(x<0||y<0||x>=W||y>=W||!L.fZ[id(x,y)])return null;let f=at(L.fZ,x,y,fx,fy);const t=L.tZ[id(x,y)];if(t&&t<=reach&&t>f)f=t;return f;};
+    return (s,x,y,d,z)=>{const X=x+E.DIRS[d][0],Y=y+E.DIRS[d][1],P=z/m.step+low,mid=E.MID[(d+2)%4];if(X<0||Y<0||X>=W||Y>=W)return false;const [p,ex,ey]=d===1?['w',X,y]:d===3?['w',x,y]:d===2?['n',x,Y]:['n',x,y],i=id(ex,ey),h=L[p+'H'][i],zz=L[p+'Z'][i];if(h>0&&zz<P+40&&zz+h>P+8)return false;if(!L.fZ[id(X,Y)]&&L.tZ[id(X,Y)]&&L.tZ[id(X,Y)]<=P+40)return null;   /* a slab with nothing under it: our player says no, which looks like its mistake */
+      const f=floor(X,Y,mid[0],mid[1],P+40);return f!==null&&f<=P+40;};};},
+  roa2(files,M){return m=>{const b=M.levels[+m.id.slice(5)],A=R.ROA2;return (s,x,y,d)=>{const X=x+E.DIRS[d][0],Y=y+E.DIRS[d][1];if(X<0||Y<0||X>=b.w||Y>=b.h)return false;if(b.solid[Y*b.w+X]===1)return false;return null;};};},
+  uw(files,M){return m=>{const w=new World(M.G.level(+m.id.slice(5)));return (s,x,y,d,z)=>{if(s)return null;const X=x+E.DIRS[d][0],Y=y+E.DIRS[d][1];if(X<0||Y<0||X>63||Y>63)return false;const e=.02,mx=x+.5+E.DIRS[d][0]*(.5-e),my=y+.5+E.DIRS[d][1]*(.5-e),nx=mx+E.DIRS[d][0]*2*e,ny=my+E.DIRS[d][1]*2*e;if(!w.open(mx,64-my))return null;const f=w.floorH(mx,64-my);if(m.storeys[1]&&(m.storeys[1].surface[E.at(m,X,Y)]||m.storeys[1].surface[E.at(m,x,y)]))return null;if(!w.open(nx,64-ny))return false;const g=w.floorH(nx,64-ny);return g<=f+.32&&4-Math.max(f,g)>=.7;};};}};
+(async()=>{for(const dir of process.argv.slice(2)){const files=walk(dir).map(p=>({path:p,blob:new Disk(p)})),by=n=>{const f=files.find(q=>path.basename(q.path).toUpperCase()===n);return new Uint8Array(fs.readFileSync(f.path));},{games,notes}=await G.open(files,R);say(!notes.length&&games.length,path.basename(dir)+': '+(games.map(g=>g.title).join(', ')||'no game found')+notes.join('; '));
+  for(const g of games){const P=await g.load(g.maps.map(m=>m.key)),M={};let changed=0,bad=0,moves=0,wrong=0,open=0,ex=null,faces=0;
+    if(g.id==='xeen'){M.sides={};const X=R.XEEN;for(const [k,a,b] of [['clouds','XEEN.CC','XEEN.CUR'],['dark','DARK.CC','DARK.CUR'],['swords','SWRD.CC','SWRD.CUR']])if(files.some(f=>path.basename(f.path).toUpperCase()===a))M.sides[k]=X.readSide(X.readCC(by(a),a),X.readCC(by(b),b),k);}
+    if(g.id==='thunder'){const img=await R.RabIso.openIso(files.find(f=>/game\.gog$/i.test(f.path)).blob);M.maps={};for(const q of g.maps)M.maps[q.name]=R.THUNDER.readMap(await img.get(q.key)).L;}
+    if(g.id==='roa2'){const A=R.ROA2,star=A.openDat(by('STAR.DAT')),raw=A.openDat(by('RAW.DAT'));M.levels=A.findLevels(by('STAR.EXE'),star).map(l=>A.buildLevel(star,raw,l));}
+    if(/^uw/.test(g.id)){const img=await R.RabIso.openIso(files.find(f=>/game\.gog$/i.test(f.path)).blob),F=new Map(),two=g.id==='uw2';for(const k of img.files.keys()){const q=/(?:^|\/)(UW2?)\/((?:DATA|CRIT)\/[^/]+|UW2?\.EXE)$/.exec(k)||(!two&&/()((?:DATA|CRIT)\/[^/]+|UW\.EXE)$/.exec(k));if(q&&(q[1]==='UW2')===two)F.set(q[2],await img.get(k));}M.G=R.UW.openGame(F,two);}
+    const rules=RULES[/^uw/.test(g.id)?'uw':g.id](files,M);
+    for(const m of P.maps){const one={...P,maps:[m],start:{map:m.id,storey:0,x:0,y:0,facing:'north'}},f=E.exportFiles(one);if(norm(E.importFiles(f).maps[0])!==norm(m))changed++;if(E.checkGame(f).some(q=>q.bad&&!/not in/.test(q.m)))bad++;faces+=S.faces(m).length;
+      const own=rules(m);if(!own)continue;m.storeys.forEach((st,s)=>{for(let y=0;y<m.size[1];y++)for(let x=0;x<m.size[0];x++){if(E.solid(m,s,x,y))continue;for(let d=0;d<4;d++){const z=E.floorAt(m,s,x,y,...E.MID[d]),a=own(s,x,y,d,z);if(a===null)continue;const b=E.step(m,s,x,y,d);moves++;if(a)open++;if(a!==!!b){wrong++;ex=ex||[m.name,s,x,y,E.SIDES[d],'game '+a];}}}});}
+    console.log('      '+g.title+': '+P.maps.length+' maps, '+P.maps.reduce((a,m)=>a+m.storeys.length,0)+' storeys, '+P.maps.reduce((a,m)=>a+m.storeys.reduce((b,q)=>b+q.things.length,0),0)+' things, '+faces+' faces');
+    say(!changed,'every map is the same after saving and opening'+(changed?' ('+changed+' are not)':''));say(!bad,'every saved map passes the file checker'+(bad?' ('+bad+' do not)':''));say(wrong<=moves*.001,moves+' steps compared with the game ('+open+' allowed): '+wrong+' differ'+(ex?', such as '+ex.join(' '):''));}}
+ console.log(fails?fails+' failed':'all passed');process.exit(fails?1:0);})();

@@ -1,0 +1,52 @@
+# World of Aden: Thunderscape: how far it has come, for the progress page (docs/PROGRESS.md).
+# Checked against thunder/ORIGINAL-VS-OURS.md (31 Dec), thunder/FORMATS.md, rulesets/thunderscape/ and the code, 31 December 2026.
+name: "Thunderscape"
+group: "Older games"
+listed: true
+status: "Plays from the opening to the ending by the original's rules."
+tested: "GOG CD image (game.gog)"
+play: "thunder/index.html"
+checks:
+  files: done      # the CD image, THUNDER.DAT, THUNDER.GLB and the maps read (FORMATS.md); tests/thunder.js
+  plays: 92        # from the dock to the ending film; the original's level-up screens; scripts by the program's own rules (all 41 conditions); locks, lock picking and five rare script actions still to do
+  compared: 50     # start-up, party making, the adventure screen, fights, level-up and lasting spells compared in DOSBox; the scripts read from the program; the 22-map playthrough beside the original is still to do
+  extras: 50       # the shared modern looks and smooth light; few improvements of the game's own yet. A guess
+  yaml: done       # rulesets/thunderscape/ (eight files) with a README
+  mods: done       # mods laid over the ruleset in Step 2 (tmain.js)
+  saves: done      # lib/saves.js with .rabsave export and import from the Rabblings menu
+  origsaves: none  # the original's own saved games are not read
+  menu: 80         # the badge, shared menu and the Rabblings button on the game's own Options screen (rule 1.13); Testing tab (Debug, God mode, Free look, Go to map)
+  touch: 40        # on-screen buttons and a drag to look; the panels not made for a finger
+  screens: 20      # small screens trimmed; no layout of its own for tall screens
+  controller: 70   # input/pad.js in play and on the fight, message and character screens
+notes:
+  - "The maps were not yet played beside the original from start to end (planned for the week of 4 January)."
+  - "Every script event kind the maps use is handled (31 Dec); stand-ins left: what event 38's wall setting does, event 17's other states, event 57's spell effect, the picture of doors with none of their own. Creature and spell sounds, subtitles, and a Testing tab (Debug, God mode, Go to map) added."
+  - "Read from the program (31 Dec, later): doors, objects, items and creatures are read in order with the scripts kept inside them (859 doors, 329 objects, each with its own picture); how doors open; creature sight ranges and sounds; weapon swing classes; condition 23 is a creature's death, which drops what it carried. Added: weapon swings, chests, the game's cursors, a message box, the Rabblings button on the Options screen, free look only in Debug."
+  - "Still to do: how things and door faces are lit, a trap's missile speed and sound, Identify for other magic items, the floor and ceiling corner rule (ours for now; a small gap above the gem cave doorway remains), the dark wall round the map's edge, how the original shows a chest's contents."
+  - "Map drawing by the program's rules (31 Dec, read from MAIN.EXE, tre/GEOMETRY-FINDINGS.md): a floor, ceiling or slab is drawn when it has a picture; its shape is the square's m0 (level, one slope or two triangles) through the raw heights of the same layer; walls stand from Z-1 for H+1 (or the picture's height), side B falls back to A, F1 bit 1 walks through. This replaced our corner and step-wall guesses (the holes and wedges). Not yet read: which side of a flat is hidden, the F1 0x10 wall drawer, the flat X byte."
+  - "Creatures on another storey (a slab between) do not notice the party (ours; the hellcats above KEEP2's cells)."
+  - "Right-click on a creature (in or out of a fight) shows what the party knows of it by its best Xenology, as the program (0x46979): name, then hit points at 10, armour at 50, attacks at 75; the special abilities at 100 are not shown yet. Right-click on an item in the view names it at the pointer, as the program (0x3b183). God mode also raises the party to level 10 with the game's own rises (ours, for testing)."
+  - "Door back pictures follow the door record's +0x33 (0x10b0c); a few KEEP doors get a different back this way (wall95 with backs 102-104) that still needs a look beside DOSBox."
+  - "Next week (with the widescreen work): colour and light beside DOSBox. Ours is warmer, brighter and sees further than the original (the dock, 31 Dec). To check, measured against the original rather than guessed: the warm outdoor look in rulesets/thunderscape/looks.yaml, the ambient floor, how far light reaches before black, and the palette's gamma. Gemini's suggestions are kept as ideas only."
+  - "Next week, once the map layouts are confirmed: a Rabblings-mode steam ship moored at the end of the opening dock (GRAYMT_1), and the party kept from walking into the water there."
+  - "Walls stop the party by their height again; F1 bit 0x01 only drops the square's blocking mark (nearly every cliff wall has it), it is not walk-through. Squares with m4 255 (deep water, solid rock) cannot be entered, as the program's move test (0x4a41c)."
+  - "Animated water: the program's ten built-in four-picture floor loops (145-184, a step every 4 ticks), on maps 1, 11, 13, 14, 15, 17, 18 and 22 (0x26c37)."
+  - "Colour 0 is see-through on walls (the wall drawer skips it). A block's scripts are marked on the block's own square (Bert's club wall slides again)."
+  - "Script texts are numbered from 1 (event 33); they had all been shown one too far on, which made the club pickup ask Bert to join and broke the bridge questions (31 Dec). Picking up an item gives its square's scripts the item click, as the program (0x3b2f1)."
+  - "Script event 81 is a jump: the named script runs and the calling one stops (0x3705a); Bert's bridge talk no longer runs on into the other answers. Event 15 spawns from THUNDER.GLB's GMON base creatures (69, e.g. Bert 63), the maps' own as a fall-back. Creatures swing at the air while orders are picked (as DOSBox)."
+  - "Later: the riddles need typed answers, with an on-screen keyboard for touch and pad (the owner, 31 Dec)."
+  - "Event 93 copies the object of that record kind on the map, or makes it from THUNDER.GLB's GOBJ record when the map has none (RADIANT2's Ashak). Riddles still answer themselves until typed answers come (later)."
+  - "From the DOSBox side-by-side of GRAYMT_1 (31 Dec), fixed: stuck at the lift entrance (the landing is checked at its own height), a bee beside the party on the dock never fighting (its slab counted as a floor between storeys), cave creatures waking by distance only as the program (0x2ebc6), doors opened from a square back, lift gates. Still open from that list: the lift lever's front face not drawn and the lever only working from y 32.5; the 3D view squashed about 1.25 times; sky not black; the gem door recessed with gaps; seeing past cave walls; the club wall block too dark; idle creatures not animating; water north of the dock (no 'deep and swift' message, walking under the dock); no hand pointer over doors and levers; pickups go straight to the pack (the original puts them on the pointer); the journal button not flashing; the view darker; the bridge 16 lower; shop stock and bars; the note message placement; extra bars above the lift gate."
+  - "1 Jan: opened chests leave the world (0x40053); item names show over their pouch on hover; the chosen bag shows open and the slider knob follows the pouch (a click on the slider steps a pouch); the hand pointer over doors, gates, blocks and people in reach; the missile button arms an aimed shot with the target pointer (MOUSE 11), fired by the next click, at a creature or the wall; the eye keeps clear of wall ends (no seeing past corners). Chest locks read (all 0 in the data). To check in DOSBox: whether bees hover."
+  - "1 Jan: shut doors standing inside a square block sight (a fight began through one); J jumps 48 up for half a second, for testing (ours)."
+  - "Who fights, read from the program (1 Jan, 0x69fa6): a fight starts when a creature is within one square with a clear line; every living creature within five squares, on ground less than 60 up or down, with a clear line, is in it; creatures keep walking while orders are picked, and the list is made again after every round, so late ones join and nobody left ends it. No blow checks its distance. The 3-second wait and the walk-in between rounds (both ours) are gone."
+  - "Creatures walk at their own speed (picture set +0xe, in units per 24 ticks of the 50-a-second timer): 2.3 squares a second for most, 1.3 to 2 for the slow ones. Fliers hover (+0x11): bees, bats 45, gargoyles 20."
+  - "Creatures cast spells (1 Jan, 0x6724e): one turn in three, any one of up to five spells in their own record; blows of some pass on sleep, nets, slowness, death or disease (0x503bf). Disease does nothing further yet. Not done: ability kinds 2 to 13, 15 and 16."
+  - "Blocks (1 Jan): sides are drawn from outside only with the picture laid by world position, so the lift levers show; a click on a block a nearby script waits for works it."
+  - "(ours) A creature or thing standing across a wall or shut door is cut there while the eye is on the other side."
+  - "Still drawn solid: 31 see-through blocks and the walls with F1 bit 2 (the program's blend table is not read yet); the wall light setting F2 is unused."
+  - "Map fixes (ours, an option, on unless turned off): the first lift's switch sits in the middle of its panel; in the original its plate hangs off the side (seen in DOSBox, and the only such switch in the 22 maps)."
+  - "A flier drops to the ground where its body, at flying height, meets a bank or slab (0x45663), so bees are at different heights."
+  - "How long a spell lasts (1 Jan, 0x4f11c, 0x4fab5, 0x4ff4f): until the walking clock passes twice its reading plus the whole clock's at the casting, looked at every five seconds of walking; the end of a fight changes nothing. Both clocks are kept in saves. Asleep and paralysed lose their turn. A charmed character obeys until its foe falls, then strikes its own party; a charmed creature strikes the others (0x69621). (ours) With nobody on either side able to move, the party comes to."
+  - "Stepping down: the party's trailing edge comes off a low step at the step's height. Its own face had held the party at the foot of 1,432 of the 6,778 low steps on the 22 maps, depending on walking speed (GRAYMT_1 61,28). 13 are left, not looked into: the way there is shut by a block."

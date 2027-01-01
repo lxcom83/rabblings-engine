@@ -174,10 +174,10 @@ class Player{
 
 /* the browser side: an AudioWorklet running this same file */
 function workletSource(){return '('+rabAdlib.toString()+')(globalThis);\n'+
- 'class RabAdlibProc extends AudioWorkletProcessor{constructor(){super();this.p=null;this.port.onmessage=e=>{const m=e.data;'+
+ 'class RabAdlibProc extends AudioWorkletProcessor{constructor(){super();this.p=null;this.port.onmessage=e=>{const m=e.data;if(m.quit){this.gone=true;return;}'+
  'if(m.bank)this.p=new RabAdlib.Player(m.bank,sampleRate);if(!this.p)return;if(m.song)this.p.play(m.song,m.loop);if(m.stop)this.p.stop();if(m.fx)this.p.effect(m.fx);'+
  'if(m.musicVol!=null)this.p.musicVol=m.musicVol;if(m.fxVol!=null)this.p.fxVol=m.fxVol;};}'+
- 'process(i,o){const out=o[0],a=out[0];if(this.p)this.p.render(a,a.length);else a.fill(0);for(let c=1;c<out.length;c++)out[c].set(a);return true;}}'+
+ 'process(i,o){if(this.gone)return false;const out=o[0],a=out[0];if(this.p)this.p.render(a,a.length);else a.fill(0);for(let c=1;c<out.length;c++)out[c].set(a);return true;}}'+
  'registerProcessor("rab-adlib",RabAdlibProc);';}
 const Sound={readXMI,readAD,OPL,Driver,Player,workletSource};
 if(typeof module!=='undefined'&&module.exports)module.exports=Sound;else root.RabAdlib=Sound;

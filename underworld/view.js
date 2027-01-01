@@ -18,21 +18,24 @@ const VERT='attribute float sh;attribute float lt;varying vec2 vU;varying float 
    colours shift as they do there, not only grow dimmer). uLut holds those colours: across the 256 colour numbers, down the
    16 steps and a black row. In the game's steps the original lays two neighbouring steps in a checker where one becomes the
    next; uPix is the size of one of the game's pixels on the screen, so the checker is as coarse as the original's. */
-const FRAG='uniform sampler2D map;uniform sampler2D uLut;uniform vec4 uSh;uniform float uLU;uniform float uLO;uniform float uMode;uniform float uDist;varying float vR;varying float vH;varying float vA;varying float vW;uniform vec4 uAmb[10];uniform vec3 uTint;uniform float uAlpha;uniform float uGlow;uniform float uKeep;uniform vec4 uXfer[5];uniform float uXf;uniform float uCl;uniform vec2 uPix;uniform float uVoid;uniform float uTR;uniform vec2 uTile;varying vec2 vT;varying vec2 vU;varying float vS;varying float vL;varying float vD;'+
+const FRAG='uniform sampler2D map;uniform sampler2D uLut;uniform vec4 uSh;uniform float uLU;uniform float uLO;uniform float uMode;uniform float uDist;varying float vR;varying float vH;varying float vA;varying float vW;uniform vec4 uAmb[10];uniform vec3 uTint;uniform float uAlpha;uniform float uGlow;uniform float uKeep;uniform vec4 uXfer[5];uniform float uXf;uniform float uCl;uniform vec2 uPix;uniform float uVoid;uniform float uTR;uniform vec2 uTile;uniform float uRgb;uniform float uTab[17];vec3 gC;varying vec2 vT;varying vec2 vU;varying float vS;varying float vL;varying float vD;'+
  'float lev(vec4 s,float d){float g=(d+uLO)/uLU;if(g>s.z+0.5)return 16.0;return clamp(s.x+max(0.0,g*s.y*0.1767767+s.w),0.0,14.0);}'+
- 'vec3 col(float i,float l){return texture2D(uLut,vec2((i+0.5)/256.0,(min(l,16.0)+0.5)/17.0)).rgb;}'+
- 'void main(){vec4 c=texture2D(map,vU);if(c.a<0.5)discard;float i=floor(c.r*255.0+0.5);'+
+ 'vec3 col(float i,float l){if(uRgb>0.5){float r=uTab[0];for(int k=1;k<17;k++)if(float(k)<=l+0.01)r=uTab[k];return gC*r;}return texture2D(uLut,vec2((i+0.5)/256.0,(min(l,16.0)+0.5)/17.0)).rgb;}'+
+ 'void main(){vec4 c=texture2D(map,vU);if(c.a<0.5)discard;gC=c.rgb;float i=floor(c.r*255.0+0.5);'+
  'if(uMode>3.5){gl_FragColor=vec4(col(i,0.0),1.0);return;}if(uMode>2.5){gl_FragColor=vec4(vD/32.0,fract(vD),0.0,1.0);return;}'+
  'vec4 a=uAmb[int(vL+0.5)];float dd=uDist>2.5?vA/vW:uDist>1.5?vH:uDist>0.5?vR:vD;float l=min(lev(uSh,dd),a.z>0.0?lev(a,dd):16.0);if(uVoid>0.5||uTR>0.5){vec2 e=vT-vec2(cameraPosition.x,-cameraPosition.z);vec2 q=floor(vT+e*(0.01/max(length(e),0.01)))-uTile;bool past=floor(sqrt(dot(q,q))+0.001)>uSh.z+0.01;if(uVoid>0.5&&uKeep<0.5)l=past?16.0:0.0;else if(past)l=16.0;}if(uCl>-0.5)l=uCl;if(uGlow>0.0)l=min(l,(1.0-uGlow)*16.0);vec3 k;'+
  'if(uMode>1.5)k=col(i,0.0)*(1.0-0.25*clamp(vD/20.0,0.0,1.0));'+
  'else if(uMode>0.5){float f=floor(l);k=mix(col(i,f),col(i,f+1.0),l-f);}'+
  'else{vec2 p=floor(gl_FragCoord.xy/uPix);float q=mod(p.x+p.y,2.0);k=col(i,floor(l+(q>0.5?0.25:-0.25)+0.5));}'+
- 'float al=uAlpha;if(uXf>0.5&&i>248.5&&i<253.5){vec4 x=uXfer[int(i-248.5)];k=x.rgb;al=x.a;}gl_FragColor=vec4(k*(uKeep>0.5?1.0:vS)*uTint,al);}';
+ 'float al=uAlpha;if(uXf>0.5&&uRgb<0.5&&i>248.5&&i<253.5){vec4 x=uXfer[int(i-248.5)];k=x.rgb;al=x.a;}gl_FragColor=vec4(k*(uKeep>0.5?1.0:vS)*uTint,al);}';
+const NOTAB=new Array(17).fill(1);
 class View{
   constructor(el){/* the camera, renderer and fitting to the screen are the engine's shared 3D view (render/view3d.js); this file builds the world */
     this.V=RabView3D.create({onError:e=>{console.error(e);if(window.UWPage&&UWPage.msg)UWPage.msg('Something went wrong: '+(e.message||e));},parent:el,fixedCanvas:true,pixelRatio:'device',preserve:!!window.UW_TEST,background:0,fov:68,near:.03,far:60});
     /* the Classic / Rabblings options (ui/options.js): all Classic until the player chooses; the panel that shows them is still to be agreed */
-    this.HOW=RabOptions.game('underworld',[{k:'view',name:'View',c:'the original window',r:'the dungeon across the whole screen',why:'Draw the dungeon behind the whole screen, not only in the original\'s window.'},{k:'textures',name:'Pictures',c:'the original pixels',r:'sharper (Scale2x)',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'}],(s)=>{this.V.setView({full:s.view==='r'});this.V.setUpscale(s.textures==='r'?'scale2x':'orig');if(this.onHow)this.onHow(s);});
+    this.HOW=RabOptions.game('underworld',[{k:'view',name:'View',c:'Window',r:'Full screen',why:'Draw the dungeon behind the whole screen, not only in the original\'s window.'},{k:'textures',name:'Pictures',c:'Original',r:'Sharper',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'},{...RabWeather.OPTION},{...RabSpace.OPTION},{...RabGameLooks.OPTION}],(s,k)=>{this.V.setView({full:s.view==='r'});if(this.look)this.look.show();if(this.onHow)this.onHow(k);});
+    this.look=this.V.lookRows(this.HOW,{game:'underworld',layers:RabWeather.STONE});
+    this.V.onLook(()=>this.relook());
     this.r=this.V.renderer;this.scene=this.V.scene;this.cam=this.V.camera;this.cam.rotation.order='YXZ';
     this.U={uSh:{value:new THREE.Vector4(5,56,3,-3)},uMode:{value:0},uDist:{value:2},uAmb:{value:Array.from({length:10},()=>new THREE.Vector4(0,0,0,0))},uLut:{value:null},uLU:{value:2},uLO:{value:0.3},uPix:{value:new THREE.Vector2(3,3)},uVoid:{value:0},uTR:{value:0},uTile:{value:new THREE.Vector2(0,0)},uXfer:{value:Array.from({length:5},()=>new THREE.Vector4(0,0,0,1))}};this.tex=new Map();this.mats=new Map();this.objs=new Map();this.fx=[];this.anim=0;this.ray=new THREE.Raycaster();this.size();addEventListener('resize',()=>this.size());}
   /* in the original's window (Classic, set by classic.js as win {x,y,w,h} in page pixels) the view is drawn only there,
@@ -46,21 +49,33 @@ class View{
     else{this.shear=null;this.cam.clearViewOffset();this.cam.fov=innerWidth<innerHeight?80:66;}this.cam.updateProjectionMatrix();
     /* one of the game's pixels on the screen, for the light checker: the window's own, or as if the whole page were the original's 112-row view */
     const dpr=this.r.getPixelRatio(),sz=this.r.getSize(new THREE.Vector2());if(r&&r.px)this.U.uPix.value.set(r.px[0]*dpr,r.px[1]*dpr);else this.U.uPix.value.set(sz.y/112*dpr,sz.y/112*dpr);}
-  use(game){this.g=game;this.G=game.G;this.R=game.R;for(const t of this.tex.values())if(t)t.dispose();   /* missing pictures are kept as null: starting a second game after one had them stopped here */ this.tex.clear();for(const m of this.mats.values())m.dispose();this.mats.clear();this.moving=[];}
+  use(game){this.g=game;this.G=game.G;this.R=game.R;for(const t of this.tex.values())if(t)t.dispose();   /* missing pictures are kept as null: starting a second game after one had them stopped here */ this.tex.clear();for(const m of this.mats.values())m.dispose();this.mats.clear();this.moving=[];this.lookWas=this.lookKey();}
   /* ---------- pictures ---------- */
   /* a picture as the game's colour numbers (in red); colour 0 is see-through unless the picture is solid */
-  image(p){const c=document.createElement('canvas');c.width=p.w;c.height=p.h;const g=c.getContext('2d'),d=g.createImageData(p.w,p.h),a=d.data;for(let i=0;i<p.px.length&&i<p.w*p.h;i++){const v=p.px[i];if(!v&&!p.solid)continue;a[i*4]=v;a[i*4+3]=255;}g.putImageData(d,0,0);return c;}
+  image(p){const c=document.createElement('canvas');c.width=p.w;c.height=p.h;const g=c.getContext('2d'),d=g.createImageData(p.w,p.h),a=d.data,pal=this.G.pal;for(let i=0;i<p.px.length&&i<p.w*p.h;i++){const v=p.px[i];if(!v&&!p.solid)continue;if(p.rgb){a[i*4]=pal[v*3];a[i*4+1]=pal[v*3+1];a[i*4+2]=pal[v*3+2];}else a[i*4]=v;a[i*4+3]=255;}g.putImageData(d,0,0);return c;}
   /* the colours of every colour number at every darkness step, from the game's palette and LIGHT.DAT */
   lut(){const L=this.G.lightmap,pal=this.G.pal,d=new Uint8Array(256*17*4);for(let l=0;l<17;l++)for(let i=0;i<256;i++){const o=(l*256+i)*4;if(l===16){d[o+3]=255;continue;}const v=L&&L.length>=4096?L[l*256+i]:i,k=L&&L.length>=4096?1:1-l/16;d[o]=pal[v*3]*k;d[o+1]=pal[v*3+1]*k;d[o+2]=pal[v*3+2]*k;d[o+3]=255;}
     if(this.U.uLut.value)this.U.uLut.value.dispose();const t=new THREE.DataTexture(d,256,17,THREE.RGBAFormat);t.magFilter=t.minFilter=THREE.NearestFilter;t.needsUpdate=true;this.U.uLut.value=t;}
+  /* how much of its brightness a picture keeps at each darkness step, through the game's own table: 16 steps and black */
+  share(px){const L=this.G.lightmap,pal=this.G.pal,n=new Uint32Array(256);for(const v of px)if(v)n[v]++;const lum=c=>pal[c*3]*.3+pal[c*3+1]*.59+pal[c*3+2]*.11,out=[];let all=0;for(let c=1;c<256;c++)all+=n[c]*lum(c);
+    for(let l=0;l<16;l++){if(!L||L.length<4096||!all){out.push(1-l/16);continue;}let a=0;for(let c=1;c<256;c++)if(n[c])a+=n[c]*lum(L[l*256+c]);out.push(Math.min(1,a/all));}out.push(0);return out;}
+  /* which pictures need true colours (texture): the player's style and overlays, as the shared view has them */
+  lookKey(){return (this.V.style==='smooth'?'soft':'')+(this.V.wear?'worn':'')||'plain';}
+  relook(){const k=this.lookKey();if(k===this.lookWas)return;this.lookWas=k;if(!this.g)return;this.use(this.g);if(this.root&&this.g.L)this.level();}
   texture(key,get,solid){let t=this.tex.get(key);if(t!==undefined)return t;const p=get();if(!p||!p.w||!p.px){this.tex.set(key,null);return null;}
-    t=new THREE.CanvasTexture(this.V.picture(this.image({w:p.w,h:p.h,px:p.px,solid})));t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;   /* colour numbers cannot be averaged, so no smaller copies: far walls shimmer as in the original */
-    t.wrapS=t.wrapT=solid?THREE.RepeatWrapping:THREE.ClampToEdgeWrapping;t.userData={w:p.w,h:p.h,hx:p.hx,hy:p.hy};
+    /* Pictures hold the game's colour numbers, which its darkness tables need. Two of the Rabblings looks need true colours
+       instead (rgb): overlays painted on walls and floors, and the Smooth style, which blends neighbours. Those are darkened
+       by how much of its brightness each picture keeps at each step of the same tables (share). A picture with the see-through colours 249-253
+       keeps its numbers, and stays crisp */
+    const lk=this.lookKey(),xf=p.px.some(v=>v>248&&v<254);let flows=0;const lo=this.G.uw2?[3,5,8,3]:[16,5,21,3],wa=this.G.uw2?224:48;if(solid)for(const v of p.px)if((v>=lo[0]&&v<lo[0]+8)||(v>=wa&&v<wa+16))flows++;flows=flows>p.px.length*.12;
+    const rgb=lk==='soft'||lk==='softworn'?!xf||!!solid:!!(solid&&lk==='worn'&&!flows);
+    t=this.V.texture(this.image({w:p.w,h:p.h,px:p.px,solid,rgb}),{mips:rgb&&solid&&(p.w&(p.w-1))===0?THREE.NearestMipmapLinearFilter:false,material:rgb&&solid&&!flows?'auto':null,name:key,upscale:!rgb&&lk.startsWith('soft')?false:undefined});   /* colour numbers cannot be averaged, so they have no smaller copies: far walls shimmer as in the original */
+    t.generateMipmaps=!!(rgb&&solid&&(p.w&(p.w-1))===0);t.wrapS=t.wrapT=solid?THREE.RepeatWrapping:THREE.ClampToEdgeWrapping;t.userData={w:p.w,h:p.h,hx:p.hx,hy:p.hy,rgb,tab:rgb?this.share(p.px):null};
     /* water and lava move by turning part of the colour table round */
-    if(solid){const lo=this.G.uw2?[3,5,8,3]:[16,5,21,3],wa=this.G.uw2?224:48;let n=0;for(const v of p.px)if((v>=lo[0]&&v<lo[0]+8)||(v>=wa&&v<wa+16))n++;if(n>p.px.length*.12)this.moving.push({t,p,lo,wa});}
+    if(flows)this.moving.push({t,p,lo,wa});
     this.tex.set(key,t);return t;}
   cycle(k){for(const m of this.moving){const map=v=>{const [a,n,b,q]=m.lo;if(v>=a&&v<a+n)return a+(v-a+n*99-k)%n;if(v>=b&&v<b+q)return b+(v-b+q*99-k)%q;if(v>=m.wa&&v<m.wa+16){const g=(v-m.wa)&~3;return m.wa+g+((v-m.wa)+k&3);}return v;};
-      m.t.image=this.V.picture(this.image({w:m.p.w,h:m.p.h,solid:true,px:Uint8Array.from(m.p.px,map)}));m.t.needsUpdate=true;}}
+      this.V.repaint(m.t,this.image({w:m.p.w,h:m.p.h,solid:true,rgb:m.t.userData.rgb,px:Uint8Array.from(m.p.px,map)}));}}
   /* A creature takes one darkness for the whole picture, from the light map's whole-square distance between your square and its
      square (the table's step i = isqrt(dx^2 + dy^2), not 2 squares a step as the walls' darkening is measured): on DOSBox the
      second game's seated skeletons one square off (level 49) are step 11, ours were about 10 lit per pixel; over the first game's
@@ -80,7 +95,7 @@ class View{
   colourTex(hex){let t=this.tex.get(hex);if(!t){const r=parseInt(hex.slice(1,3),16),g0=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16),pal=this.G.pal;let best=1,bd=1e9;for(let i=1;i<256;i++){const e=(pal[i*3]-r)**2+(pal[i*3+1]-g0)**2+(pal[i*3+2]-b)**2;if(e<bd){bd=e;best=i;}}
     const c=document.createElement('canvas');c.width=c.height=4;const g=c.getContext('2d');g.fillStyle='rgb('+best+',0,0)';g.fillRect(0,0,4,4);t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.userData={w:4,h:4};this.tex.set(hex,t);}return t;}
   mat(t,o){o=o||{};const k=o.own?null:t.uuid+(o.two?'2':'')+(o.glow||'');if(k&&this.mats.has(k))return this.mats.get(k);
-    const m=new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:FRAG,uniforms:Object.assign({map:{value:t},uTint:{value:new THREE.Color(1,1,1)},uAlpha:{value:1},uGlow:{value:o.glow||0},uKeep:{value:o.keep||0},uXf:{value:o.xf||0},uCl:{value:-1}},this.U),side:o.two?THREE.DoubleSide:THREE.FrontSide,transparent:!!o.see||!!o.xf});if(k)this.mats.set(k,m);return m;}
+    const m=new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:FRAG,uniforms:Object.assign({map:{value:t},uTint:{value:new THREE.Color(1,1,1)},uAlpha:{value:1},uGlow:{value:o.glow||0},uKeep:{value:o.keep||0},uXf:{value:o.xf||0},uCl:{value:-1}},this.U),side:o.two?THREE.DoubleSide:THREE.FrontSide,transparent:!!o.see||!!o.xf});m.uniforms.uRgb={get value(){const q=m.uniforms.map.value;return q&&q.userData.rgb?1:0;}};m.uniforms.uTab={get value(){const q=m.uniforms.map.value;return q&&q.userData.tab||NOTAB;}};if(k)this.mats.set(k,m);return m;}
   geo(tris){const g=new THREE.BufferGeometry(),n=tris.p.length/3;g.setAttribute('position',new THREE.Float32BufferAttribute(tris.p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(tris.u,2));g.setAttribute('sh',new THREE.Float32BufferAttribute(tris.s,1));g.setAttribute('lt',new THREE.Float32BufferAttribute(tris.l||new Array(n).fill(0),1));return g;}
   quad(q,pts,uvs,sh,lt){for(const i of [0,1,2,0,2,3]){const [x,y,z]=pts[i];q.p.push(x,z,-y);q.u.push(uvs[i][0],uvs[i][1]);q.s.push(sh);q.l.push(lt||0);}}
   /* which light a square has of its own: UW2 marks squares as lit and says how bright by level */
@@ -100,9 +115,6 @@ class View{
     if(!l&&b)l=Array.from({length:8},(_,i)=>{const o=i*12,s16=v=>v>32767?v-65536:v;return [b[o+2]&15,b[o],b[o+6]|b[o+7]<<8,s16(b[o+4]|b[o+5]<<8),b.length>=o+12?(b[o+10]|b[o+11]<<8):16];});
     if(!l)l=[[5,56,3,-3,16],[4,46,3,-3,16],[2,39,4,-2,15],[1,30,4,0,15],[0,28,5,0,15],[0,21,6,0,15],[0,18,7,0,15],[0,18,7,0,15]];l=l.map(x=>x.slice());
     return this.sh=l.map(x=>[x[0],x[1],x[2],x[3]||0,x[4]===undefined?16:x[4]]);}
-  /* how bright each of the 16 darkness steps is, from the game's LIGHT.DAT (the share of the colours' brightness each step keeps) */
-  lightTable(){const L=this.G.lightmap,p=this.G.pals[0],out=[];if(!L||L.length<4096){for(let i=0;i<16;i++)out.push(1-i/15);return out;}
-    const lum=c=>p[c*3]*.3+p[c*3+1]*.59+p[c*3+2]*.11;for(let l=0;l<16;l++){let a=0,t=0;for(let c=1;c<256;c++){const x=lum(c);if(x<20)continue;a+=lum(L[l*256+c]);t+=x;}out.push(a/t);}out[0]=1;return out;}
   /* The second game's see-through colours (palette 249-252 in some creatures' colour lists, as the Talorids' ring): the original
      draws such a pixel as XFER.DAT's colour for the one behind it (a table of 256 for each: 249 reddens, 250 greens, 251 blues, 252
      lightens; 253, the shadow, the fifth table, about halves). 253 is drawn so only in the creatures that use 249-252 (the ice golem's

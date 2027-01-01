@@ -1,13 +1,12 @@
 # Thunderscape (World of Aden), vanilla ruleset: spells
 # cost: mana to cast; cost_more: mana for each step of extra power; min_skill: Cast spells needed to learn it;
 # bonus_every: skill points above the minimum that make it stronger; target: who it works on;
-# kind: what the program does with it (+0x3a); lasts: how long its condition lasts, [a, b] (+0x34, +0x35): a x b x the
-# power level, in ticks of 50 a second (see combat.yaml conditions); dice and bonus: d6s and adds for the nine kinds of damage, in the
+# kind: what the program does with it (+0x3a); dice and bonus: d6s and adds for the nine kinds of damage, in the
 # program's order (impaling, crushing, cutting, fire, cold, death, electricity, acid, poison); for healing spells the first
 # is the healing dice and the last the poison cure. Read from MAIN.EXE.
 # Mods override any entry by its id, or add new ones.
 format: "rabblings-ruleset"
-version: 3
+version: 2
 game: "thunderscape"
 
 spells:
@@ -19,9 +18,6 @@ spells:
     bonus_every: 50
     target: "one_ally"
     kind: "heal"
-    lasts: [0, 0]
-    picture: "SMLTWINK"
-    picture_ticks: 0
     dice: [1, 0, 0, 0, 0, 0, 0, 0, 0]
   - id: "strength"
     name: "Strength"
@@ -31,9 +27,6 @@ spells:
     bonus_every: 50
     target: "one_ally"
     kind: "enhance"
-    lasts: [0, 3000]
-    picture: "SMLTWINK"
-    picture_ticks: 0
   - id: "dispel"
     name: "Dispel"
     cost: 4
@@ -42,9 +35,6 @@ spells:
     bonus_every: 75
     target: "one_ally"
     kind: "dispel"
-    lasts: [0, 0]
-    picture: "SMLTWINK"
-    picture_ticks: 0
   - id: "sleep"
     name: "Sleep"
     cost: 4
@@ -53,9 +43,6 @@ spells:
     bonus_every: 50
     target: "close_foes"
     kind: "sleep"
-    lasts: [0, 0]
-    picture: "TWINKLE"
-    picture_ticks: 4
   - id: "mana_bolt"
     name: "Mana Bolt"
     cost: 3
@@ -64,9 +51,6 @@ spells:
     bonus_every: 50
     target: "one_foe"
     kind: "damage"
-    lasts: [0, 0]
-    picture: "FIREBALL"
-    picture_ticks: 0
     dice: [0, 0, 0, 0, 0, 0, 1, 0, 0]
   - id: "cure_poison"
     name: "Cure Poison"
@@ -76,9 +60,6 @@ spells:
     bonus_every: 50
     target: "one_ally"
     kind: "heal"
-    lasts: [50, 0]
-    picture: "SMLTWINK"
-    picture_ticks: 0
     dice: [0, 0, 0, 0, 0, 0, 0, 0, 1]
   - id: "charm"
     name: "Charm"
@@ -88,9 +69,6 @@ spells:
     bonus_every: 50
     target: "one_foe"
     kind: "charm"
-    lasts: [50, 1]
-    picture: "TWINKLE"
-    picture_ticks: 4
   - id: "flash"
     name: "Flash"
     cost: 5
@@ -99,9 +77,6 @@ spells:
     bonus_every: 50
     target: "all_foes"
     kind: "blind"
-    lasts: [0, 0]
-    picture: "FLASH"
-    picture_ticks: 0
   - id: "armor"
     name: "Armor"
     cost: 2
@@ -110,9 +85,6 @@ spells:
     bonus_every: 50
     target: "one_ally"
     kind: "enhance"
-    lasts: [0, 3000]
-    picture: "SMLTWINK"
-    picture_ticks: 0
   - id: "haste"
     name: "Haste"
     cost: 15
@@ -121,9 +93,6 @@ spells:
     bonus_every: 50
     target: "one_ally"
     kind: "speed"
-    lasts: [0, 1]
-    picture: "SMLTWINK"
-    picture_ticks: 0
   - id: "slow"
     name: "Slow"
     cost: 8
@@ -132,9 +101,6 @@ spells:
     bonus_every: 50
     target: "close_foes"
     kind: "speed"
-    lasts: [0, 1]
-    picture: "TWINKLE"
-    picture_ticks: 4
   - id: "aid"
     name: "Aid"
     cost: 16
@@ -143,9 +109,6 @@ spells:
     bonus_every: 50
     target: "party"
     kind: "heal"
-    lasts: [100, 1]
-    picture: "SMLTWINK"
-    picture_ticks: 0
     dice: [1, 0, 0, 0, 0, 0, 0, 0, 2]
   - id: "magical_barrier"
     name: "Magical Barrier"
@@ -155,9 +118,6 @@ spells:
     bonus_every: 50
     target: "party"
     kind: "enhance"
-    lasts: [0, 1]
-    picture: "SMLTWINK"
-    picture_ticks: 0
   - id: "fire_ball"
     name: "Fire Ball"
     cost: 8
@@ -166,9 +126,6 @@ spells:
     bonus_every: 50
     target: "close_foes"
     kind: "damage"
-    lasts: [0, 0]
-    picture: "FIREBALL"
-    picture_ticks: 0
     dice: [0, 0, 0, 1, 0, 0, 0, 0, 0]
   - id: "acid_rain"
     name: "Acid Rain"
@@ -178,9 +135,6 @@ spells:
     bonus_every: 50
     target: "close_foes"
     kind: "damage"
-    lasts: [0, 0]
-    picture: "ACIDRAIN"
-    picture_ticks: 0
     dice: [0, 0, 0, 0, 0, 0, 0, 1, 0]
   - id: "disintegrate"
     name: "Disintegrate"
@@ -190,9 +144,6 @@ spells:
     bonus_every: 50
     target: "one_foe"
     kind: "destroy"
-    lasts: [0, 0]
-    picture: "DISIN"
-    picture_ticks: 2
   - id: "acid_bolt"
     name: "Acid Bolt"
     cost: 2
@@ -201,9 +152,6 @@ spells:
     bonus_every: 50
     target: "one_foe"
     kind: "damage"
-    lasts: [0, 0]
-    picture: "FIREBALL"
-    picture_ticks: 0
     dice: [0, 0, 0, 0, 0, 0, 0, 1, 0]
   - id: "mystic_net"
     name: "Mystic Net"
@@ -213,9 +161,6 @@ spells:
     bonus_every: 50
     target: "close_foes"
     kind: "paralyse"
-    lasts: [0, 1]
-    picture: "WEB"
-    picture_ticks: 7
   - id: "lightning_bolt"
     name: "Lightning Bolt"
     cost: 8
@@ -224,9 +169,6 @@ spells:
     bonus_every: 50
     target: "close_foes"
     kind: "damage"
-    lasts: [0, 0]
-    picture: "FIREBALL"
-    picture_ticks: 0
     dice: [0, 0, 0, 0, 0, 0, 1, 0, 0]
   - id: "poison_dart"
     name: "Poison Dart"
@@ -236,9 +178,6 @@ spells:
     bonus_every: 50
     target: "one_foe"
     kind: "damage"
-    lasts: [0, 0]
-    picture: "FIREBALL"
-    picture_ticks: 0
     dice: [0, 0, 0, 0, 0, 0, 0, 0, 1]
   - id: "ice_missile"
     name: "Ice Missile"
@@ -248,9 +187,6 @@ spells:
     bonus_every: 50
     target: "one_foe"
     kind: "damage"
-    lasts: [0, 0]
-    picture: "FIREBALL"
-    picture_ticks: 0
     dice: [0, 1, 0, 1, 0, 0, 0, 0, 0]
   - id: "spit_fire"
     name: "Spit Fire"
@@ -260,9 +196,6 @@ spells:
     bonus_every: 50
     target: "one_foe"
     kind: "damage"
-    lasts: [0, 0]
-    picture: "BREATH"
-    picture_ticks: 3
     dice: [0, 0, 0, 2, 0, 0, 0, 0, 0]
   - id: "death"
     name: "Death"
@@ -272,9 +205,6 @@ spells:
     bonus_every: 50
     target: "one_foe"
     kind: "destroy"
-    lasts: [0, 0]
-    picture: "DEATH"
-    picture_ticks: 2
   - id: "maelstorm"
     name: "Maelstorm"
     cost: 40
@@ -283,9 +213,6 @@ spells:
     bonus_every: 50
     target: "all_foes"
     kind: "damage"
-    lasts: [0, 0]
-    picture: "MAELSTOR"
-    picture_ticks: 2
     dice: [0, 1, 0, 0, 0, 0, 1, 0, 0]
   - id: "whirlwind"
     name: "Whirlwind"
@@ -295,9 +222,6 @@ spells:
     bonus_every: 50
     target: "all_foes"
     kind: "damage"
-    lasts: [0, 0]
-    picture: "WHIRL"
-    picture_ticks: 0
     dice: [0, 3, 0, 0, 0, 0, 0, 0, 0]
   - id: "banish"
     name: "Banish"
@@ -307,9 +231,6 @@ spells:
     bonus_every: 50
     target: "one_foe"
     kind: "banish"
-    lasts: [100, 0]
-    picture: "FLASH"
-    picture_ticks: 0
   - id: "raise_dead"
     name: "Raise Dead"
     cost: 50
@@ -318,9 +239,6 @@ spells:
     bonus_every: 100
     target: "one_ally"
     kind: "heal"
-    lasts: [0, 0]
-    picture: "SMLTWINK"
-    picture_ticks: 0
     dice: [1, 0, 0, 0, 0, 0, 0, 0, 0]
   - id: "cure_disease"
     name: "Cure Disease"
@@ -330,6 +248,3 @@ spells:
     bonus_every: 100
     target: "one_ally"
     kind: "heal"
-    lasts: [0, 0]
-    picture: "SMLTWINK"
-    picture_ticks: 0

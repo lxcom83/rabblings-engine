@@ -58,7 +58,7 @@ See `ORIGINAL-VS-OURS.md`: what was compared with the original running in DOSBox
 | File | What it does |
 | --- | --- |
 | `qr.js` | The CD image, IMG (GIF), SPR, MAP and BLK |
-| `fli.js` | FLI animations |
+| `../lib/fli.js` | FLI animations (shared: Red Baron 3D plays its films with it too) |
 | `qexe.js` | Texts from your SKIPIT.EXE |
 | `qscreen.js` | The 320x200 screen |
 | `qstart.js` | Start-up and menu |

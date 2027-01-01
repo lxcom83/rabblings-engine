@@ -30,7 +30,9 @@ async function take(got){$('loadmsg').textContent='Reading your CD...';
   if(QSAVE.notes.length)NOTE=QSAVE.notes.join(' ');
   await boot();$('load').style.display='none';}
  catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
-RabLoad.create({box:$('loadbox'),game:'quarantine',start:'Start Quarantine',accept:'.nrg,.iso,.gog,.bin,.cue,.exe,.enc,.spr,.img',
+RabLoad.create({box:$('loadbox'),game:'quarantine',rules:['quarantine'],how:{mode:()=>HOW.mode(),set:v=>HOW.all(v)},
+ about:{"status": "Drive the hovercab through all six districts of Kemo City: fares, jobs, fights, the side windows, Weapon King and Repair Master, the CD music, saves and the ending. People, traffic and enemies now ride the Underground's raised roads as in the original; where its way out lies and how people and enemies move are still ours.", "bring": "your own Quarantine CD: the Nero image (.nrg) with its music, an .iso of the data track, or the CD's files."},
+ start:'Start Quarantine',accept:'.nrg,.iso,.gog,.bin,.cue,.exe,.enc,.spr,.img',
  titles:[{id:'quarantine',name:'Quarantine',needs:[['*.NRG','*.ISO','*.GOG','*.BIN','SKIPIT.EXE']],note:'Your own Quarantine CD: the Nero image (.nrg), an .iso of its data track, or the files from the CD. The music plays only from a whole CD image.'}],
  ruleset:{version:2,files:['rules.yaml']},onStart:take});
 const img=async n=>{const b=await src(n+'.IMG');return b?QR.readImg(b):null;};
@@ -43,8 +45,10 @@ const S=QSCREEN.Screen($('screen'));
 const FX=316,FY=379,FOG=[3,26];
 const V=RabView3D.create({onError:e=>{console.error(e);$('hud').textContent='Something went wrong: '+(e.message||e)+'. The game carries on; Escape opens the menu.';},parent:$('wrap'),before:$('screen'),lens:{fx:FX,fy:FY,w:320,h:200},preserve:true,minSize:[320,200],near:0.05,far:400});
 /* the Classic / Rabblings options (ui/options.js): all Classic until the player chooses; the panel that shows them is still to be agreed */
-QWORLD.picture=c=>V.picture(c);
-const HOW=RabOptions.game('quarantine',[{k:'view',name:'View',c:'the cockpit window',r:'the road across the whole screen',why:'Draw the city behind the whole cockpit, not only through its window.'},{k:'textures',name:'Pictures',c:'the original pixels',r:'sharper (Scale2x)',why:'Smooth the stair-steps on walls and signs while keeping hard edges.'}],(s)=>{V.setView({full:s.view==='r'});V.setUpscale(s.textures==='r'?'scale2x':'orig');});
+QWORLD.texture=(c,clear)=>V.texture(c,{repeat:true,material:clear?null:'auto'});   /* the shared view makes the picture, so the player's style and overlays show at once */
+let LOOK=null;
+const HOW=RabOptions.game('quarantine',[{k:'view',name:'View',c:'Cockpit',r:'Full screen',why:'Draw the city behind the whole cockpit, not only through its window.'},{k:'textures',name:'Pictures',c:'Original',r:'Sharper',why:'Smooth the stair-steps on walls and signs while keeping hard edges.'},{...RabWeather.OPTION},{...RabGameLooks.OPTION}],(s,k)=>{if((k==='looks'||k===null)&&RabGameLooks.current)RabGameLooks.current.choose(s.looks==='r');V.setView({full:s.view==='r'});if(LOOK)LOOK.show();});
+LOOK=V.lookRows(HOW,{game:'quarantine',layers:RabWeather.STONE});
 V.canvas.style.zIndex=0;$('screen').style.zIndex=1;const scene=V.scene,camera=V.camera,THREE=V.THREE;
 /* the sky turns with the cab: the picture scrolls about one pixel per pixel of view */
 const skyCan=document.createElement('canvas');skyCan.width=320;skyCan.height=200;const skyTex=V.texture(skyCan,{upscale:false});   /* redrawn every frame, so never copied */
@@ -56,8 +60,7 @@ const SND=QSOUND();let files0exe=null;let musicOn=0;
 let scene2d=null,files={},D=null,cab=null,CB=null,BAYS=[],TH=null,TK=null,GM=null,FACE=null,DGOODS=null;const keys={};
 function go(s){scene2d=s;if(s&&s.enter)s.enter();}
 /* CD music: track 2 with the cab's arrival at start-up, then each district's own (district + 2) while driving */
-let musicGate=()=>true;   /* the Rabblings menu can turn the CD music off */
-function music(n){if(musicOn===n)return;musicOn=n;if(!n||!musicGate()){SND.stopMusic();return;}if(audio)SND.track(audio(n));}
+function music(n){if(musicOn===n)return;musicOn=n;if(!n){SND.stopMusic();return;}if(audio)SND.track(audio(n));}
 async function boot(){
  const exe=await src('SKIPIT.EXE');files0exe=exe;
  files={gametek:await img('GAMETEK'),ieglow:await img('IEGLOW'),title:await fli('TITLE'),drake:[],intro:await fli('INTRO'),cab:await img('CABINTRO'),
@@ -88,8 +91,7 @@ function menuScene(){music(0);SND.stopEngine();return QSTART.menu(files.option,f
   else if(k==='save'&&D)go(QSAVE.scene('save',{img:files.savescr,font:files.savefont,onDone:()=>{if(QSAVE.notes.length)NOTE=QSAVE.notes.splice(0).join(' ');go(menuScene());},
     make:()=>({district:D.no,x:P.x,z:P.z,yaw:P.yaw,time:G.time,st:Object.fromEntries(['money','armour','ammo','owned','armourKind','nitro','battery','kills','jobsDone','exitOpen','ammoOf','gun','ammoMax','armourMax','batteryKind'].map(k=>[k,GM.st[k]]))})}));
   else if(k==='load')go(QSAVE.scene('load',{img:files.loadscr,font:files.savefont,onDone:()=>go(menuScene()),
-    load:loadGame}));}});}
-async function loadGame(v){await enterDistrict(v.district,v.st);Object.assign(P,{x:v.x,z:v.z,yaw:v.yaw,vel:0});G.time=v.time||0;const g=D.groundAt(P.x,P.z,D.no===5?99:0.5);P.y=(g==null?0:g)+HOVER;}
+    load:async v=>{await enterDistrict(v.district,v.st);Object.assign(P,{x:v.x,z:v.z,yaw:v.yaw,vel:0});G.time=v.time||0;const g=D.groundAt(P.x,P.z,D.no===5?99:0.5);P.y=(g==null?0:g)+HOVER;}}));}});}
 /* the order of play (the program's list): Old Kemo, Downtown Core, The Parklands, The Projects, The Wharf, The Underground */
 let ORDER=[1,0,2,3,4,5];const NAMES={},MUSIC={};
 /* where a new game starts (game, from its memory: Old Kemo, square 135.5, 19.5, facing east); the ruleset can change it */
@@ -124,12 +126,14 @@ function walkable(D){const M=D.M,SQ=8,hs=new Map(),G=new Map();const top=(x,z)=>
   const path=[];for(let s=to;s;s=back.get(s)){const [tx,ty]=s.split(',').map(Number);path.unshift(spot(tx,ty,road)||spot(tx,ty,null)||{x:(tx+.5)*SQ,z:(ty+.5)*SQ});}
   const [fx,fy]=from.split(',').map(Number),dir=links(fx,fy)[0];
   return {from:path[0],to:path[path.length-1],road,yaw:dir?dir[2]:0,squares:best.length,steps:dist.get(to),path};}
+/* modern looks (render/gamelooks.js; off unless the player chooses them): the cab's headlights and a night sky */
+const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/quarantine/looks.yaml',store:RabGameLooks.kept(()=>HOW),unit:1,ownLight:on=>{if(D)V.setFog(on?D.shade:null,FOG[0],FOG[1]);},place:()=>'city'}):null;
 async function newGame(){await enterDistrict(+(Q.get('city')||START.district),null);GM.st.money=START.money;GM.st.armour=START.armour;GM.st.ammo=START.ammo;}
 async function enterDistrict(no,keep){go({draw(S){S.setPal(files.wait.pal);S.clear(0);S.pic(files.wait,0,0);S.bright=1;}});
  await new Promise(r=>setTimeout(r,30));SND.stopEngine();
  D=await QWORLD.build(THREE,src,no);D.no=no;
  scene.children.slice().forEach(c=>scene.remove(c));scene.add(D.group);
- V.setFog(D.shade,FOG[0],FOG[1]);
+ if(LOOKS&&LOOKS.on)V.setFog(null);else V.setFog(D.shade,FOG[0],FOG[1]);
  {const id=new ImageData(320,200);for(let i=0;i<64000;i++){const v=D.sky.px[i];id.data[i*4]=D.sky.pal[v*3];id.data[i*4+1]=D.sky.pal[v*3+1];id.data[i*4+2]=D.sky.pal[v*3+2];id.data[i*4+3]=255;}skyRGB=id;}
  scene.background=skyTex;
  if(!files.ldoor){files.ldoor=await img('LDOOR35');files.uzi=await spr('UZISPR2');}
@@ -231,13 +235,16 @@ function uzi(dt){P.uziShow=Math.max(0,(P.uziShow||0)-dt);if(!keys.Space||GM.st.a
 const UZI={every:0.12,damage:2};   /* (ours) */
 function RULESET_VERSION(){return RULESET&&RULESET.version||1;}
 
-addEventListener('keydown',e=>{if($('load').style.display!=='none')return;keys[e.code]=true;SND.unlock();if(scene2d&&scene2d.key)scene2d.key(e);if(/^Arrow|Space|^Alt|^Control|^F[1-3]$/.test(e.code))e.preventDefault();});
+addEventListener('keydown',e=>{if(menuPaused||$('load').style.display!=='none')return;keys[e.code]=true;SND.unlock();if(scene2d&&scene2d.key)scene2d.key(e);if(/^Arrow|Space|^Alt|^Control|^F[1-3]$/.test(e.code))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
-/* menuHold: the Rabblings menu (qmenu.js) is open, so the scene is drawn but nothing moves */
-var menuHold=false;
 let last=0;function frame(t){const dt=Math.min(.1,(t-last)/1000||0);last=t;
- if(!scene2d)return;S.hole=-1;if(scene2d.tick&&!menuHold)scene2d.tick(dt);scene2d.draw(S);S.present();
+ if(!scene2d)return;S.hole=-1;if(scene2d.tick&&!menuPaused)scene2d.tick(dt);scene2d.draw(S);S.present();   /* the Rabblings menu holds everything still */
  if(Q.get('debug'))$('hud').textContent=`x ${(P.x*64)|0} y ${(P.z*64)|0} sq ${(P.x/8).toFixed(1)},${(P.z/8).toFixed(1)}`;}
+/* the Rabblings badge and menu (ui/menu.js): pauses the game, and changes how it plays and the controls mid-game */
+let menuPaused=false;
+const MENU=window.RabMenu?RabMenu.create({game:'quarantine',title:'Quarantine',how:HOW,
+ settings:LOOK.rows,cancel(){if(scene2d&&scene2d.name==='bay'&&scene2d.key)scene2d.key({code:'Escape',key:'Escape',preventDefault(){}});},
+ pause(){menuPaused=true;for(const k in keys)keys[k]=false;RabClock.pause();SND.mixer.hold(true);},resume(){menuPaused=false;for(const k in keys)keys[k]=false;RabClock.resume();SND.mixer.hold(false);}}):null;
 V.start((dt,t)=>frame(t),{selfDraw:true});   /* the shared redraw loop; the scenes draw the view themselves */
 window.qlab={P,walk:()=>walkable(D),get D(){return D;},get scene(){return scene2d;},go,keys,get files(){return files;},get G(){return G;},newGame,get TH(){return TH;},get GM(){return GM;},get TK(){return TK;},get CB(){return CB;},get BAYS(){return BAYS;},enterDistrict,nextDistrict,ending};
 
@@ -250,10 +257,6 @@ if(window.RabPad)RabPad.setup({game:'quarantine',active:()=>!!(scene2d&&scene2d.
  {id:'lookL',label:'Look out of the left window',key:'F1',pad:['b4']},{id:'lookA',label:'Look ahead',key:'F2',pad:['b10']},{id:'lookR',label:'Look out of the right window',key:'F3',pad:['b5']},
  {id:'yes',label:'Yes (to a passenger)',key:'KeyY',pad:['b12']},{id:'no',label:'No (to a passenger)',key:'KeyN',pad:['b13']},{id:'eject',label:'Eject the passenger',key:'KeyE',pad:['b11']},
  {id:'map',label:'Map',key:'KeyM',pad:['b8']},{id:'horn',label:'Horn',key:'KeyH',pad:[]},{id:'menu',label:'Menu',key:'Escape',pad:['b9']}]});
-/* the Rabblings badge and menu (qmenu.js) */
-if(window.QMenuSetup)QMenuSetup({SND,HOW,V,keys,QSAVE,hold:b=>{menuHold=b;if(b){for(const k in keys)keys[k]=false;}else last=performance.now();},
-  musicGate:f=>{musicGate=f;},musicAgain:()=>{const n=musicOn;musicOn=-1;music(n);},
-  load:async v=>{await loadGame(v);go(cityScene());},ownMenu:()=>{if(files&&files.option)go(menuScene());},mods:()=>({MODS,MODREPORT})});
 /* any failure reaches the player in words */
 addEventListener('error',e=>{const m=$('loadmsg');if(m&&$('load').style.display!=='none')m.textContent='Something went wrong: '+(e.message||e);else{$('hud').textContent='Something went wrong: '+(e.message||e)+'. Press Escape for the menu.';}});
 })();

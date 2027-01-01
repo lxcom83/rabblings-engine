@@ -1,0 +1,2850 @@
+# Star Trail (Realms of Arkania 2), vanilla ruleset: monsters. Read from the game; see README.md.
+format: "rabblings-ruleset"
+version: 1
+game: "star-trail"
+
+# dice as 2d6+1
+monsters:
+  - id: 1
+    name: "Ogre"
+    picture: 20
+    armour: 3
+    armed: true
+    attributes: {courage: "1d6+17", wisdom: "1d6+1", charisma: "1d6", dexterity: "0", agility: "1d3+3", intuition: "0", strength: "1d6+12"}
+    life: "1d20+30"
+    astral: "0"
+    magic_resistance: "1d6-4"
+    experience: 20
+    attacks: 1
+    attack: 9
+    parry: 3
+    damage: "2d6+6"
+    damage2: "0"
+    move: 10
+    magical: false
+    spell_list: null
+    level: 1
+    size: 4
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 2
+    name: "Orc"
+    picture: 21
+    armour: 2
+    armed: true
+    attributes: {courage: "1d6+4", wisdom: "1d3+4", charisma: "1d3+4", dexterity: "0", agility: "1d3+6", intuition: "0", strength: "1d6+5"}
+    life: "3d6+5"
+    astral: "0"
+    magic_resistance: "4d6-28"
+    experience: 8
+    attacks: 1
+    attack: 9
+    parry: 5
+    damage: "1d6+2"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 1
+    size: 3
+    animal: false
+    treasure: 2
+    special: 0
+  - id: 3
+    name: "Goblin"
+    picture: 22
+    armour: 2
+    armed: true
+    attributes: {courage: "1d6+2", wisdom: "1d6+3", charisma: "1d6", dexterity: "0", agility: "1d6+7", intuition: "0", strength: "1d6+4"}
+    life: "1d6+10"
+    astral: "0"
+    magic_resistance: "1d6-5"
+    experience: 5
+    attacks: 1
+    attack: 7
+    parry: 6
+    damage: "1d6+2"
+    damage2: "0"
+    move: 7
+    magical: false
+    spell_list: null
+    level: 1
+    size: 3
+    animal: false
+    treasure: 2
+    special: 0
+  - id: 4
+    name: "Heshthot"
+    picture: 23
+    armour: 0
+    armed: false
+    attributes: {courage: "30", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "0"}
+    life: "20"
+    astral: "0"
+    magic_resistance: "10"
+    experience: 30
+    attacks: 1
+    attack: 13
+    parry: 8
+    damage: "1d6"
+    damage2: "0"
+    move: 12
+    magical: true
+    spell_list: null
+    level: 1
+    size: 3
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 5
+    name: "Tusk Tiger"
+    picture: 24
+    armour: 1
+    armed: false
+    attributes: {courage: "22", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "0"}
+    life: "1d20+45"
+    astral: "0"
+    magic_resistance: "-2"
+    experience: 50
+    attacks: 2
+    attack: 15
+    parry: 7
+    damage: "3d6+2"
+    damage2: "1d6+5"
+    move: 12
+    magical: false
+    spell_list: null
+    level: 1
+    size: 3
+    animal: true
+    treasure: 1
+    special: 0
+  - id: 6
+    name: "Skeleton"
+    picture: 25
+    armour: 1
+    armed: true
+    attributes: {courage: "30", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "0"}
+    life: "15"
+    astral: "0"
+    magic_resistance: "12"
+    experience: 18
+    attacks: 1
+    attack: 7
+    parry: 7
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 1
+    size: 3
+    animal: false
+    treasure: 0
+    special: 2
+  - id: 7
+    name: "Forest Gnome"
+    picture: 26
+    armour: 6
+    armed: false
+    attributes: {courage: "1d6+17", wisdom: "1d6+2", charisma: "1d3+4", dexterity: "0", agility: "1d6+12", intuition: "0", strength: "1d6+10"}
+    life: "2d6+20"
+    astral: "0"
+    magic_resistance: "1d6+6"
+    experience: 25
+    attacks: 1
+    attack: 14
+    parry: 6
+    damage: "1d6+6"
+    damage2: "0"
+    move: 11
+    magical: false
+    spell_list: null
+    level: 1
+    size: 3
+    animal: false
+    treasure: 5
+    special: 0
+  - id: 8
+    name: "Mummy"
+    picture: 27
+    armour: 2
+    armed: false
+    attributes: {courage: "30", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "0"}
+    life: "35"
+    astral: "0"
+    magic_resistance: "15"
+    experience: 23
+    attacks: 1
+    attack: 7
+    parry: 7
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 1
+    size: 3
+    animal: false
+    treasure: 0
+    special: 1
+  - id: 9
+    name: "Harpy"
+    picture: 28
+    armour: 2
+    armed: false
+    attributes: {courage: "18", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "0"}
+    life: "40"
+    astral: "0"
+    magic_resistance: "10"
+    experience: 30
+    attacks: 1
+    attack: 15
+    parry: 10
+    damage: "1d6+4"
+    damage2: "0"
+    move: 12
+    magical: false
+    spell_list: null
+    level: 1
+    size: 3
+    animal: false
+    treasure: 5
+    special: 1
+  - id: 10
+    name: "Forest Spider"
+    picture: 29
+    armour: 1
+    armed: false
+    attributes: {courage: "7", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "0"}
+    life: "1d6+15"
+    astral: "0"
+    magic_resistance: "7"
+    experience: 8
+    attacks: 1
+    attack: 9
+    parry: 0
+    damage: "1d6+1"
+    damage2: "0"
+    move: 3
+    magical: false
+    spell_list: null
+    level: 1
+    size: 2
+    animal: true
+    treasure: 0
+    special: 1
+  - id: 11
+    name: "Stagga Beetle"
+    picture: 30
+    armour: 3
+    armed: false
+    attributes: {courage: "13", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "0"}
+    life: "30"
+    astral: "0"
+    magic_resistance: "10"
+    experience: 18
+    attacks: 1
+    attack: 8
+    parry: 2
+    damage: "1d6+1"
+    damage2: "1d6+1"
+    move: 3
+    magical: false
+    spell_list: null
+    level: 1
+    size: 2
+    animal: true
+    treasure: 0
+    special: 0
+  - id: 12
+    name: "Pirate"
+    picture: 32
+    armour: 3
+    armed: true
+    attributes: {courage: "11", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+7", strength: "13"}
+    life: "30"
+    astral: "0"
+    magic_resistance: "-5"
+    experience: 20
+    attacks: 1
+    attack: 10
+    parry: 8
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 1
+    size: 3
+    animal: false
+    treasure: 8
+    special: 0
+  - id: 13
+    name: "Navigator"
+    picture: 32
+    armour: 3
+    armed: true
+    attributes: {courage: "12", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+7", strength: "14"}
+    life: "2d6+30"
+    astral: "0"
+    magic_resistance: "-3"
+    experience: 30
+    attacks: 1
+    attack: 11
+    parry: 9
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 3
+    size: 3
+    animal: false
+    treasure: 6
+    special: 0
+  - id: 14
+    name: "Captain"
+    picture: 32
+    armour: 3
+    armed: true
+    attributes: {courage: "12", wisdom: "1d6+8", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+7", strength: "14"}
+    life: "2d6+30"
+    astral: "0"
+    magic_resistance: "-2"
+    experience: 30
+    attacks: 1
+    attack: 12
+    parry: 9
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 4
+    size: 3
+    animal: false
+    treasure: 3
+    special: 0
+    thrown: {count: 2, damage: "1d6+1"}
+  - id: 15
+    name: "Rogue"
+    picture: 47
+    armour: 3
+    armed: true
+    attributes: {courage: "12", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+7", agility: "13", intuition: "1d6+7", strength: "1d6+7"}
+    life: "30"
+    astral: "0"
+    magic_resistance: "-3"
+    experience: 20
+    attacks: 1
+    attack: 10
+    parry: 7
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 1
+    size: 3
+    animal: false
+    treasure: 10
+    special: 0
+  - id: 16
+    name: "Zombie"
+    picture: 31
+    armour: 0
+    armed: false
+    attributes: {courage: "30", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "0"}
+    life: "20"
+    astral: "0"
+    magic_resistance: "10"
+    experience: 15
+    attacks: 1
+    attack: 7
+    parry: 0
+    damage: "1d6+2"
+    damage2: "0"
+    move: 2
+    magical: false
+    spell_list: null
+    level: 1
+    size: 3
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 17
+    name: "Heshthot"
+    picture: 23
+    armour: 0
+    armed: false
+    attributes: {courage: "30", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "0"}
+    life: "30"
+    astral: "0"
+    magic_resistance: "10"
+    experience: 30
+    attacks: 2
+    attack: 15
+    parry: 9
+    damage: "2d6"
+    damage2: "2d6"
+    move: 12
+    magical: true
+    spell_list: null
+    level: 2
+    size: 3
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 18
+    name: "Druid"
+    picture: 62
+    armour: 2
+    armed: true
+    attributes: {courage: "13", wisdom: "12", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+8", strength: "1d6+7"}
+    life: "1d6+30"
+    astral: "1d4+25"
+    magic_resistance: "4"
+    experience: 20
+    attacks: 1
+    attack: 8
+    parry: 7
+    damage: "1d6+3"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: 0
+    level: 2
+    size: 3
+    animal: false
+    treasure: 10
+    special: 0
+  - id: 19
+    name: "Druid"
+    picture: 62
+    armour: 2
+    armed: true
+    attributes: {courage: "13", wisdom: "13", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+8", strength: "1d6+7"}
+    life: "2d6+30"
+    astral: "2d4+25"
+    magic_resistance: "5"
+    experience: 25
+    attacks: 1
+    attack: 8
+    parry: 7
+    damage: "1d6+3"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: 1
+    level: 3
+    size: 3
+    animal: false
+    treasure: 10
+    special: 0
+  - id: 20
+    name: "Thorwalian"
+    picture: 67
+    armour: 3
+    armed: true
+    attributes: {courage: "11", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+7", strength: "13"}
+    life: "30"
+    astral: "0"
+    magic_resistance: "-5"
+    experience: 20
+    attacks: 1
+    attack: 10
+    parry: 8
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 1
+    size: 3
+    animal: false
+    treasure: 5
+    special: 0
+  - id: 21
+    name: "Thorwalian"
+    picture: 67
+    armour: 3
+    armed: true
+    attributes: {courage: "12", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+8", agility: "1d6+7", intuition: "1d6+7", strength: "13"}
+    life: "2d6+30"
+    astral: "0"
+    magic_resistance: "-3"
+    experience: 25
+    attacks: 1
+    attack: 11
+    parry: 9
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 3
+    size: 3
+    animal: false
+    treasure: 5
+    special: 0
+  - id: 22
+    name: "Thorwalian"
+    picture: 67
+    armour: 4
+    armed: true
+    attributes: {courage: "13", wisdom: "1d6+8", charisma: "1d6+7", dexterity: "1d6+8", agility: "1d6+7", intuition: "1d6+7", strength: "13"}
+    life: "4d6+30"
+    astral: "0"
+    magic_resistance: "0"
+    experience: 30
+    attacks: 1
+    attack: 13
+    parry: 9
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 5
+    size: 3
+    animal: false
+    treasure: 4
+    special: 0
+  - id: 23
+    name: "Thorwalian"
+    picture: 67
+    armour: 4
+    armed: true
+    attributes: {courage: "13", wisdom: "1d6+8", charisma: "1d6+7", dexterity: "1d6+8", agility: "1d6+8", intuition: "1d6+7", strength: "13"}
+    life: "5d6+30"
+    astral: "0"
+    magic_resistance: "0"
+    experience: 35
+    attacks: 1
+    attack: 13
+    parry: 10
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 6
+    size: 3
+    animal: false
+    treasure: 3
+    special: 0
+  - id: 24
+    name: "Goblin"
+    picture: 22
+    armour: 2
+    armed: true
+    attributes: {courage: "1d6+3", wisdom: "1d6+3", charisma: "1d6", dexterity: "0", agility: "1d6+8", intuition: "0", strength: "1d6+5"}
+    life: "2d6+15"
+    astral: "0"
+    magic_resistance: "1d6-4"
+    experience: 10
+    attacks: 1
+    attack: 10
+    parry: 7
+    damage: "1d6+2"
+    damage2: "0"
+    move: 7
+    magical: false
+    spell_list: null
+    level: 2
+    size: 3
+    animal: false
+    treasure: 3
+    special: 0
+  - id: 25
+    name: "Goblin"
+    picture: 22
+    armour: 2
+    armed: true
+    attributes: {courage: "1d6+4", wisdom: "1d6+4", charisma: "1d6+1", dexterity: "0", agility: "1d6+9", intuition: "0", strength: "1d6+6"}
+    life: "2d20"
+    astral: "0"
+    magic_resistance: "1d6-2"
+    experience: 15
+    attacks: 1
+    attack: 13
+    parry: 9
+    damage: "1d6+3"
+    damage2: "0"
+    move: 7
+    magical: false
+    spell_list: null
+    level: 3
+    size: 3
+    animal: false
+    treasure: 3
+    special: 0
+  - id: 26
+    name: "Orc"
+    picture: 21
+    armour: 2
+    armed: true
+    attributes: {courage: "1d6+5", wisdom: "1d3+4", charisma: "1d3+4", dexterity: "0", agility: "1d3+7", intuition: "0", strength: "1d6+7"}
+    life: "4d6+10"
+    astral: "0"
+    magic_resistance: "4d6-22"
+    experience: 10
+    attacks: 1
+    attack: 11
+    parry: 7
+    damage: "1d6+2"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 2
+    size: 3
+    animal: false
+    treasure: 4
+    special: 0
+  - id: 27
+    name: "Orc"
+    picture: 21
+    armour: 2
+    armed: true
+    attributes: {courage: "1d6+7", wisdom: "1d3+4", charisma: "1d3+5", dexterity: "0", agility: "1d3+7", intuition: "0", strength: "1d6+10"}
+    life: "5d6+15"
+    astral: "0"
+    magic_resistance: "4d6-16"
+    experience: 20
+    attacks: 1
+    attack: 14
+    parry: 10
+    damage: "1d6+2"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 3
+    size: 3
+    animal: false
+    treasure: 4
+    special: 0
+  - id: 28
+    name: "Pirate"
+    picture: 32
+    armour: 3
+    armed: true
+    attributes: {courage: "12", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+7", strength: "13"}
+    life: "1d6+30"
+    astral: "0"
+    magic_resistance: "-4"
+    experience: 25
+    attacks: 1
+    attack: 11
+    parry: 8
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 2
+    size: 3
+    animal: false
+    treasure: 10
+    special: 0
+  - id: 29
+    name: "Pirate"
+    picture: 32
+    armour: 3
+    armed: true
+    attributes: {courage: "12", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+7", strength: "14"}
+    life: "2d6+30"
+    astral: "0"
+    magic_resistance: "-2"
+    experience: 30
+    attacks: 1
+    attack: 11
+    parry: 9
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 3
+    size: 3
+    animal: false
+    treasure: 7
+    special: 0
+    thrown: {count: 1, damage: "1d6+1"}
+  - id: 30
+    name: "Rogue"
+    picture: 47
+    armour: 3
+    armed: true
+    attributes: {courage: "13", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+7", agility: "13", intuition: "1d6+7", strength: "1d6+7"}
+    life: "1d6+30"
+    astral: "0"
+    magic_resistance: "-2"
+    experience: 25
+    attacks: 1
+    attack: 11
+    parry: 7
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 2
+    size: 3
+    animal: false
+    treasure: 5
+    special: 0
+  - id: 31
+    name: "Rogue"
+    picture: 47
+    armour: 3
+    armed: true
+    attributes: {courage: "13", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+7", agility: "13", intuition: "1d6+7", strength: "1d6+8"}
+    life: "2d6+30"
+    astral: "0"
+    magic_resistance: "-1"
+    experience: 28
+    attacks: 1
+    attack: 11
+    parry: 8
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 3
+    size: 3
+    animal: false
+    treasure: 3
+    special: 0
+  - id: 32
+    name: "Rogue"
+    picture: 47
+    armour: 3
+    armed: true
+    attributes: {courage: "14", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+7", agility: "13", intuition: "1d6+7", strength: "1d6+9"}
+    life: "3d6+30"
+    astral: "0"
+    magic_resistance: "-2"
+    experience: 22
+    attacks: 1
+    attack: 12
+    parry: 9
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 4
+    size: 3
+    animal: false
+    treasure: 5
+    special: 0
+    missile: {shots: 10, damage: "1d6+4"}
+  - id: 33
+    name: "Skeleton"
+    picture: 25
+    armour: 4
+    armed: true
+    attributes: {courage: "30", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "0"}
+    life: "25"
+    astral: "0"
+    magic_resistance: "12"
+    experience: 18
+    attacks: 1
+    attack: 7
+    parry: 7
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 2
+    size: 3
+    animal: false
+    treasure: 0
+    special: 2
+  - id: 34
+    name: "Torturer"
+    picture: 33
+    armour: 2
+    armed: true
+    attributes: {courage: "14", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+8", agility: "1d6+7", intuition: "1d6+7", strength: "13"}
+    life: "41"
+    astral: "0"
+    magic_resistance: "-1"
+    experience: 30
+    attacks: 1
+    attack: 13
+    parry: 12
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 3
+    size: 3
+    animal: false
+    treasure: 4
+    special: 0
+  - id: 35
+    name: "Dire Wolf"
+    picture: 37
+    armour: 2
+    armed: false
+    attributes: {courage: "9", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "0"}
+    life: "15"
+    astral: "0"
+    magic_resistance: "0"
+    experience: 6
+    attacks: 1
+    attack: 9
+    parry: 4
+    damage: "1d6+1"
+    damage2: "0"
+    move: 12
+    magical: false
+    spell_list: null
+    level: 1
+    size: 3
+    animal: true
+    treasure: 3
+    special: 0
+  - id: 36
+    name: "Dire Wolf"
+    picture: 37
+    armour: 2
+    armed: false
+    attributes: {courage: "11", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "0"}
+    life: "25"
+    astral: "0"
+    magic_resistance: "0"
+    experience: 6
+    attacks: 1
+    attack: 10
+    parry: 4
+    damage: "1d6+1"
+    damage2: "0"
+    move: 12
+    magical: false
+    spell_list: null
+    level: 3
+    size: 3
+    animal: true
+    treasure: 3
+    special: 0
+  - id: 37
+    name: "Cave Spider"
+    picture: 29
+    armour: 1
+    armed: false
+    attributes: {courage: "10", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "0"}
+    life: "15"
+    astral: "0"
+    magic_resistance: "6"
+    experience: 18
+    attacks: 1
+    attack: 8
+    parry: 0
+    damage: "1d6+3"
+    damage2: "0"
+    move: 4
+    magical: false
+    spell_list: null
+    level: 1
+    size: 2
+    animal: true
+    treasure: 0
+    special: 1
+  - id: 38
+    name: "Cave Spider"
+    picture: 29
+    armour: 1
+    armed: false
+    attributes: {courage: "10", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "0"}
+    life: "25"
+    astral: "0"
+    magic_resistance: "6"
+    experience: 20
+    attacks: 1
+    attack: 8
+    parry: 8
+    damage: "1d6+3"
+    damage2: "0"
+    move: 4
+    magical: false
+    spell_list: null
+    level: 2
+    size: 2
+    animal: true
+    treasure: 0
+    special: 1
+  - id: 39
+    name: "Cave Spider"
+    picture: 29
+    armour: 1
+    armed: false
+    attributes: {courage: "10", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "0"}
+    life: "35"
+    astral: "0"
+    magic_resistance: "6"
+    experience: 25
+    attacks: 1
+    attack: 8
+    parry: 8
+    damage: "1d6+3"
+    damage2: "0"
+    move: 4
+    magical: false
+    spell_list: null
+    level: 3
+    size: 2
+    animal: true
+    treasure: 0
+    special: 1
+  - id: 40
+    name: "Warrior"
+    picture: 46
+    armour: 3
+    armed: true
+    attributes: {courage: "12", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+7", strength: "12"}
+    life: "30"
+    astral: "0"
+    magic_resistance: "-1"
+    experience: 20
+    attacks: 1
+    attack: 9
+    parry: 9
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 1
+    size: 3
+    animal: false
+    treasure: 6
+    special: 0
+  - id: 41
+    name: "Guardsman"
+    picture: 56
+    armour: 3
+    armed: true
+    attributes: {courage: "13", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+7", strength: "13"}
+    life: "2d6+30"
+    astral: "0"
+    magic_resistance: "0"
+    experience: 25
+    attacks: 1
+    attack: 10
+    parry: 10
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 3
+    size: 3
+    animal: false
+    treasure: 4
+    special: 0
+  - id: 42
+    name: "Guardsman"
+    picture: 56
+    armour: 3
+    armed: true
+    attributes: {courage: "13", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+8", intuition: "1d6+7", strength: "13"}
+    life: "3d6+30"
+    astral: "0"
+    magic_resistance: "2"
+    experience: 28
+    attacks: 1
+    attack: 12
+    parry: 11
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 4
+    size: 3
+    animal: false
+    treasure: 3
+    special: 0
+  - id: 43
+    name: "Guardsman"
+    picture: 56
+    armour: 3
+    armed: true
+    attributes: {courage: "13", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+8", intuition: "1d6+7", strength: "14"}
+    life: "4d6+30"
+    astral: "0"
+    magic_resistance: "4"
+    experience: 30
+    attacks: 1
+    attack: 14
+    parry: 11
+    damage: "1d6+5"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 5
+    size: 3
+    animal: false
+    treasure: 2
+    special: 0
+  - id: 44
+    name: "Warrior"
+    picture: 46
+    armour: 3
+    armed: true
+    attributes: {courage: "15", wisdom: "1d6+8", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+8", intuition: "1d6+8", strength: "15"}
+    life: "10d6+30"
+    astral: "0"
+    magic_resistance: "6"
+    experience: 40
+    attacks: 1
+    attack: 16
+    parry: 14
+    damage: "1d6+6"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 10
+    size: 3
+    animal: false
+    treasure: 1
+    special: 0
+  - id: 45
+    name: "Mummy"
+    picture: 27
+    armour: 2
+    armed: false
+    attributes: {courage: "30", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "0"}
+    life: "40"
+    astral: "0"
+    magic_resistance: "15"
+    experience: 23
+    attacks: 1
+    attack: 7
+    parry: 7
+    damage: "1d6+5"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 2
+    size: 3
+    animal: false
+    treasure: 0
+    special: 1
+  - id: 46
+    name: "Magician"
+    picture: 51
+    armour: 2
+    armed: true
+    attributes: {courage: "1d6+7", wisdom: "14", charisma: "12", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+8", strength: "1d6+7"}
+    life: "2d6+25"
+    astral: "2d4+25"
+    magic_resistance: "5"
+    experience: 25
+    attacks: 1
+    attack: 8
+    parry: 7
+    damage: "1d6+3"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: 3
+    level: 3
+    size: 3
+    animal: false
+    treasure: 10
+    special: 0
+  - id: 47
+    name: "Magician"
+    picture: 51
+    armour: 2
+    armed: true
+    attributes: {courage: "1d6+8", wisdom: "14", charisma: "13", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+8", strength: "1d6+8"}
+    life: "5d6+25"
+    astral: "5d4+25"
+    magic_resistance: "10"
+    experience: 40
+    attacks: 1
+    attack: 10
+    parry: 10
+    damage: "1d6+3"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: 5
+    level: 6
+    size: 3
+    animal: false
+    treasure: 5
+    special: 0
+  - id: 48
+    name: "Sorcerer"
+    picture: 34
+    armour: 2
+    armed: true
+    attributes: {courage: "1d6+7", wisdom: "14", charisma: "12", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+8", strength: "1d6+7"}
+    life: "2d6+25"
+    astral: "2d4+25"
+    magic_resistance: "5"
+    experience: 25
+    attacks: 1
+    attack: 8
+    parry: 7
+    damage: "1d6+3"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: 6
+    level: 3
+    size: 3
+    animal: false
+    treasure: 5
+    special: 0
+  - id: 49
+    name: "Sorcerer"
+    picture: 34
+    armour: 2
+    armed: true
+    attributes: {courage: "1d6+8", wisdom: "14", charisma: "13", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+8", strength: "1d6+8"}
+    life: "5d6+25"
+    astral: "5d4+25"
+    magic_resistance: "10"
+    experience: 40
+    attacks: 1
+    attack: 10
+    parry: 10
+    damage: "1d6+3"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: 7
+    level: 6
+    size: 3
+    animal: false
+    treasure: 5
+    special: 0
+  - id: 50
+    name: "Dwarf"
+    picture: 68
+    armour: 4
+    armed: true
+    attributes: {courage: "13", wisdom: "11", charisma: "10", dexterity: "12", agility: "13", intuition: "10", strength: "15"}
+    life: "60"
+    astral: "0"
+    magic_resistance: "6"
+    experience: 30
+    attacks: 1
+    attack: 13
+    parry: 11
+    damage: "1d6+6"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 4
+    size: 2
+    animal: false
+    treasure: 6
+    special: 0
+  - id: 51
+    name: "Arkandor"
+    picture: 69
+    armour: 6
+    armed: false
+    attributes: {courage: "18", wisdom: "17", charisma: "11", dexterity: "10", agility: "11", intuition: "10", strength: "30"}
+    life: "10d100+126"
+    astral: "10d100+126"
+    magic_resistance: "19"
+    experience: 250
+    attacks: 3
+    attack: 16
+    parry: 10
+    damage: "2d6+5"
+    damage2: "2d6+5"
+    move: 12
+    magical: false
+    spell_list: null
+    level: 4
+    size: 5
+    animal: false
+    treasure: 100
+    special: 0
+  - id: 52
+    name: "Mammoth"
+    picture: 70
+    armour: 6
+    armed: false
+    attributes: {courage: "18", wisdom: "10", charisma: "10", dexterity: "10", agility: "10", intuition: "10", strength: "35"}
+    life: "80"
+    astral: "0"
+    magic_resistance: "12"
+    experience: 80
+    attacks: 1
+    attack: 17
+    parry: 12
+    damage: "2d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 3
+    size: 5
+    animal: true
+    treasure: 0
+    special: 0
+  - id: 53
+    name: "Cultist"
+    picture: 47
+    armour: 3
+    armed: true
+    attributes: {courage: "13", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+7", agility: "13", intuition: "1d6+7", strength: "1d6+7"}
+    life: "1d6+30"
+    astral: "0"
+    magic_resistance: "-2"
+    experience: 25
+    attacks: 1
+    attack: 11
+    parry: 7
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 2
+    size: 3
+    animal: false
+    treasure: 10
+    special: 0
+  - id: 54
+    name: "Cultist"
+    picture: 47
+    armour: 3
+    armed: true
+    attributes: {courage: "13", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+7", agility: "13", intuition: "1d6+7", strength: "1d6+8"}
+    life: "2d6+30"
+    astral: "0"
+    magic_resistance: "-1"
+    experience: 28
+    attacks: 1
+    attack: 11
+    parry: 8
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 3
+    size: 3
+    animal: false
+    treasure: 8
+    special: 0
+  - id: 55
+    name: "Cultist"
+    picture: 55
+    armour: 3
+    armed: true
+    attributes: {courage: "12", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+8", agility: "1d6+7", intuition: "1d6+7", strength: "13"}
+    life: "2d6+30"
+    astral: "0"
+    magic_resistance: "-3"
+    experience: 25
+    attacks: 1
+    attack: 11
+    parry: 9
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 3
+    size: 3
+    animal: false
+    treasure: 5
+    special: 0
+  - id: 56
+    name: "Cultist"
+    picture: 46
+    armour: 3
+    armed: true
+    attributes: {courage: "13", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+8", intuition: "1d6+7", strength: "13"}
+    life: "3d6+30"
+    astral: "0"
+    magic_resistance: "2"
+    experience: 28
+    attacks: 1
+    attack: 12
+    parry: 11
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 4
+    size: 3
+    animal: false
+    treasure: 4
+    special: 0
+  - id: 57
+    name: "Priest"
+    picture: 62
+    armour: 2
+    armed: true
+    attributes: {courage: "13", wisdom: "12", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+8", strength: "1d6+7"}
+    life: "1d6+30"
+    astral: "1d4+25"
+    magic_resistance: "4"
+    experience: 20
+    attacks: 1
+    attack: 8
+    parry: 7
+    damage: "1d6+3"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: 8
+    level: 2
+    size: 3
+    animal: false
+    treasure: 10
+    special: 0
+  - id: 58
+    name: "Priest"
+    picture: 62
+    armour: 2
+    armed: true
+    attributes: {courage: "13", wisdom: "13", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+8", strength: "1d6+7"}
+    life: "2d6+30"
+    astral: "2d4+25"
+    magic_resistance: "5"
+    experience: 25
+    attacks: 1
+    attack: 8
+    parry: 7
+    damage: "1d6+3"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: 9
+    level: 3
+    size: 3
+    animal: false
+    treasure: 5
+    special: 0
+  - id: 59
+    name: "High Priest"
+    picture: 62
+    armour: 2
+    armed: true
+    attributes: {courage: "1d6+8", wisdom: "14", charisma: "13", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+8", strength: "1d6+8"}
+    life: "5d6+25"
+    astral: "5d4+25"
+    magic_resistance: "10"
+    experience: 40
+    attacks: 1
+    attack: 10
+    parry: 10
+    damage: "1d6+3"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: 10
+    level: 6
+    size: 3
+    animal: false
+    treasure: 2
+    special: 0
+  - id: 60
+    name: "Estorik"
+    picture: 55
+    armour: 4
+    armed: true
+    attributes: {courage: "13", wisdom: "1d6+8", charisma: "1d6+7", dexterity: "1d6+8", agility: "1d6+8", intuition: "1d6+7", strength: "13"}
+    life: "5d6+30"
+    astral: "0"
+    magic_resistance: "0"
+    experience: 35
+    attacks: 1
+    attack: 13
+    parry: 10
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 6
+    size: 3
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 61
+    name: "Pirate Captain"
+    picture: 32
+    armour: 3
+    armed: true
+    attributes: {courage: "13", wisdom: "1d6+8", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+8", strength: "14"}
+    life: "5d6+30"
+    astral: "0"
+    magic_resistance: "1"
+    experience: 35
+    attacks: 1
+    attack: 13
+    parry: 10
+    damage: "1d6+5"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 6
+    size: 3
+    animal: false
+    treasure: 1
+    special: 0
+    thrown: {count: 5, damage: "1d6+1"}
+  - id: 62
+    name: "Pirate"
+    picture: 32
+    armour: 3
+    armed: true
+    attributes: {courage: "12", wisdom: "1d6+8", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+7", strength: "15"}
+    life: "4d6+30"
+    astral: "0"
+    magic_resistance: "0"
+    experience: 33
+    attacks: 1
+    attack: 12
+    parry: 10
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 5
+    size: 3
+    animal: false
+    treasure: 3
+    special: 0
+    thrown: {count: 3, damage: "1d6+1"}
+  - id: 63
+    name: "Magician"
+    picture: 51
+    armour: 2
+    armed: true
+    attributes: {courage: "1d6+7", wisdom: "15", charisma: "12", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+8", strength: "1d6+7"}
+    life: "3d6+25"
+    astral: "3d4+25"
+    magic_resistance: "6"
+    experience: 30
+    attacks: 1
+    attack: 8
+    parry: 6
+    damage: "1d6+3"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: 4
+    level: 4
+    size: 3
+    animal: false
+    treasure: 10
+    special: 0
+  - id: 64
+    name: "Dwarven Veteran"
+    picture: 68
+    armour: 4
+    armed: true
+    attributes: {courage: "15", wisdom: "11", charisma: "11", dexterity: "13", agility: "13", intuition: "11", strength: "17"}
+    life: "80"
+    astral: "0"
+    magic_resistance: "8"
+    experience: 50
+    attacks: 1
+    attack: 16
+    parry: 15
+    damage: "1d6+8"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 10
+    size: 2
+    animal: false
+    treasure: 1
+    special: 0
+  - id: 65
+    name: "Robber"
+    picture: 33
+    armour: 3
+    armed: true
+    attributes: {courage: "12", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+7", strength: "13"}
+    life: "1d6+30"
+    astral: "0"
+    magic_resistance: "-4"
+    experience: 25
+    attacks: 1
+    attack: 11
+    parry: 8
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 2
+    size: 3
+    animal: false
+    treasure: 5
+    special: 0
+  - id: 66
+    name: "Robber"
+    picture: 33
+    armour: 3
+    armed: true
+    attributes: {courage: "12", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+7", strength: "14"}
+    life: "2d6+30"
+    astral: "0"
+    magic_resistance: "-2"
+    experience: 30
+    attacks: 1
+    attack: 11
+    parry: 9
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 3
+    size: 3
+    animal: false
+    treasure: 4
+    special: 0
+  - id: 67
+    name: "Robber"
+    picture: 33
+    armour: 3
+    armed: true
+    attributes: {courage: "12", wisdom: "1d6+8", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+7", strength: "15"}
+    life: "4d6+30"
+    astral: "0"
+    magic_resistance: "0"
+    experience: 33
+    attacks: 1
+    attack: 12
+    parry: 10
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 5
+    size: 3
+    animal: false
+    treasure: 3
+    special: 0
+  - id: 68
+    name: "Robber"
+    picture: 33
+    armour: 3
+    armed: true
+    attributes: {courage: "13", wisdom: "1d6+8", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+8", strength: "14"}
+    life: "5d6+30"
+    astral: "0"
+    magic_resistance: "3"
+    experience: 35
+    attacks: 1
+    attack: 13
+    parry: 10
+    damage: "1d6+5"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 6
+    size: 3
+    animal: false
+    treasure: 2
+    special: 0
+    missile: {shots: 3, damage: "1d6+4"}
+  - id: 69
+    name: "Robber"
+    picture: 33
+    armour: 3
+    armed: true
+    attributes: {courage: "14", wisdom: "1d6+8", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+8", strength: "15"}
+    life: "7d6+30"
+    astral: "0"
+    magic_resistance: "5"
+    experience: 45
+    attacks: 1
+    attack: 15
+    parry: 12
+    damage: "1d6+6"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 8
+    size: 3
+    animal: false
+    treasure: 1
+    special: 0
+    missile: {shots: 6, damage: "1d6+4"}
+  - id: 70
+    name: "Gorah"
+    picture: 34
+    armour: 2
+    armed: true
+    attributes: {courage: "14", wisdom: "14", charisma: "1d6+8", dexterity: "1d6+8", agility: "1d6+7", intuition: "1d6+8", strength: "1d6+8"}
+    life: "7d6+30"
+    astral: "7d4+25"
+    magic_resistance: "9"
+    experience: 55
+    attacks: 1
+    attack: 13
+    parry: 10
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: 2
+    level: 8
+    size: 3
+    animal: false
+    treasure: 7
+    special: 0
+  - id: 71
+    name: "Steppe Dog"
+    picture: 35
+    armour: 1
+    armed: false
+    attributes: {courage: "5", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "4"}
+    life: "1d6+5"
+    astral: "0"
+    magic_resistance: "-2"
+    experience: 4
+    attacks: 1
+    attack: 5
+    parry: 2
+    damage: "1d6"
+    damage2: "0"
+    move: 9
+    magical: false
+    spell_list: null
+    level: 1
+    size: 3
+    animal: true
+    treasure: 3
+    special: 0
+  - id: 72
+    name: "Orc"
+    picture: 21
+    armour: 2
+    armed: true
+    attributes: {courage: "1d6+7", wisdom: "1d3+4", charisma: "1d3+5", dexterity: "0", agility: "1d3+7", intuition: "0", strength: "1d6+17"}
+    life: "9d6+15"
+    astral: "0"
+    magic_resistance: "7d6-16"
+    experience: 60
+    attacks: 1
+    attack: 18
+    parry: 14
+    damage: "1d6+9"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 10
+    size: 3
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 73
+    name: "Pirate"
+    picture: 32
+    armour: 3
+    armed: true
+    attributes: {courage: "14", wisdom: "1d6+8", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+8", strength: "17"}
+    life: "9d6+30"
+    astral: "0"
+    magic_resistance: "1"
+    experience: 45
+    attacks: 1
+    attack: 15
+    parry: 12
+    damage: "1d6+8"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 10
+    size: 3
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 74
+    name: "Guardsman"
+    picture: 56
+    armour: 3
+    armed: true
+    attributes: {courage: "12", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+7", strength: "13"}
+    life: "34"
+    astral: "0"
+    magic_resistance: "-1"
+    experience: 22
+    attacks: 1
+    attack: 11
+    parry: 10
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 2
+    size: 3
+    animal: false
+    treasure: 4
+    special: 0
+  - id: 75
+    name: "Forest Lion"
+    picture: 36
+    armour: 1
+    armed: false
+    attributes: {courage: "10", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "4"}
+    life: "40"
+    astral: "0"
+    magic_resistance: "4"
+    experience: 10
+    attacks: 2
+    attack: 11
+    parry: 6
+    damage: "1d6+4"
+    damage2: "1d6+4"
+    move: 9
+    magical: false
+    spell_list: null
+    level: 1
+    size: 3
+    animal: true
+    treasure: 4
+    special: 0
+  - id: 76
+    name: "Spider Demon"
+    picture: 29
+    armour: 1
+    armed: false
+    attributes: {courage: "10", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "0"}
+    life: "45"
+    astral: "0"
+    magic_resistance: "6"
+    experience: 25
+    attacks: 1
+    attack: 10
+    parry: 8
+    damage: "1d6+3"
+    damage2: "0"
+    move: 4
+    magical: true
+    spell_list: null
+    level: 5
+    size: 2
+    animal: true
+    treasure: 0
+    special: 0
+  - id: 77
+    name: "Heshthot"
+    picture: 23
+    armour: 0
+    armed: false
+    attributes: {courage: "30", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "0"}
+    life: "1"
+    astral: "0"
+    magic_resistance: "10"
+    experience: 30
+    attacks: 1
+    attack: 13
+    parry: 8
+    damage: "1d6"
+    damage2: "0"
+    move: 8
+    magical: true
+    spell_list: null
+    level: 1
+    size: 3
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 78
+    name: "Troll"
+    picture: 39
+    armour: 3
+    armed: true
+    attributes: {courage: "25", wisdom: "8", charisma: "8", dexterity: "5", agility: "7", intuition: "7", strength: "32"}
+    life: "65"
+    astral: "0"
+    magic_resistance: "8"
+    experience: 60
+    attacks: 1
+    attack: 12
+    parry: 8
+    damage: "3d6+5"
+    damage2: "0"
+    move: 10
+    magical: false
+    spell_list: null
+    level: 1
+    size: 4
+    animal: false
+    treasure: 3
+    special: 0
+  - id: 79
+    name: "Ghoul"
+    picture: 40
+    armour: 3
+    armed: false
+    attributes: {courage: "25", wisdom: "5", charisma: "5", dexterity: "7", agility: "7", intuition: "7", strength: "13"}
+    life: "40"
+    astral: "0"
+    magic_resistance: "15"
+    experience: 30
+    attacks: 1
+    attack: 10
+    parry: 9
+    damage: "1d6+4"
+    damage2: "0"
+    move: 6
+    magical: false
+    spell_list: null
+    level: 1
+    size: 3
+    animal: false
+    treasure: 3
+    special: 0
+  - id: 80
+    name: "Zant"
+    picture: 41
+    armour: 3
+    armed: false
+    attributes: {courage: "30", wisdom: "20", charisma: "10", dexterity: "15", agility: "15", intuition: "20", strength: "15"}
+    life: "30"
+    astral: "0"
+    magic_resistance: "15"
+    experience: 45
+    attacks: 2
+    attack: 15
+    parry: 8
+    damage: "2d6+2"
+    damage2: "1d6+4"
+    move: 12
+    magical: true
+    spell_list: null
+    level: 1
+    size: 3
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 81
+    name: "Swamp Rantzy"
+    picture: 42
+    armour: 3
+    armed: false
+    attributes: {courage: "15", wisdom: "2", charisma: "2", dexterity: "5", agility: "5", intuition: "7", strength: "10"}
+    life: "40"
+    astral: "0"
+    magic_resistance: "4"
+    experience: 30
+    attacks: 1
+    attack: 8
+    parry: 6
+    damage: "3d6+2"
+    damage2: "0"
+    move: 7
+    magical: false
+    spell_list: null
+    level: 1
+    size: 3
+    animal: true
+    treasure: 5
+    special: 1
+  - id: 82
+    name: "Fire Spirit"
+    picture: 43
+    armour: 3
+    armed: false
+    attributes: {courage: "25", wisdom: "5", charisma: "15", dexterity: "7", agility: "9", intuition: "9", strength: "10"}
+    life: "75"
+    astral: "0"
+    magic_resistance: "25"
+    experience: 75
+    attacks: 2
+    attack: 15
+    parry: 9
+    damage: "1d6+4"
+    damage2: "1d6+4"
+    move: 10
+    magical: true
+    spell_list: null
+    level: 1
+    size: 3
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 83
+    name: "Praios Warrior"
+    picture: 46
+    armour: 5
+    armed: true
+    attributes: {courage: "16", wisdom: "13", charisma: "12", dexterity: "14", agility: "14", intuition: "15", strength: "18"}
+    life: "65"
+    astral: "0"
+    magic_resistance: "9"
+    experience: 50
+    attacks: 1
+    attack: 17
+    parry: 12
+    damage: "1d6+7"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 10
+    size: 3
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 84
+    name: "Merchant"
+    picture: 60
+    armour: 1
+    armed: true
+    attributes: {courage: "14", wisdom: "13", charisma: "11", dexterity: "13", agility: "13", intuition: "12", strength: "15"}
+    life: "48"
+    astral: "0"
+    magic_resistance: "5"
+    experience: 30
+    attacks: 1
+    attack: 11
+    parry: 15
+    damage: "1d6+2"
+    damage2: "0"
+    move: 7
+    magical: false
+    spell_list: null
+    level: 7
+    size: 3
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 85
+    name: "Nobleman"
+    picture: 61
+    armour: 2
+    armed: true
+    attributes: {courage: "15", wisdom: "15", charisma: "15", dexterity: "12", agility: "13", intuition: "12", strength: "13"}
+    life: "50"
+    astral: "0"
+    magic_resistance: "3"
+    experience: 35
+    attacks: 1
+    attack: 14
+    parry: 11
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 8
+    size: 3
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 86
+    name: "Priest"
+    picture: 62
+    armour: 1
+    armed: true
+    attributes: {courage: "15", wisdom: "15", charisma: "12", dexterity: "14", agility: "14", intuition: "17", strength: "12"}
+    life: "45"
+    astral: "0"
+    magic_resistance: "12"
+    experience: 50
+    attacks: 1
+    attack: 14
+    parry: 12
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 9
+    size: 3
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 87
+    name: "Bandit Leader"
+    picture: 45
+    armour: 3
+    armed: true
+    attributes: {courage: "14", wisdom: "1d6+8", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+8", strength: "15"}
+    life: "7d6+30"
+    astral: "0"
+    magic_resistance: "5"
+    experience: 45
+    attacks: 1
+    attack: 15
+    parry: 12
+    damage: "1d6+6"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 8
+    size: 3
+    animal: false
+    treasure: 1
+    special: 0
+  - id: 88
+    name: "Guard Captain"
+    picture: 57
+    armour: 3
+    armed: true
+    attributes: {courage: "15", wisdom: "15", charisma: "13", dexterity: "13", agility: "14", intuition: "12", strength: "15"}
+    life: "50"
+    astral: "0"
+    magic_resistance: "2"
+    experience: 35
+    attacks: 1
+    attack: 15
+    parry: 14
+    damage: "1d6+7"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 9
+    size: 3
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 89
+    name: "Beggar"
+    picture: 58
+    armour: 0
+    armed: true
+    attributes: {courage: "11", wisdom: "9", charisma: "8", dexterity: "12", agility: "11", intuition: "13", strength: "12"}
+    life: "25"
+    astral: "0"
+    magic_resistance: "-5"
+    experience: 10
+    attacks: 1
+    attack: 10
+    parry: 7
+    damage: "1d6+1"
+    damage2: "0"
+    move: 7
+    magical: false
+    spell_list: null
+    level: 2
+    size: 3
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 90
+    name: "Beggar"
+    picture: 58
+    armour: 0
+    armed: true
+    attributes: {courage: "13", wisdom: "11", charisma: "9", dexterity: "13", agility: "13", intuition: "14", strength: "15"}
+    life: "40"
+    astral: "0"
+    magic_resistance: "0"
+    experience: 25
+    attacks: 1
+    attack: 13
+    parry: 11
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 6
+    size: 3
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 91
+    name: "Orc Veteran"
+    picture: 59
+    armour: 3
+    armed: true
+    attributes: {courage: "14", wisdom: "10", charisma: "6", dexterity: "10", agility: "10", intuition: "10", strength: "15"}
+    life: "42"
+    astral: "0"
+    magic_resistance: "-3"
+    experience: 50
+    attacks: 1
+    attack: 14
+    parry: 12
+    damage: "1d6+5"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 11
+    size: 3
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 92
+    name: "War Ogre"
+    picture: 50
+    armour: 6
+    armed: true
+    attributes: {courage: "17", wisdom: "10", charisma: "8", dexterity: "11", agility: "11", intuition: "11", strength: "18"}
+    life: "60"
+    astral: "0"
+    magic_resistance: "0"
+    experience: 75
+    attacks: 1
+    attack: 17
+    parry: 14
+    damage: "2d6+6"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 13
+    size: 4
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 93
+    name: "Skeleton Warrior"
+    picture: 63
+    armour: 4
+    armed: true
+    attributes: {courage: "25", wisdom: "10", charisma: "2", dexterity: "11", agility: "11", intuition: "11", strength: "17"}
+    life: "70"
+    astral: "0"
+    magic_resistance: "8"
+    experience: 85
+    attacks: 1
+    attack: 15
+    parry: 13
+    damage: "2d6+4"
+    damage2: "0"
+    move: 7
+    magical: false
+    spell_list: null
+    level: 18
+    size: 3
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 94
+    name: "War Hound"
+    picture: 54
+    armour: 3
+    armed: false
+    attributes: {courage: "18", wisdom: "15", charisma: "10", dexterity: "10", agility: "10", intuition: "10", strength: "13"}
+    life: "20"
+    astral: "0"
+    magic_resistance: "0"
+    experience: 25
+    attacks: 1
+    attack: 15
+    parry: 5
+    damage: "1d6+3"
+    damage2: "0"
+    move: 10
+    magical: false
+    spell_list: null
+    level: 3
+    size: 3
+    animal: true
+    treasure: 3
+    special: 0
+  - id: 95
+    name: "Dwarf (undead)"
+    picture: 64
+    armour: 3
+    armed: true
+    attributes: {courage: "15", wisdom: "14", charisma: "8", dexterity: "15", agility: "15", intuition: "15", strength: "17"}
+    life: "40"
+    astral: "0"
+    magic_resistance: "5"
+    experience: 50
+    attacks: 1
+    attack: 15
+    parry: 11
+    damage: "1d6+6"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 8
+    size: 3
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 96
+    name: "Gargoyle"
+    picture: 44
+    armour: 6
+    armed: false
+    attributes: {courage: "25", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "20"}
+    life: "60"
+    astral: "0"
+    magic_resistance: "12"
+    experience: 80
+    attacks: 1
+    attack: 10
+    parry: 5
+    damage: "1d6+6"
+    damage2: "0"
+    move: 5
+    magical: false
+    spell_list: null
+    level: 1
+    size: 3
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 97
+    name: "Gargoyle"
+    picture: 44
+    armour: 8
+    armed: false
+    attributes: {courage: "28", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "23"}
+    life: "80"
+    astral: "0"
+    magic_resistance: "15"
+    experience: 110
+    attacks: 1
+    attack: 9
+    parry: 4
+    damage: "1d6+8"
+    damage2: "0"
+    move: 6
+    magical: false
+    spell_list: null
+    level: 2
+    size: 3
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 98
+    name: "Golem"
+    picture: 38
+    armour: 8
+    armed: false
+    attributes: {courage: "50", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "20"}
+    life: "100"
+    astral: "0"
+    magic_resistance: "20"
+    experience: 100
+    attacks: 1
+    attack: 6
+    parry: 4
+    damage: "3d6+4"
+    damage2: "0"
+    move: 3
+    magical: false
+    spell_list: null
+    level: 2
+    size: 4
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 99
+    name: "Combat Magician"
+    picture: 34
+    armour: 5
+    armed: true
+    attributes: {courage: "17", wisdom: "17", charisma: "17", dexterity: "16", agility: "15", intuition: "15", strength: "13"}
+    life: "30"
+    astral: "5d20+100"
+    magic_resistance: "15"
+    experience: 150
+    attacks: 1
+    attack: 15
+    parry: 13
+    damage: "1d6+3"
+    damage2: "0"
+    move: 10
+    magical: true
+    spell_list: 7
+    level: 14
+    size: 3
+    animal: false
+    treasure: 5
+    special: 0
+  - id: 100
+    name: "Warrior"
+    picture: 46
+    armour: 6
+    armed: true
+    attributes: {courage: "17", wisdom: "15", charisma: "13", dexterity: "15", agility: "13", intuition: "14", strength: "18"}
+    life: "90"
+    astral: "0"
+    magic_resistance: "10"
+    experience: 100
+    attacks: 1
+    attack: 17
+    parry: 14
+    damage: "1d6+8"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 12
+    size: 3
+    animal: false
+    treasure: 3
+    special: 0
+  - id: 101
+    name: "Rogue"
+    picture: 47
+    armour: 3
+    armed: true
+    attributes: {courage: "17", wisdom: "13", charisma: "13", dexterity: "16", agility: "16", intuition: "16", strength: "15"}
+    life: "75"
+    astral: "0"
+    magic_resistance: "8"
+    experience: 80
+    attacks: 1
+    attack: 14
+    parry: 11
+    damage: "1d6+5"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 12
+    size: 3
+    animal: false
+    treasure: 5
+    special: 0
+    missile: {shots: 20, damage: "1d6+8"}
+  - id: 102
+    name: "Knight"
+    picture: 52
+    armour: 8
+    armed: true
+    attributes: {courage: "15", wisdom: "14", charisma: "14", dexterity: "15", agility: "15", intuition: "15", strength: "17"}
+    life: "75"
+    astral: "0"
+    magic_resistance: "8"
+    experience: 50
+    attacks: 1
+    attack: 16
+    parry: 12
+    damage: "2d6+5"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 14
+    size: 3
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 103
+    name: "Knight"
+    picture: 52
+    armour: 7
+    armed: true
+    attributes: {courage: "15", wisdom: "14", charisma: "14", dexterity: "14", agility: "14", intuition: "15", strength: "16"}
+    life: "70"
+    astral: "0"
+    magic_resistance: "7"
+    experience: 45
+    attacks: 1
+    attack: 15
+    parry: 12
+    damage: "2d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 12
+    size: 3
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 104
+    name: "Bailiff"
+    picture: 49
+    armour: 2
+    armed: true
+    attributes: {courage: "11", wisdom: "12", charisma: "12", dexterity: "13", agility: "12", intuition: "12", strength: "12"}
+    life: "35"
+    astral: "0"
+    magic_resistance: "3"
+    experience: 20
+    attacks: 1
+    attack: 10
+    parry: 11
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 3
+    size: 3
+    animal: false
+    treasure: 10
+    special: 0
+  - id: 105
+    name: "Lion"
+    picture: 36
+    armour: 1
+    armed: false
+    attributes: {courage: "10", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "4"}
+    life: "50"
+    astral: "0"
+    magic_resistance: "4"
+    experience: 10
+    attacks: 2
+    attack: 11
+    parry: 6
+    damage: "1d6+4"
+    damage2: "1d6+2"
+    move: 9
+    magical: false
+    spell_list: null
+    level: 1
+    size: 3
+    animal: true
+    treasure: 4
+    special: 0
+  - id: 106
+    name: "Arkanian"
+    picture: 55
+    armour: 3
+    armed: true
+    attributes: {courage: "11", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+7", strength: "13"}
+    life: "30"
+    astral: "0"
+    magic_resistance: "-5"
+    experience: 20
+    attacks: 1
+    attack: 10
+    parry: 8
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 1
+    size: 3
+    animal: false
+    treasure: 5
+    special: 0
+  - id: 107
+    name: "Arkanian"
+    picture: 55
+    armour: 3
+    armed: true
+    attributes: {courage: "12", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+8", agility: "1d6+7", intuition: "1d6+7", strength: "13"}
+    life: "2d6+30"
+    astral: "0"
+    magic_resistance: "-3"
+    experience: 25
+    attacks: 1
+    attack: 11
+    parry: 9
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 3
+    size: 3
+    animal: false
+    treasure: 5
+    special: 0
+  - id: 108
+    name: "Combat Dog"
+    picture: 53
+    armour: 1
+    armed: false
+    attributes: {courage: "18", wisdom: "15", charisma: "10", dexterity: "10", agility: "10", intuition: "10", strength: "13"}
+    life: "20"
+    astral: "0"
+    magic_resistance: "0"
+    experience: 25
+    attacks: 1
+    attack: 15
+    parry: 5
+    damage: "1d6+3"
+    damage2: "0"
+    move: 10
+    magical: false
+    spell_list: null
+    level: 3
+    size: 3
+    animal: true
+    treasure: 3
+    special: 0
+  - id: 109
+    name: "Warrior"
+    picture: 46
+    armour: 6
+    armed: true
+    attributes: {courage: "13", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+7", strength: "15"}
+    life: "5d6+30"
+    astral: "0"
+    magic_resistance: "6"
+    experience: 40
+    attacks: 1
+    attack: 16
+    parry: 14
+    damage: "1d6+6"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 5
+    size: 3
+    animal: false
+    treasure: 1
+    special: 0
+  - id: 110
+    name: "Wolf"
+    picture: 35
+    armour: 2
+    armed: false
+    attributes: {courage: "9", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "0"}
+    life: "20"
+    astral: "0"
+    magic_resistance: "0"
+    experience: 10
+    attacks: 1
+    attack: 9
+    parry: 4
+    damage: "1d6+2"
+    damage2: "0"
+    move: 12
+    magical: false
+    spell_list: null
+    level: 2
+    size: 3
+    animal: true
+    treasure: 3
+    special: 0
+  - id: 111
+    name: "Wolf"
+    picture: 35
+    armour: 2
+    armed: false
+    attributes: {courage: "11", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "0"}
+    life: "30"
+    astral: "0"
+    magic_resistance: "0"
+    experience: 20
+    attacks: 1
+    attack: 10
+    parry: 4
+    damage: "1d6+4"
+    damage2: "0"
+    move: 12
+    magical: false
+    spell_list: null
+    level: 4
+    size: 3
+    animal: true
+    treasure: 3
+    special: 0
+  - id: 112
+    name: "Elf"
+    picture: 65
+    armour: 3
+    armed: true
+    attributes: {courage: "14", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+7", agility: "13", intuition: "1d6+7", strength: "1d6+9"}
+    life: "3d6+30"
+    astral: "20"
+    magic_resistance: "4"
+    experience: 22
+    attacks: 1
+    attack: 12
+    parry: 9
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: 11
+    level: 4
+    size: 3
+    animal: false
+    treasure: 5
+    special: 0
+    missile: {shots: 10, damage: "1d6+4"}
+  - id: 113
+    name: "Elvish Veteran"
+    picture: 65
+    armour: 3
+    armed: true
+    attributes: {courage: "15", wisdom: "1d6+8", charisma: "1d6+8", dexterity: "1d6+8", agility: "13", intuition: "1d6+8", strength: "1d6+11"}
+    life: "3d6+50"
+    astral: "90"
+    magic_resistance: "14"
+    experience: 50
+    attacks: 1
+    attack: 15
+    parry: 15
+    damage: "1d6+6"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: 12
+    level: 10
+    size: 3
+    animal: false
+    treasure: 5
+    special: 0
+    missile: {shots: 10, damage: "1d6+4"}
+  - id: 114
+    name: "Engulfer"
+    picture: 66
+    armour: 5
+    armed: false
+    attributes: {courage: "25", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "24"}
+    life: "126"
+    astral: "0"
+    magic_resistance: "15"
+    experience: 100
+    attacks: 2
+    attack: 17
+    parry: 10
+    damage: "2d6+7"
+    damage2: "1d6+8"
+    move: 6
+    magical: false
+    spell_list: null
+    level: 1
+    size: 4
+    animal: true
+    treasure: 0
+    special: 0
+  - id: 115
+    name: "Zombie"
+    picture: 31
+    armour: 0
+    armed: false
+    attributes: {courage: "30", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "0"}
+    life: "60"
+    astral: "0"
+    magic_resistance: "15"
+    experience: 45
+    attacks: 1
+    attack: 12
+    parry: 4
+    damage: "2d6+4"
+    damage2: "0"
+    move: 3
+    magical: false
+    spell_list: null
+    level: 8
+    size: 3
+    animal: false
+    treasure: 0
+    special: 0
+  - id: 116
+    name: "Skeleton"
+    picture: 25
+    armour: 1
+    armed: true
+    attributes: {courage: "30", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "0"}
+    life: "45"
+    astral: "0"
+    magic_resistance: "12"
+    experience: 25
+    attacks: 2
+    attack: 9
+    parry: 8
+    damage: "2d6+2"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 6
+    size: 3
+    animal: false
+    treasure: 0
+    special: 2
+  - id: 117
+    name: "Hunter"
+    picture: 48
+    armour: 2
+    armed: true
+    attributes: {courage: "8", wisdom: "1d6+7", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+7", strength: "13"}
+    life: "1d6+30"
+    astral: "0"
+    magic_resistance: "-2"
+    experience: 20
+    attacks: 1
+    attack: 11
+    parry: 8
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 2
+    size: 3
+    animal: false
+    treasure: 10
+    special: 0
+  - id: 118
+    name: "Hunter"
+    picture: 48
+    armour: 2
+    armed: true
+    attributes: {courage: "9", wisdom: "1d6+8", charisma: "1d6+7", dexterity: "1d6+7", agility: "1d6+7", intuition: "1d6+8", strength: "14"}
+    life: "1d6+40"
+    astral: "0"
+    magic_resistance: "0"
+    experience: 25
+    attacks: 1
+    attack: 13
+    parry: 9
+    damage: "1d6+6"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 5
+    size: 3
+    animal: false
+    treasure: 10
+    special: 0
+    missile: {shots: 20, damage: "1d6+6"}
+  - id: 119
+    name: "Hunter"
+    picture: 48
+    armour: 2
+    armed: true
+    attributes: {courage: "12", wisdom: "1d6+8", charisma: "1d6+7", dexterity: "1d6+9", agility: "1d6+7", intuition: "1d6+8", strength: "16"}
+    life: "1d6+60"
+    astral: "0"
+    magic_resistance: "3"
+    experience: 40
+    attacks: 1
+    attack: 15
+    parry: 12
+    damage: "1d6+8"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 10
+    size: 3
+    animal: false
+    treasure: 5
+    special: 0
+    missile: {shots: 20, damage: "1d6+7"}
+  - id: 120
+    name: "Orc Veteran"
+    picture: 59
+    armour: 3
+    armed: true
+    attributes: {courage: "14", wisdom: "10", charisma: "6", dexterity: "10", agility: "10", intuition: "10", strength: "15"}
+    life: "50"
+    astral: "0"
+    magic_resistance: "-1"
+    experience: 55
+    attacks: 1
+    attack: 15
+    parry: 12
+    damage: "1d6+6"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 12
+    size: 3
+    animal: false
+    treasure: 0
+    special: 0
+    missile: {shots: 20, damage: "1d6+6"}
+  - id: 121
+    name: "Orc"
+    picture: 21
+    armour: 2
+    armed: true
+    attributes: {courage: "1d6+8", wisdom: "1d3+4", charisma: "1d3+5", dexterity: "0", agility: "1d3+7", intuition: "0", strength: "1d6+11"}
+    life: "5d6+20"
+    astral: "0"
+    magic_resistance: "4d6-14"
+    experience: 25
+    attacks: 1
+    attack: 15
+    parry: 11
+    damage: "1d6+4"
+    damage2: "0"
+    move: 8
+    magical: false
+    spell_list: null
+    level: 5
+    size: 3
+    animal: false
+    treasure: 4
+    special: 0
+    missile: {shots: 10, damage: "1d6+4"}
+  - id: 122
+    name: "Witch"
+    picture: 51
+    armour: 3
+    armed: true
+    attributes: {courage: "17", wisdom: "17", charisma: "17", dexterity: "16", agility: "15", intuition: "15", strength: "13"}
+    life: "50"
+    astral: "5d20+100"
+    magic_resistance: "13"
+    experience: 100
+    attacks: 1
+    attack: 15
+    parry: 13
+    damage: "1d6+3"
+    damage2: "0"
+    move: 10
+    magical: true
+    spell_list: 7
+    level: 10
+    size: 3
+    animal: false
+    treasure: 0
+    special: 1
+  - id: 123
+    name: "monster 123"
+    picture: 0
+    armour: 0
+    armed: false
+    attributes: {courage: "0", wisdom: "0", charisma: "0", dexterity: "0", agility: "0", intuition: "0", strength: "0"}
+    life: "0"
+    astral: "0"
+    magic_resistance: "0"
+    experience: 0
+    attacks: 0
+    attack: 0
+    parry: 0
+    damage: "0"
+    damage2: "0"
+    move: 0
+    magical: false
+    spell_list: 0
+    level: 0
+    size: 0
+    animal: false
+    treasure: 0
+    special: 0

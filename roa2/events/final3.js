@@ -1,6 +1,6 @@
 // Star Trail event script: the last level (map FINAL3, 32 x 32): the temple of the Nameless God, its combination lock,
 // the riddle statue, the desks and secret walls, the three teleporters, the guards, and the last battle for the
-// Salamander Stone.
+// Salamander Stone and Ingramosch.
 // Decoded from the game's own program (STAR.EXE): the handler the dungeon handler table names for FINAL3 and the shared
 // routines of the final dungeon (see FORMATS.md, "Story events in the program"). Texts by line number only
 // (F = FINAL.LTX). Squares are the clue book's names. Where we could not read the program exactly: OUR READING.
@@ -43,14 +43,14 @@ const tele=(a,b)=>[{chance:2,do:[{move:a}],else:[{move:b}]}];
 const T1=sq(11,19),T2=sq(18,22),T3=sq(30,25);
 
 // the last battle beside the Salamander Stone. Its number, 0x493, is no FIGHT.LST row: the program builds the battle
-// itself (stub 223) - a field of its own, Ingramos (the second of the people who can join) at the party's side, and
-// four creatures of MONSTER.DAT row 99, the Combat Magician, three of them by column 3 row 16 and the fourth at
-// column 12 row 12. OUR READING: the lab fights them on a borrowed field, and the program's own sprite for them
-// (0x9f, against 0x42 for the sorcerer in the swamp) is not read. Won: the Salamander Stone, the passages open, and
-// the scene with the stranger (F126, F127), who takes the Stone. The game is won.
-const finale=[once('final3 last battle',[{joins:2},{fight:{like:'TRAP1',monsters:[[99,4]]}},{npcLeaves:2},
-  {give:'Salamander Stone'},{cell:sq(21,4),model:0},{cell:sq(23,8),model:0},
-  {pick:'random'},{say:F(126),fill:['name']},{say:F(127)},{take:'Salamander Stone'},{set:'game won'}])];
+// itself - a field of its own and four creatures of MONSTER.DAT row 99, the Combat Magician, three of them by column 3
+// row 16 and the fourth at column 12 row 12. OUR READING: the lab fights them on a borrowed field, and the program's own
+// sprite for them (0x9f) is not read. Won (s116:f85-104a): the Stone comes back if the stranger had taken it (DS:0xec3),
+// Ingramosch joins (the second of the people who can join) and the two passages open. The story ends when the party
+// then leaves the vault for Tjolmar (FINAL1, s117:86c).
+const finale=[{if:'final3 last battle',do:[],else:[{fight:{like:'TRAP1',monsters:[[99,4]]}},{set:'final3 last battle'},
+  {if:'final3 stone stolen',do:[{give:'#279'}]},{joins:2},
+  {cell:sq(21,4),model:0},{cell:sq(23,8),model:0}]}];
 
 // the demon column at B1: a secret compartment holds a magic helmet and a dragon claw (F36). The hero best at Animal Lore
 // names it (F37), and another hero is struck with terror (F38) and will not go on. The party may beat the hero along
@@ -68,7 +68,7 @@ const talk=[{say:F(49),fill:['name']},{pick:'chooser',as:'other'},{wait:1},{swap
   {count:'final3 talks',by:1},{swap:true}];
 const meek=[{say:F(44)},{pick:'chooser',as:'other'},{swap:true},{ifAstral:6,do:[{cast:'Meekness',cost:6,pass:[{swap:true},{say:F(45),fill:['name']},calmed],
   fail:[{swap:true},{say:F(46),fill:['name']}]}],else:[{swap:true},{say:F(47),fill:['name']}]}];
-const claw=[{if:'final3 claw',do:[{say:F(27)}],else:[{set:'final3 claw'},{give:'helmet'},{give:'dragon claw'},{say:F(36),fill:['name','name']},
+const claw=[{if:'final3 claw',do:[{say:F(27)}],else:[{set:'final3 claw'},{give:'#327'},{give:'dragon claw'},{say:F(36),fill:['name','name']},
   {pick:'best:Animal Lore'},{say:F(37),fill:['name']},
   {ifParty:2,do:[{pick:'second'},{unset:'final3 calmed'},
     {repeat:[{ask:F(38),fill:['name','he','his','he'],options:[

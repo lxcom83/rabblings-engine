@@ -6,7 +6,7 @@
    is loaded after that page's script. Amounts the program's rules are not known for are marked OUR READING. */
 (function(){
 'use strict';
-const WHITE=[255,255,255],DIMTEXT=[255,203,162],RED=[255,0,0],YELLOW=[255,255,0],PALE=[174,219,219];
+const WHITE=[255,255,255],DIMTEXT=[255,203,162],RED=[255,0,0],YELLOW=[255,255,0],PALE=[174,219,219],OFFTEXT=[162,89,48];
 const D4=[[0,-1],[1,0],[0,1],[-1,0]];            // north, east, south, west
 const CL={m:null,place:null,scene:null,title:null,mouse:[160,100],queue:[],anim:null};
 const on=()=>document.body.classList.contains('pscreen')&&!!PS;
@@ -48,21 +48,21 @@ function layout(m){const portrait=!!m.head,kind=m.options?'list':m.number?'numbe
       const width=()=>all.length<beside?W-68:W;
       for(const w of rest){if(w==='@'){all.push(row);row='';continue;}const next=row?row+' '+w:w;if(row&&font().width(next)>width()){all.push(row);row=w;}else row=next;}
       if(row)all.push(row);rows=all.map((r,i)=>({t:r,in:i<beside}));}
-    else rows=wrapNarrow(m.text,W).map(t=>({t}));};
+    else rows=(m.raw?fix(m.text).replace(/ /g,'\u00a0').split('@'):wrapNarrow(m.text,W)).map(t=>({t}));};   // raw: the rows as they are written, blank ones and double spaces too
   make();const maxRows=()=>Math.floor((196-28-(m.options?Math.min(14,m.options.length)*8:0)-(m.number?40:0)-(kind==='input'?16:0)-(m.name?16:0))/8);
   while(rows.length>maxRows()&&n<10){n++;make();}
   m.first=m.first||0;const show=Math.min(rows.length,maxRows());m.more=rows.length>m.first+show;m.show=show;
   let opts=m.options||[],vis=opts.length;const room=Math.floor((196-28)/8)-show;if(vis>room&&m.options){vis=Math.max(3,room);}
   m.vis=vis;m.top=m.top||0;
   let h=28+8*(show+(m.options?vis:0))+(m.number?40:0)+(kind==='input'?16:0)+(m.name?16:0);if(portrait)h=Math.max(h,100);
-  const [mx,my]=m.at||(m.at=CL.mouse.slice());let x=Math.min(319,mx+16)-32*n;if(x<0)x=Math.max(0,Math.min(320-32*n,Math.round((320-32*n)/2)));
+  const [mx,my]=m.at||(m.at=CL.mouse.slice());let x=m.edge>0?m.edge-32*n:m.edge<0?0:Math.min(319,mx+16)-32*n;if(x<0)x=Math.max(0,Math.min(320-32*n,Math.round((320-32*n)/2)));
   let y=Math.round(my-h/2);y=Math.max(0,Math.min(200-h,y));
   Object.assign(m,{n,w:32*n,h,x,y,rows:rows.slice(m.first,m.first+show),kind});}
-function drawBox(g,m){layout(m);const {x,y,w,h}=m;g.box(x,y,m.n,h);let ty=y+14;
+function drawBox(g,m){layout(m);const {x,y,w,h}=m;g.box(x,y,m.n,h);let ty=y+(m.head?14:15);
   if(m.head){const p=m.head;g.fill(x+15,y+15,p.w+2,p.h+2,DIMTEXT);g.put(p,x+16,y+16);if(m.name){g.text(fix(m.name),x+84,y+14,RED);ty=y+29;}}
-  m.rows.forEach((r,i)=>{const tw=font().width(r.t),tx=m.head?(r.in?x+84:x+14):m.kind==='list'||m.left?x+14:x+Math.round((w-tw)/2);g.text(r.t,tx,ty+8*i-(m.head?1:0),WHITE);});
+  m.rows.forEach((r,i)=>{const tw=font().width(r.t),tx=m.head?(r.in?x+84:x+14):m.kind==='list'||m.left?x+15:x+Math.round((w-tw)/2);g.text(r.t,tx,ty+8*i-(m.head?1:0),WHITE);});
   let oy=ty+8*m.rows.length;m.oy=oy;
-  if(m.options)for(let i=0;i<m.vis;i++){const k=m.top+i;if(k>=m.options.length)break;const sel=k===m.sel;g.put(g.pop[sel?12:13],x+15,oy+8*i+1);g.text(fix(m.options[k]),x+28,oy+8*i,sel?WHITE:DIMTEXT,w-44);}
+  if(m.options)for(let i=0;i<m.vis;i++){const k=m.top+i;if(k>=m.options.length)break;const sel=k===m.sel;g.put(g.pop[sel?12:13],x+15,oy+8*i+1);const col=m.off&&m.off[k]?OFFTEXT:sel?WHITE:DIMTEXT;g.text(fix(m.options[k]),x+28,oy+8*i,col,w-44);if(m.costs&&m.costs[k])g.text(m.costs[k],x+w-36,oy+8*i,col);}
   if(m.options&&m.options.length>m.vis){if(m.top>0)g.put(g.pop[15],x+w-28,oy);if(m.top+m.vis<m.options.length)g.put(g.pop[16],x+w-28,oy+8*m.vis-8);}
   if(m.number){const N=m.number,k=String(N.max).length;const total=14*k+16+34;const sx=x+Math.max(12,Math.round((w-total)/2)-4);m.dx=sx;m.dy=oy+15;m.okx=sx+14*k+16;const s=String(N.value).padStart(k,'0');
     for(let i=0;i<k;i++){const X=sx+14*i;g.put(g.pop[14],X,m.dy);g.put(g.pop[15],X,m.dy-8);g.put(g.pop[16],X,m.dy+17);g.text(s[i],X+4,m.dy+4,i===N.cur?RED:WHITE);}
@@ -77,7 +77,7 @@ const yesNo=async(t,o)=>await CL.list(t,[txt('GLOBLTXT',446)||'Yes',txt('GLOBLTX
 CL.number=(text,max,value)=>ask({text,number:{max,value}});
 CL.input=text=>ask({text,input:''});
 const pickHero=async(t,list=getParty().filter(h=>h.life>0))=>{if(!list.length)return null;const i=await CL.list(t,list.map(h=>h.name));return i<0?null:list[i];};
-function done(v){const m=CL.m;if(!m)return;CL.m=null;if(inp)inp.remove(),inp=null;redraw();m.res(v);}
+function done(v){const m=CL.m;if(!m)return;if(m.off&&m.off[v])return;CL.m=null;if(inp)inp.remove(),inp=null;redraw();m.res(v);}
 // typed words come through a real text field (so phones show their keyboard), mirrored in the box
 let inp=null;function startInput(m){inp=document.createElement('input');inp.style.cssText='position:fixed;left:0;bottom:0;opacity:0;width:1px;height:1px';inp.maxLength=24;document.body.appendChild(inp);inp.focus();
   inp.oninput=()=>{m.input=inp.value;redraw();};inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')done(inp.value);else if(e.key==='Escape')done('');};}
@@ -107,14 +107,14 @@ function waresIn(g,m){g.fill(15,2,208,135,[0,0,0]);const P=getParty(),B=m.buy,su
     const p=itemPic(o.item);if(p)g.put(p,x,y);const pr=o.price>=100&&o.price%100===0?'D '+o.price/100:o.price>=10?'S '+Math.round(o.price/10):'B '+o.price;
     g.text(pr,x+20,B?y:y+4,WHITE);if(B)g.text('oz '+((rules.items[o.item-1]||{}).weight||0),x+20,y+9,WHITE);const n=(m.basket.find(b=>b===o||b.item===o.item&&b.slot===o.slot)||{}).n;if(n){const t=B?String(n):'*';g.text(t,x+13,y+9,YELLOW);}});}
 const coins=b=>Math.floor(b/100)+'D '+Math.floor(b%100/10)+'S '+b%10+'B';
-const slots=P=>P.reduce((a,h)=>{let n=0;for(let s=15;s<=22;s++)if(!h.items.some(x=>x.slot===s))n++;return a+n;},0);
+const slots=P=>P.reduce((a,h)=>{let n=0;for(let s=15;s<=30;s++)if(!h.items.some(x=>x.slot===s))n++;return a+n;},0);
 const load=h=>h.items.reduce((a,x)=>a+((rules.items[x.item-1]||{}).weight||0),0);
 const room=P=>Math.max(0,P.reduce((a,h)=>a+(h.attributes.strength.now||10)*100-load(h),0));
 async function wares(m){for(;;){const id=await new Promise(res=>{m.type='wares';m.res=res;CL.m=m;redraw();});
     if(id==='next')m.page=Math.min(Math.max(0,Math.ceil(m.offers.length/15)-1),m.page+1),m.sel=m.page*15;else if(id==='prev')m.page=Math.max(0,m.page-1),m.sel=m.page*15;
     else return id;}}
 // haggling: the hero's Haggle test, each point left takes 2 percent off, five at least, at most 25 (OUR READING)
-async function haggle(sum,selling){const h=await pickHero(txt('SHOP',20));if(!h)return null;const k=(rules.skills||[]).findIndex(s=>/haggle/i.test(s.name||s)),t=k>=0&&skillTests&&skillTests[k];let off=0;
+async function haggle(sum,selling,ask){const h=await pickHero(ask||txt('SHOP',20));if(!h)return null;const k=(rules.skills||[]).findIndex(s=>/haggle/i.test(s.name||s)),t=k>=0&&skillTests&&skillTests[k];let off=0;
   if(t&&t.test)try{const r=ROA2CAMP.skillTest(h,{...t,id:k},0,Math.random);if(r.ok)off=Math.min(25,5+2*r.left);}catch(e){}
   const pay=Math.max(1,Math.round(sum*(selling?100+off:100-off)/100));return {h,off,pay};}
 CL.buy=async shop=>{const offers=T().stock(shop,rules.items).sort((a,b)=>a.price-b.price),m={buy:true,offers,basket:[],page:0,sel:0,icons:ROA2SCREEN.PLACE_ICONS.buy};
@@ -136,6 +136,9 @@ function drawSheet(g,m){const bg=sheetMask();if(bg)g.put(bg,0,0);else g.clear([4
   g.text(h.name,88,6,YELLOW);g.text(((ROA2CHARS.describeHero(h,rules)||{}).class)||className(h),88,15,W);
   for(let s=15;s<=30;s++){const it=h.items.find(x=>x.slot===s);if(it){const k=s-15,p=itemPic(it.item);if(p)g.put(p,11+19*(k%2),51+18*Math.floor(k/2));}}
   const row=(a,b,x,y,x2)=>{g.text(a,x,y,W);g.text(String(b),x2,y,W);};
+  // hunger and thirst (CMASK.LTX 39, 40): full bars for a sated hero, eaten away from the left (s148:2ee)
+  const bar=(v,y,c)=>{const d=Math.floor((v||0)/2);g.fill(130,y,50,6,[40,12,0]);g.fill(130+d,y,50-d,6,c);};
+  g.text(txt('CMASK',39)||'Hunger',89,65,W);bar(h.hunger,66,[170,28,0]);g.text(txt('CMASK',40)||'Thirst',89,72,W);bar(h.thirst,73,[0,28,130]);
   row('EP:',h.experience,88,85,134);row('Level:',h.level,88,92,134);g.text('Money:',88,106,W);g.text(coins(h.money),88,114,W);row('Height:',h.height+' cm',88,127,134);row('Weight:',h.weight+' oz',88,134,134);
   const A=Object.keys(h.attributes),s=['CR','WD','CH','DX','AG','IN','ST'],b=['SN','AC','CL','AV','NE','CU','VT'],v=k=>{const a=h.attributes[A[k]];return a&&typeof a==='object'?a.now+'/'+a.normal:a;};
   g.text('Deity',214,44,W);g.text(rules.gods[(h.god||1)-1]||'',269,44,W);for(let k=0;k<7;k++){row(s[k],v(k),214,58+8*k,234);row(b[k],v(k+7),269,58+8*k,289);}
@@ -143,6 +146,8 @@ function drawSheet(g,m){const bg=sheetMask();if(bg)g.put(bg,0,0);else g.clear([4
   let f=null;try{f=ROA2FIGHT.heroFighter(JSON.parse(JSON.stringify(h)),fightCtx());}catch(e){}
   if(f){row('AT',f.attack,214,145,234);row('PA',f.parry,269,145,289);row('MR',h.magic_resistance,214,153,234);row('AC',f.armour,269,153,289);}
   row('Endurance',h.lifeMax+(h.attributes.strength.now||0),214,169,269);row('Load',load(h)+' oz',214,177,269);row('MP',ROA2BATTLE.heroPoints(h,fightRules(),{items:rules.items}),214,185,269);
+  if(h.life<=0)g.text(fix(txt('CMASK',32)),160,15,RED);else{const ill=[ROA2POISON.asleep(h)&&33,ROA2POISON.poisoned(h)&&35,ROA2CHARS.illnessesOf(h).length&&36].filter(Boolean);if(ill.length)g.text(ill.map(n=>fix(txt('CMASK',n))).join(', '),160,15,RED);}
+  if(m.slot!=null&&h.items.some(x=>x.slot===m.slot)){const s=m.slot-15,x=10+19*(s%2),y=50+18*Math.floor(s/2);g.fill(x,y,18,1,YELLOW);g.fill(x,y+17,18,1,YELLOW);g.fill(x,y,1,18,YELLOW);g.fill(x+17,y,1,18,YELLOW);}
   if(m.note)g.text(m.note,88,186,YELLOW,120);}
 const className=h=>{const c=(rules.classes||[])[h.class-1]||{};return h.female?(c.female||c.name||''):(c.name||'');};
 CL.sheet=async i=>{const m={type:'sheet',i};for(;;){const r=await new Promise(res=>{m.res=res;CL.m=m;redraw();});if(r==='panel'){$('sheet').hidden=false;const h=getParty()[m.i],k=heroes.findIndex(x=>x.name===h.name);showHero(k>=0?k:0);return;}return;}};
@@ -154,7 +159,7 @@ CL.icons=()=>{const m=CL.m;if(m&&(m.type==='wares'||m.type==='icons'))return m.t
   return [{icon:12,id:'split'},{icon:here?15:45,id:'join'},{icon:away?29:68,id:'next'},{icon:39,id:'automap'},{icon:11,id:'magic'},{icon:65,id:'camp'},{icon:40,id:'disk'},null,null];};
 // the places' own names (GLOBLTXT.LTX 456-464 for the dungeons)
 const NAMES={FINSTER:'Finsterkoppen',TIEFHUS:'Tiefhusen',FINAL1:456,FINAL2:457,FINAL3:458,NATURE:459,PHEXTEMP:460,BLUT1:461,BLUT2:462,BLUT3:463};
-CL.levelName=()=>{const k=mapKey(level),v=/^BINGE/.test(k)?464:NAMES[k];return typeof v==='number'?txt('GLOBLTXT',v):v||k.charAt(0)+k.slice(1).toLowerCase();};
+CL.levelName=()=>{if(window.ROA2ROAD&&ROA2ROAD.state())return ROA2ROAD.placeName();const k=mapKey(level),v=/^BINGE/.test(k)?464:NAMES[k];return typeof v==='number'?txt('GLOBLTXT',v):v||k.charAt(0)+k.slice(1).toLowerCase();};
 CL.text=()=>{const m=CL.m;if(m&&m.type==='wares'){const o=m.offers[m.sel];return o?o.name:'';}return CL.title;};
 CL.busy=()=>!!(CL.m||CL.place);
 CL.party=()=>[...getParty().map(h=>[h,false]),...(evState.away||[]).flatMap(a=>a.party.map(h=>[h,true]))];
@@ -179,17 +184,22 @@ CL.click=(x,y,right)=>{const m=CL.m;CL.move(x,y);redraw();if(!m)return false;
     if(m.kind==='input'){if(inp)inp.focus();if(y>m.oy+13)done(m.input);return true;}
     nextPage(m);return true;}
   if(m.type==='talk'){if(m.conv.over)done(0);else if(x>=221&&m.sel>=0&&Math.floor((y-3)/8)+m.top<m.items.length)done(m.sel);return true;}
-  if(m.type==='sheet'){if(x<56&&y<48){const n=getParty().length;m.i=(m.i+(x<20?n-1:1))%n;m.note='';}
-    else if(x>=9&&x<48&&y>=50&&y<196){const k=Math.floor((y-51)/18)*2+(x>=29?1:0),h=getParty()[m.i],it=h.items.find(q=>q.slot===15+k);m.note=it?(rules.items[it.item-1]||{}).name:'';}
+  if(m.type==='sheet'){if(x<56&&y<48){const n=getParty().length;m.i=(m.i+(x<20?n-1:1))%n;m.note='';m.slot=null;}
+    else if(x>=9&&x<48&&y>=50&&y<196){const k=Math.floor((y-51)/18)*2+(x>=29?1:0),h=getParty()[m.i],it=h.items.find(q=>q.slot===15+k);m.note=it?(rules.items[it.item-1]||{}).name+(it.broken?' (broken)':''):'';const again=it&&m.slot===it.slot;m.slot=it?it.slot:null;if(again)sheetMenu(m);}
     else sheetMenu(m);return true;}
   if(m.type==='wait'){done(true);return true;}
   const h=PS.hit(x,y);
   if(m.type==='wares'){const k=wareAt(m,x,y);if(k>=0){toggle(m,k,right);return true;}if(h&&h.icon!=null&&m.icons[h.icon])done(m.icons[h.icon].id);return true;}
+  if(m.type==='icons'&&h&&h.logo){CL.logo();return true;}
   if(m.type==='icons'){if(h&&h.icon!=null&&m.list[h.icon])done(m.list[h.icon].id);else if(h&&h.hero!=null&&getParty()[h.hero]){CL.sheetOver(h.hero);}return true;}
   return true;};
 function nextPage(m){if(m.more){m.first+=m.show;redraw();}else done(true);}
-async function sheetMenu(m){const under=g=>drawSheet(g,m),res=m.res;const i=await CL.list(getParty()[m.i].name,['Equipment, skills, spells, levels','Next hero','Back to the game'],{under});
-  if(i===0){CL.m=m;done('panel');}else if(i===1){m.i=(m.i+1)%getParty().length;m.res=res;CL.m=m;redraw();}else if(i===2){CL.m=m;done(null);}else{m.res=res;CL.m=m;redraw();}}
+// the original's words for it (CMASK.LTX 5, 7 to 10). Click a thing twice, or once and then beside it, to use or drop it
+async function sheetMenu(m){const under=g=>drawSheet(g,m),res=m.res,h=getParty()[m.i],x=m.slot!=null&&h.items.find(q=>q.slot===m.slot),O=[];
+  const back=()=>{m.res=res;CL.m=m;redraw();},then=f=>async()=>{try{await f();}finally{if(x&&!h.items.includes(x)){m.slot=null;m.note='';}back();}};
+  if(x){O.push([txt('CMASK',7),then(()=>CL.useItem(h,x))],[txt('CMASK',8),then(()=>CL.dropItem(h,x))]);}
+  O.push(['Equipment, skills, spells, levels',()=>{CL.m=m;m.res=res;done('panel');}],['Next hero',()=>{m.i=(m.i+1)%getParty().length;m.note='';m.slot=null;back();}],[txt('CMASK',5)||'Return',()=>{CL.m=m;m.res=res;done(null);}]);
+  const i=await CL.list(h.name,O.map(o=>o[0]),{under});if(i<0)back();else await O[i][1]();}
 // the sheet over a place's icons: comes back to them afterwards
 CL.sheetOver=async i=>{const keep=CL.m;await CL.sheet(i);if(!CL.m&&keep){CL.m=keep;redraw();}};
 function escape(){const m=CL.m;if(!m)return;if(m.type==='box')m.options?(m.must?0:done(-1)):m.number?done(0):nextPage(m);else if(m.type==='talk')done(m.conv.over?0:m.items.length-1);else if(m.type==='sheet')done(null);else done('leave');}
@@ -203,7 +213,7 @@ CL.key=e=>{const m=CL.m,k=e.key;if(!m)return false;redraw();if(m.kind==='input')
     if(enter)nextPage(m);return true;}
   if(m.type==='talk'){const n=m.items.length;if(k==='ArrowUp')m.sel=(m.sel+n-1)%n;else if(k==='ArrowDown')m.sel=(m.sel+1)%n;else if(enter)done(m.sel);return true;}
   if(m.type==='wares'){const n=m.offers.length;if(!n)return true;const go={ArrowUp:-1,ArrowDown:1,ArrowLeft:-5,ArrowRight:5}[k];if(go){m.sel=Math.max(0,Math.min(n-1,m.sel+go));m.page=Math.floor(m.sel/15);}else if(k===' ')done('done');else if(k==='PageDown')done('next');else if(k==='PageUp')done('prev');else if(k==='Enter'||k==='+')toggle(m,m.sel);else if(k==='-'||k==='Backspace')toggle(m,m.sel,true);return true;}
-  if(m.type==='sheet'){if(k==='ArrowRight'||k==='ArrowLeft'){const n=getParty().length;m.i=(m.i+(k==='ArrowRight'?1:n-1))%n;}else if(enter)sheetMenu(m);return true;}
+  if(m.type==='sheet'){if(k==='ArrowRight'||k==='ArrowLeft'){const n=getParty().length;m.i=(m.i+(k==='ArrowRight'?1:n-1))%n;m.note='';m.slot=null;}else if(enter)sheetMenu(m);return true;}
   if(m.type==='wait'){done(true);return true;}
   if(m.type==='icons'){if(/^[1-9]$/.test(k)&&m.list[+k-1])done(m.list[+k-1].id);return true;}
   return true;};
@@ -217,7 +227,9 @@ const doorFaces=(c,r,d)=>turnOf(c,r)===(d+2)%4;
 const HOUSE=/^(STONEH\d|DWARF\d|NOBLE\d|MILL)$/i;
 CL.moving=()=>!!CL.anim;
 function begin(to,yaw){CL.anim={x0:player.x,z0:player.z,y0:player.yaw,x1:to?to[0]:player.x,z1:to?to[1]:player.z,y1:yaw==null?player.yaw:yaw,t:0,len:to?.2:.22};}
-function tick(minutes){if(evState.clock==null)evState.clock=485;evState.clock+=minutes;}
+// the party, those away in another party, and those left behind
+function everybody(){const out=new Set(getParty());(function walk(v,d){if(!v||typeof v!=='object'||d>4)return;if(v.attributes&&v.items){out.add(v);return;}for(const k of Object.keys(v))walk(v[k],d+1);})([evState.away,evState.benched],0);return [...out];}
+function tick(minutes){if(evState.clock==null)evState.clock=485;evState.clock+=minutes;ROA2MAGIC.wearOff(everybody(),evState.clock);ROA2USE.wearOff(everybody(),evState.clock);}
 CL.step=dt=>{player.pitch=0;if(psBusy()){keys.clear();CL.queue.length=0;return;}
   if(CL.anim){const a=CL.anim;a.t=Math.min(1,a.t+dt/a.len);player.x=a.x0+(a.x1-a.x0)*a.t;player.z=a.z0+(a.z1-a.z0)*a.t;player.yaw=a.y0+(a.y1-a.y0)*a.t;if(a.t>=1){CL.anim=null;player.yaw=-dirNow()*Math.PI/2;tick(a.x0===a.x1&&a.z0===a.z1?0:2);}return;}
   if(CL.busy()){CL.queue.length=0;return;}
@@ -264,30 +276,45 @@ async function talkTo(l,list){let x=list[0];const sc=evScript(),reg=l.place.kind
   await CL.talk(ROA2TALK.startTalk(x.talk,talkData.std,talkData.topics,{state:talkData.state,hidden:talkData.hidden,town:String(level.map).replace(/\.MAD$/i,'').toUpperCase(),...talkBridge(x.file),extra:topics()}));}
 // what anyone can be asked about: the seven everyday topics, and the Salamander Stone once the party has heard of it
 const topics=()=>['ELVES','DWARVES','ORCS','WEATHER','LODGE','FOOD','TRAVEL'].concat(evState.flags.includes('kvirasim elsurion')?talkData.topics.filter(t=>/^Salamander ?Stones?$/i.test(t.label)).map(t=>t.key):[]);
-const healWords=['Treat Wounds','Treat Disease'];
+const healWords=['Treat Wounds','Treat Disease','Treat Poison'];
+// Treat Poison as the program does it (overlay 104): first find out which poison it is, then draw it, once in four hours. A
+// failure with the wounds afterwards costs three points.
+async function treatPoison(h,who,k,t){const S=(n,...a)=>CL.say(fillIn(txt('SPELLS',n),...a)),now=()=>evState.clock==null?485:evState.clock,his=who===h?(h.female?'her':'his'):who.name+"'s",p=ROA2POISON.poisoned(who);
+  const test=mod=>{try{return ROA2CAMP.skillTest(h,{...t,id:k},mod,Math.random).ok;}catch(e){return Math.random()<.5;}};
+  if(!p){await S(127,who.name);return;}if((who.treated_until||0)>now()){await S(129,who.name);return;}who.treated_until=now()+240;const st=who.poisons[p];
+  if(!st.known&&!test(0)){tick(20);await S(128,h.name,his);return;}st.known=1;tick(20);
+  if(!test(ROA2POISON.POISONS[p].level-5)){await S(133,h.name,his);return;}
+  ROA2POISON.cure(who);await S(134,h.name,his);const lost=who.lifeMax-who.life;if(lost<=0||who.life<=0||!await yesNo(fillIn(txt('SPELLS',135),h.name,who.name)))return;
+  const n=await CL.number(txt('SPELLS',132),lost,Math.min(5,lost));if(!(n>0))return;
+  if(test(n-5)){who.life=Math.min(who.lifeMax,who.life+n);await S(131,h.name,who.name,n,n===1?'':'s');}else{const d=Math.max(0,Math.min(3,who.life-1));who.life-=d;await S(130,who.name,d,d===1?'':'s');}}
+// "Use Item" (roa2use.js), and dropping one for good
+CL.useItem=async(h,x)=>{return ROA2USE.use(h,x,{say:t=>CL.say(t),line:(n,...a)=>fillIn(txt('USE',n),...a),other:n=>txt('GLOBLTXT',n),items:rules.items,clock:()=>evState.clock==null?485:evState.clock,rng:Math.random,ask:(t,L)=>CL.list(t,L),him:h=>h.female?'she':'he',freeSlot:ROA2CHARS.freePackSlot});};
+CL.dropItem=async(h,x)=>{const it=rules.items[x.item-1]||{};if((it.type&64)&&it.type<256){await CL.say(fillIn(txt('SPELLS',261),'the '+it.name));return;}if(await yesNo('Drop '+((x.count||1)>1?'all '+x.count+' '+(it.plural||it.name):'the '+it.name)+'?'))h.items.splice(h.items.indexOf(x),1);};
 const COMMON={
   talk:st=>talkTo(st.l,talksAt(st.l)),
   disk:()=>CL.menu(),
   // Use a talent: treating wounds and disease with the game's own three-dice test; what a success brings is OUR READING
   talent:async()=>{const h=await pickHero(txt('CAMP',9));if(!h)return;const S2=rules.skills||[],ks=healWords.map(w=>S2.findIndex(s=>String(s.name||s).toLowerCase()===w.toLowerCase())).filter(k=>k>=0);
-    const i=await CL.list(h.name,ks.map(k=>S2[k].name||S2[k]));if(i<0)return;const who=await pickHero(txt('HEALER',6));if(!who)return;const k=ks[i],t=skillTests&&skillTests[k];tick(60);
+    const i=await CL.list(h.name,ks.map(k=>S2[k].name||S2[k]));if(i<0)return;const who=await pickHero(ks.length>2&&i===2?txt('SPELLS',126):txt('HEALER',6));if(!who)return;const k=ks[i],t=skillTests&&skillTests[k];if(i===2){await treatPoison(h,who,k,t);return;}tick(60);
     let r={ok:Math.random()<.5,left:2};if(t&&t.test)try{r=ROA2CAMP.skillTest(h,{...t,id:k},0,Math.random);}catch(e){}
     if(i===0){if(who.life>=who.lifeMax){await CL.say(fillIn(txt('HEALER',7),who.name));return;}if(r.ok){const n=Math.min(who.lifeMax-who.life,1+Math.max(1,r.left));who.life+=n;await CL.say(who.name+' regains '+n+' life points.');}else await CL.say('The treatment does not help '+who.name+'.');}
     else{const ill=ROA2CHARS.illnessesOf(who);if(!ill.length){await CL.say(fillIn(txt('HEALER',8),who.name));return;}if(r.ok){ROA2CHARS.cure(who,ill[0]);await CL.say(fillIn(txt('HEALER',13),who.name));}else await CL.say('The treatment does not help '+who.name+'.');}},
-  // magic outside a fight: the Balm of Roond so far (its battle rule: a point of life for a point of astral energy)
+  // magic outside a fight: any spell the hero knows that the game lets them cast here (roa2magic.js)
   magic:async()=>{const P=getParty().filter(h=>h.life>0),h=await pickHero(txt('CAMP',32),P);if(!h)return;if(!h.astralMax){await CL.say(txt('INN',27));return;}
-    const known=spellBook?spellBook.spells.filter(s=>s.id===33&&(h.spells||[])[s.id-1]>-6):[];if(!known.length){await CL.say(h.name+' knows no spell that works outside a fight in the engine yet.');return;}
-    const i=await CL.list(h.name,known.map(s=>s.name));if(i<0)return;const who=await pickHero(txt('HEALER',6),P);if(!who)return;const lost=who.lifeMax-who.life;if(!lost){await CL.say(fillIn(txt('HEALER',7),who.name));return;}
-    const max=Math.min(lost,h.astral);if(max<1){await CL.say('Not enough Astral Points available!');return;}const n=await CL.number('How many Life Points?',max,max);if(!n)return;
-    if(evCast(h,known[i].name)){h.astral-=n;who.life+=n;await CL.say(who.name+' regains '+n+' life points.');}else{h.astral-=Math.max(1,n>>1);await CL.say('The spell fails.');}}};
+    const known=spellBook?ROA2MAGIC.known(h,spellBook.spells,ROA2SPELLS.DEFAULT_SPELL_RULES.worst_value):[];if(!known.length){await CL.say(fillIn(txt('SPELLS',183),h.name));return;}
+    const i=await CL.list(h.name,known.map(s=>s.name));if(i<0)return;
+    await ROA2MAGIC.cast(h,known[i],P,{say:t=>CL.say(t),number:(t,m,v)=>CL.number(t,m,v),pick:k=>pickHero(k==='heal'?txt('HEALER',6):txt('SPELLS',126),P),line:(n,...a)=>fillIn(txt('SPELLS',n),...a),clock:()=>evState.clock==null?485:evState.clock,test:(x,s)=>evCast(x,s.name,true),
+      choose:async(t,L,name)=>{const i=await CL.list(t,L.map(name));return i<0?null:L[i];},other:n=>txt('GLOBLTXT',n),items:rules.items,rnd:n=>1+Math.floor(Math.random()*n),state:evState,party:P.length,dungeon:built.sky?0:dungeonNo(),teleport:()=>CL.teleport(),uncover:n=>ROA2STORY.look(n)});tick(5);}};
 const meal=async(st,f)=>{const P=getParty(),n=T().priced(T().PLACE_RULES.meal_price,st.d.price_change)*P.length;
-  if(!await yesNo(fillIn(f,Math.max(1,Math.ceil(n/10)),st.name)))return;const paid=T().pay(P,n);await CL.say(paid?txt('INN',21):'The party cannot pay for that.');if(paid)tick(45);};
+  if(!await yesNo(fillIn(f,Math.max(1,Math.ceil(n/10)),st.name)))return;const paid=T().pay(P,n);await CL.say(paid?txt('INN',21):'The party cannot pay for that.');if(paid){ROA2NEEDS.meal(P);tick(45);}};
+// the dungeon's number in the program's own order: the levels without a sky, from 1
+const dungeonNo=()=>levels.filter(l=>!l.sky).indexOf(level)+1||17;
 const DO={
   temple:{
     add:async()=>{if(CL.party().length>=6){await CL.say(txt('TEMPLE',15));return;}const L=waiting();if(!L.length){await CL.say(txt('TEMPLE',28));return;}
-      const i=await CL.list('Add which character?',L.map(h=>h.name));if(i<0)return;const h=JSON.parse(JSON.stringify(L[i]));if(!h.items||!h.items.length)ROA2CHARS.giveKit(h,rules);getParty().push(h);if(!heroes.some(x=>x.name===h.name))heroes.push(h);evState.benched=(evState.benched||[]).filter(x=>x.name!==h.name);},
+      const i=await CL.list('Add which character?',L.map(h=>h.name));if(i<0)return;const h=JSON.parse(JSON.stringify(L[i]));if(!h.items||!h.items.length)ROA2CHARS.giveKit(h,rules);getParty().push(h);if(!heroes.some(x=>x.name===h.name))heroes.push(h);await CL.say(fillIn(txt('TEMPLE',30),h.name,className(h)));evState.benched=(evState.benched||[]).filter(x=>x.name!==h.name);},
     remove:async()=>{const h=await pickHero(txt('TEMPLE',17),getParty());if(!h)return;const P=getParty();P.splice(P.indexOf(h),1);(evState.benched=evState.benched||[]).push(h);},
-    create:async()=>{await CL.say('New heroes are made on the Choose your heroes screen: New Game in the main menu. They then wait here in the temple.');},
+    create:async()=>{await CL.makeHeroes();},
     erase:async()=>{const L=(evState.benched||[]);if(!L.length){await CL.say(txt('TEMPLE',16));return;}const h=await pickHero(txt('TEMPLE',4),L);if(h&&await yesNo(fillIn(txt('TEMPLE',19),h.name)))evState.benched=L.filter(x=>x!==h);},
     give:async st=>{const g=templeGod(st.l),P=getParty(),have=T().purse(P);const n=await CL.number(fillIn(txt('TEMPLE',13),rules.gods[g-1]||'',coins(have)),Math.min(9999,Math.floor(have/10)),0);if(!n)return;
       T().pay(P,n*10);setFavour(g,godFavour(g)+Math.max(1,Math.floor(n/10)));await CL.say(fillIn(txt('TEMPLE',14),'The'));},
@@ -298,29 +325,43 @@ const DO={
   inn:{eat:st=>meal(st,txt('INN',19)),
     rent:async st=>{if(st.room&&!await yesNo(txt('INN',9)))return;const P=getParty(),n=T().priced(T().PLACE_RULES.night_price,st.d.price_change),pr=[n,n*2,n*4];   // dormitory, single room, suite: 1, 2 and 4 times (OUR READING)
       const i=await CL.list(txt('INN',10),[11,12,13].map((k,j)=>fillIn(txt('INN',k),pr[j])));if(i<0)return;if(!T().pay(P,pr[i]*P.length)){await CL.say('The party cannot pay for that.');return;}st.room=i+1;},
-    sleep:async st=>{if(!await yesNo(txt('INN',28)))return;await CL.say(txt('INN',24));rest(8+Math.random()*2|0,st.room);const sc=evScript();st.room=false;if(sc&&sc.night)return ()=>runEvent({at:[],do:sc.night},'Night');}},
+    sleep:async st=>{if(!await yesNo(txt('INN',28)))return;await CL.say(txt('INN',24));rest(8+Math.random()*2|0,st.room);const sc=evScript();st.room=false;if(sc&&sc.night&&!(window.ROA2ROAD&&ROA2ROAD.on()))return ()=>runEvent({at:[],do:sc.night},'Night');}},
   healer:{wounds:async st=>{const h=await pickHero(txt('HEALER',6));if(!h)return;if(h.life>=h.lifeMax){await CL.say(fillIn(txt('HEALER',7),h.name));return;}const P=getParty(),n=T().priced(T().PLACE_RULES.heal_price,st.d.price_change)*(h.lifeMax-h.life);
       if(!await yesNo(fillIn(txt('HEALER',10),h.name+"'s",Math.ceil(n/10))))return;const r=T().heal(P,h,st.d);await CL.say(r==null?'The party cannot pay for that.':fillIn(txt('HEALER',30),h.name+"'s"));tick(60);},
     illness:async st=>{const h=await pickHero(txt('HEALER',6));if(!h)return;const ill=ROA2CHARS.illnessesOf(h);if(!ill.length){await CL.say(fillIn(txt('HEALER',8),h.name));return;}const fee=T().priced(T().PLACE_RULES.heal_price,st.d.price_change)*20;
       if(!await yesNo(fillIn(txt('HEALER',11),h.name,rules.illnesses[ill[0]-1],Math.ceil(fee/10))))return;if(!T().pay(getParty(),fee)){await CL.say('The party cannot pay for that.');return;}ROA2CHARS.cure(h,ill[0]);await CL.say(fillIn(txt('HEALER',13),h.name));tick(60);},
-    poison:async()=>{const h=await pickHero(txt('HEALER',6));if(h)await CL.say(fillIn(txt('HEALER',9),h.name));}},
-  smith:{repair:async()=>{await CL.say(txt('SMITH',8));}}};
+    // the healer's price and luck are the program's (overlay 245): 20 Silver Crowns a level of the poison, half of it for a failure
+    poison:async st=>{const h=await pickHero(txt('HEALER',6));if(!h)return;const p=ROA2POISON.poisoned(h);if(!p){await CL.say(fillIn(txt('HEALER',9),h.name));return;}const V=ROA2POISON.POISONS[p],fee=T().priced(V.level*200,st.d.price_change);
+      if(!await yesNo(fillIn(txt('HEALER',12),Math.ceil(fee/10),h.name+"'s")))return;const P=getParty();if(T().purse(P)<fee){await CL.say('The party cannot pay for that.');return;}
+      const ok=Math.ceil(Math.random()*100)<=120-5*(st.d.quality||0)+V.healer;if(ok)ROA2POISON.cure(h);T().pay(P,ok?fee:Math.floor(fee/2));await CL.say(ok?fillIn(txt('HEALER',28),h.name):txt('HEALER',14));tick(60);}},
+  // the lines are the game's; what it costs (half the thing's price) and the six hours it takes are OUR READING of them
+  smith:{repair:async st=>{const P=getParty(),L=evState.mending=Array.isArray(evState.mending)?evState.mending:[],clock=evState.clock==null?485:evState.clock,at=mapKey(level)+':'+st.l.x+','+st.l.y,name=x=>(rules.items.find(i=>i.id===x.item)||{}).name||'';
+    const done=L.filter(m=>m.at===at&&m.ready<=clock);if(done.length){for(const m of done){const own=P.find(h=>h.name===m.who),room=[own,...P].filter(Boolean).find(h=>h===own&&!h.items.some(x=>x.slot===m.thing.slot)||ROA2CHARS.freePackSlot(h)>=0);
+        if(!room){await CL.say('Nobody has room for the '+name(m.thing)+'. The smith keeps it for now.');continue;}
+        if(room!==own||room.items.some(x=>x.slot===m.thing.slot))m.thing.slot=ROA2CHARS.freePackSlot(room);L.splice(L.indexOf(m),1);room.items.push(m.thing);await CL.say(fillIn(txt('SMITH',6),st.name||txt('SMITH',40),'the '+name(m.thing)));}return;}
+    const broken=P.flatMap(h=>(h.items||[]).filter(x=>x.broken).map(x=>({h,x})));if(!broken.length){await CL.say(txt('SMITH',L.some(m=>m.at===at)?5:8).replace('%s',st.name||txt('SMITH',38)));return;}
+    const i=broken.length>1?await CL.list(txt('SMITH',7),broken.map(b=>b.h.name+': '+name(b.x))):0;if(i<0)return;const {h,x}=broken[i],it=rules.items.find(k=>k.id===x.item)||{},cost=Math.max(1,T().priced((it.price||0)*T().PLACE_RULES.mend_share,st.d.price_change)),smith=st.name||txt('SMITH',40);
+    const r=await haggle(cost,false,fillIn(txt('SMITH',9),coins(cost),'the '+name(x),smith,smith));if(!r)return;await CL.say(r.off?fillIn(txt('SMITH',19),r.h.name,r.off,coins(r.pay)):fillIn(txt('SMITH',20),r.h.name));
+    if(!T().pay(P,r.pay)){await CL.say(fillIn(txt('SMITH',18),smith));return;}h.items.splice(h.items.indexOf(x),1);const mended={...x};delete mended.broken;delete mended.wear;L.push({at,who:h.name,thing:mended,ready:clock+360});await CL.say(fillIn(txt('SMITH',11),smith));}}};
 async function order(st){const P=getParty(),each=T().priced(T().PLACE_RULES.meal_price,st.d.price_change);const i=await CL.list(fillIn(txt('TAVERN',46),st.name),[txt('TAVERN',48),txt('TAVERN',49),txt('TAVERN',50)]);if(i<0)return;
   const cost=[Math.max(1,Math.round(each/4)),each*P.length,each*5][i];if(!await yesNo('That will be '+coins(cost)+'.')){await CL.say(txt('TAVERN',25));return;}if(!T().pay(P,cost)){await CL.say('The party cannot pay for that.');return;}
-  tick(30);await CL.say(i===0?fillIn(txt('TAVERN',51),'the tavernkeeper'):i===1?txt('TAVERN',38):fillIn(txt('TAVERN',28),'The tavernkeeper'));}
+  if(i===1)ROA2NEEDS.meal(P);else if(i===0)for(const h of P)h.thirst=Math.max(0,(h.thirst||0)-40);tick(30);await CL.say(i===0?fillIn(txt('TAVERN',51),'the tavernkeeper'):i===1?txt('TAVERN',38):fillIn(txt('TAVERN',28),'The tavernkeeper'));}
 // everyone the temple can hand over: heroes let go earlier, the ready-made ones and the player's own from the roster
 function waiting(){const inP=new Set(CL.party().map(([h])=>h.name)),out=[...(evState.benched||[])];
   for(const h of CL.ready||[])out.push(h);try{for(const x of (JSON.parse(localStorage.getItem(RabRoster.KEY)||'{}').heroes||[]))if(x.hero&&x.hero.attributes&&(!x.game||/roa2|star/i.test(x.game)))out.push(x.hero);}catch(e){}
   const seen=new Set();return out.filter(h=>h&&!inP.has(h.name)&&!seen.has(h.name)&&seen.add(h.name));}
 // a night's rest: a d6 of life and astral points for six hours or more, half for less; guards rest badly; a better room
 // gives one more (OUR READING, on the camp rules' amounts)
-function rest(hours,extra,guards){tick(hours*60);for(const h of getParty()){if(h.life<=0)continue;if(ROA2CHARS.illnessesOf(h).length){h.life=Math.max(1,h.life-1);continue;}
-    const f=(hours>=6?1:.5)*(guards&&guards.has(h.name)?.5:1),n=()=>Math.floor((d6()+(extra?extra-1:0))*f);h.life=Math.min(h.lifeMax,h.life+n());if(h.astralMax)h.astral=Math.min(h.astralMax,h.astral+n());}}
+// a sleeping potion or tarnele: a better night (ours: that many life points more)
+function rest(hours,extra,guards){passNeeds(false);tick(hours*60);passNeeds(true);for(const h of getParty()){if(h.life<=0)continue;if(ROA2CHARS.illnessesOf(h).length){h.life=Math.max(1,h.life-1);continue;}
+    const f=(hours>=6?1:.5)*(guards&&guards.has(h.name)?.5:1),n=()=>Math.floor((d6()+(extra?extra-1:0))*f);h.life=Math.min(h.lifeMax,h.life+n()+(h.sound_sleep||0));delete h.sound_sleep;if(h.astralMax)h.astral=Math.min(h.astralMax,h.astral+n());}}
 // ---------- camp ----------
-CL.camp=async()=>{const guards=new Set();SND.song&&SND.place('camp');await visit('CAMP'+(built.sky?3:2)+'.BOB',txt('CAMP',0),async()=>{CL.lastIcons=ROA2SCREEN.PLACE_ICONS.camp;for(;;){const id=await CL.icon(CL.lastIcons);
+// the pictures: CAMP2 is the one beside the road in the original, and 1 has a night sky too, 3 and 4 have none. OUR READING: 1 in a
+// town and 3 below ground
+CL.camp=async()=>{const guards=new Set();SND.song&&SND.place('camp');await visit('CAMP'+(built.sky?1:3)+'.BOB',txt('CAMP',0),async()=>{CL.lastIcons=ROA2SCREEN.PLACE_ICONS.camp;for(;;){const id=await CL.icon(CL.lastIcons);
     if(id==='leave')return;
     if(id==='guard'){guards.clear();for(let i=1;i<=3;i++){const h=await pickHero(fillIn(txt('CAMP',11),i),getParty().filter(h=>h.life>0&&!guards.has(h.name)));if(!h)break;guards.add(h.name);}continue;}
-    if(id==='sleep'){if(!await yesNo(txt('CAMP',27)))continue;let n=await CL.number(fillIn(txt('CAMP',31),3,11),11,8);if(!n)continue;n=Math.max(3,n);rest(n,0,guards);return;}
+    if(id==='sleep'){if(!await yesNo(txt('CAMP',27)))continue;let n=await CL.number(fillIn(txt('CAMP',31),3,11),11,8);if(!n)continue;n=Math.max(3,n);const ate=ROA2NEEDS.camp(getParty(),rules.items);if(ate.length)await CL.say(ate.map(o=>o.who.name+(o.kind==='eat'?' eats: ':' drinks: ')+o.name+'.').join('@'),{wide:7});rest(n,0,guards);return;}
     await COMMON[id]({});}});SND.back();};
 // ---------- splitting and joining the party (GLOBLTXT.LTX 26, 27, 419, 424) ----------
 const spot=()=>{const [c,r]=squareAt(player.x,player.z);return {map:mapKey(level),c,r,d:dirNow()};};
@@ -333,9 +374,17 @@ CL.next=async()=>{const A=evState.away||[];if(!A.length){psSay('The party is all
   const [x,z]=centre(a.c,a.r);player.x=x;player.z=z;player.yaw=-a.d*Math.PI/2;lastSquare=[a.c,a.r].join(',');CL.anim=null;};
 // ---------- the disk icon ----------
 CL.menu=async()=>{const O=[['Save game',()=>{const g=saveGame();return CL.say(g?'The game has been saved.':fix(txt('DISKMENU',20)));}],['Load game',()=>{const g=loadGame();return g?new Promise(()=>{}):CL.say('There is no saved game.');}],
-    ['Heroes: gear, skills, levels',()=>{$('partybtn').click();}],['Travel (overland map)',()=>{$('travelbtn').click();}],['Use an item',()=>openUse()],
-    ['Options',()=>showSettings()],['Keys',()=>CL.say('Arrows or W and S walk, left and right turn, A and D step sideways. Walk into a door to go in. Space or E opens doors and looks. A click in the view walks or turns, the number keys pick icons, Esc goes back, M opens this menu.',{wide:8})],[fix(txt('DISKMENU',10))||'Back',()=>{}]];
-  if(CL.place){O.splice(5,1);O.splice(3,2);}const keep=CL.place;if(!keep)CL.place={},running=false;const i=await CL.list(txt('DISKMENU',4),O.map(o=>o[0]));if(!keep){CL.place=null;running=true;}if(i>=0)await O[i][1]();};
+    ['Heroes: gear, skills, levels',()=>{$('partybtn').click();}],['Use an item',()=>openUse()],
+    ['Options',()=>showSettings()],['Keys',()=>CL.say(KEYS,{wide:8})],[fix(txt('DISKMENU',10))||'Back',()=>{}]];
+  if(CL.place)O.splice(2,2);const keep=CL.place;if(!keep)CL.place={},running=false;const i=await CL.list(txt('DISKMENU',4),O.map(o=>o[0]));if(!keep){CL.place=null;running=true;}if(i>=0)await O[i][1]();};
+// ---------- the menu behind the logo (or F9): Game Options, Diary and Credits in the original, and the Rabblings options ----------
+CL.logo=async()=>{const over=CL.m&&CL.m.type==='icons'?CL.m:null;if(CL.m&&!over)return;CL.m=null;try{await logoMenu();}finally{if(over&&!CL.m&&CL.place){CL.m=over;redraw();}}};
+const logoMenu=async()=>{const keep=CL.place;if(!keep)CL.place={},running=false;const O=[['Rabblings menu',()=>showSettings()],[fix(txt('GLOBLTXT',436))||'Disk Options',()=>CL.menu()],['Keys',()=>CL.say(KEYS,{wide:8})]];
+  const i=await CL.list(txt('GLOBLTXT',404)||'Game Options',O.map(o=>o[0]));if(!keep){CL.place=null;running=true;}if(i>=0)await O[i][1]();};
+// a right click in the view: the same choices as the icons, by name (GLOBLTXT.LTX 427-436)
+CL.options=async()=>{const S2=built.sky?427:434,O=[['split',428],['next',429],['join',430],['automap',431],['magic',432],['camp',433],['disk',436]];CL.place={};running=false;
+  const i=await CL.list(txt('GLOBLTXT',S2),O.map(o=>txt('GLOBLTXT',o[1])));CL.place=null;running=true;if(i>=0)await CL.act(O[i][0]);};
+const KEYS='Arrows or W and S walk, left and right turn, A and D step sideways. Walk into a door to go in, or out through a town gate to travel. Space or E opens doors and looks. A click in the view walks or turns, a right click lists what the icons do, the number keys pick icons. In a town, a click on a street on the map takes the party there. On the hero page, click a thing twice to use or drop it. Esc goes back, M opens the game disk, and F9 or a click on the logo opens the options.';
 CL.act=async id=>{const f={split:CL.split,join:CL.join,next:CL.next,magic:COMMON.magic,camp:CL.camp,disk:CL.menu}[id];if(!f){psAct(id);return;}
   if(id==='camp'||id==='disk'){await f();return;}CL.place={};running=false;try{await f();}finally{CL.place=null;running=true;redraw();}};
 
@@ -343,7 +392,8 @@ CL.act=async id=>{const f={split:CL.split,join:CL.join,next:CL.next,magic:COMMON
 // icon simply never hears back, so nothing of the old place runs on.
 CL.cancel=()=>{if(inp)inp.remove(),inp=null;CL.m=null;setScene(null);CL.place=null;CL.title=null;CL.lastIcons=null;CL.anim=null;CL.queue.length=0;openLink=null;conv=null;placeThen=null;running=true;redraw();};
 // the Rabblings view has no icons for a split party: the groups come together
-CL.leaveClassic=()=>{if((CL.m||CL.place)&&!evRun)CL.cancel();if((evState.away||[]).length){for(const a of evState.away)getParty().push(...a.party);evState.away=[];}};
+CL.leaveClassic=()=>{if(battle||window.ROA2ROAD&&ROA2ROAD.on())return;   // a fight on the road hides the travel screen for a while
+  if((CL.m||CL.place)&&!evRun)CL.cancel();if((evState.away||[]).length){for(const a of evState.away)getParty().push(...a.party);evState.away=[];}};
 CL.use=async u=>{CL.place={};running=false;const i=await CL.list('Use an item',u.map(x=>x.name));CL.place=null;running=true;if(i>=0)runSteps(u[i].steps,'Use '+u[i].name,()=>{running=true;});};
 
 // ---------- a story event's steps in scroll boxes ----------
@@ -357,6 +407,9 @@ CL.event=async(y,log)=>{const notes=log.map(String).filter(t=>t&&!/minutes pass\
   if(y.kind==='text')return CL.input(y.text);
   if(y.kind==='item'){const i=await CL.list(y.text,y.items.map(x=>x.name).concat('Nothing'));return i>=y.items.length?-1:i;}};
 CL.trader=async shop=>{const icons=[{icon:22,id:'buy'},{icon:24,id:'sell'},{icon:8,id:'leave'}];for(;;){CL.lastIcons=icons;const id=await CL.icon(icons);if(id==='buy')await CL.buy(shop);else if(id==='sell')await CL.sell(shop.price_change2);else break;}CL.lastIcons=null;};
+// the travel screen (roa2journey.js) uses the same boxes, places and small helpers
+CL.kit={txt,fix,fillIn,yesNo,pickHero,visit,pics,common:COMMON,done,redraw};
 CL.on=on;CL.faceAway=faceAway;CL.setTitle=t=>{CL.title=t;};
+CL.tick=tick;
 window.CL=CL;
 })();

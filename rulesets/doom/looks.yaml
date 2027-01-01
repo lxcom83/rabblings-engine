@@ -1,0 +1,28 @@
+# Modern looks for Doom, Doom II and Final Doom: the mood of each kind of place, and what gives light. Used only when the player turns the
+# modern looks on (render/gamelooks.js); Classic never reads it. Colours, ranges (in metres) and powers are ours, made up to suit.
+format: "rabblings-ruleset"
+version: 1
+game: "doom"
+
+places:
+  - {id: "level", base: "dungeon", ambient: 0.4, torch: 0.55, torchColour: "#dfe6ff", haze: 0.55, glow: 0.7}
+
+lamps:
+  - {id: "2028", colour: "#fff0c0", range: 8, power: 1.3, flicker: 0, up: 1.2}
+  - {id: "34", colour: "#ffb060", range: 4, power: 0.9, flicker: 0.3, up: 0.3}
+  - {id: "35", colour: "#ffb868", range: 8, power: 1.4, flicker: 0.25, up: 1.2}
+  - {id: "44", colour: "#4a78ff", range: 9, power: 1.6, flicker: 0.3, up: 1.6}
+  - {id: "45", colour: "#5aff6a", range: 9, power: 1.6, flicker: 0.3, up: 1.6}
+  - {id: "46", colour: "#ff4a2a", range: 9, power: 1.6, flicker: 0.3, up: 1.6}
+  - {id: "55", colour: "#4a78ff", range: 7, power: 1.3, flicker: 0.3, up: 0.9}
+  - {id: "56", colour: "#5aff6a", range: 7, power: 1.3, flicker: 0.3, up: 0.9}
+  - {id: "57", colour: "#ff4a2a", range: 7, power: 1.3, flicker: 0.3, up: 0.9}
+  - {id: "85", colour: "#c8dcff", range: 9, power: 1.5, flicker: 0, up: 1.8}
+  - {id: "86", colour: "#c8dcff", range: 7, power: 1.3, flicker: 0, up: 1.2}
+  - {id: "70", colour: "#ff8a30", range: 8, power: 1.6, flicker: 0.45, up: 1}
+  - {id: "29", colour: "#ffb060", range: 4, power: 0.8, flicker: 0.35, up: 0.5}
+  - {id: "2013", colour: "#4a90ff", range: 5, power: 1, flicker: 0.15, up: 0.6, shadow: false}
+  - {id: "83", colour: "#8aff9a", range: 5, power: 1, flicker: 0.15, up: 0.6, shadow: false}
+  - {id: "2022", colour: "#6aff6a", range: 5, power: 1, flicker: 0.15, up: 0.6, shadow: false}
+  - {id: "nukage", colour: "#4aff3a", range: 6, power: 0.6, flicker: 0.05, up: 0.3, shadow: false}
+  - {id: "lava", colour: "#ff5a1a", range: 7, power: 1, flicker: 0.2, up: 0.3, shadow: false}

@@ -1,8 +1,8 @@
 # Rabblings Engine — Master Rules
 
-> **This is a copy of version 1.9.** The master copy is kept by the engine owner. If this copy and the master ever disagree, the master wins. Copies are replaced whole when the version changes; never edit one.
+> **This is a copy of version 1.15.** The master copy is kept by the engine owner. If this copy and the master ever disagree, the master wins. Copies are replaced whole when the version changes; never edit one.
 
-**Status:** the master set of rules for the Rabblings Engine. Version 1.9, 24 December 2026.
+**Status:** the master set of rules for the Rabblings Engine. Version 1.15, 29 December 2026.
 **Master copy:** the file in the engine owner's Google Drive (Rabblings Master Files / Games and engine). Any other copy, including one on the website or in a project, is a copy and says which version it is. Only the engine owner approves a change, and every change raises the version.
 **Supersedes:** every earlier integration or "adding a game" document. Where another document disagrees with this one, this one wins.
 **Audience:** anyone adding to the engine or changing it, including an AI working on its own. This document is self-contained; you should not need another one to follow it.
@@ -18,7 +18,8 @@ This page is a summary for people. Everything after it is the rules in full, and
 - **Bring your own copy.** You play from a game you own. We never give out, host or bundle anyone's game (apart from a small cover picture on each game's card). Where a game is still sold, we point you to the rightful seller.
 - **Your files stay yours.** They are read on your device and never uploaded or stored. We can remember where your folder is, but not what's in it.
 - **Settings are always one press away.** Every game shows the small Rabblings badge. Press it and the game pauses while you remap keys or change how it plays, the sound, saves and mods. Then carry on where you left off.
-- **Classic means classic.** The original's screens and rules are always there. Every modern improvement is optional, and you choose how modern the game feels.
+- **Flight games let you choose how hard they are.** Every flight game has the same Realism panel: a Low to High slider, and each setting on its own (damage, rounds, fuel, blackouts, collisions, the sun's glare, gun jams, the flight model, torque, instruments, the enemy's skill). It is your difficulty, and it is kept apart from Classic and Rabblings.
+- **Classic means classic.** The original's screens and rules are always there. Every modern improvement is optional: you choose Original or Rabblings before you start, and can change it at any time in the game.
 - **Your saves are yours.** They are kept on your device, can be exported as a file, and only leave your device if you ask.
 - **Nothing fails silently.** If something goes wrong, you're told in plain words.
 - **You never have to sign in to play.** Only playing online with others needs a free account.
@@ -29,6 +30,7 @@ This page is a summary for people. Everything after it is the rules in full, and
 - **Change only what you need.** A mod lays over the game's published rules, entry by entry. The last mod loaded wins, and you set the order with a number on the folder name, like `my-mod~2`.
 - **Say how it should be played.** A mod can set the game's options, say what it needs (keyboard, touch, screen size) and what it was tested on. The player keeps the final say.
 - **Full colour, at 2, 3 or 4 times the original size, or more.** New art isn't held to the old colour limits.
+- **Our 3D models are yours to edit.** Every model has a name; a mod's `.glb` of the same name replaces ours, a new one joins through the game's YAML (`model:`). The conventions are in `docs/MODEL-FORMAT.md`.
 - **Never ship the original's files.** Reworked material is your own responsibility, and the rights stay with the original creator.
 - **We don't list or link mods.** Share yours wherever you like.
 
@@ -38,6 +40,7 @@ This page is a summary for people. Everything after it is the rules in full, and
 - **Write your own code.** Learn the game from your own copy and the original running, not from someone else's rewrite. Say what you read.
 - **Mark every guess.** Where the original's behaviour isn't known yet, say so in writing.
 - **Share, don't copy.** Use the engine's shared parts. Build something separate only when they truly can't do the job.
+- **Best of every game, in one simulator.** Each game we bring in adds what it does well to the shared engine (take-off and landing, formations, weather, night, grading and so on), and the rest is left out. A game played in our engine still works like its original wherever it can, unless the engine owner decides to avoid something and the reason is written down.
 - **Test everything,** including with broken files.
 - **Multiplayer costs nothing.** It uses only free services that can't start a bill, and no game depends on it.
 - **Nothing goes live until it has been independently reviewed and the engine owner says so.**
@@ -97,8 +100,8 @@ Every item is explained further down. If you are adding to the engine or changin
 4. **Use the shared resources wherever possible.** Build something separate only when the shared version cannot do the job, and then extend the shared version if you can.
 5. **Decode byte-exact, with tests,** and compare against the original from day one, by eye as well as by numbers: the graphics are compared too, before the engine owner is asked to look.
 6. **Every guess is marked.** Where the original's behaviour is not yet known, our stand-in is labelled "(ours)" and listed in the game's original-vs-ours document.
-7. **One card per series.** The engine page describes and opens a game. Files are loaded on the game's own loading screen, in two steps: load your game, then load mods.
-8. **Features live at the narrowest layer that serves them** (engine, series or title) and are promoted, never copied.
+7. **One card per series, kept short.** The engine page names a game, says in a line how far it has come, and opens it. Everything else is on the game's own loading screen, the same one for every game: what to bring and where to buy it, then three steps: load your game, load mods, and choose Original or Rabblings.
+8. **Features live at the narrowest layer that serves them** (engine, series or title) and are promoted, never copied. **Best of every game:** what works in one game is built once into the shared simulator for all of them; what doesn't is left out. Each game still behaves like its original wherever the shared feature can do so, unless the engine owner chose to avoid it, with the reason in that game's original-vs-ours document.
 9. **Improvements are optional,** on the Classic / Rabblings slider. The Rabblings badge opens the settings menu in every game, so there is always an easy way to change them.
 10. **Moddable.** A data-only YAML ruleset for every game, overridden by mods the player loads. Mods are data too: never code. A mod can say which settings it is meant to be played with, and which devices it was built for; the player keeps the final say.
 11. **Saves** are kept locally, can be exported and imported as a file, and carry a version.
@@ -117,7 +120,7 @@ Every imported game moves through the same four stages, in this order. A game ca
 | **1** | Read the files | Decoders for the game's formats, with tests |
 | **2** | Playable in our engine, the same as the original, tested | The gate. Checked side by side against the original running. The YAML ruleset is due here |
 | **3** | User-friendly improvements and Rabblings slider options | Modern features, each optional. Mod loading and save export arrive here. Runs smoothly on phone-class hardware |
-| **4** | UI, controllers and other devices | The shared interface skin, controller support, phone and tablet touch controls. Playable on a phone |
+| **4** | UI, controllers and other devices | The shared interface skin, controller support, full touch support, and a layout for wide and tall screens. Playable on a phone |
 
 **Improvements are built once, for every game together.** Do not write a modern feature inside one title's code. It belongs in the shared layer, or in the series layer when it only makes sense for one series (see "Where a feature lives").
 
@@ -192,7 +195,8 @@ A thin per-game adapter is fine. A second copy of something the engine already p
 | `ui/options.js` | Options screen, including the Classic / Rabblings slider |
 | `ui/battlehud.js` | Combat HUD |
 | `ui/skin.js` | The shared interface skin and icon set, including the Rabblings badge |
-| `ui/loadscreen.js` | The loading screen: load your game, then load mods |
+| `ui/menu.js` | The Rabblings badge and the one menu it opens: pause, the slider and its options, controls, a game's own settings, saves and mods, with nothing changed until Apply. How to add it to a game is in `ui/README.md` |
+| `ui/loadscreen.js` | The loading screen every game opens to: about this game, load your game, load mods, choose how to play |
 | `ui/roster.js` | Party and character lists |
 | `render/upscale.js` | Sprite and texture upscaling |
 | `render/weather.js` | Weather effects |
@@ -202,6 +206,14 @@ A thin per-game adapter is fine. A second copy of something the engine already p
 | `lib/saves.js` | Shared saves: the local store, export and import, versions and migrations |
 | `lib/text.js` | The shared text decoder for old code pages |
 | `lib/gamefolders.js` | Remembered folders: one-click return to a game folder and its usual mods |
+| `lib/fli.js` | FLI and FLC films (Autodesk Animator): Quarantine's and Red Baron 3D's |
+| `lib/avi.js` | AVI films: Cinepak pictures, PCM and Microsoft ADPCM sound (Indeo is read by name only) |
+| `world/country.js`, `world/country.yaml` | The countryside laid over a Rabblings level, the same every time for a level, seed, era and date: real-size fields and their hedges, gates, farm tracks and lanes, farms, hamlets, stations, every crossing of water or a railway by its kind, the water's stretches by kind, and in WW1 the front's trenches, wire and torn ground. Plain numbers for every game that goes over open land (the land games will drive and march over it); the rules, seasons and quality settings in YAML |
+| `flight/country.js` | That countryside drawn for the flight games (through `flight/world.js`'s `country` option): the fields, crops and hedges in the ground's shader, the seasons, the trenches, streams and canal cut into the ground near the camera, wire, typed bridges and fords; and `forGround` for an imported game's own ground |
+| `world/routes.js` | The ways across a level's countryside as one network (roads, lanes, railway, canal, with each crossing taking only what it was built for) and the traffic on it: lorries, staff cars, carts, columns of men, trains, barges, stepped finely near the camera and roughly far off; in WW1 the guns behind the lines and their shells into no man's land |
+| `flight/traffic.js` | That traffic drawn (our own models in `flight/models/traffic/`, made by `tools/rabblings_traffic.py`): instanced near and far copies, marching legs in the shader, engine smoke, gun flashes and shell bursts |
+| `flight/realism.js` | Realism in the flight games: the settings, the Low to High slider, the score factor, the Realism panel, the view's blackouts, glare and readout; `flight/fight.js` and `flight/plane.js` put it into effect (see "Realism in the flight games") |
+| `tools/compare/` | Picture comparison (Python, run by hand, never part of a game): `pairs.py` lines up our shots with the original's at the points in `<game>/compare.yaml`, makes the difference pictures and per-region measurements, lists only the pairs to look at and fails when one that used to match no longer does; `sheet.py` pages contact sheets of decoded pictures; `film.py` turns a screenshot sequence into a strip and finds jumps and flashes. Output stays outside the repository. How to use it: `tools/compare/README.md` |
 
 This table is checked against the engine repository whenever the version is raised, and a branch that adds a shared module adds its row when it is merged. Where the two disagree, the repository is right: look there before asking, and never write a second copy of something it already holds.
 
@@ -219,12 +231,24 @@ These are part of the standard, and they are built before the games that depend 
 | Save pictures and the header fields new in 1.8 | The settings in effect, and the optional small picture in exported saves, and separate version numbers for the wrapper and the game's data (today `version` is the data's) |
 | Original-save converters | Per game, where the format is known |
 | Multiplayer | Hot seat first, then turn-based online, then live play |
-| The Rabblings menu (`ui/menu.js`) | The badge and the one menu it opens in every game. Until it lands, each game keeps the way into its settings that it has now, and adds no new one of its own. A new game started before it lands uses its own plain settings screen and moves to the badge and menu when they land |
-| Picture comparison tools | One shared tool that takes a screenshot of ours at a listed comparison point, lines it up with the original's, makes the difference picture and the measurements, and reports which pairs have changed since last time; and the contact sheet of everything decoded. Until it lands, the same steps are done by hand |
+| The badge and menu in every game | The menu itself exists (`ui/menu.js`). Each game adds it as its next piece of work, moves its own settings screen into it, and then removes the old one. Until a game has done so, it keeps the way into its settings that it has now. Still to come in the menu: the key caps in the controls list, and the controller's menu button |
+| Picture comparison tools — **done** | Built: `tools/compare/` (see "What exists today"). Use it; do not write new pair, diff or contact-sheet scripts. What a session builds to drive the original to a spot is still saved with the game beside its list of comparison points |
 | Mod loader brought up to the current rules | Size goals that warn instead of leaving files out, the safety limits, required metadata keys, settings, devices and dependencies. Until this lands, the loader still leaves out files over the size goals |
 | Level and art export, the level editor | As set out under "Levels" and "Art and audio" |
 
 **Changed in version 1.8, for branches already under way:** mods gain settings, devices, dependencies, permanent ids, YAML events, strings files and full-colour upscaled sprites; saves move to the `.rabsave` format with original-save converters; multiplayer and the fixed limits are new sections; the network rule now names outside fonts, script hosts and analytics. A branch started under 1.7 needs no rework for anything it has not yet built, and is brought up to 1.8 when it is next reviewed.
+
+**Changed in version 1.15:** work that is not live yet is backed up off the machine at least every 4 hours of work, when a piece of work is finished or merged, before a long job and at a session's end (see "Working on the engine").
+
+**Changed in version 1.14:** the two copies of 1.12 and 1.13 written in parallel are joined into one. From the second copy: the picture comparison tool becomes the next shared piece to be built, and until then each game keeps its comparison setup for reuse; comparison pictures are taken with the badge hidden, by one shared switch (`RabMenu.hideBadge`); a game is not finished while anything is flagged, with a "cannot be matched" list that only the engine owner adds to; Path A names the map editor; the list of pages still fetching from outside hosts is cut to the two that remain. New in 1.14: the progress page, with each game's own `progress.yaml`, updated with every release; every game loads the original's own saves (required in Stage 3 wherever the original has saves) and writes them back where the format allows, alongside the common `.rabsave` format, which stays JSON; and every game gets full touch support and a layout for wide and tall screens in Stage 4, while the original's own interface stays available wherever possible, with its restrictions and on the devices it suits. The engine owner's decisions of 29 December 2026.
+
+**Changed in version 1.13:** every game's own menu gets one more button, Rabblings, with the letter badge, in that menu's own style and in Classic and Rabblings alike, which opens the one shared Rabblings menu; no game keeps a panel or bar of its own for our settings (see "The Rabblings badge and menu", "The way in from the game's own menu"). The engine owner's decision of 29 December 2026.
+
+**Changed in version 1.12:** every flight game offers the same realism settings, with a Low to High slider, kept apart from the Classic / Rabblings slider (see "Realism in the flight games"). The engine owner's decision of 27 December 2026.
+
+**Changed in version 1.11:** option words are kept short, with explanations in a popup; the menu is drawn with the bronze kit pieces; the note under the loading screen's toggle is reworded.
+
+**Changed in version 1.10:** the shared menu now exists as `ui/menu.js`, and every game is to add it; the engine page's cards are cut to a name, one status line and a button; what to bring and where to buy move to the top of the game's loading screen; the loading screen gains a third step, an Original / Rabblings toggle with a note that it can be changed in the game from the badge; every game uses the one shared loading screen; and the screen tells the player about the badge. A game still loading files its own way is moved across as its next piece of work.
 
 **Changed in version 1.9:** comparing against the original now covers the graphics, with a visual check that must be done before the engine owner is asked to look (see "Compare the graphics"); and every game opens its settings through the Rabblings badge (see "The Rabblings badge and menu"). The visual check applies to every game at once, live ones included: see "Working on the engine".
 
@@ -303,7 +327,7 @@ The game runs start to finish and matches the original side by side: start-up or
 
 **Look at everything once: the contact sheet.** In Stage 1, every picture the decoders produce is laid out on sheets and looked at: every wall, floor, sprite frame, portrait, font and screen. This catches the faults that need no original beside them. It is done again whenever a decoder changes.
 
-**Screenshots of the same place in both, every time.** From Stage 2, the original is run in DOSBox, or whatever runs it faithfully, and a screenshot is taken at a chosen spot. Our engine is put at the same spot, facing the same way, in Classic, at the same picture size, and a screenshot is taken there. The two are then analysed for differences. This is required, not advised: it is the single check that finds the most faults.
+**Screenshots of the same place in both, every time.** From Stage 2, the original is run in DOSBox, or whatever runs it faithfully, and a screenshot is taken at a chosen spot. Our engine is put at the same spot, facing the same way, in Classic, at the same picture size, with the Rabblings badge hidden, and a screenshot is taken there. The badge is hidden with the shared menu's own switch (`RabMenu.hideBadge(true)` in `ui/menu.js`), never by a game's own trick; the menu key still works while it is hidden, and the switch is for comparison pictures only, never left on for players. The two are then analysed for differences. This is required, not advised: it is the single check that finds the most faults.
 
 **The comparison points are a fixed list, kept with the game.** Each point records how to get there in both: the map, the square or position, the facing, the time of day or light, and the save or steps used in the original. Anyone can then retake the same pair later. The list lives in the game's original-vs-ours document.
 
@@ -350,6 +374,10 @@ The game runs start to finish and matches the original side by side: start-up or
 
 A build that goes to the engine owner with a plain graphic fault that is not on that list has skipped this step, and it goes back.
 
+**A game is not finished while anything is still flagged.** Every difference and every open issue on a game's list is cleared, and the game is played through once more with the comparison pairs retaken, before the work moves to another game. A pass that finds new things adds them to the list; the game stays open until a pass ends with the list empty, apart from what is set out next.
+
+**"Cannot be matched" is its own list, and only the engine owner adds to it.** Some differences cannot be closed: the original cannot be driven to that spot, the original's own behaviour there is a fault, or the files do not hold what is needed. Such an item is proposed with three things written down: what differs, why it cannot be matched, and what was tried. It moves to the "cannot be matched" list only when the engine owner agrees to that item by name; nobody moves one there alone, and "it is hard" or "it would take long" is not a reason. The list is kept in the original-vs-ours document and shown in the game's public "not working" list, in words. A game whose only remaining items are on that list may be called finished. An item comes back off the list if a way to match it is found later.
+
 **Say what was and was not compared.** The original-vs-ours document lists the pairs made, by screen and place, and what has not been compared yet. "Looks right" with no pair behind it is a guess, and is marked as one.
 
 **The comparison pictures are never published.** A picture of the original running is the original's art. Pairs and contact sheets stay in the working session and the engine owner's own storage. They never go into the repository, the website or a public review.
@@ -366,16 +394,46 @@ Where one emulator will not run the original faithfully, use whatever does. The 
 Only after Stage 2. Free movement, widescreen, a better map, a quest journal, sharper sprites, modern combat options and the like.
 
 - **Every one is optional, on the Classic / Rabblings slider.** Classic behaves as the original did. No feature is always on.
+- **New art replaces the old on the Rabblings side.** Wherever the engine has its own new picture for something in the original (a texture, a dial face, a screen, a medal, a model), choosing Rabblings, on the slider or the loading screen's toggle, uses ours in its place. Where we have nothing new yet, the original's own is shown. Classic always shows the original's own. Each new set of art joins the option that covers it (such as Pictures or Cockpit), so a player can still mix. (Engine owner, 27 December 2026.)
 - **Mod loading arrives here.** See "Modding".
 - **Save export and import arrive here.** See "Saves".
 - **Speed work happens here.** The game runs smoothly on phone-class hardware, even though touch controls do not arrive until Stage 4. See "Treating the player properly".
 - **New screens use the shared skin from the start.** A screen the original never had, such as a quest journal, is drawn with the shared interface skin, not a one-off look.
+
+### Realism in the flight games
+
+**Every flight game offers the same realism settings.** They are the player's own difficulty: how the planes fly and fight. They are not an improvement and never sit on the Classic / Rabblings slider, which is about how the game looks and what modern help it adds. The two are kept apart, on screen and in the code. (Engine owner, 27 December 2026.)
+
+**The settings.** Each is on or off, or one of a few levels, and each is applied by the shared flight and fight code (`flight/realism.js`, `flight/fight.js`, `flight/plane.js`), never by a game's own copy:
+
+| Setting | Its choices |
+| --- | --- |
+| Damage | On, or Off: the player's plane cannot be hurt (the ground still stops it) |
+| Rounds | Limited: each gun carries its belt and stops when it is empty; or Unlimited |
+| Fuel | Limited: the engine burns fuel by the throttle and a holed tank leaks; or Unlimited |
+| G-force | On: a hard pull greys and then blacks out the view and the pilot's hands go, a hard push reddens it, and both come back when the load eases; or Off |
+| Collisions | On: planes that touch hurt each other, and buildings and trees are solid; or Off |
+| Sun glare | On: looking near the sun whites out the view and hides planes in it; or Off |
+| Gun jams | On: long bursts and firing under load can jam a gun, which clears after a while; or Off |
+| Flight model | Authentic, Intermediate (the stall softened, not removed: spins slow to start and quick to stop) or Easy (the wing cannot be pulled past its stall) |
+| Torque | On: the engine's twist and a rotary's gyroscope; or Off |
+| Instruments | The plane's own dials, or a plain readout as well |
+| Enemy skill | From the least to the most, the same number the fight already takes |
+
+- **The slider comes first.** A Low to High slider sets every setting at once; the player can then change any one alone, and the slider says when the mix is their own.
+- **The score counts it.** Each easier setting multiplies a mission's score. A game that had such figures uses its own, read from it and kept in its ruleset, marked as every figure is; our own games use the engine's, marked "(ours)" (`flight/realism.yaml`).
+- **A game that had realism settings shows its own screens for them.** In Classic the original's own slider and options pages are drawn from the player's copy, every box working, and they set the shared settings. A game with no such screen opens the shared Realism panel from its start screen.
+- **Kept per device, per game,** through `ui/options.js`'s store. Words a word or two, explanations in hover popups, every control big enough to tap.
+- **Faithful by default.** An imported game starts where the original started. Our own games start where they flew before the settings existed.
 
 ### Stage 4 — UI, controllers and other devices
 
 - **The shared interface skin,** as the Rabblings setting. Classic always keeps the original's own screens.
 - **Controllers,** through `input/pad.js`, with the key and button set-up screen.
 - **Phone and tablet touch controls,** as on-screen buttons declared `data-icon="touch/<name>"` and drawn by `ui/skin.js`. Buttons meet a minimum size that a thumb can hit.
+- **Every game gets full touch support on the Rabblings side.** Everything the game can do with a keyboard or mouse can be done by touch, on every screen: menus, maps, inventories, fights, and every key-only prompt, which also gets a button. Nothing needs a keyboard to be reached.
+- **The original's own interface is always there when possible, with its limits.** A player can always choose to play with the original's own screens and controls (Classic), wherever the game can show them. They then play with the original's restrictions, and on the devices that interface suits: a keyboard-and-mouse screen may be offered only where there is a keyboard and mouse, and a screen that cannot fit a phone may be offered only on larger screens. The game says plainly, in a line, which devices Classic needs and what it lacks there, never hides Classic without saying so, and points to the Rabblings side where Classic cannot work. The engine owner's decision of 29 December 2026.
+- **Every game fits any screen shape.** On the Rabblings side the game uses the whole of a wide screen (desktop, laptop, a phone held sideways) and a tall one (a phone held upright), with its panels, maps and buttons laid out for that shape rather than the original's picture stretched or boxed. On Classic the original's own screen is kept at its own shape, with the spare space filled tidily beside it, and nothing the player needs falls outside the screen; where a device cannot show it that way, the rule above on the original's own interface applies. The engine owner's decision of 29 December 2026.
 - **Remapping never leaves a control unreachable.** If two actions are given the same key or button, say so and keep the old setting until the player resolves it.
 
 **Use the shared artwork that already exists.** If the icon set does not cover what a game needs, raise it. Do not draw a substitute, fall back to a text label or an emoji, or borrow an icon that means something else. Put the missing icon on that game's art-needed list. Interface art is commissioned as generic Rabblings stock and joins the shared skin, so one request serves every game that follows.
@@ -384,7 +442,7 @@ Only after Stage 2. Free movement, widescreen, a better map, a quest journal, sh
 
 ## Path A — building a new game on the engine
 
-**Format.** Plain YAML: one `game.yaml`, one `maps/<id>.yaml` per map, optional `events/<id>.yaml`. Zip it and load it with "Load .zip" in the map builder. The engine's "Making games" page has the hard rules, a working template and a checklist.
+**Format.** Plain YAML: one `game.yaml`, one `maps/<id>.yaml` per map, optional `events/<id>.yaml`. Make it and test-play it in the map editor, which exports and imports it as a zip. The engine's "Making games" page has the hard rules, a working template and a checklist.
 
 **Map format.** One format, versioned additively, **never forked**. Each map declares a `model:` and the loader dispatches on it. New capabilities arrive as optional fields; absent means old behaviour, and a loader that does not know a field ignores it.
 
@@ -400,23 +458,34 @@ Only after Stage 2. Free movement, widescreen, a better map, a quest journal, sh
 
 ### One card per series
 
-A game with more than one title in its series is listed once, under the series name. The card tells the truth in five parts:
+A game with more than one title in its series is listed once, under the series name. The card is short, and has four parts:
 
-1. **The series name,** and which titles in it are covered.
-2. **An honest status line.** What works today and what does not, in the player's terms.
-3. **What the player needs to bring.** The exact files or folder, by name.
-4. **Where to buy it,** where the game is still sold. This sends buyers to the rightful owner. We take no money and no cut from the link.
-5. **One button to open it.**
+1. **The series name.**
+2. **One honest status line.** How far it has come, in the player's terms, in a sentence or two.
+3. **One line saying what comes next:** load your game, add mods, and choose how to play.
+4. **One button to open it.**
+
+- **The engine page is a menu, not a manual.** No card carries a block of text. The full status, what to bring and where to buy the game are on the game's own loading screen, which is the next thing the player sees (see "The loading screen").
+- **No files are taken on the engine page.** Choosing a game only opens it.
+- **The list says once, above the cards, that none of the games is finished yet,** for as long as that is true.
 
 **Every game that has passed Stage 2 is listed.** Once a game passes the Stage 2 gate and is approved to go live, it gets its entry in the engine page's list of games in the same change. A live game is never left reachable only by a direct address. A game that has not passed Stage 2 may be listed too, but only labelled as an early test, with its status line saying what works and what does not.
 
-**Store links are checked once a year.** Every card's link is opened and confirmed to still lead to the rightful owner's own listing. A dead link is fixed or removed.
+**Store links are checked once a year.** Every game's link is opened and confirmed to still lead to the rightful owner's own listing. A dead link is fixed or removed.
 
-**If no licensed seller exists,** the card says "No licensed seller could be found" and leaves it at that. It never points to an unlicensed download. The player still needs their own copy.
+**If no licensed seller exists,** the game's loading screen says "No licensed seller could be found" and leaves it at that. It never points to an unlicensed download. The player still needs their own copy.
 
 ### The loading screen
 
-**Files are loaded on the game's own loading screen, not on the engine page.** It has two steps.
+**Everything a player chooses before a game starts is on the game's own loading screen, not on the engine page.** Every game opens to the same screen, drawn by the shared loading screen (`ui/loadscreen.js`). No game builds its own, and none takes files anywhere else.
+
+**At the top — about this game.** Three short lines, before any step:
+
+- **How far it has come.** The honest status in full: what works today and what does not, in the player's terms.
+- **Bring.** The exact files or folder the player needs, by name.
+- **Buy it.** The link to where the game is still sold. This sends buyers to the rightful owner; we take no money and no cut from the link.
+
+Then three steps.
 
 **Step 1 — Load your game.** The player's own copy.
 
@@ -424,6 +493,8 @@ A game with more than one title in its series is listed once, under the series n
 - Accept more than one go. The player can add another folder and the screen updates.
 - Show what was found, per title in the series, with required files marked found or missing.
 - Let the player choose which title to play. Where titles combine, say so and load them together.
+- Take the game as it was sold where we can: a zip, and for a game that came on a CD, the CD image itself (`.iso` and the like, on its own or inside a zip; `discs: true`). A player on a computer where nothing can be installed must still be able to play from the image, with nothing copied out of it until the game reads a file.
+- Show a progress bar whenever the player waits: while a zip or a disc is opened, and from Start until the game is ready. A player must never be left wondering whether anything is happening.
 
 **Step 2 — Load mods for this game.** Optional, and skippable with one click.
 
@@ -431,7 +502,16 @@ A game with more than one title in its series is listed once, under the series n
 - List the mods found and the order they will apply in.
 - Report any broken file in a plain sentence, and carry on with the rest.
 
-**Both steps:**
+**Step 3 — Choose how to play.** One toggle button with two sides: **Original** and **Rabblings**.
+
+- **Original** is the game as it was made, with nothing added. **Rabblings** is the game with every Rabblings improvement switched on. They are the two ends of the Classic / Rabblings slider, and the toggle sets the same kept settings the slider does.
+- **The slider itself stays in the game's menu,** where each improvement can be set on its own. A player who has made their own mix there sees the toggle say so, with neither side lit.
+- **Under the toggle, a note with the badge beside it:** "Change this any time in the game with this button", followed by the picture of the Rabblings badge. The note appears only in a game that has the badge; the engine page says the same once every listed game has it.
+- **A game with no Rabblings features yet shows no toggle,** and says so in one line.
+- **Mods loaded in Step 2 are used.** The Start button says how many, and a second button starts without them.
+- **A part a game does not have yet is said in one line,** not left as a control that does nothing: a game that cannot load mods yet says so in Step 2.
+
+**Both file steps:**
 
 - Offer remembered folders first, so a returning player gets their game and their usual mods back in one click.
 - Say plainly what happens to the files: read in the page, never uploaded, never stored. If folders are remembered, say that the location is kept and the files are not.
@@ -446,14 +526,14 @@ Because mods load in their own step, it does not matter whether a game arrives a
 
 - **It is the bronze Rabblings badge from the shared skin** (three drawings, listed below), generic Rabblings stock. No game draws its own, recolours it or swaps it for another icon.
 - **It sits in the top right corner** of the game, and of the loading screen. A game moves it only when the original's own screen has something the player needs in that corner, and then to the nearest free corner.
-- **It is always reachable.** By mouse or touch on the badge; by one key, the same in every game, that the original does not use; and by the menu button on a controller. The controller button and full touch support arrive with Stage 4; before that, mouse and key are enough.
+- **It is always reachable.** By mouse or touch on the badge; by one key, F10, the same in every game; and by the menu button on a controller. The controller button and full touch support arrive with Stage 4; before that, mouse and key are enough.
 - **Three drawings of it exist, and the more detailed one always comes first.** No drawing is shrunk below its range, because it turns into a smudge.
 
 | Drawing | Skin name | Used at | Where |
 | --- | --- | --- | --- |
 | Full badge, with the name on its ribbon | `buttons/menu-badge-full` | 96 pixels and up | The loading screen, the menu's own heading, the engine page |
 | Plain badge, cog and letter, no ribbon | `buttons/menu-badge` | 64 to 96 pixels | A large button, as on a tablet or a big screen |
-| Letter badge, the letter alone | `buttons/menu-badge-letter` | 28 to 64 pixels | The normal corner button, drawn at 48 on a desktop screen |
+| Letter badge, the letter alone | `buttons/menu-badge-letter` | 28 to 64 pixels | The normal corner button, drawn at 48 on a desktop screen; and beside the note under the loading screen's toggle |
 
 - **The badge is never drawn smaller than 28 pixels.** The letter badge is the smallest there is. Where a screen seems to have no room for it, the game makes room: it moves the badge to another corner or into the margin, and does not shrink it or swap in a cruder drawing.
 - **Touch.** On touch screens its pressable area is at least a thumb wide, as for all touch buttons, whichever drawing is shown.
@@ -473,6 +553,7 @@ Because mods load in their own step, it does not matter whether a game arrives a
 Along the bottom, on every tab: **Apply**, **Back to defaults**, **The game's own menu** (where the original has one), **Leave game**, and **Resume**.
 
 - **The slider is always kept.** Classic at one end and the full Rabblings Engine at the other is how every game offers its improvements. No game replaces it with a list of switches, hides it, or moves it off the first tab.
+- **Words are kept short.** An option's two sides are a word or two each, such as "Original" and "Full screen". Anything that needs explaining goes in a popup shown on hover, on focus, or on a tap of the small "?" beside the name, never in a line of text under every row.
 - **The settings are this game's only.** The menu never offers to switch to another game or another title. That is done on the loading screen.
 
 **Paused means paused.**
@@ -486,6 +567,15 @@ Along the bottom, on every tab: **Apply**, **Back to defaults**, **The game's ow
 
 - **One menu, built once.** It lives in the shared layer. A game adds its own entries to it; it does not build a second menu, and it does not hide a setting anywhere the badge cannot reach.
 - **The original's own menus are kept.** In Classic they work as they did. The badge is beside them, never in place of them.
+
+**The way in from the game's own menu** (version 1.13, 29 December 2026, the engine owner's decision).
+
+- **Wherever a game has its own menu** (its Escape, pause, end-flight or options menu, or for a game of our own its menu screen), that menu gets **one** extra button, labelled **Rabblings**, with the letter badge (`buttons/menu-badge-letter`) on it, drawn in the original's own style (its box, its button, its font and colours) so that it fits that menu. It is there in **both Classic and Rabblings**, and wherever that menu appears (after a crash too).
+- **It opens the one shared Rabblings menu** (`ui/menu.js`): the bronze skin, the tabs, the Classic / Rabblings slider on the first tab where the game has one, and Apply, Back to defaults, The game's own menu, Leave game and Resume. `RabMenu.mark(button)` puts the badge and the word on a game's own button.
+- **The original's buttons stay where they are.** The new one goes under them, in the first free place inside the same box; only where the box has no room left are its buttons set a little closer, by as little as fits, and the game's notes say so.
+- **No home-made Rabblings panels anywhere.** Every extra of ours lives in the Rabblings menu, as a setting in its tabs or as a clearly labelled action (a row with a button that does it at once, such as View, Hide, Keys or Stick). No game keeps a bar, box or panel of its own for our settings.
+- **Every way in opens the same menu.** The round badge in the corner (kept on the game screens where it makes sense), F10, the Rabblings button in the game's own menu, and a Rabblings row in a game's own list of controls all open the one shared Rabblings menu, looking the same in every game: the Classic / Rabblings slider at the top of How it plays, the detail options under it (each with its "?" popup, finer choices behind Customise on a page of their own with Back), the bronze tabs, and Apply, Back to defaults, Leave game and Resume along the bottom. No game opens a panel of its own from any of them, and no game restyles the menu.
+- **The badge stays as above** (the corner, F10, fading in Classic): the button in the game's own menu is one more way in, not a replacement. Where a game's own key was F10, that key moves to a free one, and the game's notes say so.
 - **It is there from the first playable build.** A Stage 2 game shows the badge even if its menu holds only sound, controls and saves so far. Entries a game does not have yet are left out, not shown greyed. The slider joins the menu with the game's first improvement, in Stage 3, and is never left out after that.
 - **Apply means now.** The moment the player presses Apply in the menu, the running game changes to match: the new keys work, the picture, sound and way of playing follow the new settings, and the player sees it in the game behind the menu before they resume. No reload, no restart, no going back to the title screen.
 - **Nothing changes until they press it.** While the player is still choosing, the game keeps its old settings. Resume, or leaving the menu, without pressing Apply puts everything back as it was, and the menu says so first if there are changes not yet applied.
@@ -809,12 +899,12 @@ A mod with a required key missing is not loaded, and the load report says which 
 
 ### The original games' own saves
 
-**Each game can convert to and from the original's own save files.** The converter lives in the game's module and is a Stage 3 feature.
+**Every game loads the original's own save files, and saves back to them where the format allows.** The player can carry on from a save made in the original, and take their progress back to it. The converter lives in the game's module and is due in Stage 3. Inside the engine, every game also saves and loads in the one common format, the `.rabsave` (a JSON text file, see "One save format for every game"). The engine owner's decision of 29 December 2026.
 
 - **Import** lets a player bring a save from their own original copy and carry on in the engine.
 - **Export** lets a player take their progress back to the original, run in an emulator. It respects the original, and it is the strongest test that we have read the game correctly.
 - **Round trip, byte-exact where the format allows.** An original save converted to ours and straight back, with nothing played in between, matches the original byte for byte, except in fields the game's `FORMATS.md` lists as time stamps, unused padding or leftover memory. Those are named one by one, never waved through as a group. It is held to the same standard as the decoders, with tests.
-- **A converter is not needed to pass a stage.** A game is not held back for lacking one. Where one is built, it meets this section.
+- **The converter is required wherever the original has saves.** Stage 3 is not passed without it. Where the format cannot yet be read, the game says so in words and carries on; a format that truly cannot be read goes on the "cannot be matched" list only when the engine owner agrees, as for any other difference. Loading comes first; writing back follows wherever the format allows.
 - **Export says what it cannot carry.** Anything the original never had, such as a free-movement position, a journal entry, or an item or class a mod added, cannot be written in the old format. The exporter lists what will be lost before it writes anything, and loses nothing silently.
 - **An original save file is the player's file.** It is read, converted, and not kept, like every other file of theirs. The progress it becomes is the player's own and is saved like any other.
 - **Series hand-overs.** Where titles in a series passed characters on in the originals, the character part of the body belongs to the series layer, so a party exported from one title can be imported into the next, as the originals allowed.
@@ -915,6 +1005,10 @@ Put code at the **narrowest level that serves the need**, and promote it when a 
 - **Any game can be reopened,** to add something new or to bring it up to this standard. When it is, its tests are run again, it is re-checked against the original, and it goes through review before going live again.
 - **Existing games are brought up to this standard.** Work that predates this document is not exempt from it.
 - **The visual check does not wait for a game to be reopened.** Every game already live or in progress gets the contact sheet and matched pairs of "Compare the graphics" as its next piece of work, before any new feature. What is found is fixed, or listed in that game's original-vs-ours document.
+- **Back up work that is not live yet** (version 1.15, 29 December 2026, the engine owner's decision). A working session can be stopped without warning, and work that exists only in it is lost; this has happened. So anything not yet released is copied off the machine, to the engine owner's backup folder (Google Drive, `AI_TEMP`, one subfolder per game, plus Engine and Website):
+  - **When:** at least every **4 hours of work**, and also whenever a piece of work is finished or merged, before a long job (a full playthrough, a long test run), and at the end of a session. Four hours, not eight: a stop costs at most half a day's work that way, and a backup takes minutes.
+  - **What:** every commit not yet on `main`, as a git bundle (split into parts under the upload limit, with a note on how to join them), plus anything made that is not in git (art, recordings, notes). Never the player's game files.
+  - **Tidying:** the folder is for backups only, and its keeper may add and remove things in it freely. Once work is live, its older backups can go; keep at least the latest one for each repository.
 
 ---
 
@@ -967,11 +1061,20 @@ The engine makes no network calls while loading or playing, except to fetch its 
 - **"Its own files" means files served from the engine's own address.** Scripts, fonts and styles fetched from anyone else's servers are not the engine's own files, even when free and well known. They are copied into the engine and served from there.
 - **No outside analytics or tracking,** on any engine page.
 - **The site's own page counter** may count that a page was opened. It runs once when the page opens, never while a game is loading or playing, and never sends anything about the player's files, saves or mods.
-- **Known gap, to be closed:** these pages still fetch the 3D library or fonts from outside hosts: the engine menu page, `editor/`, `builder/`, `tiling/`, `xeen/`, `roa2/roa2lab.html`, `ascension/demo/` and `import/doom/wadlab.html`. New work must not add to the list. Each page is brought into line when it is next opened, and struck from this list in the same change.
+- **Known gap, to be closed:** two pages still fetch fonts from an outside host: the engine page on the website, which takes them with the site's own header, and `tiling/`. New work must not add to the list. Each page is brought into line when it is next opened, and struck from this list in the same change.
 
 ### Going live
 
 Fixes are applied, the reviewer confirms, and **the engine owner decides when it goes live.** Nothing ships because it is finished. It ships because it is finished, reviewed and approved.
+
+### The progress page is updated with every release
+
+**The engine page links to one progress page that shows, for every listed game, how far it has come:** a grid of every game against the same checks (reads the files, plays like the original, checked side by side, Rabblings extras, rules in YAML, mods load, saves, original saves, Rabblings menu, touch, wide and tall screens, controller), each marked done, part done (a small pie showing roughly how much), not started, or doesn't apply. Each game's row opens to show its status in a line, the release it was tested with (GOG release and number, CD or floppy and version, or the player's own disc image), what is still to do, and links to the game and its full page. Under the grid, the four stages are explained in plain words.
+
+- **The figures come from the game's own files, never from memory.** Each game keeps a `progress.yaml` in its own folder: a value for each check (`done`, `none`, `n/a`, or a percentage for part done), the tested-with line, and its status line. The progress page reads these files; nobody types figures into the page itself.
+- **Every release updates it.** In the same change as a release, every game the release touched has its `progress.yaml` brought up to date against its original-vs-ours document and its tests, and the progress page is rebuilt. The independent review checks that these figures match the work, as part of the release.
+- **A game is listed when the engine owner says so.** A game being built may keep its `progress.yaml` with `listed: false` until then.
+- **The figures are honest.** A check is done only when the definition of done for it is met; "part done" is a fair estimate, and a guess is written as one in the game's original-vs-ours document. The engine owner's decision of 29 December 2026.
 
 ---
 
@@ -982,16 +1085,16 @@ Fixes are applied, the reviewer confirms, and **the engine owner decides when it
 | Path A — new game | Plays start to finish from its zip; nothing outside the YAML format; suite passes |
 | Licence | Finding recorded; nothing derived from an incompatible licence; no asset shipped, except the one cover image allowed on a game's card |
 | Stage 1 — files | Decoders byte-exact on size *and* consumed length; every decoded picture looked at on a contact sheet; release and version recorded; text decoded through the right code page; tests added; suite passes |
-| Stage 2 — playable | Plays through and matches the original side by side, graphics included: screenshots taken at a fixed list of comparison points in the original and in ours, covering every kind of screen and place and every creature and object, each pair analysed with a difference picture, and every difference fixed or listed; original-vs-ours document current and listing what was and was not compared; every guess marked; YAML ruleset shipped with a README; mouse and keyboard and local saves working; engine pages honest |
+| Stage 2 — playable | Plays through and matches the original side by side, graphics included: screenshots taken at a fixed list of comparison points in the original and in ours, covering every kind of screen and place and every creature and object, each pair analysed with a difference picture, and every difference fixed or listed, and nothing left flagged except items the engine owner has agreed cannot be matched; comparison pictures taken with the badge hidden; original-vs-ours document current and listing what was and was not compared; every guess marked; YAML ruleset shipped with a README; mouse and keyboard and local saves working; engine pages honest |
 | Stage 3 — improvements | Modern features present, each optional on the slider; mod loading working; `.rabsave` export and import working; schema, option list and event list published; runs smoothly on phone-class hardware |
-| Stage 4 — UI and devices | Shared interface skin on the Rabblings setting, original screens kept on Classic; controller and touch working from the shared icon set; playable on a phone; access rules met |
+| Stage 4 — UI and devices | Full touch support on every Rabblings screen; the original's own interface kept wherever possible, with the devices it needs stated; laid out for wide and tall screens on the Rabblings side, Classic kept at its own shape; shared interface skin on the Rabblings setting, original screens kept on Classic; controller and touch working from the shared icon set; playable on a phone; access rules met |
 | Shared resources | Used wherever possible; anything separate is justified and unique to the game |
 | Feature placement | At the narrowest layer that serves it; promoted, never duplicated |
-| Engine page | One card for the series: titles covered, honest status, what to bring, where to buy, one button. Every game past Stage 2 listed. No original asset, except the one cover image allowed on a game's card. Store link checked within the last year |
-| Loading screen | Two steps: load your game, load mods. Shows what was found and what is missing |
+| Engine page | One short card for the series: its name, one honest status line, one button, and no block of text. No files taken on the engine page. Every game past Stage 2 listed. No original asset, except the one cover image allowed on a game's card. Store link checked within the last year |
+| Loading screen | The shared screen, the same in every game. At the top: full status, what to bring, where to buy. Three steps: load your game, load mods, choose how to play (one Original / Rabblings toggle, with the note and badge under it saying it can be changed in the game). Shows what was found and what is missing. Tells the player about the badge |
 | Badge and menu | The Rabblings badge in every game from Stage 2, reachable by mouse and key, and by touch and controller from Stage 4; one shared menu; the game fully paused while it is open (except in a multiplayer match); keys remapped and every setting changed from it mid-game, taking effect the moment Apply is pressed; no setting out of its reach |
 | Modding | Stage 2: ruleset published, singly and zipped, with a README, ids permanent. Stage 3: mods load as data only; schema, option list, event list and the ids of the original's scripts a mod may switch off published; mod settings and device needs honoured; website modding pages updated. A game already live is brought up to this when it is next opened |
-| Saves | Local store from Stage 2; `.rabsave` export and import from Stage 3; nothing silently discarded. Original-save converter optional; where built, its round trip is tested |
+| Saves | Local store from Stage 2; `.rabsave` export and import from Stage 3; nothing silently discarded. Original saves loaded from Stage 3, and written back where the format allows, with the round trip tested |
 | Multiplayer | Optional. Where built: costs nothing and cannot start a bill; moves only; every machine reaches the same result, with drift caught; fails in words when a service is full, asleep or unreachable |
 | Errors | Every failure reported in words, from the first line of code |
-| Review | Independently reviewed; live only on the engine owner's say |
+| Review | Independently reviewed; live only on the engine owner's say; each touched game's `progress.yaml` and the progress page brought up to date in the same release |

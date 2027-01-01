@@ -1,0 +1,24 @@
+# World of Xeen (with Swords of Xeen): how far it has come, for the progress page (docs/PROGRESS.md).
+# Checked against xeen/ORIGINAL-VS-OURS.md (24 Dec), xeen/FORMATS.md, rulesets/xeen and xeen-swords, docs/ENGINE-STATUS.md and the code, 29 December 2026.
+name: "World of Xeen"
+group: "Older games"
+listed: true
+status: "Being tested. Clouds and Darkside together, by the original's own rules."
+tested: "GOG CD version (Might and Magic 4-5, GOG 1207661233)"
+play: "xeen/index.html"
+checks:
+  files: done      # every file of both games read, with release numbers and hashes in FORMATS.md; tests/xeen.js
+  plays: 80        # plays from New Game, all endings reached from changed saves; neither game played through to its end yet
+  compared: 70     # views, monsters, screens, shops, fights, songs and all four endings compared with DOSBox; a whole playthrough and some views not compared
+  extras: 70       # simple and wide screens, free walking, real-time fights, torchlight, larger pictures, the whole map, all optional. A guess at what is left
+  yaml: done       # rulesets/xeen and rulesets/xeen-swords with READMEs and OPTIONS.md
+  mods: done       # rules by entry, and pictures, sounds and music in place of the game's (main.js)
+  saves: done      # an automatic save and ten named ones (lib/saves.js), each can go to a file and come back
+  origsaves: none  # the original's own saved games (.WOX, .SAV) are not read
+  menu: 60         # the badge and shared menu work; the Rabblings button in the game's own menu (rule 1.13) still to add
+  touch: 70        # the phone layout with the turning pad (phone.js, ui/turnpad.js); Classic's own screens are tapped as the mouse
+  screens: 80      # upright and sideways phone layouts and the wide screen; Classic keeps its own shape
+  controller: 80   # input/pad.js in play and on the loading and menu screens; not tried through a whole game
+notes:
+  - "Neither game has been played from start to end yet."
+  - "Original saved games are not read yet."

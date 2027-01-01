@@ -3,7 +3,7 @@
 // against the real game files (output size == w*h AND input consumption == block length).
 // See claude/roa2-ace-format-decode.md for the format notes.
 //   * 0x7f escape-RLE ("mode 1")      -> unrle()
-//   * ACE variant C (b[7]==2)          -> readDoll()   multi-frame single images
+//   * ACE, one sequence (b[6]==1)         -> readDoll()   multi-frame single images
 //   * NVF kinds 2 and 4                -> readNVF24()  portraits + class figures
 // Browser: window.ROA2ART. Node: module.exports.
 (function(root){
@@ -20,6 +20,9 @@ const readPal=(b,o)=>{const p=new Uint8Array(768);
 
 const MAXPX=4<<20;   // no picture in these games is anywhere near 4M pixels
 
+// For the tests and tools/roa2_bytes.js: told after each picture how many bytes were left unread and unwritten.
+const meter={tally:null},tally=(kind,unread,unwritten)=>{if(meter.tally)meter.tally(kind,unread,unwritten);};
+
 // 0x7f escape: next byte is a count n, the byte after is the value, repeated EXACTLY n times.
 // Any other byte is a literal pixel. (n, not n+1 — n+1 fills the buffer but shears the image.)
 function unrle(d,size){if(!(size>0)||size>MAXPX)throw new Error('picture size out of range');
@@ -27,7 +30,7 @@ function unrle(d,size){if(!(size>0)||size>MAXPX)throw new Error('picture size ou
   while(i<d.length&&o<size){const c=d[i++];
     if(c===0x7f){const n=d[i++],v=d[i++];for(let k=0;k<n&&o<size;k++)out[o++]=v;}
     else out[o++]=c;}
-  return out;}
+  tally('unrle',d.length-i,size-o);return out;}
 
 // Attic LZ (same bit-reversed scheme the engine already uses for mode 50).
 function unpack(b){const n=b.length;if(n<8)throw new Error('packed data too short');
@@ -46,20 +49,20 @@ function unpack(b){const n=b.length;if(n<8)throw new Error('packed data too shor
     const x=bits(2);let c=x+2,off;
     if(x===3){off=bits(bit()?eff[3]:7);let y;do{y=bits(3);c+=y;}while(y===7);}else off=bits(eff[x]);
     for(let i=0;i<c&&o>0;i++){const s=o+off;if(s>=size)throw new Error('packed data points outside');out[o-1]=out[s];o--;}}
-  return out;}
+  tally('unpack',p-4,o);return out;}
 
-// ACE variant C (b[7]==2): u16 w,h,frameCount at 8; first record at 22.
-// record = u16 w, u16 h, u16 mode, u32 len; data = [rec+10, rec+10+len-4); next rec = rec+len+14.
+// ACE with one sequence (b[6]==1; b[7] is the speed): u16 w, h, frameCount at 8, frames from 14, each like a figure
+// set's: u32 length L, s16 x, y, u16 w, h, u8 kind, u8 unknown, then L bytes. Kind 50 is packed behind a u32 length of its
+// own, kind 1 is the 0x7f escape-RLE.
 function readDoll(b){
-  const nf=u16(b,12),pal=readPal(b,b.length-768),frames=[];let rec=22;
-  for(let f=0;f<nf;f++){
-    if(rec+10>b.length-768)break;
-    const w=u16(b,rec),h=u16(b,rec+2),mode=u16(b,rec+4),len=u32(b,rec+6);
-    if(!len||len>b.length||!(w*h>0)||w*h>MAXPX||rec+10+len-4>b.length)break;
+  const nf=u16(b,12),pal=readPal(b,b.length-768),end=b.length-768,frames=[];let o=14;
+  for(let f=0;f<nf&&o+14<=end;f++){
+    const L=u32(b,o),x=u16(b,o+4)<<16>>16,y=u16(b,o+6)<<16>>16,w=u16(b,o+8),h=u16(b,o+10),mode=b[o+12];
+    if(!L||o+14+L>end||!(w*h>0)||w*h>MAXPX)break;
     let pixels=null;
-    try{pixels=mode===1?unrle(b.subarray(rec+10,rec+10+len-4),w*h):unpack(b.subarray(rec+10,rec+10+len-4));}catch(e){pixels=null;}
-    frames.push({w,h,mode,pixels});
-    rec=rec+len+14;}
+    try{pixels=mode===1?unrle(b.subarray(o+14,o+14+L),w*h):unpack(b.subarray(o+18,o+14+L));}catch(e){pixels=null;}
+    if(pixels&&pixels.length!==w*h)pixels=null;
+    frames.push({x,y,w,h,pixels});o+=14+L;}
   return {width:u16(b,8),height:u16(b,10),frames,palette:pal};}
 
 // NVF kinds 2 and 4: u8 kind, u16 count, u16 w, u16 h, count*u32 lengths, blocks, u16 + 768 palette.
@@ -121,6 +124,6 @@ function heads(star){try{return readNVF24(star.get('CHEADS.NVF'));}catch(e){retu
 function woundedHeads(star){try{return readNVF24(star.get('CHEADS2.NVF'));}catch(e){return null;}}
 function otherHeads(star){try{return readNVF24(star.get('HEADS.NVF'));}catch(e){return null;}}
 
-const api={unrle,unpack,readDoll,readNVF24,rgba,classFigures,classFigure,figurePalette,heads,woundedHeads,otherHeads};
+const api={meter,unrle,unpack,readDoll,readNVF24,rgba,classFigures,classFigure,figurePalette,heads,woundedHeads,otherHeads};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ROA2ART=api;
 })(this);

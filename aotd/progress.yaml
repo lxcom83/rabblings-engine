@@ -1,0 +1,28 @@
+# Aces of the Deep: how far it has come, for the progress page (docs/PROGRESS.md).
+# Checked against aotd/ORIGINAL-VS-OURS.md (round 18, 30 Dec; the CD image loading, 30 Dec), docs/AOTD-FORMATS.md, rulesets/aotd/ and the code, 30 December 2026.
+name: "Aces of the Deep"
+group: "Theatres of War"
+listed: true
+status: "Being tested. Careers, single missions and war patrols, by the original's rules."
+tested: "DOS floppy 4.27, CD 4.30, and the CD image (.iso, zipped or not)"
+play: "aotd/index.html"
+checks:
+  files: 92        # every archive, shape, table, save and the DDA films read (the films' long codes fixed in round 13, RANK.DDA's uniform shown), floppy and CD; INTRO.DFL and the CD's RBT films not read
+  plays: 70        # menus, career, single missions and patrols play; stations, torpedoes, escorts and aircraft work; some of the simulator's rules are still ours (the "Still ours" list)
+  compared: 94     # round 18: the depth under the keel and the land from the depth map on the program's own projection (181 m off Lorient, as the original reads it), the patrol's starting course, the 32x cap's owner (an aircraft's homing torpedo), the summary's last line, historic convoys on their saved routes; round 16: Request Escort's reach, the compression's caps and drops, the noon start, support groups, a real patrol filmed home to its summary; round 15: BdU's convoys and orders; round 14: BdU's radio; round 13: the films, the quay, the F8 page; left: a support group and a career's loss or war's end not yet seen in the original, historic convoys not yet filmed; the cannot-be-matched list waits for the owner. An estimate
+  extras: 55       # four options: Training (ours: the original's Training screen reached from Single Mission, its three lessons built by us in training.yaml); Markings (Plain, or Historical by the player's own choice); Sea (our waves, sky and models for most ships; cruisers, battleships, carriers, aircraft and the Type II still the game's shapes) and Radio log (the file's dated messages, which the English original never shows). A guess
+  yaml: done       # rulesets/aotd/ (career, damage, realism, sea, voice) with its README
+  mods: 90         # mods are laid over the ruleset; a mod that fails is said on the screen and in the menu's Mods tab
+  saves: 90        # careers in the shared lib/saves.js, .rabsave out and back, GAMEnn.SAV still written; a mission at sea is not saved
+  origsaves: done  # the player's GAME00 to GAME09.SAV read, and written back; the original loads a career written by ours (checked in DOSBox); the CD's HIST saves read
+  menu: done       # the Rabblings badge and the Rabblings button in the main menu (ui/menu.js)
+  touch: 80        # every station and order a button, chart, map and dials by finger; checked at phone sizes in a browser, not on a real phone
+  screens: 70      # its own layout for tall and wide screens at sea (Gemini art not yet in); the menus and Library are the original's shape
+  controller: 75   # as before, plus a cross to point on the charts and dials; made-up devices only, not a real controller. A guess
+parked:
+  files: "the CD's films (INTRO.DFL and the manual's RBT films): later"
+notes:
+  - "Plays from the CD image itself: drop the .iso, a zip holding it, or its split parts (rabblings.com/tools/split) on the loading screen, nothing installed"
+  - "Compared point by point with the original (round 18: the depth map round the boat, land and shallows, the starting course, the aircraft's homing torpedo; round 16: a whole patrol home to port, the clock, the compression, the escort home; round 15: the convoys met are the ones BdU reports, BdU's orders and answers to the boat's radio, the lookouts; round 14: BdU's radio traffic; round 13: the films, the quay, the radio page)."
+  - "Waiting for the engine owner to agree the cannot-be-matched list."
+  - "Controller support is new and not yet tried with a real controller."

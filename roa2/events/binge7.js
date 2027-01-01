@@ -88,7 +88,7 @@ const anvil=[...notStarted(golem),{if:'pit6 forging',do:[{count:'pit6 forge',by:
 // test +2; a soaking is one chance in ten of the second illness, as the program rolls it). Leaving the grate off when
 // asked costs the god's favour 10.
 const cistern=[{if:'pit6 grate off',do:[],else:[{ask:B7(0),options:[
-  {text:B7(31),do:[{wait:5},{say:B7(33)},{if:'pit soot',do:[{pick:'any'},{say:B7(30),fill:['name','his','his']},{attr:'charisma',by:2,who:'all'},{unset:'pit soot'}]}]},
+  {text:B7(31),do:[{wait:5},{fillSkins:true},{say:B7(33)},{if:'pit soot',do:[{pick:'any'},{say:B7(30),fill:['name','his','his']},{attr:'charisma',by:2,who:'all'},{unset:'pit soot'}]}]},
   {text:B7(32),do:[{wait:5},{pick:'any'},{test:'agility',mod:2,pass:[{say:B7(35),fill:['name']}],fail:[{say:B7(34),fill:['name']},{set:'pit6 wet'},{sicken:2,chance:10}]},
     {set:'pit6 grate off'},yesNo(B7(36),[{if:'pit6 wet',do:[],else:[{say:B7(37),fill:['name','he']},{set:'pit6 wet'},{sicken:2,chance:20}]},{say:B7(38)}])]}]}]},
   {if:'pit6 grate off',do:[yesNo(B7(39),[{pick:'any'},{if:'pit6 wet',do:[{say:B7(40),fill:['name','he']}],
@@ -132,9 +132,9 @@ const script={map:'BINGE7',height:20,start:[],events:[
   // N16: the double bearded key opens the block at N16 (it drops away)
   {at:['N16'],on:'face',once:false,do:[{if:'pit6 block',do:[],else:[{has:'double bearded key',do:[{pick:'holder:double bearded key'},
     {say:B7(16),fill:['name']},{set:'pit6 block'},{cell:'N16',model:0}]}]}]},
-  // A16: the way out to the mountain. OUR READING: in the program the party leaves the Pit here and the cave entry
+  // A16: the way out to the mountain, by the road at Finsterkoppen (OUR READING of where it comes out); the cave entry
   // collapses behind it (A16 then shows fallen rock, which only says there is no way back).
-  {at:['A16'],on:'face',once:false,do:[{if:'pit6 collapsed',do:[{say:B7(29)}],else:[{say:B7(28)},{set:'pit6 collapsed'},{cell:'A16',model:22}]}]},
+  {at:['A16'],on:'face',once:false,do:[{if:'pit6 collapsed',do:[{say:B7(29)}],else:[{say:B7(28)},{set:'pit6 collapsed'},{cell:'A16',model:22},{road:5}]}]},
   // P17: the stairs up to BINGE6A (open only once the slab there was lifted)
   {at:['P17'],on:'face',once:false,do:[{if:'pit5 slab',do:[{move:'E16',map:'BINGE6A'}]}]},
   // B18: the bottom of the chimney shaft: up to BINGE5. OUR READING: the rope descent from here is not decoded.

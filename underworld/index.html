@@ -3,6 +3,8 @@
 <title>Ultima Underworld in the Rabblings Engine</title>
 <meta name="robots" content="noindex">
 <style>
+body:not(.uwclassic) .rab-badge.tr{top:56px!important}   /* clear of the Menu button */
+#uw-rab{position:absolute;z-index:6;display:none;align-items:center;gap:3px;padding:0 2px;margin:0;border:0;background:none;color:#e0c8a0;font:700 11px/1 Georgia,serif;text-transform:uppercase;text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000,0 -1px 0 #000;cursor:pointer;touch-action:manipulation}#uw-rab:hover,#uw-rab:focus-visible{color:#6f6;outline:0}
 :root{--bg:#120e0c;--panel:rgba(26,20,17,.96);--line:#6a5236;--gold:#e8c878;--ink:#efe4cf;--dim:#b3a288;--btn:#3a2c20;--red:#c23a34;--blue:#4a78d8}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:#000;color:var(--ink);font:15px/1.45 system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
 [hidden]{display:none!important}
@@ -89,35 +91,39 @@ body.uwctalk #talk .who,body.uwctalk #says,body.uwctalk #opts{display:none}body.
 </div></div>
 <div id="title" class="full" hidden><div class="card"></div></div>
 <div id="front" hidden><canvas width="320" height="200"></canvas><button class="opt" title="Engine options: files, mods, controls">Options</button></div>
+<script src="../lib/clock.js?v=20261229m5"></script>
 <script src="../lib/three/three.min.js"></script>
-<script src="../lib/text.js"></script>
-<script src="../lib/saves.js"></script>
-<script src="../lib/gamefolders.js"></script>
-<script src="../import/zip.js"></script>
-<script src="../mod/mods.js"></script>
-<script src="../audio/voc.js"></script>
-<script src="../audio/mixer.js"></script>
-<script src="../audio/adlib.js"></script>
-<script src="../ui/options.js"></script>
-<script src="../ui/menu.js"></script>
-<script src="../render/upscale.js"></script>
-<script src="../render/view3d.js"></script>
-<script src="../ui/loadscreen.js"></script>
-<script src="../mod/yaml.js"></script>
-<script src="../import/iso.js"></script>
-<script src="../input/pad.js"></script>
-<script src="../ui/skin.js"></script>
-<script src="uw.js"></script>
-<script src="cuts.js"></script>
-<script src="front.js"></script>
-<script src="rules.js"></script>
-<script src="world.js"></script>
-<script src="conv.js"></script>
-<script src="special.js"></script>
-<script src="scd.js"></script>
-<script src="game.js"></script>
-<script src="view.js"></script>
-<script src="classic.js"></script>
-<script src="uwmenu.js"></script>
-<script src="page.js"></script>
+<script src="../lib/text.js?v=20261225k"></script>
+<script src="../lib/saves.js?v=20261225m"></script>
+<script src="../lib/gamefolders.js?v=20261225k"></script>
+<script src="../import/zip.js?v=20261231t"></script>
+<script src="../mod/mods.js?v=20261231r"></script>
+<script src="../audio/voc.js?v=20261225k"></script>
+<script src="../audio/mixer.js?v=20261225k"></script>
+<script src="../audio/space.js?v=20261225k"></script>
+<script src="../audio/adlib.js?v=20261225k"></script>
+<script src="../ui/options.js?v=20261229rv"></script>
+<script src="../render/upscale.js?v=20261225k"></script>
+<script src="../render/weather.js?v=20261225k"></script>
+<script src="../render/view3d.js?v=20261225k"></script>
+<script src="../render/looks.js?v=20261225k"></script>
+<script src="../render/gamelooks.js?v=20261225k"></script>
+<script src="../ui/menu.js?v=20261230s1"></script>
+<script src="../ui/loadscreen.js?v=20261231t"></script>
+<script src="../mod/yaml.js?v=20261231b"></script>
+<script src="../import/iso.js?v=20261225k"></script>
+<script src="../ui/inputdebug.js?v=20261230s1"></script><script src="../input/pad.js?v=20261229pa"></script>
+<script src="../ui/skin.js?v=20261225k"></script>
+<script src="uw.js?v=20270102v"></script>
+<script src="cuts.js?v=20270102v"></script>
+<script src="front.js?v=20270102v"></script>
+<script src="rules.js?v=20270102v"></script>
+<script src="world.js?v=20270102v"></script>
+<script src="conv.js?v=20270102v"></script>
+<script src="special.js?v=20270102v"></script>
+<script src="scd.js?v=20270102v"></script>
+<script src="game.js?v=20270102v"></script>
+<script src="view.js?v=20270102v"></script>
+<script src="classic.js?v=20270102v"></script>
+<script src="page.js?v=20270102v"></script>
 </body></html>

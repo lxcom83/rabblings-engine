@@ -1,0 +1,419 @@
+{
+ "models": {
+  "tree-oak": {
+   "size": [
+    12.97,
+    11.89,
+    14.86
+   ],
+   "min": [
+    -6.52,
+    -6.45,
+    -0.3
+   ],
+   "tris": 252,
+   "far": 26,
+   "group": "tree",
+   "about": "an oak, a rounded clumpy crown",
+   "file": "tree-oak.glb",
+   "origin": "foot"
+  },
+  "tree-beech": {
+   "size": [
+    9.97,
+    9.11,
+    18.96
+   ],
+   "min": [
+    -5.23,
+    -4.52,
+    -0.3
+   ],
+   "tris": 252,
+   "far": 26,
+   "group": "tree",
+   "about": "a beech, taller and more upright",
+   "file": "tree-beech.glb",
+   "origin": "foot"
+  },
+  "tree-poplar": {
+   "size": [
+    4.23,
+    4.01,
+    21.64
+   ],
+   "min": [
+    -2.08,
+    -2.18,
+    -0.3
+   ],
+   "tris": 170,
+   "far": 26,
+   "group": "tree",
+   "about": "a poplar, tall and thin, for roadsides",
+   "file": "tree-poplar.glb",
+   "origin": "foot"
+  },
+  "tree-pine": {
+   "size": [
+    6.4,
+    6.4,
+    17.3
+   ],
+   "min": [
+    -3.2,
+    -3.2,
+    -0.3
+   ],
+   "tris": 98,
+   "far": 19,
+   "group": "tree",
+   "about": "a pine or fir, a cone in tiers",
+   "file": "tree-pine.glb",
+   "origin": "foot"
+  },
+  "tree-orchard": {
+   "size": [
+    4.91,
+    5.06,
+    5.3
+   ],
+   "min": [
+    -2.4,
+    -2.5,
+    -0.3
+   ],
+   "tris": 110,
+   "far": 26,
+   "group": "tree",
+   "about": "a small round orchard tree",
+   "file": "tree-orchard.glb",
+   "origin": "foot"
+  },
+  "tree-stump": {
+   "size": [
+    1.65,
+    1.14,
+    6.62
+   ],
+   "min": [
+    -0.8,
+    -0.54,
+    -0.3
+   ],
+   "tris": 69,
+   "far": 8,
+   "group": "tree",
+   "about": "a shell-blasted dead stump; every tree's wreck",
+   "file": "tree-stump.glb",
+   "origin": "foot"
+  },
+  "hedge": {
+   "size": [
+    10.4,
+    2.66,
+    2.96
+   ],
+   "min": [
+    -5.2,
+    -1.33,
+    0.0
+   ],
+   "tris": 206,
+   "far": 30,
+   "group": "tree",
+   "about": "a 10 m piece of hedgerow, laid end to end along X",
+   "file": "hedge.glb",
+   "origin": "foot"
+  },
+  "cottage": {
+   "size": [
+    7.42,
+    7.0,
+    6.3
+   ],
+   "min": [
+    -3.71,
+    -3.95,
+    0.0
+   ],
+   "tris": 62,
+   "far": 14,
+   "wreck": 95,
+   "group": "village",
+   "about": "a small cottage, white walls, red tiles",
+   "file": "cottage.glb",
+   "origin": "middle"
+  },
+  "cottage-b": {
+   "size": [
+    7.42,
+    7.0,
+    6.3
+   ],
+   "min": [
+    -3.71,
+    -3.95,
+    0.0
+   ],
+   "tris": 62,
+   "far": 14,
+   "wreck": 95,
+   "group": "village",
+   "about": "the cottage in cream with grey slates",
+   "file": "cottage-b.glb",
+   "origin": "middle"
+  },
+  "farmhouse": {
+   "size": [
+    14.46,
+    7.5,
+    10.0
+   ],
+   "min": [
+    -7.21,
+    -3.75,
+    0.0
+   ],
+   "tris": 88,
+   "far": 28,
+   "wreck": 106,
+   "group": "village",
+   "about": "a two-storey farmhouse with a wing",
+   "file": "farmhouse.glb",
+   "origin": "middle"
+  },
+  "barn": {
+   "size": [
+    20.48,
+    13.7,
+    9.4
+   ],
+   "min": [
+    -10.24,
+    -8.5,
+    0.0
+   ],
+   "tris": 52,
+   "far": 22,
+   "wreck": 201,
+   "group": "village",
+   "about": "a tarred timber barn with a lean-to",
+   "file": "barn.glb",
+   "origin": "middle"
+  },
+  "terrace": {
+   "size": [
+    18.4,
+    8.3,
+    9.6
+   ],
+   "min": [
+    -9.2,
+    -4.15,
+    0.0
+   ],
+   "tris": 82,
+   "far": 22,
+   "wreck": 126,
+   "group": "village",
+   "about": "a terrace row of three houses",
+   "file": "terrace.glb",
+   "origin": "middle"
+  },
+  "church": {
+   "size": [
+    33.4,
+    12.69,
+    31.1
+   ],
+   "min": [
+    -15.35,
+    -4.8,
+    0.0
+   ],
+   "tris": 144,
+   "far": 56,
+   "wreck": 254,
+   "group": "village",
+   "about": "a village church with a tower and steeple",
+   "file": "church.glb",
+   "origin": "middle"
+  },
+  "shop": {
+   "size": [
+    7.6,
+    11.48,
+    9.6
+   ],
+   "min": [
+    -3.8,
+    -6.6,
+    0.0
+   ],
+   "tris": 62,
+   "far": 14,
+   "wreck": 101,
+   "group": "village",
+   "about": "a shop, gable to the street",
+   "file": "shop.glb",
+   "origin": "middle"
+  },
+  "hangar-canvas": {
+   "size": [
+    20.66,
+    24.16,
+    8.5
+   ],
+   "min": [
+    -10.33,
+    -12.08,
+    0.0
+   ],
+   "tris": 158,
+   "far": 14,
+   "wreck": 236,
+   "group": "airfield",
+   "about": "a canvas Bessonneau hangar (WWI)",
+   "file": "hangar-canvas.glb",
+   "origin": "middle"
+  },
+  "hangar-wood": {
+   "size": [
+    31.4,
+    30.0,
+    10.2
+   ],
+   "min": [
+    -15.7,
+    -15.0,
+    0.0
+   ],
+   "tris": 78,
+   "far": 18,
+   "wreck": 220,
+   "group": "airfield",
+   "about": "a wooden hangar with a curved roof",
+   "file": "hangar-wood.glb",
+   "origin": "middle"
+  },
+  "nissen": {
+   "size": [
+    5.7,
+    12.6,
+    3.4
+   ],
+   "min": [
+    -2.85,
+    -6.3,
+    -0.2
+   ],
+   "tris": 58,
+   "far": 24,
+   "wreck": 88,
+   "group": "airfield",
+   "about": "a Nissen hut",
+   "file": "nissen.glb",
+   "origin": "middle"
+  },
+  "hangar-steel": {
+   "size": [
+    52.2,
+    45.2,
+    12.6
+   ],
+   "min": [
+    -26.1,
+    -22.0,
+    0.0
+   ],
+   "tris": 98,
+   "far": 34,
+   "wreck": 236,
+   "group": "airfield",
+   "about": "a large steel hangar (WWII)",
+   "file": "hangar-steel.glb",
+   "origin": "middle"
+  },
+  "control-tower": {
+   "size": [
+    11.4,
+    11.3,
+    9.9
+   ],
+   "min": [
+    -5.7,
+    -4.7,
+    0.0
+   ],
+   "tris": 78,
+   "far": 28,
+   "wreck": 164,
+   "group": "airfield",
+   "about": "a two-storey control tower",
+   "file": "control-tower.glb",
+   "origin": "middle"
+  },
+  "windsock": {
+   "size": [
+    3.69,
+    0.9,
+    8.4
+   ],
+   "min": [
+    -0.14,
+    -0.45,
+    -0.2
+   ],
+   "tris": 72,
+   "far": 18,
+   "wreck": 54,
+   "group": "airfield",
+   "about": "a windsock on its pole (the origin at the pole)",
+   "file": "windsock.glb",
+   "origin": "foot"
+  },
+  "fuel-tank": {
+   "size": [
+    8.4,
+    8.6,
+    7.4
+   ],
+   "min": [
+    -4.2,
+    -4.2,
+    -0.2
+   ],
+   "tris": 130,
+   "far": 38,
+   "wreck": 220,
+   "group": "airfield",
+   "about": "a round fuel tank",
+   "file": "fuel-tank.glb",
+   "origin": "middle"
+  },
+  "gun-pit": {
+   "size": [
+    7.2,
+    7.2,
+    2.34
+   ],
+   "min": [
+    -3.6,
+    -3.6,
+    -0.2
+   ],
+   "tris": 162,
+   "far": 56,
+   "wreck": 250,
+   "group": "military",
+   "about": "a sandbagged gun pit with its gun",
+   "file": "gun-pit.glb",
+   "origin": "middle"
+  }
+ },
+ "format": "rabblings-scenery/1",
+ "picture": "scenery.jpg",
+ "made_by": "tools/rabblings_scenery.py",
+ "note": "metres, Y up, the front faces -Z; each file holds <kind>, <kind>_lod1 and for a building <kind>_wreck"
+}
