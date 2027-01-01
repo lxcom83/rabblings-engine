@@ -1,6 +1,6 @@
 # World of Xeen and Swords of Xeen: the originals against ours
 
-Releases built against: World of Xeen, the CD version in GOG's Might and Magic 4-5 (`WORLD/XEEN.EXE` and `XEEN.DAT`, the archives inside `GAME1.GOG`, the `MUSIC` folder), and GOG's Swords of Xeen. Hashes are in `FORMATS.md`. The originals were run in DOSBox 0.74-3 and DOSBox-X beside ours, from copies of a save changed to stand in the place wanted. "Ours" below is Classic, every setting at its first end. Updated 25 December 2026.
+Releases built against: World of Xeen, the CD version in GOG's Might and Magic 4-5 (`WORLD/XEEN.EXE` and `XEEN.DAT`, the archives inside `GAME1.GOG`, the `MUSIC` folder), and GOG's Swords of Xeen. Hashes are in `FORMATS.md`. The originals were run in DOSBox 0.74-3 and DOSBox-X beside ours, from copies of a save changed to stand in the place wanted. "Ours" below is Classic, every setting at its first end. Updated 2 January 2027.
 
 **Both games have been played from New Game to their endings in ours, on 24 December, in Classic and by a program that presses a player's keys. The original has not been played through, by anyone here.** What that does and does not prove is under "Long play". Everything still open is at the end, worst first.
 
@@ -16,7 +16,7 @@ Releases built against: World of Xeen, the CD version in GOG's Might and Magic 4
 | Monsters in it | Dot for dot at one and two squares; five special kinds by eye | The same apart from which beat of the animation is showing. Tints, ghosts, scattering, dissolving and exchanged colours are the same kind of picture; they are random by nature |
 | Heaps of monsters | Read in the CD's program (0da2:1326); seen side by side in Swords' maps 61, 63 and 64, and in the original on Darkside 115 | On every square the first three of the map's list show and fight, and the next steps up when one falls. Outside Classic the same, and as there nobody steps to a square where three already stand. Those shut in solid rock wait for a script. A monster wakes, and a find waits for it, on the twelve squares of the view and not through walls (0da2:1326, 1b98:30e8) |
 | How many monsters, and where | Eight places on Clouds and Darkside | The same. Swords' own list was checked on three maps |
-| Hero, belongings, spells, quests, map, control panel, signs, people, questions | Dot for dot where noted | The same but for the mouse pointer |
+| Hero, belongings, spells, quests, map, control panel, signs, people, questions | Dot for dot where noted | The same but for the mouse pointer, and in the control panel the Rabblings button (below) |
 | Town services | Pressed in both: temple, bank, tavern, training, smith, guild | The same screens, words, prices and limits; Swords' four special shops from the program and their rooms by eye |
 | Fights | Pressed in both, and counted | Who stands where, who acts when, the screen: the same. Hits and wounds counted in the original: see "Counted" |
 | Shooting | Dot for dot, and the monster's record watched in memory | The flight, the struck monster's picture and its half second: the same |
@@ -51,6 +51,7 @@ Monsters of cold, poison, energy and magic were not counted.
 - The browser keeps an automatic save, and offers it on return. Saves can be put in a file and brought back.
 - There is no "Please Wait" window: it covers the time a disc took, and there is none.
 - Wizard's Help and Quit lead back to our own page.
+- **One more button, Rabblings, in the game's own menus** (Master Rules 1.13, in Classic and Rabblings alike): World's and Swords' control panel, the title's Options and Swords' title page. It opens the shared Rabblings menu, by a click, a tap, the letter R or a controller. The original's own buttons and words stay on their dots. Those boxes have no free row, so each grows downwards: the control panel by 16 dots, the Options by 25 (one row, as the original's own "Other Options" grows), the stone on Swords' title by 14. The button is made at run time out of the player's own pictures (`wayin.js`). With `RabMenu.hideBadge(true)` none of this is drawn, and the original's own window is there.
 - Three things in the program's script runner are left out, because no script in the files uses them: gifts of sex, race or class, a price of nothing (it asks how much), and one and the same thing both taken and given (it takes a random part).
 - Ellinger the Queen's Wizard (map 56) speaks from track 31 of the second disc, which GOG's `MUSIC` folder does not have. His words are shown.
 - A script that names nobody means the first hero alone: seventeen tests of an award do, the World's ending among them. If he joined after it was won they refuse, as in the original, until another hero goes first: Classic has the original's Exchange, and outside Classic the heroes' window has Swap (ours).
@@ -60,7 +61,7 @@ Monsters of cold, poison, energy and magic were not counted.
 
 ## Our stand-ins, marked "(ours)" where they are
 
-**Always in use, in Classic too:** the automatic save and "Welcome back" (`main.js`); that game, and games put aside, in the empty rows of the Load menu, and its arrows when there are more than ten (`saves.js`, `screens-start.js`); the arrow keys in the save menu (`screens-start.js`); the odds of a thin wall on maps that give none (`doors.js`); when Wizard Eye's sound plays (`effects.js`); the Rabblings badge; a button (Go on, Back, OK) beside every window the original leaves by a key alone (`ways.js`); on a phone, and on a tablet held upright, Xeen's frame cut in pieces and set for the hand (`phone.js`).
+**Always in use, in Classic too:** the automatic save and "Welcome back" (`main.js`); that game, and games put aside, in the empty rows of the Load menu, and its arrows when there are more than ten (`saves.js`, `screens-start.js`); the arrow keys in the save menu (`screens-start.js`); the odds of a thin wall on maps that give none (`doors.js`); when Wizard Eye's sound plays (`effects.js`); the Rabblings badge, and the Rabblings button in the game's own menus (`wayin.js`); a button (Go on, Back, OK) beside every window the original leaves by a key alone (`ways.js`); on a phone, and on a tablet held upright, Xeen's frame cut in pieces and set for the hand (`phone.js`).
 
 **Outside Classic only:** monsters walking by the clock and waiting for the party's first step (`main.js`); the real-time fights and their pace (`combat.js`), Block and Flee in them by the fight menu's rules; the pages of the panels (`wide.js`, `phone.js`).
 
@@ -105,7 +106,7 @@ What stands between this and "finished" by the Master Rules. None of it is known
 **The gate of Stage 2**
 
 1. **The original has not been played through.** Quests, their order and what they pay were read from the program and the files, and played in ours. In the original only single places, windows, fights and endings were seen, all from changed saves.
-2. **The version as it stands has not been played through,** by the program or by a person. Faults were put right during the play, and the screens outside Classic and the fights by turns changed after it.
+2. **The version as it stands has not been played through,** by the program or by a person. Faults were put right during the play, and the screens outside Classic, the fights by turns, the loading of files and the game's own menus (one more button) changed after it.
 3. **Not every creature and object has been seen in a pair.** The files name 336 monsters (90, 95 and 151). Which of them, and which objects, the pictures show was not counted, so how many are left is not known.
 4. **Fights: cold, poison, energy and magic were not counted** in the original, nor how often monsters' special attacks take hold. The rules are from the program.
 5. **What spells do was not seen in the original:** healing, cures, protections, the harm of fight spells, Walk on Water, and the questions some ask (whom, which element, Lloyd's Beacon, Teleport, Town Portal, Identify Monster). From the program, seen in ours only.
@@ -132,3 +133,6 @@ What stands between this and "finished" by the Master Rules. None of it is known
 
 18. No real phone or tablet has been used: everything ran in a browser made to behave like one. How smoothly it runs on such a device is not known.
 19. The settings a mod asks for are not honoured yet (`rulesets/xeen/OPTIONS.md`).
+20. The original's own saved games (`.WOX`, `.SAV`) are neither read nor written.
+21. The size of the text cannot be chosen: the panels' words go by the size of the window.
+22. A CD image alone is not enough where the disc has no `XEEN.CUR` and `DARK.CUR`, as GOG's has not: the loading screen names them as missing. Speech is read from GOG's `MUSIC` folder, not from the sound tracks of a disc image.
