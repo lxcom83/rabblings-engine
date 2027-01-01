@@ -17,7 +17,7 @@ const isq=n=>{let c=64;for(let i=0;i<4;i++)c=(c+Math.floor(n/c))>>1;return c;};
 class Raster{
   /* lens: {w,h} the last column and row (the view is one more each way), {cx,cy} its middle (also the half sizes), {mx,mz} how the
      program scales what lies sideways and ahead, of 32768 */
-  constructor(lens){const L=this.L=lens;this.W=L.w+1;this.H=L.h+1;const n=this.W*this.H;this.px=new Uint8Array(n);this.z=new Float32Array(n);this.cols=new Uint8Array(this.W+4);
+  constructor(lens){const L=this.L=lens;this.W=L.w+1;this.H=L.h+1;const n=this.W*this.H;this.px=new Uint8Array(n);this.z=new Float32Array(n);this.cols=new Uint8Array(this.W+4);this.far=1;
     this.sp=[];for(let i=0;i<=this.H+1;i++)this.sp.push([1000,0,-1000,0]);}
   clear(c){this.px.fill(c||0);this.z.fill(0);}
   code(p){const x=p[0],y=p[1],z=p[2];let c=0;if(z<=0){c=(x<0?1:2)|(y<0?8:4);return c;}if(x<-z)c|=1;else if(x>z)c|=2;if(y>z)c|=4;else if(y<-z)c|=8;return c;}
@@ -60,7 +60,7 @@ class Raster{
       for(let x=xl;x<=xr;x++,o++,v+=st){P[o]=px[((v&tt)>>6)*tw+(C[x]&tw-1)];Z[o]=flat||za+zs*(x-a.x);}});}
   /* the second game's filler (UW2.EXE 0xE145, in 32 bits): picture and darkness both true to the distance, corners kept to parts of a
      dot. Its inner loops were not read; taken at the middle of each dot, which is within a dot of the original everywhere looked at */
-  evenDots(V,tex){const W=this.W,px=tex.px,tw=tex.w,th=tex.h,Z=this.z,P=this.px,H=this.H-1,T=this.map,lit=this.lit,L=this.L,n=V.length,K=['fx','q','U','V','G'];let top=-1e9,bot=1e9;
+  evenDots(V,tex){const far=this.far,W=this.W,px=tex.px,tw=tex.w,th=tex.h,Z=this.z,P=this.px,H=this.H-1,T=this.map,lit=this.lit,L=this.L,n=V.length,K=['fx','q','U','V','G'];let top=-1e9,bot=1e9;
     for(const p of V){p.q=1/p.z;p.fx=p.X*p.q*L.cx+L.cx;p.fy=p.Y*p.q*(L.hy||L.cy)+L.cy;p.U=p.u*p.q;p.V=p.v*p.q;p.G=p.l*p.q;top=Math.max(top,p.fy);bot=Math.min(bot,p.fy);}
     const SX=.5,SY=.5,l=[0,0,0,0,0],r=[0,0,0,0,0];
     for(let y=Math.max(0,Math.ceil(bot-SY));y<=Math.min(H,Math.ceil(top-SY)-1);y++){const Y=y+SY;let have=0;
@@ -68,11 +68,11 @@ class Raster{
         const put=o=>{for(let k=0;k<5;k++)o[k]=a[K[k]]+(b[K[k]]-a[K[k]])*t;};if(!have){put(l);put(r);have=1;}else{if(x<l[0])put(l);if(x>r[0])put(r);}}
       if(!have)continue;const d=r[0]-l[0],xa=Math.max(0,Math.ceil(l[0]-SX)),xb=Math.min(W-1,Math.ceil(r[0]-SX)-1);if(xb<xa||d<=0)continue;
       const f=(xa+SX-l[0])/d,st=1/d,w=k=>l[k]+(r[k]-l[k])*f,g=k=>(r[k]-l[k])*st;let q=w(1),u=w(2),v=w(3),e=w(4),o=(H-y)*W+xa;const qs=g(1),us=g(2),vs=g(3),es=g(4);
-      for(let x=xa;x<=xb;x++,o++,q+=qs,u+=us,v+=vs,e+=es){const z=1/q,i=px[((Math.floor(v*z)>>6)&th-1)*tw+(Math.floor(u*z)>>8&tw-1)];P[o]=lit?T[(Math.min(15,Math.floor(e*z+.5+((x+y)&1?.25:-.25)))<<8)+i]:i;Z[o]=q;}}}
-  floorDots(V,tex){const W=this.W,px=tex.px,tw=tex.w,th=tex.h,Z=this.z,P=this.px,H=this.H-1;for(const p of V)p.q=1/p.z;
+      for(let x=xa;x<=xb;x++,o++,q+=qs,u+=us,v+=vs,e+=es){const z=1/q,i=px[((Math.floor(v*z)>>6)&th-1)*tw+(Math.floor(u*z)>>8&tw-1)];Z[o]=q*far;P[o]=lit?T[(Math.min(15,Math.floor(e*z+.5+((x+y)&1?.25:-.25)))<<8)+i]:i;}}}
+  floorDots(V,tex){const far=this.far,W=this.W,px=tex.px,tw=tex.w,th=tex.h,Z=this.z,P=this.px,H=this.H-1;for(const p of V)p.q=1/p.z;
     const sh=tw===32?5:6,tt=th*tw-1;
     this.rows(V,['x','u','v','q'],(y,l,r)=>{const xl=Math.floor(l[0]),xr=Math.floor(r[0]),d=xr-xl;if(d<0)return;const ul=Math.floor(l[1]),us=d?Math.trunc((Math.floor(r[1])-ul)/d):0,vs=d?(Math.floor(r[2])-Math.floor(l[2]))/d:0,qs=d?(r[3]-l[3])/d:0;let u=ul,v=l[2],q=l[3]-.5,o=(H-y)*W+xl;
-      for(let x=xl;x<=xr;x++,o++,u+=us,v+=vs,q+=qs){P[o]=px[((v&tt)>>sh)*tw+(u>>8&tw-1)];Z[o]=q;}});}
+      for(let x=xl;x<=xr;x++,o++,u+=us,v+=vs,q+=qs){P[o]=px[((v&tt)>>sh)*tw+(u>>8&tw-1)];Z[o]=q*far;}});}
   black(V){const W=this.W,Z=this.z,P=this.px,H=this.H-1;for(const p of V)p.q=1/p.z;this.rows(V,['x','q'],(y,l,r)=>{const xl=Math.floor(l[0]),xr=Math.floor(r[0]);let q=l[1]-.5,qs=xr>xl?(r[1]-l[1])/(xr-xl):0;for(let x=xl,o=(H-y)*W+xl;x<=xr;x++,o++,q+=qs){P[o]=0;Z[o]=q;}});}
   /* the darkness over the face just drawn: for each row the leftmost and rightmost side, a step between, two dots at a time */
   shadeDots(V){const S=this.sp,n=V.length,T=this.map,W=this.W,P=this.px,H=this.H-1;let hi=-1,lo=1e4,tp=V[0];for(const p of V){if(p.y>hi){hi=p.y;tp=p;}if(p.y<lo)lo=p.y;}
@@ -97,8 +97,9 @@ class Raster{
       const W=(a,b)=>[X+.5+(a-.5)*R[0]+(b-.5)*F[0],Y+.5+(a-.5)*R[1]+(b-.5)*F[1]],H=(n,a,b)=>{const d=SL[n.type];if(!d)return n.floor;const sx=(a-.5)*R[0]+(b-.5)*F[0],sy=(a-.5)*R[1]+(b-.5)*F[1];return n.floor+(sx*d[0]+sy*d[1]>0?1:0);};
       /* (the ceiling's picture turns half round when you turn past a corner of the compass: the program numbers its corners by the turned map) */
       const flat=(hh,tex,ceil)=>{const P=[[0,0],[1,0],[1,1],[0,1]].map(([a,b])=>{const [x,y]=W(a,b),fx=x-X,fy=y-Y;return at(x,y,ceil?16:H(t,a,b),(ceil&&q&1?!fx:fx)?tex.w*256-1:0,(ceil&&!(q&1)?!fy:fy)?tex.w*tex.h-1:0);});this.floor(ceil?P:P.reverse(),out?null:tex);};
+      /* (a door stands a hair inside its square: the strip of floor before it gives way to its foot, as in the program, whose faces take in every dot they touch) */
       const eh=ez/64,cx=cam.x-X,cy=cam.y-Y,d=SL[t.type];
-      if(d?eh>h+(d[0]>0?cx:d[0]<0?1-cx:d[1]>0?cy:1-cy):eh>h)flat(h,w.floor(t),false);
+      if(d?eh>h+(d[0]>0?cx:d[0]<0?1-cx:d[1]>0?cy:1-cy):eh>h){this.far=w.door&&w.door(t)?.96:1;flat(h,w.floor(t),false);this.far=1;}
       if(ez<=0x3f4)flat(16,w.ceil,true);
       const side=(a0,b0,a1,b1,di,dj,dir)=>{const own=SHUT[t.type];if(own&&own[dir])return;const nx=X+F[0]*dj+R[0]*di,ny=Y+F[1]*dj+R[1]*di,n=ts(nx,ny),z0=H(t,a0,b0),z1=H(t,a1,b1);let t0=16,t1=16;
         if(n&&n.type&&!(SHUT[n.type]&&SHUT[n.type][(dir+2)%4])){t0=H(n,a0-di,b0-dj);t1=H(n,a1-di,b1-dj);}

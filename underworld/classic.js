@@ -63,7 +63,7 @@ const LAYOUT={
     stats:{at:[236,7],font:'FONT5X6I',ink:1,sk:104,name:[277,14],rows:[21,28,35,42,49,56,63],left:242,skLeft:242,right:312,skills:[71,7,6],up:[263,111,13,10],down:[276,111,13,10]}},   /* noTalk: the game's line for talking to a thing */
   uw2:{bg:()=>4,pal:0,                          /* BYT.ARK picture 4 */
     view:[16,18,208,126],
-    lens:{cx:104,cy:64.5,fx:101.45,fy:83.9,tilt:1},   /* from the program (UW2.EXE 0xDFD0: half sizes 104 and 64, sideways x 24382 and ahead x 24996 of 32768), as the first */
+    lens:{cx:104,cy:64,fx:101.45,fy:83.9,tilt:1},   /* from the program (UW2.EXE 0xDFD0: half sizes 104 and 64, sideways x 24382 and ahead x 24996 of 32768), as the first */
     compass:[94,148],eyes:[110,4],power:[113,151],
     needle:{4:[115,148],5:[108,148],6:[102,149],7:[96,151],8:[94,153],9:[93,154],10:[100,157],11:[107,158],12:[114,159],13:[122,158],14:[132,157],15:[136,154],16:[139,153],17:[136,151],18:[131,149],19:[123,148]},
     body:[258,8],

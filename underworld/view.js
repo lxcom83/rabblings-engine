@@ -10,7 +10,7 @@ let DOOR_OPEN1=2.05;   /* how far the first game's doors open, in radians (see p
    goes by (uDist 2, the default): measured on DOSBox with no light, a torch and a lantern down a long corridor, the floor-distance
    fits the original's steps at every depth (4, used beside the first game's own drawer below: the program's rule itself, UW.EXE 0xA9A0, the true
    distance with its stretched sides, in whole numbers at the corners and even between them, and no face darker than another for the way it faces) (depth alone left the sides of the view too bright and the light's edge too near) */
-const VERT='uniform vec4 uSh;uniform float uEven;uniform vec2 uBill;attribute float sh;attribute float ad;varying float vAd;attribute float lt;varying vec2 vU;varying float vS;varying float vL;varying float vD;varying float vR;varying float vH;varying float vA;varying float vW;varying vec2 vT;varying float vE;void main(){vU=uv;vec4 wp=modelMatrix*vec4(position,1.0);vT=vec2(wp.x,-wp.z);vS=sh;vL=lt;vAd=ad;vec4 p=modelViewMatrix*vec4(position,1.0);vD=-p.z;vR=length(p.xyz);vH=length(p.xz);vec3 e8=p.xyz*vec3(uEven>0.5?0.74408:0.78864,1.0,-0.76282)*8.0;if(uEven>0.5)vE=min(15.0,uSh.x+max(0.0,length(e8)*uSh.y/64.0+uSh.w));else{e8=floor(e8);vE=min(15.0,uSh.x+max(0.0,floor(floor(sqrt(dot(e8,e8)))*uSh.y/64.0)+uSh.w));}gl_Position=projectionMatrix*p;gl_Position.xy+=uBill*gl_Position.w;vA=vH*gl_Position.w;vW=gl_Position.w;}';
+const VERT='uniform vec4 uSh;uniform float uEven;uniform vec2 uBill;uniform vec3 uNudge;attribute float sh;attribute float ad;varying float vAd;attribute float lt;varying vec2 vU;varying float vS;varying float vL;varying float vD;varying float vR;varying float vH;varying float vA;varying float vW;varying vec2 vT;varying float vE;void main(){vU=uv;vec4 wp=modelMatrix*vec4(position,1.0);vT=vec2(wp.x,-wp.z);vS=sh;vL=lt;vAd=ad;vec4 p=modelViewMatrix*vec4(position,1.0);vD=-p.z;vR=length(p.xyz);vH=length(p.xz);vec3 e8=p.xyz*vec3(uEven>0.5?0.74408:0.78864,1.0,-0.76282)*8.0;if(uEven>0.5)vE=min(15.0,uSh.x+max(0.0,length(e8)*uSh.y/64.0+uSh.w));else{e8=floor(e8);vE=min(15.0,uSh.x+max(0.0,floor(floor(sqrt(dot(e8,e8)))*uSh.y/64.0)+uSh.w));}gl_Position=projectionMatrix*p;gl_Position.xy+=uBill*gl_Position.w;gl_Position.xyz+=uNudge*gl_Position.w;vA=vH*gl_Position.w;vW=gl_Position.w;}';
 /* uMode: 0 the game's light steps, 1 smooth, 2 bright; 3 and 4 are for tests (distance, and the pictures unlit) */
 /* light as the game works it out: darkness (0 bright to 15 darkest, 16 black) starts at a level for the light you carry and
    grows with distance (LIGHT.DAT's last step, 15, is black); nothing shows past its reach (as DOSBox shows). The pictures hold the game's colour numbers, not colours, and each
@@ -37,7 +37,7 @@ class View{
     this.look=this.V.lookRows(this.HOW,{game:'underworld',layers:RabWeather.STONE});
     this.V.onLook(()=>this.relook());
     this.r=this.V.renderer;this.scene=this.V.scene;this.cam=this.V.camera;this.cam.rotation.order='YXZ';
-    this.U={uSh:{value:new THREE.Vector4(5,56,3,-3)},uMode:{value:0},uDist:{value:2},uAmb:{value:Array.from({length:10},()=>new THREE.Vector4(0,0,0,0))},uLut:{value:null},uLU:{value:2},uLO:{value:0.3},uPix:{value:new THREE.Vector2(3,3)},uVoid:{value:0},uTR:{value:0},uTile:{value:new THREE.Vector2(0,0)},uEven:{value:0},uXfer:{value:Array.from({length:5},()=>new THREE.Vector4(0,0,0,1))}};this.tex=new Map();this.mats=new Map();this.objs=new Map();this.fx=[];this.anim=0;this.ray=new THREE.Raycaster();this.size();addEventListener('resize',()=>this.size());}
+    this.U={uSh:{value:new THREE.Vector4(5,56,3,-3)},uMode:{value:0},uDist:{value:2},uAmb:{value:Array.from({length:10},()=>new THREE.Vector4(0,0,0,0))},uLut:{value:null},uLU:{value:2},uLO:{value:0.3},uPix:{value:new THREE.Vector2(3,3)},uVoid:{value:0},uTR:{value:0},uTile:{value:new THREE.Vector2(0,0)},uEven:{value:0},uNudge:{value:new THREE.Vector3(0,0,0)},uXfer:{value:Array.from({length:5},()=>new THREE.Vector4(0,0,0,1))}};this.tex=new Map();this.mats=new Map();this.objs=new Map();this.fx=[];this.anim=0;this.ray=new THREE.Raycaster();this.size();addEventListener('resize',()=>this.size());}
   /* in the original's window (Classic, set by classic.js as win {x,y,w,h} in page pixels) the view is drawn only there,
      90 degrees across and as tall as that window is on the 4:3 screen; otherwise across the whole page, as before */
   size(){this.V.fit();const r=this.win;
@@ -143,7 +143,7 @@ class View{
     for(const [key,q] of by){const src=q.kind==='w'?G.walls:G.floors,t=this.texture((G.uw2?'t':key[0])+q.tex,()=>src[q.tex],true);if(!t)continue;const m=new THREE.Mesh(this.geo(q),this.mat(t));m.userData.faces=q.info;m.frustumCulled=false;this.root.add(m);}}
   /* ---------- things ---------- */
   sync(){if(!this.things)return;const g=this.g,live=new Set();
-    g.L.tiles.forEach((t,k)=>{for(const o of t.list){if(!this.shows(o))continue;live.add(o);const sig=this.sig(o);let v=this.objs.get(o);if(!v||v.sig!==sig){if(v)this.dropObj(o,v);v=this.make(o,t,k&63,k>>6);if(!v)continue;v.sig=sig;v.g.userData.o=o;this.things.add(v.g);this.objs.set(o,v);}}});
+    g.L.tiles.forEach((t,k)=>{for(const o of t.list){if(!this.shows(o))continue;live.add(o);const sig=this.sig(o);let v=this.objs.get(o);if(!v||v.sig!==sig){if(v)this.dropObj(o,v);v=this.make(o,t,k&63,k>>6);if(!v)continue;v.sig=sig;v.g.userData.o=o;v.g.traverse(m=>{if(m.isMesh&&!m.userData.bill)m.layers.enable(1);});this.things.add(v.g);this.objs.set(o,v);}}});
     for(const [o,v] of this.objs)if(!live.has(o)){this.dropObj(o,v);this.objs.delete(o);}}
   dropObj(o,v){this.things.remove(v.g);v.g.traverse(m=>{if(m.geometry&&m.geometry!==this.plane)m.geometry.dispose();if(m.userData.own)m.material.dispose();});}
   shows(o){if(o.npc)return true;if((o.id>=384&&o.id<448)||o.id===288||o.id===271||o.id===461||o.id===462||o.id===365)return !!o.ward;return !o.invis||(o.id>=366&&o.id<368);}
@@ -185,7 +185,9 @@ class View{
       for(const f of M.faces){const nudge=trim&&!f.sv?1.006:1,p=f.p.map(a=>[mid[0]+(a[0]-mid[0])*nudge,mid[1]+(a[1]-mid[1])*nudge,isNaN(a[2])?TOPZ:mid[2]+(a[2]-mid[2])*nudge]);if(p.length<3)continue;
         const ux=p[1][0]-p[0][0],uy=p[1][1]-p[0][1],uz=p[1][2]-p[0][2],vx=p[2][0]-p[0][0],vy=p[2][1]-p[0][1],vz=p[2][2]-p[0][2];const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,nl=Math.hypot(nx,ny,nz)||1,sh=.72+.28*Math.abs(nz/nl)-.1*Math.abs(nx/nl);
         const use=f.uv&&pic,q=use?tri('t',this.mat(pic,{two:true})):o.id===360&&G.uw2?tri('g'+f.ci,this.mat(this.indexTex(82),{two:true})):tri('c'+((f.ci||0)%cols.length),this.mat(this.colourTex(cols[(f.ci||0)%cols.length]),{two:true}));
-        for(let i=1;i<p.length-1;i++)for(const k of [0,i,i+1]){q.p.push(p[k][0],p[k][2],-p[k][1]);const uv=use?f.uv[k]:[.5,.5];q.u.push(uv[0],use?1-uv[1]:.5);q.s.push(sh);q.l.push(am);q.a.push(use?0:f.sv?f.sv[k]:f.shade||0);}}
+        /* most faces are simple; a chest's rim is a hollow shape (ours filled it in), so those with more than four corners are cut up properly */
+        let cut=[];if(p.length<5)for(let i=1;i<p.length-1;i++)cut.push([0,i,i+1]);else{const ax=Math.abs(nx)>=Math.abs(ny)&&Math.abs(nx)>=Math.abs(nz)?[1,2]:Math.abs(ny)>=Math.abs(nz)?[0,2]:[0,1];const pl=p.map(a=>new THREE.Vector2(a[ax[0]],a[ax[1]]));if(THREE.ShapeUtils.isClockWise(pl)){const n=p.length;cut=THREE.ShapeUtils.triangulateShape(pl.slice().reverse(),[]).map(t=>t.map(i=>n-1-i));}else cut=THREE.ShapeUtils.triangulateShape(pl,[]);if(!cut.length)for(let i=1;i<p.length-1;i++)cut.push([0,i,i+1]);}
+        for(const tri3 of cut)for(const k of tri3){q.p.push(p[k][0],p[k][2],-p[k][1]);const uv=use?f.uv[k]:[.5,.5];q.u.push(uv[0],use?1-uv[1]:.5);q.s.push(sh);q.l.push(am);q.a.push(use?0:f.sv?f.sv[k]:f.shade||0);}}
       }
     for(const [k,q] of by){const m=new THREE.Mesh(this.geo(q),q.mat);if(k[0]==='c'){/* plain faces take the thing's one darkness and their own added steps (UW.EXE 0x11E0D, 0xCC37) */m.onBeforeRender=()=>{const u=m.material.uniforms,c=this.small&&v.step!==undefined?v.step:-1;if(u.uCl&&u.uCl.value!==c){u.uCl.value=c;}m.material.uniformsNeedUpdate=true;};v.plain=1;}if(k[0]==='g')(v.gem=v.gem||[]).push([+k.slice(1),m]);v.g.add(m);}if(v.gem){this.gemV=v;this.gemPaint();}
     /* a moongate. In the second game (the Ethereal Void's gates) it is solid, in the palette colour its link field names (link & 255:
@@ -273,7 +275,13 @@ class View{
     for(const s of g.shots){if(!s.m){const t=this.shotPic(s);if(!t){s.m=new THREE.Group();}else{s.m=this.billboard(t,{glow:s.picture==='object'?0:1});this.setPic(s.m,t);}this.scene.add(s.m);this.flying=(this.flying||[]).concat({s,m:s.m});}s.m.position.copy(V(s.x,s.y,s.z-.08));s.m.rotation.y=yaw;}
     if(this.flying)this.flying=this.flying.filter(f=>{if(g.shots.includes(f.s))return true;this.scene.remove(f.m);return false;});
     this.fx=this.fx.filter(f=>{f.t+=dt;const i=Math.floor(f.t*12);if(i>=f.n){this.scene.remove(f.m);f.m.material.dispose();return false;}const t=f.pic(i);if(t)this.setPic(f.m,t);f.m.rotation.y=yaw;return true;});
-    this.dots(sh);this.r.render(this.scene,this.cam);}
+    this.dots(sh);this.r.render(this.scene,this.cam);if(this.small)this.wider();}
+  /* The originals' fillers take in every dot a face's edge touches, the card only those whose middle it covers: so the things made of
+     faces (doors, pillars, chests) are drawn again half a dot to each side, just behind themselves, which fills the dots their edges
+     touch (DOSBox, level 65: the pillars were a dot or two narrower and lower in ours) */
+  wider(){const r=this.r,n=this.U.uNudge.value,two=this.G.uw2,b=this.scene.background;r.autoClear=false;this.scene.background=null;this.cam.layers.set(1);
+    for(const [x,y] of two?[[-.5,-.5],[.5,-.5],[-.5,.5],[.5,.5]]:[[-.5,0],[.5,0],[-.5,.5],[.5,.5]]){n.set(x/(two?104:86),y/(two?63:56),.0006);r.render(this.scene,this.cam);}
+    n.set(0,0,0);this.cam.layers.set(0);this.scene.background=b;r.autoClear=true;}
   /* ---------- the first game's own way of drawing ---------- */
   /* In the Classic window with its own pictures the first game's walls, floors and ceilings are drawn dot by dot as its program draws
      them (raster.js), and laid behind the things with each dot's depth, so things still pass behind corners. Everything else (the
@@ -288,7 +296,7 @@ class View{
         fragmentShader:'uniform sampler2D cT;uniform sampler2D dT;uniform sampler2D uLut;uniform vec2 size;uniform vec3 seen;uniform float near;uniform float far;varying vec2 v;void main(){vec2 p=(floor(v*seen.xy)+vec2(0.5,0.5+seen.z))/size;float i=floor(texture2D(cT,p).r*255.0+0.5);vec4 d=texture2D(dT,p);float q=(d.r*255.0+d.g+d.b/255.0)/255.0;gl_FragDepthEXT=clamp(0.5+0.5*((far+near)/(far-near)-2.0*far*near/(far-near)*q*195.28*0.994),0.0,1.0);gl_FragColor=vec4(texture2D(uLut,vec2((i+0.5)/256.0,0.5/17.0)).rgb,1.0);}'}));
       m.frustumCulled=false;m.renderOrder=-10;m.raycast=()=>{};this.scene.add(m);this.dt={m,u,ra,col,dep,scene:this.scene,two};}
     const {ra,u,col,dep}=this.dt,P=g.P,L=g.L,k=this.k||0,px=ra.px,z=ra.z;
-    const W={tiles:L.tiles,floor:t=>G.floors[L.tex.floors[t.ftex]??L.tex.floors[0]],wall:t=>G.walls[L.tex.walls[t.wtex]],ceil:G.floors[L.tex.ceil],patch:t=>t.list.filter(o=>o.id===366||o.id===367).map(o=>this.objs.get(o)).filter(v=>v&&v.patch&&v.patch.tex).map(v=>v.patch)};
+    const W={tiles:L.tiles,floor:t=>G.floors[L.tex.floors[t.ftex]??L.tex.floors[0]],wall:t=>G.walls[L.tex.walls[t.wtex]],ceil:G.floors[L.tex.ceil],door:t=>t.list.some(o=>o.id>=320&&o.id<336),patch:t=>t.list.filter(o=>o.id===366||o.id===367).map(o=>this.objs.get(o)).filter(v=>v&&v.patch&&v.patch.tex).map(v=>v.patch)};
     for(const v of this.objs.values())if(v.patch)v.patch.m.visible=false;
     ra.draw({x:P.x,y:P.y,z:Math.min(3.95,P.z+this.eye)-ra.L.up/256,yaw:P.yaw,pitch:this.cam.rotation.x},W,[sh[1],sh[0],sh[3],sh[2]],G.lightmap,{unlit:!!this.U.uVoid.value});
     /* water and lava move by turning part of the colour table round, so every dot of those colours turns with it */
