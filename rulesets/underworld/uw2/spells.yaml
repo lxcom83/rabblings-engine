@@ -351,6 +351,12 @@ spells:
     power: 12
     hidden: true
     enchant: [215, 302]
+  - id: "break_line"
+    name: "Altara"
+    circle: 8
+    does: "break_line"
+    hidden: true
+    enchant: [208]
   - id: "paralyze"
     name: "Paralyze"
     runes: "AEP"

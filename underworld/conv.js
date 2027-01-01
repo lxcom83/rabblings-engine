@@ -12,7 +12,7 @@ function* talk(G,slot,host){const c=G.conv(slot);if(!c)return;
   let sp=c.vars,bp=c.vars,pc=0,rv=0,steps=0;const base=c.vars+8;sp=bp=base;
   const push=v=>{M[++sp&0xffff]=S(v);},pop=()=>{const v=M[sp&0xffff];sp--;return v;};
   /* @SS1 @GS8 @PI-3 and the like stand for text or numbers held in the script's memory */
-  const fill=s=>s.replace(/@([GSP])([SI])(-?\d+)(?:C(\d+))?/g,(m,x,y,n,k)=>{n=+n;let a=x==='G'?n:x==='S'?bp+n:M[bp+n&0xffff];if(k)a+=+k-1;const v=M[a&0xffff];return y==='S'?str(v):String(v);}).replace(/\\n/g,'\n');
+  const fill=s=>s.replace(/@([GSP])([SI])(-?\d+)(?:C(\d+)|SI(\d+))?/g,(m,x,y,n,k,w)=>{n=+n;let a=x==='G'?n:x==='S'?bp+n:M[bp+n&0xffff];if(k)a+=+k-1;if(w)a+=M[bp+ +w&0xffff]-1;/* @GS70SI1: the list at 70, the place in it that local 1 holds */const v=M[a&0xffff];return y==='S'?str(v):String(v);}).replace(/\\n/g,'\n');
   const arg=n=>sp-n,at=n=>M[arg(n)&0xffff],val=n=>M[at(n)&0xffff];           /* at(1) = first argument's address, val(1) = its value */
   while(++steps<4e6&&pc<code.length){const op=code[pc++];let a,b;
     switch(op){
@@ -59,7 +59,7 @@ function* talk(G,slot,host){const c=G.conv(slot);if(!c)return;
           case 'find_barter_total':{const l=host.offered().filter(o=>o.id===val(4)||(val(4)>=1000&&(o.id>>4)===val(4)-1000));let q=0;l.forEach((o,i)=>{M[at(2)+i&0xffff]=host.handle(o);q+=host.count(o);});M[at(1)&0xffff]=q;M[at(3)&0xffff]=l.length;rv=l.length?1:0;break;}
           case 'pause':case 'do_input_wait':yield {wait:true};break;
           case undefined:rv=0;break;
-          default:{const n=Math.max(0,Math.min(9,at(0))),v=[];for(let i=1;i<=n;i++)v.push(val(i));const r=host.call(name,v);rv=typeof r==='number'?S(r):0;}}
+          default:{const n=Math.max(0,Math.min(9,at(0))),v=[];for(let i=1;i<=n;i++)v.push(val(i));const r=host.call(name,v);if(r&&r.put)r.put.forEach((w,i)=>{if(w!==null)M[at(i+1)&0xffff]=S(w);});rv=typeof r==='number'?S(r):0;}}
         break;}
       default:host.log&&host.log('conversation '+slot+': unknown step '+op);steps=1e9;}}
   /* what the script changed: the person's mood and aims go back to the game, and the script keeps its own notes for next time */

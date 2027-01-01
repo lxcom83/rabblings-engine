@@ -173,6 +173,9 @@ class Game{
   useOnWhat(o,c){return 'Use '+c.name+' on what?';}
   use(o){const R=this.R,c=R.obj.get(o.id)||{},P=this.P;
     if(o.npc)return this.talkTo(o);
+    if(this.G.uw2&&!this.holding){if(o.id===278){this.say(this.t1(141));return true;}   /* the stopper; the horn needs the air daemon's breath (UW2.EXE 0x952B3) */
+      {const e=!c.use&&o.enchant&&o.isq&&this.enchantOf(o);if(e&&e.num===208&&e.spell){this.effect(e.spell,{free:true});return true;}}
+      if(o.id===273){const r=(P.xclock[3]|0)>=6;if(r)this.ui.sound('horn');this.say(this.t1(r?354:353));return true;}}
     if(this.holding&&this.holding!==o){const h=this.holding;this.holding=null;this.ui.changed('hold');if(this.useOn(h,o))return true;}
     switch(c.use){
       case 'door':return this.door(o);
@@ -207,7 +210,7 @@ class Game{
     return (R.combine||[]).some(k=>{const a=R.num(k.a),b=R.num(k.b);return (a===h.id&&b===o.id)||(a===o.id&&b===h.id);});}
   useOn(h,o){const R=this.R,G=this.G,u=(R.obj.get(h.id)||{}).use,P=this.P,uw2=G.uw2,lock=isDoor(o.id)||this.kids(o).some(k=>k.id===271)?this.kids(o).find(k=>k.id===271):null;
     if(!uw2&&h.id===274){if(o.id===279)return this.smashOrb(o,h);this.say(this.t1(132));return true;}   /* see orbMana */
-    if(u==='key_gem'&&(R.obj.get(o.id)||{}).use==='portal_gem'){const k=h.id-280;P.faces=(P.faces|0)|1<<k;P.vars[6]=this.gemOpen().indexOf(k);this.consume(h);this.holding=null;this.say(this.t1(338));return true;}
+    if(u==='key_gem'&&(R.obj.get(o.id)||{}).use==='portal_gem'){this.fuse(h);return true;}
     for(const k of R.combine||[]){const a=R.num(k.a),b=R.num(k.b);if((a===h.id&&b===o.id)||(a===o.id&&b===h.id)){const A=a===h.id?h:o,B=A===h?o:h,own=this.has(o);if(k.uses_a)this.consume(A);if(k.uses_b)this.consume(B);const n=this.make(R.num(k.makes));if(own)this.give(n);else this.put(n,P.x,P.y,P.z);this.say('You make '+this.plain(n)+'.');return true;}}
     if(u==='key'){if(!lock)this.say(this.t1(3));else if((lock.link&63)===h.owner){const was=lock.flags&1;lock.flags^=1;this.say(this.t1(was?5:4));this.ui.sound('lock');if(was)this.fire(o,[422,424,440].slice(uw2?1:0,uw2?3:1));}else this.say(this.t1(2));return true;}
     if(u==='lockpick'){if(!lock||!(lock.flags&1))this.say(this.t1(uw2?136:122));else if(P.skills.picklock+1+rnd(16)>lock.z+(lock.z>14?99:3)){lock.flags&=~1;this.say(this.t1(uw2?135:121));}else this.say(this.t1(uw2?133:120));return true;}
@@ -239,7 +242,7 @@ class Game{
   /* the first game (DOSBox, from the pack): a spell scroll is used up with no words, its spell begins (Daylight: the sun among
      the spell pictures); a scroll or a book with writing says "You read the scroll..." (or book) and then its text, in the
      scroll at the bottom, not in a page of its own. Classic does the same; the Rabblings view keeps ours' words and book page */
-  read(o){const t=o.link>=512?this.G.text.get(3,o.link-512):'';const e=o.enchant?this.enchantOf(o):null,cl=!this.G.uw2&&this.ui.classic&&this.ui.classic();
+  read(o){if(this.G.uw2&&o.link>=512&&(o.link&511)===6)this.P.quest[106]=1;const t=o.link>=512?this.G.text.get(3,o.link-512):'';const e=o.enchant?this.enchantOf(o):null,cl=!this.G.uw2&&this.ui.classic&&this.ui.classic();
     if(e&&e.spell&&o.id>=304){if(!cl)this.say('You read the '+(this.R.obj.get(o.id)||{}).name+': '+e.name+'.');this.consume(o);if(cl&&this.needsMark(e.spell)){this.aiming={spell:e.spell};this.ui.changed('aim');return true;}this.effect(e.spell,{free:true});return true;}
     if(cl&&t&&o.id>=304&&o.id<320){this.say('You read the '+((this.R.obj.get(o.id)||{}).name||'scroll')+'...');this.say(t);this.fire(o,T_LOOK);return true;}
     if(this.ui.book&&t.length>60)this.ui.book(this.describe(o),t);else this.say(t||this.describe(o));this.fire(o,T_LOOK);return true;}
@@ -293,6 +296,7 @@ class Game{
   take(o){const uw2=this.G.uw2;if(!this.canTake(o)){this.say(this.t1(uw2?109:96));return false;}
     if(this.load()+this.mass(o)>this.P.maxload){this.say(this.t1(uw2?108:95));return false;}
     this.kids(o);if((this.R.obj.get(o.id)||{}).owned&&(this.G.uw2?o.owner&&o.owner<30:(o.owner&31)&&(o.owner&31)<29))this.theft(o);
+    if(uw2&&o.id===312&&o.doordir&&o.tx!==undefined){this.P.quest[106]=1;this.theft({owner:28});}   /* Mors Gotha's spellbook (UW2.EXE 0x28806): Nystul asks for it, and its owners are angry */
     this.lift(o);this.fire(o,T_PICK);if(this.R.hold.has(o.id))this.unpackKids(o);this.give(o);this.ui.sound('take');return true;}
   unpackKids(o){for(const k of this.kids(o))if(!isTrig(k.id)&&!isTrap(k.id))this.unpackKids(k);}
   /* taking a thing that belongs to a race: each of that race who sees it thinks less of you. The first game (DOSBox, level 1: the rat's
@@ -361,6 +365,8 @@ class Game{
        state). Classic: a talisman stays on the lava outside the Chamber of Virtue (30-34, 31-34), where ours still takes it so the
        ending can be reached */
     const keep=!this.G.uw2&&lq==='lava'&&this.no===7&&this.isTalisman(it)&&!(Math.floor(x)>=30&&Math.floor(x)<=34&&Math.floor(y)>=31&&Math.floor(y)<=34)&&!!(this.ui.classic&&this.ui.classic());
+    /* the second game: basilisk oil (the spell number 211 on a flask) let go over mud soaks into it, a step on the way to holding the air daemon (UW2.EXE 0x2D5FC) */
+    if(this.G.uw2){const t=this.tile(x,y),e=t&&(this.L.tex.floors[t.ftex]??0)===193&&this.enchantOf(it);if(e&&e.num===211){this.say(this.t1(332));if((P.xclock[3]|0)<2)P.xclock[3]=2;}}
     if(!keep&&(lq==='water'||lq==='lava')&&f!==null&&f<=this.w.floorH(x,y)+.01){this.ui.fx('splash',x,y,f);this.ui.changed('inv');this.sunk(it,lq);return true;}
     /* an orb rock thrown at the orb breaks it as using it does (see orbMana); the rock stays */
     if(!this.G.uw2&&it.id===274&&at){let orb=null;for(let j=-1;j<=1&&!orb;j++)for(let i=-1;i<=1&&!orb;i++){const t=this.w.tile(x+i,y+j);if(t)orb=t.list.find(q=>q.id===279&&Math.hypot(q.tx+(q.x+.5)/8-x,q.ty+(q.y+.5)/8-y)<.6)||null;}
@@ -450,7 +456,8 @@ class Game{
   /* the mark given (Classic): aim = {yaw, pitch} through the pointer, o = the creature under it if any */
   fireAimed(aim){const a=this.aiming;if(!a)return false;if(this.markKind(a.spell)==='creature'&&!(aim&&aim.o&&aim.o.npc)){if(!this.G.uw2)this.say(this.t1(RUSE1));return false;}this.aiming=null;this.ui.changed('aim');if(a.wand){if(a.wand.quality>0)a.wand.quality--;}
     this.effect(a.spell,{aim});return true;}
-  effect(s,o){const P=this.P,R=this.R,uw2=this.G.uw2,add=()=>{P.spells=P.spells.filter(x=>x.id!==s.id&&x.does!==s.does);if(P.spells.length>=3)P.spells.shift();P.spells.push({id:s.id,name:s.name,does:s.does,power:s.power||1,left:s.seconds||120,all:s.seconds||120});this.ui.changed('spells');this.ui.flash('#4060ff');};
+  effect(s,o){if(this.G.uw2&&s.id==='iron_flesh'&&this.P.xclock[3]===4){this.P.xclock[3]=5;this.say(this.t1(335));}   /* the baked mud hardens (0x9CBD7) */
+    const P=this.P,R=this.R,uw2=this.G.uw2,add=()=>{P.spells=P.spells.filter(x=>x.id!==s.id&&x.does!==s.does);if(P.spells.length>=3)P.spells.shift();P.spells.push({id:s.id,name:s.name,does:s.does,power:s.power||1,left:s.seconds||120,all:s.seconds||120});this.ui.changed('spells');this.ui.flash('#4060ff');};
     const foe=()=>o&&o.aim?(o.aim.o&&o.aim.o.npc&&this.dist(o.aim.o)<8?o.aim.o:null):this.aimed(8);const nearby=r=>this.npcs().filter(n=>this.dist(n)<r&&this.sees(n));const undead=n=>/skeleton|ghost|ghoul|lich|spectre|haunt|reaper/.test((R.mon.get(n.id)||{}).name||'');
     /* the first game's touch spells (class 7: Cause Fear, Smite Undead, Ally, Poison, Paralyze) take the first creature of the block ahead, not the one under the pointer (UW.EXE 0x351A0; see area1) */
     const near1=()=>{let f=null;this.area1(P.x,P.y,P.yaw,null,1,false,(x,y,n)=>{f=n;return true;});return f;};
@@ -482,6 +489,11 @@ class Game{
       case 'identify':{const l=this.all();let n=0;for(const x of l)if(!x.known&&this.enchantOf(x)){x.known=true;n++;this.say(this.describe(x));}if(!n)this.nothing();break;}
       case 'mend':{const w=P.wear.weapon;if(w)w.quality=63;for(const k of WEAR)if(P.wear[k]&&R.wear.has(P.wear[k].id))P.wear[k].quality=63;break;}
       case 'remove_trap':case 'detect_trap':case 'reveal':{let n=0;const X=Math.floor(P.x),Y=Math.floor(P.y);for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const t=this.w.tile(X+i,Y+j);if(!t)continue;for(const o of t.list.slice()){if(isDoor(o.id)&&(o.id&7)===7)o.found=true;if(o.id===416&&this.L.things[o.link]&&[384,386,390].includes(this.L.things[o.link].id)){n++;if(s.does==='remove_trap')this.lift(o);}if(s.does==='reveal'&&o.invis&&o.id<384)o.invis=0;}}this.say(n?(s.does==='remove_trap'?'You disarm a trap.':this.t1(uw2?304:98).split('!')[0]+'!'):this.t1(uw2?110:97));this.ui.changed('things');break;}
+      /* Altara's ring (the spell number 208; UW2.EXE 0xA02B1, 0xA030A): the nearest of the Guardian's marks (a signet ring nobody can see, flags 2 and
+         4) within two squares each way is broken. Quest 128 keeps a mark for each world done (the castle has none), quest 52 the Ice Caverns', and all eight set quest 14 */
+      case 'break_line':{const X=Math.floor(P.x),Y=Math.floor(P.y);let hit=null;for(let i=-2;i<=2&&!hit;i++)for(let j=-2;j<=2&&!hit;j++){const t=this.w.tile(X+i,Y+j);hit=t&&t.list.find(q=>q.id===53&&q.doordir&&q.invis)||null;}
+        if(!hit){this.say(this.t1(322));break;}const b=1<<(this.no>>3)-1;this.ui.fx('magic',hit.tx+(hit.x+.5)/8,hit.ty+(hit.y+.5)/8,Z(hit.z));this.ui.flash('#a0a0ff');this.lift(hit);this.ui.changed('things');
+        if(!((P.quest[128]|0)&b)){P.quest[128]=(P.quest[128]|0)|b;if((P.quest[128]&255)===255)P.quest[14]=1;if(this.no>>3===3)P.quest[52]=1;this.ui.shake&&this.ui.shake(.05);this.ui.sound('rumble');}break;}
       case 'map_area':{const X=Math.floor(P.x),Y=Math.floor(P.y),r=Math.min(20,s.power);for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const t=this.w.tile(X+i,Y+j);if(t&&t.type)this.mark(X+i,Y+j);}this.ui.map&&this.ui.map();break;}
       case 'locate':this.say(uw2?this.t1(298):'You are at '+Math.floor(P.x)+', '+Math.floor(P.y));this.ui.map&&this.ui.map();break;
       case 'gate':{if(P.moon){const m=P.moon;this.enter(m.no,m.x,m.y);this.ui.flash('#a060ff');}else this.say(this.t1(uw2?289:273));break;}
@@ -505,7 +517,10 @@ class Game{
   strike(charge,how){const P=this.P,R=this.R,o=this.weapon();
     const mw=o&&R.missile.get(o.id);if(mw){const am=this.all().find(x=>x.id===R.num(mw.ammo));if(!am){this.say('You have no '+(R.objId.get(mw.ammo)||{name:'missiles'}).name+'s left.');return false;}this.consume(am);
       this.shoot({x:P.x,y:P.y,z:P.z+R.movement.eye_height-.08,...this.line(),speed:9,power:Math.round(mw.damage*(.5+charge*.8)+P.skills.missile/3),picture:'object',id:am.id,mine:true,drops:am.id});this.ui.sound('swing');return true;}
-    const w=o?R.weapon.get(o.id):R.weapon.get(15);this.ui.sound('swing');const n=this.aimed(R.combat.player_reach,.5);if(!n){const d=this.aimThing;if(d&&isDoor(d.id)&&d.id<326&&this.near(d,1.3)){d.quality-=1+Math.floor(w.bash*charge/3);this.ui.sound('hit',d.tx+.5,d.ty+.5);if(d.quality<=0&&!(this.kids(d).find(k=>k.id===271)||{z:0}).z){this.setDoor(d,true);d.owner&=~2;this.say('The door breaks open.');}}return false;}
+    const w=o?R.weapon.get(o.id):R.weapon.get(15);this.ui.sound('swing');const n=this.aimed(R.combat.player_reach,.5);if(!n){const d=this.aimThing;if(d&&isDoor(d.id)&&d.id<326&&this.near(d,1.3)){d.quality-=1+Math.floor(w.bash*charge/3);this.ui.sound('hit',d.tx+.5,d.ty+.5);if(d.quality<=0&&!(this.kids(d).find(k=>k.id===271)||{z:0}).z){this.setDoor(d,true);d.owner&=~2;this.say('The door breaks open.');}}
+      else if(this.G.uw2&&d&&!d.npc&&!isDoor(d.id)&&d.tx!==undefined&&!isTrig(d.id)&&!isTrap(d.id)&&this.near(d,1.3)&&((this.G.com&&this.G.com[d.id]||{qclass:3}).qclass|0)!==3){
+        const q=(w[how]+P.str/R.combat.spare_strength)*(w.charge_min+(w.charge_max-w.charge_min)*charge)/128*(.6+Math.random()*.5),h=Math.round(q)>>(this.G.com[d.id].qclass|0);
+        if(h>0){this.ui.sound('hit',d.tx+.5,d.ty+.5,Z(d.z));d.quality=Math.max(0,(d.quality|0)-h);if(!d.quality)this.broken(d);}}return false;}
     this.anger(n);const m=R.mon.get(n.id)||{defence:5,armour:[0,0,0]};
     const att=P.skills.attack/2+P.skills[w.skill]+P.dex/7+this.worn('accuracy')+this.on('valor')+(P.easy?4:0),r=this.roll(att,m.defence);
     if(!r){this.ui.sound('miss');return true;}
@@ -630,11 +645,22 @@ class Game{
      is spent (0x27DAF-0x27E01). A thing that breaks spills what it holds (0x27E89 calls 0x36635 with event 4: each thing inside
      whose flags are 0 and whose number is not 8 in its 64 is moved out, 0xA14FC, and off the list, 0xA2F45); ours lays them on
      its square. Where the original puts them was not read */
+  /* the second game: a thing whose condition is gone turns into what is left of it (UW2.EXE 0x27810, 0x27B84): a broken weapon, rubble, or a
+     pile of debris, in condition 40, and what it held falls out. Breaking the stoppered bottle (278) lets the air daemon out: it kills you,
+     unless you carry the glaze (story clock 3 at 5) and stand at its stone in the Ethereal Void, where it goes into you instead */
+  broken(o){const P=this.P;if(o.id===278){const c=P.xclock[3]|0,x=Math.floor(P.x),y=Math.floor(P.y);
+      if(c<5){this.say(this.t1(369));this.remove(o);this.lift(o);this.hurt(255,'blast',true);return;}
+      this.ui.shake&&this.ui.shake(.03);this.ui.sound('rumble');
+      if(this.no===68&&x>=21&&x<=22&&y>=52&&y<=53){P.xclock[3]=6;this.say(this.t1(336));if((P.xclock[1]|0)===13)P.xclock[1]=14;P.quest[105]=1;this.remove(o);this.lift(o);this.ui.changed('things');return;}}
+    for(const k of this.kids(o).slice()){if((k.flags|0)||(k.id&63)===8||isTrap(k.id)||isTrig(k.id)||o.tx===undefined)continue;const i=o.kids.indexOf(k);if(i>=0)o.kids.splice(i,1);this.put(k,o.tx+(o.x+.5)/8,o.ty+(o.y+.5)/8,Z(o.z));}
+    const w=o.id<16?{sword:200,axe:201,mace:202}[(this.R.weapon.get(o.id)||{}).skill]||200:0;o.id=o.id===3?199:w||(o.id>>4===21?220:214);o.quality=40;o.shown=undefined;
+    if(o.tx!==undefined){const x=o.tx+(o.x+.5)/8,y=o.ty+(o.y+.5)/8,z=Z(o.z);this.lift(o);this.put(o,x,y,z);}this.ui.changed('things');}
   strikeThing(n,m,o,a,q){const c=(this.G.com&&this.G.com[o.id])||{},qc=c.qclass|0;if(qc===3||!a)return;
     const st=Math.max(2,(a.damage||0)+Math.floor((m.strength||0)/5));let roll=0;for(let i=0;i<Math.floor(st/6);i++)roll+=die(6);if(st%6)roll+=die(st%6);
     const d=Math.floor(roll*(q===undefined?100:q)/128)>>qc;if(d<=0)return;if(o.tx!==undefined)this.ui.sound('hit',o.tx+.5,o.ty+.5,Z(o.z));else this.ui.sound('hit');
     if(o.id>=320&&o.id<328&&(o.owner&1)&&(o.owner>>1)>0){o.owner=(Math.max(0,(o.owner>>1)-d)<<1)|1;return;}
     o.quality=Math.max(0,(o.quality|0)-d);
+    if(this.G.uw2&&!o.quality&&!isDoor(o.id)){this.broken(o);return;}
     if(!o.quality&&!isDoor(o.id)&&o.tx!==undefined){for(const k of this.kids(o).slice()){if((k.flags|0)||(k.id&63)===8||isTrap(k.id)||isTrig(k.id))continue;const i=o.kids.indexOf(k);if(i>=0)o.kids.splice(i,1);this.put(k,o.tx+(o.x+.5)/8,o.ty+(o.y+.5)/8,Z(o.z));}this.ui.changed('things');}
     if(!o.quality&&isDoor(o.id)&&o.id<326&&!(this.kids(o).find(k=>k.id===271)||{z:0}).z){this.setDoor(o,true);o.owner&=~2;this.say('The door breaks open.');}}
   fightTick2(n,m){if(n.swing!==undefined){
@@ -953,34 +979,42 @@ class Game{
     switch(o.quality){
       case 3:if(this.lever){t.floor=clamp(this.lever.flags+(o.z>>3)-1,0,15);t.changed=true;this.ui.changed('tiles');}break;
       case 5:for(const n of this.npcs())if((this.R.mon.get(n.id)||{}).race===o.owner&&this.dist(n)<9){n.npc.attitude=0;n.npc.goal=5;}break;
-      case 54:{/* the gem turns (a timer sets this off): variable 6 counts round the faces that are open */const n=this.gemOpen().length-1;P.vars[6]=(P.vars[6]|0)+1>Math.max(0,n)?0:(P.vars[6]|0)+1;break;}
-      case 55:this.gemPad(src);break;
+      case 54:{/* the gem turns (a timer sets this off; UW2.EXE 0x8715E): variable 6 goes to a face picked at random among those story clock 1
+           has reached, never the one it is at nor one already fused; with none left it is 8, no face at all */
+        const g=this.R.gem||{},c=this.P.xclock[1]|0,P=this.P,n=((g.count_by_clock||[]).find(k=>c<k[0])||[0,8])[1],v=P.vars[6]|0,f=this.gemFaces();let k=rnd(n),t=0;
+        do k=(k+1)%n;while((k===v||f>>k&1)&&t++<8);P.vars[6]=t>=8?8:k;this.ui.changed('gem');break;}
+      case 55:this.gemPad();break;
       default:if(!this.special(o,x,y,src,d))return;}
     return this.next(o,x,y,src,d);}
-  gemName(i){return this.t1([75,76,77,78,79,80,81,82,83][i+1]);}
-  /* the great blackrock gem. Which faces can carry you follows story clock 1 (rules: gem.open_by_clock); a fused key gem
-     (string 338) opens its face too. The stepping stones round the gem (trap 55) each lead to one of two worlds, picked by
-     variable 6, which a timer turns (trap 54); a closed face bounces you back (348). Touching the gem itself uses the face
-     variable 6 points at. story.gem_free_choice in the rules lets you pick any world instead. */
-  gemOpen(){const P=this.P,g=this.R.gem||{},c=P.xclock[1]|0;let open=[0];for(const [lim,l] of g.open_by_clock||[])if(c<lim){open=l.slice();break;}
-    for(let k=0;k<8;k++)if((P.faces|0)>>k&1&&!open.includes(k))open.push(k);return open.sort((a,b)=>a-b);}
-  gemGo(k){const W=this.R.worlds||[],w=W[k+1];if(k<0||!w){this.say(this.t1(348));return true;}
-    this.ui.film([]).then(()=>{this.enter(w.level,w.square[0]+.5,w.square[1]+.5);this.say(this.t1(73)+this.gemName(k)+'.');});return true;}
-  gemPad(src){const P=this.P,g=this.R.gem||{},open=this.gemOpen(),v=P.vars[6]|0,pad=(g.pads||[]).find(p=>src&&p[0][0]===src.x&&p[0][1]===src.y);
-    if(!pad)return this.gem();const [a,b]=pad[1],pick=v===0?[a,b]:[b,a];return this.gemGo(pick.find(k=>open.includes(k))??-1);}
-  gem(){const W=this.R.worlds||[],P=this.P,S=this.R.story||{};if(S.gem_free_choice){this.ui.gem&&this.ui.gem(W);return true;}
-    const open=this.gemOpen(),k=open[(P.vars[6]|0)%open.length];return this.gemGo(k);}
+  /* the great blackrock gem, as UW2.EXE has it. Story number 386 (quest 130) keeps a mark for each face a key gem has been fused
+     into, which the talks read; variable 6 is the face lit now. The pads round the gem (trap 55, 0x8701B) each belong to one face,
+     by which eighth of the circle about it you stand in; you go if that face is fused or lit, or else bounce back (348). Quest 141
+     keeps a mark for each world visited (the Pits and the Tomb change places in it). Touching the gem does nothing in the original;
+     story.gem_free_choice in the rules lets you pick any world that way. */
+  gemFaces(){const P=this.P;if(P.faces){P.quest[130]=(P.quest[130]|0)|P.faces;P.faces=0;}return P.quest[130]|0;}
+  gemPad(){const P=this.P,g=this.R.gem||{},[cx,cy]=g.centre||[227,323],dx=Math.floor(P.x*8)-cx,dy=Math.floor(P.y*8)-cy;
+    let k=Math.abs(dx)<Math.abs(dy)?1:0;k=dy>0?1-k:k+2;if(dx<0)k=7-k;
+    const f=(g.faces||[])[k];if(!f||!(this.gemFaces()>>k&1||((P.vars[6]|0)&7)===k)){this.say(this.t1(348));return true;}
+    P.quest[141]=(P.quest[141]|0)|1<<(k===5?6:k===6?5:k);this.ui.film([]).then(()=>this.enter(f[0],f[1]+.5,f[2]+.5,f[3]<0?undefined:f[3]*Math.PI/4));return true;}
+  /* a key gem used on it (UW2.EXE 0x94229): only one Nystul has treated (his mark is its owner field) does anything. Story clock 2
+     counts them, the room shaking harder each time and saying so (339-346); the fourth key gem (283) moves story clock 1 on */
+  fuse(h){const P=this.P,n=h.id-279;if(!h.owner){this.say(this.t1(347));return false;}
+    if(n===4)P.xclock[1]=(P.xclock[1]|0)+1;const c=P.xclock[2]|0;this.ui.shake&&this.ui.shake(.02+c*.01);this.ui.sound('rumble');this.say(this.t1(338));P.xclock[2]=c+1;this.say(this.t1(338+P.xclock[2]));
+    const k=(n>5&&n<8?13-n:n)-1;P.quest[130]=this.gemFaces()|1<<k;P.vars[6]=k;this.consume(h);this.holding=null;this.ui.flash((P.quest[130]&255)===255?'#ffffff':'#a0a0ff');this.ui.changed('gem');return true;}
+  gem(){if((this.R.story||{}).gem_free_choice&&this.ui.gem){this.ui.gem(this.R.worlds||[]);return true;}this.say(this.t1(166));return true;}
 
   /* ---------- talking ---------- */
   handle(o){let i=this.handles.indexOf(o);if(i<0){this.handles.push(o);i=this.handles.length-1;}return i+1;}
   talkTo(n){const P=this.P,G=this.G;if(this.conv||n.act==='dying')return false;let slot=n.npc.whoami;if(!slot||!G.conv(slot))slot=256+(n.id-64);
-    /* the original's refusals are the first two "names" of block 7: someone in the second game on their way somewhere says "You
-       cannot talk to that!" (goal 8 with a target: Nell and Patterson walking to the speech, gtarg 1, tried on DOSBox; with goal 8
-       and no target they do talk: a guard on his rounds, Rogwump in the sewers) */
-    if(G.uw2&&n.npc.goal===8&&n.npc.gtarg){this.say(G.text.get(7,0));return false;}
+    /* who will not talk, in the second game (UW2.EXE 0x7BA80): "You get no response." (block 7, 1) from one fast asleep (goal 15), and from one
+       who hates you or is after you (goal 5, 6 or 9 with you for its target), unless it is marked as a talker all the same (bit 6 of its byte
+       0x19) or stands still (goal 10). Patterson always talks. Ours had refused everyone with goal 8 and a target ("You cannot talk to that!",
+       seen on DOSBox with Nell and Patterson on their way to the speech; the program says that only of what is not a creature), and so the Bishop
+       in the Prison Tower, who sets the whole business with Altara going, never spoke */
+    if(G.uw2&&slot!==140){const q=n.npc,on=[5,6,9].includes(q.goal)&&q.gtarg===1||q.attitude===0;if(q.goal===15||on&&q.goal!==10&&!(q.hunger&64)){this.say(G.text.get(7,1));return false;}}
     /* someone with no conversation at all: "You get no response." (block 7, 1) in the second game (DOSBox, the brain creature on level 17) */
     if(!G.conv(slot)){this.say(G.uw2?G.text.get(7,1):G.text.get(7,0)||this.t1(156));return false;}
-    if(n.npc.attitude===0&&n.npc.goal===5&&n.id!==127){this.say(this.t1(G.uw2?170:156));return false;}
+    if(!G.uw2&&n.npc.attitude===0&&n.npc.goal===5&&n.id!==127){this.say(this.t1(156));return false;}
     this.handles=[];const kids=()=>this.kids(n).filter(k=>!isTrig(k.id)&&!isTrap(k.id)&&this.R.obj.get(k.id)&&k.id!==271);
     const C=this.conv={npc:n,slot,name:G.text.get(7,n.npc.whoami+16)||this.plain(n,1).replace(/^an? /,''),mine:[],theirs:[],barter:false,likes:[],dislikes:[],goods:kids,patience:3+rnd(3)};
     /* what the original puts out in the talker's four trade places: their things after the weapon in their hand (the first
@@ -1006,7 +1040,7 @@ class Game{
                point, and 0 comes back if you have none or it did not rise (UW.EXE 0x69B53, UW2.EXE 0x76EBB). a[1] -1, -2, -3: a whole group */
             const v=a[0];if(uw2&&v>10000){if((P.points|0)<=0)return 0;const K=self.R.skills.map(x=>x.id),l=a[1]>=0?(self.advance(K[a[1]])?[1]:[]):self.advanceSome(a[1]===-1?K.slice(0,7):a[1]===-2?K.slice(7,10):K.slice(10,20));self.derive();self.ui.changed('stats');if(!l.length)return 0;P.points--;return 1;}
             if(!s)return 0;if(v===10000)self.advance(s.id);else if(v>=0&&v<=30)P.skills[s.id]=v;self.derive();self.ui.changed('stats');return P.skills[s.id]|0;}
-          case 'x_traps':if(a[0]>=0&&a[0]<=63)P.vars[a[1]]=a[0];return P.vars[a[1]]|0;
+          case 'x_traps':if(self.G.uw2){if(a[0]>=0&&a[0]<1024)self.storySet(a[1],2,a[0]);return self.storyGet(a[1]);}if(a[0]>=0&&a[0]<=63)P.vars[a[1]]=a[0];return P.vars[a[1]]|0;
           case 'x_clock':if(a[0]>=0&&a[0]<10000)P.xclock[a[1]]=a[0];return P.xclock[a[1]]|0;
           case 'x_exp':self.gain(a[0]);return 0;
           case 'take_from_npc':{let r=1,any=0;for(const o of kids())if(match(o,a[0])){any=1;if(give(o)===2)r=2;if(a[0]<1000)break;}return any?r:1;}
@@ -1019,7 +1053,12 @@ class Game{
           case 'do_inv_delete':{const k=self.kids(n),i=k.findIndex(o=>match(o,a[0]));if(i>=0)k.splice(i,1);return 0;}
           case 'check_inv_quality':{const o=H(a[0]);return o?o.quality:0;}case 'set_inv_quality':{const o=H(a[1]);if(o)o.quality=a[0]&63;return 0;}
           case 'identify_inv':{const o=H(a[3]);return o?Math.round(val(o)):0;}
-          case 'x_obj_stuff':{const o=H(a[8]);if(o){if(a[3]>=0){o.isq=1;o.link=a[3]>=512?a[3]:a[3]+512;}if(a[5]>=0)o.owner=a[5]&63;if(a[6]>=0)o.quality=a[6]&63;if(a[7]>0)o.known=true;}return 0;}
+          case 'x_obj_stuff':{/* (UW.EXE 0x6A0CA, UW2.EXE 0x7758E) a[7] 1 sets what is not -1, a[7] 0 fills in what is not -1 with what the thing has
+               (put by conv.js back where the talk keeps it): quality, the two bits under it in the first word, link, flags, owner, heading */
+            const o=H(a[8]);if(!o)return 0;const K=['quality',null,null,'link',null,'owner','heading'];
+            if(a[7]){if(a[0]!==-1)o.quality=a[0]&63;if(a[1]!==-1)o.flags=o.flags&6|a[1]&1;if(a[2]!==-1)o.flags=o.flags&5|(a[2]&1)<<1;if(a[3]!==-1){o.link=(a[3]|(self.G.uw2?0:512))&1023;if(o.link>=512)o.isq=1;}
+              if(a[4]!==-1){o.flags=a[4]&7;o.enchant=a[4]>>3&1;}if(a[5]!==-1)o.owner=a[5]&63;if(a[6]!==-1)o.heading=a[6]&7;return 0;}
+            return {put:a.slice(0,7).map((v,i)=>v===-1?null:K[i]?o[K[i]]|0:i===4?o.flags&7|(o.enchant?8:0):i===1?(o.flags&1)<<9:(o.flags>>1&1)<<10)};}
           case 'place_object':{const o=H(a[2]);if(o){const i=n.kids.indexOf(o);if(i>=0)n.kids.splice(i,1);self.put(o,a[1]+.5,a[0]+.5,self.w.floorH(a[1]+.5,a[0]+.5));}return 0;}
           case 'gronk_door':{const t=self.L.tiles[a[1]*64+a[2]],dr=t&&t.list.find(k=>isDoor(k.id));if(dr){const l=self.kids(dr).find(k=>k.id===271);if(l)l.flags&=~1;self.setDoor(dr,!a[0]);}return dr?1:0;}
           case 'set_attitude':for(const k of self.npcs())if(k.npc.whoami===a[1]){k.npc.attitude=a[0]&3;}return 0;
@@ -1094,6 +1133,7 @@ class Game{
         if(P.z<=fl){const v=-P.vz;P.z=fl;P.vz=0;P.air=false;const lq2=this.liquid(P.x,P.y);if(lq2==='water'&&v>2)this.ui.fx('splash',P.x,P.y,P.z);else if(v>5.2){const d=Math.round((v-5.2)*7-P.skills.acrobat/3);if(d>0)this.hurt(d,'fall');}else if(v>1.5)this.ui.sound('land');}}
       else{P.z+=(fl-P.z)*Math.min(1,16*dt);if(Math.abs(fl-P.z)<.004)P.z=fl;}}
     this.movedLast=Math.hypot(P.x-ox,P.y-oy)>1e-4;if(this.movedLast&&this.picHold&&this.picHold.size){this.picHold.clear();this.ui.changed('things');}P.walk=(P.walk||0)+Math.hypot(P.x-ox,P.y-oy);if(!P.air&&Math.floor(P.walk/.75)!==this.foot){this.foot=Math.floor(P.walk/.75);if(l>0)this.ui.sound(swim?'swim':'step');}
+    if(lq==='lava'&&!lev&&this.G.uw2&&P.xclock[3]===3){P.xclock[3]=4;this.say(this.t1(334));}   /* the oily mud bakes on (UW2.EXE 0x3332A) */
     if(lq==='lava'&&!lev){this.lavaT=(this.lavaT||0)-dt;if(this.lavaT<=0){this.lavaT=.8;const b=P.wear.feet;if(!(b&&/dragon/.test((this.R.obj.get(b.id)||{}).name||''))&&!this.G.uw2||this.G.uw2&&!this.on('fireproof'))this.hurt(this.R.survival.lava_damage,'lava');}}
     if(swim){P.swim+=dt;const S=this.R.survival;if(P.swim>S.drown_seconds+P.skills.swimming*S.drown_per_swimming){P.swim-=3;this.hurt(3,'drown');this.ui.flash('#2040c0');}}else P.swim=Math.max(0,P.swim-dt*3);
     const k=Math.floor(P.y)*64+Math.floor(P.x);if(k!==this.lastTile){const was=this.lastTile;this.lastTile=k;this.see();if(this.G.uw2&&was>=0)this.leave(was);this.tread(k);}

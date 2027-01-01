@@ -173,10 +173,10 @@ class View{
     if(o.id===352){/* a pillar: four sides up to the roof */const r=.0625,q=tri('p',this.mat(pic||this.colourTex(cols[0]),{two:true}));[[-r,-r,r,-r],[r,-r,r,r],[r,r,-r,r],[-r,r,-r,-r]].forEach(([a,b,c,d],i)=>this.quad(q,[[a,b,0],[c,d,0],[c,d,TOPZ],[a,b,TOPZ]],[[0,0],[1,0],[1,TOPZ*4],[0,TOPZ*4]],i%2?.8:.95,am));if(pic)pic.wrapT=THREE.RepeatWrapping;}
     else{for(const f of M.faces){const p=f.p.map(a=>[a[0],a[1],isNaN(a[2])?TOPZ:a[2]]);if(p.length<3)continue;
         const ux=p[1][0]-p[0][0],uy=p[1][1]-p[0][1],uz=p[1][2]-p[0][2],vx=p[2][0]-p[0][0],vy=p[2][1]-p[0][1],vz=p[2][2]-p[0][2];const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,nl=Math.hypot(nx,ny,nz)||1,sh=.72+.28*Math.abs(nz/nl)-.1*Math.abs(nx/nl);
-        const use=f.uv&&pic,q=use?tri('t',this.mat(pic,{two:true})):tri('c'+((f.ci||0)%cols.length),this.mat(this.colourTex(cols[(f.ci||0)%cols.length]),{two:true}));
+        const use=f.uv&&pic,q=use?tri('t',this.mat(pic,{two:true})):o.id===360&&G.uw2?tri('g'+f.ci,this.mat(this.indexTex(82),{two:true})):tri('c'+((f.ci||0)%cols.length),this.mat(this.colourTex(cols[(f.ci||0)%cols.length]),{two:true}));
         for(let i=1;i<p.length-1;i++)for(const k of [0,i,i+1]){q.p.push(p[k][0],p[k][2],-p[k][1]);const uv=use?f.uv[k]:[.5,.5];q.u.push(uv[0],use?1-uv[1]:.5);q.s.push(sh);q.l.push(am);}}
       }
-    for(const q of by.values())v.g.add(new THREE.Mesh(this.geo(q),q.mat));
+    for(const [k,q] of by){const m=new THREE.Mesh(this.geo(q),q.mat);if(k[0]==='g')(v.gem=v.gem||[]).push([+k.slice(1),m]);v.g.add(m);}if(v.gem){this.gemV=v;this.gemPaint();}
     /* a moongate. In the second game (the Ethereal Void's gates) it is solid, in the palette colour its link field names (link & 255:
        90 purple, 33 red, 79 blue, 16 yellow...), and shaded by the level's light like any thing, not drawn at full colour as the Void's
        floors and walls are: on DOSBox the purple gate 1.3 squares off (level 65, 29, 12) is colours 91-93, LIGHT.DAT's colour 90 at
@@ -212,10 +212,15 @@ class View{
   /* an open door's leaf: the first game opens it about 120 degrees, past square, so it lies out from the wall at a slant (fitted on
      DOSBox to three doors on level 1, headings 0, 4 and 6: best at 2.0-2.1 radians; ours had 85 degrees, nearly edge on); the second game's is left at 85 */
   pose(v){if(v.lift)v.leaf.position.y=v.turn*.8125*.88;else v.leaf.rotation.y=(v.flip?Math.PI:0)+(v.o.doordir?-1:1)*v.turn*(this.G.uw2?1.48:DOOR_OPEN1);}
+  /* the great blackrock gem's colours (UW2.EXE 0x31392, its clock 512 steps a second): a face with its key gem in it is 77, the one that is lit now 79, the
+     rest 82, and the narrow faces between go to and fro over 83-86, a step every eighth of a second; with all eight in, the eight
+     change between 76 and 79 by turns every quarter and the rest are 80 */
+  gemPaint(){const v=this.gemV,g=this.g;if(!v||!g||!v.gem)return;const f=g.gemFaces()&255,lit=(g.P.vars[6]|0)&7,t=Math.floor(this.anim*8),all=f===255,a=t&7;
+    for(const [ci,m] of v.gem){const k=ci<3?ci:ci>=12&&ci<=16?ci-9:-1,c=k<0?(all?80:83+(a>3?7-a:a)):all?76+(k+(t>>1)&1)*3:f>>k&1?77:lit===k?79:82;if(m.userData.c!==c){m.userData.c=c;m.material=this.mat(this.indexTex(c),{two:true});}}}
   /* ---------- flashes and flying things ---------- */
   spark(kind,x,y,z,n){const G=this.G;const id={blood:0,fire:2,lightning:5,magic:7,hit:3,splash:6,ice:5,rock:3}[kind]??3,a=G.obj.anims[id];if(!a||!a.count)return;const pic=k=>this.texture('an'+(a.start+k),()=>G.gr('ANIMO')[a.start+k]),p=pic(0);if(!p)return;const m=this.billboard(p,{glow:kind==='blood'||kind==='hit'?0:.95});this.setPic(m,p);m.position.copy(V(x,y,z-.1));this.scene.add(m);this.fx.push({m,t:0,n:a.count,pic});}
   shotPic(s){const G=this.G;if(s.picture==='object')return this.texture('ob'+s.id,()=>G.gr('OBJECTS')[s.id]);const id={fire:20,lightning:21,magic:23,ice:22}[s.picture]||20;return this.texture('ob'+id,()=>G.gr('OBJECTS')[id]);}
-  frame(dt){const g=this.g,P=g&&g.P;if(!P||!this.root)return;this.anim+=dt;const k=Math.floor(this.anim*5);if(k!==this.k){this.k=k;this.cycle(k);}
+  frame(dt){const g=this.g,P=g&&g.P;if(!P||!this.root)return;this.anim+=dt;if(this.gemV){if(this.gemV.g.parent)this.gemPaint();else this.gemV=null;}const k=Math.floor(this.anim*5);if(k!==this.k){this.k=k;this.cycle(k);}
     const M=this.R.movement,bob=P.air||P.swimming?0:Math.sin((P.walk||0)*Math.PI*2/.75)*.012;let eye=M.eye_height+bob;if(P.swimming)eye=(this.G.uw2?.3:.29)+Math.sin(this.anim*2)*.03;   /* swimming: the first game's eye 0.29 of a square up (fitted on DOSBox, swimming along the first level's water channel); the second's 0.3 (fitted the same way: a step into the lake on its third level, 24.5, 25.5 facing south; ours had 0.2) */this.eye=this.eye===undefined?eye:this.eye+(eye-this.eye)*Math.min(1,10*dt);
     const sv=this.vision;if(sv&&(sv.seconds-=dt)<=0)this.vision=null;   /* a crystal ball's vision of a far place (special trap 2) */
     if(this.vision){this.cam.position.copy(V(sv.x,sv.y,Math.min(3.95,sv.z)));this.cam.rotation.set(0,-sv.yaw,0);}else{    this.cam.position.copy(V(P.x,P.y,Math.min(3.95,P.z+this.eye)));

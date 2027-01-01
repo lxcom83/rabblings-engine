@@ -164,6 +164,7 @@ async function loadGame(g,n){try{const S=saveStore(g),r=S&&S.load(n);if(!r)retur
 const dirty=new Set();
 const ui={classic:()=>!!(classic&&classic.on),msg(t){if(classic)classic.msg(t);const L=$('log');for(const s of String(t).split('\n').filter(Boolean)){const d=el('div',{textContent:s});L.append(d);setTimeout(()=>d.classList.add('old'),9000);setTimeout(()=>d.remove(),10200);}while(L.children.length>6)L.firstChild.remove();},
   sound:(s,x,y,z)=>play(s,x,y,z),fx(k,x,y,z,n){view&&view.spark(k,x,y,z,n);},changed(w){dirty.add(w);if(w==='hold')held();},
+  shake(a){if(view)view.shake=a;},
   flash(c){const f=$('flash');f.style.background=c;f.style.transition='none';f.style.opacity=.45;requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transition='opacity .5s';f.style.opacity=0;}));if(c==='#c02020'){view.shake=.09;window.RabRumble&&RabRumble.hit&&RabRumble.hit();}},
   talk:c=>talkOpen(c),log(t){if(LAB){const d=$('trig');d.append(t+'\n');while(d.childNodes.length>80)d.firstChild.remove();d.scrollTop=1e6;}},
   open(o){if(game.has(o)||game.near(o)){if(o.kids===undefined)game.kids(o);const lock=o.kids.find(k=>k.id===271);if(lock&&(lock.flags&1)){const key=game.all().find(k=>(R.obj.get(k.id)||{}).use==='key'&&k.owner===(lock.link&63));if(!key)return ui.msg('It is locked.');game.useOn(key,o);}bagOpen=[o];show('bag');}},

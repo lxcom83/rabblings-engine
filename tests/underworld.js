@@ -83,6 +83,19 @@ function game(setup){const G=fake(),g=new Game(G,rules('uw1'),{msg:m=>g.log.push
 /* a damaged film claiming four thousand million pictures is read at once */
 {const C=require('../underworld/cuts.js'),b=new Uint8Array(0xb00+64);b.set([76,80,70,32]);b.set([1,0,255,255,255,255],6);b.set([4,0,4,0],0x14);const t=Date.now(),a=C.readLPF(b);ok(a&&a.frames<10&&Date.now()-t<500,'a damaged film does not hang');}
 
+/* the second game's whole story leans on these (read from UW2.EXE; each once stopped it dead) */
+if(dir&&which==='uw2'){const files=new Map();for(const s of ['DATA','CRIT'])for(const f of fs.readdirSync(path.join(dir,s)))files.set(s+'/'+f.toUpperCase(),new Uint8Array(fs.readFileSync(path.join(dir,s,f))));files.set('UW2.EXE',new Uint8Array(fs.readFileSync(path.join(dir,'UW2.EXE'))));
+ const G=UW.openGame(files,true),R=rules('uw2'),{Game}=require('../underworld/game.js'),said=[],g=new Game(G,R,{msg:t=>said.push(t)});g.newPlayer({});const P=g.P,who=w=>g.npcs().find(n=>n.npc.whoami===w);P.maxload=9999;
+ g.enter(15,27.5,32.5,0);ok(g.talkTo(who(6))===true,'the Bishop speaks, though he has an errand');g.conv=null;
+ g.enter(4,28.5,41.5,0);const big=g.L.things[1017],key=g.make(283);g.give(key);ok(big.id===360&&!g.fuse(key)&&!g.gemFaces(),'an untreated key gem does nothing');key.owner=1;P.xclock[1]=5;
+ ok(g.fuse(key)&&g.gemFaces()===8&&P.xclock[1]===6&&P.xclock[2]===1&&P.vars[6]===3,'a treated one lights its face, and the fourth moves the story');const six=g.make(286);six.owner=1;g.give(six);g.fuse(six);ok(g.gemFaces()===40,'the Pits and the Tomb change places');
+ {const seen=new Set();P.xclock[1]=8;for(let i=0;i<300;i++){g.trap({id:387,quality:54,owner:0,next:0},28,39,null,0);seen.add(P.vars[6]);}ok(!seen.has(3)&&!seen.has(5)&&!seen.has(6)&&seen.has(0)&&seen.has(4),'the gem turns to faces the story has reached and no others');}
+ P.xclock[3]=3;g.effect(R.spells.find(s=>s.id==='iron_flesh'),{});ok(P.xclock[3]===3,'Iron Flesh does nothing to wet mud');P.xclock[3]=4;g.effect(R.spells.find(s=>s.id==='iron_flesh'),{});ok(P.xclock[3]===5,'it hardens baked mud');
+ g.enter(68,21.5,52.3,0);P.xclock[1]=13;const jar=g.make(278);g.put(jar,21.5,52.8,0);g.broken(jar);ok(P.xclock[3]===6&&P.xclock[1]===14&&P.quest[105]===1,'the air daemon goes into you');
+ P.xclock[3]=0;P.hp=30;const jar2=g.make(278);g.put(jar2,21.5,52.8,0);g.broken(jar2);ok(P.hp<=0||P.dead,'without the glaze it kills');P.hp=P.maxhp;P.dead=false;
+ const rod=g.make(274);Object.assign(rod,{isq:1,enchant:1,link:576});let c=0;for(let l=8;l<72;l++){if(!G.hasLevel(l))continue;g.enter(l,32.5,32.5,0);const m=g.L.things.find(o=>o&&o.id===53&&o.doordir&&o.tx!==undefined);if(m){g.enter(l,m.tx+.5,m.ty+.5,0);g.use(rod);c++;}}
+ ok(c===8&&P.quest[128]===255&&P.quest[14]===1,'Altara\'s rod breaks the mark in each of the eight worlds');}
+
 /* the second game's scheduled events (scd.js), over a hand-made block */
 {const SCD=require('../underworld/scd.js');class F{};SCD.install(F);
  const mk=()=>{const g=new F();const n1={id:80,act:'idle',fx:10.5,fy:10.5,npc:{whoami:7,attitude:1,goal:1,gtarg:0,xhome:10,yhome:10}};

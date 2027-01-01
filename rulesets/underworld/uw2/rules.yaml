@@ -143,7 +143,7 @@ worlds:
   - id: "talorus"
     name: "Talorus"
     level: 32
-    square: [32, 31]
+    square: [31, 31]
   - id: "academy"
     name: "The Scintillus Academy"
     level: 40
@@ -159,10 +159,13 @@ worlds:
   - id: "void"
     name: "The Ethereal Void"
     level: 68
-    square: [33, 4]
+    square: [32, 22]
 
 gem:                  # the great blackrock gem in the castle sewers (level 5)
-  # which worlds' faces can carry you, by story clock 1 (x_clock 1 goes up as the story moves on): below each number, these faces (0 = Prison Tower ... 7 = Ethereal Void)
-  open_by_clock: [[4, [0]], [8, [0, 1, 2]], [13, [0, 1, 2, 3, 4, 6]], [999, [0, 1, 2, 3, 4, 5, 6, 7]]]
-  # the stepping stones round the gem (trap 55): the spot inside the square -> the face used when variable 6 is 0, and when it is not
-  pads: [[[2, 7], [5, 6]], [[7, 3], [4, 6]], [[5, 6], [0, 0]], [[7, 4], [1, 2]], [[6, 0], [3, 4]], [[1, 6], [5, 7]]]
+  # how many of its faces can light up, by story clock 1 (x_clock 1 goes up as the story moves on): below each number, this many
+  count_by_clock: [[4, 1], [8, 3], [13, 6], [999, 8]]
+  # the spot its pads are counted from, in eighths of a square
+  centre: [227, 323]
+  # where each face goes: level, square across, square up, and the way you face there in eighths of a turn (-1: as you were).
+  # Prison Tower, Killorn Keep, Ice Caverns, Talorus, Scintillus Academy, Pits of Carnage, Tomb of Praecor Loth, Ethereal Void
+  faces: [[8, 33, 32, 6], [16, 27, 34, 0], [24, 18, 39, 4], [32, 31, 31, -1], [40, 4, 38, 4], [56, 59, 20, 0], [48, 32, 32, 4], [68, 32, 22, 0]]

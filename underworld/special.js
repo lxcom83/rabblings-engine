@@ -174,7 +174,7 @@ function fell2(g,n,dead){const P=g.P,q=P.quest,c=P.xclock,who=n.npc.whoami|0,m=g
     case 3:return true;
     case 6:if(dead)q1(4);break;            /* Bishop */
     case 11:q1(10);break;                  /* Freemis */
-    case 31:if(dead)P.vars[243]=1;break;   /* Lord Umbria */
+    case 31:if(dead){P.vars[243]=1;g.theft({owner:21});}break;   /* Lord Umbria */
     case 32:if(dead){for(const k of g.npcs())if(k!==n&&k.act!=='dying'&&(g.R.mon.get(k.id)||{}).race===23)g.bury(k);q1(7);setOff(g,1,2);}break;   /* Praecor Loth: his liches fall with him */
     case 44:if(dead){q1(66);c[15]=(c[15]|0)+1;}break;   /* Mystell */
     case 45:q1(69,dead?1:0);break;         /* Altara */
