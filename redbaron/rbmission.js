@@ -125,7 +125,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
   const aces=data.pilots.filter(pl=>pl.side===foeSide&&foeSq.some(x=>x.sq.id===postedOn(pl,day)));
   const ourAces=mine?data.pilots.filter(pl=>pl.side===mySide&&postedOn(pl,day)===mine.sq.id):[];
   /* ----- the mission ----- */
-  const kind=FILE?fileKind(FILE,FT,data,mySide):ctx.kind,K=KINDS.find(x=>x.id===kind)||KINDS[0];const M={kind,label:K.label,game:FILE?(data.briefs.get(300+FT.type)||K.label.toLowerCase()):ctx.data&&data.briefs.get(K.game)||K.label.toLowerCase(),day,date:C.dateText(day),squadron:mine?mine.sq.name:'',base:mine&&mine.aero?mine.aero.m.name:'',
+  const kind=FILE?fileKind(FILE,FT,data,mySide):ctx.kind,K=KINDS.find(x=>x.id===kind)||KINDS[0];const M={kind,label:K.label,game:FILE?(data.briefs.get(300+FT.type)||K.label.toLowerCase()):ctx.data&&data.briefs.get(K.game)||K.label.toLowerCase(),day,date:C.dateText(day),squadron:mine?mine.sq.name:'',base:FILE&&FILE.base||(mine&&mine.aero?mine.aero.m.name:''),
     over:false,done:false,result:null,time:0,wps:[],wp:0,ours:[],theirs:[],escorts:[],balloons:[],recon:[],target:null,aa:[],
     lostOurs:0,lostEscort:0,lostTheirs:0};
   /* what the flight is flown in (rbsim.js, sky.yaml): the season by the day, the light by the hour, the weather. A game's

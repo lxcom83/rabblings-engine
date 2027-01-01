@@ -240,7 +240,7 @@ function create(env){
     /* a point picked on the map: the start, an aerodrome of the flight's side near it; the target, the nearest landmark or division */
     function pick(X,Y){const m=regMap();if(m==null)return;let best=null,bd=40*40;const side=fl.service===0?'german':'allied';
       const cand=marks(m).map(l=>({l,q:P_.mapXY(m,l.lat,l.lon),kind:l.kindNo,side:l.side})).concat(divisions(m).map(d=>({l:d,q:P_.mapXY(m,d.lat,d.lon),kind:6,side:d.side})));
-      for(const c of cand){if(!c.q)continue;if(stage==='start'&&!(c.kind===0&&c.side===side))continue;if(stage==='target'&&c.kind===1)continue;const d=(c.q.x-X)**2+(c.q.y-Y)**2;if(d<bd){bd=d;best=c;}}
+      for(const c of cand){if(!c.q)continue;if(stage==='start'&&!(c.kind===0&&c.side===side))continue;if(stage==='target'&&(c.kind===1||c.l===fl.startL))continue;const d=(c.q.x-X)**2+(c.q.y-Y)**2;if(d<bd){bd=d;best=c;}}
       if(!best){msg=stage==='start'?'Pick one of your own side\'s aerodromes':'Pick a landmark or the front';draw();return;}msg='';
       if(stage==='start'){fl.start=best.q;fl.startL=best.l;stage='target';}else{fl.target=best.q;fl.targetL=best.l;fl.tkind=best.kind;fl.miles=Math.round(Math.hypot(fl.target.x-fl.start.x,fl.target.y-fl.start.y)*193.6/MILE);stage='flight';}draw();}
     function drawRoster(){board(B,s.region);const sq=curSq(),pls=planesOf(),plane=pls[fl.plane%Math.max(1,pls.length)],mt=MTYPES[fl.type],nm=sq?(strings('snames.dat').get(sq.q.id)||sq.q.name)+' '+BS(200+sq.q.roleNo):'';

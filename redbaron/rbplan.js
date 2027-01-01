@@ -23,7 +23,7 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function sites(o){const out=[],G=o.geo,cell=o.cell||1;if(!G)return out;const nDiv=(o.divisions||[]).length;
   const xy=(lat,lon)=>({x:Math.round((lon*G.kx+G.bx)*cell),y:Math.round((lat*G.ky+G.by)*cell)});
   (o.divisions||[]).forEach((d,i)=>{const p=xy(d.lat,d.lon);out.push({place:i,kind:6,side:d.side,x:p.x,y:p.y,ground:Math.round((d.height||0)*8),name:d.name,division:i});});
-  (o.marks||[]).forEach((m,i)=>{if(m.kindNo===8)return;const p=xy(m.lat,m.lon);out.push({place:nDiv+i,kind:m.kindNo,side:m.side,x:p.x,y:p.y,ground:Math.round((m.a||0)*8),name:m.name,landmark:i,id:m.id});});   /* (game) villages are no places of the planner's (0x4398f0) */
+  (o.marks||[]).forEach((m,i)=>{if(m.kindNo===8&&!o.villages)return;const p=xy(m.lat,m.lon);out.push({place:nDiv+i,kind:m.kindNo,side:m.side,x:p.x,y:p.y,ground:Math.round((m.a||0)*8),name:m.name,landmark:i,id:m.id});});   /* (game) villages are no places of the planner's (0x4398f0) */
   return out;}
 
 /* ---------- the throws, as the program makes them ---------- */
@@ -69,13 +69,13 @@ function legSeconds(a,b,P){const T=P.times,dh=(b.alt-a.alt)/8,d=Math.hypot(b.x-a
 /* ---------- a flight ---------- */
 const FT=8;
 /* the waypoints of a flight from its aerodrome to its target and back (0x43b1b0, 0x50f1f0, 0x50fc30, 0x43d740) */
-function route(o,P,rnd){const {S,home,target,side,type,mode,escortOf}=o,H=P.heights;
+function route(o,P,rnd){const {S,home,target,side,type,mode,escortOf,most}=o,H=P.heights;
   const out=path(S,home,target,side,P)||[home,target],kept=thin(out,P);
   const tgtH=heightFor(P,type,mode,rnd),cruise=Math.max(tgtH,H.cruise_min);
   const W=[];const wp=(s,o2)=>Object.assign({place:s.place,x:s.x,y:s.y,ground:s.ground,ms:0,alt:s.ground,at:0,agl:0,enroute:0,leg:0,formation:0,action:14,hold:0},o2);
   W.push(wp(home,{alt:home.ground,at:1,leg:14,action:P.actions.takeoff}));
   W.push(wp(home,{alt:home.ground+H.climb_over,leg:0,action:14}));   /* (game) over the field, so high over it */
-  const mid=kept.slice(1,-1),n=mid.length;
+  let mid=kept.slice(1,-1);if(most>0&&mid.length>most){const a=mid;mid=Array.from({length:most},(_,i)=>a[Math.floor((i+.5)*a.length/most)]);}const n=mid.length;   /* most: the files hold thirty waypoints, out and home */
   mid.forEach((s,i)=>{const h=Math.max(s.ground+H.climb_over,Math.round(H.climb_over+home.ground+(cruise-home.ground)*(i+1)/(n+1)));W.push(wp(s,Object.assign({leg:0,action:14},roundAlt(h,s.ground,P))));});   /* (ours) climbing evenly to the height there */
   const act=actionFor(P,type,mode);W.push(wp(target,Object.assign({leg:0,action:act},roundAlt(Math.max(tgtH,target.ground+H.climb_over),target.ground,P))));
   if(escortOf==null){for(let i=n-1;i>=0;i--){const a=W[2+i];W.push(Object.assign({},a,{leg:1}));}   /* (game) home the same way */
@@ -117,7 +117,7 @@ function make(o){const P=o.rules,rnd=o.rnd||Math.random,S=o.sites||[],me=o.me,si
       const bt=T.find(t=>t.kind===target.kind&&!fits(t.need,1,P)&&fits(t.need,b.sq.roleNo,P))||{type:0,mode:2,min:2,max:4};
       charge={sq:b,home:homeOf(b),type:bt.type,mode:bt.mode,count:between(rnd,bt.min,Math.min(bt.max,P.flight_max))};}}
   const start0=Math.round(o.hour*3600000)+(X?0:between(rnd,0,P.times.start_window_min-1)*60000);   /* (game, 0x43d600) the hour, and up to half an hour on */
-  const mk=(sq,hm,ty,md,n,tg,escortOf)=>{const W=times(route({S,home:hm,target:tg,side:sq.sq.side,type:ty,mode:md,escortOf},P,rnd),0,ty,P,rnd);
+  const mk=(sq,hm,ty,md,n,tg,escortOf)=>{const W=times(route({S,home:hm,target:tg,side:sq.sq.side,type:ty,mode:md,escortOf,most:X?13:0},P,rnd),0,ty,P,rnd);
     const f={id:0,squadron:sq.sq.id,role:sq.sq.roleNo,side:sq.sq.side,type:ty,count:n,planes:[],seats:[],waypoints:W,target:tg.place,escort:null,start:0};
     const pl=sq.planes&&sq.planes.length?sq.planes:[me.plane];for(let i=0;i<n;i++){f.planes.push(pl[Math.min(pl.length-1,Math.floor(rnd()*pl.length))]);f.seats.push(-2);}
     flights.push(f);return f;};

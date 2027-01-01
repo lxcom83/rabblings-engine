@@ -52,13 +52,16 @@ with sync_playwright() as P:
     q=pg.evaluate("""()=>{const d=RabRBMission.cached,C=RabRBCampaign,day=C.day(1917,6,10),out=[];for(const map of [0,1,2,3]){const L=RabRB.landmarks(rb.files.get('lndmrks'+map+'.dat')),home=L.filter(l=>l.kindNo===0);
       for(const s of d.squadrons){const b=C.baseOn(s,day),h=home.find(l=>l.id===b);if(!h||s.role!=='fighter'||s.side!==h.side)continue;const pl=C.planesOn(s,day).filter(k=>rb.has(k));if(!pl.length)continue;
         const t=L.filter(l=>l.side!==s.side&&[2,3,4,5].includes(l.kindNo)).sort((a,c)=>Math.hypot(a.lat-h.lat,a.lon-h.lon)-Math.hypot(c.lat-h.lat,c.lon-h.lon))[1];if(!t)continue;
-        out.push({map,squadron:s.id,plane:pl[0],day,home:[h.lat,h.lon],hn:h.name,target:[t.lat,t.lon],tn:t.name});break;}}return out}""")
+        out.push({map,squadron:s.id,plane:pl[0],day,home:[h.lat,h.lon],hn:h.name,target:[t.lat,t.lon],tn:t.name,village:(v=>v&&{at:[v.lat,v.lon],n:v.name})(L.filter(l=>l.kindNo===8).sort((a,c)=>Math.hypot(a.lat-h.lat,a.lon-h.lon)-Math.hypot(c.lat-h.lat,c.lon-h.lon))[1]),other:(v=>v&&{at:[v.lat,v.lon],n:v.name})(home.find(l=>l!==h&&l.side===h.side))});break;}}return out}""")
     check(len(q)>0,'a squadron to build for')
     for i,(ty,kind,cnt) in enumerate([(2,'ground',3),(6,'balloon',2),(4,'intercept',2),(7,'escort',2),(1,'patrol',1),(13,'dog',1),(11,'patrol',4)]):
         c=q[i%len(q)];m=dict(own=True,id='t%d'%i,name='T%d'%i,text='x',kind=kind,type=ty,plane=c['plane'],foes=2,wingmen=cnt-1,skill='veteran',map=c['map'],target=3,squadron=c['squadron'],day=c['day'],hour='07:20',planner=dict(start=c['hn'],target=c['tn'],startAt=c['home'],targetAt=c['target'],count=cnt))
         if i==6: m['planner']=dict(start=c['hn'],target=c['tn'])   # one kept before the places were written down
+        if i==4: v=c['village'];m['planner'].update(target=v['n'],targetAt=v['at'])   # a village for a target
+        if i==0: v=c['other'];m['planner'].update(start=v['n'],startAt=v['at'])   # not the squadron's own aerodrome
         s=fly(pg,'rb.single(%s)'%json.dumps(m),'builder %s %d'%(kind,cnt),True)
         f=pg.evaluate("i=>{const F=rb.mission.file,FT=RabRBSingle.playerFlight(F.mis),k=JSON.parse(localStorage.getItem('rb3d.single.files.'+i)||'null'),r=k&&RabRBSingle.read({dat:Uint8Array.from(k.dat),mis:Uint8Array.from(k.mis),dsc:Uint8Array.from(k.dsc)});return {first:FT.waypoints[0].action,last:FT.waypoints[FT.waypoints.length-1].action,n:FT.waypoints.length,count:FT.count,type:FT.type,hour:FT.start/36e5,foes:rb.mission.pending.length,kept:r?r.problems:'none'}}",'t%d'%i)
+        check(pg.evaluate('rb.mission.base')==m['planner']['start'],'builder %s: the brief names the START aerodrome'%kind)
         check(f['first']==11 and (f['last']==12 or ty==7) and f['count']==cnt and f['type']==ty and abs(f['hour']-22/3)<.001 and f['kept']==[],'builder %s: take-off, route, landing, its size and hour, kept in the game\'s form '%kind+str(f));print('  ',f)
     r=pg.evaluate(GO);check(not r['crashed'] and not r['onGround'],'the builder\'s: it takes off '+str(r))
     # a career's orders: for many squadrons and days, never without a take-off
