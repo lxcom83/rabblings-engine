@@ -43,7 +43,7 @@ void main(){float d=1./12.;vec3 along=arc.w>.5?vec3(16.*d,0.,0.):vec3(0.,-16.*d,
     fragmentShader:'varying float side;varying float lit;void main(){float s=abs(side),heart=smoothstep(.3,.14,s),glow=pow(max(0.,1.-s),2.2);gl_FragColor=vec4(mix(vec3(.25,.6,1.),vec3(1.),heart)*lit,clamp(heart+glow*.75,0.,1.));}',transparent:true,depthWrite:false,side:T.DoubleSide});
   const done=()=>{if(!--left){B.ready=true;all.visible=shown;if(o.onReady)o.onReady();}},bad=n=>()=>console.warn('The town\'s '+n+' could not be loaded: the houses stay flat.');
   const flat=new T.TextureLoader().load((o.art||BASE)+'town.jpg',()=>{pic=shiny(flat,0x101214,12,true);done();},undefined,bad('picture'));flat.anisotropy=8;
-  new T.GLTFLoader().load((o.art||BASE)+'town-kit.glb',g=>{kit={};g.scene.updateMatrixWorld(true);g.scene.traverse(x=>{if(!x.isMesh)return;const name=kitName(x),glass=/glass/.test(x.material.name),map=x.material.map;map.encoding=T.LinearEncoding;map.anisotropy=4;map.needsUpdate=true;
+  (T.GLTFLoader?new T.GLTFLoader():{load:(u,ok,at,fail)=>setTimeout(fail,0)}).load((o.art||BASE)+'town-kit.glb',g=>{kit={};g.scene.updateMatrixWorld(true);g.scene.traverse(x=>{if(!x.isMesh)return;const name=kitName(x),glass=/glass/.test(x.material.name),map=x.material.map;map.encoding=T.LinearEncoding;map.anisotropy=4;map.needsUpdate=true;
       const k=glass?'glass':'hull';if(!kit[':'+k])kit[':'+k]=shiny(map,glass?0x8899aa:0x181a1c,glass?60:14);(kit[name]=kit[name]||[]).push([k,x.geometry]);});done();},undefined,bad('pieces'));
   function kitName(x){while(x&&!/^[a-z_]+$/.test(x.name)&&x.parent&&x.parent.parent)x=x.parent;return x.name.replace(/_\d+$/,'');}
   const heap=()=>({p:[],n:[],u:[],c:[]});
