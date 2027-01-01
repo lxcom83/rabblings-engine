@@ -53,7 +53,7 @@ async function rules(){const T=async f=>{const r=await fetch('../rulesets/doom/'
 /* the Classic / Rabblings options (ui/options.js), all Classic until the player chooses, behind the Rabblings badge */
 let LOOK=null;const HOW=RabOptions.game('doom',[{k:'textures',name:'Pictures',c:'Original',r:'Sharper',why:'Smooth the stair-steps on walls and monsters while keeping hard edges.'},{...RabWeather.OPTION},{...RabGameLooks.OPTION}],(s,k)=>{if(LOOK)LOOK.show();if((k==='looks'||k===null)&&RabGameLooks.current)RabGameLooks.current.choose(s.looks==='r');});
 LOOK=V.lookRows(HOW,{game:'doom'});V.onLook(l=>{if(LIGHT)LIGHT.setLook(l);});
-RabLoad.create({box:$('loadbox'),game:'doom',rules:['doom'],how:{mode:()=>HOW.mode(),set:v=>HOW.all(v)},
+RabLoad.create({box:$('loadbox'),game:'doom',discs:true,discSkip:/^INSTALL\/(FRENCH|GERMAN|ITALIAN|SPANISH)\//i,rules:['doom'],how:{mode:()=>HOW.mode(),set:v=>HOW.all(v)},
  about:{"status": "An early test of the maps as the originals played them: the lighting, doors, lifts, moving floors, crushers and stairs, the weapons and monsters, the music, the menus, the map screen and saves. Monsters do not yet behave quite as the original's, and the title's demos and the help screens are not in yet.", "bring": "your own DOOM2.WAD, TNT.WAD or PLUTONIA.WAD.", "buy": {"label": "DOOM + DOOM II on Steam, which includes TNT: Evilution and The Plutonia Experiment", "href": "https://store.steampowered.com/app/2280/DOOM__DOOM_II/"}},
  start:'Start',accept:'.wad,.WAD',
   titles:[{id:'doom2',name:'Doom II: Hell on Earth',needs:['DOOM2.WAD']},{id:'tnt',name:'Final Doom: TNT: Evilution',needs:['TNT.WAD']},

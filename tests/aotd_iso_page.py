@@ -29,7 +29,7 @@ with sync_playwright() as p:
     t0=time.time();pg.locator('#loadbox input[type=file]:not([webkitdirectory])').first.set_input_files(IMG.split(os.pathsep))
     pg.wait_for_function("document.querySelector('#loadbox .rl-title.ready')&&!document.querySelector('#loadbox .rl-go').disabled",timeout=600000)
     secs=time.time()-t0;bar=pg.evaluate('window.__bar')
-    check(any('%' in x for x in bar) or any('Reading the disc' in x for x in bar),'the bar showed while it opened (%d steps seen, e.g. %s)'%(len(bar),bar[:1]+bar[-1:]))
+    check(any('%' in x for x in bar) or any('CD image' in x for x in bar),'the bar showed while it opened (%d steps seen, e.g. %s)'%(len(bar),bar[:1]+bar[-1:]))
     check(pg.locator('#loadbox .rl-prog').is_hidden(),'the bar is put away once the disc is read (%.0f s)'%secs)
     found=pg.evaluate("[...document.querySelectorAll('#loadbox .rl-f.ok')].map(x=>x.textContent)")
     check(len(found)==6,'every file the game needs is found on the disc: %s'%found)

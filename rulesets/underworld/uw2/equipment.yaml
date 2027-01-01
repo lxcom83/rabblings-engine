@@ -3,7 +3,7 @@
 # slot: body legs hands feet head finger shield. protection is taken off each blow that lands there.
 # Mods override any entry by its id, or add new ones.
 format: "rabblings-ruleset"
-version: 1
+version: 2
 game: "uw2"
 
 weapons:

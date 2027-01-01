@@ -22,7 +22,10 @@ The engine's rules, all kept here:
   - one material with one 2048 picture for everything but the glass; nothing double-sided
   - no Draco compression (the engine's loader does not read it)
 To make another plane, copy one of the SPECs below, change the numbers, and add it to PLANES at the bottom.
-Fifteen are here, from two wars:
+Twenty-five are here, from two wars:
+  1915-18  ten more of Red Baron's fighters: FOKKER_E3 (a monoplane: 'wings' with one wing), NIEUPORT_11, NIEUPORT_17 (sesquiplanes,
+           a Lewis over the top wing only), NIEUPORT_28 (ailerons on the lower wing, 'xs' for two guns off to one side, 'usas'
+           roundels), SOPWITH_PUP, SOPWITH_TRIPLANE, SPAD_VII (the XIII shortened by _tail_scaled), ALBATROS_D2, HALBERSTADT_D2, PFALZ_D3
   1917-18  SOPWITH_CAMEL, SPAD_XIII (biplanes), FOKKER_DR1 (a triplane), FOKKER_D7 (a biplane with thick wings and N struts);
            ALBATROS_D5A and ALBATROS_D3 (sesquiplanes with V struts, a plywood body), SE5A, and three two-seaters with a
            gunner's ring: DFW_C5, RE8 and BRISTOL_F2B
@@ -55,7 +58,7 @@ What a SPEC may hold beyond the Spitfire's:
               'canopy_frames'; a wing with 'taper_from' and 'dihedral_from' (a straight, flat middle part); 'cstep', 'pts' and a
               propeller's 'rings' for fewer pieces; 'markings': 'bomber' (RAF night bomber, paint_bomber); no 'cannons'
   scheme: 'patches' (big hard-edged patches of upper_cols), 'body': 'wood' (varnished plywood, wood_col), 'cockpit2'
-From a terminal: python3 rabblings_plane.py -- camel dr1   (any of: camel spad dr1 d7 dfw re8 d5a se5a f2b d3 spitfire bf109g p51d fw190 lancaster;
+From a terminal: python3 rabblings_plane.py -- camel dr1   (any of: camel spad dr1 d7 dfw re8 d5a se5a f2b d3 e3 n11 n17 n28 pup tripe spad7 d2 hal2 pfalz3 spitfire bf109g p51d fw190 lancaster;
 none builds all; one plane a process gives the same bytes every time)
 The sizes it is checked against are the published span and length.
 """
@@ -497,6 +500,337 @@ BRISTOL_F2B = {
                    cockpit=(-.14, .32, .25), cockpit2=(-1.10, .42, .34), seams=[.45, -1.3, -2.4, -3.5], side_under_z=None,
                    marks=[('wing_top', 0, 4.70, 1.40, 'rfc'), ('wing_bottom', 1, 4.60, 1.35, 'rfc'), ('side', -2.70, .14, .60, 'rfc')],
                    swatches={'cowl': (120, 122, 118), 'cover': (88, 80, 50), 'strut': (150, 108, 64), 'radiator': (86, 78, 60)}),
+}
+
+# ---------------------------------------------------------------- ten more of Red Baron's fighters, 1915-18
+# Sizes from the published figures (span, length); shapes from period photographs and the usual descriptions.
+_FR = {'blue': (52, 84, 150), 'white': (232, 230, 220), 'red': (176, 44, 40), 'black': (22, 22, 22)}
+_FR_RUDDER = [(52, 84, 150), (232, 230, 220), (176, 44, 40)]
+_RFC_RUDDER = [(36, 46, 96), (228, 226, 216), (160, 38, 36)]
+_NOFIN = {'cut': .0, 'hinge': .2}                                  # a rudder with no fin in front of it: all of it turns
+
+def _tail_scaled(S, k):
+    """the same plane with everything behind the wing's root brought forward by k (a shorter body, the same front)"""
+    T = dict(S)
+    T['fuselage'] = [(y*k if y < 0 else y,) + tuple(st[1:]) for st in [s for s in S['fuselage']] for y in [st[0]]]
+    for key in ('tailplane', 'fin'):
+        T[key] = dict(S[key], le_y=S[key]['le_y']*k)
+    T['tailskid'] = {'top': (0, S['tailskid']['top'][1]*k, S['tailskid']['top'][2]), 'foot': (0, S['tailskid']['foot'][1]*k, S['tailskid']['foot'][2])}
+    sc = dict(S['scheme']); ru = dict(sc['rudder']); ru['y'] *= k
+    if 'end' in ru: ru['end'] *= k
+    sc['rudder'] = ru; sc['marks'] = [m if m[0] != 'side' else (m[0], m[1]*k) + tuple(m[2:]) for m in sc['marks']]; T['scheme'] = sc
+    T['paint_y'] = (S['paint_y'][0]*k, S['paint_y'][1])
+    return T
+
+# A Fokker E.III: span 9.52 m, length 7.20 m. A monoplane, the wing at the top of a slab-sided steel-tube body, braced by wires
+# to a pyramid over the cockpit and to the undercarriage below; turned by warping the wing (here its outer trailing edge moves);
+# a horseshoe cowl open at the bottom, one gun off to the right, an all-moving comma rudder and no fin.
+FOKKER_E3 = {
+    'slug': 'fokker-e3', 'size_tol': .02, 'name': 'Fokker E.III', 'span': 9.52, 'length': 7.20, 'seed': 1915, 'paint_y': (-5.92, 1.96),
+    'fuselage': [(1.48, .42, .42, -.44, 2.0), (1.08, .40, .42, -.46, 2.6), (.50, .36, .40, -.44, 4.0), (-.30, .34, .37, -.40, 4.5),
+                 (-1.20, .28, .31, -.33, 4.5), (-2.40, .20, .23, -.23, 4.5), (-3.60, .12, .16, -.13, 4.5), (-4.60, .05, .10, -.05, 4.5),
+                 (-5.05, .02, .08, -.02, 4.5)],
+    'fuse_round': 4.5,
+    'wings': [dict(_wing(9.55, 1.80, .62, .36, 1.0, thick=.06, ailerons={'from': 3.30, 'to': 4.70, 'cut': .80}, rnd=.28, tip=1.55), step=.30)],
+    'struts': [{'a': (.30, .52, .40), 'b': (0, .22, 1.10), 'w': .05}, {'a': (.30, -.22, .38), 'b': (0, .22, 1.10), 'w': .05}],
+    'wires': [{'a': (0, .22, 1.10), 'b': ('wing', 0, 2.30, .12)}, {'a': (0, .22, 1.10), 'b': ('wing', 0, 4.00, .12)},
+              {'a': (0, .22, 1.10), 'b': ('wing', 0, 2.30, .62)}, {'a': (0, .22, 1.10), 'b': ('wing', 0, 4.00, .62)},
+              {'a': (.10, .50, -1.20), 'b': ('wing', 0, 2.30, .12)}, {'a': (.10, .50, -1.20), 'b': ('wing', 0, 4.00, .12)},
+              {'a': (.10, .50, -1.20), 'b': ('wing', 0, 2.30, .62)}, {'a': (.10, .50, -1.20), 'b': ('wing', 0, 4.00, .62)}],
+    'tailplane': {'half_span': 1.55, 'root_chord': 1.05, 'le_y': -4.20, 'chord_line': 1.0, 'z': .06, 'thick': .04, 'start': .0,
+                  'tip_chord': .50, 'planform': 'taper', 'round': .55},
+    'elevator': {'from': .04, 'to': 1.52, 'cut': .25},
+    'fin': {'height': 1.00, 'root_chord': .80, 'le_y': -4.78, 'chord_line': .5, 'z': -.16, 'thick': .04, 'tip_chord': .58,
+            'planform': 'taper', 'round': .7},
+    'rudder': dict(_NOFIN, **{'from': .0, 'to': .98}),
+    'prop': {'y': 1.55, 'radius': 1.30, 'blades': 2, 'chord': .22, 'pitch': 2.3, 'spinner_len': .07, 'spinner_r': .08},
+    'cowl': {'back': 1.06, 'front': 1.50, 'r': .46, 'open': .34}, 'engine': {'y': 1.28, 'r': .40, 'cyl': 9},
+    'pilot': {'y': -.52, 'z': .46},
+    'gear': {'fixed': True, 'track': 1.80, 'axle_y': .50, 'axle_z': -1.20, 'wheel_r': .36, 'wheel_w': .09,
+             'legs': [(.32, .95, -.44), (.32, .05, -.42)]},
+    'tailskid': {'top': (0, -4.70, -.05), 'foot': (0, -5.05, -.45)},
+    'cannons': {'at': 'nose', 'sides': (1,), 'x': .16, 'z': .47, 'from': .05, 'to': .85, 'r': .014, 'jacket': .03},
+    # clear-doped linen over the whole airframe, a bare aluminium cowl and front panels, the 1915 cross on white squares
+    'scheme': dict(_GER, upper='plain', upper_col=(200, 182, 138), under_col=(212, 196, 156), nose_y=.92, nose_col=(168, 168, 160),
+                   cockpit=(-.50, .30, .22), rib=.30, seams=[.40, -.80, -2.0],
+                   marks=[('wing_top', 0, 3.90, 1.20, 'pattee'), ('wing_bottom', 0, 3.90, 1.20, 'pattee'), ('side', -3.10, -.02, .40, 'pattee')],
+                   rudder={'y': -4.78, 'z': -.16, 'cross': (-5.20, .34, .50, 'pattee')},
+                   swatches={'cowl': (168, 168, 160), 'cover': (200, 182, 138), 'strut': (60, 58, 54), 'metal': (62, 60, 56)}),
+}
+
+# A Nieuport 11 "Bebe": upper span 7.52 m (chord 1.20), lower 7.40 m (chord 0.70), length 5.50 m. A sesquiplane: the narrow lower
+# wing on one spar, V struts between them; a rotary in a horseshoe cowl, a Lewis on the top wing firing over the propeller,
+# a balanced rudder with no fin.
+NIEUPORT_11 = {
+    'slug': 'nieuport-11', 'size_tol': .02, 'name': 'Nieuport 11', 'span': 7.52, 'length': 5.50, 'seed': 1916, 'paint_y': (-4.45, 1.72),
+    'fuselage': [(.92, .44, .44, -.44, 2.0), (.60, .38, .41, -.46, 2.5), (.10, .34, .41, -.44, 3.4), (-.60, .32, .38, -.40, 4.0),
+                 (-1.40, .26, .30, -.32, 4.0), (-2.30, .18, .22, -.22, 4.0), (-3.10, .10, .15, -.12, 4.0), (-3.60, .03, .11, -.03, 4.0)],
+    'fuse_round': 4.0,
+    'wings': [_wing(7.55, 1.20, .72, .95, 0.0, thick=.05, ailerons={'from': 2.30, 'to': 3.62, 'cut': .72}, rnd=.28, tip=.95),
+              _wing(7.40, .70, .42, -.42, 1.5, thick=.05, rnd=.30, tip=.55)],
+    'struts': [{'a': ('wing', 1, 2.95, .45), 'b': ('wing', 0, 3.00, .12), 'w': .06}, {'a': ('wing', 1, 2.95, .45), 'b': ('wing', 0, 3.00, .72), 'w': .06},
+               {'a': (.28, .55, .42), 'b': ('wing', 0, .36, .12), 'w': .05}, {'a': (.28, .00, .44), 'b': ('wing', 0, .36, .72), 'w': .05}],
+    'wires': [{'a': ('wing', 1, .40, .30), 'b': ('wing', 0, 2.95, .12)}, {'a': ('wing', 1, .40, .60), 'b': ('wing', 0, 2.95, .72)}],
+    'tailplane': {'half_span': 1.20, 'root_chord': .82, 'le_y': -3.00, 'chord_line': .8, 'z': .10, 'thick': .04, 'start': .0,
+                  'tip_chord': .52, 'planform': 'taper', 'round': .5},
+    'elevator': {'from': .04, 'to': 1.16, 'cut': .50},
+    'fin': {'height': .80, 'root_chord': .60, 'le_y': -3.52, 'chord_line': .5, 'z': -.02, 'thick': .04, 'tip_chord': .52,
+            'planform': 'taper', 'round': .75},
+    'rudder': dict(_NOFIN, **{'from': .0, 'to': .78}),
+    'prop': {'y': 1.30, 'radius': 1.10, 'blades': 2, 'chord': .21, 'pitch': 2.1, 'spinner_len': .08, 'spinner_r': .08},
+    'cowl': {'back': .86, 'front': 1.25, 'r': .45, 'open': .32}, 'engine': {'y': 1.06, 'r': .39, 'cyl': 9},
+    'canopy': [(-.22, .01, .08), (-.26, .14, .14), (-.30, .01, .13)],
+    'pilot': {'y': -.66, 'z': .50},
+    'gear': {'fixed': True, 'track': 1.45, 'axle_y': .42, 'axle_z': -1.06, 'wheel_r': .30, 'wheel_w': .08,
+             'legs': [(.30, .70, -.44), (.30, .10, -.44)]},
+    'tailskid': {'top': (0, -3.30, -.06), 'foot': (0, -3.62, -.40)},
+    'lewis_top': {'at': (0, .30, 1.06), 'len': 1.0},
+    # aluminium-doped fabric, a bare cowl, French cockades on both wings and the body, the rudder blue, white and red
+    'scheme': dict(_FR, upper='plain', upper_col=(172, 174, 170), under_col=(186, 186, 180), nose_y=.75, nose_col=(150, 150, 146),
+                   cockpit=(-.66, .28, .22), seams=[.40, -.90, -1.9],
+                   marks=[('wing_top', 0, 2.95, 1.00, 'french'), ('wing_bottom', 1, 2.95, .62, 'french'), ('side', -1.75, -.02, .52, 'french')],
+                   rudder={'y': -3.52, 'end': -4.12, 'z': -.02, 'stripes': _FR_RUDDER},
+                   swatches={'cowl': (150, 150, 146), 'cover': (172, 174, 170), 'strut': (150, 112, 70), 'metal': (62, 60, 56)}),
+}
+
+# A Nieuport 17: span 8.16 m, length 5.80 m. The Nieuport 11 grown: broader wings (upper chord 1.31, lower 0.705), a bigger
+# Le Rhone; in the RFC's silver dope with its roundels, its Lewis on a Foster mount over the top wing.
+NIEUPORT_17 = dict(NIEUPORT_11, slug='nieuport-17', name='Nieuport 17', span=8.16, length=5.80, seed=1917, paint_y=(-4.70, 1.80),
+    fuselage=[(.96, .46, .46, -.46, 2.0), (.64, .40, .43, -.48, 2.5), (.12, .35, .43, -.46, 3.4), (-.60, .33, .40, -.42, 4.0),
+              (-1.45, .27, .32, -.34, 4.0), (-2.40, .19, .23, -.23, 4.0), (-3.25, .10, .16, -.12, 4.0), (-3.82, .03, .12, -.03, 4.0)],
+    wings=[_wing(8.19, 1.31, .78, 1.00, 0.0, thick=.05, ailerons={'from': 2.45, 'to': 3.94, 'cut': .72}, rnd=.28, tip=1.05),
+           _wing(7.80, .705, .45, -.44, 1.5, thick=.05, rnd=.30, tip=.56)],
+    struts=[{'a': ('wing', 1, 3.15, .45), 'b': ('wing', 0, 3.20, .12), 'w': .065}, {'a': ('wing', 1, 3.15, .45), 'b': ('wing', 0, 3.20, .72), 'w': .065},
+            {'a': (.29, .60, .44), 'b': ('wing', 0, .38, .12), 'w': .05}, {'a': (.29, .00, .46), 'b': ('wing', 0, .38, .72), 'w': .05}],
+    wires=[{'a': ('wing', 1, .42, .30), 'b': ('wing', 0, 3.15, .12)}, {'a': ('wing', 1, .42, .60), 'b': ('wing', 0, 3.15, .72)}],
+    tailplane=dict(NIEUPORT_11['tailplane'], half_span=1.30, root_chord=.86, le_y=-3.20),
+    fin=dict(NIEUPORT_11['fin'], le_y=-3.74, root_chord=.62, height=.84),
+    rudder=dict(_NOFIN, **{'from': .0, 'to': .82}),
+    prop={'y': 1.36, 'radius': 1.22, 'blades': 2, 'chord': .22, 'pitch': 2.3, 'spinner_len': .08, 'spinner_r': .08},
+    cowl={'back': .90, 'front': 1.31, 'r': .47, 'open': .32}, engine={'y': 1.10, 'r': .41, 'cyl': 9},
+    pilot={'y': -.68, 'z': .52},
+    gear={'fixed': True, 'track': 1.55, 'axle_y': .44, 'axle_z': -1.14, 'wheel_r': .32, 'wheel_w': .08,
+          'legs': [(.31, .74, -.46), (.31, .10, -.46)]},
+    tailskid={'top': (0, -3.48, -.06), 'foot': (0, -3.84, -.42)},
+    lewis_top={'at': (0, .34, 1.11), 'len': 1.0},
+    scheme=dict(_RFC, upper='plain', upper_col=(170, 172, 168), under_col=(184, 184, 178), nose_y=.78, nose_col=(150, 150, 146),
+                cockpit=(-.68, .28, .22), seams=[.40, -.95, -2.0],
+                marks=[('wing_top', 0, 3.15, 1.05, 'rfc'), ('wing_bottom', 1, 3.15, .64, 'rfc'), ('side', -1.85, -.02, .54, 'rfc')],
+                rudder={'y': -3.74, 'end': -4.36, 'z': -.02, 'stripes': _RFC_RUDDER},
+                swatches={'cowl': (150, 150, 146), 'cover': (170, 172, 168), 'strut': (150, 112, 70), 'metal': (62, 60, 56)}))
+
+# A Nieuport 28: span 8.00 m, length 6.20 m. A slim round body, two full wings of much the same size with rounded tips, one bay
+# of parallel struts, ailerons on the lower wing only; a Gnome in a round cowl open at the bottom, two Vickers off to the left;
+# a fin. In the Air Service's colours: the French camouflage above, red, blue and white roundels.
+NIEUPORT_28 = {
+    'slug': 'nieuport-28', 'size_tol': .02, 'name': 'Nieuport 28', 'span': 8.00, 'length': 6.20, 'seed': 1918, 'paint_y': (-4.95, 1.95),
+    'fuselage': [(1.06, .44, .44, -.44, 2.0), (.70, .40, .43, -.46, 2.2), (.10, .36, .44, -.44, 2.4), (-.60, .34, .42, -.40, 2.5),
+                 (-1.50, .28, .34, -.32, 2.5), (-2.50, .19, .25, -.22, 2.5), (-3.40, .10, .17, -.12, 2.5), (-4.00, .03, .13, -.03, 2.5)],
+    'fuse_round': 2.5,
+    'wings': [_wing(8.03, 1.30, .78, .92, 0.0, thick=.05, rnd=.40, tip=.82),
+              _wing(7.70, 1.20, .44, -.44, 1.5, thick=.05, ailerons={'from': 2.30, 'to': 3.70, 'cut': .72}, rnd=.40, tip=.78)],
+    'struts': [{'a': ('wing', 1, 2.95, .12), 'b': ('wing', 0, 3.00, .12), 'w': .06}, {'a': ('wing', 1, 2.95, .72), 'b': ('wing', 0, 3.00, .72), 'w': .06},
+               {'a': (.30, .64, .42), 'b': ('wing', 0, .36, .12), 'w': .05}, {'a': (.30, .06, .44), 'b': ('wing', 0, .36, .72), 'w': .05}],
+    'wires': [{'a': ('wing', 1, .40, .12), 'b': ('wing', 0, 2.95, .12)}, {'a': ('wing', 1, .40, .72), 'b': ('wing', 0, 2.95, .72)},
+              {'a': ('wing', 0, .36, .12), 'b': ('wing', 1, 2.95, .12)}, {'a': ('wing', 0, .36, .72), 'b': ('wing', 1, 2.95, .72)}],
+    'tailplane': {'half_span': 1.30, 'root_chord': .90, 'le_y': -3.55, 'chord_line': .8, 'z': .12, 'thick': .04, 'start': .0,
+                  'tip_chord': .55, 'planform': 'taper', 'round': .55},
+    'elevator': {'from': .04, 'to': 1.26, 'cut': .50},
+    'fin': {'height': .80, 'root_chord': .70, 'le_y': -3.90, 'chord_line': .7, 'z': .13, 'thick': .04, 'tip_chord': .45,
+            'planform': 'taper', 'round': .7},
+    'rudder': {'from': .0, 'to': .78, 'cut': .40},
+    'prop': {'y': 1.50, 'radius': 1.25, 'blades': 2, 'chord': .22, 'pitch': 2.5, 'spinner_len': .10, 'spinner_r': .09},
+    'cowl': {'back': 1.00, 'front': 1.44, 'r': .46, 'open': .34}, 'engine': {'y': 1.22, 'r': .40, 'cyl': 9},
+    'canopy': [(-.24, .01, .08), (-.28, .14, .14), (-.32, .01, .13)],
+    'pilot': {'y': -.72, 'z': .52},
+    'gear': {'fixed': True, 'track': 1.60, 'axle_y': .52, 'axle_z': -1.18, 'wheel_r': .32, 'wheel_w': .09,
+             'legs': [(.30, .85, -.44), (.30, .15, -.44)]},
+    'tailskid': {'top': (0, -3.70, -.06), 'foot': (0, -4.04, -.42)},
+    'cannons': {'at': 'nose', 'xs': (-.12, -.26), 'z': .46, 'from': -.05, 'to': .78, 'r': .014, 'jacket': .03},
+    'scheme': {'upper': 'french', 'upper_cols': [(122, 74, 46), (58, 82, 50), (128, 140, 80), (198, 178, 126), (44, 42, 40)],
+               'under_col': (208, 198, 152), 'side_under_z': -.36, 'cockpit': (-.72, .28, .22), 'seams': [.50, -.40, -1.5],
+               'blue': (40, 56, 120), 'white': (232, 230, 220), 'red': (176, 44, 40), 'black': (22, 22, 22),
+               'marks': [('wing_top', 0, 3.05, 1.00, 'usas'), ('wing_bottom', 1, 2.95, .95, 'usas'), ('side', -1.95, -.02, .52, 'usas')],
+               'rudder': {'y': -4.12, 'end': -4.60, 'z': .13, 'stripes': [(176, 44, 40), (232, 230, 220), (40, 56, 120)]},
+               'swatches': {'cowl': (150, 150, 146), 'cover': (198, 178, 126), 'strut': (150, 112, 70), 'metal': (62, 60, 56)}},
+}
+
+# A Sopwith Pup: span 8.08 m, length 5.89 m. Two equal wings of about 1.5 m chord, one bay, ailerons on both; a small Le Rhone
+# under a horseshoe cowl, one Vickers in the middle; RFC khaki above and clear linen below.
+SOPWITH_PUP = {
+    'slug': 'sopwith-pup', 'size_tol': .02, 'name': 'Sopwith Pup', 'span': 8.08, 'length': 5.89, 'seed': 1916, 'paint_y': (-4.70, 1.90),
+    'fuselage': [(.98, .44, .44, -.46, 2.0), (.62, .38, .44, -.48, 2.6), (.10, .34, .45, -.48, 3.5), (-.50, .33, .42, -.46, 4.0),
+                 (-1.20, .30, .36, -.40, 4.0), (-2.00, .24, .29, -.31, 4.0), (-2.85, .16, .22, -.20, 4.0), (-3.55, .07, .18, -.08, 4.0),
+                 (-3.95, .02, .16, -.02, 4.0)],
+    'fuse_round': 4.0,
+    'wings': [_wing(8.11, 1.46, .66, 1.02, 0.0, ailerons={'from': 2.40, 'to': 3.90, 'cut': .74}, rnd=.12),
+              _wing(8.08, 1.46, .22, -.48, 3.0, ailerons={'from': 2.40, 'to': 3.90, 'cut': .74}, rnd=.12)],
+    'struts': [{'a': ('wing', 1, 2.70, .12), 'b': ('wing', 0, 2.70, .12)}, {'a': ('wing', 1, 2.70, .70), 'b': ('wing', 0, 2.70, .70)},
+               {'a': (.34, .50, .44), 'b': ('wing', 0, .42, .12), 'w': .06}, {'a': (.34, -.18, .46), 'b': ('wing', 0, .42, .70), 'w': .06}],
+    'wires': [{'a': ('wing', 1, .40, .12), 'b': ('wing', 0, 2.70, .12)}, {'a': ('wing', 1, .40, .70), 'b': ('wing', 0, 2.70, .70)},
+              {'a': ('wing', 0, .42, .12), 'b': ('wing', 1, 2.70, .12)}, {'a': ('wing', 0, .42, .70), 'b': ('wing', 1, 2.70, .70)},
+              {'a': ('wing', 1, 2.70, .12), 'b': ('wing', 0, 2.70, .70)}, {'a': ('wing', 1, 2.70, .70), 'b': ('wing', 0, 2.70, .12)}],
+    'tailplane': {'half_span': 1.30, 'root_chord': .98, 'le_y': -3.25, 'chord_line': .75, 'z': .17, 'thick': .04, 'start': .0,
+                  'tip_chord': .70, 'planform': 'taper', 'round': .45},
+    'elevator': {'from': .05, 'to': 1.26, 'cut': .52},
+    'fin': {'height': .80, 'root_chord': .74, 'le_y': -3.60, 'chord_line': .7, 'z': .16, 'thick': .04, 'tip_chord': .50,
+            'planform': 'taper', 'round': .7},
+    'rudder': {'from': .0, 'to': .78, 'cut': .42},
+    'prop': {'y': 1.45, 'radius': 1.30, 'blades': 2, 'chord': .22, 'pitch': 2.3, 'spinner_len': .10, 'spinner_r': .08},
+    'cowl': {'back': .95, 'front': 1.38, 'r': .48, 'open': .34}, 'engine': {'y': 1.16, 'r': .41, 'cyl': 9},
+    'canopy': [(-.20, .01, .10), (-.25, .16, .16), (-.30, .01, .15)],
+    'pilot': {'y': -.70, 'z': .54},
+    'gear': {'fixed': True, 'track': 1.52, 'axle_y': .45, 'axle_z': -1.22, 'wheel_r': .33, 'wheel_w': .09,
+             'legs': [(.33, .78, -.46), (.33, .10, -.48)]},
+    'tailskid': {'top': (0, -3.60, -.08), 'foot': (0, -3.98, -.48)},
+    'cannons': {'at': 'nose', 'sides': (1,), 'x': .0, 'z': .55, 'from': -.10, 'to': .72, 'r': .014, 'jacket': .034},
+    'scheme': dict(_RFC, upper='plain', upper_col=(88, 80, 50), under_col=(204, 192, 154), nose_y=.98, nose_col=(160, 162, 158),
+                   cockpit=(-.70, .30, .23), seams=[.40, -.95, -1.9, -2.8],
+                   marks=[('wing_top', 0, 3.05, 1.15, 'rfc'), ('wing_bottom', 1, 3.05, 1.15, 'rfc'), ('side', -1.80, -.02, .62, 'rfc')],
+                   rudder={'y': -3.98, 'end': -4.34, 'z': .16, 'stripes': _RFC_RUDDER},
+                   swatches={'cowl': (160, 162, 158), 'cover': (88, 80, 50), 'strut': (150, 108, 64)}),
+}
+
+# A Sopwith Triplane: span 8.08 m, length 5.74 m, height 3.20 m. Three narrow wings of the Pup's span, each with ailerons, one
+# broad strut a side running through all three; the Pup's tail made smaller; a Clerget; one Vickers. Painted as one of No. 10
+# Naval's "Black Flight": khaki with a black cowl.
+SOPWITH_TRIPLANE = {
+    'slug': 'sopwith-triplane', 'size_tol': .02, 'name': 'Sopwith Triplane', 'span': 8.08, 'length': 5.74, 'seed': 1917, 'paint_y': (-4.58, 1.85),
+    'fuselage': [(.96, .46, .46, -.48, 2.0), (.60, .39, .45, -.50, 2.6), (.08, .35, .46, -.50, 3.5), (-.50, .34, .43, -.47, 4.0),
+                 (-1.20, .30, .37, -.40, 4.0), (-2.00, .24, .29, -.31, 4.0), (-2.80, .16, .22, -.20, 4.0), (-3.45, .07, .18, -.08, 4.0),
+                 (-3.85, .02, .16, -.02, 4.0)],
+    'fuse_round': 4.0,
+    'wings': [dict(_wing(8.11, .89, .60, 1.60, 0.0, thick=.05, ailerons={'from': 2.40, 'to': 3.95, 'cut': .70}, rnd=.10), step=.40),
+              dict(_wing(8.11, .89, .40, .56, 0.0, thick=.05, ailerons={'from': 2.40, 'to': 3.95, 'cut': .70}, rnd=.10), step=.40),
+              dict(_wing(8.11, .89, .18, -.50, 0.0, thick=.05, ailerons={'from': 2.40, 'to': 3.95, 'cut': .70}, rnd=.10), step=.40)],
+    'struts': [{'a': ('wing', 2, 2.70, .40), 'b': ('wing', 0, 2.70, .40), 'w': .16, 't': .03},
+               {'a': (.34, .48, .44), 'b': ('wing', 0, .40, .12), 'w': .05}, {'a': (.34, -.06, .45), 'b': ('wing', 0, .40, .70), 'w': .05}],
+    'wires': [{'a': ('wing', 2, .40, .20), 'b': ('wing', 0, 2.70, .20)}, {'a': ('wing', 0, .40, .20), 'b': ('wing', 2, 2.70, .20)},
+              {'a': ('wing', 2, .40, .60), 'b': ('wing', 0, 2.70, .60)}],
+    'tailplane': {'half_span': 1.22, 'root_chord': .92, 'le_y': -3.17, 'chord_line': .75, 'z': .17, 'thick': .04, 'start': .0,
+                  'tip_chord': .65, 'planform': 'taper', 'round': .45},
+    'elevator': {'from': .05, 'to': 1.18, 'cut': .52},
+    'fin': {'height': .80, 'root_chord': .72, 'le_y': -3.52, 'chord_line': .7, 'z': .16, 'thick': .04, 'tip_chord': .50,
+            'planform': 'taper', 'round': .7},
+    'rudder': {'from': .0, 'to': .78, 'cut': .42},
+    'prop': {'y': 1.40, 'radius': 1.31, 'blades': 2, 'chord': .23, 'pitch': 2.4, 'spinner_len': .10, 'spinner_r': .08},
+    'cowl': {'back': .92, 'front': 1.34, 'r': .50, 'open': .36}, 'engine': {'y': 1.12, 'r': .43, 'cyl': 9},
+    'canopy': [(-.22, .01, .10), (-.27, .16, .16), (-.32, .01, .15)],
+    'pilot': {'y': -.70, 'z': .54},
+    'gear': {'fixed': True, 'track': 1.52, 'axle_y': .44, 'axle_z': -1.25, 'wheel_r': .33, 'wheel_w': .09,
+             'legs': [(.33, .76, -.48), (.33, .10, -.50)]},
+    'tailskid': {'top': (0, -3.50, -.08), 'foot': (0, -3.88, -.48)},
+    'cannons': {'at': 'nose', 'sides': (1,), 'x': .0, 'z': .55, 'from': -.12, 'to': .70, 'r': .014, 'jacket': .034},
+    'scheme': dict(_RFC, upper='plain', upper_col=(88, 80, 50), under_col=(204, 192, 154), nose_y=.96, nose_col=(26, 26, 26),
+                   cockpit=(-.70, .30, .23), seams=[.40, -.95, -1.9, -2.8],
+                   marks=[('wing_top', 0, 3.10, .80, 'rfc'), ('wing_bottom', 2, 3.10, .80, 'rfc'), ('side', -1.80, -.02, .62, 'rfc')],
+                   rudder={'y': -3.86, 'end': -4.24, 'z': .16, 'stripes': _RFC_RUDDER},
+                   swatches={'cowl': (26, 26, 26), 'cover': (88, 80, 50), 'strut': (150, 108, 64)}),
+}
+
+# A SPAD VII: span 7.82 m, length 6.08 m. The XIII's smaller forerunner: the same round radiator nose and thin wings with the
+# extra struts halfway out, a shorter body, one Vickers; clear-doped linen with French cockades.
+SPAD_VII = dict(_tail_scaled(SPAD_XIII, .954), slug='spad-s7', size_tol=.02, name='SPAD S.VII', span=7.82, length=6.08, seed=1916,
+    wings=[_wing(7.85, 1.30, .42, .78, 0.0, thick=.06, ailerons={'from': 2.35, 'to': 3.72, 'cut': .74}, rnd=.05),
+           _wing(7.57, 1.20, .37, -.42, 0.0, thick=.06, rnd=.05)],
+    struts=[{'a': ('wing', 1, 3.05, .15), 'b': ('wing', 0, 3.05, .15)}, {'a': ('wing', 1, 3.05, .70), 'b': ('wing', 0, 3.05, .70)},
+            {'a': ('wing', 1, 1.65, .15), 'b': ('wing', 0, 1.65, .15), 'w': .05, 't': .022}, {'a': ('wing', 1, 1.65, .70), 'b': ('wing', 0, 1.65, .70), 'w': .05, 't': .022},
+            {'a': (.41, .32, .46), 'b': ('wing', 0, .41, .15), 'w': .06}, {'a': (.41, -.24, .48), 'b': ('wing', 0, .41, .70), 'w': .06}],
+    wires=[{'a': ('wing', 1, .44, .15), 'b': ('wing', 0, 3.05, .15)}, {'a': ('wing', 1, .44, .70), 'b': ('wing', 0, 3.05, .70)},
+           {'a': ('wing', 0, .41, .15), 'b': ('wing', 1, 3.05, .15)}, {'a': ('wing', 0, .41, .70), 'b': ('wing', 1, 3.05, .70)}],
+    cannons={'at': 'nose', 'sides': (1,), 'x': .0, 'z': .55, 'from': -.02, 'to': .78, 'r': .014, 'jacket': .034})
+SPAD_VII['scheme'] = dict(SPAD_VII['scheme'], upper='plain', upper_col=(198, 180, 132), under_col=(210, 198, 158),
+                          marks=[('wing_top', 0, 3.10, 1.10, 'french'), ('wing_bottom', 1, 3.00, 1.00, 'french'), ('side', -1.90, -.02, .56, 'french')],
+                          swatches=dict(SPAD_XIII['scheme']['swatches'], cover=(198, 180, 132)))
+
+# An Albatros D.II: upper span 8.50 m, lower 8.00 m, length 7.35 m. Two full wings, the upper brought down close over the
+# plywood body, parallel struts; an early one, with the flat Windhoff radiators on each side of the body; twin Spandaus.
+ALBATROS_D2 = dict(ALBATROS_D3, slug='albatros-d2', name='Albatros D.II', span=8.50, length=7.35, seed=1916,
+    wings=[_wing(8.53, 1.55, .78, .78, 0.0, thick=.065, ailerons={'from': 2.90, 'to': 4.15, 'cut': .74}, rnd=.12, tip=1.20),
+           _wing(8.00, 1.40, .38, -.46, 2.0, thick=.065, rnd=.12, tip=1.10)],
+    struts=[{'a': ('wing', 1, 2.85, .12), 'b': ('wing', 0, 2.95, .12), 'w': .06}, {'a': ('wing', 1, 2.85, .72), 'b': ('wing', 0, 2.95, .72), 'w': .06},
+            {'a': (.30, .58, .40), 'b': ('wing', 0, .40, .14), 'w': .05}, {'a': (.30, -.12, .44), 'b': ('wing', 0, .40, .70), 'w': .05}],
+    wires=[{'a': ('wing', 1, .45, .14), 'b': ('wing', 0, 2.90, .14)}, {'a': ('wing', 1, .45, .70), 'b': ('wing', 0, 2.90, .70)},
+           {'a': ('wing', 0, .40, .14), 'b': ('wing', 1, 2.85, .14)}, {'a': ('wing', 0, .40, .70), 'b': ('wing', 1, 2.85, .70)}],
+    boxes=[{'at': (0, .98, .46), 'size': (.18, .92, .14), 'colour': 'metal'},
+           {'at': (.43, .45, .02), 'size': (.05, .50, .42), 'colour': 'radiator'}, {'at': (-.43, .45, .02), 'size': (.05, .50, .42), 'colour': 'radiator'}],
+    prop={'y': 1.64, 'radius': 1.38, 'blades': 2, 'chord': .25, 'pitch': 2.6, 'spinner_len': .40, 'spinner_r': .22},
+    scheme=dict(ALBATROS_D3['scheme'], upper_cols=[(118, 100, 58), (70, 88, 50)], under_col=(196, 198, 176),
+                marks=[('wing_top', 0, 3.40, 1.05, 'pattee'), ('wing_bottom', 1, 3.20, 1.00, 'pattee'), ('side', -2.55, -.03, .52, 'pattee')]))
+
+# A Halberstadt D.II: span 8.80 m, length 7.30 m. A slim, square-sided body, two bays of struts, the radiator in the top wing,
+# ailerons on the top wing only, no fixed fin in front of the rudder; a Mercedes with its cylinders out of the top, one Spandau.
+HALBERSTADT_D2 = {
+    'slug': 'halberstadt-d2', 'size_tol': .02, 'name': 'Halberstadt D.II', 'span': 8.80, 'length': 7.30, 'seed': 1916, 'paint_y': (-5.70, 2.25),
+    'fuselage': [(1.60, .24, .24, -.28, 2.0), (1.38, .34, .38, -.42, 3.0), (.90, .37, .42, -.48, 4.0), (.20, .37, .43, -.50, 4.5),
+                 (-.60, .35, .41, -.46, 4.5), (-1.50, .29, .34, -.38, 4.5), (-2.50, .21, .26, -.27, 4.5), (-3.50, .13, .19, -.16, 4.5),
+                 (-4.40, .05, .13, -.06, 4.5), (-4.75, .02, .11, -.02, 4.5)],
+    'fuse_round': 4.5,
+    'wings': [_wing(8.83, 1.40, .72, .96, 0.0, thick=.06, ailerons={'from': 3.05, 'to': 4.30, 'cut': .74}, rnd=.10, tip=1.30),
+              _wing(8.40, 1.35, .40, -.46, 2.0, thick=.06, rnd=.10, tip=1.25)],
+    'struts': [{'a': ('wing', 1, 1.90, .12), 'b': ('wing', 0, 1.95, .12)}, {'a': ('wing', 1, 1.90, .72), 'b': ('wing', 0, 1.95, .72)},
+               {'a': ('wing', 1, 3.70, .12), 'b': ('wing', 0, 3.80, .12)}, {'a': ('wing', 1, 3.70, .72), 'b': ('wing', 0, 3.80, .72)},
+               {'a': (.30, .58, .42), 'b': ('wing', 0, .38, .12), 'w': .05}, {'a': (.30, -.04, .44), 'b': ('wing', 0, .38, .72), 'w': .05}],
+    'wires': [{'a': ('wing', 1, .42, .12), 'b': ('wing', 0, 1.95, .12)}, {'a': ('wing', 1, 1.90, .12), 'b': ('wing', 0, 3.80, .12)},
+              {'a': ('wing', 0, .38, .12), 'b': ('wing', 1, 1.90, .12)}, {'a': ('wing', 0, 1.95, .12), 'b': ('wing', 1, 3.70, .12)},
+              {'a': ('wing', 1, .42, .72), 'b': ('wing', 0, 1.95, .72)}, {'a': ('wing', 1, 1.90, .72), 'b': ('wing', 0, 3.80, .72)}],
+    'tailplane': {'half_span': 1.50, 'root_chord': 1.00, 'le_y': -4.20, 'chord_line': .8, 'z': .10, 'thick': .04, 'start': .0,
+                  'tip_chord': .60, 'planform': 'taper', 'round': .45},
+    'elevator': {'from': .05, 'to': 1.46, 'cut': .52},
+    'fin': {'height': .92, 'root_chord': .70, 'le_y': -4.68, 'chord_line': .5, 'z': -.06, 'thick': .04, 'tip_chord': .56,
+            'planform': 'taper', 'round': .7},
+    'rudder': dict(_NOFIN, **{'from': .0, 'to': .90}),
+    'prop': {'y': 1.62, 'radius': 1.36, 'blades': 2, 'chord': .24, 'pitch': 2.5, 'spinner_len': .30, 'spinner_r': .18},
+    'boxes': [{'at': (0, 1.00, .46), 'size': (.18, .85, .16), 'colour': 'metal'}, {'at': (0, .30, 1.00), 'size': (.44, .36, .06), 'colour': 'radiator', 'taper': .95}],
+    'pipes': [{'a': (.30, 1.30, .30), 'b': (.36, .55, .22), 'r': .04, 'one': True}],
+    'canopy': [(-.10, .01, .10), (-.15, .15, .16), (-.20, .01, .15)],
+    'pilot': {'y': -.45, 'z': .52},
+    'gear': {'fixed': True, 'track': 1.70, 'axle_y': .58, 'axle_z': -1.28, 'wheel_r': .36, 'wheel_w': .10,
+             'legs': [(.34, .98, -.46), (.34, .22, -.48)], 'wires': [((.34, .98, -.46), (.70, .58, -1.26))]},
+    'tailskid': {'top': (0, -4.40, -.08), 'foot': (0, -4.80, -.46)},
+    'cannons': {'at': 'nose', 'sides': (1,), 'x': .10, 'z': .52, 'from': -.02, 'to': .70, 'r': .014, 'jacket': .03},
+    # mottled greens and browns above, pale blue below, the 1916 cross, a white rudder with a cross
+    'scheme': dict(_GER, upper='patches', upper_cols=[(84, 96, 58), (110, 88, 60), (128, 122, 84)], under_col=(150, 182, 200), patch=.8,
+                   nose_y=1.10, nose_col=(120, 118, 106), cockpit=(-.48, .28, .22), rib=.28, side_under_z=None,
+                   marks=[('wing_top', 0, 3.50, 1.05, 'pattee'), ('wing_bottom', 1, 3.30, 1.00, 'pattee'), ('side', -2.60, -.02, .48, 'pattee')],
+                   rudder={'y': -4.68, 'z': -.06, 'cross': (-5.05, .38, .46, 'pattee')},
+                   swatches={'cowl': (120, 118, 106), 'cover': (84, 96, 58), 'strut': (70, 72, 60), 'radiator': (70, 60, 44), 'metal': (66, 64, 60), 'spinner': (120, 118, 106)}),
+}
+
+# A Pfalz D.III: span 9.40 m, length 6.95 m. A round plywood monocoque body, the upper wing much the larger with the radiator
+# set to the right in it, one bay of struts to a narrower two-spar lower wing; the guns buried in the body, only their
+# muzzles showing; a small fin. Pfalz's silver-grey finish all over.
+PFALZ_D3 = {
+    'slug': 'pfalz-d3', 'size_tol': .02, 'name': 'Pfalz D.III', 'span': 9.40, 'length': 6.95, 'seed': 1917, 'paint_y': (-5.35, 2.25),
+    'fuselage': [(1.58, .22, .22, -.26, 2.0), (1.36, .34, .36, -.42, 2.0), (.90, .39, .44, -.50, 2.0), (.20, .40, .47, -.53, 2.0),
+                 (-.60, .39, .46, -.51, 2.0), (-1.50, .33, .39, -.43, 2.0), (-2.50, .23, .29, -.30, 2.0), (-3.50, .13, .20, -.17, 2.0),
+                 (-4.30, .05, .14, -.06, 2.0), (-4.65, .02, .12, -.02, 2.0)],
+    'fuse_round': 2.0,
+    'wings': [_wing(9.43, 1.40, .80, .84, 0.0, thick=.06, ailerons={'from': 3.25, 'to': 4.60, 'cut': .74}, rnd=.12, tip=1.15),
+              _wing(8.60, 1.05, .45, -.46, 2.0, thick=.06, rnd=.15, tip=.80)],
+    'struts': [{'a': ('wing', 1, 3.15, .14), 'b': ('wing', 0, 3.25, .12), 'w': .065}, {'a': ('wing', 1, 3.15, .70), 'b': ('wing', 0, 3.25, .70), 'w': .065},
+               {'a': (.30, .60, .42), 'b': ('wing', 0, .40, .12), 'w': .05}, {'a': (.30, -.02, .45), 'b': ('wing', 0, .40, .70), 'w': .05}],
+    'wires': [{'a': ('wing', 1, .45, .20), 'b': ('wing', 0, 3.15, .12)}, {'a': ('wing', 1, .45, .70), 'b': ('wing', 0, 3.15, .70)},
+              {'a': ('wing', 0, .40, .12), 'b': ('wing', 1, 3.15, .14)}],
+    'tailplane': {'half_span': 1.40, 'root_chord': 1.00, 'le_y': -3.95, 'chord_line': .8, 'z': .10, 'thick': .04, 'start': .0,
+                  'tip_chord': .55, 'planform': 'taper', 'round': .5},
+    'elevator': {'from': .05, 'to': 1.36, 'cut': .52},
+    'fin': {'height': .82, 'root_chord': .78, 'le_y': -4.25, 'chord_line': .8, 'z': .10, 'thick': .04, 'tip_chord': .46, 'planform': 'taper', 'round': .6},
+    'rudder': {'from': .0, 'to': .80, 'cut': .40},
+    'prop': {'y': 1.60, 'radius': 1.38, 'blades': 2, 'chord': .25, 'pitch': 2.6, 'spinner_len': .32, 'spinner_r': .21},
+    'boxes': [{'at': (.30, .28, .90), 'size': (.40, .34, .06), 'colour': 'radiator', 'taper': .95}],
+    'pipes': [{'a': (.36, 1.25, .26), 'b': (.44, .50, .22), 'r': .04, 'one': True}],
+    'canopy': [(-.10, .01, .10), (-.15, .15, .17), (-.20, .01, .16)],
+    'pilot': {'y': -.45, 'z': .52},
+    'gear': {'fixed': True, 'track': 1.76, 'axle_y': .55, 'axle_z': -1.28, 'wheel_r': .37, 'wheel_w': .10,
+             'legs': [(.36, .96, -.48), (.36, .22, -.50)], 'wires': [((.36, .96, -.48), (.74, .55, -1.26))]},
+    'tailskid': {'top': (0, -4.20, -.10), 'foot': (0, -4.62, -.46)},
+    'cannons': {'at': 'nose', 'x': .12, 'z': .40, 'from': .70, 'to': 1.10, 'r': .014},
+    'scheme': dict(_GER, upper='plain', upper_col=(164, 168, 166), under_col=(176, 180, 178), nose_y=1.10, nose_col=(132, 134, 130),
+                   cockpit=(-.48, .28, .22), rib=.30, side_under_z=None, seams=[.60, -.80, -2.2],
+                   marks=[('wing_top', 0, 3.80, 1.05, 'pattee'), ('wing_bottom', 1, 3.40, .84, 'pattee'), ('side', -2.50, -.03, .50, 'pattee')],
+                   rudder={'y': -4.40, 'z': .10, 'cross': (-4.70, .48, .42, 'pattee')},
+                   swatches={'cowl': (132, 134, 130), 'cover': (164, 168, 166), 'strut': (120, 122, 118), 'radiator': (70, 60, 44), 'metal': (66, 64, 60), 'spinner': (132, 134, 130)}),
 }
 
 # ---------------------------------------------------------------- 1943-44
@@ -1081,6 +1415,7 @@ def paint_tiers(S, R):
     def mark(blk, U, V, cu, cv, size, kind):
         if kind == 'rfc': _rings(blk, U, V, cu, cv, size, [(1, C['blue']), (.66, C['white']), (.33, C['red'])])
         elif kind == 'french': _rings(blk, U, V, cu, cv, size, [(1, C['red']), (.66, C['white']), (.33, C['blue'])])
+        elif kind == 'usas': _rings(blk, U, V, cu, cv, size, [(1, C['red']), (.66, C['blue']), (.33, C['white'])])   # the American star-less roundel of 1918
         elif kind == 'pattee': _pattee(blk, U, V, cu, cv, size, C['black'], C['white'])
         elif kind == 'balken': _balken(blk, U, V, cu, cv, size, C['black'], C['white'])
     def put(u0, v0, blk): r0 = int(round(v0*SZ)); c0 = int(round(u0*SZ)); img[r0:r0+blk.shape[0], c0:c0+blk.shape[1]] = blk
@@ -1417,11 +1752,11 @@ def build(S):
     # guns: in the wings (one or several a side), or over the engine firing through the propeller
     C = S.get('cannons') or {'at': 'nose', 'sides': ()}; cb = []      # a bomber has none fixed: its guns are in its turrets
     if C.get('at') == 'nose':
-        for side in C.get('sides', (1, -1)):
-            ob = cylinder('cannons', (side*C['x'], C['from'], C['z']), (side*C['x'], C['to'], C['z']), C['r'], 10); unwrap(S, R, ob, SW['metal']); cb.append(ob)
+        for gx in (C['xs'] if 'xs' in C else [side*C['x'] for side in C.get('sides', (1, -1))]):     # 'xs': each gun's own x (two guns off to one side)
+            ob = cylinder('cannons', (gx, C['from'], C['z']), (gx, C['to'], C['z']), C['r'], 10); unwrap(S, R, ob, SW['metal']); cb.append(ob)
             if C.get('jacket'):                                   # the water or air jacket of a 1917 machine gun, and its breech
-                cb.append(plain(cylinder('cannons', (side*C['x'], C['from'], C['z']), (side*C['x'], C['from'] + (C['to']-C['from'])*.72, C['z']), C['jacket'], 10), 'metal'))
-                cb.append(plain(box('cannons', (side*C['x'], C['from']-.12, C['z']-.01), (.07, .30, .11), .9), 'metal'))
+                cb.append(plain(cylinder('cannons', (gx, C['from'], C['z']), (gx, C['from'] + (C['to']-C['from'])*.72, C['z']), C['jacket'], 10), 'metal'))
+                cb.append(plain(box('cannons', (gx, C['from']-.12, C['z']-.01), (.07, .30, .11), .9), 'metal'))
     Wl = tiers[-1]; halfl = Wl['span']/2
     for side in ((1, -1) if C.get('at') != 'nose' else ()):
         for k, sp in enumerate(C['xs'] if 'xs' in C else [C['x']]):
@@ -1615,6 +1950,8 @@ def run(S):
 
 PLANES = {'camel': 'SOPWITH_CAMEL', 'spad': 'SPAD_XIII', 'dr1': 'FOKKER_DR1', 'd7': 'FOKKER_D7',
           'dfw': 'DFW_C5', 're8': 'RE8', 'd5a': 'ALBATROS_D5A', 'se5a': 'SE5A', 'f2b': 'BRISTOL_F2B', 'd3': 'ALBATROS_D3',
+          'e3': 'FOKKER_E3', 'n11': 'NIEUPORT_11', 'n17': 'NIEUPORT_17', 'n28': 'NIEUPORT_28', 'pup': 'SOPWITH_PUP',
+          'tripe': 'SOPWITH_TRIPLANE', 'spad7': 'SPAD_VII', 'd2': 'ALBATROS_D2', 'hal2': 'HALBERSTADT_D2', 'pfalz3': 'PFALZ_D3',
           'spitfire': 'SPITFIRE_IX', 'bf109g': 'BF109G', 'p51d': 'P51D', 'fw190': 'FW190A8', 'lancaster': 'LANCASTER'}
 if __name__ == '__main__':
     import sys

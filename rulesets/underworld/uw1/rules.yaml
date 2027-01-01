@@ -3,7 +3,7 @@
 # game's exact rule has been read from its program; the rest come from the game or its manual.
 # Mods override any entry by its id, or add new ones.
 format: "rabblings-ruleset"
-version: 1
+version: 2
 game: "uw1"
 
 start:
@@ -21,7 +21,7 @@ movement:             # squares a second; walk, run, back and turn measured in t
   jump: 3.1
   gravity: 9.5
   step_up: 0.32       # one height step is 0.25; two need a jump
-  eye_height: 0.62
+  eye_height: 0.66
   body_radius: 0.17
   body_height: 0.75
   reach: 2.2
@@ -43,10 +43,11 @@ combat:
   hit_from: 16
   crit_from: 29
   crit_damage: 2
-  creature_reach: 1.05
+  creature_reach: 1.25 # the original's: a creature fights within 10 eighths of a square (UW.EXE 0x195EA, 0x19A01)
   player_reach: 1.35
   notice: 8           # squares
-  creature_pause: 1.4 # seconds between a creature's blows (ours)
+  creature_pause: 1.4 # seconds (ours); no longer used: blows, spells and throws follow the program's turns
+  creature_tick: 0.25 # seconds per creature's turn in a fight: 4 sixteenths of a second, read from UW.EXE (0x19A87, 0x1B8C8); a creature in reach starts a swing one turn in four and lands it five turns on
   draw_base: 0.12     # how fast the arm draws back: base + charge_speed / draw_by, in full draws a second (ours)
   draw_by: 26
   spare_strength: 14  # a creature's strength / this is added to its damage; the player's strength / this to his (ours)
@@ -119,4 +120,4 @@ world:
   picture_scale: 64   # picture dots to a square
   # how light falls off comes from the game's own SHADES.DAT. To change it, add here
   # shades: [[start, rate, reach, lead], ...] for lights 0 (none) to 7 (sunlight): darkness (0 to 15) is
-  # start + rate x (squares away + lead/8) / 10, and nothing shows beyond reach squares. (Checked against the original.)
+  # start + max(0, rate x 0.177 x steps + lead), at most 14, a step being 2 squares, and black beyond reach steps (the original's own rule, from its code)

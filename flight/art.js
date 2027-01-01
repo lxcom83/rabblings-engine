@@ -45,6 +45,14 @@ function sky(THREE,name){if(SK[name])return SK[name];const o=SKIES[name]||SKIES.
 /* the game's colour col (linear) at world place p: what it looks like is kept (a field stays a field where the game put it), and the
    picture whose colour it is closest to lends it its detail near the plane, the fields picture further off */
 const groundGLSL=`
+/* the pictures repeat, and the eye finds the repeat (the same blotch every 42 m): each is read twice, the second turned and
+   at another size, and a slow noise over the land says how much of each, so no two stretches show the same pattern */
+float rabVN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453),b=fract(sin(dot(i+vec2(1.,0.),vec2(127.1,311.7)))*43758.5453),
+        c=fract(sin(dot(i+vec2(0.,1.),vec2(127.1,311.7)))*43758.5453),d=fract(sin(dot(i+vec2(1.,1.),vec2(127.1,311.7)))*43758.5453);
+  return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
+vec3 rabNT(sampler2D t,vec2 uv){float k=smoothstep(.42,.58,rabVN(uv*.43+vec2(3.1,7.7)));   /* a sharp hand-over, so the detail is not dulled by the mix */
+  return mix(texture2D(t,uv).rgb,texture2D(t,mat2(.6,-.8,.8,.6)*uv*1.37+vec2(.37,.11)).rgb,k);}
 vec3 rabArt(vec3 col,vec2 p,float dist,float t){
   float lum=dot(col,vec3(.3,.59,.11)),mx=max(col.r,max(col.g,col.b)),mn=min(col.r,min(col.g,col.b)),sat=(mx-mn)/(mx+.02);
   float gr=col.g-max(col.r,col.b)*.92;
@@ -53,15 +61,17 @@ vec3 rabArt(vec3 col,vec2 p,float dist,float t){
   float wG=smoothstep(-.02,.02,gr)*(1.-wF)*(1.-wW);
   float wM=max(0.,1.-wW-wF-wG);
   float n1=1.-smoothstep(300.,2600.,dist),n2=1.-smoothstep(3000.,16000.,dist);
-  vec3 g=texture2D(uArtGrass,p/42.).rgb/uMGrass, f=(texture2D(uArtFields,p/1300.+.37).rgb+texture2D(uArtFields,mat2(.8,-.6,.6,.8)*p/1730.).rgb)*.5/uMFields,
-       o=texture2D(uArtForest,p/260.).rgb/uMForest, m=texture2D(uArtMud,p/140.).rgb/uMMud,
+  vec3 g=rabNT(uArtGrass,p/42.)/uMGrass, f=(texture2D(uArtFields,p/1300.+.37).rgb+texture2D(uArtFields,mat2(.8,-.6,.6,.8)*p/1730.).rgb)*.5/uMFields,
+       o=rabNT(uArtForest,p/260.)/uMForest, m=rabNT(uArtMud,p/140.)/uMMud,
        w=texture2D(uArtWater,p/240.+vec2(t*.004,t*.0025)).rgb/uMWater;
   vec3 r=vec3(1.);
   r=mix(r,mix(vec3(1.),g,n1)*mix(vec3(1.),f,n2*.45*(1.-n1*.6)),wG);
   r=mix(r,mix(vec3(1.),o,max(n1,n2*.6)),wF);
   r=mix(r,mix(vec3(1.),m,max(n1,n2*.5)),wM*(1.-smoothstep(.25,.5,lum)));
   r=mix(r,mix(vec3(1.),w,n2),wW);
-  r=pow(r,vec3(1.6));float k=texture2D(uArtGrain,p/9.).g/.37;r*=mix(1.,k,n1*.35*(1.-smoothstep(60.,600.,dist)));
+  r=pow(r,vec3(1.6));float k=rabNT(uArtGrain,p/9.).g/.37;
+  r*=1.+(rabVN(p/1100.+vec2(11.,5.))-.5)*.16*(wG+wF*.5);   /* the lie of the land, light and dark a kilometre across, over the game's pictures' own repeat */
+  r*=mix(1.,k,n1*.35*(1.-smoothstep(60.,600.,dist)));
   return col*clamp(r,vec3(.25),vec3(2.2));}`;
 
 /* concrete over the runways: rects [{x, y, len, wid, ang}] in the map's metres (x east, y north; the world's z is -y). Each strip

@@ -19,7 +19,7 @@ A mod sits in a `MODS` folder, one folder per mod, and holds only what changes. 
 ```
 MODS/
   sharper-daggers~1/
-    metadata.yaml     id: "sharper-daggers", name: "Sharper daggers", version: 1, author: "you", game: "uw1", ruleset: 1
+    metadata.yaml     id: "sharper-daggers", name: "Sharper daggers", version: 1, author: "you", game: "uw1", ruleset: 2
     equipment.yaml    the lines below
 ```
 
@@ -39,7 +39,7 @@ creatures:
 
 Entries are matched by `id`; fields you leave out keep their value; a new `id` adds a new entry. `rules.yaml` parts (`movement`, `combat` and so on) are matched field by field. Keep only the lines you change: these files are still being corrected against the originals, and a full copy would undo those fixes.
 
-Ruleset version: 1.
+Ruleset version: 2 (2 January 2027: creature reach and turns, eye height, light, healing and mana, measured against the originals).
 
 ## Words the engine knows
 
