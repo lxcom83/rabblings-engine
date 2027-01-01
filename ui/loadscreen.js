@@ -128,7 +128,7 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
     P.querySelector('.rl-ptext').textContent=(text||'')+(frac!=null?' '+Math.round(Math.max(0,Math.min(1,frac))*100)+'%':'');}
   function done(){const P=q('.rl-prog');if(P)P.hidden=true;}
   /* what the bar says while a dropped folder is listed, and a word that a whole CD takes longer */
-  const LONG=' (a whole CD: this takes a little longer)',BIG=n=>'Reading what you dropped'+(n?': '+n+' files':'')+(n>400?LONG:'');
+  const LONG=' (a whole CD: this takes a little longer)',BIG=n=>'Reading what you dropped'+(n?': '+n+' files':'')+(n>400&&cfg.discs?LONG:'');
   const DISC=/\.(iso|gog|bin|img|nrg)$/i,discs=!!cfg.discs&&!!root.RabIso,isDisc=x=>discs&&DISC.test(x.path||x.file.name),isCue=x=>discs&&/\.cue$/i.test(x.path||x.file.name);
   /* a CD image: its files handed on as Blobs that point into it (nothing is copied until the game reads one) */
   async function addDisc(file,name){progress('Reading the CD image '+name+LONG,null);const d=await root.RabIso.open(file),got=[];
@@ -203,7 +203,7 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
   inZip.onchange=()=>{const l=[...inZip.files],z=l.filter(f=>/\.zip$/i.test(f.name));for(const f of l)if(!z.includes(f))modSources.push({path:modPath(f.name),size:f.size,read:async()=>new Uint8Array(await f.arrayBuffer())});
     inZip.value='';if(z.length)addZips(z);else loadMods();};
   inMDir.onchange=()=>{for(const f of inMDir.files)modSources.push({path:modPath(f.webkitRelativePath||f.name),size:f.size,read:async()=>new Uint8Array(await f.arrayBuffer())});inMDir.value='';loadMods();};
-  for(const [sel,fn] of [['.rl-d1',async dt=>{progress(BIG(0),null);const got=await filesFromDrop(dt,n=>progress(BIG(n),null));done();addGame(got);}],['.rl-d2',async dt=>{const got=await filesFromDrop(dt);const zips=got.filter(x=>/\.zip$/i.test(x.path)).map(x=>x.file);
+  for(const [sel,fn] of [['.rl-d1',async dt=>{progress(BIG(0),null);const got=await filesFromDrop(dt,n=>progress(BIG(n),null));if(!unzipping)done();addGame(got);}],['.rl-d2',async dt=>{const got=await filesFromDrop(dt);const zips=got.filter(x=>/\.zip$/i.test(x.path)).map(x=>x.file);
       for(const x of got)if(!/\.zip$/i.test(x.path))modSources.push({path:modPath(x.path),size:x.file.size,read:async()=>new Uint8Array(await x.file.arrayBuffer())});
       if(zips.length)addZips(zips);else loadMods();}]]){
     const d=q(sel);d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over');});d.addEventListener('dragleave',()=>d.classList.remove('over'));
