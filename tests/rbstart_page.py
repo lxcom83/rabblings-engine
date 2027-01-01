@@ -29,6 +29,14 @@ def fly(pg,js,name,field):
     if field: check(s['field'] and s['ground'] and s['speed']<1 and s['thr']==0,name+': on its aerodrome, engine off '+str(s))
     else: check(not s['field'] and s['above']>50 and s['speed']>15,name+': in the air '+str(s))
     print(name,s);return s
+# each plane on the place of its seat (aerolane.dat), facing as the field does, clear of its buildings; and who rolls when
+PARK="""()=>{const M=rb.mission,r=M.flights.find(f=>f.mine),me=rb.me,lanes=RabRBMission.cached.lanes,ps=r.planes.map(e=>({i:e.p===me?-1:e.seat|0,x:e.p.pos.x,z:e.p.pos.z,h:(v=>Math.atan2(-v.x,-v.z))(new THREE.Vector3(0,0,-1).applyQuaternion(e.p.quat))}));
+  let gap=1e9;for(let a=0;a<ps.length;a++)for(let b=0;b<a;b++)gap=Math.min(gap,Math.hypot(ps[a].x-ps[b].x,ps[a].z-ps[b].z));
+  return {n:ps.length,lanes:!!lanes,spread:Math.max(...ps.map(p=>Math.abs(Math.sin(p.h-ps[0].h)))),gap:+gap.toFixed(1),ps:ps.map(p=>[p.i,+p.x.toFixed(0),+p.z.toFixed(0),+(p.h*180/Math.PI).toFixed(0)])};}"""
+ROLL="""()=>{const M=rb.mission,r=M.flights.find(f=>f.mine),me=rb.me;let told=null,T=0;const was=M.onCleared;M.onCleared=()=>{told=+T.toFixed(1);if(was)was();};const seen=new Map();for(const b of document.querySelectorAll('button'))if(/^Fly$/.test(b.textContent)&&b.offsetParent)b.click();let lastSaid='';
+      while(T<75&&!me.crashed){if(told!=null){if(T-told<.1){const q=document.getElementById('thr');q.value=100;q.dispatchEvent(new Event('input'));if(!RabRBKeys.state.engine)RabRBKeys.act('engine');RabRBKeys.act('apnav');}}
+        rb.flyFor(1/30);T+=1/30;r.planes.forEach(e=>{if(!seen.has(e)&&e.p.speed>2)seen.set(e,+T.toFixed(1));});}
+      RabRBKeys.act('apoff');return {told,seat:M.file.mis.player.position,order:(r.onLine||r.planes).map(e=>[e.p===me?'you':e.seat|0,seen.get(e)==null?null:seen.get(e),Math.round(e.p.pos.y-rb.land.heightAt(e.p.pos.x,e.p.pos.z)),!!e.dead]),away:!!r.away,crashed:me.crashed};}"""
 with sync_playwright() as P:
     b=P.chromium.launch(args=['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     pg=b.new_context(viewport={'width':900,'height':560}).new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)[:300]));pg.on('console',lambda m:m.type in('error','warning') and 'GL Driver' not in m.text and errs.append(m.text[:300]))
@@ -40,8 +48,9 @@ with sync_playwright() as P:
         pg.evaluate("rb.back&&document.body.classList.contains('rbfly')&&rb.back()");pg.wait_for_timeout(800)
         pg.evaluate("document.getElementById('career').click()");pg.wait_for_timeout(2500)
         click=lambda t:pg.evaluate("t=>{const b=[...document.querySelectorAll('#rbcareer button')].find(b=>b.textContent===t);if(b)b.click();return !!b}",t)
-        if not click('New pilot'): click('Pilots');pg.wait_for_timeout(500);click('New pilot')
-        pg.wait_for_timeout(600);pg.evaluate("i=>{const q=document.querySelectorAll('#rbcareer input');q[0].value='Kurt';q[1].value='Probe'+i;const s=document.querySelector('#rbcareer select');if(s&&i){s.selectedIndex=Math.min(1,s.options.length-1);s.dispatchEvent(new Event('change'));}}",i)
+        pg.wait_for_function("[...document.querySelectorAll('#rbcareer button')].some(b=>b.textContent==='New pilot'||b.textContent==='Pilots')",timeout=60000)
+        if not click('New pilot'): click('Pilots');pg.wait_for_function("[...document.querySelectorAll('#rbcareer button')].some(b=>b.textContent==='New pilot')",timeout=60000);click('New pilot')
+        pg.wait_for_function("(q=>q&&q.type!=='file')(document.querySelector('#rbcareer input'))",timeout=60000);pg.evaluate("i=>{const q=document.querySelectorAll('#rbcareer input');q[0].value='Kurt';q[1].value='Probe'+i;const s=document.querySelector('#rbcareer select');if(s&&i){s.selectedIndex=Math.min(1,s.options.length-1);s.dispatchEvent(new Event('change'));}}",i)
         click('Enlist');pg.wait_for_timeout(1500)
         fly(pg,"(()=>{[...document.querySelectorAll('#rbcareer button')].find(b=>b.textContent==='Fly').click()})()",'career %d'%(i+1),True)
         r=pg.evaluate(GO);check(not r['crashed'] and not r['onGround'] and r['above']>60,'career %d: it takes off '%(i+1)+str(r));print(r)
@@ -63,7 +72,10 @@ with sync_playwright() as P:
         f=pg.evaluate("i=>{const F=rb.mission.file,FT=RabRBSingle.playerFlight(F.mis),k=JSON.parse(localStorage.getItem('rb3d.single.files.'+i)||'null'),r=k&&RabRBSingle.read({dat:Uint8Array.from(k.dat),mis:Uint8Array.from(k.mis),dsc:Uint8Array.from(k.dsc)});return {first:FT.waypoints[0].action,last:FT.waypoints[FT.waypoints.length-1].action,n:FT.waypoints.length,count:FT.count,type:FT.type,hour:FT.start/36e5,foes:rb.mission.pending.length,kept:r?r.problems:'none'}}",'t%d'%i)
         check(pg.evaluate('rb.mission.base')==m['planner']['start'],'builder %s: the brief names the START aerodrome'%kind)
         check(f['first']==11 and (f['last']==12 or ty==7) and f['count']==cnt and f['type']==ty and abs(f['hour']-22/3)<.001 and f['kept']==[],'builder %s: take-off, route, landing, its size and hour, kept in the game\'s form '%kind+str(f));print('  ',f)
-    r=pg.evaluate(GO);check(not r['crashed'] and not r['onGround'],'the builder\'s: it takes off '+str(r))
+        if cnt>1:
+            k=pg.evaluate(PARK);check(k['lanes'] and k['n']==cnt and k['spread']<.01 and k['gap']>25,'builder %s: each plane on its own place, all facing as the field does '%kind+str(k));print('  ',k)
+    k=pg.evaluate(ROLL);t=[x[1] for x in k['order']];print('roll',k)
+    check(k['told'] is not None and not k['crashed'] and not any(x[3] for x in k['order']) and all(x is not None for x in t) and all(1.5<b-a<12 for a,b in zip(t,t[1:])) and 1.5<k['told']<3 and k['away'],'the flight rolls one at a time, in its order '+str(k))
     # a career's orders: for many squadrons and days, never without a take-off
     g=pg.evaluate("""async()=>{const d=RabRBMission.cached,C=RabRBCampaign,p=rb.career.pilot;let n=0,none=[],wrong=0;for(const s of d.squadrons){if(s.role!=='fighter')continue;for(let day=C.day(1916,3,1);day<C.day(1918,11,1);day+=150){let map=-1;const b=C.baseOn(s,day);if(b==null)continue;for(const k of [0,1,2,3]){const L=RabRB.landmarks(rb.files.get('lndmrks'+k+'.dat'));if(L.some(l=>l.id===b&&l.kindNo===0)){map=k;break;}}if(map<0)continue;const pl=C.planesOn(s,day).filter(k=>rb.has(k));if(!pl.length)continue;if(n>=60)break;n++;
       const q=Object.assign(Object.create(Object.getPrototypeOf(p)),p,{squadron:s.id,side:s.side});const r=await RabRBCareerPlan({day,map,plane:pl[0],squadron:s.id},q);if(!r)none.push([s.id,day,map]);else{const f=r.flights.find(x=>x.id===r.player.flight);if(f.waypoints[0].action!==11)wrong++;}}}return {n,none:none.length,wrong,eg:none.slice(0,4)}}""")

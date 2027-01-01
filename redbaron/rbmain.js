@@ -146,7 +146,7 @@ function places(t,marks,divs){const g=new THREE.Group();let n=0,missing=0;if(!t.
      if(o.cls===0x13||o.cls===0x14){lay('lo'+hex(o.cls)+hex(o.no)+'00.dat',x,z,h,depth+1);continue;}
      const parts=shape(o.cls,o.no,0);if(!parts){missing++;continue;}const y=t.heightAt(x,z)+o.z*FT;const bits=put(parts,x,y,z,h,0).concat(put(shape(o.cls,o.no,3)||parts,x,y,z,h,1));n++;
      if(!byMark.has(mark))byMark.set(mark,[]);byMark.get(mark).push({cls:o.cls,no:o.no,x,y,z,heading:h,bits});}};
- marks.forEach((m,i)=>{const at=t.place(m.lat,m.lon,m.kind==='aerodrome'||m.kind==='supply dump');   /* both stand on aerodrome ground: each onto its own field */if(!at)return;mark=i;lay('lo02'+hex(m.kindNo)+hex(m.layout)+'.dat',at[0],at[1],0,0);});
+ marks.forEach((m,i)=>{const at=t.place(m.lat,m.lon,m.kind==='aerodrome'||m.kind==='supply dump');   /* both stand on aerodrome ground: each onto its own field */if(!at)return;mark=i;lay('lo02'+hex(m.kindNo)+hex(m.layout)+'.dat',at[0],at[1],-(m.heading||0)*Math.PI/180,0);});   /* (game, 0x4c8ebf, 0x4c2801) turned with its landmark, clockwise, as its ground is */
  /* the front line: each division of brigadeN.dat is set out by its own layout, lo01 NN 00 (NN its number): a group behind
     the line (a balloon, AA and artillery, tents and a truck) and one in it (trenches, bunkers, machine guns, tanks, an
     observation post), its own side's. (ours) Which way the program turns it was not followed: here the group in the line
@@ -270,7 +270,7 @@ async function fly1(){SND.start();SND.load(FILES);LOGGED=false;if(window.RabRBBo
   if(window.RabRBPit)RabRBPit.fly({THREE,id:pid,side:SIDE(id),scheme:pid===id?$('scheme').value:'00',files:FILES,by:BY,pal:PAL,camera,setThr:v=>{thr=v;}});   /* the instruments and looking about: rbpit.js */
   if(!CAR&&SINGLE&&SINGLE.id&&(!SINGLE.file||SINGLE.file.plan&&SINGLE.file.dsc))try{const F0=SINGLE.file,g=F0?RabRBSingle.write(F0):gameFiles();if(g)keep.set('single.files.'+SINGLE.id,JSON.stringify({dat:[...g.dat],mis:[...g.mis],dsc:[...g.dsc]}));}catch(e){console.warn('The mission could not be put in the game\'s form: '+e.message);}   /* our builder's mission in the game's own form, for its Game files button (rbrooms.js) */
   me.name=NAMES[id];hangarStage.visible=false;scene.fog=new THREE.Fog(SKY,4000,26000);mode='fly';$('bar').hidden=true;$('flybar').hidden=true;$('touch').hidden=!matchMedia('(pointer:coarse)').matches;
-  document.body.classList.add('rbfly');view=pid!=null&&window.RabRBPit?'cockpit':'chase';if(free)view='chase';if(window.RabRBKeys)RabRBKeys.begin({onField:!!(mission&&mission.onField),rockets:rocketsFor(id)});}   /* the game starts every flight in the cockpit (F1) */
+  document.body.classList.add('rbfly');view=pid!=null&&window.RabRBPit?'cockpit':'chase';if(free)view='chase';if(window.RabRBKeys)RabRBKeys.begin({onField:!!(mission&&mission.onField),rockets:rocketsFor(id)});if(mission&&window.RabRBKeys)mission.onCleared=()=>RabRBKeys.cleared();}   /* the game starts every flight in the cockpit (F1) */
  catch(e){console.error(e);CAR=null;$('hud').textContent='The map could not be built: '+e.message;}}
 /* ---------- the career (redbaron/rbcareer.js, the screens rbcareerui.js): pilots kept with RabSaves ---------- */
 let CUI=null,CAR=null,CSAVES=null,CWORLD=null,CARFILE=null;
