@@ -3,12 +3,12 @@
 name: "Ultima Underworld I and II"
 group: "Older games"
 listed: true
-status: "Both games, from the opening films to their endings."
+status: "The first game to its ending; the second through all its worlds, its ending not yet reached by play alone."
 tested: "GOG CD image (game.gog, both games)"
 play: "underworld/index.html"
 checks:
   files: done      # both games' files read from the CD image; tests/underworld.js
-  plays: 95        # both games to their endings; a few small rules still open (thrown things' bounce, which piece guards arms and legs, the second game's spell limit on its first eight levels and its skill raise)
+  plays: 85        # the first game to its ending; the second game's story marks were missing until 2 January 2027 and its whole story has not been played through since; a few small rules open
   compared: 80     # every level of the first game and every world of the second, fights, talks, keys, switches, puzzles and the endings, side by side with DOSBox in Classic; neither original was played through in one go, and five small differences in looks are listed
   extras: 40       # the shared modern looks (view.js); few improvements of the game's own yet. A guess
   yaml: done       # rulesets/underworld/uw1 and uw2 with a README

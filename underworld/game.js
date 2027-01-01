@@ -95,7 +95,7 @@ class Game{
     const ty=this.npcs().find(c=>c.npc.whoami===231&&c.act!=='dying');if(ty)ty.npc.hp=(ty.npc.hp>>1)+1;return true;}
   kids(o){if(!o.kids){o.kids=[];if(!o.isq&&o.link&&!isTrap(o.id)&&!isTrig(o.id)&&this.L){const T=this.L.things,seen=new Set();for(let i=o.link;i&&!seen.has(i)&&T[i];i=T[i].next){seen.add(i);o.kids.push(T[i]);}}}return o.kids;}
   enter(n,x,y,yaw){this.pendTp=null;if(this.picHold)this.picHold.clear();const L=this.level(n);if(!L){this.ui.log('there is no level '+(n+1));return false;}
-    if(this.P&&this.L)this.landAll();const P=this.P,was=this.no;this.L=L;this.no=n;if(!this.G.uw2&&was!==n)this.orbMana(was,n);P.deepest=Math.max(P.deepest|0,n);this.w=L.world;P.x=x;P.y=y;if(yaw!==undefined)P.yaw=yaw;P.vz=0;P.air=false;
+    if(this.P&&this.L){this.landAll();if(n!==this.no&&this.G.uw2)this.fled(false);}const P=this.P,was=this.no;this.L=L;this.no=n;if(!this.G.uw2&&was!==n)this.orbMana(was,n);P.deepest=Math.max(P.deepest|0,n);this.w=L.world;P.x=x;P.y=y;if(yaw!==undefined)P.yaw=yaw;P.vz=0;P.air=false;
     const f=this.w.stand(x,y,TOP,.05,.1,9,this.boxes(x,y));P.z=f===null?this.w.floorH(x,y):this.lowFloor(x,y);this.lastTile=Math.floor(y)*64+Math.floor(x);this.shots=[];if(was!==n)this.ui.changed('level');this.see();if(this.G.uw2&&was!=null&&was!==n&&!this.conv)this.scdRun(1);return true;}
   lowFloor(x,y){const f=this.w.floorH(x,y);let best=f;for(const b of this.boxes(x,y))if(b.bridge&&b.z1<f+3&&b.z1>best&&!this.w.stand(x,y,f,.1,.7,.32,this.boxes(x,y)))best=b.z1;return best;}
   tile(x,y){return this.w.tile(x,y);}
@@ -1011,12 +1011,13 @@ class Game{
           case 'transform_talker':if(a[3]>=0)n.id=64+(a[3]&63);if(a[2]>=0)n.npc.whoami=a[2];self.ui.changed('things');return 0;
           case 'switch_pic':C.face=a[0];C.name=G.text.get(7,a[0]+16)||C.name;return 0;
           case 'give_all_stuff':{for(const o of kids())give(o);return 1;}
-          case 'x_obj_pos':case 'babl_hack':case 'add_event':case 'gronk_trigger':case 'set_sequence':self.ui.log('talk: '+f+'('+a.join(', ')+') does nothing yet');return 0;}
+          case 'babl_hack':return self.G.uw2?self.pitTalk(C,a):0;
+          case 'x_obj_pos':case 'add_event':case 'gronk_trigger':case 'set_sequence':self.ui.log('talk: '+f+'('+a.join(', ')+') does nothing yet');return 0;}
         self.ui.log('talk: '+f+' does nothing yet');return 0;}};
     C.host=host;C.run=talk(G,slot,host);this.ui.talk(C);return true;}
   /* the page asks for the next line; answer is the picked choice or typed words */
   talkStep(answer){const C=this.conv;if(!C)return null;const r=C.run.next(answer);if(!r.done)return r.value;this.endTalk();return null;}
-  endTalk(){const C=this.conv,P=this.P;if(!C)return;this.conv=null;const n=C.npc;n.npc.talked=1;if(C.leave)this.lift(n);if(n.npc.attitude===0&&n.npc.goal!==5&&n.id!==127)n.npc.goal=5;this.ui.changed('stats');this.lastTalker=n;if(C.go)this.enter(C.go[0]?C.go[0]-1:this.no,C.go[1]+.5,C.go[2]+.5);if(this.G.uw2)this.scdRun(1);this.lastTalker=null;
+  endTalk(){const C=this.conv,P=this.P;if(!C)return;this.conv=null;const n=C.npc;n.npc.talked=1;if(C.leave)this.lift(n);if(C.arena)P.arena=C.arena;if(n.npc.attitude===0&&n.npc.goal!==5&&n.id!==127)n.npc.goal=5;this.ui.changed('stats');this.lastTalker=n;if(C.go)this.enter(C.go[0]?C.go[0]-1:this.no,C.go[1]+.5,C.go[2]+.5);if(this.G.uw2)this.scdRun(1);this.lastTalker=null;
     /* the second game's quest 143 names a film to play when a talk ends, as its number + 1 (the film's octal file name read as a
        number): Lord British's first talk sets 33 (CS040, the Guardian after the speech), Nystul's last talk 3 (CS002, the ending,
        read from his script and seen on DOSBox); it is cleared once played */

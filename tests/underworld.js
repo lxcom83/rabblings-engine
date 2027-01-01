@@ -68,6 +68,18 @@ function game(setup){const G=fake(),g=new Game(G,rules('uw1'),{msg:m=>g.log.push
 /* a trigger that was used up stays used up after loading; a save without that list still loads */
 {const g=game(),T=g.L.things;Object.assign(T[600],{id:416,link:0});const lv=g.G.level.bind(g.G);g.G.level=n=>{const l=lv(n);if(l)Object.assign(l.things[600],{id:416,link:601});return l;};
  const s=g.save();g.restore(s);ok(g.L.things[600].link===0,'a used trigger stays used after loading');const o=JSON.parse(s);for(const k in o.L)delete o.L[k].u;g.restore(JSON.stringify(o));ok(g.L.things[600].link===601,'an older save loads');}
+/* skills, experience and lessons by the programs' rules */
+{const g=game(),P=g.P,ids=g.R.skills.map(x=>x.id);P.str=P.dex=P.int=20;P.skills.sword=0;ok(g.advance('sword')&&P.skills.sword>=1&&P.skills.sword<=2,'a skill rises by 1 or 2');
+ P.skills.sword=30;ok(!g.advance('sword')&&P.skills.sword===30,'not past 30');P.str=10;P.skills.axe=21;ok(!g.advance('axe'),'nor once over twice its stat');
+ P.xp=0;P.exp=0;P.xpPoints=0;P.level=1;P.points=0;g.gain(499);ok(P.level===1&&P.exp===49,'just short of the second level');g.gain(1);ok(P.level===2&&P.points===1,'the second level at 50, with a skill point');
+ g.gain(5);const x0=P.xp;P.level=9;g.gain(100);ok(P.xp-x0===51,'half and one where you are stronger than the place');P.level=2;g.gain(-100);ok(P.xp===x0+51-100&&P.level===2,'experience lost, never a level');
+ const old=game();old.P.exp=150;delete old.P.xp;old.P.level=4;old.gain(0);old.gain(10);ok(old.P.xp>=1500&&old.P.level===4,'an older save keeps its experience');ok(ids.length===20,'twenty skills');}
+{const {install}=require('../underworld/special.js');class F{};install(F);const mk=(who,id,no)=>{const g=new F(),n={i:7,id:id||100,fx:5,fy:5,npc:{whoami:who,hp:0,attitude:0,goal:5}};Object.assign(g,{G:{uw2:true},no:no||0,P:{quest:{},xclock:[],vars:[],wear:{}},R:{mon:new Map([[100,{hit_points:30,race:1}]])},L:{things:[],tiles:Array.from({length:4096},()=>({list:[]}))},ui:{changed(){},log(){}},npcs:()=>[n],gain(x){this.got=x;},talkTo(k){this.spoke=k;},weapon:()=>g.w0,lift(){},bury(){}});return [g,n];};
+ let [g,n]=mk(47);ok(g.fallen(n,false)&&g.P.quest[64]===1&&g.spoke===n,'Mors Gotha speaks, and her fall is known');[g,n]=mk(47,100,16);ok(!g.fallen(n,false)&&!g.P.quest[64],'but not in Killorn Keep');
+ [g,n]=mk(138);ok(!g.fallen(n,false)&&n.npc.hp===9,'the castle people do not die');[g,n]=mk(128);ok(!g.fallen(n,false)&&g.got===50&&g.fallen(n,false),'Fissif gives in once');
+ [g,n]=mk(145);ok(!g.fallen(n,false)&&n.npc.hp===1,'the Listener lives on');g.w0={id:10};ok(g.fallen(n,false)&&g.w0.id===199&&g.P.quest[11]===1,'until the jewelled dagger');
+ [g,n]=mk(99);g.P.arena=[7];ok(g.fallen(n,true)&&g.P.quest[129]===7&&!g.P.arena&&g.P.xclock[14]===7,'a win in the Pits is counted');
+ [g,n]=mk(102);const C={npc:n};ok(g.pitTalk(C,[0])===0&&C.arena[0]===7&&g.pitTalk(C,[4])===0,'a challenge waits for the end of the talk');g.P.arena=C.arena;g.P.quest[129]=5;g.fled(false);ok(g.P.quest[129]===0&&n.npc.attitude===1&&g.pitTalk(C,[1])===1&&g.pitTalk(C,[1])===0,'running away costs the record');}
 /* a damaged film claiming four thousand million pictures is read at once */
 {const C=require('../underworld/cuts.js'),b=new Uint8Array(0xb00+64);b.set([76,80,70,32]);b.set([1,0,255,255,255,255],6);b.set([4,0,4,0],0x14);const t=Date.now(),a=C.readLPF(b);ok(a&&a.frames<10&&Date.now()-t<500,'a damaged film does not hang');}
 

@@ -83,9 +83,8 @@ const two={
   27(o){const k=this.L.things[o.link];if(k)k.link=0;return false;},
   /* 29: buttons in Talorus flick on and off by themselves */
   29(){for(let i=0;i<4096;i++)for(const k of this.L.tiles[i].list)if([368,372,376,380,376^8,368^8,380^8,372^8].includes(k.id)&&!k.link&&rnd(2))k.id^=8;this.ui.changed('things');return true;},
-  /* 30: run from the arena in the Pits and your foes give up the fight; your record takes a loss */
-  30(o,x,y){let n=0;for(const k of this.npcs())if(k.npc.attitude===0&&k.npc.goal===5&&Math.hypot(k.fx-x,k.fy-y)<14){k.npc.attitude=1;k.npc.goal=8;n++;}
-    if(n){const q=this.P.quest;q[129]=Math.max(0,(q[129]|0)-n);q[133]=0;}return true;},
+  /* 30: you left the arena in the Pits with a fight on */
+  30(){this.fled(true);return true;},
   /* 32: the coloured pyramid of the Ethereal Void (see qbert below) */
   32(o,x,y,src){return qbert.call(this,o,x,y,src);},
   /* 33: empty bottles left here turn to gold */
@@ -186,10 +185,31 @@ function fell2(g,n,dead){const P=g.P,q=P.quest,c=P.xclock,who=n.npc.whoami|0,m=g
   }
   return done();}
 
+/* The fights in the Pits of Carnage (UW2.EXE 0x765F8, the talks' babl_hack): P.arena lists the opponents still standing, quest 129 your
+   wins, quest 133 the prize to be paid. A fight agreed on in a talk begins when the talk ends */
+const FIGHT=[31,31];
+/* Jospur's fights: so many of his warriors at once, in one of the four corners: a wedge with its point nearest the middle, a fifth at the side */
+function pitFighters(g,count,corner,tough){const sx=corner===1||corner===2?-1:1,sy=corner>1?-1:1,at=[],list=[];let left=count;
+  if(left===5){at.push([6,4,99]);left--;}for(let c=0;c<3&&left>0;c++)for(let s=0;s<=c&&left>0;s++){at.push([s+4,c-s+4,tough]);left--;}
+  for(const [dx,dy,t] of at){let id=rnd(16)?120+rnd(2):117+rnd(3),fierce=0;if(rnd(3)<t){fierce=1;const r=rnd(5);if(r<2){id=r?123:92;fierce=0;}}
+    const x=FIGHT[0]+sx*dx+.5,y=FIGHT[1]+sy*dy+.5,f=g.w.floorH(x,y);if(!g.w.open(x,y)||g.npcs().some(k=>Math.hypot(k.fx-x,k.fy-y)<.3))continue;const n=g.spawn(id,x,y,0,f);if(!n)continue;Object.assign(n.npc,{fierce,whoami:102,talked:1});list.push(n.i);}
+  return list;}
+function pitTalk(g,C,a){const P=g.P,q=P.quest;switch(a[0]){
+    case 0:C.arena=[C.npc.i];return 0;
+    case 1:{const r=P.coward?1:0;P.coward=0;return r;}   /* did you run from it? (asked once) */
+    case 2:{const l=pitFighters(g,Math.max(0,Math.min(5,a[1]|0)),a[2]|0,a[3]|0);q[133]=[0,0,8,12,20,40][l.length]|0;C.arena=l.length?l:null;return l.length;}
+    case 3:{const r=q[133]|0;q[133]=0;return r;}
+    case 4:return P.arena&&P.arena.length?1:0;
+    case 10:return ['ring1','ring2'].some(s=>P.wear[s]&&P.wear[s].id===53)?1:0;   /* the Guardian's signet ring is on your finger */
+  }g.ui.log('talk: babl_hack('+a.join(', ')+') does nothing yet');return 0;}
+
 function install(Game){
   /* returns true when the trap's chain should carry on */
   Game.prototype.special=function(o,x,y,src,d){const f=(this.G.uw2?two:one)[o.quality];if(!f){this.ui.log('special trap '+o.quality+' (owner '+o.owner+') does nothing yet');return true;}return f.call(this,o,x,y,src,d)!==false;};
   Game.prototype.fallen=function(n,dead){return !n.npc||(this.G.uw2?fell2:fell1)(this,n,dead);};
+  Game.prototype.pitTalk=function(C,a){return pitTalk(this,C,a);};
+  /* leaving a fight in the Pits: your wins and the prize are gone, the others give up, and the first of them has words for you (UW2.EXE 0x878BF) */
+  Game.prototype.fled=function(speak){const P=this.P,q=P.quest,l=P.arena;if(!l||!l.length)return;P.arena=null;P.coward=1;let first=null;for(const n of this.npcs())if(l.includes(n.i)){n.npc.attitude=1;n.npc.goal=1;n.npc.gtarg=0;first=first||n;}q[129]=0;q[133]=0;if(speak&&first)this.talkTo(first);};
   Game.prototype.newVoidPuzzle=function(){for(let i=101;i<=105;i++)this.P.vars[i]=255;};
 }
 const api={install,VEND};

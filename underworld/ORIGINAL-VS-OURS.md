@@ -1072,8 +1072,9 @@ Read this pass (UW.EXE): the draw-list builders for a floor (0x21B4A) and a wall
 Live as it is, with the engine owner's agreement. None of these stops play.
 
 - Rules: a thrown thing's bounce and slide, and your look added to a throw; which worn piece guards the arms and legs (a guess).
+- The second game's story played from start to finish in ours, without setting anything by hand.
 - Rules, first game: Confusion and Reveal on the block of squares ahead.
-- Rules, second game: spells over the third circle on its first eight levels (the original seems to refuse them; look on DOSBox first); skill raises; its own area-spell routine.
+- Rules, second game: its own area-spell routine. (The circle limit and the skill raises are done: see the twenty-fourth pass.)
 - Rules: how soon a creature's thrown stone comes down, not timed again on DOSBox since the fall was changed.
 - Looks: wall pictures close at a steep slant; the light at the level 1 doors and the level 7 far wall; the raised square on level 65; the last guard's 7 seconds in the first game's intro.
 - Page: the original's Detail setting does nothing; a talk or map opened with the mouse or keys cannot be taken over by a controller halfway.
@@ -1081,6 +1082,22 @@ Live as it is, with the engine owner's agreement. None of these stops play.
 - Not tested: real phones and controllers; a save out to a file and back through the buttons; a natural barter across a change of look; one whole playthrough of either game beside the original.
 
 Where to start on the rules and looks: "Twenty-third pass: where this stopped" and "Cannot match, and why", below.
+
+## Twenty-fourth pass (2 January 2027): lessons, experience and the story's people, read from the programs
+
+**A correction first.** These notes said the second game could be played to its ending. It could not: nothing in ours recorded Mors Gotha's death (quest 64), which Nystul's last talk needs. The ending had been tried with that set by hand. It is recorded now; the whole story has still not been played through in ours from the start.
+
+All of this is read from the code, not watched on DOSBox, unless it says so.
+
+- **Lessons, second game** (x_skills, UW2.EXE 0x76EBB): 10001 takes a skill point and advances the skill; the 30 or so teachers' talks use it, and in ours they taught nothing. 9999 only asks (ours had raised the skill each time a talk looked at it). 10000 advances it in both games (Ranthru).
+- **A skill advanced** (UW.EXE 0x814E1, UW2.EXE 0x9AFC3) and **the mantras** (0x816FD). The routine these notes had called "the skill raise" (0x9AF01; first game 0x8141F) is the dice for a new character; used there now.
+- **Experience** (UW.EXE 0x341D8, UW2.EXE 0x35035): kept in tenths of what is shown; the levels' table, skill points every 300 (150) shown, half where you are stronger than the place, everything halved in the second game; a creature is worth 4 times its number and two dice; new squares seen are worth a little; an eighth (a ninth) is lost when you are brought back from death; talks that give it (new_player_exp) now do; the trap that gives it (401) by its own sum; picking a lock gives none. Ours had levelled about twice as fast.
+- **The circle limit, second game** (0x8DA24): in Britannia nothing above the third circle works: "Casting was not successful."
+- **Trap 394, second game** (0xA1C33) is a test of a stat or skill with two outcomes; ours had taken it for a skill given.
+- **When the story's people fall** (UW.EXE 0x7460F, UW2.EXE 0x84B6C; special.js): quest marks and story clocks, those who give in and speak (the golem, Thorlson, Fissif, Krilner), the castle's people who do not die and whose guards come, the Listener and the jewelled dagger, the liches who fall with Praecor Loth.
+- **The Pits, second game** (babl_hack, 0x765F8, 0x878BF): challenges, Jospur's fights for a prize, wins counted, the record lost by running away.
+
+Not done from these: babl_hack 5 to 9 (Nelson, Merzan and Kintara), the film or talk that Lord Umbria's fall starts (0x848E4), experience for squares shown by another's map (0x73F0B). The squares seen are counted by our own look round, so that small share of experience is not exact.
 
 ## Joined to the live engine (2 January 2027)
 
