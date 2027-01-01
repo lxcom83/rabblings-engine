@@ -798,7 +798,7 @@ class Game{
   /* things still in the air come down where they are: before a save or a change of level, which keep no flights */
   landAll(){const l=this.shots||[];this.shots=[];for(const s of l)if(s.thing)this.land(s.thing,s.x,s.y,{x:s.x,y:s.y},s.z);}
   shoot(s){s.vx=Math.sin(s.yaw)*Math.cos(s.pitch)*s.speed;s.vy=Math.cos(s.yaw)*Math.cos(s.pitch)*s.speed;s.vz=Math.sin(s.pitch)*s.speed;s.age=0;this.shots.push(s);}
-  stepShots(dt){for(const s of this.shots.slice()){s.age+=dt;if(s.picture==='object')s.vz-=(s.grav||1.1)*dt;
+  stepShots(dt){for(const s of this.shots.slice()){if(!this.shots.includes(s))continue;s.age+=dt;if(s.picture==='object')s.vz-=(s.grav||1.1)*dt;
       if(s.homing){const n=this.aimed(9,.9);if(n){const d=Math.hypot(n.fx-s.x,n.fy-s.y)||1;s.vx+=(n.fx-s.x)/d*12*dt;s.vy+=(n.fy-s.y)/d*12*dt;}}
       const steps=Math.max(1,Math.ceil(s.speed*dt/.08));let gone=s.age>5;
       for(let i=0;i<steps&&!gone;i++){const x=s.x+s.vx*dt/steps,y=s.y+s.vy*dt/steps,z=s.z+s.vz*dt/steps;
