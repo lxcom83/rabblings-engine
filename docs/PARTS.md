@@ -11,11 +11,15 @@ See them all at work in `showcase/index.html` (the Old Keep). Its art, sounds an
 | Sky | `render/sky.js` | Sun, moon, stars and clouds by the hour, and the light they give |
 | Particles | `render/particles.js` | Rain, snow, dust, leaves, fireflies, fire, smoke, sparks, splashes, magic |
 | Land | `render/terrain.js` | Hills from heights, ground pictures blended by height and steepness, water, trees and grass, shaping by brush |
+| A flat field for 2D games | `render/field2d.js` ([FIELD2D.md](FIELD2D.md)) | A 2D game's 256-colour pictures as sheets in the ordinary 3D scene: dot for dot seen straight on, and the camera may lean over them. Made for Entomorph, used by BattleTech too |
 | Models | `render/models.js` | `.glb` models with bones. One "actor" is a model or flat pictures; the game asks for "walk" or "attack" either way |
 | Solid worlds | `world/solid.js` | Rays, line of sight, and bodies that walk, step up, jump, swim, climb and slide through any shape; things that fall, bounce and roll |
 | Path-finding | `world/nav.js` | The way round walls, up stairs and over bridges, in maps of squares or in any solid world |
 | Sound that comes from somewhere | `audio/space.js` | Direction, distance, muffling behind walls, echo by the size of the room |
 | Made-up sounds | `audio/foley.js` | Fire, wind, water, steps, doors, creatures, spells: 21 sounds made from sums |
+| Amiga disks | `import/adf.js` | Lists and reads the files on an `.adf` disk. `ui/loadscreen.js` opens them for any game that asks with `amiga: true`, also inside zips |
+| Amiga and Atari ST pictures | `import/amiga.js` | Bitplanes in the four usual layouts, and palettes |
+| CD track lists | `import/cue.js` | Where each track of a raw CD image begins (`.cue`), and cutting out the music |
 
 ## Giving a game the modern looks
 

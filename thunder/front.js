@@ -43,10 +43,16 @@ class Front{constructor(art,io){this.art=art;this.io=io;this.S=new Screen();this
   /* a film: Smacker, with its own sound; any key or click skips it */
   async film(n){const F=this.art.film(n);if(!F)return;const S=this.S,io=this.io;let snd=null;
     try{if(F.hasAudio&&io.sound){const a=F.audio();snd=io.sound(a,F.rate);}}catch(e){}
-    const t0=io.now?io.now():Date.now();S.fade=1;
+    const t0=io.now?io.now():Date.now();S.fade=1;let big=false,agree=0;if(io.smooth)io.smooth(true);   /* (Rabblings look, both modes) films are scaled up smoothly, not in hard pixels */
     try{for(let f=0;f<F.frames;f++){if(io.skip())break;const due=t0+f*F.ms,now=io.now?io.now():Date.now();if(due-now>0)await io.wait(due-now);else if(now-due>F.ms*3)continue;
-        const fr=F.frame(f);S.px.set(fr.px.subarray(0,64000));S.pal.set(fr.pal);this.show();}}
-    finally{if(snd)snd.stop();S.pal.set(this.art.pal);S.clear();this.show();}}
+        const fr=F.frame(f),ins=Front.inset(fr);if(ins===big)agree=0;else if(++agree>=12||f===0){big=ins;agree=0;}   /* the size changes only once 12 frames in a row agree, so it does not jump */
+        if(big)Front.double(fr.px,S.px);else S.px.set(fr.px.subarray(0,64000));S.pal.set(fr.pal);this.show();}}
+    finally{if(snd)snd.stop();S.pal.set(this.art.pal);S.clear();this.show();if(io.smooth)io.smooth(false);}}
+  /* Thunderscape's films draw most scenes as a 160x100 picture in the middle of a 320x200 frame (the original shows them
+     doubled to fill the screen); a frame with nothing outside that middle is drawn twice the size */
+  static inset(fr){const p=fr.px,pal=fr.pal,lit=i=>{const c=p[i]*3;return pal[c]+pal[c+1]+pal[c+2]>30;};
+    for(let y=0;y<200;y++){const mid=y>=50&&y<150;for(let x=0;x<320;x++){if(mid&&x>=80&&x<240){x=239;continue;}if(lit(y*320+x))return false;}}return true;}
+  static double(src,dst){for(let y=0;y<200;y++){const sy=50+(y>>1);for(let x=0;x<320;x++)dst[y*320+x]=src[sy*320+80+(x>>1)];}}
 
   /* the opening: the first film (SSI, the story so far, the title) */
   async boot(){await this.film(1);}

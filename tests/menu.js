@@ -11,7 +11,7 @@ const s={a:'r',b:'r',c:'c'};
 ok(M.levelOf(['a','b','c'],k=>s[k])===2,'the slider reads the first two on Rabblings');
 ok(M.levelOf(['c','a'],k=>s[k])===null,'a mix of the two is not a slider level');
 ok(M.levelOf([],k=>s[k])===0,'no options is Classic');
-ok(M.KEY==='F10'&&M.TABS.length===6&&M.TABS[0][0]==='how'&&M.TABS[1][0]==='realism','the key and the six tabs, How it plays first, Realism a tab of its own beside it');
+ok(M.KEY==='F10'&&M.TABS.length===7&&M.TABS[6][0]==='test'&&M.TABS[0][0]==='how'&&M.TABS[1][0]==='realism','the key and the seven tabs (Testing last, shown only when a game gives it rows), How it plays first, Realism a tab of its own beside it');
 /* realism (cfg.realism) kept apart from the look: its slider's places and settings, by the shared flight realism (flight/realism.js menu) */
 const FR=require('../flight/realism.js'),R=FR.menu({game:'t',get:()=>FR.normal(null),set:()=>{}});
 ok(R.settings.length===11&&R.settings.every(x=>x.name&&x.tip&&x.values.length>=2&&x.values.every(v=>v[1]&&v[1].split(' ').length<=2&&v[2])),'every realism setting on its own, a word or two for each choice, each with its hover tip');
