@@ -59,14 +59,18 @@ formations:
   spacings: [0.75, 1, 2, 3, 4]
   use: 1
 
-# ---- take-off and landing (ours: the program's own take-off and landing were not followed). Seconds between planes
-# of a flight starting their take-off roll, metres over the field at which the climb-out ends, metres from the field of
-# the approach's gate, and how many metres further back each plane after the first begins its approach.
+# ---- take-off and landing. Where each plane stands, where it touches down and which way, is the game's own, read from the
+# player's files (aerolane.dat). (game, 0x4ac4f0) stagger: the seconds between the looks at who may take off next;
+# roll_mph: how fast the plane ahead must be rolling; up_ft: how high a plane is when it is away from the field. (ours) climb:
+# metres over the field at which the climb-out ends; gate: metres from the field of the approach's gate; gate_step: how
+# many metres further back each plane after the first begins its approach.
 airfield:
-  stagger: 6
+  stagger: 2
+  roll_mph: 5
+  up_ft: 10
   climb: 150
   gate: 2500
   gate_step: 1400
-  # where a flight stands on its field before it rolls: metres to the side and behind the plane before it (ours)
+  # (ours) only for a copy without aerolane.dat: metres to the side and behind the plane before it
   park_side: 28
   park_back: 30

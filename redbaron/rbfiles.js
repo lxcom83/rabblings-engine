@@ -148,7 +148,13 @@ function table(bytes){const b=asBytes(bytes),n=U16(b,20),size=U16(b,22),out=[];f
    2 supply dump, 3 rail yard, 4 bridge, 5 factory, 6 regiment, 7 town, 8 village. A landmark of kind KK and layout NN is set
    out by lo02 KK NN.dat. */
 const LANDMARK=['aerodrome','city','supply dump','railyard','bridge','factory','regiment','town','village'];
-function landmarks(bytes){return table(bytes).map(r=>({id:U32(r,0),kind:LANDMARK[r[4]]||'?',kindNo:r[4],layout:r[5],side:r[6]?'allied':'german',lat:F32(r,7),lon:F32(r,11),a:F32(r,15),b:F32(r,19),name:String.fromCharCode(...r.subarray(23,r.indexOf(0,23)<0?r.length:r.indexOf(0,23))).trim()}));}
+function landmarks(bytes){return table(bytes).map(r=>({id:U32(r,0),kind:LANDMARK[r[4]]||'?',kindNo:r[4],layout:r[5],side:r[6]?'allied':'german',lat:F32(r,7),lon:F32(r,11),a:F32(r,15),heading:F32(r,19),name:String.fromCharCode(...r.subarray(23,r.indexOf(0,23)<0?r.length:r.indexOf(0,23))).trim()}));}
+/* aerolane.dat: where planes land and park at an aerodrome, a record of 200 bytes for each aerodrome layout (the landmark's
+   layout number): the heading planes land on (degrees), twelve places to touch down (x, y feet), the heading they take off
+   on, twelve places to stand before it; each plane has the place of its seat in its flight. All are about the field's
+   middle and turned with it (the landmark's heading, clockwise). A layout no aerodrome has is all zeros: null */
+function lanes(bytes){const spots=(r,o)=>Array.from({length:12},(_,i)=>[F32(r,o+i*8),F32(r,o+4+i*8)]);
+  return table(bytes).map(r=>{if(r.length<200)return null;const a=spots(r,4),b=spots(r,104);return a.concat(b).every(p=>!p[0]&&!p[1])?null:{land:{heading:F32(r,0),spots:a},stand:{heading:F32(r,100),spots:b}};});}
 /* lo01xx00.dat and lo02xxyy.dat: a layout of ground objects about a landmark, records of 20 bytes: the shape's class and
    number (u8 each: shape cc nn 80 00.dts, and the object cc x 100 + nn in entystrs.dat), u8, then x, y, z (feet) and the
    heading in degrees as floats at 3, 7, 11 and 15, and a last byte */
@@ -165,6 +171,6 @@ function dialogWords(bytes,id){try{const b=asBytes(bytes),v=new DataView(b.buffe
   const de=base+d,o=at(U(de)),n=U(de+4),out=[];let cur='';
   for(let i=o;i+1<o+n;i+=2){const c=H(i);if(c>=32&&c<127)cur+=String.fromCharCode(c);else{if(cur.length>3&&/ /.test(cur)&&/[.?!]$/.test(cur))out.push(cur);cur='';}}
   return out;}catch(e){return [];}}
-const api={dialogWords,vol,loose,volHead,volNames,lzh,layers,palette,bitmap,materials,shape,planeNames,landmarks,layout,table,PARTS};
+const api={dialogWords,vol,loose,volHead,volNames,lzh,layers,palette,bitmap,materials,shape,planeNames,landmarks,lanes,layout,table,PARTS};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRB=api;
 })(typeof window!=='undefined'?window:globalThis);
