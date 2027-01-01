@@ -66,3 +66,15 @@ G.show((tx, ty) => tileNumber, landX, landY);                                   
 - Until the pictures have loaded, `G.ready` is false and the game shows its own land.
 - `tools/landart.py` makes the files in `art/land/` ready from 1024 x 1024 seamless paintings (made for Rabblings with Gemini, 1 January 2027).
 - First user: BattleTech (`battletech/btground.js` tells the kinds apart, for the Amiga and DOS sheets).
+
+## Raised towns (`render/town3d.js`)
+
+Old games drew houses at a slant: the roof moved up and left, the walls below and right of it. From which squares are roof and which are
+wall, `RabTown3D.plan` works out each house's shape: a roof is as high as the walls before it are deep, and deep walls become terraces. A
+house stands on just the squares it had, so the walking does not change. The game brings one table (`battletech/bttown.js`): for each tile
+its part (roof, wall, low), its pictures (names in ATLAS), and what stands on it (a piece of the kit).
+
+- `art/town/town.jpg`: the shared walls and roofs, put together by `tools/townart.py`; `art/town/town-kit.glb`: domes, dishes, cranes, doors,
+  fence posts, made in Blender by `tools/rabblings_town.py`.
+- `cut(x, y, r)` sees through what stands south of a place, so that nobody is lost behind a house. `glide` moves it with the land between steps.
+- `F.daylight(on)` (field2d.js) lights all 3D things on the field alike.

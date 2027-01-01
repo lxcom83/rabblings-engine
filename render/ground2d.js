@@ -6,8 +6,8 @@
 
      const G = RabGround2D.create(F, {rect:[x,y,w,h], order:-1, cell:16, grain:1, onReady})      F: a RabField2D field. rect: where the land lies on it, in the
                                         game's dots. cell: dots to a tile's side. grain: how large trees and stones are beside the game's dots
-     G.sheet(px, rgb, kind)             px: the tiles, one after another, a colour number to a dot; rgb: colours [[r,g,b],...]; kind(tile, colour, x, y, dots) -> one
-                                        of RabGround2D.KIND; asked once for each dot of a sheet, which is then remembered (by px and rgb)
+     G.sheet(px, rgb, kind, mark)             px: the tiles, one after another, a colour number to a dot; rgb: colours [[r,g,b],...]; kind(tile, colour, x, y, dots) -> one
+                                        of RabGround2D.KIND; asked once for each dot of a sheet, which is then remembered (by px, rgb and mark, which tells two ways of seeing one sheet apart)
      G.show(tileAt, x0, y0)             tileAt(tx,ty): the tile there; x0, y0: the land's dot at the rect's left top
      G.ready                            the pictures are in;   G.visible;   G.dispose()
    RabGround2D.parts(dots, cell, kinds) is the sum behind it, for tests without a screen. */
@@ -65,8 +65,8 @@ function create(F,o){const V=F.view,T=V.THREE,[x,y,w,h]=o.rect,C=o.cell||16,tw=M
   const mat=new T.ShaderMaterial({uniforms:u,vertexShader:VERT,fragmentShader:FRAG}),mesh=new T.Mesh(new T.PlaneGeometry(w,h),mat),n=o.order==null?-1:o.order;
   mesh.position.set(x+w/2-F.w/2,F.h/2-y-h/2,n*.01);mesh.renderOrder=n;mesh.frustumCulled=false;mesh.name='ground';
   const still=root.matchMedia&&root.matchMedia('(prefers-reduced-motion: reduce)').matches;mesh.onBeforeRender=()=>{if(!still)u.time.value=performance.now()/1000%3600;};F.field.add(mesh);
-  const G={mesh,ready:false,get visible(){return shown;},set visible(v){shown=!!v;see();},
-    sheet(px,rgb,kind){let s=sheets.find(q=>q.px===px&&q.rgb===rgb);if(!s){const N=C*C,many=Math.min(256,px.length/N|0),size=C*64,big=new Uint8Array(size*size*4);s={px,rgb,parts:[]};
+  const home=[mesh.position.x,mesh.position.y],G={mesh,ready:false,/* move the picture a little, for a land that glides from step to step */glide(a,b){mesh.position.x=home[0]+a;mesh.position.y=home[1]+b;},get visible(){return shown;},set visible(v){shown=!!v;see();},
+    sheet(px,rgb,kind,mark){let s=sheets.find(q=>q.px===px&&q.rgb===rgb&&q.mark===mark);if(!s){const N=C*C,many=Math.min(256,px.length/N|0),size=C*64,big=new Uint8Array(size*size*4);s={px,rgb,mark,parts:[]};
         for(let t=0;t<many;t++){const d=px.subarray(t*N,t*N+N),k=new Uint8Array(N);for(let i=0;i<N;i++)k[i]=kind(t,d[i],i%C,i/C|0,d);s.parts.push(parts(k,C));
           const q=twice(twice(d.map((c,i)=>k[i]===7?c:255),C),C*2),L=C*4,X=(t&15)*L,Y=(t>>4)*L;for(let v=0;v<L;v++)for(let z=0;z<L;z++){const c=q[v*L+z];if(c===255)continue;const g=rgb[c]||[0,0,0],i=((Y+v)*size+X+z)*4;big[i]=g[0];big[i+1]=g[1];big[i+2]=g[2];big[i+3]=255;}}
         s.tex=data(big,size,size,T.RGBAFormat,true);sheets.push(s);if(sheets.length>4)sheets.shift().tex.dispose();}

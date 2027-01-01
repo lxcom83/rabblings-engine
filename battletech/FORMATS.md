@@ -67,4 +67,8 @@ Switch "Land": Original or Painted. `btground.js` says what each dot of a tile i
 
 ## 3D 'Mechs (Rabblings)
 
-Switch "'Mechs": Original or 3D. `btmechs.js` stands a model (`models/<name>.glb`) where the game would paint the figure; its table MODEL says which 'Mech has one (1 January 2027: the Locust, `mech-scout`, our own design). The rest keep their figures. Models are made by `tools/rabblings_mech.py` in Blender; their parts: hips > torso > gun_l, gun_r, and hips > thigh_l > shin_l > foot_l (and _r), each turning about its X axis.
+Switch "'Mechs": Original or 3D. `btmechs.js` stands a model (`models/<name>.glb`) where the game would paint the figure; its table MODEL says which 'Mech has one (1 January 2027: the Locust, `mech-scout`, and the Commando, `mech-raider`, our own designs). The rest keep their figures. Models are made by `tools/rabblings_mech.py` in Blender; their parts: hips > torso > gun_l, gun_r, and hips > thigh_l > shin_l > foot_l (and _r), each turning about its X axis.
+
+## 3D buildings (Rabblings)
+
+Switch "Buildings": Original or 3D. `bttown.js` sorts the tiles for `render/town3d.js`, with a second table for the sheet of the town after the attack.

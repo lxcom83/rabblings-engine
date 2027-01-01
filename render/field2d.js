@@ -17,6 +17,7 @@
      F.stand(object, x, y, up)   puts a 3D thing on the field at a screen dot, `up` dots nearer to the eye than the sheets (0: just on them)
      F.rig({lean:0, turn:0, zoom:1, about:[x,y]})   the camera: straight on by default (2D); lean and turn in degrees bend it over the field (2.5D)
      F.at(clientX, clientY)      -> {x, y, inside} which dot of the screen lies under a place on the page;   F.onField(clientX, clientY) the same through a leaning camera
+     F.daylight(on)   light for 3D things standing on it; call it again after rig()
      F.dispose()
    RabField2D.dot(box, w, h, px, py) and RabField2D.eye(rig, w, h, fov) are the sums behind them, for tests without a screen. */
 (function(root){
@@ -36,7 +37,7 @@ function create(V,o){const T=V.THREE,W=o.w,H=o.h,K=o.box?o.box*H/W:1,layers=[],c
   function rig(r){now=r||{};const c=V.camera,e=eye(now,W,H,c.fov);c.near=Math.max(1,e.far/50);c.far=e.far*8;const mid=(K-1)*e.to[0];c.position.set(e.from[0]+mid,e.from[1],e.from[2]);c.up.set(...e.up);c.lookAt(e.to[0]+mid,e.to[1],e.to[2]);c.updateProjectionMatrix();c.updateMatrixWorld();}
   function layer(q){const [x,y,w,h]=q.rect,px=new Uint8Array(w*h),tex=new T.DataTexture(px,w,h,T.LuminanceFormat,T.UnsignedByteType);tex.magFilter=tex.minFilter=T.NearestFilter;tex.generateMipmaps=false;tex.unpackAlignment=1;tex.needsUpdate=true;
     const u={pic:{value:tex},pal:{value:pal},clear:{value:q.clear==null?-1:q.clear},hole:{value:new T.Vector4(2,2,2,2)},flat_:{value:!!q.screen},at:{value:new T.Vector4(x/W*2-1,1-y/H*2,w/W*2,h/H*2)}};
-    const m=new T.ShaderMaterial({uniforms:u,vertexShader:VERT,fragmentShader:FRAG,depthTest:!q.screen,depthWrite:!q.screen}),mesh=new T.Mesh(new T.PlaneGeometry(w,h),m);
+    const m=new T.ShaderMaterial({uniforms:u,vertexShader:VERT,fragmentShader:FRAG,depthTest:!q.screen,depthWrite:!q.screen,transparent:!!q.screen}),mesh=new T.Mesh(new T.PlaneGeometry(w,h),m);
     /* sheets lie a hair apart, so that a leaning camera never sees one through another */
     const n=q.order||0;mesh.position.set(x+w/2-W/2,H/2-y-h/2,n*.01);mesh.renderOrder=q.screen?1000+n:n;mesh.frustumCulled=false;mesh.name=q.name||'';field.add(mesh);
     const L={name:q.name,rect:q.rect,mesh,get visible(){return mesh.visible;},set visible(v){mesh.visible=!!v;},
@@ -51,6 +52,9 @@ function create(V,o){const T=V.THREE,W=o.w,H=o.h,K=o.box?o.box*H/W:1,layers=[],c
     onField(cx,cy){if(!now.lean&&!now.turn&&(now.zoom||1)===1)return F.at(cx,cy);const r=V.canvas.getBoundingClientRect(),ray=new T.Raycaster(),p=new T.Vector3();ray.setFromCamera(new T.Vector2((cx-r.left)/r.width*2-1,1-(cy-r.top)/r.height*2),V.camera);
       if(!ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,0,1),0),p))return {x:0,y:0,inside:false};return dot({x:0,y:0,w:W,h:H},W,H,p.x/K+W/2,H/2-p.y);},
     dispose(){gone=true;for(const l of layers.slice())l.dispose();V.scene.remove(field);pal.dispose();}};
+  let sky=null,sun=null;
+  /* daylight for the 3D things that stand on the field (its sheets need none). Looked down on straight, all faces the sun, so there is less of it */
+  F.daylight=on=>{if(on&&!sky){sky=new T.HemisphereLight(0xffffff,0x7a8060,1);sun=new T.DirectionalLight(0xfff2dc,1);sky.position.set(0,0,1);sun.position.set(-.55,.75,1.5);field.add(sky,sun,sun.target);}if(sky){sky.visible=sun.visible=!!on;sky.intensity=now.lean?.6:.5;sun.intensity=now.lean?.54:.42;}};
   V.onFit(()=>{if(!gone)rig(now);});return F;}
 
 const api={create,dot,eye};
