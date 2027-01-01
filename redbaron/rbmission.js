@@ -219,7 +219,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
     const up=e=>e.dead||e.down||e.gone||e.p.pos.y-hAt(e.p.pos.x,e.p.pos.z)-((e.p.model&&e.p.model.gear)||1.5)>AFR.up_ft*.3048;
     const clearing=(r,dt)=>{r.look=(r.look==null?0:r.look)-dt;if(r.look>0)return;r.look=AFR.stagger;
       const all=r.onLine||(r.onLine=r.planes.slice().sort((a,b)=>(a===me?MIS.player.position:a.seat|0)-(b===me?MIS.player.position:b.seat|0)));
-      for(let i=0;i<all.length;i++){const e=all[i],a=all[i-1];if(r.cleared.has(e)||up(e))continue;
+      for(let i=0;i<all.length;i++){const e=all[i],a=all[i-1];if(e===me&&up(e))M.cleared=true;if(r.cleared.has(e)||up(e))continue;
         if(a&&!(up(a)||a.p.speed>AFR.roll_mph*.44704))continue;
         r.cleared.add(e);if(e===me){M.cleared=true;if(M.onCleared)M.onCleared();}else if(e.phase&&e.phase.kind==='takeoff')e.phase.wait=0;break;}
       if(all.every(up))r.away=true;};
@@ -420,7 +420,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
 function layoutObjects(files,m,at,heightAt){const hex=x=>x.toString(16).padStart(2,'0'),FT=.3048,out=[];
   const lay=(name,ox,oz,yaw,depth)=>{if(!files.has(name)||depth>3)return;for(const o of R.layout(files.get(name))){const c=Math.cos(yaw),sn=Math.sin(yaw),lx=o.x*FT,lz=-o.y*FT,x=ox+lx*c+lz*sn,z=oz-lx*sn+lz*c,h=yaw-o.heading*Math.PI/180;
     if(o.cls===0x13||o.cls===0x14){lay('lo'+hex(o.cls)+hex(o.no)+'00.dat',x,z,h,depth+1);continue;}out.push({cls:o.cls,no:o.no,x,y:heightAt(x,z)+o.z*FT,z,heading:h});}};
-  lay('lo02'+hex(m.kindNo)+hex(m.layout)+'.dat',at[0],at[1],0,0);return out;}
+  lay('lo02'+hex(m.kindNo)+hex(m.layout)+'.dat',at[0],at[1],-(m.heading||0)*Math.PI/180,0);return out;}
 
 /* ---------- the page: the hangar's list, the target list, Bomb and End, the brief and the debrief ---------- */
 function install(ui){if(typeof document==='undefined'||!ui||!ui.mission)return null;const sel=ui.mission,before=[...sel.options].find(o=>o.value==='free')||null;
