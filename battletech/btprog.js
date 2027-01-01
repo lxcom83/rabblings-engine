@@ -12,8 +12,8 @@ function exepack(b){if(b[0]!==0x4d||b[1]!==0x5a)throw new Error('this is not a D
   for(;;){const c=im[i],n=im[i-1]<<8|im[i-2];i-=3;if(i<0||d-n<0)throw new Error('the program file is damaged');if((c&254)===0xb0)out.fill(im[i--],d-n,d);else if((c&254)===0xb2){out.copyWithin(d-n,i-n+1,i+1);if(d<=p+16)out.set(im.subarray(i-n+1,i+1),d-n);i-=n;}else throw new Error('the program file is damaged');d-=n;if(c&1)break;}
   return out.subarray(0,dest);}
 /* Amiga: a program in parts ("hunks"), with a list of the places that hold addresses */
-function hunks(b){if(b32(b,0)!==0x3f3)throw new Error('this is not an Amiga program');const n=b32(b,8);let o=20+n*4;const H=[];
-  while(o<b.length){const t=b32(b,o)&0x3fffffff;o+=4;if(t===0x3e9||t===0x3ea){const l=b32(b,o)*4;H.push(b.slice(o+4,o+4+l));o+=4+l;}else if(t===0x3eb){H.push(new Uint8Array(b32(b,o)*4));o+=4;}
+function hunks(b){if(b32(b,0)!==0x3f3)throw new Error('this is not an Amiga program');const n=b32(b,8);let o=20+n*4;const H=[],room=l=>{if(l>4<<20||H.length>63)throw new Error('the program file is damaged');return l;};
+  while(o<b.length){const t=b32(b,o)&0x3fffffff;o+=4;if(t===0x3e9||t===0x3ea){const l=room(b32(b,o)*4);H.push(b.slice(o+4,o+4+l));o+=4+l;}else if(t===0x3eb){room(b32(b,o)*4);H.push(new Uint8Array(0));o+=4;}
     else if(t===0x3ec){while(b32(b,o))o+=8+4*b32(b,o);o+=4;}else if(t===0x3f0){while(b32(b,o))o+=8+4*b32(b,o);o+=4;}else if(t!==0x3f2)break;}
   return H;}
 /* where each table lies: [part, place] on the Amiga (part 1 is the data), the place in the unpacked program on DOS */

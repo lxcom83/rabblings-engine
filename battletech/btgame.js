@@ -21,8 +21,12 @@ function create(D,io){
   const rules=D.rules||RU.ready(RU.base(P)),places=rules.places.slice(),land=L.create({chart:P.bytes('chart',256),places,patches:P.bytes('patches',1024),wood:P.bytes('wood',64),fliph:P.bytes('fliph',64),flipv:P.bytes('flipv',64),maps:D.maps,noise});
   const steps=P.bytes('steps',128),grass=P.bytes('grass',4),menOff=P.bytes('men',16),mechOff=P.bytes('mechs',8),armour=P.bytes('armour',5),scenes=P.bytes('scene',25),fig=D.art.figures,s8=v=>v<<24>>24;
   const six=()=>{for(;;){const r=dice()&7;if(r<=5)return r+1;}};
+  /* busy: inside a mission, a fight of the story or the hangar, where (as in the original) there is no menu, so nothing can be saved or loaded half way */
+  let busy=false;const alone=async f=>{busy=true;try{return await f();}finally{busy=false;}};
+  /* the towns as they came: walls, holes and ruins are made in the maps themselves, and go with a new or loaded game */
+  const clean=D.maps.map(m=>m.tiles.slice()),whole=()=>{D.maps.forEach((m,i)=>m.tiles.set(clean[i]));hole=null;};let hole=null;
   const G={v:new Uint8Array(100),marks:[],parked:[null,null,null,null],speed:2,places:null};let quit=false,town=null,townNo=0,walkers=[];
-  function fresh(){rack=false;G.money=20;G.v.fill(0);G.marks=[];G.parked=[null,null,null,null];hole=null;G.raid=0;G.places=io.shuffle&&io.shuffle()?RU.shuffle(rules.places,io.roll||(()=>Math.random()*65536|0)):null;G.stock=[0,0,0];G.next=1;G.rate=1;G.films=0;G.alive=true;G.allow=50;G.kit=0;G.surgery=0;G.turns=0;G.seen=new Uint8Array(2048);for(let i=0;i<6;i++)G.seen[0x62c+i*16]=31;
+  function fresh(){rack=false;G.money=20;G.v.fill(0);G.marks=[];G.parked=[null,null,null,null];whole();G.lost=0;G.places=io.shuffle&&io.shuffle()?RU.shuffle(rules.places,io.roll||(()=>Math.random()*65536|0)):null;G.stock=[0,0,0];G.next=1;G.rate=1;G.films=0;G.alive=true;G.allow=50;G.kit=0;G.surgery=0;G.turns=0;G.seen=new Uint8Array(2048);for(let i=0;i<6;i++)G.seen[0x62c+i*16]=31;
     G.men=Array.from({length:8},()=>null);G.men[0]={name:0,body:8,dex:9,cha:7,skill:[0,0,0,0,0,0,0],weapon:0,in:8,armour:0,points:0,health:80,flags:0,look:150,step:16,way:-1};G.mechs=[null,null,null,null];town=null;townNo=0;walkers=[];places.set(G.places||rules.places);put2(0xc45,0xc019);}
   /* each town's own map says which field it was made for, by its doors. Where the chart has it somewhere else (a mod, a changed program, towns shuffled), its doors and
      every place its scripts name move with it */
@@ -66,8 +70,8 @@ function create(D,io){
   async function yesno(first){let yes=first!==0;const w=S.w,ink=w.ink;S.print('\r');const y=w.cy=Math.min(w.cy,w.h-1);const put=()=>{w.cx=0;w.cy=y;S.print(yes?on()+'Yes\x06\x0f\x02\x00 No ':'\x06\x0f\x02\x00Yes '+on()+'No\x06\x0f\x02\x00 ');};put();
     for(;;){const e=await event(0);if(!e)continue;if(e.click){const q=(e.click[0]>>3)-w.x;if((e.click[1]>>3)===w.y+y&&q>=0&&q<7){yes=q<4;put();break;}continue;}const a=e.key;if(a==='ArrowLeft')yes=true;else if(a==='ArrowRight')yes=false;else if(a==='y'||a==='Y'){yes=true;put();break;}else if(a==='n'||a==='N'){yes=false;put();break;}else if(a==='Enter'||a===' '||a==='ok')break;put();}
     w.ink=ink;w.cx=0;w.cy=y+1;show();return yes;}
-  /* a sum typed in: seven figures at most, as in the original; io may ask for it in its own way on a screen without keys */
-  async function amount(){let s='0';const w=S.w,x=w.cx,y=Math.min(w.cy,w.h-1);w.ink=10;for(;;){w.cx=x;w.cy=y;S.print(s);S.rect((w.x+w.cx)*8,(w.y+w.cy)*8,(w.x+w.w)*8-1,(w.y+w.cy)*8+7,0);show();const e=await io.event(0,'number');if(!e)continue;const a=e.key;if(a==='Enter'||a==='ok')break;if(/^\d$/.test(a)&&s.length<7)s=(s==='0'?'':s)+a;else if(a==='Backspace')s=s.slice(0,-1)||'0';else if(a==='Escape')s='0';else if(e.number!=null){s=String(Math.min(9999999,e.number));break;}}w.ink=15;return +s;}
+  /* a sum typed in: seven figures at most, as in the original. Up and down change it by a step, left and right make the step ten times larger or smaller (ours, for a controller) */
+  async function amount(){let s='0',by=10;const w=S.w,x=w.cx,y=Math.min(w.cy,w.h-1);w.ink=10;for(;;){w.cx=x;w.cy=y;S.print(s);S.rect((w.x+w.cx)*8,(w.y+w.cy)*8,(w.x+w.w)*8-1,(w.y+w.cy)*8+7,0);show();const e=await io.event(0,'number');if(!e)continue;const a=e.key;if(a==='Enter'||a==='ok')break;if(/^\d$/.test(a)&&s.length<7)s=(s==='0'?'':s)+a;else if(a==='Backspace')s=s.slice(0,-1)||'0';else if(a==='Escape')s='0';else if(a==='ArrowUp'||a==='ArrowDown')s=String(Math.max(0,Math.min(9999999,+s+(a==='ArrowUp'?by:-by))));else if(a==='ArrowLeft')by=Math.min(1e6,by*10);else if(a==='ArrowRight')by=Math.max(1,by/10);}w.ink=15;return +s;}
   function status(all){const now=S.now;S.use(3);S.frame(3);if(all)S.clear();S.line('BDC',9,13,15,0);let row=14;
     for(const m of G.men){if(!m||row>20)continue;S.line(names(m.name),1,row,15,0);const bar=(v,c,lost)=>{const x=c*8,y=row*8,line=(a,b,d,e)=>S.rect(a,b,d,e,rim());line(x+1,y,x+5,y);line(x,y+1,x,y+13);line(x+6,y+1,x+6,y+13);line(x+1,y+14,x+5,y+14);S.rect(x+2,y+14-v,x+4,y+13,10);if(lost)S.rect(x+2,y+14-v,x+4,y+14-v+lost,2);};
       const h=m.health/10|0;bar(m.body,9,m.body-(h||1));bar(m.dex,10);bar(m.cha,11);row+=2;}
@@ -99,7 +103,7 @@ function create(D,io){
       if(at(x,y)>=wall){hit=true;break;}}
     /* a 'Mech is two tiles wide, and may miss a door by one to either side */
     let n=0;if(!hit)for(const m of G.mechs){if(!m)continue;const x=G.x+s8(mechOff[n])+dx,y=G.y+s8(mechOff[4+n])+dy;n++;const t=x+1>>1;if(land.tile(t,y>>1)>=wall||land.tile(x&1?t-1:t+1,y>>1)>=wall)hit=true;
-      if(!G.asked&&town&&!V.v[10])for(let k=0;k<12;k++)if(doors[k].name&&doors[k].y===y&&Math.abs(doors[k].x-x)<2){G.asked=true;msg();S.print(say('Will you enter the'));S.print(doors[k].name);S.print('?');if(await yesno(1))await enter(k);break;}
+      if(!G.asked&&town)for(let k=0;k<12;k++)if(doors[k].name&&doors[k].y===y&&Math.abs(doors[k].x-x)<2){G.asked=true;msg();S.print(say('Will you enter the'));S.print(doors[k].name);S.print('?');if(await yesno(1))await enter(k);break;}
       if(hit)break;}
     if(hit)return false;
     const X=G.x+dx,Y=G.y+dy;if(X>=0&&X<2048)G.x=X;if(Y>=0&&Y<2048)G.y=Y;visit();return true;}
@@ -143,7 +147,7 @@ function create(D,io){
   const right=(s,x,y,ink)=>S.line(s,x-s.length,y,ink==null?15:ink,0);
   async function special(n){const A=V.v,J=G.men[0];
     switch(n){
-      case 1:return mission();
+      case 1:return alone(mission);
       case 2:{const k=G.mechs[0]?G.mechs[0].id:'';if(k===rules.loan)S.print(say('Locust, the results'));else{S.print(W.name(G.mechs[0].rec).replace(/^(.)(.*)$/,(m,a,b)=>a+b.toLowerCase()));S.print(say(', the results are all'));}break;}
       case 3:G.mechs[0]=null;J.in=8;if(!A[4])G.marks=G.marks.filter(m=>(m[0]&126)!==124);put2(0xc2e,0xc076);break;
       case 4:for(let i=0;i<3;i++)right(String(J.skill[i]*125+75),39,i+S.w.y+5);break;
@@ -172,12 +176,12 @@ function create(D,io){
       case 28:for(let i=0;i<4;i++){if(G.mechs[i])G.parked[i]=G.mechs[i];G.mechs[i]=null;}for(const m of G.men)if(m)m.in=8;break;
       case 46:for(let i=0;i<4;i++)if(G.parked[i]){G.mechs[i]=G.parked[i];}return K.crews(false);
       case 29:A[16]=G.parked.filter(Boolean).length;break;
-      case 30:return rescue();case 33:case 34:{const own=n===34;if(own){S.clear();S.print(say("Which 'Mech will you take"));if(S.w.cx)S.print('\r');const k=await K.which();W.taken=k;G.mechs=[G.parked[k],null,null,null];G.parked[k]=null;W.seats=[G.mechs[0].rec[121],G.mechs[0].rec[122]];}else{W.taken=-1;G.mechs=[W.fresh(rules.loan),null,null,null];}
+      case 30:return alone(rescue);case 33:case 34:{const own=n===34;if(own){S.clear();S.print(say("Which 'Mech will you take"));if(S.w.cx)S.print('\r');const k=await K.which();W.taken=k;G.mechs=[G.parked[k],null,null,null];G.parked[k]=null;W.seats=[G.mechs[0].rec[121],G.mechs[0].rec[122]];}else{W.taken=-1;G.mechs=[W.fresh(rules.loan),null,null,null];}
         const m=G.mechs[0];m.rec[121]=0;m.rec[122]=255;m.way=-1;m.pace=m.step=0;W.benched=G.men.slice(1);for(let i=1;i<8;i++)G.men[i]=null;J.in=0;W.arena=!own;break;}
-      case 35:return arena();
+      case 35:return alone(arena);
       case 36:S.print(names(G.men[A[37]]?G.men[A[37]].name:0));break;case 38:S.print(names(G.next));break;
       case 37:G.alive=false;G.lost=0;break;
-      case 40:await hangar();if(!G.alive)A[40]=1;break;
+      case 40:await alone(hangar);if(!G.alive)A[40]=1;break;
       case 41:{const all=others();if(all)for(let i=0;i<=all;i++)await give('weapon',i?13-(dice()&1):13);else{S.clear();S.print(say('Do you want to drop your ')+gun(J.weapon)+say(' and take the Laser'));if(await yesno(1))J.weapon=13;}for(const m of G.men)if(m){const h=((dice()&1)+6)*m.body;if(h<m.health)m.health=h;}break;}
       case 42:walkers.forEach((w,i)=>{w.x=G.x;w.y=G.y;w.wait=i;w.from=w.to=7;});G.y++;break;
       case 43:{const w=walkers[0],d=town.doors;Object.assign(w,{x:d[7].x,y:d[7].y,wait:-1,from:7,to:0});break;}
@@ -241,11 +245,11 @@ function create(D,io){
   function walls(up){const q=[];if(layout===1){q.push([0xc72,up?111:67]);for(let i=0;i<5;i++)q.push([0xc73+i,up?106:-1]);q.push([0xcb0,up?112:66]);}else if(layout===2){q.push([0xa5b,up?111:65]);for(let i=0;i<4;i++)q.push([0xa5c+i,up?106:-1]);for(let i=0;i<6;i++)q.push([0xa98+i,up?106:-1]);q.push([0xa9e,up?112:66]);}else if(layout===3){q.push([0xabc,up?113:64]);for(let i=4;i<60;i+=8)q.push([0xc80+i,up?107:-1]);q.push([0xcbc,up?112:65]);}
     land1(m=>{for(const [i,v] of q)m.tiles[spot(m,i)]=v<0?(dice()&3)+64:v;});}
   /* the hole a wrecked wall leaves in the Arena, until V[55] runs out */
-  let hole=null;const broken=P.bytes('hole',38);
+  const broken=P.bytes('hole',38);
   function breach(open){const m=D.maps[1];if(!m)return;if(open){if(!hole)hole=Array.from({length:38},(_,i)=>m.tiles[spot(m,0xc00+i)]);broken.forEach((v,i)=>{if(v)m.tiles[spot(m,0xc00+i)]=v;});}else if(hole){hole.forEach((v,i)=>{m.tiles[spot(m,0xc00+i)]=v;});hole=null;}land.reset();}
   async function arena(){const J=G.men[0],m=G.mechs[0];J.in=0;m.rec[121]=0;await film(0,0);const ox=G.x&~127,oy=G.y&~127;G.x=ox+0x2b;G.y=oy+0x57;visit();S.show(true);layout=dice()&3;walls(true);look();W.foes(1,0,'arena');await W.fight(2);G.marks=G.marks.filter(q=>(q[0]&126)!==124);if(!G.alive){V.v[40]=1;W.arena=false;return;}
     const now=G.mechs[0];if(!V.v[35]){walls(false);home(now);G.x=ox+0x39;G.y=oy+0x5d;}
-    else{/* out through the broken wall, and away in whatever is left */const u=W.units[0];G.x=ox-0x10;G.y=u.on?u.y:W.units[4].y;G.men=[J,...W.benched];const all=[0,1,2,3].map(i=>G.parked[i]);if(now){if(W.taken>=0)all[W.taken]=now;else{const k=all.findIndex((q,i)=>!q);if(k>=0)all[k]=now;}}G.mechs=all;G.parked=[null,null,null,null];for(const q of G.mechs)if(q){q.rec[121]=q.rec[122]=255;}for(const q of G.men)if(q)q.in=8;breach(true);V.v[14]=others();}
+    else{/* out through the broken wall, and away in whatever is left */walls(false);const u=W.units[0];G.x=ox-0x10;G.y=u.on?u.y:W.units[4].y;G.men=[J,...W.benched];const all=[0,1,2,3].map(i=>G.parked[i]);if(now){if(W.taken>=0)all[W.taken]=now;else{const k=all.findIndex((q,i)=>!q);if(k>=0)all[k]=now;}}G.mechs=all;G.parked=[null,null,null,null];for(const q of G.mechs)if(q){q.rec[121]=q.rec[122]=255;}for(const q of G.men)if(q)q.in=8;breach(true);V.v[14]=others();}
     W.arena=false;visit();look();}
   /* the party as it was; the 'Mech it lent or brought goes back */
   function home(now){G.men=[G.men[0],...W.benched];for(const q of G.men)if(q)q.in=8;if(W.taken>=0&&now){now.rec[121]=W.seats[0];now.rec[122]=W.seats[1];G.parked[W.taken]=now;}G.mechs=[null,null,null,null];}
@@ -256,18 +260,18 @@ function create(D,io){
       if(tries++===2){await film(0,0);S.use(6);await tell(say("and the 'Mech starts up!"));done=true;}else{S.use(6);await tell(say("but this 'Mech refuses"));}S.show(true);look();}
     rack=false;put2(0xd00,0x7014);G.men=[J,...friends];G.mechs=kept;visit();if(G.alive){const k=G.mechs.findIndex(m=>!m);if(k>=0)G.mechs[k]=Object.assign(W.fresh(rules.hangar),{step:0,way:-1,pace:0});}}
   /* ---- Rex, and the fight to get him and the Commando out ---- */
-  async function rescue(){put2(0xa69,0x805e);G.next++;G.men[1]={name:G.next-1,body:12,dex:9,cha:8,skill:[...P.bytes('rescued',7)],weapon:7,in:8,armour:0,points:0,health:120,flags:0,look:0,step:16,way:-1,pace:0};let k=G.parked.findIndex(m=>!m);if(k<0)k=3;const m=Object.assign(W.fresh(rules.rescued),{step:0,way:-1,pace:0});m.rec[121]=1;m.rec[122]=255;G.parked[k]=m;
+  async function rescue(){put2(0xa69,0x805e);G.next++;G.men[1]={name:G.next-1,body:12,dex:9,cha:8,skill:[...P.bytes('rescued',7)],weapon:7,in:8,armour:0,points:0,health:120,flags:0,look:0,step:16,way:-1,pace:0};const k=G.parked.findIndex(m=>!m);if(k>=0){/* with four already there is no room for it: the original loses the Commando, not one of yours */const m=Object.assign(W.fresh(rules.rescued),{step:0,way:-1,pace:0});m.rec[121]=1;m.rec[122]=255;G.parked[k]=m;}
     const X=E.wx(0xa72)+(dice()&1),Y=E.wy(0x805d)+(dice()&1),n=(dice()&3)+2,rx=P.bytes('rescueX',8),ry=P.bytes('rescueY',8),l=[];for(let i=0;i<n;i++)l.push([i,s8(rx[i])+X,s8(ry[i])+Y,8]);W.ambush(l);S.show(true);await W.fight(-1);}
   /* ---- one turn of the world ---- */
   const turnMech=d=>{for(const m of G.mechs)if(m){if(m.way!==d){m.way=d;m.pace=0;}m.step=steps[d*8+2+m.pace];m.pace=m.pace+1&3;}},turnMen=d=>{for(const m of G.men)if(m){if(m.way!==d){m.way=d;m.pace=0;}m.step=steps[64+d*8+2+m.pace];m.pace=m.pace+1&3;}};
   let beat=0;
   async function turn(ticks){const d=io.way();let e=null;
     if(d<0){show();e=await io.event(ticks);}
-    if(e&&(e.key==='menu'||e.key===' '||e.key==='Escape'||e.right)){if(!G.mechs[0]||!V.v[10]){await mainMenu();look();return 'menu';}return 'menu';}
+    if(e&&(e.key==='menu'||e.key===' '||e.key==='Escape'||e.right)){if(!busy){await mainMenu();look();}return 'menu';}
     let w=d;if(w<0&&e)w=e.way!=null?e.way:-1;
-    if(w>=0){const r=G.mechs.some(Boolean)&&V.v[10]?1:G.rate;for(let k=0;k<r;k++){await step(w);if(G.asked||quit)break;}
+    if(w>=0){const r=busy||V.v[66]?1:G.rate;for(let k=0;k<r;k++){await step(w);if(G.asked||quit)break;}
       turnMech(w);turnMen(w);seen();if(!G.asked){S.use(4);S.w.ink=15;S.print(P.exact(['\rNorth','\rNortheast','\rEast','\rSoutheast','\rSouth','\rSouthwest','\rWest','\rNorthwest'][w]));}}
-    time();if(!(dice()&V.v[36])&&V.v[4]&&!V.v[58]&&!(V.v[10]))await W.fight(0);if(!G.alive)return '';if(++beat===3){beat=0;folk();}look();if(w>=0){show();await io.event(G.pace||5,'walk');}return w>=0?'went':'';}
+    time();if(!(dice()&V.v[36])&&V.v[4]&&!V.v[58]&&!busy)await W.fight(0);if(!G.alive)return '';if(++beat===3){beat=0;folk();}look();if(w>=0){show();await io.event(G.pace||5,'walk');}return w>=0?'went':'';}
   function time(){const A=V.v;G.turns++;if(A[41])A[41]--;if(A[55]){if(!A[56]--)A[57]--;A[55]=A[56]|A[57];if(!A[55])breach(false);}if(A[20])A[20]--;if(A[21])A[21]--;if(A[22])A[22]--;const due=!A[23];A[23]=A[23]-1&255;
     if(due){const all=G.money+G.stock[0]+G.stock[1]+G.stock[2];if(!A[4]&&all<G.allow)G.money+=15;money();const dr=P.words('drift',6);if(A[4]||all<G.allow)for(let i=0;i<3;i++){const q=dr[3+i];if(dr[i]&dice()){G.stock[i]=Math.floor(G.stock[i]*100/q);if(i===2&&G.stock[i]>18000)G.stock[i]=G.stock[i]>>2;}else G.stock[i]=Math.floor(G.stock[i]*q/110);}}}
   /* ---- the menu on the space bar ---- */
@@ -294,17 +298,22 @@ function create(D,io){
   /* ---- keeping a game (ours: the original's own files are not read yet) ---- */
   const boxed=m=>m&&{id:m.id,look:m.look,step:m.step,way:m.way,pace:m.pace,rec:[...m.rec]},unbox=m=>{if(!m||!Array.isArray(m.rec)||m.rec.length!==125)return null;return {id:String(m.id),look:m.look===0?0:146,step:0,way:m.way>=0&&m.way<8?m.way:-1,pace:0,heat:0,burn:0,hot:0,rec:Uint8Array.from(m.rec,v=>v&255)};};
   const pack=()=>JSON.stringify({game:'battletech',v:2,x:G.x,y:G.y,vars:[...G.v],money:G.money,stock:G.stock,next:G.next,rate:G.rate,films:G.films,alive:G.alive,kit:G.kit,surgery:G.surgery,men:G.men,turns:G.turns,marks:G.marks,speed:G.speed,places:G.places?[...G.places]:null,mechs:G.mechs.map(boxed),parked:G.parked.map(boxed),seen:btoa(String.fromCharCode(...G.seen))});
-  function unpack(t){const o=JSON.parse(t);if(o.game!=='battletech'||o.v!==1&&o.v!==2||!Array.isArray(o.men)||o.men.length!==8||!(o.x>=0&&o.x<2048&&o.y>=0&&o.y<2048))throw new Error('not one of this game\'s saves');fresh();G.v.set(o.vars.slice(0,100));for(const k of ['x','y','money','stock','next','rate','films','alive','kit','surgery','men','turns'])G[k]=o[k];if(o.v===2){G.marks=(o.marks||[]).filter(m=>Array.isArray(m)&&m.length===3);G.speed=o.speed;G.mechs=[0,1,2,3].map(i=>unbox((o.mechs||[])[i]));G.parked=[0,1,2,3].map(i=>unbox((o.parked||[])[i]));G.places=Array.isArray(o.places)&&o.places.length===256?Uint8Array.from(o.places):null;}else G.places=null;if(o.seen)G.seen=Uint8Array.from(atob(o.seen),c=>c.charCodeAt(0));townNo=0;town=null;world();visit();}
-  const world=()=>{places.set(G.places||rules.places);const home=places.indexOf(1);if(home>=0&&V.v[4])places[home]=11;if(V.v[50]&&!places[52])places[52]=12;land.reset();};
+  /* all of a save is looked at before anything of the game being played is given up */
+  function sound(o){const int=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi,list=(l,n,f)=>Array.isArray(l)&&l.length===n&&l.every(f);if(!o||o.game!=='battletech')return false;
+    const man=m=>m===null||m&&int(m.name,0,10)&&int(m.body,0,40)&&int(m.dex,0,40)&&int(m.cha,0,40)&&list(m.skill,7,v=>int(v,0,255))&&int(m.weapon,0,14)&&int(m.in,0,8)&&int(m.armour,0,5)&&int(m.points,0,255)&&int(m.health,0,400)&&int(m.look,0,255)&&int(m.step,0,40);
+    if(o.v!==1&&o.v!==2||!int(o.x,0,2047)||!int(o.y,0,2047)||!Array.isArray(o.vars)||o.vars.length<100||!o.vars.every(v=>int(v,0,255))||!list(o.men,8,man)||!o.men[0]||!(o.money>=0)||!list(o.stock,3,v=>v>=0)||!int(o.next,0,20)||typeof o.seen!=='string')return false;
+    if(o.places!=null&&!(list(o.places,256,v=>int(v,0,15)&&(!v||v<=D.maps.length))&&[1,2,3,4,5,6,7,8,9,10].every(k=>o.places.includes(k))))return false;return o.marks==null||Array.isArray(o.marks)&&o.marks.every(m=>list(m,3,Number.isFinite)&&m[0]>=124&&m[0]<130);}
+  function unpack(t){let o=null;try{o=JSON.parse(t);}catch(e){}if(!sound(o))throw new Error('this save is damaged, or not one of this game\'s');fresh();G.v.set(o.vars.slice(0,100));for(const k of ['x','y','money','stock','next','rate','films','alive','kit','surgery','men','turns'])G[k]=o[k];if(o.v===2){G.marks=(o.marks||[]).filter(m=>Array.isArray(m)&&m.length===3);G.speed=Number.isInteger(o.speed)&&o.speed>=0&&o.speed<6?o.speed:2;G.mechs=[0,1,2,3].map(i=>unbox((o.mechs||[])[i]));G.parked=[0,1,2,3].map(i=>unbox((o.parked||[])[i]));G.places=Array.isArray(o.places)&&o.places.length===256?Uint8Array.from(o.places):null;}else G.places=null;if(o.seen)G.seen=Uint8Array.from(atob(o.seen),c=>c.charCodeAt(0));for(const m of G.men)if(m&&m.in<8&&!G.mechs[m.in])m.in=8;townNo=0;town=null;world();visit();}
+  const world=()=>{places.set(G.places||rules.places);const home=places.indexOf(1);if(home>=0&&V.v[4])places[home]=11;if(V.v[50]&&!places[52])places[52]=12;if(V.v[55]&&!hole)breach(true);land.reset();};
   async function slots(title){S.open(3);S.frame(3);S.print(title);S.w.cx=0;return rows(1,7);}
   async function saveGame(){const k=await slots(say('Save Game:'));if(k<6){try{await io.save(k,pack());}catch(e){S.clear();S.w.ink=2;await tell(say('Save game failed'));}}}
-  async function load(){const k=await slots(say('Load Game:'));if(k<6){let t=null;try{t=await io.load(k);if(t)unpack(t);}catch(e){t=null;}if(!t){S.clear();S.print('There is no saved game there.');await pause();}}}
+  async function load(){const k=await slots(say('Load Game:'));if(k<6){let t=null;try{t=await io.load(k);if(t)unpack(t);}catch(e){S.clear();S.w.ink=2;S.print('That saved game is damaged and cannot be loaded.');await pause();return;}if(!t){S.clear();S.print('There is no saved game there.');await pause();}}}
   async function picture(name){S.look=name;S.px.set(D.art.picture(name));show();const e=await io.event(name==='INFOCOM'?400:0);return e;}
   async function intro(){await picture('INFOCOM');await picture('BTTITLE');S.look='land';fresh();world();S.px.fill(0);status(true);win(6);S.frame(0);for(const t of ['"BattleTech" is a','(C) 1988 and is used','characters and universe','Computer program by','Is this your first time'])S.print(say(t));if(await yesno(1))return;S.print(say('\r\rYou can load a prev'));if(await yesno(1))await load();}
   async function run(skip){S.look='land';if(!skip)await intro();else{fresh();world();}S.px.fill(0);back();while(!quit){await turn(10);if(!G.alive){msg();S.print(names(G.lost||0)+say(' has died.  You cannot'));await pause();S.clear();S.print(say('Do you want to play again?'));if(!await yesno(1))return 'over';breach(false);fresh();world();S.px.fill(0);status(true);back();}}return 'quit';}
     /* the pictures have been changed to the other machine's: what shows is drawn again in its colours */
   const repaint=()=>{if(S.look!=='land')return;S.reframe();const now=S.now,w=S.windows.map(q=>({...q}));status();S.use(now);w.forEach((q,i)=>Object.assign(S.windows[i],q));draw();};
-  return {G,S,land,run,repaint,overview,paint,picture,fresh,special,script,enter,step,folk,draw,look,status,menu,rows,yesno,film,names,others,six,dice,turn,pack,unpack,heal,give,quiz,world,toward,fights:W,work:K,rules,get town(){return town;},get walkers(){return walkers;},NOT_YET};}
+  return {G,S,land,amount,run,repaint,overview,paint,picture,fresh,special,script,enter,step,folk,draw,look,status,menu,rows,yesno,film,names,others,six,dice,turn,pack,unpack,heal,give,quiz,world,toward,fights:W,work:K,rules,get town(){return town;},get walkers(){return walkers;},NOT_YET};}
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabBTGame=api;
 })(typeof self!=='undefined'?self:this);

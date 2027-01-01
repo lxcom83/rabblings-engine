@@ -1,0 +1,23 @@
+# BattleTech: The Crescent Hawk's Inception: how far it has come, for the progress page (docs/PROGRESS.md). 1 January 2027.
+name: "BattleTech: The Crescent Hawk's Inception"
+group: "Older games"
+listed: false    # the owner decides when it joins the lists
+status: "An early test: the world, its towns, the Arena and the fights play; the ending is not in yet."
+tested: "Amiga 2.3 (disk image) and DOS 1.03"
+play: "battletech/index.html"
+checks:
+  files: 90        # disk image, pictures, tiles, maps, scripts, films and both programs read; sound not read
+  plays: 75        # a guess: the world, towns, shops, all missions, fights, the Arena; the Star League cache, the ending and sound still to do
+  compared: 35     # landscape, the computer's choices and whole rounds of fights against the original's own routines; no playthrough beside it yet
+  extras: 15       # the leaning camera, towns shuffled, either version's pictures. A guess
+  yaml: 50         # 'Mechs, encounters and towns as data, read from the player's own program, so there is no file to publish; weapons and prices not yet
+  mods: done       # mods laid over it in Step 2 (btrules.js; FORMATS.md, "Mods")
+  saves: 50        # six places in the browser; no .rabsave export yet
+  origsaves: none
+  menu: done       # the badge, the shared menu, and Rabblings on the game's own menu
+  touch: 50        # taps choose, walk and set routes; no layout for a finger yet
+  screens: none
+  controller: 50   # input/pad.js; not tried through a whole game
+notes:
+  - "The first Amiga game in the engine: read straight from the disk image, with no emulator."
+  - "A program somebody has changed (more 'Mechs, other line-ups, moved towns) is read as it is."

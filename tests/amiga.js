@@ -18,6 +18,8 @@ ok(d.name==='My Disk'&&d.kind==='OFS'&&d.files.size===3,'the disk\'s name, kind 
 ok(Buffer.from(d.get('hello')).toString()==='hi there','a small file');ok(Buffer.compare(Buffer.from(d.get('BIG.DAT')),Buffer.from(big))===0,'a file longer than one block of its list can hold, byte for byte');
 ok(Buffer.from(d.get('Drawer/inside')).toString()==='deep','a file in a drawer');ok(d.problems.length===0,'nothing wrong is reported on a good disk');
 let threw=false;try{A.open(new Uint8Array(1000));}catch(e){threw=true;}ok(threw,'a file that is no disk is refused');
+/* a disk with one file that says it is 4 GB: no more comes back than the disk holds */
+{const b=Buffer.alloc(901120);b.write('DOS');const R=880*512,F=881*512,sum=o=>{let t=0;b.writeUInt32BE(0,o+20);for(let i=0;i<512;i+=4)t=(t+b.readUInt32BE(o+i))>>>0;b.writeUInt32BE(-t>>>0,o+20);};b.writeUInt32BE(2,R);b.writeInt32BE(1,R+508);b.writeUInt32BE(881,R+24);b.writeUInt32BE(2,F);b.writeInt32BE(-3,F+508);b.writeUInt32BE(0xfffffff0,F+512-188);b[F+432]=1;b.write('A',F+433);sum(R);sum(F);const d=A.open(new Uint8Array(b)),g=d.get('A');ok(g&&g.length<=901120&&d.problems.length>0,'a file cannot be larger than its disk');}
 ok(A.open(new Uint8Array(901120)).files.size===0,'an empty disk holds no files');
 /* the same picture laid out in each of the four ways comes back the same */
 const w=32,h=6,want=Uint8Array.from({length:w*h},(_,i)=>(i*5+(i>>4))&15),wb=w>>3,size=wb*h;

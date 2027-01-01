@@ -26,13 +26,14 @@ function open(b){if(!is(b))throw new Error('this is not an Amiga disk image (.ad
       if(kind===2)folder(n,p+'/',depth+1);else if(kind===-3)files.set(p.toUpperCase(),{name:p,size:u32(b,o+BS-188),head:n,date:[u32(b,o+BS-92),u32(b,o+BS-88),u32(b,o+BS-84)]});
       n=u32(b,o+BS-16);}}}
   folder(rootAt,'',0);
-  function get(path){const f=files.get(String(path).toUpperCase());if(!f)return null;const out=new Uint8Array(f.size);let w=0,h=f.head;const was=new Set();
-    while(h&&w<f.size){if(h>=N||was.has(h)){problems.push(f.name+': its parts go in a circle');break;}was.add(h);const o=h*BS,n=Math.min(72,u32(b,o+8));
-      for(let i=0;i<n&&w<f.size;i++){const d=u32(b,o+BS-204-i*4);if(!d||d>=N){problems.push(f.name+': a part lies off the disk');return out.subarray(0,w);}
-        let a=d*BS,len=Math.min(BS,f.size-w);if(!fast){if(u32(b,a)!==8||!sound(b,d))problems.push(f.name+': part '+(was.size-1)*72+i+' is damaged');len=Math.min(488,u32(b,a+12),f.size-w);a+=24;}
+  function get(path){const f=files.get(String(path).toUpperCase());if(!f)return null;/* a damaged disk may claim any size: no file is larger than its disk */
+    const size=Math.min(f.size,b.length),out=new Uint8Array(size);let w=0,h=f.head;const was=new Set();
+    while(h&&w<size){if(h>=N||was.has(h)){problems.push(f.name+': its parts go in a circle');break;}was.add(h);const o=h*BS,n=Math.min(72,u32(b,o+8));
+      for(let i=0;i<n&&w<size;i++){const d=u32(b,o+BS-204-i*4);if(!d||d>=N){problems.push(f.name+': a part lies off the disk');return out.subarray(0,w);}
+        let a=d*BS,len=Math.min(BS,size-w);if(!fast){if(u32(b,a)!==8||!sound(b,d))problems.push(f.name+': part '+(was.size-1)*72+i+' is damaged');len=Math.min(488,u32(b,a+12),size-w);a+=24;}
         out.set(b.subarray(a,a+len),w);w+=len;}
       h=u32(b,o+BS-8);}
-    if(w<f.size)problems.push(f.name+': only '+w+' of '+f.size+' bytes are there');return out;}
+    if(w<f.size)problems.push(f.name+': only '+w+' of '+f.size+' bytes are there');return out.subarray(0,w);}
   return D;}
 const api={open,is};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAdf=api;

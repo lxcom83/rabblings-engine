@@ -1,7 +1,7 @@
 # BattleTech: The Crescent Hawk's Inception: what its files hold
 
 Worked out from the player's own files alone. Used: the Amiga disk "Battletech Version 2.3" (plain copy) and the DOS release (1988).
-Done so far: pictures, tiles and maps. `btfiles.js` reads both versions and tells them apart by the file itself.
+`btfiles.js` reads both versions and tells them apart by the file itself.
 
 ## The two versions
 Same file names, same tile numbers, same maps. So either version's art can be put on the same map. The Amiga's colours are its own (16 from 512); DOS uses the 16 EGA colours.
@@ -43,8 +43,9 @@ The opening view dot for dot; a walk of 167 steps worked out on our map takes th
 This DOS copy never gives the written test; the Amiga one does.
 
 ## Ours, or not read yet
-- The letters (the original uses the machine's own), walking speed, the settings menu's wording, and keeping games in the browser. The original's own saved games are not read yet.
-- Fights, missions from the third on, 'Mech repair, refitting and ammunition, the Arena, the Star League base, and all sound.
+- **Ours:** the letters (the original uses the machine's own), the settings menu's wording, the lines that show a route and the frames round units in a fight, keeping games in the browser, the number pad.
+- **Not read yet:** sound, the original's own saved games, the Star League cache and the ending.
+- **Not compared side by side yet:** the Arena, the workshop and the story's fights as whole scenes; a playthrough.
 
 ## Fights
 Read in the Amiga program 2.3 and checked against it by running its own routines on the same positions: the computer's choices of 1057 units (one apart, because of our test's own window on the map), and 110 whole rounds, dice, hits, wounds, heat and steps alike, but for a few that came from the test's stand-in animations. DOS 1.03 holds the same tables.
