@@ -54,10 +54,10 @@ def bar(p, a, b, w, d0, d1, mat=STEEL, bevel=.09, over=.0):
 
 def triangles(objs): return sum(sum(len(f.vertices) - 2 for f in o.data.polygons) for o in objs)
 
-def bake(objs, name, size=1024, tint=TINT, glass=(.10, .30, .48), mud_=True, unit=1., panels=(('X', .55, .27), ('Y', .62, .1), ('Z', .58, .21))):
+def bake(objs, name, size=1024, tint=TINT, glass=(.10, .30, .48), mud_=True, unit=1., panels=(('X', .55, .27), ('Y', .62, .1), ('Z', .58, .21)), gap=.003):
     """one picture for all of them, and two materials that use it: <name>-hull and <name>-glass. unit: how many units of the model make a metre"""
     for o in bpy.data.objects: o.select_set(o.type == 'MESH')
-    bpy.context.view_layer.objects.active = objs[0]; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=.003); bpy.ops.object.mode_set(mode='OBJECT')
+    bpy.context.view_layer.objects.active = objs[0]; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=gap); bpy.ops.object.mode_set(mode='OBJECT')
     img = bpy.data.images.new(name, size, size); scene.render.engine = 'CYCLES'; scene.cycles.device = 'CPU'; scene.cycles.samples = 24; scene.cycles.use_denoising = False; scene.world = bpy.data.worlds.new('w')
     def paint(m, c, clear=False):
         m.use_nodes = True; N, K = m.node_tree.nodes, m.node_tree.links; N.clear(); new = N.new
