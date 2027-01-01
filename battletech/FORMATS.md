@@ -60,3 +60,7 @@ A mod is `MODS/<name>/metadata.yaml` and any of these, laid over what the progra
 - `mechs.yaml`: `mechs:` a list; an `id` already there changes only what is written, a new one adds a 'Mech: name, tons, walk, jump, engine_heat_sinks, arms (hands or guns), look (walker or man), refits_as, armour and structure by place, slots by place: weapon names, or `{weapon: srm_4, shots: 25}`, or `heat_sink`.
 - `encounters.yaml`: who turns up: `practice`, `wild`, `arena_lent` (in the lent 'Mech), `arena_own` (in one's own; eleven names are thrown for with two dice, any other number is even odds), `lent`, `trainers`, `raiders`, `arena_guards`, `hangar`, `rescued`, `crowd`.
 - `world.yaml`: `towns:` a list of `id`, `across`, `down` (0-15 each).
+
+## The painted land (Rabblings)
+
+Switch "Land": Original or Painted. `btground.js` says what each dot of a tile is, `render/ground2d.js` paints it. Tiles 0-15 water and shore, 16-47 wood, 48-63 rock, 64-67 grass, 69-78 road; from 79 on the towns, where grass, flat floors and roads are painted and the rest is the original's own. The Star League's sheet (14) keeps its own pictures.

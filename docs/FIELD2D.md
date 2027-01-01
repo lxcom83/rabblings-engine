@@ -47,3 +47,22 @@ GHunt's "Modular 2D/2.5D & Mixed-Media Support" was a list of discussion points.
 | Indexed colours on the graphics card | `F.palette`, one table shared by all sheets |
 | 2D collision (circles and boxes) | Left with the game. Entomorph's own walking maps and boxes have to be the original's to the dot, so a shared one had nothing to do here yet |
 | `packs/<game>/pack.json` | Not used. Settings are YAML in `rulesets/<game>/`, as the master rules say |
+
+## Painted ground (`render/ground2d.js`)
+
+For old games whose land is a map of small square tiles. The game says what each dot of its tiles is (grass, water, earth, wood, rock,
+road, paved, or "keep": a house or a sign), and the graphics card paints the same land, in the same shapes and places, with the shared
+Rabblings ground pictures in `art/land/`. The walking rules are not touched: only the picture changes. Trees and boulders are kept whole
+at the edge of a wood, and each has a tint of its own, so a large wood does not look like wallpaper. Kept dots are the original's own,
+four times as large with their steps rounded.
+
+```js
+const G = RabGround2D.create(F, {rect: [x, y, w, h], onReady: redraw});     // F: a RabField2D field
+G.sheet(tiles, colours, (tile, colour, x, y, dots) => RabGround2D.KIND.GRASS);   // once for each tile sheet
+G.show((tx, ty) => tileNumber, landX, landY);                                    // whenever the view moves
+```
+
+- Figures go on a layer of their own above it (`order: .5`, with a see-through colour).
+- Until the pictures have loaded, `G.ready` is false and the game shows its own land.
+- `tools/landart.py` makes the files in `art/land/` ready from 1024 x 1024 seamless paintings (made for Rabblings with Gemini, 1 January 2027).
+- First user: BattleTech (`battletech/btground.js` tells the kinds apart, for the Amiga and DOS sheets).

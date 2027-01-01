@@ -44,7 +44,7 @@ function create(V,o){const T=V.THREE,W=o.w,H=o.h,K=o.box?o.box*H/W:1,layers=[],c
       hole(r){const v=u.hole.value;if(r)v.set((r[0]-x)/w,(r[1]-y)/h,(r[0]+r[2]-x)/w,(r[1]+r[3]-y)/h);else v.set(2,2,2,2);},
       dispose(){field.remove(mesh);mesh.geometry.dispose();m.dispose();tex.dispose();const i=layers.indexOf(L);if(i>=0)layers.splice(i,1);}};
     layers.push(L);return L;}
-  const F={w:W,h:H,field,layers,layer,rig,get lean(){return now.lean||0;},
+  const F={w:W,h:H,view:V,field,layers,layer,rig,get lean(){return now.lean||0;},
     palette(rgb){for(let i=0;i<256;i++){colours[i*4]=rgb[i*3];colours[i*4+1]=rgb[i*3+1];colours[i*4+2]=rgb[i*3+2];}pal.needsUpdate=true;},
     stand(thing,x,y,up){thing.position.set(x-W/2,H/2-y,(up||0)+.5);field.add(thing);return thing;},
     at(cx,cy){const r=V.canvas.getBoundingClientRect();return dot({x:r.left,y:r.top,w:r.width,h:r.height},W,H,cx,cy);},
