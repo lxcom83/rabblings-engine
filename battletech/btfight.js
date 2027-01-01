@@ -35,7 +35,7 @@ function create(E){const {P,G,S,land,dice,six,say,names,toward,tile,WAY}=E,T=P;
   const settle=()=>{for(let u=0;u<24;u++){const q=U[u];if(!q.on||!insight(q,MECH(u)))continue;q.tile=tile(q.x,q.y);q.sunk=E.sunk(q.x,q.y,MECH(u));q.behind=land.tile(q.x+1>>1,(q.y>>1)-1);}};
   /* ---- the picture ---- */
   W.paint=(put,X,Y,w,h,px,stand)=>{const figs=E.fig();
-    for(let u=23;u>=0;u--){const q=U[u];if(!q.on)continue;const f=figs[q.pic+q.step];if(!f)continue;const big=f.w===24,low=E.sunk(q.x,q.y,MECH(u));if(big&&stand&&mech(mechNo(u))&&stand(mech(mechNo(u)).id,(u<12?'m':'e')+u%12,X(q.x)+4,Y(q.y)+5,Math.min(low,f.h),[q.x,q.y],q.seq>=0?q.seq:q.face,q.act))continue;put(f,X(q.x)-(big?8:0),Y(q.y)-(big?16:0),Math.min(low,f.h));}
+    for(let u=23;u>=0;u--){const q=U[u];if(!q.on)continue;const f=figs[q.pic+q.step];if(!f)continue;const big=f.w===24,low=E.sunk(q.x,q.y,MECH(u));if(big&&stand&&mech(mechNo(u))&&stand(mech(mechNo(u)).id,(u<12?'m':'e')+u%12,X(q.x)+4,Y(q.y)+5,Math.min(low,f.h),[q.x,q.y],q.seq>=0?q.seq:q.face,q.act))continue;if(!big&&stand&&stand(u>11?'raider':q.pic===150?'hero':'friend',(u<12?'m':'e')+u%12,X(q.x)+4,Y(q.y)+7,Math.min(low,f.h),[q.x,q.y],q.seq>=0?q.seq:q.face,q.act))continue;put(f,X(q.x)-(big?8:0),Y(q.y)-(big?16:0),Math.min(low,f.h));}
     const dot=(x,y,c)=>{if(x>=0&&x<w&&y>=0&&y<h)px[y*w+x]=c;};
     if(W.path){let x=W.path.x,y=W.path.y;const line=(x0,y0,x1,y1)=>{const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1);for(let i=0;i<=n;i++){const a=Math.round(x0+(x1-x0)*i/n),b=Math.round(y0+(y1-y0)*i/n);dot(a,b,15);dot(a+1,b,15);}};
       for(const [dx,dy] of W.path.route){line(X(x)+4,Y(y)+4,X(x+dx)+4,Y(y+dy)+4);x+=dx;y+=dy;}}

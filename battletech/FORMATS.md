@@ -44,7 +44,7 @@ This DOS copy never gives the written test; the Amiga one does.
 
 ## Ours, or not read yet
 - **Ours:** the letters (the original uses the machine's own), the settings menu's wording, the lines that show a route and the frames round units in a fight, keeping games in the browser, the number pad.
-- **Not read yet:** sound, the original's own saved games, the Star League cache and the ending.
+- **Not read yet:** sound, the original's own saved games.
 - **Not compared side by side yet:** the Arena, the workshop and the story's fights as whole scenes; a playthrough.
 
 ## Fights
@@ -81,3 +81,9 @@ In 3D a 'Mech wades between standing trees that lean out of its way, where the o
 ## The small window's pictures in three looks (2 January 2027)
 
 `btfaces.js`: Classic shows the player's own films and shop pictures sharpened (chequered dots evened out, Scale2x twice, a light blur; the menu's Small films can put them back dot for dot). 2D and 3D show six new Rabblings portraits (`faces/*.jpg`) for films 2, 5, 12, 13 and the two shop pictures 18 and 21, in the original's place and time; the other films stay the player's own, sharpened.
+
+## The Star League cache (2 January 2027)
+
+Map 14 and sheet `STARLEAG`, loaded over the field of the first town (12,12), the rest filled with tile 245; the map room is map 15 (32 x 24, no heading) with sheet `MAP`, filled with 241. Tiles from 33 (cache) and 139 (map room) cannot be walked on; what is bumped into acts: 126-128 a closed door, 182 and 183 a terminal, 40 a ladder or the store, 58 and 61 the generator, 77 the transmitter, 131 and 165-167 boxes, 245 at 1-4,84 the wall that crumbles, from 246 the father's 'Mech. In the map room 148 is the ladder, 151-240 a star (bit 0 clear: lit), 140 and 141 the panel.
+Tables (program data, both versions): `termX`, `termY`, `termKind` (33 terminals; kind 0 red, 1 blue, 2 yellow; the code is the terminal's number), `doorX`, `doorY`, `doorShow`, `doorRed`, `doorBlue`, `doorYellow` (12 doors, the last is the way in), `password` (seven stars, as places in the map's 8 x 8 blocks), `hallDots` (overhead map colours).
+Variables: 54 the password is known, 58 inside, 59-61 the code key (255: none), 62 white code, 63 the father's 'Mech seen, 64 power, 65 store found, 66 in the map room, 67-78 doors open. A game saved inside starts again at the way in, as in the original.

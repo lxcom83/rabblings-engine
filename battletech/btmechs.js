@@ -8,9 +8,14 @@
    RabBTMechs.leg(f, u) and RabBTMechs.gait(p) are the sums of the walk, for tests without a screen. */
 (function(root){
 'use strict';
-const MODEL={locust:'mech-scout',commando:'mech-raider'};
+const MODEL={locust:'mech-scout',commando:'mech-raider',wasp:'mech-jumper',stinger:'mech-jumper',chameleon:'mech-trainer',urbanmech:'mech-guard',jenner:'mech-strider',hero:'person-hero',friend:'person-friend',raider:'person-raider',town:'person-town'};
+const TINT={stinger:0xffe2b4};   /* the same model in other paint */
 /* how each model walks: thigh and shin as made, [forward, up]; back: its knees point back; the length and the lift of a step; where its shots flash: part, x, y, z */
-const WALK={'mech-scout':{thigh:[-1.3,-1.5],shin:[1.4,-2.54],back:true,pace:1.15,lift:1.15,flash:[['gun_l',-.06,.2,-3.2],['gun_r',.06,.2,-3.2]]},'mech-raider':{thigh:[.12,-1.88],shin:[-.22,-1.9],back:false,pace:1.0,lift:.75,arms:true,flash:[['torso',0,1.55,-1.9],['torso',.3,1.3,-1.8]]}};
+const WALK={'mech-scout':{thigh:[-1.3,-1.5],shin:[1.4,-2.54],back:true,pace:1.15,lift:1.15,flash:[['gun_l',-.06,.2,-3.2],['gun_r',.06,.2,-3.2]]},'mech-raider':{thigh:[.12,-1.88],shin:[-.22,-1.9],back:false,pace:1.0,lift:.75,arms:true,flash:[['torso',0,1.55,-1.9],['torso',.3,1.3,-1.8]]},
+  'mech-jumper':{thigh:[.12,-2],shin:[-.22,-2.13],back:false,pace:1.05,lift:.8,arms:true,flash:[['gun_r',.02,-3.3,-.5]]},'mech-trainer':{thigh:[.12,-2],shin:[-.22,-2.15],back:false,pace:1.0,lift:.75,arms:true,flash:[['gun_r',.62,-3.3,-.6]]},
+  'mech-guard':{thigh:[.12,-1.25],shin:[-.22,-1.42],back:false,pace:.7,lift:.5,arms:true,flash:[['gun_r',.05,-3.3,-.6]]},'mech-strider':{thigh:[-1.15,-1.45],shin:[1.25,-2.23],back:true,pace:1.15,lift:1.1,flash:[['gun_l',-.25,-1.4,-2.9],['gun_r',.25,-1.4,-2.9]]}};
+/* people, 8 dots high: stockier and quicker on their feet */
+const MAN={thigh:[.03,-.72],shin:[-.05,-.72],back:false,pace:.5,lift:.3,arms:true,small:true,flash:[['gun_r',0,-1.25,-.14]]};for(const k of ['hero','friend','raider','town'])WALK['person-'+k]=MAN;
 const BASE=(()=>{try{const s=root.document&&document.currentScript&&document.currentScript.src;if(s)return s.replace(/[^/]*$/,'')+'models/';}catch(e){}return 'models/';})();
 const DOTS=2.45,TALL=9,SUN=[.42,-.32];   /* dots to a metre; a 'Mech's height; where the shadow of a thing one high falls */
 const ang=v=>Math.atan2(v[1],v[0]);
@@ -24,17 +29,17 @@ function create(F,o){const V=F.view,T=V.THREE,units=new Map(),models={},skin=new
   const all=new T.Group();all.visible=false;F.field.add(all);
   function load(id){const name=MODEL[id];if(!name)return null;if(models[name])return models[name];const M=models[name]={scene:null};(T.GLTFLoader?new T.GLTFLoader():{load:(u,ok,at,fail)=>setTimeout(fail,0)}).load((o.models||BASE)+name+'.glb',g=>{M.scene=g.scene;M.walk=WALK[name];M.scene.traverse(x=>{if(!x.isMesh)return;const m=x.material,map=m.map;if(map){map.encoding=T.LinearEncoding;map.anisotropy=4;map.needsUpdate=true;}skin.set(x.geometry,{map,glass:/glass/.test(m.name)});});if(o.ready)o.ready();},undefined,()=>console.warn('The model '+name+' could not be loaded: the original\'s figure stays.'));return M;}
   /* stand, in dots, upright from the land (tilted to the eye when that looks straight down) > body, turned its way > the model in metres */
-  function build(M){const stand=new T.Group(),body=new T.Group(),clip=new T.Plane(),shade={inv:{value:new T.Matrix4()},ground:{value:new T.Vector3()},fall:{value:new T.Vector2(...SUN)},field:{value:F.field.matrixWorld}};stand.add(body);body.add(M.scene.clone(true));
+  function build(M,id){const stand=new T.Group(),body=new T.Group(),clip=new T.Plane(),shade={inv:{value:new T.Matrix4()},ground:{value:new T.Vector3()},fall:{value:new T.Vector2(...SUN)},field:{value:F.field.matrixWorld}};stand.add(body);body.add(M.scene.clone(true));
     const dark=new T.ShaderMaterial({uniforms:shade,vertexShader:'uniform mat4 inv,field;uniform vec3 ground;uniform vec2 fall;varying float up;void main(){vec4 h=inv*modelMatrix*vec4(position,1.);up=h.y;float y=max(h.y,0.);gl_Position=projectionMatrix*viewMatrix*field*vec4(ground.xy+vec2(h.x+y*fall.x,-h.z+y*fall.y),.06,1.);}',fragmentShader:'varying float up;void main(){if(up<0.)discard;gl_FragColor=vec4(0.02,0.04,0.02,.42);}',
       transparent:true,depthWrite:false,side:T.DoubleSide,stencilWrite:true,stencilRef:1,stencilFunc:T.NotEqualStencilFunc,stencilZPass:T.ReplaceStencilOp}),P={},solid=[];
     body.traverse(x=>{if(x.name)P[x.name]=x;if(x.isMesh)solid.push(x);});
-    for(const x of solid){const k=skin.get(x.geometry);x.material=new T.MeshPhongMaterial({map:k.map,specular:k.glass?0x99aabb:0x0a0b0c,shininess:k.glass?70:18,clippingPlanes:[clip]});x.renderOrder=3;x.frustumCulled=false;const s=new T.Mesh(x.geometry,dark);s.renderOrder=2;s.frustumCulled=false;x.add(s);}
-    const flash=[];for(const [n,fx,fy,fz] of M.walk.flash)if(P[n]){const f=new T.Mesh(new T.OctahedronGeometry(.34,0),new T.MeshBasicMaterial({color:0xffe9a0,transparent:true,opacity:.95}));f.scale.z=2.4;f.position.set(fx,fy,fz);f.visible=false;f.renderOrder=4;P[n].add(f);flash.push(f);}
+    for(const x of solid){const k=skin.get(x.geometry);x.material=new T.MeshPhongMaterial({map:k.map,color:TINT[id]||0xffffff,specular:k.glass?0x99aabb:0x0a0b0c,shininess:k.glass?70:18,clippingPlanes:[clip]});x.renderOrder=3;x.frustumCulled=false;const s=new T.Mesh(x.geometry,dark);s.renderOrder=2;s.frustumCulled=false;x.add(s);}
+    const flash=[];for(const [n,fx,fy,fz] of M.walk.flash)if(P[n]){const f=new T.Mesh(new T.OctahedronGeometry(.34,0),new T.MeshBasicMaterial({color:0xffe9a0,transparent:true,opacity:.95}));f.scale.set(M.walk.small?.4:1,M.walk.small?.4:1,M.walk.small?1:2.4);f.position.set(fx,fy,fz);f.visible=false;f.renderOrder=4;P[n].add(f);flash.push(f);}
     const rest={};for(const k in P)rest[k]=P[k].position.clone();all.add(stand);
-    return {walks:M.walk,stand,body,clip,shade,P,rest,flash,x:null,y:0,tx:0,ty:0,yaw:Math.PI,to:Math.PI,p:0,goal:0,walk:0,last:-9,at:null,low:0,sink:0,act:null,hit:0,drop(){all.remove(stand);for(const x of solid)x.material.dispose();dark.dispose();for(const f of flash){f.geometry.dispose();f.material.dispose();}}};}
-  const M={get on(){return on;},/* where each stands on the field, for the trees to give way */feet(){const l=[];for(const u of units.values())if(u.stand.visible)l.push([u.x,u.y]);return l;},show(v){on=!!v;all.visible=on;if(on)for(const id in MODEL)load(id);},
+    return {id,walks:M.walk,stand,body,clip,shade,P,rest,flash,x:null,y:0,tx:0,ty:0,yaw:Math.PI,to:Math.PI,p:0,goal:0,walk:0,last:-9,at:null,low:0,sink:0,act:null,hit:0,drop(){all.remove(stand);for(const x of solid)x.material.dispose();dark.dispose();for(const f of flash){f.geometry.dispose();f.material.dispose();}}};}
+  const M={get on(){return on;},/* where each stands on the field, for the trees to give way */feet(){const l=[];for(const u of units.values())if(u.stand.visible&&(!u.walks.small||u.id==='hero'))l.push([u.x,u.y]);return l;},show(v){on=!!v;all.visible=on;if(on)for(const id of Object.keys(MODEL).sort((a,b)=>/person/.test(MODEL[b])-/person/.test(MODEL[a])))load(id);},
     begin(l){lean=!!l;turnNo++;},
-    stand(id,key,x,y,low,at,way,act){if(!on)return false;const m=load(id);if(!m||!m.scene)return false;key+=':'+id;let u=units.get(key);if(!u){u=build(m);units.set(key,u);}
+    stand(id,key,x,y,low,at,way,act){if(!on)return false;const m=load(id);if(!m||!m.scene)return false;key+=':'+id;let u=units.get(key);if(!u){u=build(m,id);units.set(key,u);}
       const moved=u.at&&(u.at[0]!==at[0]||u.at[1]!==at[1]),far=!u.at||Math.abs(x-u.tx)>17||Math.abs(y-u.ty)>17||u.seen<turnNo-1;u.seen=turnNo;if(act)way=act[0];if(way>=0&&way<8)u.to=-way*Math.PI/4;
       if(far){u.x=x;u.y=y;u.yaw=u.to;}if(moved&&!far){u.goal+=.5;u.last=clock;}u.tx=x;u.ty=y;u.at=[at[0],at[1]];u.low=low||0;if(act&&!u.act)u.hit=clock;u.act=act||null;return true;},
     end(){for(const [k,u] of units){u.stand.visible=u.seen===turnNo;if(u.seen<turnNo-400){u.drop();units.delete(k);}}},
@@ -46,9 +51,9 @@ function create(F,o){const V=F.view,T=V.THREE,units=new Map(),models={},skin=new
         P.hips.position.y=u.rest.hips.y+bob;P.hips.rotation.z=Math.sin(u.p*2*Math.PI)*.045*w;P.torso.rotation.y=Math.sin(u.p*2*Math.PI)*.06*w;P.torso.rotation.x=-.03*w+Math.sin(clock*1.7)*.006;
         const shot=u.act&&!u.act[1]?Math.max(0,1-(clock-u.hit)/.28):0;for(const n of ['gun_l','gun_r'])if(P[n]&&!W.arms)P[n].position.z=u.rest[n].z+shot*.5;if(W.arms){const s=Math.sin(u.p*2*Math.PI)*w*.5,aim=u.act&&!u.act[1]?Math.min(1,(clock-u.hit)/.12):0;u.aim=(u.aim||0)+(aim-(u.aim||0))*q;P.arm_l.rotation.x=s;P.arm_r.rotation.x=-s+u.aim*.9;P.gun_l.rotation.x=.18+.25*w;P.gun_r.rotation.x=.18+.25*w+u.aim*.55;P.torso.position.z=u.rest.torso.z+shot*.18;}for(const f of u.flash){f.visible=shot>.55;f.rotation.z=clock*40;}
         /* on the field: x right, y up the page, z to the eye; the model's own up is its y, its front -z */
-        const tilt=lean?Math.PI/2:Math.PI*.2,X=u.x-F.w/2,Y=F.h/2-u.y;u.stand.position.set(X,Y,.5);u.stand.scale.setScalar(DOTS);u.stand.rotation.x=tilt;u.body.rotation.y=u.yaw;u.body.position.y=-u.sink/24*TALL;
+        const tilt=lean?Math.PI/2:Math.PI*.2,X=u.x-F.w/2,Y=F.h/2-u.y;u.stand.position.set(X,Y,.5);u.stand.scale.setScalar(u.walks.small?DOTS*1.35:DOTS);u.stand.rotation.x=tilt;u.body.rotation.y=u.yaw;u.body.position.y=-u.sink/24*TALL/(u.walks.small?1.35:1);
         u.stand.updateMatrixWorld(true);const e=u.stand.matrixWorld,n=new T.Vector3().setFromMatrixColumn(e,1).normalize();u.clip.setFromNormalAndCoplanarPoint(n,new T.Vector3().setFromMatrixPosition(e));
-        u.shade.inv.value.copy(e).invert();const k=new T.Matrix4().makeScale(DOTS,DOTS,DOTS);u.shade.inv.value.premultiply(k);u.shade.ground.value.set(X,Y,0);u.shade.fall.value.set(SUN[0],lean?SUN[1]:-.12);}},
+        u.shade.inv.value.copy(e).invert();const z=u.stand.scale.x,k=new T.Matrix4().makeScale(z,z,z);u.shade.inv.value.premultiply(k);u.shade.ground.value.set(X,Y,0);u.shade.fall.value.set(SUN[0],lean?SUN[1]:-.12);}},
     dispose(){for(const u of units.values())u.drop();units.clear();F.field.remove(all);}};
   return M;}
 const api={create,leg,gait,MODEL,WALK};
