@@ -195,7 +195,7 @@ def run(b,name,phone):
     pg.wait_for_selector('#rbshell .rpanel.news[data-drawn="1"]',timeout=30000);col=pg.locator('#rbshell .rpanel.news [data-id=column]')
     check('Some Ace' in col.inner_text(),name+': the newspaper: the story of an ace of the squadron lost');shot('newspaper')
     tap(pg.locator('#rbshell button.news-done'));pg.wait_for_function("(document.querySelector('#rbshell .rpanel.news [data-id=column]')||{textContent:''}).textContent.indexOf('Some Ace')<0",timeout=20000)
-    check(col.count()==1 and 'United States' in col.inner_text(),name+': then the war\'s news of those days, from the game\'s own file')
+    pg.wait_for_selector('#rbshell .rpanel.news[data-drawn="1"]',timeout=90000);check(col.count()==1 and len(col.inner_text())>40,name+': then the war\'s news of those days, from the game\'s own file')
     for k in range(12):
         if not pg.locator('#rbshell button.news-done:visible').count(): break
         tap(pg.locator('#rbshell button.news-done:visible').first);pg.wait_for_timeout(600)

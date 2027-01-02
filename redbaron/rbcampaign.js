@@ -73,6 +73,8 @@ function at(world,d){const out=[];for(const sq of world.squadrons){const a=baseO
 function single(bytes){const b=asB(bytes);if(b.length<152)throw new Error('This single mission\'s description is too short.');const v=dv(b);
   let e=0;while(e<128&&b[e]&&b[e]!==13)e++;const nm=text(b,136,152,0).replace(/\0[\s\S]*$/,'').trim();
   return {text:text(b,0,e,0).trim(),kind:v.getUint32(128,true),squadron:v.getUint32(132,true),name:nm};}
-const api={single,records,strings,squadrons,pilots,divisions,offensives,service,objects,day,fromJulian,dateOf,dateText,baseOn,planesOn,at,NATION,ROLE,QUALITY};
+/* a day as the game's boards and letters write it, "May 8, 1917": the month's word from debrfstr/abrevstr's own list (1000 and on) */
+const longDate=(day,words)=>{const t=dateOf(day);return (words&&words.get(1000+t.m-1)||dateText(day).split(' ')[1]||'')+' '+t.d+', '+t.y;};
+const api={longDate,single,records,strings,squadrons,pilots,divisions,offensives,service,objects,day,fromJulian,dateOf,dateText,baseOn,planesOn,at,NATION,ROLE,QUALITY};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBCampaign=api;
 })(typeof window!=='undefined'?window:globalThis);

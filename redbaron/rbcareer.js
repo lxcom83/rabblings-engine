@@ -361,9 +361,11 @@ function debrief(W,p,o,rnd){rnd=rnd||Math.random;o=o||{};const R=W.rules,ev=[],s
     else if(to)say('transfer-no','HQ has denied his request to transfer to '+sqName(to)+'.');}
   p.next=next(W,p,rnd);return ev;}
 /* the game's own letter for an event, filled in: Date, To (rank. name, squadron), and the rank or the medal's words */
-function letter(W,p,e){if(!e||!e.letter)return null;const t=W.text(e.letter);if(!t)return null;const date=C.dateText(e.day),sq=sqName(W.sq.get(p.squadron));
-  if(/^medal/.test(e.letter)){return t.replace('%s %s',ranks(W,p.nation)[p.rank]+' '+p.name).replace(/%s/g,date).trim();}
-  const vals=[date,abbr(W,p.nation,p.rank),p.name,sq,ranks(W,p.nation)[p.rank]];let i=0;return t.replace(/%s/g,()=>vals[i++]||'').trim();}
+function letter(W,p,e){if(!e||!e.letter)return null;const t=W.text(e.letter);if(!t)return null;const date=C.longDate(e.day,W.strings),R=ranks(W,p.nation);
+  if(/^medal/.test(e.letter)){return t.replace('%s %s',R[p.rank]+' '+p.name).replace(/%s/g,date).trim();}
+  /* (game) the letters begin "Date: %s / To: %s. %s, %s": his rank as it was, shortened, his surname, his first name; the fifth is the rank he is given */
+  const was=e.kind==='promotion'&&e.rank!=null?Math.max(0,e.rank-1):e.kind==='demoted'&&e.rank!=null?e.rank+1:p.rank,sur=p.surname||p.name.split(' ').pop(),first=p.first||p.name.slice(0,-sur.length).trim();
+  const vals=[date,abbr(W,p.nation,was).replace(/\.$/,''),sur,first,R[e.rank!=null?e.rank:p.rank]];let i=0;return t.replace(/%s/g,()=>vals[i++]||'').trim();}
 const api={roster,rosterAfter,NATIONS,check,realismOf,world,thresholds,ranks,abbr,medalName,sqName,squadrons,enlistDates,dossier,service,create,migrate,next,season,weatherStep,debrief,result,lossShare,modifier,score,killValue,promote,medalDue,ordered,requestTransfer,accept,decline,letter,baseOf,planesOf};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBCareer=api;
 })(typeof window!=='undefined'?window:globalThis);

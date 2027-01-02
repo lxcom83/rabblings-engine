@@ -45,15 +45,15 @@ function create(env){
   const marks=map=>once('lm:'+map,()=>{const F=files();try{return F?root.RabRB.landmarks(F.get('lndmrks'+map+'.dat')):[];}catch(e){return [];}});
   const divisions=map=>once('dv:'+map,()=>{const F=files();try{return F&&F.has('brigade'+map+'.dat')?C.divisions(F.get('brigade'+map+'.dat')):[];}catch(e){return [];}});
   /* the page and its buttons, as the books' (rbbooks.js) */
-  function page(R,palName){const PL=pal(palName||'planner.pal'),pg=P_.page(640,480),hot=[];let keyH=null;
+  function page(R,palName){const PL=pal(palName||'planner.pal'),pg=P_.page(640,480),hot=[];
     const B={pg,PL,ink:P_.near(PL,0,0,0),white:P_.near(PL,255,255,255),red:P_.near(PL,200,30,20),yellow:P_.near(PL,240,200,20),blue:P_.near(PL,40,60,200),grey:P_.near(PL,200,200,200),
-      clear(){pg.fill(0,0,640,480,0);for(const h of hot)h.remove();hot.length=0;R.chalk=[];},show(){pg.paint(env.sc,PL);},   /* R.chalk: the words written, for rblayout.js */
+      clear(){pg.fill(0,0,640,480,0);for(const h of hot)h.remove();hot.length=0;R.chalk=[];},show(){pg.paint(env.sc,B.PL);},   /* R.chalk: the words written, for rblayout.js */
       hot(id,x,y,w,h,tip,fn,o={}){const b=doc.createElement('button');b.type='button';b.className='rhot'+(o.cls?' '+o.cls:'');b.dataset.id=id;b.title=tip;b.setAttribute('aria-label',tip);
         b.style.cssText='position:absolute;padding:0;margin:0;border:0;background:transparent;cursor:pointer;z-index:3;left:'+pct(x,640)+';top:'+pct(y,480)+';width:'+pct(w,640)+';height:'+pct(h,480);
         b.onclick=e=>{env.click();fn(e,b);};R.append(b);hot.push(b);return b;},
       text:(f,s,x,y,c,o)=>{(R.chalk||(R.chalk=[])).push({s:String(s),x,y});return pg.text(typeof f==='string'?font(f):f,s,x,y,c==null?B.ink:c,o);},
       centre(f,s,cx,y,c,o){const F=typeof f==='string'?font(f):f;if(!F)return;(R.chalk||(R.chalk=[])).push({s:String(s),x:cx,y});pg.text(F,s,cx-Math.floor(F.width(s)*((o&&o.zoom)||1)/2),y,c==null?B.ink:c,o);},
-      keys(map){if(keyH)removeEventListener('keydown',keyH,true);keyH=e=>{if(!R.isConnected){removeEventListener('keydown',keyH,true);return;}if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName)&&!/Escape|Enter/.test(e.code))return;const f=map[e.code];if(f){e.preventDefault();e.stopImmediatePropagation();f();}};addEventListener('keydown',keyH,true);}};
+      keys(map){if(R.boardKeys)removeEventListener('keydown',R.boardKeys,true);   /* one set of keys a room: a page drawn over another takes them over */const keyH=e=>{if(!R.isConnected){removeEventListener('keydown',keyH,true);return;}if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName)&&!/Escape|Enter/.test(e.code))return;const f=map[e.code];if(f){e.preventDefault();e.stopImmediatePropagation();f();}};R.boardKeys=keyH;addEventListener('keydown',keyH,true);}};
     return B;}
   /* the board: planchlk.bmp (with its rings), the region tabs along the top (planbrd.dib), the region's ring red */
   function board(B,region){B.pg.blit(pic('planchlk.bmp'),-1,1,{solid:true});B.pg.blit(pic('planbrd.dib'),0,0,{solid:true});const S=pba('buttons.pba');if(region!=null&&S[10])B.pg.blit(S[10],RING_X[region],22);}
@@ -175,19 +175,31 @@ function create(env){
   /* ---------------- after the board: what became of him (game, 0x4f5710 and 0x4f5ab0) ----------------
      a picture of the game's own over the whole screen, its film playing in the middle (Data\Video), and the game's words
      for it (debrfstr.dat); Replay (the debrief again), Continue (the next of them), Done. screens: [{bmp, flc, lines}] */
-  async function fate(R,screens,o={},again){let at=0,stop=false;const run=async()=>{if(!R.isConnected)return;const S=screens[at];const B=page(R);let f=null;
-      try{const b=await env.read(String(S.flc).toUpperCase());if(b&&root.RabFLI){f=root.RabFLI.open(b);f.next();}}catch(e){f=null;}
-      if(f){const P=new Uint8Array(1024);for(let i=0;i<256;i++){P[i*4]=f.pal[i*3];P[i*4+1]=f.pal[i*3+1];P[i*4+2]=f.pal[i*3+2];P[i*4+3]=255;}B.PL=P;B.ink=P_.near(P,0,0,0);B.white=P_.near(P,255,255,255);B.grey=P_.near(P,170,170,170);}
-      const bg=f?pic(S.bmp):null,   /* the picture shares its film's colours: without the film only the words */F=font('times14b.pft')||font('times12.pft'),fx=(640-(f?f.w:0))>>1,fy=(480-(f?f.h:0))>>1,last=at===screens.length-1;
-      const draw=()=>{B.clear0();if(bg)B.pg.blit(bg,0,0,{solid:true});if(f)B.pg.blit({w:f.w,h:f.h,px:f.px},fx,fy,{solid:true});
-        let y=22;for(const t of S.lines)for(const l of wrap(F,t,340)){B.centre(F,l,320,y,B.ink);y+=19;}   /* (game) a short block of words at the top, centred */
-        const btns=[['f-replay',DS(8)||'Replay','The debrief again',()=>{stop=true;if(again)again();else env.done('debrief',o);}]].concat(last?[]:[['f-next',DS(2)||'Continue','On',()=>{stop=true;at++;run();}]]).concat([['f-done',DS(22)||'Done','Done (Escape)',()=>{stop=true;env.done('debrief',o);}]]);
-        const xs=btns.length===3?[64,264,464]:[154,374];btns.forEach(([id,t,tip,fn],i)=>{const x=xs[i],y=444,w=112;B.pg.fill(x,y,w,22,B.grey);B.pg.rect(x,y,w,22,B.ink);B.centre(F,t,x+w/2,y+3,B.ink);B.hot(id,x,y,w,22,tip,fn,{cls:'plate'});});
-        R.dataset.page='fate-'+at;B.show();};
-      B.clear0=()=>{B.pg.fill(0,0,640,480,0);for(const h of R.querySelectorAll('.rhot'))h.remove();};draw();
-      B.keys({Escape:()=>{stop=true;env.done('debrief',o);},Enter:()=>{if(at<screens.length-1){stop=true;at++;run();}}});
-      if(f){const me=at;let t0=performance.now(),shown=0;const tick=now=>{if(stop||at!==me||!R.isConnected)return;const want=Math.floor((now-t0)/(f.speed||70));if(want>shown&&shown<f.frames-1){shown=want;f.next();B.pg.blit({w:f.w,h:f.h,px:f.px},fx,fy,{solid:true});B.show();}requestAnimationFrame(tick);};requestAnimationFrame(tick);}};
-    stop=false;await run();return {get at(){return at;}};}
+  /* a screen: {bmp, flc, lines} what became of him; {award: true, bmp, flc, flc2, at2, pal, lines} a medal: the ceremony's film,
+     then the medal's own unrolling over it, then the words; {letter, bmp, flc, pal, page} a letter from HQ on its sheet, and
+     on Continue its film (game, 0x4f5dc0, 0x4f37d0, 0x4f34e0, 0x4f31a0; seen under Wine, 2 January 2027) */
+  const plateUrl=new Map();function plateOf(k){if(!plateUrl.has(k)){const p=(pba('book.pba')||[])[k],P=pal('blotter.pal');let u=null;if(p&&P){const c=document.createElement('canvas');c.width=p.w;c.height=p.h;const x=c.getContext('2d'),im=x.createImageData(p.w,p.h);
+      for(let i=0;i<p.w*p.h;i++){const q=p.px[i]*4;im.data[i*4]=P[q];im.data[i*4+1]=P[q+1];im.data[i*4+2]=P[q+2];im.data[i*4+3]=255;}x.putImageData(im,0,0);u=c.toDataURL();}plateUrl.set(k,u);}return plateUrl.get(k);}
+  async function fate(R,screens,o={},again){let at=0,stop=false,run0=0;const over=()=>{stop=true;env.done('debrief',o);};
+    const film=async n=>{if(!n)return null;try{const b=await env.read(String(n).toUpperCase());if(b&&root.RabFLI){const f=root.RabFLI.open(b);f.next();return f;}}catch(e){}return null;};
+    const run=async()=>{if(!R.isConnected)return;const S=screens[at],id=++run0,B=page(R),f=await film(S.flc),f2=await film(S.flc2),ft=f||await film(S.tint);if(id!==run0||!R.isConnected)return;stop=false;   /* S.tint: a letter with no film of its own borrows the one set of browns all these films share */
+      const own=S.pal&&pal(S.pal);if(own||ft){let P=own;if(!P){P=new Uint8Array(1024);for(let i=0;i<256;i++){P[i*4]=ft.pal[i*3];P[i*4+1]=ft.pal[i*3+1];P[i*4+2]=ft.pal[i*3+2];P[i*4+3]=255;}}B.PL=P;B.ink=P_.near(P,10,10,10);B.white=P_.near(P,255,255,255);B.grey=P_.near(P,170,170,170);}
+      const bg=ft||own?pic(S.bmp):null,   /* the picture shares its film's colours: without the film only the words */F=font('times14b.pft')||font('times12.pft'),last=at===screens.length-1,fx=(640-(f?f.w:0))>>1,fy=(480-(f?f.h:0))>>1;
+      let letter=!!S.letter,words=!S.award,medal=null;
+      const draw=()=>{B.pg.fill(0,0,640,480,0);for(const h of R.querySelectorAll('.rhot'))h.remove();if(bg)B.pg.blit(bg,0,0,{solid:true});if(f&&!letter)B.pg.blit({w:f.w,h:f.h,px:f.px},fx,fy,{solid:true});if(medal)B.pg.blit({w:medal.w,h:medal.h,px:medal.px},S.at2[0],S.at2[1]);
+        if(letter){const sh=pic(S.page),T=font('times9.pft')||F;if(sh)B.pg.blit(sh,162,81,{solid:true});else B.pg.fill(162,81,279,351,B.grey);let y=121;for(const l0 of S.letter.split('\n'))for(const l of l0?wrap(T,l0,252):['']){if(l)B.text(T,l,177,y,B.ink);y+=15;}}
+        else if(words){let y=S.award?13:22;for(const t of S.lines||[])for(const l of wrap(F,t,S.award?560:340)){B.centre(F,l,320,y,B.ink);y+=19;}}   /* (game) a short block of words at the top, centred */
+        const replay=S.award||S.letter?()=>{run();}:()=>{stop=true;if(again)again();else env.done('debrief',o);},on=letter&&f||!last,next=()=>{if(letter&&f){letter=false;draw();play();}else{stop=true;at++;run();}};
+        const btns=[['f-replay',DS(8)||'Replay',S.award||S.letter?'See it again':'The debrief again',replay,8]].concat(on?[['f-next',DS(2)||'Continue','On',next,14]]:[]).concat([['f-done',DS(22)||'Done',last?'Done (Escape)':'On to the next',last?over:()=>{stop=true;at++;run();},6]]);
+        const xs=btns.length===3?[103,263,423]:[158,370];   /* (game) the silver plates, where it puts them */
+        btns.forEach(([bid,t,tip,fn,pl],i)=>{const x=xs[i],y=445,u=plateOf(pl);if(!u){B.pg.fill(x,y,112,22,B.grey);B.pg.rect(x,y,112,22,B.ink);B.centre(F,t,x+56,y+3,B.ink);}const h=B.hot(bid,x,y,119,34,tip,fn,{cls:'plate'});if(h&&u){h.style.background='url('+u+') 0 0/100% 100%';h.setAttribute('aria-label',t);}});
+        R.dataset.page='fate-'+at+(S.award?'-medal':S.letter?letter?'-letter':'-film':'');B.show();};
+      B.keys({Escape:()=>{if(last)over();else{stop=true;at++;run();}},Enter:()=>{const n=R.querySelector('.rhot[data-id=f-next]')||R.querySelector('.rhot[data-id=f-done]');if(n)n.click();}});
+      /* one film to its end, then what follows it */
+      const roll=(q,show,then)=>{const t0=performance.now();let shown=0;const tick=now=>{if(stop||id!==run0||!R.isConnected)return;const want=Math.min(q.frames-1,Math.floor((now-t0)/(q.speed||70)));if(want>shown){while(shown<want){shown++;q.next();}show();B.show();}if(shown>=q.frames-1){if(then)then();return;}requestAnimationFrame(tick);};requestAnimationFrame(tick);};
+      const play=()=>{if(f)roll(f,()=>B.pg.blit({w:f.w,h:f.h,px:f.px},fx,fy,{solid:true}),()=>{if(f2){medal=f2;roll(f2,draw,()=>{words=true;draw();});}else if(!words){words=true;draw();}});else{words=true;medal=f2;draw();}};
+      draw();if(!letter)play();};
+    await run();return {get at(){return at;}};}
 
   /* ---------------- the mission builder (the planner) ---------------- */
   const MTYPES=[[2,'Attack Target','ground'],[6,'Attack Balloon','balloon'],[4,'Combat Air Patrol','intercept'],[7,'Escort','escort'],[1,'Barrage Patrol','patrol'],[13,'Lone Wolf','dog'],[11,'Offensive Patrol','patrol']];   /* (game) the mission types the card offers a fighter flight, in the help's words */
