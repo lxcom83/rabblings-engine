@@ -40,10 +40,10 @@ function readSprite(b){
  for(let i=0;i<n;i++){const o=2+i*4;if(o+4>b.length)break;frames.push([b[o]|b[o+1]<<8,b[o+2]|b[o+3]<<8]);}
  function cell(off,put){
   if(off+8>b.length)return [0,0];
-  const xo=b[off]|b[off+1]<<8,w=b[off+2]|b[off+3]<<8,yo=b[off+4]|b[off+5]<<8,h=b[off+6]|b[off+7]<<8;let p=off+8,y=yo;
+  const xo=b[off]|b[off+1]<<8,w=b[off+2]|b[off+3]<<8,yo=b[off+4]|b[off+5]<<8,h=b[off+6]|b[off+7]<<8,gaps=[];let p=off+8,y=yo;
   while(y<yo+h&&p<b.length){
    const len=b[p++];
-   if(len===0){y+=b[p++]+1;continue;}          // run of empty lines
+   if(len===0){const n=b[p++]+1;gaps.push([y,n]);y+=n;continue;}          // run of empty lines
    let x=xo+b[p++],used=1;
    while(used<len&&p<b.length){
     const op=b[p++];used++;const cmd=op>>5,n5=op&31;
@@ -56,18 +56,18 @@ function readSprite(b){
     else{const n3=op&7,s=(op>>2)&14;let c=b[p++];used++;for(let i=0;i<n3+3;i++){put(x++,y,c&255);c+=STEPS[s+(i&1)];}} // colour ramp
    }
    y++;}
-  return [xo+w,yo+h,yo,xo,w];}
+  return [xo+w,yo+h,yo,xo,w,gaps];}
  return {count:frames.length,frames,
   // returns {w,h,index:Uint8Array,alpha:Uint8Array} or null for an empty frame
   /* one: just the first (0) or the second (1) of a frame's two pictures */
   frame(i,one){let f=frames[i];if(!f)return null;if(one!=null){if(one&&(!f[1]||f[1]===f[0]))return null;f=[f[one],0];}const px=[];const put=(x,y,c)=>{if(x>=0&&y>=0&&x<1024&&y<1024)px.push(x,y,c);};
-   let [w,h,top,left,wide]=cell(f[0],put);if(f[1]&&f[1]!==f[0]){const [w2,h2]=cell(f[1],put);w=Math.max(w,w2);h=Math.max(h,h2);}
+   let [w,h,top,left,wide,gaps]=cell(f[0],put);if(f[1]&&f[1]!==f[0]){const [w2,h2]=cell(f[1],put);w=Math.max(w,w2);h=Math.max(h,h2);}
    if(w>1024||h>1024){w=0;h=0;}   // a damaged header (one INTRO.CC picture claims 29955 x 29959): size it from the pixels drawn instead
    if(!px.length)return null;
    for(let i=0;i<px.length;i+=3){w=Math.max(w,px[i]+1);h=Math.max(h,px[i+1]+1);}
    const index=new Uint8Array(w*h),alpha=new Uint8Array(w*h);
    for(let i=0;i<px.length;i+=3){const o=px[i+1]*w+px[i];index[o]=px[i+2];alpha[o]=255;}
-   return {w,h,index,alpha,top:top|0,left:Math.min(1023,left|0),wide:Math.min(1023-Math.min(1023,left|0),wide|0)};}};}   /* top: how far down its first line starts; left and wide: where its own frame lies (it is mirrored and shrunk about that) */
+   return {w,h,index,alpha,top:top|0,left:Math.min(1023,left|0),wide:Math.min(1023-Math.min(1023,left|0),wide|0),gaps};}};}   /* top: how far down its first line starts; left and wide: where its own frame lies (it is mirrored and shrunk about that); gaps: its runs of empty lines, [first, how many], as the file has them */
 
 // RGBA pixels for a frame, with optional crop of the drawn area
 function frameRGBA(fr,pal){const out=new Uint8ClampedArray(fr.w*fr.h*4);
