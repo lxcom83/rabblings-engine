@@ -7,11 +7,7 @@ format: "rabblings-ruleset"
 version: 2
 game: "uw1"
 
-skill_roll:            # a skill given when making a character: stat / per + a number from low to high (ours, fitted to rolls in the original)
-  per: 5
-  low: -1
-  high: 6
-  again: 2             # picking a skill you already have adds this
+skill_roll:            # the dice for a skill given while making a character are the program's (game.js rollSkill)
   always: [attack, defence]   # every class starts with these, before any choice (as the original shows)
 
 classes:

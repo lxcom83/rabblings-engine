@@ -68,13 +68,41 @@ function game(setup){const G=fake(),g=new Game(G,rules('uw1'),{msg:m=>g.log.push
 /* a trigger that was used up stays used up after loading; a save without that list still loads */
 {const g=game(),T=g.L.things;Object.assign(T[600],{id:416,link:0});const lv=g.G.level.bind(g.G);g.G.level=n=>{const l=lv(n);if(l)Object.assign(l.things[600],{id:416,link:601});return l;};
  const s=g.save();g.restore(s);ok(g.L.things[600].link===0,'a used trigger stays used after loading');const o=JSON.parse(s);for(const k in o.L)delete o.L[k].u;g.restore(JSON.stringify(o));ok(g.L.things[600].link===601,'an older save loads');}
+/* skills, experience and lessons by the programs' rules */
+{const g=game(),P=g.P,ids=g.R.skills.map(x=>x.id);P.str=P.dex=P.int=20;P.skills.sword=0;ok(g.advance('sword')&&P.skills.sword>=1&&P.skills.sword<=2,'a skill rises by 1 or 2');
+ P.skills.sword=30;ok(!g.advance('sword')&&P.skills.sword===30,'not past 30');P.str=10;P.skills.axe=21;ok(!g.advance('axe'),'nor once over twice its stat');
+ P.xp=0;P.exp=0;P.xpPoints=0;P.level=1;P.points=0;g.gain(499);ok(P.level===1&&P.exp===49,'just short of the second level');g.gain(1);ok(P.level===2&&P.points===1,'the second level at 50, with a skill point');
+ g.gain(5);const x0=P.xp;P.level=9;g.gain(100);ok(P.xp-x0===51,'half and one where you are stronger than the place');P.level=2;g.gain(-100);ok(P.xp===x0+51-100&&P.level===2,'experience lost, never a level');
+ const old=game();old.P.exp=150;delete old.P.xp;old.P.level=4;old.gain(0);old.gain(10);ok(old.P.xp>=1500&&old.P.level===4,'an older save keeps its experience');ok(ids.length===20,'twenty skills');}
+{const {install}=require('../underworld/special.js');class F{};install(F);const mk=(who,id,no)=>{const g=new F(),n={i:7,id:id||100,fx:5,fy:5,npc:{whoami:who,hp:0,attitude:0,goal:5}};Object.assign(g,{G:{uw2:true},no:no||0,P:{quest:{},xclock:[],vars:[],wear:{}},R:{mon:new Map([[100,{hit_points:30,race:1}]])},L:{things:[],tiles:Array.from({length:4096},()=>({list:[]}))},ui:{changed(){},log(){}},npcs:()=>[n],gain(x){this.got=x;},talkTo(k){this.spoke=k;},weapon:()=>g.w0,lift(){},bury(){}});return [g,n];};
+ let [g,n]=mk(47);ok(g.fallen(n,false)&&g.P.quest[64]===1&&g.spoke===n,'Mors Gotha speaks, and her fall is known');[g,n]=mk(47,100,16);ok(!g.fallen(n,false)&&!g.P.quest[64],'but not in Killorn Keep');
+ [g,n]=mk(138);ok(!g.fallen(n,false)&&n.npc.hp===9,'the castle people do not die');[g,n]=mk(128);ok(!g.fallen(n,false)&&g.got===50&&g.fallen(n,false),'Fissif gives in once');
+ [g,n]=mk(145);ok(!g.fallen(n,false)&&n.npc.hp===1,'the Listener lives on');g.w0={id:10};ok(g.fallen(n,false)&&g.w0.id===199&&g.P.quest[11]===1,'until the jewelled dagger');
+ [g,n]=mk(99);g.P.arena=[7];ok(g.fallen(n,true)&&g.P.quest[129]===7&&!g.P.arena&&g.P.xclock[14]===7,'a win in the Pits is counted');
+ [g,n]=mk(102);const C={npc:n};ok(g.pitTalk(C,[0])===0&&C.arena[0]===7&&g.pitTalk(C,[4])===0,'a challenge waits for the end of the talk');g.P.arena=C.arena;g.P.quest[129]=5;g.fled(false);ok(g.P.quest[129]===0&&n.npc.attitude===1&&g.pitTalk(C,[1])===1&&g.pitTalk(C,[1])===0,'running away costs the record');}
 /* a damaged film claiming four thousand million pictures is read at once */
 {const C=require('../underworld/cuts.js'),b=new Uint8Array(0xb00+64);b.set([76,80,70,32]);b.set([1,0,255,255,255,255],6);b.set([4,0,4,0],0x14);const t=Date.now(),a=C.readLPF(b);ok(a&&a.frames<10&&Date.now()-t<500,'a damaged film does not hang');}
+
+/* the second game's whole story leans on these (read from UW2.EXE; each once stopped it dead) */
+if(dir&&which==='uw2'){const files=new Map();for(const s of ['DATA','CRIT'])for(const f of fs.readdirSync(path.join(dir,s)))files.set(s+'/'+f.toUpperCase(),new Uint8Array(fs.readFileSync(path.join(dir,s,f))));files.set('UW2.EXE',new Uint8Array(fs.readFileSync(path.join(dir,'UW2.EXE'))));
+ const G=UW.openGame(files,true),R=rules('uw2'),{Game}=require('../underworld/game.js'),said=[],g=new Game(G,R,{msg:t=>said.push(t)});g.newPlayer({});const P=g.P,who=w=>g.npcs().find(n=>n.npc.whoami===w);P.maxload=9999;
+ g.enter(15,27.5,32.5,0);ok(g.talkTo(who(6))===true,'the Bishop speaks, though he has an errand');g.conv=null;
+ g.enter(4,28.5,41.5,0);const big=g.L.things[1017],key=g.make(283);g.give(key);ok(big.id===360&&!g.fuse(key)&&!g.gemFaces(),'an untreated key gem does nothing');key.owner=1;P.xclock[1]=5;
+ ok(g.fuse(key)&&g.gemFaces()===8&&P.xclock[1]===6&&P.xclock[2]===1&&P.vars[6]===3,'a treated one lights its face, and the fourth moves the story');const six=g.make(286);six.owner=1;g.give(six);g.fuse(six);ok(g.gemFaces()===40,'the Pits and the Tomb change places');
+ {const seen=new Set();P.xclock[1]=8;for(let i=0;i<300;i++){g.trap({id:387,quality:54,owner:0,next:0},28,39,null,0);seen.add(P.vars[6]);}ok(!seen.has(3)&&!seen.has(5)&&!seen.has(6)&&seen.has(0)&&seen.has(4),'the gem turns to faces the story has reached and no others');}
+ P.xclock[3]=3;g.effect(R.spells.find(s=>s.id==='iron_flesh'),{});ok(P.xclock[3]===3,'Iron Flesh does nothing to wet mud');P.xclock[3]=4;g.effect(R.spells.find(s=>s.id==='iron_flesh'),{});ok(P.xclock[3]===5,'it hardens baked mud');
+ g.enter(68,21.5,52.3,0);P.xclock[1]=13;const jar=g.make(278);g.put(jar,21.5,52.8,0);g.broken(jar);ok(P.xclock[3]===6&&P.xclock[1]===14&&P.quest[105]===1,'the air daemon goes into you');
+ P.xclock[3]=0;P.hp=30;const jar2=g.make(278);g.put(jar2,21.5,52.8,0);g.broken(jar2);ok(P.hp<=0||P.dead,'without the glaze it kills');P.hp=P.maxhp;P.dead=false;
+ const rod=g.make(274);Object.assign(rod,{isq:1,enchant:1,link:576});let c=0;for(let l=8;l<72;l++){if(!G.hasLevel(l))continue;g.enter(l,32.5,32.5,0);const m=g.L.things.find(o=>o&&o.id===53&&o.doordir&&o.tx!==undefined);if(m){g.enter(l,m.tx+.5,m.ty+.5,0);g.use(rod);c++;}}
+ {P.wear={head:null,body:g.make(35),hands:g.make(38),legs:g.make(41),feet:g.make(44),shield:g.make(60)};for(const k in P.wear)if(P.wear[k])P.wear[k].quality=63;
+  const v=i=>((R.wear.get(i).protection*63)>>6)+1;ok(g.armourAt(0)===v(35)+v(60)&&g.armourAt(1)===v(38)+v(60)&&g.armourAt(2)===v(41)+v(44)&&g.armourAt(3)===0,'each piece of armour guards its own place, the shield body and arms');
+  let hurt=0;const foe=g.spawn(64,P.x+1,P.y,0);for(let i=0;i<400;i++){P.hp=P.maxhp=200;P.dead=false;g.strikePlayer(foe,R.mon.get(64),undefined);g.strikePlayer(foe,R.mon.get(64),{to_hit:40,damage:60,chance:100},100);hurt+=P.hp<200;}ok(hurt>0,'blows land on you, armoured');}
+ ok(c===8&&P.quest[128]===255&&P.quest[14]===1,'Altara\'s rod breaks the mark in each of the eight worlds');}
 
 /* the second game's scheduled events (scd.js), over a hand-made block */
 {const SCD=require('../underworld/scd.js');class F{};SCD.install(F);
  const mk=()=>{const g=new F();const n1={id:80,act:'idle',fx:10.5,fy:10.5,npc:{whoami:7,attitude:1,goal:1,gtarg:0,xhome:10,yhome:10}};
-  g.no=3;g.P={x:40,y:40,yaw:0,vars:new Array(256).fill(0),quest:{},xclock:new Array(32).fill(0)};g.R={mon:new Map([[80,{race:2}]])};
+  g.no=2;g.P={x:40,y:40,yaw:0,vars:new Array(256).fill(0),quest:{},xclock:new Array(32).fill(0)};g.R={mon:new Map([[80,{race:2}]])};
   g.L={things:[],tiles:Array.from({length:4096},()=>({type:1,list:[],ftex:0,floor:0}))};g.L.tiles[10*64+10].list.push(n1);
   g.npcs=()=>[n1];g.lift=n=>{for(const t of g.L.tiles){const i=t.list.indexOf(n);if(i>=0)t.list.splice(i,1);}};g.put=(n,x,y)=>{n.fx=x;n.fy=y;g.L.tiles[Math.floor(y)*64+Math.floor(x)].list.push(n);};
   g.w={floorH:()=>0};g.ui={log(){},changed(){},sound(){}};g.G={uw2:true};g.n1=n1;return g;};
@@ -85,10 +113,32 @@ function game(setup){const G=fake(),g=new Game(G,rules('uw1'),{msg:m=>g.log.push
  g.P.xclock[1]=2;g.scdRun(1);ok(g.n1.npc.attitude===0&&g._scd[1][0]===1,'an event runs at its time and a one-off row is deleted');
  g.P.xclock[1]=5;g.scdRun(1);ok(g.P.vars[4]===9,'a variable is set by a scheduled row');
  ok(g.P.scd&&typeof g.P.scd[1]==='string','changed blocks are kept for the save');
- g=mk();g.no=9;g.G.scd={get:b=>b===1?block([[2,0,3,1,8,0,7,0]]):null};g.P.xclock[1]=2;g.scdRun(1);ok(g.n1.npc.attitude===1,'a row for another level waits');
+ g=mk();g.no=3;g.G.scd={get:b=>b===1?block([[2,0,3,1,8,0,7,0]]):null};g.P.xclock[1]=2;g.scdRun(1);ok(g.n1.npc.attitude===1,'a row for another level waits');
  /* move people only out of the player's sight unless told otherwise */
  g=mk();g.G.scd={get:b=>b===2?block([[1,0,3,0,2,20,20,0,7,0,0,0]]):null};g.P.xclock[2]=1;g.P.x=20.5;g.P.y=15.5;g.P.yaw=0;g.scdRun(1);
  ok(g.n1.fx===10.5,'a move the player would see does not happen');
  g.P.yaw=Math.PI;g._scd=null;g.P.scd=null;g.scdRun(1);ok(g.n1.fx===20.5&&g.n1.npc.xhome===20,'a move out of sight happens');
  ok(SCD.transform(5,7,5)===0&&SCD.transform(4,7,5)===5&&SCD.transform(3,6,2)===12,'variable operations');}
+/* a door kept open in the game's own data is stored three quarters of a square up; its frame stands on the floor, open or shut */
+{const {Game}=require('../underworld/game.js'),f=Game&&Game.prototype.doorUp;ok(f&&f({id:334,flags:4,z:120},{floor:12})===24&&f({id:326,flags:4,z:120},{floor:12})===24&&f({id:326,flags:0,z:120},{floor:12})===0&&f({id:334,flags:0,z:96},{floor:12})===0,'an open door\'s frame stands on the floor');}
+/* food, rest and the clock (survive.js), and the dream plant */
+{const {Game}=require('../underworld/game.js'),R=rules('uw1'),mr=Math.random,said=[];const g=Object.create(Game.prototype);Object.assign(g,{G:{uw2:false,text:{get:()=>''}},R,ui:{msg:t=>said.push(t),changed(){},flash(){},sound(){},ending(){},film(){},shake(){}},no:0,L:{tiles:[]},
+  P:{str:20,int:15,hp:10,maxhp:40,mana:0,maxmana:20,skills:{mana:12,swimming:0},hunger:200,unfed:64,fatigue:64,drink:0,poison:3,time:0,spells:[],quest:{},xclock:[],vars:[],pack:[],wear:{},x:5.5,y:5.5,z:0,maxload:200}});g.npcs=()=>[];g.all=()=>[];g.liquid=()=>'';g.load=()=>0;g.died=()=>{};
+ const P=g.P;Math.random=()=>.5;g.turn20();ok(P.poison===3&&P.hunger===200,'nothing happens in the first twenty seconds');g.turn20();g.turn20();ok(P.poison===2&&P.hp===7&&P.mana===1,'each minute poison bites and wears off, and mana comes back');
+ for(let i=3;i<24;i++)g.turn20();ok(P.hunger===195&&P.fatigue===65&&P.hp===5,'each eighth minute you hunger, tire and mend');
+ ok(!g.feed(80)&&P.hunger===195&&g.feed(20)&&P.hunger===215&&P.hp===13,'no more than 255 goes in; food mends');
+ P.hp=20;g.sleep(1);ok(P.time===9*60&&P.hp===40&&P.fatigue===0&&P.hunger===215-40&&P.mana>1,'a night in a bedroll');
+ ok(g.dream(1)==='032'&&g.dream(1)==='033','dreams come in order, the second of them only from level 2 down');g.no=1;ok(g.dream(1)==='031','and then');g.no=0;
+ Math.random=()=>0;P.str=3;P.drink=60;P.hp=30;g.ambush=()=>true;const o={id:190,quality:40};g.consume=()=>true;g.eat(o,{name:'port',use:'drink',nutrition:-8});ok(P.drink===63-16,'strong drink fells the weak');Math.random=mr;}
+/* your own blows and shots, and the second game's timers, by the program's sums (game.js) */
+{const {Game}=require('../underworld/game.js'),R=rules('uw1'),mr=Math.random,g=Object.create(Game.prototype);Object.assign(g,{G:{uw2:false},R,P:{str:27,skills:{unarmed:10},spells:[],wear:{}}});
+ const sw=R.weapon.get(4),fist=R.weapon.get(15);ok(g.blowPips(fist,'slash')===12&&g.blowPips(sw,'slash')===sw.slash+3,'a blow is the weapon and a ninth of your strength, or your fists');
+ Math.random=()=>.999;ok(g.blowRoll(14,{charge_min:64,charge_max:128},1)===14&&g.blowRoll(14,{charge_min:64,charge_max:128},0)===7,'dice of six and what is left, by the charge');Math.random=mr;
+ for(const q of ['uw1','uw2']){const M=rules(q);ok(['sling sling_stone','bow arrow','crossbow crossbow_bolt','jeweled_bow arrow'].every(k=>{const [w,a]=k.split(' ');return M.missile_weapons.find(z=>z.id===w).ammo===a;}),q+' each bow takes its own missiles');}
+ const hit=[],T=Object.create(Game.prototype);Object.assign(T,{P:{x:10.5,y:10.5,spells:[],wear:{}},L:{timers:[{z:31,flags:2,tx:12,ty:10},{z:41,flags:2,tx:3,ty:17},{z:42,flags:2,tx:10,ty:10},{z:1,flags:2,tx:18,ty:10}]},trigger(o){hit.push(o.z);}});
+ for(let i=0;i<128;i++)T.timers(.25);const c=z=>hit.filter(h=>h===z).length;ok(c(31)===4&&c(41)===3&&c(42)===2&&c(1)===0,'timers go by quarter seconds, 128 to a round, within eight squares: '+[c(31),c(41),c(42),c(1)]);}
+/* a save from before 2 January 2027: the key gems used on the great gem */
+{const {Game}=require('../underworld/game.js'),g=Object.create(Game.prototype);Object.assign(g,{G:{uw2:true},levels:new Map(),ui:{changed(){}}});g.level=()=>({tiles:[],things:[],world:{}});
+ g.restore(JSON.stringify({v:1,game:'uw2',uid:1,L:{},no:0,P:{x:1,y:1,pack:[],wear:{},poison:20,faces:1|8|32}}));const P=g.P;ok(P.quest[130]===(1|8|64)&&P.xclock[2]===3&&P.xclock[1]===1&&P.poison===15&&!P.faces,'an older save keeps its gems, the Tomb and the Pits the right way round');
+ g.restore(JSON.stringify({v:1,game:'uw2',uid:1,L:{},no:0,P:{x:1,y:1,pack:[],wear:{},poison:0,quest:{130:9},xclock:[0,5,2]}}));ok(g.P.quest[130]===9&&g.P.xclock[1]===5&&g.P.xclock[2]===2,'and a newer one is left alone');}
 console.log(bad?bad+' of '+n+' checks failed':'all '+n+' checks passed');process.exit(bad?1:0);})();

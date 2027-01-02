@@ -14,7 +14,9 @@ const G=UW.openGame(files,uw2),out=to?path.resolve(to):path.join(__dirname,'../r
 const title=uw2?'Ultima Underworld II':'Ultima Underworld';
 const q=v=>Array.isArray(v)?'['+v.map(q).join(', ')+']':v&&typeof v==='object'?'{'+Object.entries(v).map(([k,x])=>k+': '+q(x)).join(', ')+'}':typeof v==='string'?JSON.stringify(v):String(v);
 const list=(name,rows)=>name+':\n'+rows.map(r=>Object.entries(r).filter(([,v])=>v!==undefined).map(([k,v],i)=>(i?'    ':'  - ')+k+': '+q(v)).join('\n')).join('\n')+'\n';
-const save=(file,what,notes,body)=>{if(fs.existsSync(path.join(out,file))){console.log(file,'is there already: left alone');return;}fs.writeFileSync(path.join(out,file),`# ${title}, vanilla ruleset: ${what}\n${notes.split('\n').map(l=>'# '+l).join('\n')}\n# Mods override any entry by its id, or add new ones.\nformat: "rabblings-ruleset"\nversion: 1\ngame: "${game}"\n\n${body}`);console.log(file,'written');};
+const save=(file,what,notes,body)=>{if(fs.existsSync(path.join(out,file))){console.log(file,'is there already: left alone');return;}/* the rules, the spells' effects and the dice for a new character are read from the programs and written by hand: the kept file is the source */
+  const kept=path.join(__dirname,'../rulesets/underworld',game,file);if(/^(rules|spells|characters)\.yaml$/.test(file)&&fs.existsSync(kept)){fs.copyFileSync(kept,path.join(out,file));console.log(file,'copied: kept by hand');return;}
+  fs.writeFileSync(path.join(out,file),`# ${title}, vanilla ruleset: ${what}\n${notes.split('\n').map(l=>'# '+l).join('\n')}\n# Mods override any entry by its id, or add new ones.\nformat: "rabblings-ruleset"\nversion: 1\ngame: "${game}"\n\n${body}`);console.log(file,'written');};
 const nice=i=>G.text.get(4,i).split('&')[0].replace(/^[a-zA-Z]*_/,'').trim();
 const used=new Set(),ids=[];for(let i=0;i<464;i++){const n=nice(i);if(!n){ids.push(null);continue;}let s=n.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');if(used.has(s))s+='_'+i;used.add(s);ids.push(s);}
 
@@ -34,7 +36,7 @@ save('objects.yaml','every kind of object','num: the number the maps use. mass i
 const O=G.obj,SK={3:'sword',4:'axe',5:'mace',6:'unarmed'};
 save('equipment.yaml','weapons, armour, lights and containers','slash, bash, stab: damage of each blow. charge_min, charge_max, charge_speed: how the blow builds up while held.\nslot: body legs hands feet head finger shield. protection is taken off each blow that lands there.',
  list('weapons',O.melee.map((m,i)=>({id:ids[i],skill:SK[m.skill],slash:m.slash,bash:m.bash,stab:m.stab,charge_min:m.min,charge_max:m.max,charge_speed:m.speed,durability:m.durability})))+'\n'+
- list('missile_weapons',[24,25,26,31].map(i=>ids[i]&&nice(i)?{id:ids[i],ammo:ids[O.ranged[i-16].ammo]||ids[16],damage:{24:6,25:10,26:14,31:16}[i]}:null).filter(Boolean))+'\n'+
+ list('missile_weapons',[24,25,26,31].map(i=>ids[i]&&nice(i)?{id:ids[i],ammo:ids[O.ranged[i-16].ammo]||ids[16],damage:O.ranged[O.ranged[i-16].ammo-16].damage}:null).filter(Boolean))+'\n'+
  list('armour',O.armour.map((a,i)=>ids[32+i]&&{id:ids[32+i],slot:{1:'body',3:'legs',4:'hands',5:'feet',8:'head',9:'finger'}[a.slot]||'shield',protection:a.protection,durability:a.durability}).filter(Boolean))+'\n'+
  list('lights',[144,145,146,147].map((n,k)=>({id:ids[n],lit:ids[n+4],brightness:O.lights[k+4].brightness,minutes:O.lights[k+4].duration*10})))+'\n'+
  list('containers',O.containers.map((k,i)=>({id:ids[128+i],capacity:k.capacity,accepts:{0:'runes',1:'arrows',2:'scrolls',3:'food',4:'keys'}[k.accepts]||'any'})))+'\n'+
@@ -85,7 +87,7 @@ movement:             # squares a second; walk, run, back and turn measured in t
   walk: 1.0           # with the walk key (Shift): you stop at ledges
   run: 3.0            # forward, as the game's own W key does
   back: 0.62
-  swim: 1.7           # (ours)
+  parts: ${uw2?'{water: 0.3, lava: 0.7, fly: 0.7, levitate: 0.05, slow_fall: 0.2}':'{water: 0.3, lava: 0.5, fly: 0.7, levitate: 0.1, slow_fall: 0.2}'}   # of your speed, by what you are in; read from the program
   turn: 2.05          # turns a second, in radians (about 117 degrees)
   jump: 3.1
   gravity: 9.5
@@ -108,29 +110,14 @@ mana:
 experience: [0, 50, 100, 150, 250, 400, 600, 900, 1300, 1800, 2400, 3200, 4200, 5400, 7000, 9000]   # (ours) points needed for each level
 
 combat:
-  roll: 30            # d30 + attack score - defence score: below 16 misses, 29 or more is a telling blow
-  hit_from: 16
-  crit_from: 29
-  crit_damage: 2
   creature_reach: 1.05
   player_reach: 1.35
   notice: 8           # squares
-  creature_pause: 1.4 # seconds between a creature's blows (ours)
   creature_tick: 0.155 # first game: seconds per fighting step; a creature in reach swings one step in four and lands it five steps on, about 1.4 s between blows (ours, fitted to the original)
-  draw_base: 0.12     # how fast the arm draws back: base + charge_speed / draw_by, in full draws a second (ours)
-  draw_by: 26
-  spare_strength: 14  # a creature's strength / this is added to its damage; the player's strength / this to his (ours)
-  easy_damage: 0.6    # damage taken when playing on Easy (ours)
 
-survival:             # (ours) game minutes; one real second is six game seconds
+survival:             # hunger, sleep, healing, poison and swimming follow the program itself (underworld/survive.js)
   hunger_start: 192   # the original's own start
-  hunger_max: 255
-  hunger_per_hour: 12
-  sleep_hours: 8
-  regen_minutes: 6    # one point of vitality; mana is quicker with the mana skill
-  drown_seconds: 40
-  drown_per_swimming: 6
-  lava_damage: 6
+  hunger_max: 255     # nothing more can be eaten past this
 
 sounds:               # game event: the original's sound effect (its number in SOUND/SOUNDS.DAT); a list picks in turn
   step: [1, 2]        # Step2, two pitches
@@ -175,17 +162,15 @@ films:                # the original's films, by their file names (CUTS/CSnnn.Nx
   intro: ${uw2?'["000", "001"]':'["000"]'}
   credits: "012"
   ending: ${uw2?'"002"':'"001"'}
-  death: "403"${uw2?'':`
+  death: "403"${uw2?'\n  dreams: ["030", "031", "032", "033", "034", "035", "036"]   # dreams while you sleep: the first four as the story goes on, the rest by chance':`
   tyball_dies: "002"   # when Tyball falls
   arial_thanks: "003"
   sapling: "402"   # dying with a silver tree planted
-  dreams: ["030", "031", "032", "033", "034", "035", "036", "037"]   # Garamon's visits while you sleep, in order`}
+  dreams: ["030", "031", "032", "033", "034", "035", "036", "037", "040", "041"]   # Garamon's visits while you sleep: the first four in order, the rest by chance`}
 
 story:                # how the story events play; our choices where the original's exact rule is not known
 ${uw2?`  gem_returns: true        # dying away from Britannia wakes you by the great blackrock gem (string 361)
-  gem_free_choice: false   # true: touching the gem lets you pick any world, lit or not
-  timer_tick: 1            # (ours) seconds in one tick of a timer trigger`:`  silver_tree: true        # a planted silver tree brings you back when you die; "once" uses it up, false turns it off
-  dreams_follow_depth: true   # a new Garamon dream needs you to have gone deeper since the last one`}
+  gem_free_choice: false   # true: touching the gem lets you pick any world, lit or not`:`  silver_tree: true        # a planted silver tree brings you back when you die; "once" uses it up, false turns it off`}
 
 world:
   picture_scale: 64   # picture dots to a square

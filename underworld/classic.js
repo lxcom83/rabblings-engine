@@ -11,8 +11,8 @@ const Front=root.UWFront;
 const LAYOUT={
   uw1:{bg:()=>'MAIN',pal:0,
     view:[52,19,172,112],                       /* the 3D window: left, top, width, height */
-    lens:{cx:89.5,cy:58,fx:90,fy:71.7},           /* the centre of view inside that window and the focal lengths, in the game's pixels (fitted to DOSBox screenshots;
-       the centre refitted over 28 pairs together with the eye height, 0.66 in the rules: the far end of a corridor was 2-3 pixels off) */
+    lens:{cx:86,cy:57,fx:88.91,fy:73.41,tilt:1},   /* the centre of view and the focal lengths in the game's pixels, from the program (UW.EXE: half sizes 86 and 56, sideways
+       x 25842 and ahead x 24996 of 32768, heights as they are; read from memory as it drew). Looking up or down it tilts the eye, 1/64 of a turn a press */
     compass:[112,131],                          /* COMPASS.GR 0-3, the rose turned by sixteenths; 4-19 the red point at north */
     eyes:[128,4],power:[4,139],
     body:[260,11],                              /* BODIES.GR: face + 5 for a woman */
@@ -63,7 +63,7 @@ const LAYOUT={
     stats:{at:[236,7],font:'FONT5X6I',ink:1,sk:104,name:[277,14],rows:[21,28,35,42,49,56,63],left:242,skLeft:242,right:312,skills:[71,7,6],up:[263,111,13,10],down:[276,111,13,10]}},   /* noTalk: the game's line for talking to a thing */
   uw2:{bg:()=>4,pal:0,                          /* BYT.ARK picture 4 */
     view:[16,18,208,126],
-    lens:{cx:108,cy:68,fx:100,fy:83.5},         /* fitted to DOSBox screenshots of the second game, as the first */
+    lens:{cx:104,cy:64,fx:101.45,fy:83.9,tilt:1},   /* from the program (UW2.EXE 0xDFD0: half sizes 104 and 64, sideways x 24382 and ahead x 24996 of 32768), as the first */
     compass:[94,148],eyes:[110,4],power:[113,151],
     needle:{4:[115,148],5:[108,148],6:[102,149],7:[96,151],8:[94,153],9:[93,154],10:[100,157],11:[107,158],12:[114,159],13:[122,158],14:[132,157],15:[136,154],16:[139,153],17:[136,151],18:[131,149],19:[123,148]},
     body:[258,8],
@@ -153,7 +153,7 @@ class Classic{
   layout(){const W=innerWidth,H=innerHeight;let w=W,h=Math.round(W*3/4);if(h>H){h=H;w=Math.round(H*4/3);}const x=(W-w)>>1,y=(H-h)>>1;this.box={x,y,w,h};
     Object.assign(this.cv.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
     const [vx,vy,vw,vh]=this.L.view,sx=w/320,sy=h/200,X=Math.round(x+vx*sx),Y=Math.round(y+vy*sy);
-    this.win={x:X,y:Y,w:Math.round(x+(vx+vw)*sx)-X,h:Math.round(y+(vy+vh)*sy)-Y,lens:{cx:this.L.lens.cx/vw,cy:this.L.lens.cy/vh,fx:this.L.lens.fx/vw,fy:this.L.lens.fy/vh,look:36/this.L.lens.fy},px:[sx,sy]};const V=this.page.view();if(V){V.win=this.win;V.size();}if(this.onLayout)this.onLayout(this.win);this.pointer();}
+    this.win={x:X,y:Y,w:Math.round(x+(vx+vw)*sx)-X,h:Math.round(y+(vy+vh)*sy)-Y,lens:{cx:this.L.lens.cx/vw,cy:this.L.lens.cy/vh,fx:this.L.lens.fx/vw,fy:this.L.lens.fy/vh,look:36/this.L.lens.fy,tilt:this.L.lens.tilt},px:[sx,sy],dots:[vw,vh]};const V=this.page.view();if(V){V.win=this.win;V.size();}if(this.onLayout)this.onLayout(this.win);this.pointer();}
   /* the message scroll keeps the last lines */
   /* a line may start with the game's colour mark (\6 green, as "Save Game Succeeded."), which colours it as the original does */
   msg(t){const F=this.F(this.L.scroll.font);if(!F)return;for(const s of String(t).split('\n')){const m=/^\\(\d)/.exec(s),c=m&&this.L.inks?this.L.inks[m[1]]:undefined;for(const l of F.wrap(s.replace(/\\\w/g,'').trim(),this.L.scroll.w))this.lines.push(c===undefined?l:{s:l,c});}while(this.lines.length>this.L.scroll.lines){this.lines.shift();this.roll=(this.roll|0)+1;}}   /* the rolled ends turn a step for each line scrolled off (measured) */
