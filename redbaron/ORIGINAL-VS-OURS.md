@@ -60,7 +60,7 @@ the target's distance and the verdict, the flight told on the map in the game's 
 game's words for a mission complete or not; the medal ceremonies, promotions and courts after a mission; the Paint Shop; planes
 in their squadron's or ace's paint; each part of a shape in its one right state (the controls moved by the stick, a wing shot
 away, a target wrecked: all the states were drawn at once before). `tests/rbauto.js` flies the 28 single missions by
-the autopilot: 84 flights, 41 landed, 30 lost in the fight, 12 ended another way, one not finished.
+the autopilot: 84 flights, 41 landed, 33 lost (none flown into the ground unhurt), 9 over in the air, one not finished.
 
 **Still not the same**
 
