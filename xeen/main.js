@@ -736,8 +736,6 @@ const canAct=m=>m.hp>0&&XeenHealth.able(m);
 const anyUp=L=>L.some(m=>{const w=XeenHealth.worst(m);return m.hp>0&&(w<11||w>15);});
 const condList=m=>Object.keys(m.cond||{}).filter(k=>m.cond[k]).map(k=>CONDS[k]);
 function cure(m,c){if(!m.cond||!m.cond[c])return false;delete m.cond[c];return true;}
-/* poison bites as you walk; disease stops resting from healing */
-function stepConditions(){const P=play();if(!P||!P.party)return;for(const m of P.party.members)if(m.hp>1&&m.cond&&m.cond.poisoned&&Math.random()<.08){m.hp=Math.max(1,m.hp-roll(3));if(window.xeenLayout)xeenLayout.draw(true);}}
 Object.assign(SPELLS,{'Cure Poison':{school:'c',lvl:3,sp:8,cure:'poisoned'},'Cure Disease':{school:'c',lvl:5,sp:10,cure:'diseased'},'Cure Paralysis':{school:'c',lvl:4,sp:12,cure:'paralysed'},
  'Stone to Flesh':{school:'c',lvl:8,sp:35,cure:'stone'},'Awaken':{school:'c',lvl:1,sp:1,cure:'confused'},'Suppress Poison':{school:'c',lvl:2,sp:4,cure:'poisoned'},'Suppress Disease':{school:'c',lvl:3,sp:5,cure:'diseased'}});
 /* what this town's guild teaches (the game's own lists: each Clouds guild its own, each Darkside guild a stretch of the
@@ -914,7 +912,7 @@ async function castInFight(m,foes,P,gen){const ks=knownSpells(m);
  if(m.sp<spCost(n,m)){toast('Not enough spell points.');return false;}
  const live=foes.filter(x=>x.hp>0);if(!live.length)return false;
  const at=spellAttack(n,m);
- const zap=f=>{const h=at.hit(f.st,f);if(h.held){f.sp.userData.held=h.held;f.sp.userData.asleep=h.asleep;f.sp.userData.next=XeenClock.now()+1500;}if(h.dmg){if(f.sp.userData.asleep){f.sp.userData.held=0;f.sp.userData.asleep=false;}hurtFoe(f,h.dmg,n+' hits',P);}else toast(f.name+' '+(h.text||'is unharmed')+'.');};
+ const zap=f=>{const h=at.hit(f.st,f);if(h.held){f.sp.userData.held=h.held;f.sp.userData.asleep=h.asleep;f.sp.userData.deep=h.deep;f.sp.userData.next=XeenClock.now()+1500;}if(h.dmg){if(f.sp.userData.asleep){f.sp.userData.held=0;f.sp.userData.asleep=false;}hurtFoe(f,h.dmg,n+' hits',P);}else toast(f.name+' '+(h.text||'is unharmed')+'.');};
  if(at.all){if(!payFor(m,n))return false;for(const f of live)zap(f);return true;}
  let f=live[0];if(live.length>1){const tr=await choose(n+' at which?','',[...live.map(x=>x.name+' ('+x.hp+' HP)'),'Back']);if(gen!==game.gen||tr>=live.length)return false;f=live[tr];}
  if(!payFor(m,n))return false;zap(f);return true;}
@@ -1165,7 +1163,8 @@ const rollTo=n=>1+Math.floor(Math.random()*n);
 async function pickLock(){const w=wallAhead();if(!w||!w.shut||!w.shut.picked||game.busy)return false;const ms=scriptHeroesAll().filter(canAct);if(!ms.length)return true;const L=mainMaze(w).locks||{};game.busy=true;
  try{const all=scriptHeroesAll(),pick=classic.on()&&classic.talk?await classic.talk.who(classic.H.word(w.t===9?'Open Grate':'Open Door',w.t===9?'Open Grate':'Open Door'),XS.WHO_ACTIONS[13])-1:ms.length>1?all.indexOf(ms[await choose('Open '+w.shut.name,'Who will try?',[...ms.map(m=>m.name),'Nobody'])]):all.indexOf(ms[0]);if(pick<0)return true;const m=all[pick],p=XeenDoors.picks(XeenDoors.thievery(m,rulesOn()?gearAttr(m,'thievery'):0),L.pick|0,rollTo);
   if(p.trap&&L.trap){harm([m],L.trap,Math.floor(Math.random()*7));await splash();toast('A trap! '+m.name+' is hurt.');}
-  if(!canAct(m)){}else if(p.open){const e=XeenDoors.pickExp(L.pick|0,m.level);m.exp=(m.exp||0)+e;toast(m.name+' opens the '+w.shut.name+'.'+(e?' +'+e+' experience.':''));openWall(w,w.shut.picked);}
+  /* (game) 070d:007d: the try goes on though the trap felled him */
+  if(p.open){const e=XeenDoors.pickExp(L.pick|0,m.level);m.exp=(m.exp||0)+e;toast(m.name+' opens the '+w.shut.name+'.'+(e?' +'+e+' experience.':''));openWall(w,w.shut.picked);}
   else toast(m.name+' can\'t open the '+w.shut.name+'.');if(window.xeenLayout)xeenLayout.draw(true);}
  finally{game.busy=false;}
  if(!anyUp(scriptHeroesAll())){game.busy=true;await partyFalls(game.gen);}return true;}
@@ -1398,7 +1397,7 @@ async function checkEvents(use){
  if(classicFights()&&fights.here().length)return;   /* the square waits until the fight is over */
  if(game.busy||!world||player.fly)return;
  const sqk=Math.floor(player.x/S)+','+Math.floor(-player.z/S),f=facing(),key=sqk+':'+f;
- if(key===game.lastKey)return;const arrived=sqk!==game.lastSq||use===true;const stepped=sqk!==game.lastSq;if(stepped&&game.lastSq){stepConditions();passTime(area.outdoors?10:1);}game.lastSq=sqk;   /* a step takes ten minutes outdoors and one indoors (timed in the original) */
+ if(key===game.lastKey)return;const arrived=sqk!==game.lastSq||use===true;const stepped=sqk!==game.lastSq;if(stepped&&game.lastSq){passTime(area.outdoors?10:1);}game.lastSq=sqk;   /* a step takes ten minutes outdoors and one indoors (timed in the original) */
  game.lastKey=key;if(classic.talk)classic.talk.quiet();if(stepped)notePos(true);   /* a save made while something goes on here keeps this step */
  if(stepped)musicHere();
  if(stepped&&rulesOn()&&await stepSurface())return;   /* lava, open sky, cloud */
@@ -1645,7 +1644,7 @@ const SPECIAL_KIND={7:{on:LIVING,save:1,hold:1,asleep:1,text:'falls asleep',shor
  10:{on:()=>true,dmg:(st,f)=>Math.max(1,Math.floor(f.hp/2)),text:'is crushed by the distortion'},  // Mass Distortion: half its hit points
  11:{on:st=>st.kind===4,dmg:()=>25,text:'is seared'},                                             // Turn Undead
  12:{on:LIVING,save:1,hold:1,text:'is tamed',short:'tamed'},                                      // Beast Master
- 13:{on:st=>st.kind===6,save:1,hold:1,asleep:1,text:'falls asleep',short:'asleep'},               // Dragon Sleep
+ 13:{on:st=>st.kind===6,save:1,hold:1,asleep:1,deep:1,text:'falls asleep',short:'asleep'},               // Dragon Sleep
  14:{on:st=>st.kind===5,dmg:()=>100,text:'grinds to a halt'},                                     // Golem Stopper
  15:{on:LIVING,save:1,hold:1,text:'is hypnotized',short:'hypnotized'},                            // Hypnotize
  16:{on:st=>st.kind===2,dmg:()=>25,text:'chokes on the spray'},                                   // Insect Spray
@@ -1661,7 +1660,7 @@ function spellAttack(n,m){const sp=SPELLS[n]||{},r=rulesSpell(n),a=r&&r.attack,l
   let kind=a.kind;if(kind<0&&a.kind_random)kind=a.kind_random[0]+Math.floor(Math.random()*(a.kind_random[1]-a.kind_random[0]+1));
   const X=SPECIAL_KIND[kind];
   if(X&&!X.kind){if(!X.on(st)||(X.save&&monSave(st)))return {dmg:0,text:'is unaffected',short:'no effect'};
-   if(X.hold)return {dmg:0,held:20,asleep:!!X.asleep,text:X.text,short:X.short};
+   if(X.hold)return {dmg:0,held:20,asleep:!!X.asleep,deep:!!X.deep,text:X.text,short:X.short};
    let d=X.dmg(st,f);if(kind===8)d=Math.min(f.hp,d);if(monSave(st))d=(kind===8||kind===10)?5:d;return {dmg:Math.max(0,d),text:X.text};}
   let d=X?X.dmg():roll();if(X)kind=X.kind;
   if(monSave(st))d=Math.floor(d/2);d=resisted(st,kind,d);   /* a saving throw halves it; resistance takes its share */
@@ -1743,7 +1742,7 @@ const flatScene=beat=>{const m=hereMaze()||{id:0,style:'town',wallTypes:[],surfa
   for(const o of mob.objects){let n=mob.objectSprites[o.i];const c=game.chest,lit=!!c&&(n===c.id||(c.empty&&n===c.e.val))&&X+o.x===x&&Y+o.y===y;if(lit)n=c.id;if(n!==undefined&&o.x>-100)things.push({x:X+o.x,y:Y+o.y,id:n,file:objFile(n),dir:o.dir&3,frame:lit?chestFrame(beat):undefined});}
   for(const o of mob.wallItems){const n=mob.wallSprites[o.i];if(n!==undefined)hung.push({x:X+o.x,y:Y+o.y,dir:o.dir&3,id:n,file:String(n).padStart(3,'0')+'.pic'});}}
  const t=XeenClock.now();for(const sp of world.mons?[...world.mons.values()].sort((a,b)=>a.userData.n-b.userData.n):[]){const u=sp.userData,A=u.anim;if(!(sp.visible||u.waits)||u.dead||!A)continue;const att=A.att&&t<A.att.until,hurt=!att&&u.hurtUntil>t&&side.art.some(x=>x.get(A.file.replace(/\.mon$/,'.att')));
-  monsters.push({x:u.gx,y:u.gy,bobs:u.stats.flying,file:att?A.att.file:hurt?A.file.replace(/\.mon$/,'.att'):A.file,frame:hurt?3:att?Math.min(A.att.n-1,Math.floor((t-A.att.from)/110)):XeenFightRules.picture(A.n,Math.floor(beat+A.phase),u.stats.sways),look:monsterLook(u,A,beat,t)});}
+  monsters.push({x:u.gx,y:u.gy,bobs:u.stats.flying,file:att?A.att.file:hurt?A.file.replace(/\.mon$/,'.att'):A.file,frame:hurt?3:att?Math.min(A.att.n-1,Math.floor((t-A.att.from)/110)):XeenFightRules.picture(A.n,XeenFightRules.stands(u,Math.floor(beat+A.phase)),u.stats.sways),look:monsterLook(u,A,beat,t)});}
  return {x,y,facing:facing(),side:side.key,tick:beat,odd:(game.steps|0)+(game.turns|0),spun:game.turns|0,dark:SET.light==='c'&&inTheDark(),sky:skyFile(),own:!classicFights(),open:!!doorway,beyond:()=>out,things,hung,monsters,flying:game.flying,moves:clouds||lent('t')?'clouds.dat':'dark.dat',swings:clouds||lent('p')?'xeenpic.dat':'darkpic.dat',
   noHorizon:side.key==='swords'||(clouds?id>=25&&id<=27:id>=89&&id<=112||id===128||id===129),map:{id,style:m.style,outdoors:!!area.outdoors,walls:m.wallTypes,ground:m.surfaceTypes},square:(a,b)=>{const c=cellAt(a,b);return c?c.sq:null;}};};
 const flat=XeenClassicView.stage({host:$('view'),rect:()=>xeenLayout.viewRect(),on:()=>!!world&&!!side&&world.classic&&classicView()&&!player.fly&&$('load').style.display==='none',scene:flatScene,pal:()=>pal,art:getArt,

@@ -60,7 +60,7 @@ function create(ctx){
   let d=0;for(let s=0;s<Math.max(1,Math.min(10,f.st.strikes));s++)d+=ctx.roll(f.st.damage||2);d=Math.max(1,Math.round(d*D().dmg));const sh=ctx.buff?ctx.buff('shield'):0;if(sh)d=Math.max(1,Math.round(d*Math.max(.4,1-sh*.08)));return blocking?Math.ceil(d/2):d;}   /* shields soften every blow */
  /* a monster in a fight; its wounds stay on it, so one you ran from is still hurt when you come back */
  /* a held monster (asleep, tamed, hypnotized) tries a saving throw at each of its goes; it gives up the go if it fails */
- function stays(u){if(!(u.held>0))return false;u.held--;if(!u.held||(ctx.monSave&&ctx.monSave(u.stats))){u.held=0;u.asleep=false;ctx.toast((u.stats.name||'The monster')+' comes to its senses.');return false;}return true;}
+ function stays(u){if(!(u.held>0))return false;if(u.deep)return true;   /* the sleep of dragons lasts until a blow */u.held--;if(!u.held||(ctx.monSave&&ctx.monSave(u.stats))){u.held=0;u.asleep=false;ctx.toast((u.stats.name||'The monster')+' comes to its senses.');return false;}return true;}
  function foeOf(sp){const u=sp.userData;if(u.hp===undefined)u.hp=Math.max(1,u.stats.hp);
   return {sp,name:u.stats.name,st:u.stats,get hp(){return u.hp;},set hp(v){u.hp=v;}};}
  /* what those who fell were worth: given as each one fell (fight-world.js, fell); here only the words for it */
@@ -207,7 +207,7 @@ function create(ctx){
  /* a hero's blow or arrow lands (or doesn't) */
  function lands(sp,dmg,m,kind,spell,note){if(spell&&ctx.harmOf)sp.userData.glow={kind:ctx.harmOf(spell),from:XeenClock.now()};const F=FX(),f=foeOf(sp);if(sp.userData.dead||!sp.visible)return;
   if(!spell&&dmg&&ctx.resisted&&!(ctx.gameRules&&ctx.gameRules()))dmg=ctx.resisted(f.st,0,dmg);   /* weapons: the monster's physical resistance (the game's rule does it in the blow) */
-  if(note){if(note.held){sp.userData.held=Math.max(sp.userData.held||0,note.held);sp.userData.asleep=!!note.asleep;sp.userData.next=now()+monRec(sp.userData);}if(note.text){ctx.toast(m.name+'\'s '+spell+': '+f.name+' '+note.text);if(!dmg){if(F)F.float(mid(sp),note.short||'','#9fd0ff');return;}}}
+  if(note){if(note.held){sp.userData.held=Math.max(sp.userData.held||0,note.held);sp.userData.asleep=!!note.asleep;sp.userData.deep=!!note.deep;sp.userData.next=now()+monRec(sp.userData);}if(note.text){ctx.toast(m.name+'\'s '+spell+': '+f.name+' '+note.text);if(!dmg){if(F)F.float(mid(sp),note.short||'','#9fd0ff');return;}}}
   if(dmg&&sp.userData.asleep){sp.userData.held=0;sp.userData.asleep=false;}   /* a blow wakes a sleeper */
   if(F)F.burst(mid(sp),dmg?kind:-1);sfx(!dmg?'miss':spell?SPELL_SFX[kind|0]||'pow1':powOf(m));if(!dmg){if(F)F.float(mid(sp),'miss','#cfc8b8');ctx.toast(m.name+' misses the '+f.name+'.');return;}
   if(F)F.float(mid(sp),String(dmg),'#ffd860');if(f.hp-dmg<=0&&F)F.sink(sp);else if(F&&F.flinch)F.flinch(sp);

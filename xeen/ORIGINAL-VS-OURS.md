@@ -33,6 +33,12 @@ Releases built against: World of Xeen, the CD version in GOG's Might and Magic 4
 | Ways into towns, towers, mines, tombs, pyramids | All 31 tried in both, with and without the key | The same squares and facings |
 | Films at places | Seen at eight | The same films, words and voices |
 | Enchant Item, Recharge Item, Item to Gold | Pressed in both | The same windows, cost and outcome |
+| Sickness while walking | 2 January, in DOSBox: one hero poisoned, one diseased, 150 steps in Vertigo, then a rest; the rest of it from the program (1b98:42fe) | No hit points are lost by walking; the sickness doubles at midnight, 8:00 and 16:00. Ours had taken 3 points in 30 steps, a rule of our own, now gone everywhere |
+| The large map outdoors | Dot for dot: Clouds 23 and Darkside 3, both at 8,8, hardly walked | Bare parchment where nobody has been. Ours had laid the pattern there that belongs indoors (about 17,000 dots); now the same |
+| Water outdoors | Dot for dot in both of its pictures, standing still: Clouds 10 at 7,0, Darkside 3 at 13,12, Swords 1 at 8,8; the beat from the program (146c:0cbf, 09cc:1874) | It is mirrored and back every four pictures. Ours stood still; now the same but for 0 to 21 dots |
+| Held monsters | From the program only (1813:34b9, 2667:014a, 09cc:1481), not timed in DOSBox | After every turn of the monsters a held one tries to shake it off, his number against 1 to 50 more. A wound wakes the two kinds of sleeper, and the sleep of dragons ends no other way: ours had let it wear off. Held, he stands still in one picture |
+| A rest broken off at night | The program (1813:0d05), and once in both (Vertigo, 28 at 18,4) | No dice: ten moves pass, and who comes are monsters already about. Then no food is gone, nobody is healed and all sleep on until struck. The same; the time of the first blow was not compared |
+| Chest traps | The same chest six times in each game, one sprung in each; the odds from the program (1b98:254e), not counted | The same: 20 points from the one who opened. One time in four it goes off before the try, which goes on whatever comes of it; for doors ours had ended it there if he fell |
 | Songs and AdLib effects | Spectrogram and pitch against recordings | Two songs 0.89 and 0.92, five effects 0.88 to 0.99 (1.00 is identical). Loudness beside the recorded voices set from a recording |
 | Map scripts: whom they mean, tests, gifts, prices, harm | The CD's program read whole (210b:0004 and what it calls), Swords' compared with it; two rules tried in the original (Swords 90 at 1,14, Clouds 79 at 8,8) | With nobody named a script means the first hero alone; a trap goes by a word of its own: that hero, everyone, or the first two on their feet. The same now |
 | Clairvoyance | Seen in both at Winterkill's gate | The two stone heads nod or shake while a question is up |
@@ -51,7 +57,7 @@ In the original, attacks and wounds were read from the program's memory while it
 | Level 20, Warrior, Wizards (fire, all six struck) | 305 | 921 | Within 1.7 standard errors |
 | Level 30, Warrior, Cloud Golems (electricity) | 291 | 288 | Within 0.9 standard errors |
 
-Monsters of cold, poison, energy and magic were not counted.
+On 2 January, level 25, Adventurer, 160 seconds each, the mean wound in the original and in ours: cold 16.92 and 16.85, poison 3.60 and 3.11 (the original counted again: 2.85), energy 11.51 and 10.71, magic 7.21 and 7.63. Eleven special attacks took hold in 740 of 1,755 wounds (42.2%); the program's rule gives 39.4%, and the kinds that stood out came nearer to it when counted again.
 
 ## Known differences
 
@@ -116,9 +122,9 @@ What stands between this and "finished" by the Master Rules. None of it is known
 1. **The original has not been played through.** Quests, their order and what they pay were read from the program and the files, and played in ours. In the original only single places, windows, fights and endings were seen, all from changed saves.
 2. **The version as it stands has not been played through,** by the program or by a person. Faults were put right during the play, and the screens outside Classic, the fights by turns, the loading of files and the game's own menus (one more button) changed after it.
 3. **Creatures and objects: all seen in pairs at one distance,** two squares ahead, on 2 January: 334 monsters (the other two, the empty first rows of the Darkside's and Swords' lists, stop the original) and the 229 kinds of object that maps use. At other distances and sides only samples.
-4. Fights: cold, poison, energy, magic and eleven special attacks were counted on 2 January, and are the same within what chance allows. Open: how long a monster stays held (Sleep, Hypnotize, Dragon Sleep, Beast Master).
+4. How long a monster stays held, and the odds of a chest's trap, are the program's; neither was counted in DOSBox.
 5. Spells were cast in both on 2 January: healing, cures, protections, moving about and 32 that harm; what differed is put right ("Spells" above). From the program only, not seen in the original: that Poison Volley is an arrow from every hero, each with his own aim, that what strikes all in sight goes on past the first square, and the healing of Moon Ray. Returning to a beacon was not tried there.
-6. **Water outdoors stands still in ours where the original's has a second picture** (Darkside 3 at 13,12, seen on 2 January, not put right). Hung pictures, lava, a door and flyers were seen in motion and are the same as far as looked at.
+6. Hung pictures, lava, a door and flyers were seen in motion and are the same as far as looked at.
 7. Every decoded picture was looked at on a contact sheet on 2 January, at a reduced size; the films' own colours were not judged.
 
 **Smaller things seen in ours only, or not at all**
@@ -126,7 +132,7 @@ What stands between this and "finished" by the Master Rules. None of it is known
 8. Swords: a fight on the open sea. (Prices in Sand Town, Hart and Impery were compared on 2 January: the same.)
 9. The harm of a fall from a tower top: the square is the same, but the original asks for the other disc there and could not be followed further.
 10. A thing of a kind the list does not have is called "Bogus" by the original, "Thing" by ours. No game gives one; a save of the original's had it.
-11. A sprung trap; a party that dies of sickness between fights; being interrupted at night; a fight won in the Warzone (what follows it was compared).
+11. A party that dies of sickness between fights; a fight won in the Warzone (what follows it was compared).
 12. The map window's signs on the Darkside: seen only as far as the corner map shows them, which has the same pictures (five squares, the same).
 13. Speech: three lines compared. Songs: two. AdLib effects: five. Recorded sounds: one.
 14. Never played in ours: the DragonMummy in the Castle of the Undead, and the computer in the Dungeon of Death (124 at 14,30), where twenty tries were lost.
