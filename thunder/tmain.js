@@ -84,20 +84,28 @@ async function frontLoad(F,art){let done=false,got=null;const sc=new TSScreens.L
  return got;}
 /* Start Game: the made party, or the game's own four (Gonchar, Delias, Fylo, Turoc) */
 /* ---------- the classic frame (hud.js) ---------- */
-let HUD=null,hudS=null,hudImg=null,hudState={active:0,hot:null,down:null,on:{}},hudArt=null;
+let WIDE=null,HUD=null,hudS=null,hudImg=null,hudState={active:0,hot:null,down:null,on:{}},hudArt=null;
 function hudOff(){$('mapsel').style.display=$('files').style.display='';HUD=null;$('hud').hidden=true;document.body.classList.remove('classic');fit();}
 function hudOn(art){$('mapsel').style.display=$('files').style.display='none';HUD=new TSHud.Hud(art);hudArt=art;hudS=new TSFront.Screen();hudS.pal.set(art.pal);const c=$('hud');hudImg=c.getContext('2d').createImageData(320,200);c.hidden=false;document.body.classList.add('classic');fit();}
 function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%256+256)%256;
- HUD.draw(hudS,{text:hudState.combat?null:hudState.text,textY:hudState.textY,entry:hudState.entry,party:party.map(m=>({portrait:m.portrait,hp:m.hp,maxhp:m.max,splat:m.splatUntil>performance.now()?m.splat:null})),active:hudState.active,facing:a,hot:hudState.hot,down:hudState.down,on:hudState.on});
+ HUD.draw(hudS,{text:hudState.combat?null:hudState.text,textY:hudState.textY,entry:hudState.entry,wide:!!WIDE,party:party.map(m=>({portrait:m.portrait,hp:m.hp,maxhp:m.max,splat:m.splatUntil>performance.now()?m.splat:null})),active:hudState.active,facing:a,hot:hudState.hot,down:hudState.down,on:hudState.on});
  if(hudState.combat&&RULES){if(hudState.combat.resolving){/* while the round is fought the party's portraits show, and what happens is written in the 3D window */const F=HUD.font,[ox,oy]=RULES.combat.bar.order_text_at||[20,147];if(F&&hudState.combat.order){hudS.text(F,hudState.combat.order,ox+1,oy+1,{9:36,11:36});hudS.text(F,hudState.combat.order,ox,oy);}}else HUD.combat(hudS,hudState.combat,RULES.combat.bar||{});}
  if(hudState.spell&&RULES)HUD.spell(hudS,hudState.spell,RULES.combat.spell_panel);
- if(hudState.info&&hudState.info.until>performance.now()&&HUD.font){let y=VIEW[1]+10;for(const row of hudState.info.lines){for(const [x,t] of row){const X=VIEW[0]+(x===0?20:x===8?28:x);hudS.text(HUD.font,t,X+1,y+1,{9:36,11:36});hudS.text(HUD.font,t,X,y);}y+=9;}}
+ if(hudState.info&&hudState.info.until>performance.now()&&HUD.font){let y=VIEW0[1]+10;for(const row of hudState.info.lines){for(const [x,t] of row){const X=VIEW0[0]+(x===0?20:x===8?28:x);hudS.text(HUD.font,t,X+1,y+1,{9:36,11:36});hudS.text(HUD.font,t,X,y);}y+=9;}}
  if(!hudState.combat&&!hudState.text&&hudState.note&&hudState.note.until>performance.now()&&HUD.font){const [ox,oy]=hudState.note.x!=null?[Math.max(2,Math.min(318-(HUD.font.width?HUD.font.width(hudState.note.t):0),hudState.note.x)),Math.max(2,hudState.note.y)]:[20,147];hudS.text(HUD.font,hudState.note.t,ox+1,oy+1,{9:36,11:36});hudS.text(HUD.font,hudState.note.t,ox,oy);}
  if(hudState.overlay&&hudState.overlayClip){const f=hudState.overlay,[cx,cy,cw,ch]=hudState.overlayClip;for(let y=cy;y<Math.min(cy+ch,f.h);y++)for(let x=cx;x<Math.min(cx+cw,f.w);x++){const v=f.px[y*f.w+x];if(v)hudS.px[y*320+x]=v;}}   /* a weapon swing stays inside the view */
  else if(hudState.overlay)hudS.draw(hudState.overlay,...(hudState.overlayAt||[0,0]));
  if(hudState.screen)hudState.screen.draw(hudS);
+ if(WIDE)return hudWide();
  const d=hudImg.data,P2=hudS.pal;for(let i=0;i<64000;i++){const v=hudS.px[i];if(!v){d[i*4+3]=0;continue;}d[i*4]=P2[v*3];d[i*4+1]=P2[v*3+1];d[i*4+2]=P2[v*3+2];d[i*4+3]=255;}$('hud').getContext('2d').putImageData(hudImg,0,0);}
-{const c=$('hud'),at=e=>{const r=c.getBoundingClientRect();return [Math.floor((e.clientX-r.left)/r.width*320),Math.floor((e.clientY-r.top)/r.height*200)];};
+/* (ours) the full screen: the same bar, compass and words in the middle, and the game's own frame (if the player wants one) out at the window's edges */
+function hudWide(){const c=$('hud'),W=WIDE.w,dx=WIDE.dx,g=c.getContext('2d');if(c.width!==W||hudImg.width!==W){c.width=W;hudImg=g.createImageData(W,200);}
+ const d=hudImg.data,P=hudS.pal,F=WIDE.frame?HUD.frame(W):null,dim=!!hudState.screen;
+ for(let y=0,q=0;y<200;y++)for(let x=0;x<W;x++,q+=4){const X=x-dx;let v=X>=0&&X<320?hudS.px[y*320+X]:0;if(!v&&F)v=F[y*W+x];if(!v){d[q]=d[q+1]=d[q+2]=0;d[q+3]=dim?200:0;continue;}d[q]=P[v*3];d[q+1]=P[v*3+1];d[q+2]=P[v*3+2];d[q+3]=255;}
+ g.putImageData(hudImg,0,0);}
+/* where the 320 by 200 screen lies in the page: its left and top edge and the size of one of its pixels */
+function hudGeo(){const r=$('hud').getBoundingClientRect(),k=r.width/(WIDE?WIDE.w:320);return {left:r.left+(WIDE?WIDE.dx*k:0),top:r.top,k,ky:r.height/200};}
+{const c=$('hud'),at=e=>{const o=hudGeo();return [Math.floor((e.clientX-o.left)/o.k),Math.floor((e.clientY-o.top)/o.ky)];};
  c.addEventListener('contextmenu',e=>e.preventDefault());
  c.addEventListener('pointermove',e=>{if(!HUD)return;if(hudState.screen){hudState.screen.move(...at(e));c.style.cursor='default';return;}const h=HUD.hit(...at(e));if(hudState.onSpellMove)hudState.onSpellMove(...at(e));if(hudState.combat&&fight&&fight.classic){cHover(HUD.combatIcon(...at(e),RULES.combat.bar));c.style.cursor='default';return;}const hot=h.button||null;if(hot!==hudState.hot)hudState.hot=hot;c.style.cursor=hudState.onText?(HUD.word(...at(e))?'pointer':'default'):h.view?viewCursor(...at(e)):'default';});
  c.addEventListener('pointerdown',e=>{if(!HUD)return;if(hudState.screen){e.preventDefault();hudState.screen.down(...at(e),e.button);return;}const h=HUD.hit(...at(e));
@@ -182,7 +190,7 @@ function shootAt(x,y){AIM=false;const m=party[hudState.active|0];if(!m||m.hp<=0|
 /* the game's own Options screen gets one more button (Master Rule 1.13): Rabblings, in the empty space under Difficulty, opening
    the shared Rabblings menu. Drawn as a page button over the screen's picture, placed in the screen's own 320x200 room */
 const RABBTN=[33,162,76,18];let rabBtn=null;
-function placeRabBtn(){if(!rabBtn)return;const r=$('hud').getBoundingClientRect(),kx=r.width/320,ky=r.height/200,[x,y,w,h]=RABBTN;
+function placeRabBtn(){if(!rabBtn)return;const r=hudGeo(),kx=r.k,ky=r.ky,[x,y,w,h]=RABBTN;
  Object.assign(rabBtn.style,{left:(r.left+x*kx)+'px',top:(r.top+y*ky)+'px',width:(w*kx)+'px',height:(h*ky)+'px',fontSize:Math.max(11,7*ky)+'px'});}
 function openOptions(){const sc=new TSScreens.Options(hudArt,OPT,saveOpt,closeScreen);openScreen(sc);
  const off=sc._off;sc._off=()=>{if(off)off();if(rabBtn){rabBtn.remove();rabBtn=null;removeEventListener('resize',placeRabBtn);}};   /* every way the screen closes takes the button away */
@@ -260,7 +268,7 @@ function drawDebug(){if(!DEBUG){if(dbgBox)dbgBox.hidden=true;return;}if(!dbgBox)
  dbgBox.hidden=false;const deg=Math.round((360-(P.yaw||0)*180/Math.PI%360)%360)%360,dir=['N','NE','E','SE','S','SW','W','NW'][Math.round(deg/45)%8];   /* a compass bearing, clockwise as the game's own compass (yaw turns the other way: east and west were swapped here until 1 Jan) */
  const t=(String(T.MAPS[mapNo-1]||'')).replace(/\.MAP$/i,'')+' (map '+mapNo+')  square '+Math.floor(P.x)+','+Math.floor(P.y)+'  at '+P.x.toFixed(2)+','+P.y.toFixed(2)+'  height '+Math.round(P.z)+'  facing '+dir+' '+deg+'\u00b0'+(GOD?'  GOD':'');
  const txt=t+(dbgIssues.length?'\n'+dbgIssues.join('\n'):'');if(dbgBox.textContent!==txt)dbgBox.textContent=txt;}
-let LOOK=null;const HOW=RabOptions.game('thunder',[{k:'textures',name:'Pictures',c:'Original',r:'Sharper',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'},{k:'mapfix',name:'Map fixes',c:'Off',r:'On',start:'r',why:'Small slips in the original maps put right, such as the first lift switch, which hung off the side of its panel.'},{k:'subtitles',name:'Subtitles',c:'Off',r:'On',why:'Spoken lines also show their words; a click or a key moves on.'},{...RabWeather.OPTION},{...RabSpace.OPTION},{...RabGameLooks.OPTION}],(s,k)=>{if(k!==undefined&&window.RabGameLooks&&RabGameLooks.current&&(k==='looks'||k===null))RabGameLooks.current.choose(s.looks==='r');if(k==='mapfix'&&M&&cubeGroup)for(const c of cubes)if(c.fix)redrawCube(c);if(LOOK)LOOK.show();});
+let LOOK=null;const HOW=RabOptions.game('thunder',[{k:'view',name:'Screen',c:'Original',r:'Full screen',why:'Fill a wide screen, with the game\'s bar in the middle and more of the view at the sides.'},{k:'textures',name:'Pictures',c:'Original',r:'Sharper',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'},{k:'mapfix',name:'Map fixes',c:'Off',r:'On',start:'r',why:'Small slips in the original maps put right, such as the first lift switch, which hung off the side of its panel.'},{k:'subtitles',name:'Subtitles',c:'Off',r:'On',why:'Spoken lines also show their words; a click or a key moves on.'},{...RabWeather.OPTION},{...RabSpace.OPTION},{...RabGameLooks.OPTION}],(s,k)=>{if(k!==undefined&&window.RabGameLooks&&RabGameLooks.current&&(k==='looks'||k===null))RabGameLooks.current.choose(s.looks==='r');if((k==='view'||k==null)&&typeof VIEW!=='undefined')fit();if(k==='mapfix'&&M&&cubeGroup)for(const c of cubes)if(c.fix)redrawCube(c);if(LOOK)LOOK.show();});
 LOOK=V.lookRows(HOW,{game:'thunder',layers:RabWeather.STONE});
 const renderer=V.renderer,scene=V.scene,camera=V.camera;
 /* the view: the whole window in the lab; in the classic frame, the original's 4:3 screen with the frame drawn over it */
@@ -269,8 +277,15 @@ const renderer=V.renderer,scene=V.scene,camera=V.camera;
 /* the 3D window: the frame's own see-through hole (x 10-309, y 6-165), not the smaller box measured before (18,16 284x150),
    which left black strips inside the frame; the view keeps the same scale (142 pixels to the unit at 45 degrees), so it
    is a little wider across */
-const VIEW=[10,6,300,160],FOVH=2*Math.atan(150/142)*180/Math.PI;
-function fit(){const cl=document.body.classList.contains('classic');V.setBox(cl?4/3:null);V.setWindow(cl?{screen:[320,200],rect:VIEW,fovAcross:FOVH}:null);}
+const VIEW0=[10,6,300,160],VIEW=VIEW0.slice(),FOVH=2*Math.atan(150/142)*180/Math.PI;
+/* (ours) Full screen: the same screen made as wide as the window. WIDE = {w: its width in the original's pixels, dx: where the 320 in the middle
+   start, frame: whether the game's frame goes round it}. Near things keep their size and more shows at the sides, up to 110 degrees across */
+function fit(){const cl=document.body.classList.contains('classic'),a=innerWidth/innerHeight,w=cl&&HOW.get('view')&&a>1.4?Math.round(240*a/2)*2:0;
+ WIDE=w?{w,dx:(w-320)/2,frame:SET.get('frame','on')!=='off'}:null;if(HUD)HUD.wide=WIDE;
+ if(WIDE){VIEW[0]=-WIDE.dx;VIEW[1]=0;VIEW[2]=w;VIEW[3]=WIDE.frame?168:200;}else VIEW0.forEach((v,i)=>VIEW[i]=v);
+ if(!WIDE&&hudImg&&hudImg.width!==320){const c=$('hud');c.width=320;hudImg=c.getContext('2d').createImageData(320,200);}
+ V.setBox(cl&&!WIDE?4/3:null);V.setWindow(cl?{screen:[WIDE?w:320,200],rect:WIDE?[0,0,w,VIEW[3]]:VIEW0,fovAcross:WIDE?Math.min(110,2*Math.atan(w/2/142)*180/Math.PI):FOVH}:null);}
+addEventListener('resize',()=>fit());
 V.onFit(b=>{const H=document.getElementById('hud');if(H&&b){H.style.left=b.x+'px';H.style.top=b.y+'px';H.style.width=b.w+'px';H.style.height=b.h+'px';}});
 function drawView(){V.render();}
 const texCache=new Map();
@@ -786,7 +801,7 @@ function spellPanel(m){return new Promise(res=>{const R=RULES,B=R.combat.spell_p
    (ours) a tick is taken as 1/70 s, with at least 40 ms a frame */
 async function swing(m){if(!OPT.anim)return;const fr=hudArt&&hudArt.shp('ANIM');if(!fr||fr.length<42)return;const w=CB.hand(m,'right'),D=w&&w.damage||{};
  const set=!w?null:w.skill==='axe_mace'?(D.cutting?[10,18,4]:[18,26,4]):w.skill==='pole_arm'?(D.cutting||D.impaling?[26,34,4]:[34,42,4]):null;
- const [a,b,t]=set||[0,10,1];hudState.overlayClip=VIEW;for(let i=a;i<b;i++){hudState.overlay=fr[i];hudState.overlayAt=null;await wait(Math.max(40,t*1000/70));}hudState.overlay=null;hudState.overlayClip=null;}
+ const [a,b,t]=set||[0,10,1];hudState.overlayClip=VIEW0;for(let i=a;i<b;i++){hudState.overlay=fr[i];hudState.overlayAt=null;await wait(Math.max(40,t*1000/70));}hudState.overlay=null;hudState.overlayClip=null;}
 async function playOverlay(name,rate,at,back){let fr=hudArt&&hudArt.shp(name);if(!fr||!fr.length)return;if(back)fr=[...fr].reverse();for(const f of fr){hudState.overlay=f;hudState.overlayAt=at||null;await wait(1000/(rate||15));}hudState.overlay=null;hudState.overlayAt=null;}
 /* casting, as the program does it (spells.yaml; read from MAIN.EXE's code): the power level L is the steps bought on the
    panel (from 1); the caster's strength is Cast spells / 10 x (L + 1); a creature resists a spell with its experience / 5
@@ -1084,7 +1099,7 @@ function toggleLog(){const l=$('log');l.style.display=l.style.display==='block'?
 /* messages: the newest shows in a box at the bottom left of the view for a few seconds (it was under the compass, out of sight);
    a click on the box (or the Messages tab when it is hidden) opens the last 40. (ours) */
 let toastT=0,msgBox=null,msgOpen=false;const msgs=[];
-let msgAt='';function msgPlace(){if(!msgBox)return;const on=!!(HUD&&$('hud')&&!$('hud').hidden&&$('front').hidden&&!hudState.screen&&!hudState.onText&&!hudState.combat);if(msgBox.style.display!==(on?'':'none'))msgBox.style.display=on?'':'none';if(!on)return;const r=($('hud')&&!$('hud').hidden?$('hud'):renderer.domElement).getBoundingClientRect(),ky=r.height/200,kx=r.width/320;
+let msgAt='';function msgPlace(){if(!msgBox)return;const on=!!(HUD&&$('hud')&&!$('hud').hidden&&$('front').hidden&&!hudState.screen&&!hudState.onText&&!hudState.combat);if(msgBox.style.display!==(on?'':'none'))msgBox.style.display=on?'':'none';if(!on)return;const r=hudGeo(),ky=r.ky,kx=r.k;
  const at=[r.left,r.top,r.width,r.height,innerHeight].join();if(at===msgAt)return;msgAt=at;Object.assign(msgBox.style,{left:(r.left+12*kx)+'px',bottom:(innerHeight-(r.top+144*ky))+'px',maxWidth:(200*kx)+'px'});}   /* above the notes line at 147 */
 function msgDraw(fresh){if(!msgBox){msgBox=document.createElement('div');msgBox.style.cssText='position:fixed;z-index:30;font:13px/1.35 Georgia,serif;color:#e8dcc0;background:rgba(20,14,10,.78);border:1px solid #5a4632;border-radius:3px;padding:3px 8px;cursor:pointer;white-space:pre-wrap;max-height:40vh;overflow:auto;';
   msgBox.title='Messages: click to open or close';msgBox.onclick=e=>{e.stopPropagation();msgOpen=!msgOpen;msgDraw(false);};msgBox.onpointerdown=e=>e.stopPropagation();document.body.appendChild(msgBox);addEventListener('resize',msgPlace);}
@@ -1111,7 +1126,7 @@ function typeAnswer(text){const wait=say(text,true);return new Promise(res=>{
  const cl=!!(HUD&&!LAB),at=[100,Math.max(8,Math.min(85,(hudState.textY||118)-34)),120,30],E={s:'',at,wink:true};
  box.style.cssText='position:fixed;z-index:31;display:flex;margin:0;gap:6px;align-items:stretch';inp.style.cssText='flex:1;min-width:0;font:16px Georgia,serif;padding:2px 8px;'+(cl?'opacity:0;border:0;background:transparent;':'background:#1a1410;color:#e8dcc0;border:1px solid #8a6a3a;');ok.style.cssText='font:700 14px Georgia,serif;color:#ffe2a0;background:#3a2a1a;border:1px solid #b08a4a;border-radius:3px;padding:0 12px;min-width:44px;cursor:pointer';
  box.append(inp,ok);document.body.append(box);if(cl)hudState.entry=E;busy=true;
- const place=()=>{const r=cl?$('hud').getBoundingClientRect():null,k=r?r.width/320:0,ky=r?r.height/200:0;if(r)Object.assign(box.style,{left:(r.left+at[0]*k)+'px',top:(r.top+at[1]*ky)+'px',height:(at[3]*ky)+'px',width:'auto'}),inp.style.flex='none',inp.style.width=(at[2]*k)+'px',inp.style.height='100%';else Object.assign(box.style,{left:'50%',top:'40%',transform:'translateX(-50%)',width:'min(320px,90vw)',height:'44px'});};
+ const place=()=>{const r=cl?hudGeo():null,k=r?r.k:0,ky=r?r.ky:0;if(r)Object.assign(box.style,{left:(r.left+at[0]*k)+'px',top:(r.top+at[1]*ky)+'px',height:(at[3]*ky)+'px',width:'auto'}),inp.style.flex='none',inp.style.width=(at[2]*k)+'px',inp.style.height='100%';else Object.assign(box.style,{left:'50%',top:'40%',transform:'translateX(-50%)',width:'min(320px,90vw)',height:'44px'});};
  place();addEventListener('resize',place);let t0=performance.now();const tick=setInterval(()=>{E.wink=Math.floor((performance.now()-t0)/200)%2===0;if(!document.hidden&&document.activeElement!==inp&&document.activeElement!==ok&&!(window.RabMenu&&document.querySelector('.rab-menu:not([hidden])')))inp.focus({preventScroll:true});},100);   /* the mark winks every ten fiftieths of a second */
  const end=v=>{if(!box.isConnected)return;clearInterval(tick);removeEventListener('resize',place);removeEventListener('keydown',kd,true);box.remove();hudState.entry=null;wait.close&&wait.close();busy=false;for(const k in keys)keys[k]=false;res(v);};
  box.onsubmit=e=>{e.preventDefault();end(inp.value.trim());};inp.oninput=()=>{inp.value=inp.value.replace(/[^\x20-\x7e]/g,'').slice(0,19);E.s=inp.value;};
@@ -1543,7 +1558,7 @@ const SAVEPLACE={store:()=>SAVES,slots:[0,1,2,3].map(k=>[String(k),'Place '+(k+1
  save(k){if(!SAVES)return 'Choose your game files first.';const d=gameState();d.name=T.MAPS[mapNo-1]+' '+new Date().toLocaleDateString();d.when=Date.now();const r=SAVES.save(String(k),d,d.name);return r.ok?'':r.error;},
  load(k){const r=SAVES.load(String(k));if(!r.ok){toast(r.error);return;}closeScreen();$('front').hidden=true;busy=false;loadState(r.data);}},KEEP=RabMenu.savesFor(SAVEPLACE);
 const RMENU=RabMenu.create({game:'thunderscape',title:'Thunderscape',how:HOW,fade:true,cancel(){if(hudState.screen||hudState.spell)dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',cancelable:true}));},saves:KEEP.tab,leave:KEEP.leave,
- settings:[...LOOK.rows,{id:'light',tab:'how',label:'Darkness',type:'choice',def:'game',options:[['game','Original'],['smooth','Smooth'],['bright','None']],get:()=>lightMode,set:v=>setLight(v),note:'How the dark falls off: in steps square by square as the original, without steps, or not at all.'},
+ settings:[{id:'frame',tab:'how',under:'view',label:'Frame',type:'toggle',def:true,get:()=>SET.get('frame','on')!=='off',set:v=>{SET.set('frame',v?'on':'off');fit();},note:'The carved frame round the full screen.'},...LOOK.rows,{id:'light',tab:'how',label:'Darkness',type:'choice',def:'game',options:[['game','Original'],['smooth','Smooth'],['bright','None']],get:()=>lightMode,set:v=>setLight(v),note:'How the dark falls off: in steps square by square as the original, without steps, or not at all.'},
   {id:'snd',tab:'sound',label:'Sound',type:'toggle',def:true,get:()=>sndOn,set:v=>setSound(v)},...[['music','Music'],['sfx','Effects'],['voice','Voices']].map(([k,label])=>({id:k,tab:'sound',label,type:'toggle',def:true,get:()=>!!OPT[k],set:v=>{OPT[k]=v;saveOpt(OPT);}})),
   {id:'freelook',tab:'test',label:'Free look',type:'toggle',def:false,get:()=>FREELOOK,set:v=>{FREELOOK=!!v;if(!FREELOOK){P.pitch=0;if(document.exitPointerLock&&document.pointerLockElement)document.exitPointerLock();}},note:'(ours) Look around with the mouse: click empty view to start, Esc to stop. A click on a thing still uses it.'},
   {id:'debug',tab:'test',label:'Debug',type:'toggle',def:false,get:()=>DEBUG,set:v=>{DEBUG=!!v;drawDebug();},note:'Shows the map, square, height and facing in the corner, with the last few problems found.'},

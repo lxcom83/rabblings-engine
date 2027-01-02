@@ -5,13 +5,14 @@
 'use strict';
 const L={top:[24,18,0],bottom:[25,0,166],left:[26,0,0],right:[27,302,0],garg:[[28,18,16],[29,237,16]],
   compass:{strip:37,win:[134,3,52,9],needle:[42,158,3],e:25.5},
+  housing:[118,202],plain:[40,92],end:18,   /* ours, for the full screen: the compass's part of the top piece (screen x), a plain stretch of it, and the plain end of the bottom piece */
   slot:{x:56,y:171,dx:35,w:28,h:26},bar:{shape:38,x:86,y:171},
   /* the action buttons: four pictures each (up, lit, down, off), where they sit, and what they do (rule book page 3) */
   buttons:[['missile',4,19,171],['spell',12,36,171],['crouch',16,28,185],['map',0,269,171],['disk',8,286,171],['options',20,278,185]]};   /* checked in DOSBox 29 Dec: the square at the top right opens Load/Save, the round 0 below opens Options */
 class Hud{constructor(art){this.A=art.shp('ALL');this.small=art.shp('SMALLPRT');this.font=art.font('SMALL');this.CB=art.shp('COMBAT');this.SP=art.shp('SPELL');}
   /* st = {party:[{portrait, hp, maxhp}], active, facing (0-255, 0 east), hot / down (button id), on: {button id: lit}, text: [lines]} */
   draw(S,st){const A=this.A;S.px.fill(0);
-    const put=(k,x,y)=>S.draw(A[k],x,y);put(...L.left);put(...L.right);put(...L.top);for(const g of L.garg)put(...g);
+    const put=(k,x,y)=>S.draw(A[k],x,y);if(st.wide)this.top(S);else{put(...L.left);put(...L.right);put(...L.top);for(const g of L.garg)put(...g);}
     /* the compass: the strip of letters slides under the window so the way the party faces sits under the needle */
     const C=L.compass,strip=A[C.strip],[wx,wy,ww,wh]=C.win;if(strip){const c=C.e+((st.facing|0)&255);for(let i=0;i<ww;i++){let sx=Math.round(c-ww/2+i)%strip.w;if(sx<0)sx+=strip.w;for(let j=0;j<wh&&j<strip.h;j++){const v=strip.px[j*strip.w+sx];if(v)S.px[(wy+j)*320+wx+i]=v;}}}
     put(C.needle[0],C.needle[1],C.needle[2]);
@@ -27,6 +28,20 @@ class Hud{constructor(art){this.A=art.shp('ALL');this.small=art.shp('SMALLPRT');
       for(const line of st.text){let x=20;for(const p of (typeof line==='string'?[{s:line}]:line)){S.text(F,p.s,x+1,y+1,SH);const x1=S.text(F,p.s,x,y,p.n?GOLD:null);
           if(p.n)this.words.push({n:p.n,x0:x,x1,y0:y-1,y1:y+F.h+1});x=x1;}y+=9;}}
     if(st.entry&&this.font)this.ask(S,st.entry);}
+  /* (ours) the full screen: only the compass's own part of the top piece sits over the view here; the frame is drawn round the whole window by frame() */
+  top(S){const t=this.A[L.top[0]];if(!t)return;for(let y=0;y<t.h;y++)for(let x=L.housing[0];x<L.housing[1];x++){const v=t.px[y*t.w+x-L.top[1]];if(v)S.px[y*320+x]=v;}}
+  /* the game's own frame round a window W wide (200 high): posts at both edges, horned skulls in the corners, and the top and bottom pieces
+     carried out to the edges by repeating their plain stretch, every other one turned round so the ends meet. Returns W x 200 picture numbers */
+  frame(W){if(this._f&&this._f.W===W)return this._f.px;const A=this.A,px=new Uint8Array(W*200),dx=(W-320)>>1;
+    const put=(s,x,y,o)=>{if(!s)return;o=o||{};const a=o.a||0,b=o.b||s.w;for(let j=0;j<s.h;j++)for(let i=a;i<b;i++){const v=s.px[j*s.w+i],X=x+(o.flip?b-1-i:i-a),Y=y+j;if(v&&X>=0&&X<W&&Y>=0&&Y<200)px[Y*W+X]=v;}};
+    const top=A[L.top[0]],bot=A[L.bottom[0]];
+    /* top: the corner ends of the piece at the window's corners, its thin middle stretch repeated between them and the compass */
+    const [h0,h1]=L.housing,half=h0-L.top[1],e0=top.w-half;const run=(from,to,a,b)=>{for(let x=from,k=0;x<to;x+=b-a,k++){const w=Math.min(b-a,to-x);put(top,x,0,k&1?{a:b-w,b,flip:true}:{a,b:a+w});}};
+    run(18+L.plain[1],dx+h0,L.plain[0],L.plain[1]);run(dx+h1,W-18-L.plain[1],top.w-L.plain[1],top.w-L.plain[0]);put(top,18,0,{a:0,b:L.plain[1]});put(top,W-18-L.plain[1],0,{a:top.w-L.plain[1]});
+    for(let x=dx-L.end,k=0;x>-L.end;x-=L.end,k++)put(bot,x,L.bottom[2],{a:0,b:L.end,flip:!(k&1)});
+    for(let x=dx+320,k=0;x<W;x+=L.end,k++)put(bot,x,L.bottom[2],{a:bot.w-L.end,b:bot.w,flip:!(k&1)});
+    put(A[L.left[0]],0,0);put(A[L.right[0]],W-18,0);put(A[L.garg[0][0]],18,16);put(A[L.garg[1][0]],W-18-65,16);
+    this._f={W,px};return px;}
   /* the box a riddle's answer is typed in (MAIN.EXE 0x6f175 the box, 0x6f1df the letters): 120 by 30, letters 8 in and 13 down, a winking mark after them */
   ask(S,e){const [x,y,w,h]=e.at,B=this.A[L.bar.shape],F=this.font;for(let j=0;j<h;j++)for(let i=0;i<w;i++){const ed=i<1||j<1||i>=w-1||j>=h-1,in2=!ed&&(i<2||j<2||i>=w-2||j>=h-2);S.px[(y+j)*320+x+i]=ed||in2&&(i+j)%2?115:36;}
     const x1=S.text(F,e.s,x+8,y+13,null);if(e.wink)for(let j=0;j<7;j++)for(let i=0;i<4;i++)S.px[(y+13+j)*320+x1+1+i]=114;}
@@ -63,6 +78,7 @@ class Hud{constructor(art){this.A=art.shp('ALL');this.small=art.shp('SMALLPRT');
     for(let j=0;j<B.h;j++)for(let k=0;k<B.w;k++)S.px[(y+j)*320+x+k]=j>=B.h-keep?B.px[j*B.w+k]:16;}
   hit(x,y){for(const [id,k,bx,by] of L.buttons){const s=this.A[k];if(s&&x>=bx&&x<bx+s.w&&y>=by&&y<by+s.h)return {button:id};}
     if(y>=L.slot.y&&y<L.slot.y+L.slot.h){const i=Math.floor((x-L.slot.x)/L.slot.dx);if(i>=0&&i<6&&x-L.slot.x-i*L.slot.dx<L.slot.w)return {slot:i};}
+    const w=this.wide;if(w){if(y>=166&&(w.frame||x>=0&&x<320))return {frame:true};return {view:true};}
     if(y>=166||x<18||x>=302)return {frame:true};return {view:true};}}
 const api={Hud,LAYOUT:L};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TSHud=api;
