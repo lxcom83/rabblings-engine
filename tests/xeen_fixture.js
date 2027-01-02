@@ -88,7 +88,7 @@ function start(which,o={}){const [chr,small]=party(o.heroes||HEROES,o.at||(which
  [...(o.name||'Nobody yet')].forEach((c,i)=>{nam[i]=c.charCodeAt(0);});nam[29]=which==='swords'?1:o.side|0;nam[30]=o.mark|0;const t=which==='clouds'?28:which==='dark'?29:49,things=m=>{const b=[];for(let i=0;i<16;i++)b.push(i===0?7:i===1?9:255);for(let i=0;i<16;i++)b.push(i===0?1:255);for(let i=0;i<16;i++)b.push(i===0?3:255);
   b.push(3,4,0,2,5,6,0,1,255,255,255,255);for(const [x,y] of m)b.push(x&255,y&255,0,0);b.push(255,255,255,255,2,2,0,1,255,255,255,255);return new Uint8Array(b);},nm=(id,e)=>'maze'+(id>99?'x':'0')+String(id).padStart(3,'0')+e;
  return packCC([['maze.nam',nam],['maze.chr',chr],['maze.pty',pty],[nm(23,'.dat'),land(23)],[nm(23,'.mob'),things([[1,1]])],[nm(23,'.evt'),new Uint8Array(ev(5,13,0,0,17,10))],
-  [nm(t,'.dat'),beside(town(t),772,109)],[nm(t,'.mob'),things(o.monsters||[[8,12],[20,3],[-128,-128]])],[nm(t,'.evt'),new Uint8Array(TOWN_EVENTS)],[nm(109,'.dat'),beside(town(109),776,t)],[nm(33,'.dat'),dark(33)]],false);}
+  [nm(t,'.dat'),beside(town(t),772,which==='swords'?50:109)],[nm(t,'.mob'),things(o.monsters||[[8,12],[20,3],[-128,-128]])],[nm(t,'.evt'),new Uint8Array(TOWN_EVENTS)],[nm(which==='swords'?50:109,'.dat'),beside(town(which==='swords'?50:109),776,t)],[nm(33,'.dat'),dark(33)]],false);}
 function archive(which,cur,rest){const n=which==='clouds'?5:6,each=Math.ceil(cur.length/n);return packCC([...Array.from({length:n},(_,i)=>['part'+i,cur.slice(i*each,(i+1)*each)]),...rest],true);}
 const pieces=o=>[['mm4.pal',pal()],['ftown1.fwl',sprite()],['ftown2.fwl',sprite()],['001.mon',sprite()],['xeen.mon',monsterList()],['dark.mon',monsterList()],...(o&&o.painted?painted():[])];
 module.exports={start,archive,pieces,disc,packCC,LAND,playable,HEROES,

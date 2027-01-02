@@ -28,8 +28,8 @@ function open(bytes,name){const b=bytes instanceof Uint8Array?bytes:new Uint8Arr
  if(cut>=1000)return no('is damaged: its list of parts makes no sense.');if(cut)return no('is cut short: '+cut+' of its '+n+' parts are missing.');
  if(C[0].size!==HERO*HEROES||C[1].size<812||N.size!==31)return no('is damaged: its party is not whole.');
  return {bytes:b,at,n,get:f=>{const e=at.get(typeof f==='number'?f:X.nameId(f));return e?b.subarray(e.pos,e.pos+e.size):null;}};}
-/* which half it is: by the party's own file (Clouds keeps 812 bytes, Darkside 1,530, Swords 1,528) */
-const which=(c,name)=>{const n=c.get('maze.pty').length;return n===1530?'dark':n===1528?'swords':n===812?'clouds':/^dark/i.test(name||'')?'dark':/^swrd/i.test(name||'')?'swords':'clouds';};
+/* which half it is: by the party's own file (Clouds keeps 812 bytes, Darkside 1,530, its floppy version and Swords 1,528), and by the maps: Swords' end at 99 */
+const which=(c,name)=>{const n=c.get('maze.pty').length;return n===1530?'dark':n===812?'clouds':n!==1528?/^dark/i.test(name||'')?'dark':/^swrd/i.test(name||'')?'swords':'clouds':[...Array(100).keys()].some(i=>c.at.has(X.nameId(X.mazeName(100+i)+'.dat')))?'dark':'swords';};
 const text=(b,o,n)=>T.cstr(b,o,'cp437',n);
 function look(bytes,name){const c=open(bytes,name);if(c.error)return c;const w=which(c,name),nam=c.get(NAM),pty=c.get('maze.pty'),chr=c.get('maze.chr');let level=0;const n=Math.min(8,pty[0]);
  if(!n)return {error:(name||'This file')+' has nobody in its party.'};
@@ -102,7 +102,12 @@ const sidesRead=new WeakMap();function sideOf(bytes){if(!sidesRead.has(bytes))si
 const copy=S=>new Map([...S.mazes].map(([id,m])=>[id,Object.assign({},m,{wall:m.wall.slice(),cell:m.cell.slice(),mob:m.mob&&Object.assign({},m.mob,{objects:m.mob.objects.map(o=>({...o})),monsters:m.mob.monsters.map(o=>({...o})),wallItems:m.mob.wallItems.map(o=>({...o}))})})]));
 /* what a script runs by: each line's place in the file, and its command */
 function lines(b){const L=[];let p=0;while(b&&p<b.length){const n=b[p];if(n<5||p+1+n>b.length)break;L.push({at:p+5,x:s8(b[p+1]),y:s8(b[p+2]),dir:b[p+3],line:b[p+4],op:b[p+5],rest:b.subarray(p+6,p+1+n).join()});p+=1+n;}return L;}
-const B64=s=>{const u=unb64(s);return u;};
+/* the lines of our files against a save's: for each of ours its counterpart, or nothing. A save of the floppy version on the CD's files, or the other way round, has the same scripts but
+   for the spoken lines (60) the CD put in, by which its lines are numbered on: there they are matched in their order, square by square, and only where nearly all of it agrees */
+function pair(a,b){const out=new Array(a.length),squares=L=>{const m=new Map();L.forEach((l,i)=>{const k=l.x+','+l.y;if(!m.has(k))m.set(k,[]);m.get(k).push(i);});return m;},A=squares(a),B=squares(b);
+ for(const [k,I] of A){const J=B.get(k);if(!J)continue;if(I.length===J.length&&I.every((i,n)=>{const p=a[i],q=b[J[n]];return p.dir===q.dir&&p.line===q.line&&p.rest===q.rest;})){I.forEach((i,n)=>{out[i]=J[n];});continue;}
+  const I2=I.filter(i=>a[i].op!==60),J2=J.filter(j=>b[j].op!==60);if(I2.length!==J2.length||!I2.every((i,n)=>a[i].dir===b[J2[n]].dir))continue;const agree=I2.filter((i,n)=>b[J2[n]].op===a[i].op).length;if(agree*2<I2.length&&J2.some(j=>b[j].op!==0))continue;I2.forEach((i,n)=>{out[i]=J2[n];});}
+ return out;}
 /* what differs between a save's maps and a new game's, as the changes our page keeps */
 function bringMaps(k,c,base,P,done){const S=sideOf(base),B=open(base),N=new Map();P.edits=P.edits||[];P.killed=P.killed||new Set();P.spawned=P.spawned||new Map();P.opened=P.opened||new Set();P.seen=P.seen||{};
  for(const [id,m] of S.mazes){const nm=X.mazeName(id),b=c.get(nm+'.dat');if(!b||b.length<892)continue;const t=X.readMaze(b,id);if(!t)continue;N.set(id,b);const add=e=>P.edits.push(Object.assign({side:k,maze:id},e));
@@ -111,9 +116,8 @@ function bringMaps(k,c,base,P,done){const S=sideOf(base),B=open(base),N=new Map(
    m.mob.wallItems.forEach((o,i)=>{const v=u.wallItems[i];if(v&&(v.x!==o.x||v.y!==o.y))add({kind:'wobj',i,x:v.x,y:v.y});});
    m.mob.monsters.forEach((o,i)=>{const v=u.monsters[i],key=k+':'+id+':'+i;if(!v||(v.x===o.x&&v.y===o.y))return;if(off(v.x)||off(v.y)){if(!off(o.x)&&!off(o.y))P.killed.add(key);}else P.spawned.set(key,{id,i,x:v.x,y:v.y});});}
   /* lines of a script turned into another command, or the whole square's into nothing */
-  const ev=c.get(nm+'.evt'),eb=B.get(nm+'.evt');if(ev&&eb){const was=lines(eb),now=lines(ev),key=l=>[l.x,l.y,l.dir,l.line].join(),pool=new Map();for(const l of now){const q=key(l)+'|'+l.rest;if(!pool.has(q))pool.set(q,[]);pool.get(q).push(l);}
-   const sq=new Map();for(const l of was){const L=pool.get(key(l)+'|'+l.rest),n=L&&L.shift();if(!sq.has(l.x+','+l.y))sq.set(l.x+','+l.y,[]);sq.get(l.x+','+l.y).push([l,n]);}
-   for(const [at,L] of sq){const ch=L.filter(([a,n])=>n&&n.op!==a.op);if(!ch.length)continue;if(L.every(([,n])=>n&&n.op===0)){done.push(k+':'+id+':'+at);continue;}for(const [a,n] of ch)done.push(k+':'+id+':'+at+'#'+a.dir+'#'+a.line+'='+n.op);}}}
+  const ev=c.get(nm+'.evt'),eb=B.get(nm+'.evt');if(ev&&eb){const was=lines(eb),now=lines(ev),to=pair(was,now),sq=new Map();was.forEach((l,i)=>{const at=l.x+','+l.y;if(!sq.has(at))sq.set(at,[]);if(to[i]!==undefined)sq.get(at).push([l,now[to[i]]]);});
+   for(const [at,L] of sq){const ch=L.filter(([a,n])=>n.op!==a.op);if(!ch.length)continue;if(L.every(([,n])=>n.op===0)){done.push(k+':'+id+':'+at);continue;}for(const [a,n] of ch)done.push(k+':'+id+':'+at+'#'+a.dir+'#'+a.line+'='+n.op);}}}
  /* the squares the party has stood on, for each area as the page keeps them: one bit each, from its first map's corner */
  for(const a of S.areas){const out=new Uint8Array(Math.ceil(a.w*a.h/8));let any=false;for(const z of a.mazes){const b=N.get(z.id);if(!b)continue;for(let i=0;i<256;i++)if(bit(b,SEEN,i)){const q=(z.gy*16+(i>>4))*a.w+z.gx*16+(i&15);out[q>>3]|=1<<(q&7);any=true;}}if(any)P.seen[k+':'+a.id]=b64(out);}}
 /* a side's maps as a game of ours has them, and everything about them that a save holds: fields for .dat and .mob, commands for .evt */
@@ -124,7 +128,7 @@ function mapFields(k,base,P,done,say){const S=sideOf(base),B=open(base),M=copy(S
  for(const [id,m] of M){const nm=X.mazeName(id),dat=[],mob=[],evt=new Map(),s=seen.get(id)||new Set();
   for(let i=0;i<256;i++)dat.push([i*2,[m.wall[i]&255,m.wall[i]>>8]]);for(let i=0;i<256;i++)dat.push([512+i,[opened.has(k+':'+id+':'+(i&15)+','+(i>>4))?m.cell[i]|0x80:m.cell[i]]]);dat.push([SEEN,bitBytes(s,256),'or']);
   if(m.mob){m.mob.objects.forEach((o,i)=>mob.push([0,i,[o.x&255,o.y&255,o.i&255]]));m.mob.monsters.forEach((o,i)=>{const key=k+':'+id+':'+i,v=killed.has(key)?{x:-128,y:-128}:sp.get(key)||o;mob.push([1,i,[v.x&255,v.y&255]]);});m.mob.wallItems.forEach((o,i)=>mob.push([2,i,[o.x&255,o.y&255]]));}
-  const Q=sq.get(id);if(Q)for(const l of lines(B.get(nm+'.evt'))){const at=l.x+','+l.y,v=Q.all.has(at)?0:Q.one.get(at+','+l.dir+','+l.line);if(v!==undefined)evt.set(at+','+l.dir+','+l.line,v);}
+  const Q=sq.get(id);if(Q)lines(B.get(nm+'.evt')).forEach((l,i)=>{const at=l.x+','+l.y,v=Q.all.has(at)?0:Q.one.get(at+','+l.dir+','+l.line);if(v!==undefined)evt.set(i,v);});
   out.set(id,{dat,mob,evt});}
  return out;}
 /* (game) a town or dungeon of several parts is one map to the program, the first of them, with squares up to 31: the others hold walls and nothing else. Ours counts from each part's own corner */
@@ -189,9 +193,9 @@ function write(d,base,o){o=Object.assign({},o);const stays=[],say=t=>{if(!stays.
   for(const [id,m] of now){const r=ref.get(id),nm=X.mazeName(id),b=c.get(nm+'.dat');if(b)into(b,0,m.dat,r.dat);
    const q=c.get(nm+'.mob');if(q&&!(k==='clouds'&&id===85)){const at=[[],[],[]];let p=48;for(let g=0;g<3;g++){while(p+4<=q.length){const end=q[p]===255&&q[p+1]===255&&q[p+2]===255&&q[p+3]===255;if(!end)at[g].push(p);p+=4;if(end)break;}}   /* 85: the Warzone, whose monsters the program makes afresh */
     m.mob.forEach(([g,i,v],j)=>{const z=r.mob[j];if(at[g][i]===undefined||v.every((x,n)=>x===z[2][n]))return;v.forEach((x,n)=>{q[at[g][i]+n]=x;});});}
-   const ev=c.get(nm+'.evt');if(ev)for(const l of lines(ev)){const kk=l.x+','+l.y+','+l.dir+','+l.line,v=m.evt.get(kk),z=r.evt.get(kk);if(v!==undefined&&v!==z)ev[l.at]=v;}}
+   const ev=c.get(nm+'.evt');if(ev&&m.evt.size){const now=lines(ev),to=pair(lines(open(base[k]).get(nm+'.evt')),now);for(const [i,v] of m.evt)if(v!==r.evt.get(i)&&to[i]!==undefined)ev[now[to[i]].at]=v;}}
   out.push({which:k,name:{clouds:'XEEN',dark:'DARK',swords:'SWRD'}[k]+String(number).padStart(2,'0')+'.'+ext,bytes:files[k]});}
  return {files:out,stays,name};}
-const XeenWox={start,look,bring,write,open,delta,patch,newGame,toGame,print,lines,HOME};
+const XeenWox={start,look,bring,write,open,delta,patch,newGame,toGame,print,lines,pair,HOME};
 if(node)module.exports=XeenWox;else root.XeenWox=XeenWox;
 })(typeof self!=='undefined'?self:this);
