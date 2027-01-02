@@ -1,0 +1,88 @@
+# MechWarrior 2: 31st Century Combat, vanilla ruleset: the missions and their order.
+# File names, titles and order were read from the front end's program, MW2SHELL.EXE (game). Briefings, debriefings and
+# orders are not here: they are read from the player's own MW2.PRJ.
+# Trials of Grievance: the front end draws one of its ten battle grounds by lot (game); their titles here are plain labels (ours).
+format: "rabblings-ruleset"
+version: 1
+game: "mechwarrior2"
+
+lists:
+  - {id: "wolf", name: "Clan Wolf"}
+  - {id: "falcon", name: "Clan Jade Falcon"}
+  - {id: "training", name: "Cadet training"}
+  - {id: "grievance", name: "Trials of Grievance"}
+
+missions:
+  - {id: "wolf_yell", list: "wolf", file: "YELLSCN1", name: "Pyre Light"}
+  - {id: "wolf_oran", list: "wolf", file: "ORANSCN1", name: "Flame Tongue"}
+  - {id: "wolf_teal", list: "wolf", file: "TEALSCN1", name: "Blade Splint"}
+  - {id: "wolf_taup", list: "wolf", file: "TAUPSCN1", name: "Temper Edge"}
+  - {id: "wolf_jenn", list: "wolf", file: "JENNSCN1", name: "Trial 1", trial: true}
+  - {id: "wolf_sabl", list: "wolf", file: "SABLSCN1", name: "Sable Flame"}
+  - {id: "wolf_grey", list: "wolf", file: "GREYSCN1", name: "Burning Chrome"}
+  - {id: "wolf_brow", list: "wolf", file: "BROWSCN1", name: "Scorching Sand"}
+  - {id: "wolf_amy", list: "wolf", file: "AMY_SCN1", name: "Trial 2", trial: true}
+  - {id: "wolf_silv", list: "wolf", file: "SILVSCN1", name: "Silver Staff"}
+  - {id: "wolf_aqua", list: "wolf", file: "AQUASCN1", name: "Aquiline Fire"}
+  - {id: "wolf_kim", list: "wolf", file: "KIM_SCN1", name: "Trial 3", trial: true}
+  - {id: "wolf_cyan", list: "wolf", file: "CYANSCN1", name: "Cold Crescent"}
+  - {id: "wolf_maro", list: "wolf", file: "MAROSCN1", name: "Velvet Hammer"}
+  - {id: "wolf_gold", list: "wolf", file: "GOLDSCN1", name: "Golden Spade"}
+  - {id: "wolf_iren", list: "wolf", file: "IRENSCN1", name: "Trial 4", trial: true}
+  - {id: "falcon_pink", list: "falcon", file: "PINKSCN1", name: "Silent Thunder"}
+  - {id: "falcon_gree", list: "falcon", file: "GREESCN1", name: "Arkham Bridge"}
+  - {id: "falcon_red", list: "falcon", file: "RED_SCN1", name: "Mirror Cage"}
+  - {id: "falcon_fuch", list: "falcon", file: "FUCHSCN1", name: "Bone Machine"}
+  - {id: "falcon_cind", list: "falcon", file: "CINDSCN1", name: "Trial 1", trial: true}
+  - {id: "falcon_rust", list: "falcon", file: "RUSTSCN1", name: "Bouk Obelisk"}
+  - {id: "falcon_umbe", list: "falcon", file: "UMBESCN1", name: "Umber Wall"}
+  - {id: "falcon_tan", list: "falcon", file: "TAN_SCN1", name: "Rogue Chariot"}
+  - {id: "falcon_heid", list: "falcon", file: "HEIDSCN1", name: "Trial 2", trial: true}
+  - {id: "falcon_plum", list: "falcon", file: "PLUMSCN1", name: "Plum Wine"}
+  - {id: "falcon_whit", list: "falcon", file: "WHITSCN1", name: "Rust Heart"}
+  - {id: "falcon_jill", list: "falcon", file: "JILLSCN1", name: "Trial 3", trial: true}
+  - {id: "falcon_puce", list: "falcon", file: "PUCESCN1", name: "Armor Veil"}
+  - {id: "falcon_blon", list: "falcon", file: "BLONSCN1", name: "Iron Piston"}
+  - {id: "falcon_bron", list: "falcon", file: "BRONSCN1", name: "Bronze Anvil"}
+  - {id: "falcon_mary", list: "falcon", file: "MARYSCN1", name: "Trial 4", trial: true}
+  - {id: "tnw1", list: "training", file: "TNW1SCN1", name: "Wolf: nav computer"}
+  - {id: "tnw2", list: "training", file: "TNW2SCN1", name: "Wolf: mech handling"}
+  - {id: "tnw3", list: "training", file: "TNW3SCN1", name: "Wolf: weapons usage"}
+  - {id: "tnw4", list: "training", file: "TNW4SCN1", name: "Wolf: hunting"}
+  - {id: "tnw5", list: "training", file: "TNW5SCN1", name: "Wolf: inspection"}
+  - {id: "tnw6", list: "training", file: "TNW6SCN1", name: "Wolf: trial"}
+  - {id: "tnj1", list: "training", file: "TNJ1SCN1", name: "Jade Falcon: nav computer"}
+  - {id: "tnj2", list: "training", file: "TNJ2SCN1", name: "Jade Falcon: mech handling"}
+  - {id: "tnj3", list: "training", file: "TNJ3SCN1", name: "Jade Falcon: weapons usage"}
+  - {id: "tnj4", list: "training", file: "TNJ4SCN1", name: "Jade Falcon: hunting"}
+  - {id: "tnj5", list: "training", file: "TNJ5SCN1", name: "Jade Falcon: inspection"}
+  - {id: "tnj6", list: "training", file: "TNJ6SCN1", name: "Jade Falcon: trial"}
+  - {id: "single_jack", list: "grievance", file: "JACKSCN1", name: "Battle ground 1"}
+  - {id: "single_ched", list: "grievance", file: "CHEDSCN1", name: "Battle ground 2"}
+  - {id: "single_edam", list: "grievance", file: "EDAMSCN1", name: "Battle ground 3"}
+  - {id: "single_prov", list: "grievance", file: "PROVSCN1", name: "Battle ground 4"}
+  - {id: "single_goud", list: "grievance", file: "GOUDSCN1", name: "Battle ground 5"}
+  - {id: "single_colb", list: "grievance", file: "COLBSCN1", name: "Battle ground 6"}
+  - {id: "single_goat", list: "grievance", file: "GOATSCN1", name: "Battle ground 7"}
+  - {id: "single_whiz", list: "grievance", file: "WHIZSCN1", name: "Battle ground 8"}
+  - {id: "single_rico", list: "grievance", file: "RICOSCN1", name: "Battle ground 9"}
+  - {id: "single_swis", list: "grievance", file: "SWISSCN1", name: "Battle ground 10"}
+
+# The mechs offered for a single battle: names are the Clan names (game: the front end); chassis and design are entries of
+# MW2.PRJ. A mod can add a line to offer another design.
+mechs:
+  - {id: "kitfox", name: "Kit Fox", chassis: "KITFOX", design: "KTF00STD"}
+  - {id: "firemoth", name: "Fire Moth", chassis: "FIREMOTH", design: "FRM00STD"}
+  - {id: "jenner", name: "Jenner IIC", chassis: "JENNER", design: "JNR00STD"}
+  - {id: "nova", name: "Nova", chassis: "NOVA", design: "NVA00STD"}
+  - {id: "stormcrow", name: "Stormcrow", chassis: "STRMCROW", design: "STM00STD"}
+  - {id: "maddog", name: "Mad Dog", chassis: "MADDOG", design: "MDG00STD"}
+  - {id: "hellbringer", name: "Hellbringer", chassis: "HELLBRGR", design: "HLB00STD"}
+  - {id: "rifleman", name: "Rifleman IIC", chassis: "RIFLEMAN", design: "RFL00STD"}
+  - {id: "summoner", name: "Summoner", chassis: "SUMMONER", design: "SMN00STD"}
+  - {id: "timberwolf", name: "Timber Wolf", chassis: "TIMBRWLF", design: "TBR00STD"}
+  - {id: "gargoyle", name: "Gargoyle", chassis: "GARGOYLE", design: "GRG00STD"}
+  - {id: "warhammer", name: "Warhammer IIC", chassis: "WARHAMMR", design: "WHM00STD"}
+  - {id: "marauder", name: "Marauder IIC", chassis: "MARAUDER", design: "MRD00STD"}
+  - {id: "warhawk", name: "Warhawk", chassis: "WARHAWK", design: "WHK00STD"}
+  - {id: "direwolf", name: "Dire Wolf", chassis: "DIREWOLF", design: "DRW00STD"}

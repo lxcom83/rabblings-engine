@@ -1,0 +1,82 @@
+# What the other pilots make up their minds by. Read from the DOS game; our own way of writing it down.
+format: "rabblings-ruleset"
+version: 1
+game: "mechwarrior2"
+
+# One line is one rule: [what he is doing, what must be so, about whom, how near or far, what he does then, what he does next, with whom].
+#   doing: idle, chase, fight, run, follow, guard, go, rest, off (reactor down till someone comes near), dead_quiet (whatever happens)
+#   must be so: far (further than), near (nearer than), gone, sees (an enemy no star mate is busy with), never
+#   whom: mine (whom he is after), foe, home (the place he left to fight), leader, way (his star's place to go), found (the one the rule found)
+#   how near: metres, or own (as wide as the target is), sight, alert, leash (his own numbers from the mission file), none
+#   does then: "" nothing, forget (what he had put by), keep (puts by what he was doing), back (takes up what he put by),
+#              tell (his star's leader sends someone, he goes on himself)
+# A star's order gives him its list; what that does not say, the first list, everyone's, does.
+lists:
+  everyone:
+    - [run, far, mine, 1000, "", idle, none]
+    - [follow, sees, foe, sight, tell, follow, leader]
+    - [go, near, mine, own, "", follow, leader]
+    - [idle, sees, foe, sight, tell, idle, none]
+    - [chase, near, mine, 350, "", fight, found]
+    - [chase, gone, mine, own, back, follow, leader]
+    - [chase, far, home, leash, back, go, found]
+    - [fight, gone, mine, own, back, follow, leader]
+    - [fight, far, home, leash, back, go, found]
+    - [fight, far, mine, 350, "", chase, found]
+    - [guard, sees, foe, sight, keep, chase, found]
+    - [off, sees, foe, alert, tell, off, none]
+  nothing: []
+  flee:
+    - [run, far, mine, own, "", idle, none]
+  wing:                       # those who go with a leader on his way
+    - [idle, far, leader, 300, "", follow, found]
+    - [idle, sees, foe, sight, tell, idle, none]
+    - [follow, sees, foe, sight, tell, idle, none]
+    - [chase, near, mine, 250, "", fight, found]
+    - [fight, gone, mine, own, back, follow, leader]
+  hunt:
+    - [go, sees, foe, sight, tell, idle, none]
+  way:                        # a leader on his way
+    - [recon, near, mine, 500, "", go, mine]
+    - [recon, near, mine, own, "", idle, none]
+    - [idle, near, mine, own, "", idle, none]
+    - [go, near, mine, own, "", idle, none]
+    - [go, sees, foe, sight, tell, idle, none]
+    - [fight, gone, mine, own, back, go, way]
+    - [fight, far, mine, 250, "", chase, mine]
+# kind of order: [the leader's list, the others' list]; an order that is not here gives [everyone, everyone]
+orders:
+  kind_1: [hunt, nothing]
+  kind_2: [hunt, nothing]
+  kind_4: [hunt, nothing]
+  kind_8: [way, wing]
+  kind_32: [way, wing]
+  kind_256: [way, wing]
+  kind_8192: [flee, flee]
+# what an order makes one do whom it is given to
+does:
+  kind_1: chase
+  kind_2: chase
+  kind_8: chase
+  kind_4: guard
+  kind_32: go
+  kind_256: go
+  kind_8192: run
+  kind_4096: blow
+# what a whole star does the moment it gets a new order; else the leader stands and the others follow him
+start:
+  kind_1024: off
+  kind_2048: dead_quiet
+  kind_16: dead_quiet
+# orders that are for the whole star and send nobody by himself
+together: [16, 512, 1024, 2048]
+reach: 10000                  # how near is there: a mech or a thing (own)
+way_radius: 3000              # and a place that has no size of its own
+guard_thing: 25000            # a guard stands this far to the west of a thing
+guard_mech: 10000             # or of a mech
+start_delay: [10, 18]         # so many times so many ticks at most before a hunter's first shot
+scan: # on their way mechs turn the body from side to side, degrees and ticks
+  step: 5
+  most: 45
+  walking: 32
+  standing: 64

@@ -1,0 +1,31 @@
+wait 1
+move 520 330
+wait 1
+click 520 330
+wait 1
+click 55 350
+wait 1
+type hunk
+key Return
+wait 1
+click 343 465
+wait 2
+shot a1
+click 400 350
+wait 2
+click 165 135
+wait 1
+shot a2
+click 95 385
+wait 1
+click 95 385
+wait 1
+click 60 330
+wait 1
+click 270 200
+wait 1
+shot a3
+click 480 465
+wait 1
+click 210 100
+wait 1

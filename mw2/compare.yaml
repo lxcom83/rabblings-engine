@@ -1,0 +1,89 @@
+# MechWarrior 2: the points compared with the original (tools/compare/README.md). Shots live outside the repository:
+#   python3 mw2/compare/take.py GAME_FOLDER OURS_DIR        takes ours; how the original's were taken: mw2/compare/README.md
+#   python3 tools/compare/pairs.py mw2/compare.yaml ORIG_DIR OURS_DIR
+game: "mw2"
+size: [320, 200]             # a mission is 320 by 200; DOSBox shows it doubled, over 80 empty lines
+crop: [0, 0, 640, 400]
+tolerance: 40
+threshold: 6                 # moving mechs, shots and explosions are never at the same spot in both
+shift: 2
+regions:
+  view: [60, 55, 202, 95]
+  radar: [0, 0, 80, 70]
+  top: [82, 0, 143, 30]
+  weapons: [226, 0, 94, 70]
+  height: [0, 72, 40, 76]
+  bottom: [0, 150, 320, 50]
+points:
+  # the front end. "steps" are for take.py: click NAME, key KEY, pilot (makes the pilot DDD)
+  - {id: "title", what: "start MECH2.EXE and wait for the title", size: [320, 240], crop: [0, 0, 640, 480], regions: {}, threshold: 8, steps: []}
+  - {id: "title_menu", what: "Esc on the title", size: [320, 240], crop: [0, 0, 640, 480], regions: {}, threshold: 8, steps: ["key Escape"]}
+  - {id: "variables", what: "Esc, Combat Variables", size: [320, 240], crop: [0, 0, 640, 480], regions: {}, threshold: 8, steps: ["key Escape", "click Combat"]}
+  - {id: "honor", what: "Esc, Hall of Honor", size: [320, 240], crop: [0, 0, 640, 480], regions: {}, threshold: 8, steps: ["key Escape", "click Hall"]}
+  - {id: "falcon_roster", what: "Jade Falcon, a pilot DDD made and chosen", size: [320, 240], crop: [0, 0, 640, 480], regions: {}, threshold: 8, steps: ["click Jade", "pilot"]}
+  - {id: "wolf_roster", what: "Wolf, no pilot chosen", size: [320, 240], crop: [0, 0, 640, 480], regions: {}, threshold: 8, steps: ["click Wolf"]}
+  - {id: "falcon_hall", what: "Jade Falcon, Accept", size: [320, 240], crop: [0, 0, 640, 480], regions: {}, threshold: 8, steps: ["click Jade", "pilot", "click Accept"]}
+  - {id: "wolf_hall", what: "Wolf, a pilot, Accept", size: [320, 240], crop: [0, 0, 640, 480], regions: {}, threshold: 8, steps: ["click Wolf", "pilot", "click Accept"]}
+  - {id: "falcon_archive", what: "the hall, Archives, Personalities", size: [320, 240], crop: [0, 0, 640, 480], regions: {}, threshold: 8, steps: ["click Jade", "pilot", "click Accept", "click Archive", "click Personalities"]}
+  - {id: "falcon_archive_page", what: "Personalities, Pryde, Marthe", size: [320, 240], crop: [0, 0, 640, 480], regions: {}, threshold: 8, steps: ["click Jade", "pilot", "click Accept", "click Archive", "click Personalities", "click Pryde"]}
+  - {id: "falcon_bay", what: "the hall, Ready Room", size: [320, 240], crop: [0, 0, 640, 480], regions: {}, threshold: 8, steps: ["click Jade", "pilot", "click Accept", "click Ready"]}
+  - {id: "falcon_star", what: "the bay, Star Config", size: [320, 240], crop: [0, 0, 640, 480], regions: {}, threshold: 8, steps: ["click Jade", "pilot", "click Accept", "click Ready", "click Star Config"]}
+  - {id: "falcon_lab", what: "the star, Mech Lab", size: [320, 240], crop: [0, 0, 640, 480], regions: {}, threshold: 8, steps: ["click Jade", "pilot", "click Accept", "click Ready", "click Mech Lab"]}
+  - {id: "trials", what: "Trials of Grievance", size: [320, 240], crop: [0, 0, 640, 480], regions: {}, threshold: 8, steps: ["click Trials"]}
+  - {id: "trials_lab", what: "Trials, the friendly mech lab", size: [320, 240], crop: [0, 0, 640, 480], regions: {}, threshold: 8, steps: ["click Trials", "click Friendly: mech lab"]}
+  - {id: "trials_star", what: "Trials, the friendly star", size: [320, 240], crop: [0, 0, 640, 480], regions: {}, threshold: 8, steps: ["click Trials", "click Friendly: star"]}
+  # the opening view of every mission, from the cockpit of a stock Stormcrow (STM01STD), standing still
+  - {id: "wolf_yell", what: "YELLSCN1, Pyre Light"}
+  - {id: "wolf_oran", what: "ORANSCN1, Flame Tongue"}
+  - {id: "wolf_teal", what: "TEALSCN1, Blade Splint"}
+  - {id: "wolf_taup", what: "TAUPSCN1, Temper Edge"}
+  - {id: "wolf_jenn", what: "JENNSCN1, Trial 1"}
+  - {id: "wolf_sabl", what: "SABLSCN1, Sable Flame"}
+  - {id: "wolf_grey", what: "GREYSCN1, Burning Chrome"}
+  - {id: "wolf_brow", what: "BROWSCN1, Scorching Sand"}
+  - {id: "wolf_amy", what: "AMY_SCN1, Trial 2"}
+  - {id: "wolf_silv", what: "SILVSCN1, Silver Staff"}
+  - {id: "wolf_aqua", what: "AQUASCN1, Aquiline Fire"}
+  - {id: "wolf_kim", what: "KIM_SCN1, Trial 3"}
+  - {id: "wolf_cyan", what: "CYANSCN1, Cold Crescent"}
+  - {id: "wolf_maro", what: "MAROSCN1, Velvet Hammer"}
+  - {id: "wolf_gold", what: "GOLDSCN1, Golden Spade"}
+  - {id: "wolf_iren", what: "IRENSCN1, Trial 4"}
+  - {id: "falcon_pink", what: "PINKSCN1, Silent Thunder"}
+  - {id: "falcon_gree", what: "GREESCN1, Arkham Bridge"}
+  - {id: "falcon_red", what: "RED_SCN1, Mirror Cage"}
+  - {id: "falcon_fuch", what: "FUCHSCN1, Bone Machine"}
+  - {id: "falcon_cind", what: "CINDSCN1, Trial 1"}
+  - {id: "falcon_rust", what: "RUSTSCN1, Bouk Obelisk"}
+  - {id: "falcon_umbe", what: "UMBESCN1, Umber Wall"}
+  - {id: "falcon_tan", what: "TAN_SCN1, Rogue Chariot"}
+  - {id: "falcon_heid", what: "HEIDSCN1, Trial 2"}
+  - {id: "falcon_plum", what: "PLUMSCN1, Plum Wine"}
+  - {id: "falcon_whit", what: "WHITSCN1, Rust Heart"}
+  - {id: "falcon_jill", what: "JILLSCN1, Trial 3"}
+  - {id: "falcon_puce", what: "PUCESCN1, Armor Veil"}
+  - {id: "falcon_blon", what: "BLONSCN1, Iron Piston"}
+  - {id: "falcon_bron", what: "BRONSCN1, Bronze Anvil"}
+  - {id: "falcon_mary", what: "MARYSCN1, Trial 4"}
+  - {id: "tnw1", what: "TNW1SCN1, Wolf: nav computer"}
+  - {id: "tnw2", what: "TNW2SCN1, Wolf: mech handling"}
+  - {id: "tnw3", what: "TNW3SCN1, Wolf: weapons usage"}
+  - {id: "tnw4", what: "TNW4SCN1, Wolf: hunting"}
+  - {id: "tnw5", what: "TNW5SCN1, Wolf: inspection"}
+  - {id: "tnw6", what: "TNW6SCN1, Wolf: trial"}
+  - {id: "tnj1", what: "TNJ1SCN1, Jade Falcon: nav computer"}
+  - {id: "tnj2", what: "TNJ2SCN1, Jade Falcon: mech handling"}
+  - {id: "tnj3", what: "TNJ3SCN1, Jade Falcon: weapons usage"}
+  - {id: "tnj4", what: "TNJ4SCN1, Jade Falcon: hunting"}
+  - {id: "tnj5", what: "TNJ5SCN1, Jade Falcon: inspection"}
+  - {id: "tnj6", what: "TNJ6SCN1, Jade Falcon: trial"}
+  - {id: "single_jack", what: "JACKSCN1, Battle ground 1"}
+  - {id: "single_ched", what: "CHEDSCN1, Battle ground 2"}
+  - {id: "single_edam", what: "EDAMSCN1, Battle ground 3"}
+  - {id: "single_prov", what: "PROVSCN1, Battle ground 4"}
+  - {id: "single_goud", what: "GOUDSCN1, Battle ground 5"}
+  - {id: "single_colb", what: "COLBSCN1, Battle ground 6"}
+  - {id: "single_goat", what: "GOATSCN1, Battle ground 7"}
+  - {id: "single_whiz", what: "WHIZSCN1, Battle ground 8"}
+  - {id: "single_rico", what: "RICOSCN1, Battle ground 9"}
+  - {id: "single_swis", what: "SWISSCN1, Battle ground 10"}

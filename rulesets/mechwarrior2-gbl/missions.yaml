@@ -1,0 +1,59 @@
+# MechWarrior 2: Ghost Bear's Legacy, laid by id over rulesets/mechwarrior2: its missions and their order.
+# File names, titles, order, rooms and films were read from the front end's program, MW2SHELL.EXE (game). Briefings,
+# debriefings and orders are not here: they are read from the player's own MW2.PRJ.
+format: "rabblings-ruleset"
+version: 1
+game: "mechwarrior2-gbl"
+
+lists:                        # the first game's lists do not belong to it
+  - {id: "wolf", delete: true}
+  - {id: "falcon", delete: true}
+  - {id: "training", delete: true}
+  - {id: "bear", name: "Ghost Bear's Legacy"}
+  - {id: "blood", name: "Bloodright Trials"}
+  - {id: "grievance", name: "Combat Simulator"}
+
+# trial: every primary objective won is worth one rank. win: "kill": one kill is enough to pass, whatever happens after; "always": it cannot be failed.
+# room: where the pilot stands after winning it. fly, won, after: the films before it, on winning it, and after its debriefing.
+# spoken, told: the entry of DBSOUND.MW2 that reads out its briefing and its debriefing.
+# film: its films go by another name than its file (game).
+missions:
+  - {id: "bear_bass", list: "bear", file: "BASSSCN1", name: "Trial on Alshain", spoken: 0, told: 22, trial: true, win: "kill", room: "trophy", after: ["to", "attach", "warp", "sep"]}
+  - {id: "bear_jess", list: "bear", file: "JESSSCN1", name: "Defend on Mannedorf", spoken: 1, told: 23, room: "trophy"}
+  - {id: "bear_clai", list: "bear", file: "CLAISCN1", name: "Patrol on Mannedorf", spoken: 2, told: 24, room: "hall", won: ["mraid"], after: ["attach", "warp", "sep", "land"]}
+  - {id: "bear_newc", list: "bear", file: "NEWCSCN1", name: "Trial on Alshain", spoken: 3, told: 25, room: "bridge", after: ["to", "attach", "warp"]}
+  - {id: "bear_jeeh", list: "bear", file: "JEEHSCN1", name: "Defend on Chandler", spoken: 4, room: "bridge", fly: ["sep"], won: ["attach"]}
+  - {id: "bear_tim", list: "bear", file: "TIM_SCN1", name: "Strike on Chandler", spoken: 5, told: 27, room: "hall", fly: ["sep"], won: ["attach"], after: ["warp", "sep", "land"]}
+  - {id: "bear_andy", list: "bear", file: "ANDYSCN1", name: "Strike on Wolcott", spoken: 6, told: 28, room: "bridge", fly: ["to", "attach", "warp", "sep"], won: ["attach"]}
+  - {id: "bear_fost", list: "bear", file: "FOSTSCN1", name: "Circle of Equals", spoken: 7, told: 29, room: "hall"}
+  - {id: "bear_hoff", list: "bear", file: "HOFFSCN1", name: "Raid on Jeanette", spoken: 8, room: "bridge", fly: ["sep"], won: ["attach"]}
+  - {id: "bear_zack", list: "bear", file: "ZACKSCN1", name: "Defend on Jumpship", spoken: 9, told: 31, room: "bridge"}
+  - {id: "bear_sean", list: "bear", file: "SEANSCN1", name: "Trial of Possession", spoken: 10, told: 32, room: "bridge", fly: ["sep"], won: ["attach"], after: ["warp"]}
+  - {id: "bear_fran", list: "bear", file: "FRANSCN1", name: "Defend on Alshain", spoken: 11, told: 33, room: "hall", fly: ["sep"]}
+  - {id: "bear_asah", list: "bear", file: "ASAHSCN1", name: "Trial on Alshain", spoken: 12, told: 34, trial: true, win: "always", room: "bridge", after: ["to", "attach", "warp"]}
+  - {id: "bear_pete", list: "bear", file: "PETESCN1", name: "Underwater Strike", spoken: 13, told: 35, room: "bridge", fly: ["sep"], won: ["attach"]}
+  - {id: "bear_cath", list: "bear", file: "CATHSCN1", name: "Strike on Moritz", spoken: 14, told: 36, room: "bridge", fly: ["sep"]}
+  - {id: "bear_sach", list: "bear", film: "SASH", file: "SACHSCN1", name: "Strike on Moritz 2", spoken: 15, told: 37, room: "bridge", won: ["attach"]}
+  - {id: "bear_bran", list: "bear", file: "BRANSCN1", name: "Destroy Orbital Platform", spoken: 16, told: 38, room: "hall", fly: ["sep"], won: ["mend", "attach", "warp", "sep", "land"]}
+  - {id: "bear_gui1", list: "blood", file: "GUI1SCN1", name: "Bloodright Trial 1", spoken: 17, told: 39, room: "hall"}
+  - {id: "bear_gui2", list: "blood", file: "GUI2SCN1", name: "Bloodright Trial 2", spoken: 18, told: 40, room: "hall"}
+  - {id: "bear_gui3", list: "blood", file: "GUI3SCN1", name: "Bloodright Trial 3", spoken: 19, told: 41, room: "hall"}
+  - {id: "bear_gui4", list: "blood", file: "GUI4SCN1", name: "Bloodright Trial 4", spoken: 20, told: 42, room: "hall"}
+  - {id: "bear_guin", list: "blood", file: "GUINSCN1", name: "Final Bloodright Trial", spoken: 21, told: 43, room: "hall"}
+  - {id: "single_rico", delete: true}      # its simulator leaves this battle ground out
+
+mechs:
+  - {id: "vixen", name: "Incubus", chassis: "VIXEN", design: "VXN00STD"}
+  - {id: "hornedowl", name: "Horned Owl", chassis: "PEREGRIN", design: "PRG00STD"}
+  - {id: "phantom", name: "Phantom", chassis: "PHANTOM", design: "PTM00STD"}
+  - {id: "linebacker", name: "LineBacker", chassis: "LINEBACK", design: "LBK00STD"}
+  - {id: "grizzly", name: "Grizzly", chassis: "GRIZZLY", design: "GRZ00STD"}
+  - {id: "naga", name: "Naga", chassis: "NAGA", design: "NGA00STD"}
+  - {id: "executioner", name: "Executioner", chassis: "EXECUTNR", design: "EXE00STD"}
+  - {id: "kodiak", name: "Kodiak", chassis: "KODIAK", design: "KDK00STD"}
+  - {id: "stonerhino", name: "Stone Rhino", chassis: "BEHEMOTH", design: "BHM00STD"}
+  - {id: "raven", name: "Raven", chassis: "RAVEN", design: "RVN00STD"}
+  - {id: "hatamoto", name: "Hatamoto-Chi", chassis: "HATAMOTO", design: "HAT00STD"}
+  - {id: "victor", name: "Victor", chassis: "VICTOR", design: "VCT00STD"}
+  - {id: "annihilator", name: "Anihilator", chassis: "ANIHILAT", design: "ANI00STD"}
+  - {id: "atlas", name: "Atlas", chassis: "ATLAS", design: "ATL00STD"}

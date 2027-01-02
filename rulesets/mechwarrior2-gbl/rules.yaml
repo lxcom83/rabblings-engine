@@ -1,0 +1,52 @@
+# MechWarrior 2: Ghost Bear's Legacy (Activision, 1995): what its fight does differently. Laid over rulesets/mechwarrior2/rules.yaml, where the words are explained.
+# Numbers marked (game) were read from the expansion's program, MW2.EXE. What is not here is the same in both programs.
+format: "rabblings-ruleset"
+version: 1
+game: "mechwarrior2-gbl"
+
+weapons_rules:
+  homing_soft: 728            # ticks in which a torpedo's push comes round to its target (game)
+
+sounds:
+  everywhere: true            # its sounds hardly fade with the way; where there is no air they stop after a few metres (game)
+
+guard:                        # the anti-missile system (game)
+  stops: [3, 4, 9, 10, 12]    # the kinds of shot it fires at: missiles, torpedoes, Arrow IV, beacons
+  within: 50000               # as near as this, and coming on
+  round: 5                    # each round takes one to so many shots of the load
+  odds: 76                    # so many missiles in a hundred can be stopped before the last stretch
+  sure: 2500                  # and this near all the others that were not given up
+
+effects:
+  # new kinds: 10 burning inferno, 34 a torpedo, 35 Arrow IV, 27 to 29 and 31 to 33 muzzles; 22 burns a third as long as it did
+  life: {group_10: 910, group_11: 1820, group_22: 1820, group_27: 36, group_28: 36, group_29: 36, group_31: 36, group_32: 36, group_33: 36, group_34: 254, group_35: 254}
+  sound: {group_10: 467, group_34: 457, group_35: 465}
+  reach: {group_10: 710, group_34: 564, group_35: 1410}   # how big its picture is, where the world file does not say
+  power: {group_10: 128, group_22: 8192, group_34: 1024, group_35: 8192}   # 65536ths of a point a tick to every part near; the others 256 (game)
+  lights: [3, 4, 6, 10, 12, 13, 17, 19, 20, 21, 22, 34, 35]
+  heats: {group_10: 1024, group_22: 1024}                 # and to its heat (game)
+  grows: {group_22: 28, group_35: 24}                     # these run outwards, so many units a tick (game)
+  sticks: [10]                # it goes with whoever it hit (game)
+  crowd: [10, 22, 35]             # any number of them may stand close together (game)
+  hits:
+    group_34: {ground: 12, own: 17, thing: 19, chips: 4}
+    group_35: {ground: 12, own: 17, thing: 19, chips: 4}
+
+view:
+  weapon_rows: 7             # (game)
+
+objectives:
+  frail: true                 # a real building (0xb0 in its draw word) falls at the first hit (game)
+
+voices:
+  guard: "BET64"
+
+pilots:
+  # four champions the program knows by number: what the other pilots have in the mission file, they have here (all game).
+  # stand: how near they come; volley: every loaded gun at once, as long as the heat of all together allows it;
+  # moves: what may follow each of their moves, as in pilots, moves
+  champions:
+    - {id: "champion_100", number: 100, aim: 1, skill: 1, stand: 15000, moves: [[0, 1, 2, 3, 4, 4, 4], [0, 1, 2, 3, 4, 4], [7, 8, 4, 4], [7, 8, 4, 4], [5, 5, 8], [7, 8], [6], [0, 1, 2, 8, 4], [0, 1, 2, 3, 4, 4], [0, 8, 7], [7, 7, 4, 4], [3]]}
+    - {id: "champion_101", number: 101, aim: 1, skill: 1, stand: 25000, moves: [[0, 0, 0, 0, 0, 8, 8], [0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 0, 7, 1], [0], [0, 0, 8, 5], [0, 0, 7, 8], [6], [0, 0, 8], [0, 0, 0, 8], [0, 0, 8, 7], [0, 0, 7], [0]]}
+    - {id: "champion_102", number: 102, aim: 1, skill: 1, stand: 5000, volley: true, moves: [[0, 1, 2, 3, 4, 4], [0, 1, 2, 3, 4], [7, 4], [7], [5, 5, 8], [7, 8], [6], [0, 1], [0, 1, 2, 3, 4], [0, 8, 7], [7, 7, 4], [3, 1]]}
+    - {id: "champion_103", number: 103, aim: 1, skill: 1, stand: 20000, moves: [[0, 0, 0, 0, 0, 2, 8], [0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 0, 7, 1], [0], [0, 0, 8, 5], [0, 0, 7, 8], [6], [0, 0, 8], [0, 0, 0, 8], [0, 0, 8, 7], [0, 0, 7], [0]]}

@@ -1,7 +1,7 @@
 /* An AdLib (OPL2) chip of our own: nine two-operator FM voices driven by the chip's registers, the way the games'
    own sound drivers programmed it. Not an exact copy of the chip: close enough to hear the games' tunes.
    Shared by every game the engine plays (World of Xeen's songs, the Realms of Arkania XMI music, ...).
-   Synth(rate) -> {write(register, value), sample(dt)}: write registers, then pull one sample at a time. */
+   Synth(rate, {depth}) -> {write(register, value), sample(dt)}: write registers, then pull one sample at a time. */
 (function(root){
 'use strict';
 const OP1=[0,1,2,8,9,10,16,17,18],OP2=[3,4,5,11,12,13,19,20,21];
@@ -11,7 +11,8 @@ const SIN=new Float32Array(1024);for(let i=0;i<1024;i++)SIN[i]=Math.sin(i/1024*2
 function wave(w,ph){const i=(ph*1024)&1023,s=SIN[i];switch(w&3){case 0:return s;case 1:return s>0?s:0;case 2:return Math.abs(s);default:{const q=i>>8;return q===0||q===2?Math.abs(s):0;}}}
 
 /* ---------- the FM synth: nine 2-operator voices driven by the chip's registers ---------- */
-function Synth(rate){
+/* opts.depth: how many turns the first operator at full strength pushes the second. The chip's own is 4; without it the milder .6 the other games' tunes were set to */
+function Synth(rate,opts){const depth=opts&&opts.depth||.6;
  const reg=new Uint8Array(256),ops=[];for(let i=0;i<22;i++)ops.push({ph:0,env:96,stage:4,prev:[0,0]});
  const ch=[];for(let c=0;c<9;c++)ch.push({on:false,fb:[0,0]});
  /* envelope times (ms for the full 96 dB) by rate 1-15; rate 0 never moves */
@@ -35,7 +36,7 @@ function Synth(rate){
    const fnum=reg[0xA0+c]|((reg[0xB0+c]&3)<<8),block=(reg[0xB0+c]>>2)&7,freq=fnum*49716/(1<<(20-block));
    const fbN=(reg[0xC0+c]>>1)&7,C=ch[c],fb=fbN?(C.fb[0]+C.fb[1])*0.5*(1<<(fbN-1))/32:0;   /* about the chip's strength */
    const m=opOut(o1,c,freq,fb,dt);C.fb[1]=C.fb[0];C.fb[0]=m;
-   const car=(reg[0xC0+c]&1)?opOut(o2,c,freq,0,dt)+m:opOut(o2,c,freq,m*0.6,dt);out+=car;}
+   const car=(reg[0xC0+c]&1)?opOut(o2,c,freq,0,dt)+m:opOut(o2,c,freq,m*depth,dt);out+=car;}
   return out*0.18;}
  return {write,sample};}
 

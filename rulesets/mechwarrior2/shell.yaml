@@ -1,0 +1,130 @@
+# MechWarrior 2: 31st Century Combat, vanilla ruleset: the front end. Clans, ranks, honor, who fights beside and against you.
+# Every number marked (game) was read from the front end's program, MW2SHELL.EXE, or measured from it running.
+format: "rabblings-ruleset"
+version: 1
+game: "mechwarrior2"
+
+ranks: ["Mechwarrior", "Star Commander", "Nova Commander", "Star Captain", "Nova Captain", "Star Colonel", "Nova Colonel", "Galaxy Commander", "Khan"]   # (game)
+
+clans:                        # the pictures of each room are entries of DATABASE.MW2 (game)
+  - id: "wolf"
+    name: "Wolf"
+    archive: "ARCHWO.MW2"
+    khan: "KTWO"
+    figures: {star: "AWOSC", lab: "AWOMP", bits: "WWO"}
+    pictures: {hall: 10, archive: 11, training: 12, bay: 13, table: 14, frame: 15, roster: 16}
+    training: ["tnw1", "tnw2", "tnw3", "tnw4", "tnw5", "tnw6"]
+    hall:                     # where to click: left, top, right, bottom, then where its name stands (game)
+      - {go: "training", at: [185, 280, 240, 400], name: "Cadet Training", label: [197, 327]}
+      - {go: "archive", at: [320, 300, 470, 400], name: "Archive Holoprojector", label: [246, 371]}
+      - {go: "bay", at: [20, 245, 90, 411], name: "Ready Room", label: [25, 307]}
+      - {go: "roster", at: [95, 385, 180, 479], name: "Register", label: [80, 455]}
+      - {go: "title", at: [0, 0, 639, 40], name: "Exit", label: [320, 15], centre: true}
+    bay:
+      - {go: "hall", at: [0, 0, 130, 479], name: "Clan Hall", label: [56, 223]}
+      - {go: "lab", at: [300, 320, 559, 419], name: "Mech Lab", label: [450, 364], centre: true}
+      - {go: "star", at: [510, 420, 559, 469], name: "Star Config", label: [542, 455], centre: true}
+      - {go: "briefing", at: [140, 90, 399, 313], name: "Mission Briefing", label: [265, 226], centre: true}
+    # the star configuration table: for each formation, where each mech stands (x, y) and which name plate is his (game)
+    table: {feet: [[[204, 359, 0], [333, 353, 1], [430, 346, 2]], [[385, 395, 2], [332, 352, 1], [295, 330, 0]], [[343, 355, 1], [418, 363, 2], [245, 341, 0]], [[277, 374, 0], [350, 355, 1], [390, 332, 2]], [[390, 332, 1], [385, 395, 2], [204, 358, 0]], [[288, 376, 1], [430, 346, 2], [295, 330, 0]]], names: [[81, 166], [313, 133], [508, 189]], change: [[159, 195], [391, 162], [586, 218]]}
+    archive_text: [405, 372]
+  - id: "falcon"
+    name: "Jade Falcon"
+    archive: "ARCHJF.MW2"
+    khan: "KTJF"
+    figures: {star: "AJFSC", lab: "AJFMP", bits: "WJF"}
+    pictures: {hall: 17, archive: 18, training: 19, bay: 20, table: 21, frame: 22, roster: 23}
+    training: ["tnj1", "tnj2", "tnj3", "tnj4", "tnj5", "tnj6"]
+    hall:
+      - {go: "training", at: [66, 167, 152, 303], name: "Cadet Training", label: [69, 187]}
+      - {go: "archive", at: [160, 290, 375, 322], name: "Archive Holoprojector", label: [110, 340]}
+      - {go: "bay", at: [523, 154, 636, 332], name: "Ready Room", label: [450, 200]}
+      - {go: "roster", at: [397, 385, 492, 466], name: "Register", label: [397, 443]}
+      - {go: "title", at: [0, 0, 639, 40], name: "Exit", label: [320, 15], centre: true}
+    bay:
+      - {go: "hall", at: [0, 0, 130, 479], name: "Clan Hall", label: [56, 223]}
+      - {go: "lab", at: [280, 340, 534, 439], name: "Mech Lab", label: [415, 370], centre: true}
+      - {go: "star", at: [432, 440, 482, 479], name: "Star Config", label: [464, 460], centre: true}
+      - {go: "briefing", at: [140, 90, 399, 313], name: "Mission Briefing", label: [277, 226], centre: true}
+    # the star configuration table: for each formation, where each mech stands (x, y) and which name plate is his (game)
+    table: {feet: [[[181, 362, 0], [325, 354, 1], [425, 345, 2]], [[377, 408, 2], [325, 354, 1], [297, 329, 0]], [[330, 350, 1], [410, 366, 2], [251, 341, 0]], [[258, 385, 0], [338, 357, 1], [373, 338, 2]], [[373, 338, 1], [377, 408, 2], [181, 362, 0]], [[258, 385, 1], [425, 345, 2], [297, 329, 0]]], names: [[47, 172], [280, 127], [495, 217]], change: [[125, 201], [358, 156], [573, 246]]}
+    archive_text: [405, 364]
+
+title:                        # (game)
+  - {go: "falcon", at: [10, 197, 200, 370], name: "Jade Falcon Clan Hall", label: [124, 374], centre: true}
+  - {go: "wolf", at: [427, 245, 634, 373], name: "Wolf Clan Hall", label: [525, 374], centre: true}
+  - {go: "grievance", at: [219, 294, 426, 419], name: "Trials of Grievance", label: [320, 395], centre: true}
+
+training: ["Nav Computer", "Mech Handling", "Weapons Usage", "Hunting", "Inspection", "Trial"]     # (game)
+
+pictures: {title: 0, honor: 1, variables: 2, controls: 3, keshik: 4, grievance: 8}      # entries of DATABASE.MW2 (game)
+letters: {title: 26, button: 27, plain: 31, small: 25}                                    # its lettering (game)
+
+# in the order the halls' tables list them (game)
+formations:
+  - {id: "echelonl", name: "Echelon Left"}
+  - {id: "echelonr", name: "Echelon Right"}
+  - {id: "lineabreast", name: "Line Abreast"}
+  - {id: "lineastern", name: "Line Astern"}
+  - {id: "vform", name: "V Formation"}
+  - {id: "wedge", name: "Wedge"}
+
+star: {most: 3, friends: ["Friend 1", "Friend 2"], foes: ["Enemy 1", "Enemy 2", "Enemy 3"], waves: 5}       # (game)
+
+skill:                        # the pilots of a Trial of Grievance (game)
+  below: 3                    # the mission's own number less this is the first wave's place in the list, counted from 0; each wave after is one place harder
+  easy: 1                     # places easier on Easy
+  hard: 1                     # places harder on Hard
+  pilots: [[1, 850, 1, 850, 1], [2, 700, 1, 700, 2], [3, 650, 1, 650, 2], [3, 550, 1, 550, 3], [4, 450, 1, 450, 3], [4, 350, 1, 350, 4], [5, 300, 1, 300, 4], [5, 250, 1, 250, 5]]
+
+emblems:                      # the textures that carry them on mechs and banners (game)
+  mine: 276
+  theirs: 277
+  names: {wolf: "L1WOLFCL", falcon: "L1JADEFN", bear: "L1GOSTBR", jaguar: "L1SMOJAG", cat: "L1NOVACT", viper: "L1STEELV"}
+grievance_clans:
+  - {id: "wolf", name: "Wolf"}
+  - {id: "falcon", name: "Jade Falcon"}
+  - {id: "bear", name: "Ghost Bear"}
+  - {id: "jaguar", name: "Smoke Jaguar"}
+  - {id: "cat", name: "Nova Cat"}
+  - {id: "viper", name: "Steel Vipers"}
+
+honor:                        # what a mission is worth (game)
+  start: [1000, 2000]         # a new pilot's honor, drawn by lot
+  done: 5000
+  secondary: 1500
+  tertiary: 500
+  mate: -4000                 # for each friend lost
+  mech: 250
+  vehicle: 125
+  underweight: 25             # for each ton the star weighs less than it might
+  aim: 750                    # for hitting this share or more
+  aim_share: 0.7
+  difficulty: [0.8, 1, 1.3]
+
+results: {columns: [50, 170, 370], width: 455, friends: "Wingman Deaths", airy: true, kind: " Objective"}      # the table after a mission (game)
+
+khan: 8                       # the highest rank; every Trial won is worth one rank for each order carried out (game)
+
+# What is heard in the front end (game: heard, and read from the program). [an entry of DATABASE.MW2, how loud of 127]; a loop's third
+# number: the seconds in which it grows to that. tune: which of the clan's three tunes plays, -1 none; a room without one keeps what plays.
+sounds:
+  tunes: {wolf: [35, 36, 37], falcon: [38, 39, 40], other: 34}
+  rooms:
+    title: {tune: -1, loop: [73, 30, 0.7]}
+    roster: {tune: 0, once: [80, 30]}
+    hall: {tune: 0, loop: [78, 50]}
+    archive: {tune: 0, once: [102, 50], from: "hall"}
+    training: {tune: 2, loop: [75, 50]}
+    old: {tune: 2, loop: [75, 50]}
+    bay: {tune: 1}
+    briefing: {tune: 1}
+    lab: {tune: 1}
+    star: {tune: 1}
+    grievance: {tune: 0, once: [81, 30], from: "title"}
+    debrief: {}
+  text: [76, 5, 0.09]         # while a page of words is written: seconds
+  next: [100, 50]             # the next or the one before: variants, formations, star mates
+  over: [101, 50]             # from the star to the lab and back; how loud the effects are set
+  part: [79, 40]              # a part of a mech picked in its picture
+  launch: [77, 5]             # a Trial of Grievance begins
