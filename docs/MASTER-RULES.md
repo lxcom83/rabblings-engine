@@ -1,8 +1,8 @@
 # Rabblings Engine — Master Rules
 
-> **This is a copy of version 1.18.** The master copy is kept by the engine owner. If this copy and the master ever disagree, the master wins. Copies are replaced whole when the version changes; never edit one.
+> **This is a copy of version 1.19.** The master copy is kept by the engine owner. If this copy and the master ever disagree, the master wins. Copies are replaced whole when the version changes; never edit one.
 
-**Status:** the master set of rules for the Rabblings Engine. Version 1.18, 3 January 2027.
+**Status:** the master set of rules for the Rabblings Engine. Version 1.19, 3 January 2027.
 **Master copy:** the file in the engine owner's Google Drive (Rabblings Master Files / Games and engine). Any other copy, including one on the website or in a project, is a copy and says which version it is. Only the engine owner approves a change, and every change raises the version.
 **Supersedes:** every earlier integration or "adding a game" document. Where another document disagrees with this one, this one wins.
 **Audience:** anyone adding to the engine or changing it, including an AI working on its own. This document is self-contained; you should not need another one to follow it.
@@ -19,6 +19,7 @@ This page is a summary for people. Everything after it is the rules in full, and
 - **Your files stay yours.** They are read on your device and never uploaded or stored. We can remember where your folder is, but not what's in it.
 - **Settings are always one press away.** Every game shows the small Rabblings badge. Press it and the game pauses while you remap keys or change how it plays, the sound, saves and mods. Then carry on where you left off.
 - **Every game has testing tools.** The same menu has a Testing tab with a debug window, God mode and a way to jump to any level. They are off until you turn them on.
+- **The game's own manual is in the menu, and you can search it.** If your copy came with a manual or help file, the same menu opens it while the game waits. If it did not, you can add your own.
 - **Flight games let you choose how hard they are.** Every flight game has the same Realism panel: a Low to High slider, and each setting on its own (damage, rounds, fuel, blackouts, collisions, the sun's glare, gun jams, the flight model, torque, instruments, the enemy's skill). It is your difficulty, and it is kept apart from Classic and Rabblings.
 - **Classic means classic.** The original's screens and rules are always there. Every modern improvement is optional: you choose Original or Rabblings before you start, and can change it at any time in the game.
 - **Your saves are yours.** They are kept on your device, can be exported as a file, and only leave your device if you ask.
@@ -111,6 +112,7 @@ Every item is explained further down. If you are adding to the engine or changin
 13. **Multiplayer costs nothing.** It is built only from free services that cannot start a bill, players send moves and never game files, and no game depends on it.
 14. **Reviewed before it is added. Live only when the engine owner says so.**
 15. **Every asset we make is kept in the modder art library too:** pictures, 3D models and sounds, used or not (see "The modder art library").
+16. **The original's manual and help are in the menu, searchable,** read from the player's own copy and never shipped by us (see "The original's manual in the menu").
 
 ---
 
@@ -240,6 +242,8 @@ These are part of the standard, and they are built before the games that depend 
 | Level and art export, the level editor | As set out under "Levels" and "Art and audio" |
 
 **Changed in version 1.8, for branches already under way:** mods gain settings, devices, dependencies, permanent ids, YAML events, strings files and full-colour upscaled sprites; saves move to the `.rabsave` format with original-save converters; multiplayer and the fixed limits are new sections; the network rule now names outside fonts, script hosts and analytics. A branch started under 1.7 needs no rework for anything it has not yet built, and is brought up to 1.8 when it is next reviewed.
+
+**Changed in version 1.19:** a game's original manual and help files open inside the shared Rabblings menu, on a Manual tab that can be searched (see "The original's manual in the menu"). The engine owner's decision of 3 January 2027.
 
 **Changed in version 1.18:** our own new art inspired by another game may go in the modder art library as fan art, labelled with the game's name (see "The modder art library"). The engine owner's decision of 3 January 2027.
 
@@ -558,6 +562,8 @@ Because mods load in their own step, it does not matter whether a game arrives a
 | Sound and screen | Music, effects and voice. Text size and the display options |
 | Saves | The game's saves, and export and import as a file |
 | Mods | What is loaded, in what order, and the load report |
+| Manual | The original's manual and help files, searchable (see "The original's manual in the menu") |
+| Testing | Debug, God mode and Go to (see "Testing tools in every game") |
 
 Along the bottom, on every tab: **Apply**, **Back to defaults**, **The game's own menu** (where the original has one), **Leave game**, and **Resume**.
 
@@ -590,6 +596,22 @@ Along the bottom, on every tab: **Apply**, **Back to defaults**, **The game's ow
 - **Nothing changes until they press it.** While the player is still choosing, the game keeps its old settings. Resume, or leaving the menu, without pressing Apply puts everything back as it was, and the menu says so first if there are changes not yet applied.
 - **The settings are kept.** What was applied is saved at once and is still there next time the game is opened.
 - **The rare setting that cannot change mid-game** says so before it is chosen, and says when it will take effect. A game may not use this to avoid the work: it is for settings that truly cannot change while a level is loaded.
+
+### The original's manual in the menu
+
+**Where there is an original manual or help file, it opens inside the shared Rabblings menu, on a Manual tab, and it can be searched** (version 1.19, 3 January 2027, the engine owner's decision). A player should never have to leave the game to look up a key, a spell or a gauge.
+
+- **What counts:** the printed manual as a PDF or text, the game's own help file (such as a Windows `.HLP`), the readme, quick-reference cards, and the maps and booklets that came in the box. Installation help that no longer applies goes last, or is left out.
+- **Read from the player's own copy, like everything else of the original's.** The manual is the game company's work. We never ship it, host it, put its words or pages in the repository or on the website, or fetch it from an archive, and it is not stored. Having a copy ourselves changes nothing: it is for our own testing. The one exception is a manual whose licence lets us pass it on (Freedoom's, for example), with its licence beside it.
+- **Found by itself.** The game lists the names its manuals go by, in the editions we know (the disc, the shops' downloads), and the tab shows each one that is there. The loading screen asks for nothing extra.
+- **Add your own.** Where the copy has none, the tab says so in a line and has one button, "Add manual", for the player's own PDF or text file. It is used for that visit; we may remember where it is, never what is in it.
+- **Searchable, every one.** One search box looks through all the game's documents at once. It ignores capitals, finds part of a word, and lists each place found with its document, its page or heading and a few words around it. Choosing one opens that place with the words marked, with Next and Previous.
+- **Pages that are only pictures** (scanned manuals with no text in them) can still be turned and enlarged. The tab says plainly that this one cannot be searched, and the search still covers the rest.
+- **Contents, links and pictures work** where the document has them, and the place the player was reading is kept until the game is closed.
+- **The game stays paused,** as on every other tab, and the manual is the same in Classic and Rabblings.
+- **Every device.** Touch, mouse, keyboard and controller can all scroll, turn pages, enlarge and search; text follows the menu's text size.
+- **Built once.** The reader, its search and its file formats are one shared part in `ui/` and `import/`. A game adds only its list of file names. A format not read yet is added there, for every game.
+- **When:** a new game has it by the end of Stage 3. A game already here gets it in its next update. A game with no manual or help file in any copy we know says so in its `progress.yaml`, and still has "Add manual".
 
 ### Testing tools in every game
 
@@ -1141,6 +1163,7 @@ Fixes are applied, the reviewer confirms, and **the engine owner decides when it
 | Feature placement | At the narrowest layer that serves it; promoted, never duplicated |
 | Engine page | One short card for the series: its name, one honest status line, one button, and no block of text. No files taken on the engine page. Every game past Stage 2 listed. No original asset, except the one cover image allowed on a game's card. Store link checked within the last year |
 | Loading screen | The shared screen, the same in every game. At the top: full status, what to bring, where to buy. Three steps: load your game, load mods, choose how to play (one Original / Rabblings toggle, with the note and badge under it saying it can be changed in the game). Shows what was found and what is missing. Tells the player about the badge |
+| Manual | The original's manual and help files open in the menu from the player's own copy, and one search covers them all; "Add manual" where there is none; nothing of them in the repository or on the site. New games by Stage 3; a game already here in its next update |
 | Testing tools | A Testing tab in the shared menu: Debug, God mode and Go to, off at every start, never counted as a real career, tested. New games from Stage 2; a game already here in its next update |
 | Badge and menu | The Rabblings badge in every game from Stage 2, reachable by mouse and key, and by touch and controller from Stage 4; one shared menu; the game fully paused while it is open (except in a multiplayer match); keys remapped and every setting changed from it mid-game, taking effect the moment Apply is pressed; no setting out of its reach |
 | Modding | Stage 2: ruleset published, singly and zipped, with a README, ids permanent. Stage 3: mods load as data only; schema, option list, event list and the ids of the original's scripts a mod may switch off published; mod settings and device needs honoured; website modding pages updated. A game already live is brought up to this when it is next opened |
