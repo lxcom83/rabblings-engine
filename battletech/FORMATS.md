@@ -42,10 +42,18 @@ Its messages and tables are read from the player's own program file (`btprog.js`
 The opening view dot for dot; a walk of 167 steps worked out on our map takes the original to the Training Center's door; pocket money every 256 turns.
 This DOS copy never gives the written test; the Amiga one does.
 
-## Ours, or not read yet
-- **Ours:** the letters (the original uses the machine's own), the settings menu's wording, the lines that show a route and the frames round units in a fight, keeping games in the browser, the number pad.
-- **Not read yet:** the original's own saved games.
-- **Not compared side by side yet:** the Arena, the workshop and the story's fights as whole scenes; a playthrough.
+A whole game played by a robot in ours, and 185 places of it taken over by the original through its own saved games: the land is the same dot for dot (`tests/battletech.js` keeps the rules; the rig itself needs the player's files and is not in the repository).
+Houses, lists and the first rounds of a fight were played key by key in both with the same dice.
+**Printing text**: a word that does not fit goes to the next line; a full window rolls up; a line that ends exactly at the edge does not leave an empty one. **Colours** differ between the two programs (on DOS lost health is red), see `tint` in `btgame.js`.
+**A chosen answer stays lit** while the next text is printed below it.
+**In a fight** the original shows a unit by turning its colours over (ink ^ 15) and a route with small arrows from a table in the program (`arrows` in `btprog.js`); ours does so in Classic, and draws frames and lines in the other looks.
+
+## The original's saved games (`btsaves.js`)
+`GAME1` to `GAME6`, 3913 bytes from DOS and 3929 from the Amiga: people, 'Mechs, what has been seen of the land, the 100 variables, money and shares, townsfolk, kit, and the place. They can be brought in from the folder and given back; a DOS one goes in and comes out byte for byte the same, and the original loads it. The Amiga's form is read from its program only.
+
+## Ours, or not compared yet
+- **Ours:** the letters (the original uses the machine's own), the settings menu's wording, the frames round units in the 2D and 3D fights, keeping games in the browser, the number pad.
+- **Not compared yet:** films and sound by ear, the story's later fights as whole scenes, and the Amiga version running.
 
 ## Fights
 Read in the Amiga program 2.3 and checked against it by running its own routines on the same positions: the computer's choices of 1057 units (one apart, because of our test's own window on the map), and 110 whole rounds, dice, hits, wounds, heat and steps alike, but for a few that came from the test's stand-in animations. DOS 1.03 holds the same tables.
@@ -68,15 +76,16 @@ Switch "Land": Original or Painted. `btground.js` says what each dot of a tile i
 ## Three looks, one game
 
 Decided by the owner, 1 January 2027: Classic, 2D and 3D, with the same game underneath. The menu's Look sets three switches: `land` (Original, Painted), `solid` (houses, 'Mechs, trees and boulders Flat or 3D) and `view` (the camera Flat or Leaning). The rules (`btgame.js`, `btfight.js`, `btwork.js`) never read them: a 'Mech in a wood is as slow and as well hidden in every look.
+2D is the painted land with the same houses, 'Mechs, people and trees seen straight from above, 3D the same from a leaning camera.
 In 3D a 'Mech wades between standing trees that lean out of its way, where the original cuts the lower part of its figure off; in water it still sinks.
 
 ## 3D 'Mechs (Rabblings)
 
-`btmechs.js` stands a model (`models/<name>.glb`) where the game would paint the figure; its table MODEL says which 'Mech has one (1 January 2027: the Locust, `mech-scout`, and the Commando, `mech-raider`, our own designs). The rest keep their figures. Models are made by `tools/rabblings_mech.py` in Blender; their parts: hips > torso > gun_l, gun_r, and hips > thigh_l > shin_l > foot_l (and _r), each turning about its X axis.
+`btmechs.js` stands a model (`models/<name>.glb`) where the game would paint the figure; its table MODEL says which 'Mech has one (all seven kinds the game has, our own designs). Models are made by `tools/rabblings_mech.py` in Blender; their parts: hips > torso > gun_l, gun_r, and hips > thigh_l > shin_l > foot_l (and _r), each turning about its X axis.
 
 ## 3D buildings (Rabblings)
 
-`bttown.js` sorts the tiles for `render/town3d.js`, with a second table for the sheet of the town after the attack.
+`bttown.js` sorts the tiles for `render/town3d.js`, with a second table for the sheet of the town after the attack. Tiles 87-91, the Arena's stands, get tiers and a crowd.
 
 ## The small window's pictures in three looks (2 January 2027)
 
@@ -87,6 +96,7 @@ In 3D a 'Mech wades between standing trees that lean out of its way, where the o
 Map 14 and sheet `STARLEAG`, loaded over the field of the first town (12,12), the rest filled with tile 245; the map room is map 15 (32 x 24, no heading) with sheet `MAP`, filled with 241. Tiles from 33 (cache) and 139 (map room) cannot be walked on; what is bumped into acts: 126-128 a closed door, 182 and 183 a terminal, 40 a ladder or the store, 58 and 61 the generator, 77 the transmitter, 131 and 165-167 boxes, 245 at 1-4,84 the wall that crumbles, from 246 the father's 'Mech. In the map room 148 is the ladder, 151-240 a star (bit 0 clear: lit), 140 and 141 the panel.
 Tables (program data, both versions): `termX`, `termY`, `termKind` (33 terminals; kind 0 red, 1 blue, 2 yellow; the code is the terminal's number), `doorX`, `doorY`, `doorShow`, `doorRed`, `doorBlue`, `doorYellow` (12 doors, the last is the way in), `password` (seven stars, as places in the map's 8 x 8 blocks), `hallDots` (overhead map colours).
 Variables: 54 the password is known, 58 inside, 59-61 the code key (255: none), 62 white code, 63 the father's 'Mech seen, 64 power, 65 store found, 66 in the map room, 67-78 doors open. A game saved inside starts again at the way in, as in the original.
+In 2D and 3D `bthall.js` raises it from the same map: walls, doors that open, terminals and boxes by `what(tile)`, with textures of our own.
 
 ## Sound (`btsound.js`)
 Both versions number their effects alike; the game waits after some of them before it goes on.

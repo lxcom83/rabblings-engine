@@ -218,7 +218,7 @@ async function openSaves(){const sz=V.renderer.getSize(new THREE.Vector2()),view
    if(!SAVES)return {msg:'Choose your game files first.'};const r=SAVES.save(String(k),d,d.name);if(!r.ok)return {msg:r.error};slots[k]={name:d.name,pic};return {msg:'Saved.'};}
   if(kind==='load'){const r=loadSlot(k);if(!r.ok)return {msg:r.error};await loadState(r.data);return {close:true};}
   if(kind==='dos'){backToMenu();return {};}},closeScreen));}
-async function loadState(d){party=d.party;[CLOCK.w,CLOCK.t]=Array.isArray(d.clock)?d.clock:[30000,30000];CLOCK.look=0;   /* (ours) a save from before the clocks counts as ten minutes old */vars=Object.assign({},d.vars||{});for(const k in mapMem)delete mapMem[k];Object.assign(mapMem,d.maps||{});{const q=mapMem[d.map]||(mapMem[d.map]={});if(!q.flags){q.flags={};for(const k in vars)if(+k<LOCAL_FLAGS)q.flags[k]=vars[k];}}   /* a save from before 2 Jan kept one list of flags: those below 200 go to the map it stands on */if(M)M.L0=null;held=null;picked.clear();for(const k of d.picked||[])picked.add(k);drops.length=0;drops.push(...(d.drops||[]));gone.clear();for(const k of d.gone||[])gone.add(k);
+async function loadState(d){party=d.party;[CLOCK.w,CLOCK.t]=Array.isArray(d.clock)?d.clock:[30000,30000];CLOCK.look=0;   /* (ours) a save from before the clocks counts as ten minutes old */vars=Object.assign({},d.vars||{});for(const k in mapMem)delete mapMem[k];Object.assign(mapMem,d.maps||{});{if(!mapMem[d.map])mapMem[d.map]={};for(const n in mapMem){const q=mapMem[n];if(!q.flags){q.flags={};for(const k in vars)if(+k<LOCAL_FLAGS)q.flags[k]=vars[k];}}}   /* a save from before 2 Jan kept one list of flags: every map it holds sees those below 200 as it did then */if(M)M.L0=null;held=null;picked.clear();for(const k of d.picked||[])picked.add(k);drops.length=0;drops.push(...(d.drops||[]));gone.clear();for(const k of d.gone||[])gone.add(k);
  for(const k in seen)delete seen[k];for(const [k,v] of Object.entries(d.seen||{}))seen[k]=new Set(v);journal.length=0;journal.push(...(d.journal||[]));expTotal=d.expTotal|0;fight=null;hudState.combat=null;
  hudState.active=0;await loadMap(d.map,d.x,d.y,d.yaw,false,d.z);drawParty&&drawParty();toast('Game loaded.');}
 /* a character's sheet and inventory: the same screen as Create Party (gen.js) */
@@ -899,7 +899,7 @@ async function partyDies(){fallen=true;fight=null;hudState.combat=null;busy=true
  if(hudState.screen)closeScreen();const D=hudArt.shp('DEAD');for(const k of [0,1]){hudState.screen={draw:S=>{if(D[k])S.draw(D[k],0,0);for(let i=0;i<64000;i++)if(!S.px[i])S.px[i]=36;},move(){},down(){this.go&&this.go();},key(){this.go&&this.go();}};
   await new Promise(r=>{let over=false;const kh=e=>{e.preventDefault();e.stopPropagation();end();};const end=()=>{if(over)return;over=true;removeEventListener('keydown',kh,true);r();};hudState.screen.go=end;addEventListener('keydown',kh,true);setTimeout(end,20000);});}
  /* back to the main menu: the party as the game starts it, everything else as a new game */
- hudState.screen=null;busy=true;fallen=false;hudOff();for(const k in vars)delete vars[k];drops.length=0;picked.clear();gone.clear();for(const k in seen)delete seen[k];journal.length=0;expTotal=0;frontMain(true);}
+ hudState.screen=null;busy=true;fallen=false;hudOff();for(const k in mapMem)delete mapMem[k];if(M)M.L0=null;held=null;for(const k in vars)delete vars[k];drops.length=0;picked.clear();gone.clear();for(const k in seen)delete seen[k];journal.length=0;expTotal=0;frontMain(true);}
 function partyFalls(){if(GOD){for(const m of party){m.hp=m.max;m.cond={};}fight=null;$('cbt').style.display='none';if(hudState.combat)hudState.combat=null;drawParty();return;}   /* testing: God mode */
  if(HUD&&!LAB){partyDies();return;}if(fallen)return;fallen=true;fight=null;$('cbt').style.display='none';say2('The party has fallen. They wake where they came in, restored.');
  setTimeout(()=>{for(const m of party)m.hp=m.max;drawParty();const s=ENTRY[mapNo]||[32,32,0];loadMap(mapNo,s[0]+.5,s[1]+.5,angOf(s[2]),true);fallen=false;fleeUntil=performance.now()+3000;},1800);}
@@ -953,7 +953,9 @@ function buildDoors(){if(doorGroup){scene.remove(doorGroup);doorGroup.traverse(o
      the other way (+0x2d below 0) the higher; on a west-edge door plain is the higher y. (The original turns this round when seen from behind; ours does not.) one without rises, or sinks when +0x2d is below 0. The part that has gone into the wall is not drawn */
   const d={x:ex,y:ey,edge,z:t.z,h,mesh:g,p:0,flags:t.flags,key:dkey(X,Yq),slide,dir:(t.neg?-1:1)*(slide&&edge==='n'?-1:1),t,sx:X,sy:Yq,mid,line:edge==='n'?Yq+o:X+o};   /* sx,sy: its own square (its scripts sit there); line: where it stands */
   /* how it starts (0x10a06-0x10a31, 0x10a7f): flags bit 2 or 0x20 open, bit 1 locked */
-  const st=doors[d.key]||(doors[d.key]={s:t.flags&0x22?3:0,locked:!!(t.flags&1)});if(st.s===3){d.p=1;d.openAt=ltick;}doorGroup.add(g);doorObjs.push(d);}}
+  const st=doors[d.key]||(doors[d.key]={s:t.flags&0x22?3:0,locked:!!(t.flags&1)});if(st.s===3){d.p=1;d.openAt=ltick;placeDoor(d);}doorGroup.add(g);doorObjs.push(d);}}
+/* where its picture stands for how far it is open (64 steps of its own length or height, 0x14d6b) */
+function placeDoor(d){if(d.slide){const off=d.p>0?.003:0;if(d.edge==='n'){d.mesh.position.x=d.dir*d.p;d.mesh.position.z=off;}else{d.mesh.position.z=d.dir*d.p;d.mesh.position.x=off;}}else d.mesh.position.y=d.dir*Y(d.h*d.p);}
 const doorState=d=>doors[d.key]||(doors[d.key]={s:0});
 const doorOn=(p,x,y,any)=>doorObjs.find(d=>d.edge===p&&d.x===x&&d.y===y&&(any||!d.mid));
 /* a shut door standing inside a square (most stand half way, off 32) blocks where it really is: across the move from (x0,y0) to (x1,y1) */
@@ -967,7 +969,7 @@ const FLAT_ANIM_MAPS=new Set([1,11,13,14,15,17,18,22]);let flatAnim={t:0,k:0};
 function stepFlatAnim(dt){if(!world||!FLAT_ANIM_MAPS.has(mapNo))return;flatAnim.t+=dt*TPS;if(flatAnim.t<4)return;flatAnim.t%=4;flatAnim.k=(flatAnim.k+1)&3;
  for(const o of world.children){const b=o.userData&&o.userData.animPic;if(!b)continue;const f=145+((b-145)&~3),tx=flatTex(f+((b-f+flatAnim.k)&3));if(tx&&o.material.map!==tx){o.material.map=tx;o.material.needsUpdate=true;}}}
 function stepDoors(dt){for(const d of doorObjs){const st=doorState(d),to=st.s===3?1:0;if(to===0&&d.p>0&&partyInDoorway(d))continue;   /* a closing door waits for the party to step through */
- if(d.p!==to){const v=dt*TPS*(d.t.speed||2)/(d.slide?64:Math.max(1,d.h));d.p=to>d.p?Math.min(1,d.p+v):Math.max(0,d.p-v);d.openAt=ltick;if(d.slide){const off=d.p>0?.003:0;if(d.edge==='n'){d.mesh.position.x=d.dir*d.p;d.mesh.position.z=off;}else{d.mesh.position.z=d.dir*d.p;d.mesh.position.x=off;}}else d.mesh.position.y=d.dir*Y(d.h*d.p);   /* 64 steps of the door's own length or height (0x14d6b) */}}}
+ if(d.p!==to){const v=dt*TPS*(d.t.speed||2)/(d.slide?64:Math.max(1,d.h));d.p=to>d.p?Math.min(1,d.p+v):Math.max(0,d.p-v);d.openAt=ltick;placeDoor(d);}}}
 /* a locked door (MAIN.EXE 0x3adeb-0x3ae2b): its key, on the pointer or in anybody's pouches, unlocks it (and is used up when flags has bit 0x400); without it
    the active character tries to pick the lock: their skill against the lock's number, one contest a click (0x66fab); some locks cannot be picked */
 function unlockDoor(d,st){const k=d.t.key;if(k){let got=null;if(held&&held.num===k)got={held:true};else for(const m of party){if(!m||m.hp<=0)continue;const i=(m.pack||[]).findIndex(id=>id&&itemNum(id)===k);if(i>=0){got={m,i};break;}}
@@ -975,7 +977,7 @@ function unlockDoor(d,st){const k=d.t.key;if(k){let got=null;if(held&&held.num==
  const m=party[hudState.active|0];if(m&&m.hp>0&&d.t.lock>=0){const sk=(m.skills&&m.skills.lock_picking)|0,c=TSCombat.contest(sk,d.t.lock,1);if(c.r>0){st.locked=false;TSTriggers.practise(m,'lock_picking',d.t.lock,Math.random);say2(m.name+' successfully picks the lock on the door.');log('  '+m.name+' picks the lock');return true;}
   say2(m.name+' fails to pick the lock on the door.');log('  '+m.name+' fails to pick the lock');return false;}
  toast('The door is locked.');log('  door '+d.x+','+d.y+' is locked');return false;}
-function useDoor(d){const st=doorState(d);if(st.s===3){if(partyInDoorway(d))return;playSound(d.t.sndShut,atDoor(d));st.s=0;log('  you shut the door at '+d.x+','+d.y);return;}
+function useDoor(d){const st=doorState(d);if(st.s===3){if(st.locked||partyInDoorway(d))return;   /* a click does nothing to a locked door, open or shut (0x150ca) */playSound(d.t.sndShut,atDoor(d));st.s=0;log('  you shut the door at '+d.x+','+d.y);return;}
  if(st.locked&&!unlockDoor(d,st))return;playSound(d.t.sndOpen,atDoor(d));st.s=3;log('  you open the door at '+d.x+','+d.y);}
 function cubeAt(x,y,c,pad){pad=pad||0;return x>=c.x-pad&&x<=c.x+c.sx+pad&&y>=c.y-pad&&y<=c.y+c.sy+pad;}
 /* ---------- walking ---------- */
@@ -1120,25 +1122,27 @@ function toast(t){msgs.push(String(t));if(msgs.length>40)msgs.shift();msgDraw(tr
 const ANSWER=/~"([^"]*)"(\d*)([*:])(\d*)([*:])/;
 function textPart(text,n){const t=String(text),P=[...t.matchAll(/\^(\d+):?/g)];if(!n)return P.length?t.slice(0,P[0].index):t;const k=P.findIndex(m=>+m[1]===n);return k<0?'':t.slice(P[k].index+P[k][0].length,k+1<P.length?P[k+1].index:undefined);}
 /* asks: resolves to the script mark to go to, or 0 to go on with the next command */
-async function askText(text){let n=0;for(let k=0;k<20;k++){const part=textPart(text,n).replace(/\s+$/,'');if(!part)return 0;const typed=ANSWER.exec(part),kind={};
+async function askText(text){const g=gen;let n=0;for(let k=0;k<20;k++){const part=textPart(text,n).replace(/\s+$/,'');if(!part)return 0;const typed=ANSWER.exec(part),kind={};
  for(const m of part.matchAll(/~\((\d*)([*:]?)([^)]*)\)/g))if(m[1])kind[+m[1]]=m[2];
- if(typed){const w=await typeAnswer(part.replace(ANSWER,'').replace(/\s+$/,''));const right=w.toLowerCase()===typed[1].toLowerCase();   /* capitals do not matter (0x7a654) */log('  typed "'+w+'": '+(right?'right':'wrong'));const to=+(right?typed[2]:typed[4]);if((right?typed[3]:typed[5])==='*')return to;n=to;if(!n)return 0;continue;}
+ if(typed){const w=await typeAnswer(part.replace(ANSWER,'').replace(/\s+$/,''));if(gen!==g||!HUD&&!LAB)return 0;const right=w.toLowerCase()===typed[1].toLowerCase();   /* capitals do not matter (0x7a654) */log('  typed "'+w+'": '+(right?'right':'wrong'));const to=+(right?typed[2]:typed[4]);if((right?typed[3]:typed[5])==='*')return to;n=to;if(!n)return 0;continue;}
  const a=await say(part);if(!a||!(a in kind))return 0;if(kind[a]!==':')return a;n=a;}return 0;}
 /* the typed answer: up to 19 letters and Enter (0x6ecf4, 0x6f318). A real text box lies over the drawn one, so a phone's keyboard, a controller's letters and
    a keyboard all work; OK does as Enter; Escape gives no answer, which is a wrong one (the original has no way out but Enter) */
 function typeAnswer(text){const wait=say(text,true);return new Promise(res=>{
- const box=document.createElement('form'),inp=document.createElement('input'),ok=document.createElement('button');box.id='riddle';inp.type='text';inp.maxLength=19;inp.title='Your answer';inp.setAttribute('aria-label','Your answer');for(const [k,v] of [['autocomplete','off'],['autocorrect','off'],['autocapitalize','off'],['spellcheck','false'],['enterkeyhint','done']])inp.setAttribute(k,v);ok.type='submit';ok.textContent='OK';
+ const g0=gen;const box=document.createElement('form'),inp=document.createElement('input'),ok=document.createElement('button');box.id='riddle';inp.type='text';inp.maxLength=19;inp.title='Your answer';inp.setAttribute('aria-label','Your answer');for(const [k,v] of [['autocomplete','off'],['autocorrect','off'],['autocapitalize','off'],['spellcheck','false'],['enterkeyhint','done']])inp.setAttribute(k,v);ok.type='submit';ok.textContent='OK';
  const cl=!!(HUD&&!LAB),at=[100,Math.max(8,Math.min(85,(hudState.textY||118)-34)),120,30],E={s:'',at,wink:true};
  box.style.cssText='position:fixed;z-index:31;display:flex;margin:0;gap:6px;align-items:stretch';inp.style.cssText='flex:1;min-width:0;font:16px Georgia,serif;padding:2px 8px;'+(cl?'opacity:0;border:0;background:transparent;':'background:#1a1410;color:#e8dcc0;border:1px solid #8a6a3a;');ok.style.cssText='font:700 14px Georgia,serif;color:#ffe2a0;background:#3a2a1a;border:1px solid #b08a4a;border-radius:3px;padding:0 12px;min-width:44px;cursor:pointer';
  box.append(inp,ok);document.body.append(box);if(cl)hudState.entry=E;busy=true;
  const place=()=>{const r=cl?hudGeo():null,k=r?r.k:0,ky=r?r.ky:0;if(r)Object.assign(box.style,{left:(r.left+at[0]*k)+'px',top:(r.top+at[1]*ky)+'px',height:(at[3]*ky)+'px',width:'auto'}),inp.style.flex='none',inp.style.width=(at[2]*k)+'px',inp.style.height='100%';else Object.assign(box.style,{left:'50%',top:'40%',transform:'translateX(-50%)',width:'min(320px,90vw)',height:'44px'});};
- place();addEventListener('resize',place);let t0=performance.now();const tick=setInterval(()=>{E.wink=Math.floor((performance.now()-t0)/200)%2===0;if(!document.hidden&&document.activeElement!==inp&&document.activeElement!==ok&&!(window.RabMenu&&document.querySelector('.rab-menu:not([hidden])')))inp.focus({preventScroll:true});},100);   /* the mark winks every ten fiftieths of a second */
+ place();addEventListener('resize',place);let t0=performance.now();const tick=setInterval(()=>{if(gen!==g0||!HUD&&cl){drop();return;}E.wink=Math.floor((performance.now()-t0)/200)%2===0;if(!document.hidden&&document.activeElement!==inp&&document.activeElement!==ok&&!(window.RabMenu&&document.querySelector('.rab-menu:not([hidden])')))inp.focus({preventScroll:true});},100);   /* the mark winks every ten fiftieths of a second */
+ /* the map changed or the game was left while the question stood: the box goes, and nothing it was part of carries on */
+ const drop=()=>{if(!box.isConnected)return;clearInterval(tick);removeEventListener('resize',place);removeEventListener('keydown',kd,true);box.remove();if(hudState.entry===E)hudState.entry=null;wait.drop&&wait.drop();for(const k in keys)keys[k]=false;if(HUD&&$('front').hidden&&!hudState.screen&&!hudState.text&&!hudState.combat&&!fight)busy=false;res('');};
  const end=v=>{if(!box.isConnected)return;clearInterval(tick);removeEventListener('resize',place);removeEventListener('keydown',kd,true);box.remove();hudState.entry=null;wait.close&&wait.close();busy=false;for(const k in keys)keys[k]=false;res(v);};
  box.onsubmit=e=>{e.preventDefault();end(inp.value.trim());};inp.oninput=()=>{inp.value=inp.value.replace(/[^\x20-\x7e]/g,'').slice(0,19);E.s=inp.value;};
- const kd=e=>{if(e.code==='F10')return;if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();end('');return;}if(document.activeElement!==inp&&document.activeElement!==ok)inp.focus({preventScroll:true});e.stopPropagation();if(e.key==='Enter'){e.preventDefault();end(inp.value.trim());}
+ const kd=e=>{if(e.code==='F10')return;if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();end('');return;}if(document.activeElement!==inp&&document.activeElement!==ok)inp.focus({preventScroll:true});e.stopPropagation();if(e.key==='Enter'){e.preventDefault();if(!e.repeat)end(inp.value.trim());}
   else if(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();const a=inp.selectionStart??inp.value.length,b=inp.selectionEnd??a;inp.setRangeText(e.key,a,b,'end');inp.oninput();}};
  addEventListener('keydown',kd,true);for(const ev of ['pointerdown','click','touchstart'])box.addEventListener(ev,e=>e.stopPropagation());inp.focus({preventScroll:true});});}
-function sayClassic(text,hold){journal.push(String(text).replace(/~\((\d*)[*:]?(\d*):?([^)]*)\)/g,'$3').replace(/[\x00-\x09\x0b-\x1f]/g,''));let close=null;const pr=new Promise(res=>{const F=hudArt&&hudArt.font('SMALL'),pieces=[];let n=0;
+function sayClassic(text,hold){journal.push(String(text).replace(/~\((\d*)[*:]?(\d*):?([^)]*)\)/g,'$3').replace(/[\x00-\x09\x0b-\x1f]/g,''));let close=null;const pr0={};const pr=new Promise(res=>{const F=hudArt&&hudArt.font('SMALL'),pieces=[];let n=0;
  String(text).replace(/[\x00-\x09\x0b-\x1f]/g,'').split(/(~\(\d*[*:]?[^)]*\))/).forEach(part=>{const m=part.match(/^~\((\d*)[*:]?([^)]*)\)$/);
   if(m){n++;pieces.push({s:m[2].trim(),n:+m[1]||n});}else for(const w of part.split(/(\s+)/))if(w)pieces.push(/\n/.test(w)?{nl:true}:{s:w.replace(/\s+/g,' ')});});   /* a new line in the text is a new line on the screen (0x6e381) */
  const lines=[];let line=[],w=0;const W=282,wd=s=>F?F.width(s):s.length*5;
@@ -1147,11 +1151,11 @@ function sayClassic(text,hold){journal.push(String(text).replace(/~\((\d*)[*:]?(
  const answers=pieces.filter(p=>p.n).map(p=>p.n);
  busy=true;for(const k in keys)keys[k]=false;if(document.exitPointerLock)document.exitPointerLock();
  hudState.text=lines;hudState.textY=Math.min(118,164-lines.length*9);
- const done=v=>{hudState.text=null;hudState.onText=null;busy=false;removeEventListener('keydown',kh,true);res(v);};close=()=>done(0);
+ const done=v=>{hudState.text=null;hudState.onText=null;busy=false;removeEventListener('keydown',kh,true);res(v);};close=()=>done(0);pr0.drop=()=>{if(hudState.text===lines){hudState.text=null;hudState.onText=null;}removeEventListener('keydown',kh,true);};
  hudState.onText=(x,y)=>{if(hold)return;if(answers.length){const k=HUD.word(x,y);if(k)done(k);}else done(0);};
  const kh=e=>{const k=+e.key;if(hold)return;if(answers.length){if(answers.includes(k)){e.preventDefault();e.stopPropagation();done(k);}}
   else if(e.code==='Space'||e.code==='Enter'||e.code==='Escape'){e.preventDefault();e.stopPropagation();done(0);}};
- addEventListener('keydown',kh,true);});pr.close=()=>close&&close();return pr;}
+ addEventListener('keydown',kh,true);});pr.close=()=>close&&close();pr.drop=()=>pr0.drop&&pr0.drop();return pr;}
 function say(text,hold){if(HUD&&!LAB)return sayClassic(text,hold);let close=null;const pr=new Promise(res=>{const ans=[];const clean=text.replace(/~\((\d*)[*:]?([^)]*)\)/g,(m,a,w)=>{ans.push({n:+a||ans.length+1,w:w.trim()});return w.trim();}).replace(/[\x00-\x09\x0b\x0c\x0e-\x1f]/g,'');
  busy=true;$('mapsel').disabled=$('files').disabled=true;for(const k in keys)keys[k]=false;if(document.exitPointerLock)document.exitPointerLock();
  const m=$('msg');m.querySelector('.t').textContent=clean;const bb=m.querySelector('.b');bb.innerHTML='';const opts=ans.length?ans:[{n:0,w:'Carry on'}];

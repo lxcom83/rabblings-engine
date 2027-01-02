@@ -1,14 +1,14 @@
 # MechWarrior 2: 31st Century Combat: how far it has come, for the progress page (docs/PROGRESS.md).
-# Checked against mw2/ORIGINAL-VS-OURS.md, tests/mw2.js and the code, 31 December 2026. Not listed until the engine owner says so.
+# Checked against mw2/ORIGINAL-VS-OURS.md, tests/mw2.js and the code, 31 December 2026.
 name: "MechWarrior 2: 31st Century Combat"
 group: "Older games"
-listed: false
-status: "Every mission can be fought, with the clan halls, their films and the mech lab. An early test."
+listed: true
+status: "Every mission can be fought, with the clan halls, their films and the mech lab. Being tested."
 tested: "DOS version 1.0 (July 1995) with its CD; and the expansion Ghost Bear's Legacy (DOS, with its CD)"
 play: "mw2/index.html"
 checks:
   files: 90        # everything the missions and the front end use is read; a few kinds of entry are not (FORMATS, Not decoded); the expansion's music and films play
-  plays: 90        # both campaigns, training and single battles from start to finish, by the sums of the original's program; a test pilot won all 54 missions, and a player with keys alone won whole missions in the original and in ours; 21 of the expansion's 22 missions won too, BRAN not; no person has played one through. A guess
+  plays: 90        # both campaigns, training and single battles from start to finish, by the sums of the original's program; every one of the 76 missions has been won by a test pilot that takes no harm (BRON not in the last round), and a player with keys alone won whole missions in the original and in ours; no person has played one through. A guess
   compared: 90     # all 70 points in compare.yaml taken in both and measured, the instruments, views, orders, fights, damage and wrecks looked at side by side, and every sound, weapon, key, map and room gone through next to the original, and whole missions played in both by the same program
   extras: 20       # full resolution, finest models far away, mouse aiming
   yaml: done       # rulesets/mechwarrior2 with a README, and the Rules download
@@ -21,6 +21,6 @@ checks:
   controller: 50   # input/pad.js in a mission; the clan halls need a mouse or keys
 notes:
   - "Both games play with the music and films of their CDs."
-  - "BRAN, a mission of the expansion, has not been won yet by the test pilot."
+  - "BRAN, in the expansion, can only be won in a mech with jump jets."
   - "What still differs from the original is listed in mw2/ORIGINAL-VS-OURS.md."
   - "Fights between players over a network are not in."

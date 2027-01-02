@@ -9,19 +9,21 @@ const FULL=69,NOBODY=255;   /* a record holds its full armour and structure 69 f
 function create(E){const {P,G,S,dice,say,names,money10}=E,W=E.fights,name=W.name,weapons=W.weapons,V=G.v,K={};const label=m=>name(m.rec);
   const arms=P.weapons(33),armName=w=>{let s='';for(let i=0;i<11&&arms[w*18+i];i++)s+=String.fromCharCode(arms[w*18+i]);return s;},sum=(r,a,b)=>{let n=0;for(let i=a;i<=b;i++)n+=Math.max(0,r[i+FULL]-r[i]);return n;},pay=n=>{G.money-=n;E.money();},cash=()=>money10(G.money);
   /* which of our 'Mechs, here or left outside; -> its place, or -1 */
-  async function which(){const l=[0,1,2,3].filter(i=>G.mechs[i]||G.parked[i]);if(!l.length)return -1;const y=S.w.cy;for(const i of l){const m=G.mechs[i]||G.parked[i],p=m.rec[R.pilot];S.print((p<8&&G.men[p]?names(G.men[p].name)+"'s ":'')+label(m)+'\r');}return l[await E.rows(y-S.w.y*0,l.length)];}
+  async function which(){const l=[0,1,2,3].filter(i=>G.mechs[i]||G.parked[i]);if(!l.length)return -1;const y=S.w.cy;for(const i of l){const m=G.mechs[i]||G.parked[i],p=m.rec[R.pilot];S.print((p<8&&G.men[p]?names(G.men[p].name)+"'s ":'')+label(m)+'\r');}who23=0;return l[who23=await E.rows(y-S.w.y*0,l.length)];}
   K.which=which;const at=i=>G.mechs[i]||G.parked[i];
   /* ---- who sits where ---- */
   const seat=()=>{G.mechs.forEach((m,i)=>{if(!m)return;for(const k of [R.pilot,R.rider]){const w=m.rec[k];if(w===NOBODY)continue;if(w<8&&G.men[w])G.men[w].in=i;else m.rec[k]=NOBODY;}});};
+  /* each of the two lists opens on the row chosen last, until a list is asked for which 'Mech: they are one menu in the program (23), and that one starts it again */
+  let who23=0,ride=0;
   K.crews=async afresh=>{if(afresh){for(const m of G.men)if(m)m.in=8;for(const m of G.mechs)if(m)m.rec[R.pilot]=m.rec[R.rider]=NOBODY;}else seat();
     for(;;){E.win(6);S.frame(0);S.w.ink=10;S.print('Assign pilots and passengers:');S.w.ink=15;S.print('\r');if(S.w.cx)S.print('\r');const y=S.w.cy,who=[];G.men.forEach((m,i)=>{if(!m)return;who.push(i);const c=G.mechs[m.in];S.print(names(m.name)+(c?' '+label(c)+(c.rec[R.pilot]===i?' pilot':' rider'):' on foot')+'\r');});S.print('Done\r');
-      const at=S.w.cy;S.at(0,Math.max(10,at+1));for(const m of G.mechs)if(m){const q=k=>m.rec[k]===NOBODY?'None':names(G.men[m.rec[k]].name);S.w.ink=15;S.print(label(m)+'\r');S.print('\x06\x0fPilot:\x06\x0a '+q(R.pilot)+'\r\x06\x0fRider:\x06\x0a '+q(R.rider)+'\r');S.w.ink=15;}
-      const k=await E.rows(y,who.length+1);
+      const at=S.w.cy;S.at(0,Math.max(10,at+1));for(const m of G.mechs)if(m){const q=k=>m.rec[k]===NOBODY?'None':names(G.men[m.rec[k]].name);S.w.ink=15;S.print(label(m)+'\r');S.print(say('\r\x06\x0fPilot:').slice(1)+q(R.pilot)+say('\r\x06\x0fRider:')+q(R.rider)+'\r');S.w.ink=15;}
+      const k=who23=await E.rows(y,who.length+1,who23<=who.length?who23:0);
       if(k===who.length){if(!G.mechs.some(m=>m&&m.rec[R.pilot]===NOBODY))break;E.win(4);S.print(say("Not all of your 'Mechs"));if(G.men.filter(m=>m&&m.skill[4]).length>=G.mechs.filter(Boolean).length){S.print(say('Assign a pilot to each'));await E.pause();continue;}
         await E.pause();S.clear();S.print(say("You'll have to abandon"));await E.pause();S.clear();S.print(say('Are you ready to abandon'));if(await E.yesno(0))G.mechs.forEach((m,i)=>{if(m&&m.rec[R.pilot]===NOBODY){G.mechs[i]=null;for(const q of G.men)if(q&&q.in===i)q.in=8;}});continue;}
       const i=who[k],man=G.men[i],can=man.skill[4]>0;E.win(4);S.print(names(man.name)+' is ');if(!can){S.w.ink=10;S.print('not ');}S.w.ink=15;S.print(say("a qualified 'Mech pilot."));
       E.win(3);S.print(say('Assign to which vehicle?'));if(S.w.cx)S.print('\r');const y2=S.w.cy,l=[0,1,2,3].filter(i=>G.mechs[i]);for(const j of l)S.print(label(G.mechs[j])+'\r');S.print('None');for(const m of G.mechs)if(m)for(const q of [R.pilot,R.rider])if(m.rec[q]===i)m.rec[q]=NOBODY;
-      const c=await E.rows(y2,l.length+1);if(c===l.length){man.in=8;continue;}const m=G.mechs[l[c]],r=m.rec;let post=R.rider;if(can){if(r[R.pilot]===NOBODY)post=R.pilot;else{S.clear();S.print(say("Assign to this 'Mech as the pilot?"));if(await E.yesno(1))post=R.pilot;}}
+      const c=ride=await E.rows(y2,l.length+1,ride<=l.length?ride:0);if(c===l.length){man.in=8;S.clear();continue;}const m=G.mechs[l[c]],r=m.rec;let post=R.rider;if(can){if(r[R.pilot]===NOBODY)post=R.pilot;else{S.clear();S.print(say("Assign to this 'Mech as the pilot?"));if(await E.yesno(1))post=R.pilot;}}S.clear();
       const old=r[post];if(old!==NOBODY){if(post===R.pilot){if(r[R.rider]!==NOBODY)G.men[r[R.rider]].in=8;r[R.rider]=old;}else G.men[old].in=8;}
       if(V[39]&&i===V[37]){E.msg();S.print(say('Something about ')+names(man.name)+say(' makes you uneasy'));G.warned=true;await E.pause();}r[post]=i;man.in=l[c];}
     G.parked=[null,null,null,null];V[24]=0;};

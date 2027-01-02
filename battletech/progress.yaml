@@ -1,19 +1,19 @@
 # BattleTech: The Crescent Hawk's Inception: how far it has come, for the progress page (docs/PROGRESS.md). 2 January 2027.
 name: "BattleTech: The Crescent Hawk's Inception"
 group: "Older games"
-listed: false    # the owner decides when it joins the lists
-status: "Can be played from the first question to the ending, in three looks, with the original's own sound."
+listed: true
+status: "Being tested. Can be played to the ending, in three looks, with the original's own sound."
 tested: "Amiga 2.3 (disk image) and DOS 1.03"
 play: "battletech/index.html"
 checks:
-  files: 95        # disk image, pictures, tiles, maps, scripts, films, sound and both programs read; the original's saved games not
-  plays: 95        # a guess: the whole story to the ending with sound, played through by a robot on both versions; the sound not yet compared by ear
-  compared: 45     # landscape, the computer's choices, whole rounds of fights and the Star League cache against the original's program; no playthrough beside it yet
-  extras: 60       # three looks (Classic, 2D, 3D), six new portraits, all seven 'Mechs and the people in 3D, wrecks and fires in 3D, towns shuffled. Icons, the Star League cache in 3D, the Arena's crowd and the other portraits still to do. A guess
+  files: 95        # disk image, pictures, tiles, maps, scripts, films, sound, saved games and both programs read
+  plays: 95        # a guess: the whole story to the ending, played through by a robot on both versions; the sound not yet compared by ear
+  compared: 85     # DOS 1.03 running beside it: 185 stops of a whole game, over the whole world, taken over by saved game and compared dot for dot; houses, lists and the start of fights key by key with the same dice; the fights' sums against the program. Not: films and sound, the later fights, and the Amiga version running
+  extras: 75       # three looks (Classic, 2D, 3D) over all of it, the Star League cache and the Arena's crowd too; six new portraits, all seven 'Mechs and the people in 3D, wrecks and fires, towns shuffled. Icons in the shops and the other portraits still to do. A guess
   yaml: 50         # 'Mechs, encounters and towns as data, read from the player's own program, so there is no file to publish; weapons and prices not yet
   mods: done       # mods laid over it in Step 2 (btrules.js; FORMATS.md, "Mods")
   saves: done      # six places in the browser, to a .rabsave file and back
-  origsaves: none
+  origsaves: done  # GAME1 to GAME6 brought in and given back (btsaves.js); the DOS form tried with the original, the Amiga's read from its program only
   menu: done       # the badge, the shared menu, and Rabblings on the game's own menu
   touch: 50        # taps choose, walk and set routes; no layout for a finger yet
   screens: none
