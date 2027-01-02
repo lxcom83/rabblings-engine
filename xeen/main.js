@@ -40,7 +40,7 @@ async function takeFiles(list){evCache.clear();const oldHash={};for(const k in C
    if(seen.includes(nm)&&!betterFile(f,pickedFile[nm]))continue;pickedFile[nm]=f;loadScreen.progress('Reading '+nm,Math.min(.99,read/all));seen.push(nm);}else continue;files[nm]=f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer());if(/CC$/.test(nm))read+=files[nm].length;}
  const oldSides=sides;sides={};const notes=[];freshStarts();await theirSaves(theirs,notes);if(!seen.length&&!gotDat&&!theirs.size&&list.length)notes.push('None of the '+list.length+' file(s) were Xeen game files.');
  for(const [key,label,cc,cur] of [['clouds','Clouds of Xeen','XEEN.CC','XEEN.CUR'],['dark','Darkside of Xeen','DARK.CC','DARK.CUR'],['swords','Swords of Xeen','SWRD.CC','SWRD.CUR']]){
-  if(!files[cc]||!files[cur]){if((files[cc]||files[cur])&&!(onlySide&&key!==onlySide))notes.push(label+' needs both '+cc+' and '+cur+'.');continue;}
+  if(!files[cc]||!files[cur]){if((files[cc]||files[cur])&&!(onlySide&&key!==onlySide))notes.push(files[cc]?label+' cannot begin: this '+cc+' has no new game\'s maps in it. Add '+cur+' from the installed game.':label+' needs '+cc+' too.');continue;}
   try{try{snd.reset();}catch(e){}const C=XEEN.readCC(files[cc],cc),U=XEEN.readCC(files[cur],cur);sides[key]=Object.assign(XEEN.readSide(C,U,label),{key});}
   catch(e){notes.push(e.message);}}
  // art and the monster list can come from either archive
