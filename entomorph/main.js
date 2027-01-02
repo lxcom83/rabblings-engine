@@ -37,7 +37,7 @@ async function take(got){const msg=t=>{$('loadmsg').textContent=t;},step=(t,f)=>
     if(DISC.has('HOME.OJT')&&!DISC.has('WORLDS/HOME.LIB'))throw new Error('This is the demo of Entomorph that comes with Thunderscape. It is an earlier version, packed in another way, so it cannot be played here: the full game\'s CD is needed.');
     if(!DISC.has('ENGINE/SYSFILE.LIB')||!DISC.has('WORLDS/HOME.LIB'))throw new Error('ENGINE/SYSFILE.LIB and the WORLDS folder were not found among your files. They are on the game\'s CD: choose its image (.bin with its .cue), or the whole folder.'+(DISC.said.length?' '+DISC.said.join(' '):''));
     MODS=got.mods||[];await rules(MODS);REPORT.unshift(...(got.report||[]));
-    const id=await DISC.read('ENGINE/SYSFILE.LIB');STORE=RabSaves.open({game:'entomorph',id:RabSaves.fingerprint(id.subarray(0,65536)),version:1,ruleset:{version:RULES.version},mods:MODS});
+    const id=await DISC.read('ENGINE/SYSFILE.LIB');STORE=RabSaves.open({game:'entomorph',id:RabSaves.fingerprint(id.subarray(0,65536)),version:1,pack:true,ruleset:{version:RULES.version},mods:MODS});
     const scripts=[];for(let n=0;n<256;n++)if(DISC.has('GPLS/GPL'+n+'.COD'))scripts.push(n);
     try{const exe=await DISC.read('PLAGUE.EXE');LOOKS=exe?EntoPointers.read(exe):null;}catch(e){LOOKS=null;wrong(e,'The game\'s own pointers:');}
     OLD=[];for(let n=1;n<=30;n++){const b=await DISC.read('SAVE'+n+'.DAT');if(EntoOrigSave.is(b))OLD.push({name:'SAVE'+n+'.DAT',bytes:b});}
@@ -45,7 +45,7 @@ async function take(got){const msg=t=>{$('loadmsg').textContent=t;},step=(t,f)=>
   catch(e){msg(wrong(e));}if(LOADER)LOADER.done();}
 function begin(scripts){if(SND)SND.hush();SND=EntoSound.create({mixer:MIX,disc:DISC,settings:SET,warn:t=>console.warn(t)});
   const host={settings:SET,apply:()=>SND.apply(),keep:v=>KEPT.set('set',Object.assign({},v)),play:SND.play,playing:SND.playing,stop:SND.stop,music:n=>SND.music(n),voice:n=>SND.voice(n),film,saves,tell:say};
-  S=EntoSim.create({files:p=>DISC.read(p),rules:RULES,scripts,host,seed:Date.now()&0x3fffffff});EntoScene.add(S,RabPaint8);EntoPanels.add(S,RabPaint8);EntoFront.add(S);S.sinceStart=Date.now()&1;S.control=SET.control;S.start(S.program({intro:!KEPT.get('seen',false)}));KEPT.set('seen',true);left=0;}
+  S=EntoSim.create({files:p=>DISC.read(p),rules:RULES,scripts,host,seed:Date.now()&0x3fffffff});EntoScene.add(S,RabPaint8);EntoPanels.add(S,RabPaint8);EntoFront.add(S);S.sinceStart=Date.now()&1;S.control=SET.control;S.start(S.program({intro:true}));left=0;}
 
 /* ---- the picture: the world on the flat field, the frame and the panels on the glass before it ---- */
 function screen(){V=RabView3D.create({parent:$('wrap'),fov:50,background:0,preserve:/[?&]keep\b/.test(location.search),onError:e=>say(wrong(e,'Something went wrong:'))});V.setBox(4/3);FIELD=RabField2D.create(V,{w:640,h:480});V.start(frame);looks();
@@ -97,10 +97,10 @@ const padPress=(bit,on)=>{if(on){padHeld|=bit;if(bit===1&&!inMenu()&&!(inWorld()
 
 /* ---- the Rabblings badge and menu ---- */
 /* the shared Saves tab over the game's own thirty places; the original's saved games come in and go out there too */
-const names=n=>'SAVE'+n+'.DAT',ORIGINAL={button:'For the original',why:'A saved game for the original, SAVE1.DAT. Put it in the game\'s folder and load the first one there.',found:()=>OLD,is:f=>!/\.(rabsave|json)$/i.test(f.name),label:d=>d.label||'From the original',
-  read(b){const q=EntoOrigSave.read(b);return {state:q.data,label:q.name,thumb:thumbOut(q.thumb)};},write:d=>({name:names(1),blob:new Blob([EntoOrigSave.write({name:d.label||'From Rabblings',thumb:thumbIn(d.thumb),data:d.state,settings:SET})]),said:'Saved as SAVE1.DAT.'})};
+const names=()=>{let n=1;while(n<30&&OLD.some(o=>o.name.toUpperCase()==='SAVE'+n+'.DAT'))n++;return 'SAVE'+n+'.DAT';},ORIGINAL={button:'For the original',why:'A saved game for the original, to put in the game\'s folder. If a file of that name is there already, give the old one another name first, or it is replaced.',found:()=>OLD,is:f=>!/\.(rabsave|json)$/i.test(f.name),label:d=>d.label||'From the original',
+  read(b){const q=EntoOrigSave.read(b);return {state:q.data,label:q.name,thumb:thumbOut(q.thumb)};},write:d=>({name:names(),blob:new Blob([EntoOrigSave.write({name:d.label||'From Rabblings',thumb:thumbIn(d.thumb),data:d.state,settings:SET})]),said:'Saved as '+names()+'.'})};
 const resting=()=>!!(S&&S.playing&&S.atRest&&!S.menuOpen),KEEP=window.RabMenu?RabMenu.savesFor({original:ORIGINAL,store:()=>STORE,slots:Array.from({length:30},(_,i)=>['game'+(i+1),'Place '+(i+1)]),menu:()=>MENU,playing:()=>!!(S&&S.playing),can:resting,
-  save(k){if(!resting())return 'The game cannot be saved just now.';const r=STORE.save(k,{state:S.saveGame(),thumb:thumbOut(S.thumb())},S.heroName);return r.ok?'':r.error;},
+  save(k){if(!resting())return 'The game cannot be saved just now.';const r=STORE.save(k,{state:S.saveGame(),thumb:thumbOut(S.thumb())},S.heroName||'Saved game');return r.ok?'':r.error;},
   load(k){const r=STORE.load(k);if(!r.ok){say(r.error);return;}SND.hush();left=0;S.start(S.program({saved:r.data.state}));}}):null;
 const MENU=window.RabMenu?RabMenu.create({game:'entomorph',title:'Entomorph',how:HOW,fade:true,pause(){paused=true;drop();if(MIX)MIX.hold(true);},resume(){paused=false;left=0;if(MIX)MIX.hold(false);},
   settings:[{id:'control',tab:'controls',label:'Walking',type:'choice',options:[[0,'Keyboard'],[1,'Keyboard and mouse'],[2,'Keyboard and mouse II']],get:()=>SET.control,set:v=>{SET.control=+v;if(S)S.control=+v;KEPT.set('set',Object.assign({},SET));},def:1,note:'As on the game\'s own Controls screen. With the mouse, the right button walks towards the pointer. In II one press starts walking and another stops.'},
@@ -117,9 +117,9 @@ for(const b of document.querySelectorAll('#touch button')){const k=b.dataset.key
   b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch(x){}go(true);});for(const n of ['pointerup','pointercancel'])b.addEventListener(n,()=>go(false));b.addEventListener('click',e=>{if(!e.detail){go(true);setTimeout(()=>go(false),120);}});b.addEventListener('contextmenu',e=>e.preventDefault());}
 new ResizeObserver(()=>{const shown=getComputedStyle($('touch')).display!=='none';document.body.classList.toggle('touching',shown);if(V)V.fit();}).observe($('touch'));addEventListener('resize',()=>{document.body.classList.toggle('touching',getComputedStyle($('touch')).display!=='none');});
 
-LOADER=RabLoad.create({box:$('loadbox'),game:'entomorph',how:{mode:()=>HOW.mode(),set:v=>HOW.all(v)},rules:['entomorph'],start:'Start Entomorph',accept:'.zip,.bin,.cue,.iso,.img,.lib,.exe',together:true,
+LOADER=RabLoad.create({box:$('loadbox'),game:'entomorph',how:{mode:()=>HOW.mode(),set:v=>HOW.all(v)},rules:['entomorph'],start:'Start Entomorph',accept:'.zip,.bin,.cue,.iso,.img,.gog,.lib,.exe',together:true,
   about:{status:'The whole game by the original\'s rules, compared with it step by step.',bring:'your own copy of Entomorph: Plague of the Darkfall for Windows (1995): the image of its CD (.bin with its .cue), the disc\'s folder, or a zip or .rar of either.'},
-  titles:[{id:'entomorph',name:'Entomorph: Plague of the Darkfall',needs:[['SYSFILE.LIB','*.ZIP','*.BIN','*.ISO']],note:'The music is in the CD\'s own tracks: choose the .bin and the .cue together to hear it.'}],onStart:take});
+  titles:[{id:'entomorph',name:'Entomorph: Plague of the Darkfall',needs:[['SYSFILE.LIB','*.ZIP','*.BIN','*.ISO','*.IMG','*.GOG']],note:'The music is in the CD\'s own tracks: choose the .bin and the .cue together to hear it.'}],onStart:take});
 addEventListener('error',e=>{const t='Something went wrong: '+(e.message||e);if($('load').style.display!=='none')$('loadmsg').textContent=t;else say(t);});
 window.ENTO={get S(){return S;},get V(){return V;},get field(){return FIELD;},get sound(){return SND;},get disc(){return DISC;},get menu(){return MENU;},take};
 })();

@@ -15,20 +15,20 @@
 const node=typeof module!=='undefined'&&module.exports,find=(own,name,file)=>own||root[name]||(node?require(file):null);
 const DISC=/\.(BIN|IMG|ISO|GOG)$/;
 async function open(files,o){o=o||{};const iso=find(o.iso,'RabIso','./iso.js'),cue=find(o.cue,'RabCue','./cue.js'),zip=find(o.zip,'RabZip','./zip.js'),by=new Map(),said=[],discs=[],cues=[],blobs=new Map();let image=null,imageName='',tracks=[];
-  const put=(p,x)=>{const q=p.toUpperCase().replace(/\\/g,'/').split('/'),n=q.pop(),k=q.length?q.pop()+'/'+n:n;if(!by.has(k))by.set(k,x);if(!by.has(n))by.set(n,x);};
-  const take=(p,x)=>{const n=p.toUpperCase().replace(/\\/g,'/').split('/').pop();if(DISC.test(n)&&x.size>1<<20)discs.push({n,x});else if(/\.CUE$/.test(n)&&x.size<1<<20)cues.push({n,x});else put(p,x);if(x.blob)blobs.set(n,x.blob);};
+  const no=(n,e)=>said.push(n+': '+String(e.message||e).replace(/\.?$/,'.'));const put=(p,x)=>{const q=p.toUpperCase().replace(/\\/g,'/').split('/'),n=q.pop(),k=q.length?q.pop()+'/'+n:n;if(!by.has(k))by.set(k,x);if(!by.has(n))by.set(n,x);};
+  const take=(p,x)=>{const n=p.toUpperCase().replace(/\\/g,'/').split('/').pop();if(DISC.test(n)&&x.size>1<<20)discs.push({n,x});else if(/\.CUE$/.test(n)&&x.size<1<<20)cues.push({n,x});put(p,x);if(x.blob)blobs.set(n,x.blob);};
   if(files instanceof Map)for(const [n,x] of files)take(n,x);
-  else for(const f of files){if(/\.zip$/i.test(f.name)){if(!zip){said.push(f.name+' cannot be opened here. Unpack it first.');continue;}try{const Z=await zip.open(f);for(const e of Z.entries)if(!e.dir)take(e.path,{size:e.size,read:e.read});}catch(e){said.push(f.name+': '+e.message);}}
-    else if(/\.rar$/i.test(f.name)&&root.RabRar){try{const Z=await root.RabRar.open(f);for(const e of Z.entries)if(!e.dir)take(e.path,{size:e.size,read:e.read,unpack:e.blob});}catch(e){said.push(f.name+': '+e.message);}}
+  else for(const f of files){if(/\.zip$/i.test(f.name)){if(!zip){said.push(f.name+' cannot be opened here. Unpack it first.');continue;}try{const Z=await zip.open(f);for(const e of Z.entries)if(!e.dir)take(e.path,{size:e.size,read:e.read});}catch(e){no(f.name,e);}}
+    else if(/\.rar$/i.test(f.name)&&root.RabRar){try{const Z=await root.RabRar.open(f);for(const e of Z.entries)if(!e.dir)take(e.path,{size:e.size,read:e.read,unpack:e.blob});}catch(e){no(f.name,e);}}
     else if(/\.rar$|\.7z$/i.test(f.name))said.push(f.name+' cannot be opened here. Unpack it first, then choose the folder or the files in it.');
     else take(f.webkitRelativePath||f.path||f.name,{size:f.size,blob:f,read:async()=>new Uint8Array(await f.arrayBuffer())});}
   /* the largest image that can be read is the game's; the others may hold its sound tracks */
   discs.sort((a,b)=>b.x.size-a.x.size);
   for(const d of discs){if(image)break;try{if(!iso)throw new Error('CD images cannot be read here');const b=d.x.blob||(d.x.unpack?await d.x.unpack():new Blob([await d.x.read()])),D=await iso.openIso(b);blobs.set(d.n,b);image=b;imageName=d.n;
       let paths=[...D.files.keys()];if(o.rank)paths.sort((a,b)=>o.rank(a)-o.rank(b));for(const p of paths)put(p,{size:D.files.get(p).size,read:()=>D.get(p)});}
-    catch(e){said.push(d.n+': '+e.message);}}
-  for(const c of cues)if(!tracks.length&&cue)try{tracks=cue.read(new TextDecoder('latin1').decode(await c.x.read()));}catch(e){said.push(c.n+': '+e.message);}
-  for(const d of discs)if(!blobs.has(d.n)&&tracks.some(t=>t.audio&&t.file===d.n))try{blobs.set(d.n,new Blob([await d.x.read()]));}catch(e){said.push(d.n+': '+e.message);}
+    catch(e){no(d.n,e);}}
+  for(const c of cues)if(!tracks.length&&cue)try{tracks=cue.read(new TextDecoder('latin1').decode(await c.x.read()));}catch(e){no(c.n,e);}
+  for(const d of discs)if(!blobs.has(d.n)&&tracks.some(t=>t.audio&&t.file===d.n))try{blobs.set(d.n,new Blob([await d.x.read()]));}catch(e){no(d.n,e);}
   const get=p=>{const q=p.toUpperCase().replace(/\\/g,'/').split('/'),n=q.pop();return q.length&&by.get(q.pop()+'/'+n)||by.get(n);};
   /* a track list may speak of its image by a name the player has changed since */
   const blob=n=>blobs.get(n)||(DISC.test(n)?image:null),songs=tracks.filter(t=>t.audio).map(t=>t.n),most=(o.longest||1200)*44100*4;

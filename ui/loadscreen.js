@@ -66,7 +66,7 @@ const ZIP={maxTotal:1536*MB,maxFile:1024*MB,maxRatio:1100};
 /* .rar archives are rare, so their reader (import/rar.js) is fetched when the first one comes */
 const HERE=root.document&&document.currentScript&&document.currentScript.src||'';let rar=null;
 function openRar(f){const get=root.RabRar?Promise.resolve():rar=rar||new Promise((ok,no)=>{const s=document.createElement('script');s.src=new URL('../import/rar.js',HERE||location.href).href+(/\?.*$/.exec(HERE)||[''])[0];s.onload=ok;s.onerror=()=>{rar=null;no(new Error('the reader of .rar archives could not be fetched. Unpack it and choose the folder'));};document.head.appendChild(s);});
-  return get.then(()=>root.RabRar.open(f,{maxFile:ZIP.maxFile}));}
+  return get.then(()=>root.RabRar.open(f,ZIP));}
 /* where a mod's file goes in the MODS layout: kept from MODS/ on if its path has one, put in a folder named for the folder
    it came in, or, chosen on its own, in the loose files' own folder (RabMods.loosePath) */
 function modPath(p){p=String(p).replace(/\\/g,'/').replace(/^\//,'');const i=p.search(/(^|\/)MODS?\//i);if(i>=0)return p.slice(i).replace(/^\//,'');
@@ -209,21 +209,21 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
     busy=true;go();try{modResult=await M.load(modSources,{ruleset:cfg.ruleset,files:cfg.ruleset&&cfg.ruleset.files});}
     catch(e){modResult={mods:[],report:['The mods could not be read: '+e.message]};}busy=false;
     const r=[...modNote,...modResult.report];q('.rl-mods').innerHTML=r.length?'<ul class="rl-report">'+r.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':(modSources.length?'<p class="rl-fine">No mods were found in what you chose. A mod sits in a MODS folder, one folder per mod.</p>':'');go();}
-  async function addZips(list){for(const f of list){try{const z=await M.fromZip(f,ZIP);const names=z.sources.map(s=>s.path);
+  async function addZips(list){for(const f of list){try{const z=/\.rar$/i.test(f.name)?await openRar(f).then(Z=>({sources:Z.entries.filter(e=>!e.dir),problems:Z.problems})):await M.fromZip(f,ZIP);const names=z.sources.map(s=>s.path);
       const hasMods=names.some(p=>/(^|\/)MODS?\//i.test(p));
       /* a zip of one mod: its files straight in the zip, or inside one folder of its own (that folder is the mod) */
       const tops=new Set(names.map(p=>p.split('/')[0])),one=tops.size===1&&names.every(p=>p.includes('/'))?[...tops][0]:null;
-      for(const s of z.sources){let p=s.path;if(hasMods)p=p.slice(p.search(/(^|\/)MODS?\//i)).replace(/^\//,'');else if(one)p='MODS/'+p;else p='MODS/'+f.name.replace(/\.zip$/i,'')+'/'+p;modSources.push(Object.assign({},s,{path:p}));}
+      for(const s of z.sources){let p=s.path;if(hasMods)p=p.slice(p.search(/(^|\/)MODS?\//i)).replace(/^\//,'');else if(one)p='MODS/'+p;else p='MODS/'+f.name.replace(/\.(zip|rar)$/i,'')+'/'+p;modSources.push(Object.assign({},s,{path:p}));}
       modNote.push(...z.problems.map(x=>f.name+': '+x));}catch(e){modNote.push(f.name+' could not be read: '+e.message);}}
     loadMods();}
   inDir.onchange=()=>{addGame([...inDir.files].map(f=>({file:f,path:f.webkitRelativePath||f.name})));inDir.value='';};
   inFiles.onchange=()=>{addGame([...inFiles.files].map(f=>({file:f,path:f.name})));inFiles.value='';};
   /* the mods' own picker takes zips and loose files alike: a file that is not a zip is a loose file, read like a mod in a folder */
-  inZip.onchange=()=>{const l=[...inZip.files],z=l.filter(f=>/\.zip$/i.test(f.name));for(const f of l)if(!z.includes(f))modSources.push({path:modPath(f.name),size:f.size,read:async()=>new Uint8Array(await f.arrayBuffer())});
+  inZip.onchange=()=>{const l=[...inZip.files],z=l.filter(f=>/\.(zip|rar)$/i.test(f.name));for(const f of l)if(!z.includes(f))modSources.push({path:modPath(f.name),size:f.size,read:async()=>new Uint8Array(await f.arrayBuffer())});
     inZip.value='';if(z.length)addZips(z);else loadMods();};
   inMDir.onchange=()=>{for(const f of inMDir.files)modSources.push({path:modPath(f.webkitRelativePath||f.name),size:f.size,read:async()=>new Uint8Array(await f.arrayBuffer())});inMDir.value='';loadMods();};
-  for(const [sel,fn] of [['.rl-d1',async dt=>{progress(BIG(0),null);const got=await filesFromDrop(dt,n=>progress(BIG(n),null));if(!unzipping)done();addGame(got);}],['.rl-d2',async dt=>{const got=await filesFromDrop(dt);const zips=got.filter(x=>/\.zip$/i.test(x.path)).map(x=>x.file);
-      for(const x of got)if(!/\.zip$/i.test(x.path))modSources.push({path:modPath(x.path),size:x.file.size,read:async()=>new Uint8Array(await x.file.arrayBuffer())});
+  for(const [sel,fn] of [['.rl-d1',async dt=>{progress(BIG(0),null);const got=await filesFromDrop(dt,n=>progress(BIG(n),null));if(!unzipping)done();addGame(got);}],['.rl-d2',async dt=>{const got=await filesFromDrop(dt);const zips=got.filter(x=>/\.(zip|rar)$/i.test(x.path)).map(x=>x.file);
+      for(const x of got)if(!/\.(zip|rar)$/i.test(x.path))modSources.push({path:modPath(x.path),size:x.file.size,read:async()=>new Uint8Array(await x.file.arrayBuffer())});
       if(zips.length)addZips(zips);else loadMods();}]]){
     const d=q(sel);d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over');});d.addEventListener('dragleave',()=>d.classList.remove('over'));
     d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('over');fn(e.dataTransfer);});}

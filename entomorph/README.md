@@ -23,7 +23,7 @@ the original's own five.
 
 - **A finger:** hold to walk toward it, tap to use or strike; in lists and talks a tap is a click. Buttons for what the keys do lie at the edge.
 - **A controller:** the stick walks; in lists and panels it moves a pointer. Names are written in a box with the device's own keyboard.
-- **Saves:** the Saves tab keeps thirty, and also reads and writes the original's own `SAVEn.DAT`.
+- **Saves:** the Saves tab keeps thirty (packed small: about 140,000 characters for one that has been everywhere, where a browser gives a site about five million), and also reads and writes the original's own `SAVEn.DAT`.
 - **How it plays (ours, off in Classic):** sharper pictures (crisp 2x, crisp 4x or smooth), and keys in lists.
 
 ## Code

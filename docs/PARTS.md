@@ -27,6 +27,7 @@ See them all at work in `showcase/index.html` (the Old Keep). Its art, sounds an
 | Pictures in Windows programs | `import/winres.js` | Mouse pointers, bitmaps and words out of a 32-bit `.exe` or `.dll`, and a pointer as the page's own cursor |
 | A 256-colour painter | `render/paint8.js` | Clipped, see-through, mirrored, shaded and recoloured pictures on a picture of colour numbers, with no browser needed. Shown by the flat field |
 | A finger for a two-button mouse | `input/finger.js` | Hold is one button, a tap the other, a second finger taps while the first holds; in menus a click |
+| Long text made small | `lib/pack.js` | At once, for the browser's small store. `RabSaves.open({pack: true})` keeps a game's saves with it: Entomorph's longest became eight times smaller. Files a player exports stay plain |
 | CD track lists | `import/cue.js` | Where each track of a raw CD image begins (`.cue`), and cutting out the music |
 
 ## Giving a game the modern looks
@@ -47,7 +48,7 @@ It starts on Classic. To try it in any game now, add `?looks=1` to the address; 
 ## Migration notes
 
 - `thunder/smk.js` is now `import/smk.js` (the same reader, for any game). `mw2/mwdisc.js` still works as before, over `import/gamedisc.js`.
-- `ui/loadscreen.js` opens `.rar` archives for every game; a page has nothing to add.
+- `ui/loadscreen.js` opens `.rar` archives for every game, and mods packed as `.rar`, with the same limits as zips; a page has nothing to add.
 - `ui/menu.js`: a game with more than twelve save places shows the used ones and the next free one.
 - `ui.sound` in `underworld/game.js` now also says where a sound happened (x, y, z). A page that ignores the extra words works as before.
 - `audio/mixer.js` gained `buffer(name)`, `setMusicVolume(0..1)`, a third state for `music` (a song played once), and takes songs already read as well as XMI bytes. Older calls work as before.

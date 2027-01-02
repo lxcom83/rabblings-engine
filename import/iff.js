@@ -14,7 +14,7 @@ function chunks(b){need(b,12,'An IFF file');if(tag(b,0)!=='FORM')throw new Error
 function pbm(b){need(b,12,'A picture');if(tag(b,0)!=='FORM'||tag(b,8)!=='PBM ')throw new Error('This is not a picture of the kind expected.');const be=(o)=>b[o]<<8|b[o+1],b32=o=>(b[o]<<24|b[o+1]<<16|b[o+2]<<8|b[o+3])>>>0;
   let o=12,w=0,h=0,comp=0,palette=null,px=null;const cycles=[];
   while(o+8<=b.length){const t=tag(b,o),n=b32(o+4),d=o+8;
-    if(t==='BMHD'){w=be(d);h=be(d+2);comp=b[d+10];}
+    if(t==='BMHD'){w=be(d);h=be(d+2);comp=b[d+10];if(w>8192||h>8192)throw new Error('This picture says it is larger than any can be: this copy of the game looks damaged.');}
     else if(t==='CMAP')palette=b.slice(d,d+768);
     else if(t==='CRNG'){const rate=be(d+2),fl=be(d+4),lo=b[d+6],hi=b[d+7];if(rate&&hi>lo&&fl&1)cycles.push({rate,back:!!(fl&2),first:lo,count:hi-lo+1});}
     else if(t==='BODY'){const s=w+(w&1);px=new Uint8Array(w*h);let q=d;const end=Math.min(b.length,d+n),line=new Uint8Array(s);

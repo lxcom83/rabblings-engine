@@ -1,12 +1,14 @@
 /* Rabblings engine: opens .rar archives (RAR 5, what WinRAR has made since 2013) on the player's own device, in the same way as import/zip.js. Our own code:
    the layout after RARLAB's published notes; how the packing works is not in those notes, so it was written from general knowledge of the format and proved on
    archives made for the purpose. No unpacker's source was opened for it, and it only unpacks. Shared.
-     await RabRar.open(file, {maxFile}) -> {entries: [{path, size, dir, read(progress) -> bytes, blob(progress) -> Blob}], problems: [words]}
-         progress: optional, called with the bytes unpacked so far; maxFile: optional, files larger than this are left out, and said so
+     await RabRar.open(file, {maxFile, maxTotal, maxRatio}) -> {entries: [{path, size, dir, read(progress) -> bytes, blob(progress) -> Blob}], problems: [words]}
+         progress: optional, called with the bytes unpacked so far; maxFile, maxTotal, maxRatio: optional, as in import/zip.js: larger files, what goes over
+         the total, and archives that would unpack to far more than their own size are left out, and said so
    Large files are unpacked in pieces into a Blob, which a browser may keep on disk, so a whole CD image can be read. Files packed together ("solid")
    are unpacked in their order once, and kept. Not read, and said so: older archives (RAR 4 and before), those with a password, those in several parts. */
 (function(root){
 'use strict';
+const MOST=512<<20;/* no more memory than this to look back in */
 const NC=306,DC=64,LDC=16,RC=44,MIB=1<<20;
 let CRC=null;function crcTable(){if(CRC)return CRC;CRC=[];for(let k=0;k<8;k++)CRC.push(new Uint32Array(256));for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&1?0xedb88320^c>>>1:c>>>1;CRC[0][i]=c;}for(let i=0;i<256;i++)for(let k=1;k<8;k++)CRC[k][i]=CRC[k-1][i]>>>8^CRC[0][CRC[k-1][i]&255];return CRC;}
 function crc(c,b){const T=crcTable(),[a0,a1,a2,a3,a4,a5,a6,a7]=T;let i=0;const n=b.length-7;for(;i<n;i+=8){c^=b[i]|b[i+1]<<8|b[i+2]<<16|b[i+3]<<24;c=a7[c&255]^a6[c>>>8&255]^a5[c>>>16&255]^a4[c>>>24]^a3[b[i+4]]^a2[b[i+5]]^a1[b[i+6]]^a0[b[i+7]];}for(;i<b.length;i++)c=a0[(c^b[i])&255]^c>>>8;return c;}
@@ -17,7 +19,7 @@ function codes(len,from,count){const first=new Uint32Array(17),at=new Uint16Arra
   for(let l=1;l<=10;l++)for(let k=0;k<n[l];k++){const s=(begin[l]>>5)+(k<<10-l),v=order[at[l]+k]<<4|l;for(let q=0;q<1<<10-l;q++)quick[s+q]=v;}
   return {first,at,begin,order,quick,sum};}
 
-function unpacker(size){const ring=Math.max(size,8*MIB),win=new Uint8Array(ring),mask=ring-1;let pos=0,done=0,total=0,tables=null,old=[0,0,0,0],lastLen=0,filters=[];
+function unpacker(size){const ring=size,win=new Uint8Array(ring),mask=ring-1;let pos=0,done=0,total=0,tables=null,old=[0,0,0,0],lastLen=0,filters=[];
   const bits=new Uint8Array(20),lens=new Uint8Array(NC+DC+LDC+RC);
   /* one file: src gives the packed bytes in pieces; out takes the unpacked */
   async function file(src,want,solid,out,tick){if(!solid){tables=null;old=[0,0,0,0];lastLen=0;}filters=[];const start=total;let buf=new Uint8Array(0),p=0;
@@ -62,7 +64,7 @@ function unpacker(size){const ring=Math.max(size,8*MIB),win=new Uint8Array(ring)
 
 async function open(file,o){o=o||{};const bytes=async(a,z)=>new Uint8Array(await file.slice(a,Math.min(z,file.size)).arrayBuffer()),entries=[],problems=[];const sig=await bytes(0,8),S=[0x52,0x61,0x72,0x21,0x1a,7];
   if(S.some((v,i)=>sig[i]!==v))throw new Error('this is not a .rar archive');if(sig[6]!==1)throw new Error('this .rar is of an older kind (RAR 4 or before), which cannot be opened here. Unpack it first, or pack it again as .zip');
-  let at=8;const all=[];for(let guard=0;at<file.size&&guard<100000;guard++){let h=await bytes(at,at+4096),p=4;
+  let at=8,sum_=0;const all=[];for(let guard=0;at<file.size&&guard<100000;guard++){let h=await bytes(at,at+4096),p=4;
     const num=()=>{let v=0,m=1;for(let i=0;i<10;i++){const c=h[p++];if(c===undefined)throw new Error('this .rar is damaged');v+=(c&127)*m;if(!(c&128))return v;m*=128;}throw new Error('this .rar is damaged');};
     const n=num(),from=p,next=at+p+n;if(n>2*MIB)throw new Error('this .rar is damaged');if(from+n>h.length)h=await bytes(at,next);if(h.length<from+n)throw new Error('this .rar is cut short');if(((crc(-1,h.subarray(4,from+n))^-1)>>>0)!==((h[0]|h[1]<<8|h[2]<<16|h[3]<<24)>>>0))throw new Error('this .rar is damaged');
     const type=num(),fl=num(),extra=fl&1?num():0,data=fl&2?num():0;
@@ -70,20 +72,27 @@ async function open(file,o){o=o||{};const bytes=async(a,z)=>new Uint8Array(await
     if(type===2){const ff=num(),size=num();num();if(ff&2)p+=4;let sum=null;if(ff&4){sum=(h[p]|h[p+1]<<8|h[p+2]<<16|h[p+3]<<24)>>>0;p+=4;}const info=num();num();const len=num(),path=new TextDecoder().decode(h.subarray(p,p+len)).replace(/\\/g,'/');p+=len;
       let secret=false;for(let q=from+n-extra;q<from+n;){p=q;const k=num(),b=p;if(num()===1)secret=true;q=b+k;if(!k)break;}
       const e={path,size,dir:!!(ff&1),sum,method:info>>7&7,solid:!!(info&64),dict:0x20000*2**(info>>10&15),version:info&63,at:next,packed:data,why:''};
-      if(secret)e.why='has a password';else if(fl&24)e.why='lies in several parts';else if(e.version>0)e.why='is packed in a newer way';else if(ff&8)e.why='does not say how long it is';else if(o.maxFile&&size>o.maxFile)e.why='is too large';all.push(e);}
+      if(secret)e.why='has a password';else if(fl&24)e.why='lies in several parts';else if(e.version>0)e.why='is packed in a newer way';else if(ff&8)e.why='does not say how long it is';else if(o.maxFile&&size>o.maxFile)e.why='is too large';
+      if(!e.dir&&!e.why){sum_+=size;if(o.maxTotal&&sum_>o.maxTotal)e.why='is more than can be unpacked at once ('+Math.round(o.maxTotal/MIB)+' MB)';else if(o.maxRatio&&size>MIB&&sum_>o.maxRatio*file.size)e.why='would unpack to far more than the archive\'s size';}all.push(e);}
     at=next+data;}
   const tick=async()=>{await new Promise(r=>root.setTimeout?root.setTimeout(r,0):r());};
-  let U=null,upTo=0;const kept=new Map();
+  let U=null;const kept=new Map(),lost=new Map();
+  /* as much to look back in as the archive asks for, but never more than there is to unpack */
+  const room=(e,n)=>{let r=8*MIB;while(r<n&&r<e.dict)r*=2;if(r>MOST)throw new Error(e.path+' needs more memory to unpack than can be given here. Unpack it first');return r;};
   /* unpack one; what it leans on must have gone before */
-  async function work(e,told){let pos=e.at;const end=e.at+e.packed,src=async()=>{if(pos>=end)return null;const b=await bytes(pos,Math.min(end,pos+2*MIB));pos+=b.length;return b.length?b:null;};const pieces=[];let part=[],held=0,sum=-1,got=0;
+  async function work(e,told,ring){let pos=e.at;const end=e.at+e.packed,src=async()=>{if(pos>=end)return null;const b=await bytes(pos,Math.min(end,pos+2*MIB));pos+=b.length;return b.length?b:null;};const pieces=[];let part=[],held=0,sum=-1,got=0;
     const out=b=>{sum=crc(sum,b);got+=b.length;part.push(b);held+=b.length;if(held>=8*MIB){pieces.push(new Blob(part));part=[];held=0;if(told)told(got);}};
-    try{if(e.method===0){for(let b;(b=await src());)out(b);if(got!==e.size)throw new Error('damaged');}else{const need=Math.max(e.dict,8*MIB);if(!e.solid||!U){if(e.solid)throw new Error('damaged');if(!U||U.ring<need)U=unpacker(e.dict);}await U.file(src,e.size,e.solid,out,tick);}}
+    try{if(e.method===0){for(let b;(b=await src());)out(b);if(got!==e.size)throw new Error('damaged');}else{if(!e.solid||!U){if(e.solid)throw new Error('damaged');if(!U||U.ring<ring)U=unpacker(ring);}await U.file(src,e.size,e.solid,out,tick);}}
     catch(x){U=null;throw new Error(x.message==='damaged'?e.path+' is damaged in this .rar':x instanceof RangeError?e.path+' needs more memory than there is':x.message);}
     if(e.sum!=null&&((sum^-1)>>>0)!==e.sum)throw new Error(e.path+' is damaged in this .rar');return new Blob(pieces.concat(part));}
   let line=Promise.resolve();const files=all.filter(e=>!e.dir);
   /* one after the other, whoever asks; files that lean on earlier ones are unpacked from the first of their row, and all kept */
-  const blob=(e,told)=>line=line.catch(()=>{}).then(async()=>{if(e.why)throw new Error(e.path+' '+e.why+', and cannot be unpacked here');if(kept.has(e))return kept.get(e);const i=files.indexOf(e);let a=i;while(a>0&&files[a].solid)a--;let z=i;while(z+1<files.length&&files[z+1].solid)z++;
-    if(a===z)return work(e,told);U=null;for(let k=a;k<=z;k++)if(!kept.has(files[k])||!U)kept.set(files[k],await work(files[k],files[k]===e?told:null));return kept.get(e);});
+  const blob=(e,told)=>line=line.catch(()=>{}).then(async()=>{if(e.why)throw new Error(e.path+' '+e.why+', and cannot be unpacked here');if(kept.has(e))return kept.get(e);if(lost.has(e))throw new Error(lost.get(e));const i=files.indexOf(e);let a=i;while(a>0&&files[a].solid)a--;let z=i;while(z+1<files.length&&files[z+1].solid)z++;
+    const row=files.slice(a,z+1),ring=room(row.reduce((m,f)=>f.dict>m.dict?f:m),row.reduce((n,f)=>n+f.size,0));if(a===z)return work(e,told,ring);
+    /* once for the whole row, whatever comes of it: what cannot be had is remembered, and never tried again for each file after it */
+    U=null;let stop='';for(const f of row){if(!stop&&f.why)stop=' leans on '+f.path+', which '+f.why+', and cannot be unpacked here';if(stop){lost.set(f,f.path+stop);continue;}
+      try{kept.set(f,await work(f,f===e?told:null,ring));}catch(x){lost.set(f,x.message);if(!U)stop=' cannot be unpacked: '+f.path+', packed before it, is damaged';}}
+    U=null;if(kept.has(e))return kept.get(e);throw new Error(lost.get(e));});
   for(const e of all){if(e.why)problems.push(e.path+' '+e.why+'.');entries.push({path:e.path,size:e.size,dir:e.dir,blob:told=>blob(e,told),read:async told=>new Uint8Array(await (await blob(e,told)).arrayBuffer())});}
   return {entries,problems};}
 const api={open};
