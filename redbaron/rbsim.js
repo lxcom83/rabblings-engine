@@ -29,7 +29,7 @@ function check(s){const bad=[];if(!s||typeof s!=='object')return ['sky.yaml is e
   const c=s.clouds;if(!c||!['grid','cell','none_under','always_from','one_under','two_under','jitter','size'].every(k=>num(c[k])))bad.push('clouds needs grid, cell, none_under, always_from, one_under, two_under, jitter and size.');
   if(!list(s.seasons)||!s.seasons.every(x=>x&&x.id&&list(x.to)&&x.to.length===2&&/^[sfw]$/.test(x.ground)))bad.push('seasons needs entries with id, to (month, day) and ground (s, f or w).');
   if(!s.formations||!list(s.formations.spacings)||!num(s.formations.use))bad.push('formations needs spacings and use.');
-  if(!s.airfield||!['stagger','climb','gate','gate_step'].every(k=>num(s.airfield[k])))bad.push('airfield needs stagger, climb, gate and gate_step.');
+  if(!s.airfield||!['stagger','climb','land_gap','near'].every(k=>num(s.airfield[k])))bad.push('airfield needs stagger, climb, land_gap and near.');
   return bad;}
 /* FORMATNS.DAT (0x4d1860): a dated table, u16 count at 20 and u16 record size at 22, records from byte 100. A record: u8 the
    fewest planes, u8 the most, u8 (0x4d16e0 reads it: unknown), u8 1 when only an even step from the fewest will do

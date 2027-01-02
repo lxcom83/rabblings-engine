@@ -62,15 +62,68 @@ formations:
 # ---- take-off and landing. Where each plane stands, where it touches down and which way, is the game's own, read from the
 # player's files (aerolane.dat). (game, 0x4ac4f0) stagger: the seconds between the looks at who may take off next;
 # roll_mph: how fast the plane ahead must be rolling; up_ft: how high a plane is when it is away from the field. (ours) climb:
-# metres over the field at which the climb-out ends; gate: metres from the field of the approach's gate; gate_step: how
-# many metres further back each plane after the first begins its approach.
+# metres over the field at which the climb-out ends.
 airfield:
   stagger: 2
   roll_mph: 5
   up_ft: 10
   climb: 150
-  gate: 2500
-  gate_step: 1400
+  # (game, 0x4ac340, 0x4ac380, 0x408270) landing, in feet and miles an hour: near: how close to the field the flight's
+  # landing begins; land_gap: seconds between the planes sent down, the last seat first and the leader last. Circles flown
+  # round the place, each a radius, a height and a speed: wait (till his turn), join (coming down, until under below), short
+  # (lined up too badly), again (too high over the place)
+  near: 21120
+  land_gap: 10
+  wait_r: 8870
+  wait_h: 1300
+  join_r: 8131
+  join_h: 600
+  below: 900
+  short_r: 7392
+  short_h: 275
+  again_r: 7392
+  again_h: 300
+  circle_mph: 90
+  again_mph: 150
+  # the approach: he steers for a point up the line in, slide of the way left and turn_in more the worse he is lined up (of
+  # far at most); the height is slope of that (top at most, keep_h at least until the last glide); the speed at height h is
+  # speed_at x the fourth root of h; off and across: degrees to the place, and off the line, he goes on with; grace: seconds
+  # before he is judged again
+  far: 7392
+  slide: 0.6
+  turn_in: 0.4
+  slope: 0.0541
+  top: 500
+  keep_h: 200
+  speed_at: 23.25
+  off: 60
+  across: 100
+  grace: 20
   # (ours) only for a copy without aerolane.dat: metres to the side and behind the plane before it
   park_side: 28
   park_back: 30
+
+# The machine guns on the ground along the front (game, 0x4fcb50 to 0x4fe2a5, and its AI preferences groundGunnerBase,
+# groundGunnerNoise and groundGunnerConvergence), in feet, seconds and degrees: range: how near an enemy plane must come; low
+# and high: how steeply they can fire; lay: seconds to lay on a new plane; a burst lasts burst_least and up to burst_more
+# longer, a pause pause and pause_foot for each foot to the plane, and up to as much again; speed: the round's, in feet a
+# second; base: how far off they may begin; noise: how the aim wanders; converge: how fast it closes, a second; reset: after
+# so long without firing they begin again; awake: how near the player they are worked. (ours) damage: a round's.
+ground_guns:
+  range: 5280
+  low: 10
+  high: 85
+  lay: 7
+  burst_least: 1
+  burst_more: 2
+  pause: 3
+  pause_foot: 0.001
+  rpm: 500
+  speed: 1750
+  life: 2.9
+  base: 8
+  noise: 0.18
+  converge: 1.6
+  reset: 2.5
+  awake: 18480
+  damage: 1

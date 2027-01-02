@@ -109,8 +109,9 @@ function button(into,id,text,tip,fn,def){const b=el('button',{type:'button',text
    hurt to fly; ours where the program is not among the files */
 function endWhy(k){const W=E&&E.endWords&&E.endWords();return W&&W[k]&&W[k].length?W[k].join(' '):null;}
 function why0(){const me=E.me(),F=E.fight(),e0=F&&F.planes[0];if(!me||!e0)return '';
-  if(me.onGround&&!me.crashed&&(me.speed||0)<3&&(E.mission()&&E.mission().time>30))return endWhy('landed')||'Down on the field. End the mission?';
+  if(me.onGround&&!me.crashed&&(me.speed||0)<3&&(E.mission()&&E.mission().time>30)){const M=E.mission();return M.sideAt&&M.mySide&&M.sideAt(me.pos.x,me.pos.z)!==M.mySide&&endWhy('hostile')||endWhy('landed')||'Down on the field. End the mission?';}
   if(e0.hp0&&e0.hp<e0.hp0*.5)return endWhy('damaged')||'Your machine is badly shot about. End the mission?';   /* (ours) from half its strength gone */
+  const M=E.mission();if(M)return endWhy(M.done?'complete':'incomplete')||(M.done?'Your mission is complete. End it?':'Your mission is not complete. End it?');
   return '';}
 function endMenu(why){const over=!!why;if(why==null)why=why0()||null;const b=box('endflight',{msg:why||''});
   button(b,'fm-end','End Mission','End the mission now: it counts as flown',()=>{closeBox();E.endMission();});
@@ -170,13 +171,22 @@ function keypad(){build();if(!ui.pad.hidden){ui.pad.hidden=true;return;}ui.pad.i
 /* ---------- targets: the game's E F M N D T L O ---------- */
 const SIGHT=3000,FAR=8000;
 function planesBy(kind){const F=E.fight(),me=F&&F.planes[0];if(!F||!me)return [];const P=me.p.pos;
-  const live=F.planes.filter(q=>q!==me&&!q.dead&&!q.still);const top=e=>{let x=e,n=0;while(x.lead&&x.lead!==x&&n++<9)x=x.lead;return x;},mine=top(me);
+  const MB=E.mission()&&E.mission().balloons||[],live=F.planes.filter(q=>q!==me&&!q.dead&&(!q.still||(kind==='tgtengage'||kind==='tgtthreat')&&MB.includes(q)));const top=e=>{let x=e,n=0;while(x.lead&&x.lead!==x&&n++<9)x=x.lead;return x;},mine=top(me);
   let l=kind==='tgtenemy'||kind==='tgtengage'||kind==='tgtthreat'?live.filter(q=>q.side!==me.side):kind==='tgtfriend'?live.filter(q=>q.side===me.side):kind==='tgtform'?live.filter(q=>q.side===me.side&&top(q)===mine):live;
+  /* (game, 0x4c57d0) the enemy to engage and the greatest threat, by the program's own sums (rulesets/redbaron/skill.yaml, targets): the
+     square of his distance, weighed by two angles: how far off his tail I stand, and how far off my nose he is. To engage, the
+     least of both is best (I am behind him, he is ahead); the threat is the other way about (he points at me from behind).
+     Only those within so far, and not too high above or too far below; the mission's own target comes before all */
+  const TG=(kind==='tgtengage'||kind==='tgtthreat')&&E.skill&&E.skill()&&E.skill().targets;if(TG){const M=E.mission(),V3=E.THREE.Vector3,FT=.3048,up=new V3(0,1,0),own=new Set(M&&(M.recon||[]).concat(M.balloons||[])||[]),inv=me.p.quat.clone().invert(),out=[];
+    for(const q of l){const v=q.p.pos.clone().sub(P),d=v.length()/FT,hers=own.has(q);if(d>TG.miles*5280||d<TG.least_feet)continue;if(!hers&&(v.y/FT>=TG.above_feet||v.y/FT<-TG.below_feet))continue;
+      const h=new V3(0,0,-1).applyQuaternion(q.p.quat),aspect=Math.atan2(v.x,-v.z)-Math.atan2(h.x,-h.z),b=v.clone().applyQuaternion(inv),bearing=Math.atan2(b.x,-b.z),W=kind==='tgtengage'?TG.engage:TG.threat,f=kind==='tgtengage'?x=>Math.abs(Math.sin(x/2)):x=>Math.abs(Math.cos(x/2));
+      let s=d*d*(W*f(aspect)+1)*(W*f(bearing)+1);if(hers)s-=TG.mission*d*d;out.push([s,q]);}
+    return out.sort((a,b)=>a[0]-b[0]).map(x=>x[1]);}
   const far=kind==='tgtany'?FAR:SIGHT;l=l.filter(q=>q.p.pos.distanceTo(P)<far);
   const fw=new E.THREE.Vector3(0,0,-1).applyQuaternion(me.p.quat);
   const score=q=>{const d=q.p.pos.distanceTo(P),to=q.p.pos.clone().sub(P).normalize();
-    if(kind==='tgtengage')return d*(1.6-fw.dot(to));   /* (ours) near and ahead */
-    if(kind==='tgtthreat'){const his=new E.THREE.Vector3(0,0,-1).applyQuaternion(q.p.quat);return d*(1.6+his.dot(to));}   /* (ours) near and pointing at me */
+    if(kind==='tgtengage')return d*(1.6-fw.dot(to));   /* (ours, without the ruleset) near and ahead */
+    if(kind==='tgtthreat'){const his=new E.THREE.Vector3(0,0,-1).applyQuaternion(q.p.quat);return d*(1.6+his.dot(to));}   /* (ours, without the ruleset) near and pointing at me */
     return d;};
   return l.sort((a,b)=>score(a)-score(b));}
 function marksNear(){const W=E.world(),me=E.me();if(!W||!me||!W.marks)return [];const out=[];
@@ -196,18 +206,20 @@ function tpos(){const t=S.target;if(!t)return null;if(t.p){if(t.dead)return null
 function steer(me,dir,alt,thr){const T=E.THREE,q=me.quat,inv=q.clone().invert(),l=dir.clone().applyQuaternion(inv),r=new T.Vector3(1,0,0).applyQuaternion(q),u=new T.Vector3(0,1,0).applyQuaternion(q),f=new T.Vector3(0,0,-1).applyQuaternion(q);
   const yawErr=Math.atan2(l.x,-l.z),want=clamp(yawErr*1.4,-1.05,1.05),bank=-Math.atan2(r.y,u.y),vs=f.y*(me.speed||0),vsWant=clamp((alt-me.pos.y)*.06,-7,7);
   const roll=clamp((want-bank)*1.8,-1,1),pitch=clamp((vsWant-vs)*.07+Math.abs(want)*.22,-.8,.9);return {pitch,roll,yaw:0,throttle:thr};}
-function autopilot(me){const T=E.THREE,M=E.mission(),F=E.fight();if(!me)return null;const f=new T.Vector3(0,0,-1).applyQuaternion(me.quat);
+function autopilot(me,dt){const T=E.THREE,M=E.mission(),F=E.fight();if(!me)return null;
+  /* full: a computer pilot has the plane (rbmission.js M.fly; with no mission, the fight's own pilot) */
+  if(S.ap==='full'&&F&&F.pilot){if(M&&M.fly&&!M.over)return M.fly(dt);const e=F.planes[0];if(e&&planesBy('tgtengage').length&&!me.onGround){if(e.skill0!==undefined)e.skill=.8;return F.pilot(e,dt);}}
+  if(M&&M.autopilot&&S.ap!=='full')M.autopilot(false);const f=new T.Vector3(0,0,-1).applyQuaternion(me.quat);
   /* on the field it waits for his turn, as the flight's other pilots do (rbmission.js) */
   if(me.onGround&&M&&M.onField&&!M.cleared)return {pitch:0,roll:0,yaw:0,throttle:0};
   /* (ours) a take-off: the tail kept down and the wings level at full throttle until the speed is safely over the stall, then away */
   {const gh=E.world().t.heightAt(me.pos.x,me.pos.z),above=me.pos.y-gh,vs=me.vstall||me.vs||25;if(above<60&&(me.speed||0)<vs*1.6){const bank=-Math.atan2(new T.Vector3(1,0,0).applyQuaternion(me.quat).y,new T.Vector3(0,1,0).applyQuaternion(me.quat).y);return {pitch:me.onGround?0:.15,roll:clamp(-bank*1.5,-1,1),yaw:0,throttle:1};}}
-  if(S.ap==='full'&&F){const foes=planesBy('tgtengage');const q=foes[0];if(q&&q.p.pos.distanceTo(me.pos)<2500){const lead=q.p.pos.clone().addScaledVector(new T.Vector3(0,0,-1).applyQuaternion(q.p.quat),(q.p.speed||40)*q.p.pos.distanceTo(me.pos)/820);
-      const d=lead.clone().sub(me.pos),dist=d.length();d.normalize();const i=steer(me,d,lead.y,1);i.fire=dist<380&&f.dot(d)>Math.cos(.05);return i;}}
   if((S.ap==='nav'||S.ap==='full')&&M&&M.wps&&M.wps.length){if(S.navAt<(M.myLeg|0))S.navAt=M.myLeg|0;let w=M.wps[Math.min(S.navAt,M.wps.length-1)];
     if(w&&Math.hypot(w.x-me.pos.x,w.z-me.pos.z)<500&&S.navAt<M.wps.length-1){S.navAt++;w=M.wps[S.navAt];}
     if(w){const d=new T.Vector3(w.x-me.pos.x,0,w.z-me.pos.z).normalize();return steer(me,d,Math.max(w.y,E.world().t.heightAt(me.pos.x,me.pos.z)+150),.8);}}
   const flat=new T.Vector3(f.x,0,f.z);if(flat.lengthSq()<1e-6)flat.set(0,0,-1);flat.normalize();if(S.holdAlt==null)S.holdAlt=me.pos.y;return steer(me,flat,S.holdAlt,.7);}
-function setAp(v){const was=S.ap;S.ap=v;S.holdAlt=null;S.navAt=0;if(v)message(say(v==='full'?'apfull':v==='nav'?'apnav':'aplevel'));else{if(was)message(say('apoff'));S.tc=1;}}
+function setAp(v){const was=S.ap;S.ap=v;if(v&&!S.engine)act('engine');   /* (game) the autopilot starts the engine */
+  S.holdAlt=null;S.navAt=0;if(v)message(say(v==='full'?'apfull':v==='nav'?'apnav':'aplevel'));else{if(was)message(say('apoff'));const M=E.mission();if(M&&M.autopilot)M.autopilot(false);S.tc=1;}}
 function enemyNear(){const F=E.fight(),me=F&&F.planes[0];return !!(F&&me&&F.planes.some(q=>q.side!==me.side&&!q.dead&&!q.still&&q.p.pos.distanceTo(me.p.pos)<SIGHT));}
 
 /* ---------- what each key does ---------- */
@@ -317,7 +329,7 @@ function stickCam(inp,dt){const v=E.view(),x=inp.roll||0,y=inp.pitch||0;S.stickc
   return Object.assign({},inp,{pitch:S.lastIn?S.lastIn.pitch:0,roll:S.lastIn?S.lastIn.roll:0});}
 function input(inp,dt){if(!E)return inp;const me=E.me();
   if(S.held.stickcam||padButton2()){inp=stickCam(inp,dt);}else{S.stickcam=false;S.lastIn={pitch:inp.pitch||0,roll:inp.roll||0};}
-  if(S.ap&&me&&!me.crashed){const a=autopilot(me);if(a){if(a.throttle!=null)E.setThr(a.throttle);return Object.assign({},inp,a,{throttle:S.engine?a.throttle:0});}}
+  if(S.ap&&me&&!me.crashed){const a=autopilot(me,dt);if(a){if(a.throttle!=null)E.setThr(a.throttle);return Object.assign({},inp,a,{throttle:S.engine?a.throttle:0});}}
   const o=Object.assign({},inp);o.yaw=clamp((o.yaw||0)+S.rud,-1,1);if(!S.engine)o.throttle=0;return o;}
 const scale=()=>S.tc;
 
@@ -356,8 +368,12 @@ function begin(o={}){strings();S.rockets=o.rockets|0;S.rk=S.rk||[];for(const r o
   apply(prefs());}
 /* (game, 0x52fd41) his turn to take off: "You can take off now" */
 function cleared(){message(say('takeoff'),6);}
+/* (game) down on his field and stopped: "You have landed. Do you wish to end the mission?" */
+function landed(){if(!S.menu)endMenu();}
+/* (game, 0x4ac422) and his turn to land: "You are cleared to land" */
+function landNow(){message(say('land'),6);}
 function end(){closeBox();for(const r of S.rk||[])if(r.mesh&&r.mesh.parent)r.mesh.parent.remove(r.mesh);S.rk=[];if(ui){ui.pad.hidden=true;ui.map.hidden=ui.wing.hidden=ui.fps.hidden=ui.tc.hidden=true;ui.msg.hidden=true;}S.tc=1;S.ap=null;S.map=false;}
-const api={KEYS,BY_CODE,attach,begin,end,act,input,scale,camera,frame,keypad,endMenu,prefsMenu,closeMenu:closeBox,prefs,message,cleared,
+const api={KEYS,BY_CODE,attach,begin,end,act,input,scale,camera,frame,keypad,endMenu,prefsMenu,closeMenu:closeBox,prefs,message,cleared,landNow,landed,
   get state(){return {rockets:S.rockets|0,rocketsFlying:(S.rk||[]).length,stickcam:!!S.stickcam,tc:S.tc,ap:S.ap,rudder:S.rud,engine:S.engine,target:S.target?(S.target.name||'target'):null,targetKind:S.tkind,slew:!!S.slew,view:E?E.view():null,menu:S.menu?S.menu.kind:null,map:S.map,page:S.page,fps:S.fps,wing:S.wing,see:S.see,cam:Object.assign({},S.cam),thr:E?E.thr():null};},
   get flying(){return !!(E&&E.flying());}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBKeys=api;

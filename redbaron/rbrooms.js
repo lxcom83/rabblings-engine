@@ -35,7 +35,7 @@ const ROOMS={
   realism:{pic:'rmreal.bmp',pal:'pref.pal',pba:'rmreal.pba',noHead:true,buttons:[],keep:[[42,6,566,314],[200,272,110,32,48,272],[200,304,110,14,48,304]]},   /* keep: (ours) the boards' places, measured on the pictures; [x, y, w, h, to x, to y] a patch of the board laid over the operator's head where he sits in front of it */
   squadron:{pic:'rmsquad.bmp',pal:'rmsquad.pal',pba:'rmsquad.pba',head:[160,0],
     buttons:[['kills',0,0,'The kill board: the squadron\'s pilots and their victories'],['dossiers',1,1,'Each pilot\'s dossier'],['info',2,2,'The squadron: its aerodrome, quality and planes'],
-      ['transfer',3,3,'Ask HQ for a transfer'],['paint',4,4,'Paint shop: not here yet'],['campaign',5,5,'Back to the campaign (Escape)'],['menu',6,6,'The main menu']]},   /* slot 6 ours */
+      ['transfer',3,3,'Ask HQ for a transfer'],['paint',4,4,'The paint shop: what your plane, and the squadron\'s, are flown in'],['campaign',5,5,'Back to the campaign (Escape)'],['menu',6,6,'The main menu']]},   /* slot 6 ours */
   person:{pic:'rmperson.bmp',pal:'rmperson.pal',pba:'rmperson.pba',head:[120,0],   /* (ours) the heading's place, and the slots */
     buttons:[['log',0,0,'Your victories, medals and log'],['stats',1,1,'Your personal record'],['medals',2,2,'Your medals'],['campaign',3,3,'Back to the campaign (Escape)'],['menu',4,4,'The main menu']]},
   medals:{pic:{german:'medgerm.bmp',allied:'medally.bmp'},pal:{german:'medalgrm.pal',allied:'medally.pal'},pba:'book.pba',platePba:'book.pba',platePal:'blotter.pal',noHead:true,
@@ -54,6 +54,8 @@ const ROOMS={
 for(const k of ['acesbook','dossier','statbook','sqpilots','sqinfo','intelaces','intelsquads','transfer'])ROOMS[k]={pic:'blotter.bmp',pal:'blotter.pal',noHead:true,buttons:[],book:true};
 /* the game's chalk boards (rbboard.js): the briefing, the debrief and the mission builder (game: planchlk.bmp, planner.pal) */
 for(const k of ['brief','debrief','planner'])ROOMS[k]={pic:'planchlk.bmp',pal:'planner.pal',noHead:true,buttons:[],board:true};
+/* the paint shop and its Paint Plane page (rbpaint.js) */
+ROOMS.paintshop={pic:'rmmark.bmp',pal:'rmmark.pal',noHead:true,buttons:[],board:true};ROOMS.paintplane={pic:'rmpaint.bmp',pal:'rmpaint.pal',noHead:true,buttons:[],board:true};
 /* the campaign's Next Mission room (game: rmnext.bmp, its plates in the column; the heading's place ours to the dot) */
 ROOMS.nextmis={pic:'rmnext.bmp',pal:'rmnext.pal',pba:'rmnext.pba',head:[166,0],buttons:[['fly',0,0,'Fly the mission'],['plan',1,1,'The flight plan: the navigation chart'],['rebrief',2,2,'The briefing again'],['campaign',3,3,'Back to the campaign (Escape)']]};
 const FROM={single:'Single Mission',campaign:'Campaign',menu:'Main Menu'};
@@ -329,6 +331,14 @@ function create(env){
     medals:()=>medalsRoom('campaign'),newpilot:()=>BK?open('dossier',{from:'campaign',fresh:true}):careerPanel('newPilot'),intel:()=>open('intel',{from:'campaign'})}};
   /* (game) one newspaper at a time over the campaign room, Done to the next; after the last, the room and its notices */
   function newspapers(pl,list,i){closePanel();const x=list[i],p=panel(0,0,640,480,'news');if(!p)return;p.style.cssText+=';padding:0;border:0;background:none;box-shadow:none;overflow:hidden;z-index:60';
+    if(x.kind&&x.kind!==2){/* (game) the other kinds of dated page: a page of history, a typed report, a message on the tape, a report on a card */
+      for(const e of R.querySelectorAll('.campdate'))e.style.visibility='hidden';p.dataset.kind=x.kind;   /* the room shows round the torn film */
+      const S=root.RabRBNews.show(x,{read:env.read,fli:root.RabFLI,bitmap:pic,add:(tag,css)=>{const e=el(tag,css);p.append(e);return e;}});
+      const next=()=>{S.stop();if(i+1<list.length)newspapers(pl,list,i+1);else{closePanel();open('campaign',{view:'last'});}};escBack=next;
+      const b=el('button','position:absolute;left:'+260/6.4+'%;top:'+443/4.8+'%;width:'+119/6.4+'%;height:'+34/4.8+'%;z-index:9',{type:'button',textContent:'Done',className:'news-done'});b.onclick=()=>{click();next();};p.append(b);
+      {const f=(pba('book.pba')||[])[6];if(f){b.textContent='';b.title='Done';b.setAttribute('aria-label','Done');b.style.cssText+=';border:0;padding:0;background:url('+url(f,pal('blotter.pal'))+') 0 0/100% 100%';}}
+      p.onclick=e=>{if(e.target!==b)S.finish();};   /* a click or a tap: straight to its end */
+      S.done.then(ok=>{if(p.isConnected)p.dataset.drawn=ok?'1':'0';});return;}
     for(const e of R.querySelectorAll('.campdate'))e.style.visibility='hidden';   /* (game) no date over the paper */
     const cv=el('canvas','position:absolute;left:0;top:0;width:100%;height:100%');cv.width=640;cv.height=480;p.append(cv);
     const put=(e,l,t,w,h)=>{e.style.cssText+=';position:absolute;margin:0;left:'+l/6.4+'%;top:'+t/4.8+'%;width:'+w/6.4+'%'+(h?';height:'+h/4.8+'%':'');p.append(e);return e;};
@@ -382,7 +392,21 @@ function create(env){
         const d=strings('sqdisp.dat'),q=panel(172,60,300,150,'paper notice');if(q){const dead=nw.filter(x=>x.kind==='death'||x.kind==='missing').map(x=>(w?K.abbr(w,pl.nation,x.rank)+'.':'')+' '+x.name),nu=nw.filter(x=>x.kind==='new').map(x=>x.name);
           if(dead.length)add(q,'p',(d.get(110)||'Pilot deaths:')+' '+dead.join(', ')+'.');if(nu.length)add(q,'p','New pilots: '+nu.join(', ')+'.');if(!dead.length&&!nu.length)add(q,'p','No news of the squadron.');
           const b=el('button');b.textContent='Done';b.onclick=()=>closePanel();add(q,'div',null,'bar').append(b);return;}}
-      if(ours.on('rooms'))kills();},act:{kills,dossiers:()=>BK?open('sqpilots',{from:'campaign'}):dossiers(),info:()=>BK?open('sqinfo',{from:'campaign'}):info(),transfer(){if(BK&&P()&&P().status==='active')open('transfer',{from:'squadron'});else open('campaign',{view:'transfer'});},paint(){},campaign:()=>open('campaign',{view:false})}};
+      if(ours.on('rooms'))kills();},act:{kills,dossiers:()=>BK?open('sqpilots',{from:'campaign'}):dossiers(),info:()=>BK?open('sqinfo',{from:'campaign'}):info(),transfer(){if(BK&&P()&&P().status==='active')open('transfer',{from:'squadron'});else open('campaign',{view:'transfer'});},paint,campaign:()=>open('campaign',{view:false})}};
+  /* ---------- the paint shop (rbpaint.js) ---------- */
+  const PT=root.RabRBPaint?root.RabRBPaint.create({vol,sc:env.sc,click,rb:env.rb,W,pilot:()=>P(),pname,save(){const C=CUI();if(C&&C.save)C.save();},viewer(){if(!PV)PV=viewer();return PV;},done(kind){open(kind,{from:'campaign'});}}):null;
+  ROOM.paintshop={open(){if(PT&&R)PT.shop(R);}};ROOM.paintplane={open(){if(PT&&R)PT.plane(R);}};
+  /* (game) only an ace, or the squadron's senior pilot, may have a plane painted (0x432f90); the words are rmsquad.dat's */
+  async function paint(){const x=await needPilot();if(!x||!PT)return;if(root.RabRBPaint.rights(x.w,x.pl)){open('paintshop',{from:'campaign'});return;}
+    const d=[...strings('rmsquad.dat').values()];message(d.find(t=>/rank/.test(t))||'Only an ace, or the senior pilot of the squadron, may have a plane painted.',[[d.find(t=>/^Cont/.test(t))||'Continue']]);}
+  /* (game) a message in the campaign's own box (mssgcp.pba at 168, 174), its words in rmmain.pft, with one or two answers: [[word, what it does]] */
+  function message(text,answers,palName='rmmain.pal'){closePanel();const S=pba('mssgcp.pba'),PL=pal(palName),PG=root.RabRBPage;if(!R)return;const p=panel(168,174,305,132,'note msgbox',S[0]&&url(S[0],PL));if(!p)return;p.dataset.id='message';p.setAttribute('role','alertdialog');p.setAttribute('aria-label',text);
+    let F=null;try{F=PG.font(vol.get('rmmain.pft'));}catch(e){F=null;}const ink=PG.near(PL,20,14,8),words=(w,h,f)=>{const g=PG.page(w,h),c=el('canvas',null,{width:w,height:h});f(g);g.paint(c,PL);const x=c.getContext('2d'),im=x.getImageData(0,0,w,h);for(let k=0;k<w*h;k++)im.data[k*4+3]=g.px[k]?255:0;x.putImageData(im,0,0);return c;};
+    const put=(e,x,y,w,h)=>{e.style.position='absolute';e.style.left=x/305*100+'%';e.style.top=y/132*100+'%';e.style.width=w/305*100+'%';e.style.height=h/132*100+'%';p.append(e);return e;};
+    if(F){const L=PG.page(1,1).wrap(F,text,266);put(words(305,90,g=>L.slice(0,3).forEach((l,i)=>g.text(F,l,Math.round((305-F.width(l))/2),26+i*21-(L.length>2?8:0),ink))),0,0,305,90);}else add(p,'p',text);
+    const at2=answers.length>1?[31,183]:[107],B=answers.map(([w,fn],i)=>{const b=el('button',null,{className:'plate',type:'button',title:w});b.setAttribute('aria-label',w);b.dataset.id='answer-'+i;if(S[1])b.append(el('img',null,{className:'up',src:url(S[1],PL),alt:''}),el('img',null,{className:'down',src:url(S[2],PL),alt:''}));else b.textContent=w;
+      if(F){const c=words(91,27,g=>g.text(F,w,Math.round(45-F.width(w)/2),4,ink));c.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';b.append(c);}put(b,at2[i],90,91,27);b.onclick=()=>{click();closePanel();if(fn)fn();};return b;});
+    setTimeout(()=>{try{B[0].focus({preventScroll:true});}catch(e){}},0);return p;}
   async function mates(){const x=await needPilot();if(!x)return null;const {w,pl}=x;const sq=w.sq.get(pl.squadron);
     const aces=w.pilots.filter(a=>postedOn(a,pl.day)===pl.squadron);return {w,pl,sq,aces};}
   async function kills(){const x=await mates();if(!x)return;closePanel();const {w,pl,sq,aces}=x;const p=panel(170,46,466,420);if(!p)return;add(p,'h3','Kill board: '+(sq?K.sqName(sq):''));
@@ -466,23 +490,24 @@ function create(env){
     else{const o=r&&r.objects?r.objects(it.cls,it.no):null;if(o)table(p,[['Strength',o.strength]]);const t=txt('vp'+String(it.cls).padStart(2,'0')+String(it.no).padStart(2,'0')+'.txt');if(t)add(p,'p',t,'dim');}
     const rr=add(p,'div',null,'row');btn(rr,'Back','Back to the picture (Escape)',closePanel);}
   /* a small 3D view of its own in the room's frame (the hangar's renderer is behind the menus) */
-  function viewer(){const T=root.THREE;if(!T)return null;const cv=el('canvas','position:absolute;pointer-events:auto;touch-action:none;filter:none');let rd=null,scene,cam,shown=null,yaw=.7,pitch=.25,far=1,on=false,spin=true,drag=null,host=null;
+  const STILL=[2.2,.6];   /* (ours, by eye to the game's Paint Plane page) the plane's first place there: it stands still until turned */
+  function viewer(){const T=root.THREE;if(!T)return null;const cv=el('canvas','position:absolute;pointer-events:auto;touch-action:none;filter:none');let rd=null,scene,cam,hemi,sun,shown=null,yaw=.7,pitch=.25,far=1,on=false,spin=true,plain=false,drag=null,host=null;
     const init=()=>{if(rd)return true;try{rd=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});}catch(e){return false;}rd.setPixelRatio(Math.min(2,devicePixelRatio||1));rd.setClearColor(0x000000,0);scene=new T.Scene();   /* (game) the shape over the room's own blueprint, not a black box */
-      cam=new T.PerspectiveCamera(35,556/345,1,100000);scene.add(new T.HemisphereLight(0xeef2ff,0x6a6250,1.15));const s=new T.DirectionalLight(0xfff2dc,.8);s.position.set(300,600,400);scene.add(s);return true;};
+      cam=new T.PerspectiveCamera(35,556/345,1,100000);hemi=new T.HemisphereLight(0xeef2ff,0x6a6250,1.15);scene.add(hemi);sun=new T.DirectionalLight(0xfff2dc,.8);sun.position.set(300,600,400);scene.add(sun);return true;};
     cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];spin=false;cv.setPointerCapture(e.pointerId);});cv.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.01;pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY];});
     for(const ev of ['pointerup','pointercancel'])cv.addEventListener(ev,()=>{drag=null;});
-    let radius=100;const loop=()=>{if(!on)return;if(spin)yaw+=.006;const d=radius*(far?2.7:1.9);   /* the whole shape across the frame, as the game shows it, or nearer */cam.position.set(Math.sin(yaw)*Math.cos(pitch)*d,Math.sin(pitch)*d,Math.cos(yaw)*Math.cos(pitch)*d);cam.lookAt(0,0,0);
+    let radius=100;const loop=()=>{if(!on)return;if(spin)yaw+=.006;const d=radius*(plain?far?2.35:1.35:far?2.7:1.9);   /* the whole shape across the frame, as the game shows it, or nearer */if(plain){hemi.intensity=.62;sun.intensity=.5;}else{hemi.intensity=1.15;sun.intensity=.8;}cam.position.set(Math.sin(yaw)*Math.cos(pitch)*d,Math.sin(pitch)*d,Math.cos(yaw)*Math.cos(pitch)*d);cam.lookAt(0,0,0);
       const w=cv.clientWidth|0,h=cv.clientHeight|0;if(w&&h&&(cv.width!==Math.round(w*rd.getPixelRatio())||cv.height!==Math.round(h*rd.getPixelRatio()))){rd.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}rd.render(scene,cam);requestAnimationFrame(loop);};
     /* (game) behind the shape, the page's blueprint: preplane.bmp for the planes, pretank.bmp for the ground forces, prebldg.bmp
        for the structures (the room's palette; ours: drawn brighter, as the original shows its lines white) */
     const BP={},blue=page=>{const n=page===2?'pretank.bmp':page===3?'prebldg.bmp':'preplane.bmp';if(!(n in BP)){const b=vol.get(n);BP[n]=b?url(root.RabRB.bitmap(b),pal('rmprev.pal')):null;}return BP[n];};
     const setBlue=page=>{const u=blue(page);cv.style.background=u?'url('+u+') center/100% 100% no-repeat':'';cv.style.backgroundBlendMode='normal';};
-    return {start(){if(!init()||!R)return;host=R;const v=ROOMS.preview.view;at(cv,v[0],v[1],v[2]-v[0],v[3]-v[1]);const bd=R.querySelector('img.bd');if(bd)bd.after(cv);else R.prepend(cv);on=true;setBlue(0);requestAnimationFrame(loop);},
+    return {start(view){if(!init()||!R)return;host=R;plain=!!view;const v=view?[view[0],view[1],view[0]+view[2],view[1]+view[3]]:ROOMS.preview.view;at(cv,v[0],v[1],v[2]-v[0],v[3]-v[1]);const bd=R.querySelector('img.bd');if(bd)bd.after(cv);else R.prepend(cv);on=true;if(plain)cv.style.background='';else setBlue(0);requestAnimationFrame(loop);},
       stop(){on=false;if(cv.parentNode)cv.remove();},
       show(it){if(!rd)return;const r=env.rb(),M=r&&r.model;if(!M)return;if(shown){scene.remove(shown);shown.traverse(n=>{if(n.geometry)n.geometry.dispose();});shown=null;}
-        const hx=v=>v.toString(16).padStart(2,'0');let got=null;try{got=it.cls===3?M.plane(it.no,{detail:0}):M.shape(hx(it.cls)+hx(it.no)+'8000.dts',hx(it.cls)+hx(it.no)+'9000.dml',0,'00');}catch(e){got=null;}
-        if(!got)return;shown=new T.Group();const gr=got.group;gr.rotation.x=0;shown.add(gr);const box=new T.Box3().setFromObject(gr),c=box.getCenter(new T.Vector3());gr.position.sub(c);radius=Math.max(1,box.getSize(new T.Vector3()).length()/2);scene.add(shown);cam.far=radius*40;cam.near=radius/50;cam.updateProjectionMatrix();spin=true;
-        PV.showing=itemName(it);setBlue(it.page);},
+        const hx=v=>v.toString(16).padStart(2,'0');let got=null;try{got=it.cls===3?M.plane(it.no,{detail:0,scheme:it.scheme}):M.shape(hx(it.cls)+hx(it.no)+'8000.dts',hx(it.cls)+hx(it.no)+'9000.dml',0,'00');}catch(e){got=null;}
+        if(!got)return;shown=new T.Group();const gr=got.group;gr.rotation.x=0;shown.add(gr);const box=new T.Box3().setFromObject(gr),c=box.getCenter(new T.Vector3());gr.position.sub(c);radius=Math.max(1,box.getSize(new T.Vector3()).length()/2);scene.add(shown);cam.far=radius*40;cam.near=radius/50;cam.updateProjectionMatrix();
+        if(!it.keep){spin=!it.still;far=1;yaw=it.still?STILL[0]:.7;pitch=it.still?STILL[1]:.25;}PV.showing=itemName(it);if(!plain)setBlue(it.page);},
       turn(dy,dp){spin=false;yaw+=dy;pitch=Math.max(-1.2,Math.min(1.2,pitch+dp));},zoom(){far=far?0:1;},get on(){return on;},showing:null};}
 
   /* ---------- preferences ---------- */
@@ -680,7 +705,7 @@ function create(env){
   function act(bid){const r=ROOM[id];if(bid==='menu'){menu();return;}if(bid==='back'){if(id==='prefs'){if(came==='single')open('single');else if(came==='campaign')open('campaign',{view:false});else menu();}else if(r&&r.act&&r.act.back)r.act.back();else menu();return;}
     if(bid==='campaign'&&!(r&&r.act&&r.act.campaign)){open('campaign',{view:false});return;}
     if(r&&r.act&&r.act[bid])r.act[bid]();}
-  return {open,close,menu,get board(){return lastBoard;},get current(){return id;},get panel(){return panels[0]||null;},get viewer(){return PV;},act:b=>act(b)};}
+  return {open,close,menu,papers:(pl,list)=>newspapers(pl,list,0),get board(){return lastBoard;},get current(){return id;},get panel(){return panels[0]||null;},get viewer(){return PV;},act:b=>act(b)};}
 
 const api={ROOMS,slot,singles,previewItems,KIND_OF,KINDS,ART,art,ours,create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBRooms=api;

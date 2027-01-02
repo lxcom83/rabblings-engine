@@ -85,7 +85,7 @@ else (async()=>{const R=require('../redbaron/rbfiles.js'),T=require('../redbaron
   check(SQ.find(x=>x.id===f[0].squadron).side==='german'&&SQ.find(x=>x.id===f[1].squadron).side==='allied'&&r.dsc.squadron===f[0].squadron&&r.dsc.kind===12,'each flight from a squadron of its side that flew its plane that day');
   all.push(['OURS1',r,w]);}
  /* ---------- each mission started: the flights in the air are the file's ---------- */
- const data=await Mi.load(async nm=>{const f=ci(nm);return f?new Uint8Array(f):null;},rb);const specs=F.specs(ci('Acspecs.dat'));
+ let homeN=0,homeOf=0,homeDown=0;const data=await Mi.load(async nm=>{const f=ci(nm);return f?new Uint8Array(f):null;},rb);const specs=F.specs(ci('Acspecs.dat'));
  for(const [b,m] of all){const K=mapOf(m.dat.map);if(!K.t)K.t=F.terrain(THREE,rb,K.m,{pal:R.palette(rb.get('summer.pal')),geo:K.geo});
    const M=m.mis,FT=S.playerFlight(M),T0=FT.start,myId=FT.planes[M.player.position];
    const scene={add(){},remove(){}},fight=Fi.create(THREE,scene,{heightAt:K.t.heightAt}),me=F.plane(specs[myId]||{top:110,cruise:90,climb:900});me.pos=new THREE.Vector3();me.quat=new THREE.Quaternion();
@@ -107,5 +107,22 @@ else (async()=>{const R=require('../redbaron/rbfiles.js'),T=require('../redbaron
    /* a minute on: everything still flying, and any flight due by then come */
    for(let i=0;i<60*20;i++){fight.step(1/20,false,{pitch:0,roll:0,yaw:0,throttle:.8});me.step(1/20,{pitch:0,roll:0,yaw:0,throttle:.8},K.t.heightAt);Mi1.step(1/20);if(Mi1.over)break;}
    check(Math.abs(Mi1.clock-(T0+Mi1.time*1000))<1&&Mi1.pending.every(f=>f.waypoints[0].ms>Mi1.clock),b+': the mission\'s clock runs from the player\'s setting out ('+C.dateText(C.fromJulian(m.dat.day))+', '+(T0/36e5).toFixed(2)+' h)');
+   /* and home: every flight that lands brought within four miles of its field, its route flown. Sent down one at a time, ten
+      seconds apart, the last seat first and the leader last; the player told when it is his turn */
+   const homes=Mi1.flights.filter(r=>r.landW&&(r.planes.length>1||r.mine));
+   if(homes.length&&!Mi1.over&&homeN<12){homeN++;for(const q of fight.planes){q.passive=true;q.hp=1e9;}
+     for(const r of homes){r.onField=false;r.landing=false;const f=Mi1.fieldOf(r.landW),live=r.planes.filter(e=>!e.dead&&!e.gone);live.forEach((e,i)=>{e.phase=null;const x=f[0]+2600+i*60,z=f[1]+1500+i*60;e.p.pos.set(x,K.t.heightAt(x,z)+450,z);e.p.onGround=false;e.p.crashed=false;e.p.quat.identity();if(e.p.vel)e.p.vel.set(0,0,-42);e.p.speed=42;e.routeDone=true;if(e.route)e.route=e.route.slice(-1);e.wp=9;e.holding=false;});
+       if(r.mine){Mi1.myLeg=Mi1.wps.length-1;r.atLast=true;Mi1.time=Math.max(Mi1.time,61);}}
+     let told=null,T=0;Mi1.onLand=()=>{told=T;};const sent=new Map(homes.map(r=>[r,[]])),at=me.pos.clone();
+     const foe=fight.planes.filter(q=>q.side!==mine.side&&!q.still);const DT=1/30,end=900;
+     for(;T<end&&!Mi1.over;T+=DT){me.pos.copy(at);me.onGround=false;me.crashed=false;if(Mi1.flights.some(r=>r.mine&&!r.landing))for(const q of foe)if(q.p.pos.distanceTo(me.pos)<3200)q.p.pos.y+=3300;
+       fight.step(DT,false,{pitch:0,roll:0,yaw:0,throttle:0});Mi1.step(DT);
+       for(const r of homes)for(const e of r.sent||[])if(!sent.get(r).some(x=>x[0]===e))sent.get(r).push([e,T]);
+       if(homes.every(r=>r.planes.every(e=>e===mine||e.dead||e.gone))&&T>30)break;}
+     for(const r of homes){const S1=sent.get(r),seat=e=>e===mine?M.player.position:e.seat|0,lead=r.planes[0],order=S1.map(x=>seat(x[0])),want=r.planes.filter(e=>S1.some(x=>x[0]===e)).sort((x,y)=>x===lead?1:y===lead?-1:seat(y)-seat(x)).map(seat);
+       const gaps=S1.slice(1).map((x,i)=>x[1]-S1[i][1]),down=r.planes.filter(e=>e!==mine&&e.landedAt).length,of=r.planes.filter(e=>e!==mine).length;if(!Mi1.over){homeOf+=of;homeDown+=down;}
+       check(order.length>0&&order.join()===want.join()&&gaps.every(g=>g>9.9&&g<12),b+', flight '+r.f.id+': sent down in turn, '+order.map(x=>x+1).join(', ')+' ('+gaps.map(g=>g.toFixed(0)).join(', ')+' s apart; '+down+' of '+of+' down)');
+       if(r.mine)check(told!=null,b+': the player is told when to land');}}
    Mi1.end();}
+ console.log('home: '+homeDown+' of '+homeOf+' computer pilots landed safely');check(homeDown>=homeOf*.9,'nine in ten computer pilots land safely');
  done();})();

@@ -170,7 +170,7 @@ function load(season,files,pal){if(season==='summer'&&files){try{return Promise.
       else{Object.assign(o,{base:pics[FILE[kind==='rail'?'open':kind]+'-'+season],way:pics[FILE[kind]+'-'+season+'-way'],water,mask:kind!=='village'&&kind!=='wrecked'?up(mask(kind,px,w,h),w,h,W,H):null});}
       made.set(name,bmp(compose(kind,W,H,o),W,H));}
     return {names:()=>[...made.keys()],has:n=>made.has(String(n).toLowerCase()),get:n=>made.get(String(n).toLowerCase())||null,ours:true,season};})().catch(e=>{console.warn('Our ground for the season could not be made: '+e.message);return null;});
-  cache.set(k,{files,p});return p;}
+  cache.clear();cache.set(k,{files,p});return p;}   /* the last season asked for, no more */
 const api={load,SETS,kindOf,mask,masks,compose,bmp,part,up};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBGround=api;
 })(typeof window!=='undefined'?window:globalThis);

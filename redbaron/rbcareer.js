@@ -206,8 +206,10 @@ function realismOf(W,set){set=set||{};const L=W.rules.modifier.legacy||{};if(set
 function modifier(W,set){if(!set)return 1;const F=RLZ();if(!F)return 1;const Md=W.rules.modifier;return F.factor(realismOf(W,set),Md)*(num(Md.unset)?Md.unset:1);}
 /* the score (0x46ab60): his kills and the damage he did and took, the ground targets, and the result, doubled for the leader */
 function score(W,p,o,res){const S=W.rules.score,own=o.plane,q=clampQ(o.quality),kills=o.kills||[],fr=(o.friendly&&o.friendly.kills)||[];let air=0,credit=0,ground=0;
-  kills.forEach((k,i)=>{const ace=i<(o.aceKills|0),v=killValue(W,k,own,ace?S.ace_quality:q);air+=v*S.whole_kill;credit+=v+(ace?S.ace_bonus:0);});
-  for(const k of fr){const v=killValue(W,k,own,q);air-=v*S.whole_kill;credit-=v;}
+  /* (game, 0x5396d0) each hit's share of the plane it struck, brought down or not; without the flight's own count, each kill whole */
+  const D=Array.isArray(o.dealt)?o.dealt:null;if(D)for(const x of D){const v=killValue(W,x.plane,own,x.ace?S.ace_quality:q)*S.whole_kill*x.share;air+=x.friend?-v:v;}
+  kills.forEach((k,i)=>{const ace=i<(o.aceKills|0),v=killValue(W,k,own,ace?S.ace_quality:q);if(!D)air+=v*S.whole_kill;credit+=v+(ace?S.ace_bonus:0);});
+  for(const k of fr){const v=killValue(W,k,own,q);if(!D)air-=v*S.whole_kill;credit-=v;}
   air-=killValue(W,own,own,S.own_quality)*Math.max(0,Math.min(1,+o.hurt||0));      /* his own plane hit: its points, by the share of it lost */
   for(const g of o.ground||[]){const pts=W.target.get(String(g.id));if(pts!=null)ground+=pts*(g.n||1)*Math.max(0,Math.min(1,g.share==null?1:+g.share));}
   const lead=o.leader===false?1:S.leader,mod=modifier(W,o.realism),part=res*S.result_step*lead;
@@ -256,8 +258,14 @@ function accept(W,p,rnd){if(!p.offer)return false;const to=W.sq.get(p.offer.to);
 function decline(p){if(!p.offer)return false;p.offer=null;p.log.push({day:p.day,text:'Declined the transfer.'});return true;}
 
 /* ---------- after a mission ---------- */
-/* (ours) how badly he is hurt, 0 to 1: the game's flight decides it; until ours does, a throw by how he came down */
-function hurtBy(W,o,rnd){if(num(o.injury))return Math.max(0,Math.min(1,o.injury));const I=W.rules.injury,span=(r)=>r[0]+rnd()*(r[1]-r[0]);
+/* how badly he is hurt, 0 to 1. (game, 0x4104b0) Every round that strikes him, and the ground striking his cockpit, is a
+   throw that SETS his hurt to one of four levels. The flight gives his worst wound in the air; a crash throws again (how
+   often: ours, as our crash is one blow and not part by part). A flight that gives no wound (an older one): the old throws */
+function hurtBy(W,o,rnd){if(num(o.injury))return Math.max(0,Math.min(1,o.injury));const I=W.rules.injury;
+  if(o.wound!=null&&I.levels){const die=()=>{const x=rnd();return (I.levels.find(l=>x<l.under)||I.levels[I.levels.length-1]).hurt;},by={light:I.levels[0].hurt,dead:1};
+    let h=o.wound==='serious'?(rnd()<I.grave?I.levels[2].hurt:I.levels[1].hurt):by[o.wound]||0;
+    for(let i=o.down?(o.down==='shot'?I.throws.shot:I.throws.crashed):0;i>0;i--)h=Math.max(h,die());return h;}
+  const span=(r)=>r[0]+rnd()*(r[1]-r[0]);
   if(o.down){const k=I[o.down==='shot'?'shot':'crashed'],x=rnd();return x<k.killed?1:x<k.killed+k.wounded?span(k.range):0;}
   const h=+o.hurt||0;if(h>I.hit.over&&rnd()<I.hit.slope*h-I.hit.less)return span(I.hit.range);return 0;}
 function debrief(W,p,o,rnd){rnd=rnd||Math.random;o=o||{};const R=W.rules,ev=[],say=(kind,t,x)=>{const e=Object.assign({kind,text:t,day:p.day},x||{});ev.push(e);log(W,p,t);return e;};
@@ -276,7 +284,15 @@ function debrief(W,p,o,rnd){rnd=rnd||Math.random;o=o||{};const R=W.rules,ev=[],s
   let level=0;const Cd=R.conduct,fr=o.friendly||{},fk=fr.kills||[],find=id=>Cd.findings.find(f=>f.id===id);
   /* (ours) excused: an enemy brought down within the ruleset's seconds of it; the program asks for an attack on the enemy within a moment of its own clock */
   const excused=Math.min(fk.length,fr.excused!=null?fr.excused|0:(fr.at||[]).filter(t=>(fr.foeAt||[]).some(u=>Math.abs(u-t)<=Cd.excuse_seconds)).length);
-  fk.forEach((k,i)=>{let s=rnd()<Cd.friend_hit_chance?find('reprimand').level:0;if(s&&i<excused)s=find('cleared').level;level=Math.max(level,s);});
+  /* guns on a friend (type 27): more than so many rounds landed, and harm done. The flight counts them; without its count every
+     friend brought down is taken to have had them */
+  if(Array.isArray(o.dealt)){let i=0;for(const x of o.dealt){if(!x.friend||!(x.rounds>Cd.hits_over)||!(x.share>0))continue;let s=rnd()<Cd.friend_hit_chance?find('reprimand').level:0;if(s&&x.lost&&i++<excused)s=find('cleared').level;level=Math.max(level,s);}}
+  else fk.forEach((k,i)=>{let s=rnd()<Cd.friend_hit_chance?find('reprimand').level:0;if(s&&i<excused)s=find('cleared').level;level=Math.max(level,s);});
+  /* (game, 0x46a790) what he destroyed on the ground: some buildings are an offence when a friend's, the church even the
+     enemy's; anything else of a friend's. A bomb's offence is never excused */
+  if(Cd.razed)for(const x of o.razed||[]){const [cls,no]=String(x.id).split('.').map(Number),Z=Cd.razed;let s=0;
+    if(cls===Z.buildings){if(rnd()<Z.chance)s=x.friend?(Z.grave.includes(no)||Z.always.includes(no)?find('prison').level:find('reprimand').level):Z.always.includes(no)?find('demoted').level:0;}
+    else if(x.friend&&rnd()<Z.other)s=find('demoted').level;level=Math.max(level,s);}
   for(const x of o.offences||[])level=Math.max(level,x.level|0);                   /* findings a flight has judged for itself (none of ours does yet) */
   {const left=fk.length-excused;if(left>=Cd.friend_kills.death)level=find('death').level;else if(left>=Cd.friend_kills.prison)level=Math.max(level,find('prison').level);}
   const court=level>0;let poorMove=false,goodMove=false,end=null;
@@ -345,9 +361,11 @@ function debrief(W,p,o,rnd){rnd=rnd||Math.random;o=o||{};const R=W.rules,ev=[],s
     else if(to)say('transfer-no','HQ has denied his request to transfer to '+sqName(to)+'.');}
   p.next=next(W,p,rnd);return ev;}
 /* the game's own letter for an event, filled in: Date, To (rank. name, squadron), and the rank or the medal's words */
-function letter(W,p,e){if(!e||!e.letter)return null;const t=W.text(e.letter);if(!t)return null;const date=C.dateText(e.day),sq=sqName(W.sq.get(p.squadron));
-  if(/^medal/.test(e.letter)){return t.replace('%s %s',ranks(W,p.nation)[p.rank]+' '+p.name).replace(/%s/g,date).trim();}
-  const vals=[date,abbr(W,p.nation,p.rank),p.name,sq,ranks(W,p.nation)[p.rank]];let i=0;return t.replace(/%s/g,()=>vals[i++]||'').trim();}
+function letter(W,p,e){if(!e||!e.letter)return null;const t=W.text(e.letter);if(!t)return null;const date=C.longDate(e.day,W.strings),R=ranks(W,p.nation);
+  if(/^medal/.test(e.letter)){return t.replace('%s %s',R[p.rank]+' '+p.name).replace(/%s/g,date).trim();}
+  /* (game) the letters begin "Date: %s / To: %s. %s, %s": his rank as it was, shortened, his surname, his first name; the fifth is the rank he is given */
+  const was=e.kind==='promotion'&&e.rank!=null?Math.max(0,e.rank-1):e.kind==='demoted'&&e.rank!=null?e.rank+1:p.rank,sur=p.surname||p.name.split(' ').pop(),first=p.first||p.name.slice(0,-sur.length).trim();
+  const vals=[date,abbr(W,p.nation,was).replace(/\.$/,''),sur,first,R[e.rank!=null?e.rank:p.rank]];let i=0;return t.replace(/%s/g,()=>vals[i++]||'').trim();}
 const api={roster,rosterAfter,NATIONS,check,realismOf,world,thresholds,ranks,abbr,medalName,sqName,squadrons,enlistDates,dossier,service,create,migrate,next,season,weatherStep,debrief,result,lossShare,modifier,score,killValue,promote,medalDue,ordered,requestTransfer,accept,decline,letter,baseOf,planesOf};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBCareer=api;
 })(typeof window!=='undefined'?window:globalThis);

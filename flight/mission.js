@@ -8,7 +8,8 @@
        flak(entry, from, on)           puffs of flak about a plane, from a gun's place, while on() says the gun is there
        step(dt)                        bombs falling, fires and smoke
        targets, groupState(group)      how much of a group is destroyed: {strength, lost, share, dead, of}
-       tally(entry)                    one plane's hits on ground targets, bombs dropped and bomb hits
+       tally(entry)                    one plane's hits on ground targets, bombs dropped and bomb hits; dealt: a Map from each
+                                       target he hit to the share of it he took; razed: [{target, how}] what he destroyed
        clear()
      }
      RabFlyMission.bearing(entry, x, z), turnWords(degrees), km(metres)   where a point lies from a plane, in a HUD's words
@@ -18,7 +19,7 @@
 'use strict';
 const ROUND=100,BOMB=4000,BLAST=25;
 function create(THREE,scene,o){const heightAt=o.heightAt,targets=[],bombs=[],fx=[],flaks=[],stock=new Map(),tallies=new Map();
-  const tal=e=>{let t=tallies.get(e);if(!t){t={hits:0,dropped:0,bombHits:0,destroyed:0};tallies.set(e,t);}return t;};
+  const tal=e=>{let t=tallies.get(e);if(!t){t={hits:0,dropped:0,bombHits:0,destroyed:0,dealt:new Map(),razed:[]};tallies.set(e,t);}return t;};
   const smokeTex=(()=>{if(typeof document==='undefined')return null;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,31);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);return t;})();
   function puff(pos,color,size,grow,life,rise){if(!scene||!scene.add)return;const m=new THREE.SpriteMaterial({color,map:smokeTex,transparent:true,opacity:.85,depthWrite:false}),s=new THREE.Sprite(m);s.position.copy(pos);s.scale.setScalar(size);scene.add(s);fx.push({s,t:0,size,grow,life,rise:rise||0});}
   function addTarget(t){const b=t.box||[-3,-3,0,3,3,4],box=[Math.min(b[0],b[3]),Math.min(b[1],b[4]),Math.min(b[2],b[5]),Math.max(b[0],b[3]),Math.max(b[1],b[4]),Math.max(b[2],b[5])];
@@ -29,11 +30,11 @@ function create(THREE,scene,o){const heightAt=o.heightAt,targets=[],bombs=[],fx=
   function segBox(e,a,b){const A=local(e,a),B=local(e,b),d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]];let t0=0,t1=1;
     for(let i=0;i<3;i++){const lo=e.box[i]-.5,hi=e.box[i+3]+.5;if(Math.abs(d[i])<1e-9){if(A[i]<lo||A[i]>hi)return -1;continue;}let u=(lo-A[i])/d[i],v=(hi-A[i])/d[i];if(u>v){const w=u;u=v;v=w;}t0=Math.max(t0,u);t1=Math.min(t1,v);if(t0>t1)return -1;}
     return t0;}
-  function damage(e,n,by,how){if(e.dead)return false;e.hp-=n;if(by){const t=tal(by);if(how==='bomb')t.bombHits++;else t.hits++;}
-    if(e.hp<=0){e.dead=true;e.hp=0;if(by)tal(by).destroyed++;const p=new THREE.Vector3(e.x,e.y+Math.max(2,e.top*.5),e.z);puff(p,0xffb040,Math.max(8,e.r*.8),10,.8);e.burn=25+Math.random()*15;if(e.onDie)e.onDie(e,by);}
+  function damage(e,n,by,how){if(e.dead)return false;if(by){const t=tal(by);if(how==='bomb')t.bombHits++;else t.hits++;t.dealt.set(e,(t.dealt.get(e)||0)+Math.min(n,e.hp)/e.strength);}e.hp-=n;
+    if(e.hp<=0){e.dead=true;e.hp=0;if(by){tal(by).destroyed++;tal(by).razed.push({target:e,how:how||'round'});}const p=new THREE.Vector3(e.x,e.y+Math.max(2,e.top*.5),e.z);puff(p,0xffb040,Math.max(8,e.r*.8),10,.8);e.burn=25+Math.random()*15;if(e.onDie)e.onDie(e,by);}
     return true;}
   /* a round's path from a to b: the first target it meets takes the hit */
-  function hitGround(a,b,shooter){let best=null,bt=2;for(const e of targets){if(e.dead)continue;const mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,half=Math.hypot(b.x-a.x,b.z-a.z)/2;
+  function hitGround(a,b,shooter){if(shooter&&shooter.ground)return false;   /* a gun on the ground fires up at planes: its rounds leave from inside its own emplacement */let best=null,bt=2;for(const e of targets){if(e.dead)continue;const mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,half=Math.hypot(b.x-a.x,b.z-a.z)/2;
       if(Math.hypot(mx-e.x,mz-e.z)>e.r+half)continue;if(Math.min(a.y,b.y)>e.y+e.top+1)continue;const t=segBox(e,a,b);if(t>=0&&t<bt){bt=t;best=e;}}
     if(!best)return false;damage(best,ROUND,shooter,'round');
     if(Math.random()<.3)puff(new THREE.Vector3().lerpVectors(a,b,bt),0x8a7a60,1.5,3,.6);return true;}

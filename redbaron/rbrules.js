@@ -43,7 +43,7 @@ function read(texts,mods,checks){checks=checks||CHECKS;const base={},report=[];l
       if(bad.length){report.push('The mods loaded leave '+f+' unplayable, so the game\'s own is used: '+bad.slice(0,2).join(' '));rules=Object.assign({},rules,{[f]:base[f]});}}}
   return {rules,version,report};}
 let texts=null;
-async function load(mods){if(!texts){const t={};for(const f of FILES){let r;try{r=await fetch('../rulesets/redbaron/'+f+'?v=20270102w');}catch(e){r=null;}
+async function load(mods){if(!texts){const t={};for(const f of FILES){let r;try{r=await fetch('../rulesets/redbaron/'+f+'?v=20270102z');}catch(e){r=null;}
       if((!r||!r.ok)&&!NEED.includes(f))continue;if(!r||!r.ok)throw new Error('The game\'s rules ('+f+') could not be read. Check your connection and load the page again.');t[f]=await r.text();}texts=t;}
   const out=read(texts,mods);ruleset.version=out.version;return out;}
 async function career(mods){return (await load(mods)).rules['career.yaml'];}

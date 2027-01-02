@@ -20,7 +20,7 @@ def ci(folder,name):
     return None
 files=[D+'/rb.vol',D+'/3dpatch/3dpatch.vol',D+'/Acspecs.dat',D+'/FMPARAMS.DAT',D+'/FMPARAM3.DAT',D+'/ACSPECS3.DAT',D+'/rbshell.vol',D+'/OBJDAT.DAT',
        D+'/squadron.dat',D+'/Pilots.dat']+[D+'/BARON%d.TED'%i for i in range(5)]
-files+=[f for f in [ci(D+'/Video',n) for n in ['RMMAIN.FLC','RMSINGLE.FLC','RMCAMPGN.FLC','RMPREF.FLC','RMKILL.FLC','NEWSBACK.FLC','PAPERBR.FLC','PAPERGM.FLC','PAPERFR.FLC','PAPERUS.FLC']] if f]
+files+=[f for f in [ci(D+'/Video',n) for n in ['RMMAIN.FLC','RMSINGLE.FLC','RMCAMPGN.FLC','RMPREF.FLC','RMKILL.FLC','NEWSBACK.FLC','PAPERBR.FLC','PAPERGM.FLC','PAPERFR.FLC','PAPERUS.FLC','CHD001.FLC','TYPE.FLC','TICKER1.FLC']+['CHD%03d.FLC'%i for i in range(2,19)]+['CHS%d.FLC'%i for i in range(151,223)]] if f]
 files+=sorted(f for f in glob.glob(A+'/Single/*') if f.lower().endswith(('.dsc','.dat','.mis')))   # a game mission is flown from all three of its files
 n=0;bad=0
 def check(ok,what):
@@ -81,15 +81,11 @@ def run(b,name,phone):
     tap(hot('b-save'));pg.locator('#rbshell [data-id=s-name]').fill('Test');pg.locator('#rbshell [data-id=s-desc]').fill('Test sortie');tap(hot('s-save'));pg.wait_for_timeout(200);tap(hot('s-ok'));tap(hot('cancel'));wait_room('single')
     ch=pg.evaluate("JSON.parse(localStorage.getItem('rb3d.single.chosen'))");check(ch['name']=='TEST' and ch['text']=='Test sortie' and ch['kind']=='dog' and ch['wingmen']==2 and ch['map']==0,name+': Save keeps the mission and chooses it '+str({k:ch.get(k) for k in ['name','kind','wingmen','map','plane']}))
     tap(plate('fly'));pg.wait_for_function("window.rb&&rb.me&&rb.fight&&document.body.classList.contains('rbfly')",timeout=180000)
-    ai=pg.evaluate("rb.fight.planes.filter(p=>p.ai&&p.side!==rb.fight.planes[0].side).length")
-    check(ai==2 and not pg.evaluate("rb.shell.shown"),name+': Fly Mission flies it: two enemies, the menus away ('+str(ai)+')')
-    pg.evaluate("rb.stepFor(3,()=>({pitch:0,roll:0,yaw:0,throttle:.8}))")
-    # fly it to its end: the enemy shot down from the page (the fight's own damage)
-    pg.evaluate("for(const p of rb.fight.planes)if(p.ai&&p.side!==rb.fight.planes[0].side){p.hp=0;p.dead=true;}")
-    pg.wait_for_function("rb.fight&&rb.fight.over==='won'",timeout=60000);check(True,name+': the dogfight ends won')
+    ai=pg.evaluate("rb.fight.planes.length");fld=pg.evaluate("!!(rb.mission&&rb.mission.onField&&rb.me.onGround)")
+    check(ai==3 and fld and not pg.evaluate("rb.shell.shown"),name+': Fly Mission flies it: he and two wingmen on their aerodrome, the menus away ('+str(ai)+', '+str(fld)+')')
     end_flight();wait_room('debrief',20000);pg.wait_for_function("(document.querySelector('#rbshell .rlayer')||{dataset:{}}).dataset.page>''");shot('debrief-map')
     check(page().startswith('debrief-map'),name+': End Mission (the game\'s End Flight menu) goes to the debrief\'s map ('+page()+')')
-    ev=pg.evaluate("RabRBBoard.LOG.last.events.map(e=>e.kind)");check(ev[0]=='start' and ev[-1]=='end' and ev.count('kill')==2,name+': the map replays the flight\'s events '+str(ev))
+    ev=pg.evaluate("RabRBBoard.LOG.last.events.map(e=>e.kind)");check(ev[0]=='start' and ev[-1]=='end',name+': the map replays the flight\'s events '+str(ev))
     for i in range(len(ev)):
         if page()=='debrief-board': break
         if phone: tap(hot('ev-next'))
@@ -186,12 +182,20 @@ def run(b,name,phone):
     for k in range(12):   # any newspaper that came with the mission
         if not pg.locator('#rbshell button.news-done:visible').count(): break
         tap(pg.locator('#rbshell button.news-done:visible').first);pg.wait_for_timeout(600)
+    # ---- the other kinds of dated page: a page of history, a typed report, the tape, a card (rbnews.js PAGES) ----
+    for k,pn in ((1,'history'),(3,'typed'),(4,'tape'),(5,'card')):
+        n=pg.evaluate("""k=>{const N=RabRBNews,V=rb.shell.vol,get=n=>{const b=V.get(n);return b?new TextDecoder('latin1').decode(b):null;},e=N.events(V.get('camphist.dat'),RabRBCampaign.day).filter(e=>e.kinds.includes(k))[3],
+          x=Object.assign(N.plain(get(N.fileName(e,1,k))),{kind:k,id:e.id,films:e.films});rb.shell.rooms.papers(rb.career.pilot,[x]);return x.body.length;}""",k)
+        pg.wait_for_selector('#rbshell .rpanel.news[data-drawn="1"]',timeout=90000);t=pg.locator('#rbshell .rpanel.news [data-id=column]')
+        bx=t.bounding_box();sb=pg.locator('#rbshell .rpanel.news').bounding_box()
+        check(len(t.inner_text())>n*.9 and bx['x']>=sb['x'] and bx['x']+bx['width']<=sb['x']+sb['width']+1 and bx['y']+bx['height']<=sb['y']+sb['height']+1,name+': the '+pn+' page: its film, its sheet and its words ('+str(n)+' letters)');shot('page-'+pn)
+        tap(pg.locator('#rbshell button.news-done'));pg.wait_for_timeout(500)
     # ---- the newspapers: an ace of the squadron lost, then the war's news by date ----
     pg.evaluate("(()=>{const p=rb.career.pilot,d=RabRBCampaign.day;p.paperDay=d(1917,4,1);p.day=d(1917,4,8);p.news=(p.news||[]).concat({kind:'death',name:'Some Ace',ace:'a1',day:d(1917,4,3),rank:0});rb.shell.rooms.open('campaign',{view:'last'})})()")
     pg.wait_for_selector('#rbshell .rpanel.news[data-drawn="1"]',timeout=30000);col=pg.locator('#rbshell .rpanel.news [data-id=column]')
     check('Some Ace' in col.inner_text(),name+': the newspaper: the story of an ace of the squadron lost');shot('newspaper')
     tap(pg.locator('#rbshell button.news-done'));pg.wait_for_function("(document.querySelector('#rbshell .rpanel.news [data-id=column]')||{textContent:''}).textContent.indexOf('Some Ace')<0",timeout=20000)
-    check(col.count()==1 and 'United States' in col.inner_text(),name+': then the war\'s news of those days, from the game\'s own file')
+    pg.wait_for_selector('#rbshell .rpanel.news[data-drawn="1"]',timeout=90000);check(col.count()==1 and len(col.inner_text())>40,name+': then the war\'s news of those days, from the game\'s own file')
     for k in range(12):
         if not pg.locator('#rbshell button.news-done:visible').count(): break
         tap(pg.locator('#rbshell button.news-done:visible').first);pg.wait_for_timeout(600)

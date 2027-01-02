@@ -22,14 +22,15 @@
 'use strict';
 const U32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0,I32=(b,o)=>b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24,U16=(b,o)=>b[o]|b[o+1]<<8;
 const str=(b,o,n)=>{let e=o;while(e<o+n&&b[e])e++;return String.fromCharCode(...b.subarray(o,e));};
-/* the seventeen instruments every side has, in the panel files' order (French 2k, German 2k+1, Allied 34+k), as the
-   game's own instrument classes name them; then the Allied (100 to 104) and German (105 to 107) fittings */
+/* our seventeen kinds of instrument; then the Allied (100 to 104) and German (105 to 107) fittings */
 const KINDS=['clock','altimeter','sensitive altimeter','airspeed','tachometer','small tachometer','climb','temperature','fuel',
   'slip','bank','compass','real compass','vertical compass','horizon','oil','g meter'];
 const EXTRA={100:'blip switch',101:'magneto',102:'bubble',103:'plaque',104:'plaque 2',105:'clamp',106:'blip switch',107:'switch'};
 const EXTRA_PIC={100:'al-blip',101:'al-magn',102:'al-bubl',103:'al-plaq',104:'al-plaq2',105:'gl-clmp',106:'gl-blip',107:'gl-swtc'};
-function which(id){if(id>=100)return {nation:id<105?'a':'g',kind:id,name:EXTRA[id]||'fitting'};if(id>=34)return {nation:'a',kind:id-34,name:KINDS[id-34]||'?'};
-  return {nation:id%2?'g':'f',kind:id>>1,name:KINDS[id>>1]||'?'};}
+/* the panel files' order (French 2k, German 2k+1, Allied 34+k), as kinds: read from the program's own table of
+   instruments (Baron.exe 0x4d9465, its 108 entries at 0x4db608, each naming its pictures) */
+const ORDER=[0,1,2,3,4,6,7,8,15,9,10,11,12,13,14,16,5];
+function which(id){if(id>=100)return {nation:id<105?'a':'g',kind:id,name:EXTRA[id]||'fitting'};const al=id>=34,k=ORDER[al?id-34:id>>1];return {nation:al?'a':id%2?'g':'f',kind:k===undefined?-1:k,name:KINDS[k]||'?'};}
 /* a panel: the dated header (u16 count at 20, u16 record size at 22), records from 100 of five i32: the instrument, then
    its picture's top left on the full 640 by 480 panel, then on the small one (-1 where it has none) */
 function panel(bytes){const b=bytes,n=U16(b,20),size=U16(b,22),out=[];if(size<20)return out;
@@ -51,7 +52,7 @@ function cockpits(bytes){const b=bytes,n=U16(b,20),size=U16(b,22),out=new Map();
    (a British pilot's Nieuport 17 shows them so in the original, run under Wine).
    The German tachometers swap names with the others' (gl-rpm2 is the big one), as the game's own list of names does. */
 function pictures(n,k){if(k>=100)return [EXTRA_PIC[k]];const l=n+'l',u=metric(n)?'m':'f';
-  switch(k){case 0:return [l+'-clck'];case 1:return [l+u+'-altm'];case 2:return n==='f'?['flf-altm']:[l+'-salt'];case 3:return [l+u+'-arsp'];
+  switch(k){case 0:return [l+'-clck'];case 1:return [l+u+'-altm'];case 2:return [n==='f'?'al-salt':l+'-salt'];case 3:return [l+u+'-arsp'];
     case 4:return [n==='g'?'gl-rpm2':l+'-rpm'];case 5:return [n==='g'?'gl-rpm':l+'-rpm2'];case 6:return [l+u+'-vrsp'];case 7:return [l+'-temp'];case 8:return [l+'-fuel'];
     case 9:return [l+'-slip','ball'];case 10:return [l+'-slp2','ball2'];case 11:case 12:return [l+'-cmpfc','compas2'];case 13:return [l+'-gyro',l+'-gyfac'];
     case 14:return n==='f'?['al-hztrm','al-hzinr']:[l+'-hztrm',l+'-hzinr'];case 15:return [l+'-oil'];case 16:return [l+'-gmtr'];}return [];}
@@ -130,9 +131,9 @@ async function fly(o){T=o.THREE;hide();api.setThr=o.setThr;lastFly=o;const files
    windscreen (the D.H.2) keep the 3D cockpit. cockpit.dat's left and right side pictures belong to the side views and are
    not drawn. On a screen wider than the game's the top and lower wing are carried on, mirrored (ours). */
 const FRONT=['winm','wing','strt','wnd','gun2','gun'];
-function front(T3,o,H,D){const cp=st.cp;if(!cp||!cp.wing&&!cp.wnd)return;const R=root.RabRB,hx=n=>n.toString(16).padStart(2,'0'),pf=o.files.get('03'+hx(o.id)+'45'+(o.scheme||'00')+'.pal')||o.files.get('03'+hx(o.id)+'4500.pal');let own=null;try{own=pf?R.palette(pf):null;}catch(e){}   /* (game) the cockpit's own palette, by plane and paint */
+function front(T3,o,H,D){const cp=st.cp;if(!cp||!cp.wing&&!cp.wnd)return;const R=root.RabRB,hx=n=>n.toString(16).padStart(2,'0'),pf=o.files.get('03'+hx(o.id)+'45'+String(o.scheme||'00').split(';')[0]+'.pal')||o.files.get('03'+hx(o.id)+'4500.pal');let own=null;try{own=pf?R.palette(pf):null;}catch(e){}   /* (game) the cockpit's own palette, by plane and paint */
   const got=[];for(const k of FRONT){
-    const p=k==='strt'?(cp.wingDown>0?[o.scheme||'00','00'].map(q=>({name:'strt'+hx(o.id)+q,x:0,y:cp.wingDown})).find(q=>o.files.get(q.name+'.bmp')):null):cp[k],im=p&&img(o.files,o.by,o.pal,p.name,own);if(im)got.push([k,p,im]);}
+    const p=k==='strt'?(cp.wingDown>0?[String(o.scheme||'00').split(';')[0],'00'].map(q=>({name:'strt'+hx(o.id)+q,x:0,y:cp.wingDown})).find(q=>o.files.get(q.name+'.bmp')):null):cp[k],im=p&&img(o.files,o.by,o.pal,p.name,own);if(im)got.push([k,p,im]);}
   if(!got.length)return;const c=document.createElement('canvas');c.width=640+2*WING;c.height=480;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
   for(const [k,p,im] of got){const x=WING+p.x;g.drawImage(im,x,p.y);
     if((k==='wing'||k==='winm')&&im.width>=640)for(const dir of [-1,1])for(let n=0;n*im.width<WING;n++){const left=x+dir*(n+1)*im.width;g.save();   /* every other copy turned over, so the edges meet */
@@ -194,9 +195,9 @@ function draw(){const g=st.g,W=st.canvas.width,Hh=st.canvas.height;g.setTransfor
     if(k>=100)continue;
     const L=p.light,len=R*.74;
     if(k===0){const t=st.clock%43200;needle(g,cx,cy+clockDrop(it),t/43200*360,len*.55,L,2);needle(g,cx,cy+clockDrop(it),(t%3600)/3600*360,len*.85,L,1.5);continue;}
-    if(k===2&&it.nation!=='f'){needle(g,cx,cy,angle(2,st.alt),len*.85,L,1.5);needle(g,cx,cy,(Math.max(0,st.alt)%10000)/10000*360,len*.55,L,2);continue;}
-    const val={1:st.alt,2:st.alt,3:st.mph,4:st.rpm,5:st.rpm,6:st.vs,7:st.temp,8:st.fuel,15:st.oil,16:st.gl}[k];if(val===undefined)continue;
-    needle(g,cx,cy,angle(k===2?1:k,val,it.nation),len,L,1.6);}   /* the French fit their ordinary altimeter for the sensitive one */
+    if(k===2){needle(g,cx,cy,angle(2,st.alt),len*.85,L,1.5);needle(g,cx,cy,(Math.max(0,st.alt)%10000)/10000*360,len*.55,L,2);continue;}
+    const val={1:st.alt,3:st.mph,4:st.rpm,5:st.rpm,6:st.vs,7:st.temp,8:st.fuel,15:st.oil,16:st.gl}[k];if(val===undefined)continue;
+    needle(g,cx,cy,angle(k,val,it.nation),len,L,1.6);}
   throttleLever(g);
   /* soften only the picture's bottom edge (below the screen but when looking down) into the 3D cockpit; its ends stay
      solid: the game's dashboard is solid out to the screen's edges, so ours is too, wings and all */
@@ -230,7 +231,7 @@ function wings(c){if(c.wings!==undefined)return c.wings;c.wings=null;const w=c.w
    face's needle angle at its lowest and highest mark. Each is drawn where the game's own dial is and at its size; a dial we
    have no face for stays the game's. */
 const FACE={0:'clock',1:'altimeter',3:'airspeed',4:'rpm',5:'rpm',8:'fuel',9:'slip',10:'tilt',11:'compass',12:'compass',13:'compass',15:'oil'};
-const faceOf=it=>it.kind===2?(it.nation==='f'?'altimeter':null):FACE[it.kind]||null;   /* the French fit their ordinary altimeter for the sensitive one */
+const faceOf=it=>FACE[it.kind]||null;
 const OURS={ready:false,faces:{},needles:{},sweep:null,pivots:null,tried:false};
 const ART=(()=>{try{const x=root.document&&[...document.scripts].find(s=>/rbpit\.js/.test(s.src));if(x)return x.src.replace(/[^/]*$/,'');}catch(e){}return '';})();
 function loadOurs(){if(OURS.tried||typeof Image==='undefined')return;OURS.tried=true;let left=0;const done=()=>{if(--left===0&&OURS.sweep&&OURS.pivots)OURS.ready=true;};
