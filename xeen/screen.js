@@ -58,13 +58,12 @@ function create(ctx){
   while(i<s.length){
    /* how much fits on this line */
    let j=i,x=st.just===1?B.l:p.x,over=false,small=st.small;const w0=c=>c===32?(small?3:4):(font?font[4096+(c|small)]:6);
-   const step=()=>{if(j>=s.length)return false;const c=s.charCodeAt(j);if(c>32){x+=w0(c);j++;return true;}if(c===32){x+=small?3:4;j++;return true;}
+   const step=()=>{if(j>=s.length)return false;const c=s.charCodeAt(j);if(c>32){x+=w0(c);j++;return true;}if(c===32){x+=4;j++;return true;}   /* (game) 3853:61d4: a space counts four dots in every size when a line is measured, and is three wide when small letters are written */
     if(c===8){if(s[j+1]===' '){x-=2;j+=2;return true;}return false;}if(c===12){j+=s[j+1]==='d'?2:3;return true;}return false;};
    while(step())if(x>=B.r){over=true;break;}
    let end=j;                 // [i,end) is written on this line
-   if(over){let k=j-1;while(k>i&&s[k]!==' ')k--;if(s[k]!==' '){if(st.just!==2){if(p.x!==B.l){if(!next())return s.slice(i);continue;}end=j;}else end=j;}else{while(k>i&&s[k-1]===' ')k--;end=k;}}
-   if(st.just){let q=i,wd=0;while(q<end){const c=s.charCodeAt(q);if(c>=32){wd+=c===32&&st.just===1?4:w0(c);q++;}else if(c===8){if(s[q+1]===' ')wd-=2;q+=2;}else if(c===12)q+=s[q+1]==='d'?2:3;else break;}
-    if(s[end-1]===' ')wd-=small?3:4;
+   if(over){let k=j-1;while(k>i&&s[k]!==' ')k--;if(s[k]!==' '){if(st.just!==2){if(p.x!==B.l){if(!next())return s.slice(i);continue;}end=Math.max(i+1,j-1);}else end=j;}else{while(k>i&&s[k-1]===' ')k--;end=k;}}
+   if(st.just){let q=i,wd=0;while(q<end){const c=s.charCodeAt(q);if(c>=32){wd+=c===32?4:w0(c);q++;}else if(c===8){if(s[q+1]===' ')wd-=2;q+=2;}else if(c===12)q+=s[q+1]==='d'?2:3;else break;}
     if(st.just===2){if(p.x===B.l)p.x=B.r;p.x-=wd+1;}
     else p.x=p.x===B.l?Math.ceil((B.l+B.r+1-wd)/2):Math.ceil((2*p.x-wd)/2);}
    while(i<end){const c=s.charCodeAt(i);if(c>32){p.x+=letter(c,p.x,p.y);i++;}else if(c===32){p.x+=st.small?3:4;i++;}else if(mark())return s.slice(i);}

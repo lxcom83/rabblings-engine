@@ -71,8 +71,8 @@ function create(H){
  /* quest items, quests, notes */
  async function notes(tab=0){const own=!s.on;if(own)s.start();const shut=frame();let top=0;
   for(;;){bar('quest.icn',W('uto Notes\t221',O.notesBar),[[12,'I',0],[80,'Q',2],[148,'A',4],[216,'ArrowUp',6],[250,'ArrowDown',8],[284,'Escape',10]]);
-   const L=tab===0?H.questItems():tab===1?H.quests():H.autoNotes(),per=tab===1?3:9;
-   if(tab===0)s.text(30,L.length?F(W('Quest Items\x03l\x02\n\x0c04',O.questThings),...Array.from({length:9},(_,i)=>L[top+i]||'\x08 \x08 \x08*\x08 ')):W('No Quest Items',O.noQuestThings));
+   const L=tab===0?H.questItems():tab===1?H.quests():H.autoNotes(),per=3;
+   if(tab===0)s.text(30,L.length?F(W('Quest Items\x03l\x02\n\x0c04',O.questThings),...Array.from({length:9},(_,i)=>L[top+i]||'\x08 \x08*')):W('No Quest Items',O.noQuestThings));
    else if(tab===1)s.text(30,F(W('000Current Quests\x03l',O.errands),...(L.length?[0,1,2].map(i=>L[top+i]||''):[W('No Current Quests',O.noErrands),'',''])));
    else s.text(30,F(W('Auto Notes\x03l\x02',O.notes),...(L.length?Array.from({length:9},(_,i)=>L[top+i]||''):['',W('No Auto Notes',O.noNotes),'','','','','','',''])));
    s.show();
@@ -107,7 +107,7 @@ function create(H){
      if(cat===3&&(!price||act==='sell'&&false))return F(W('%s\x03r\t000%lu\n',O.thingWith),c,i+1,nm,(g.bonus||0)&63);
      return price?F(W('%s\x03r\t000%lu\n',O.thingWith),c,i+1,nm,H.price(g,act==='own'?'buy':act,m)):F(W('%2d)\x03l\t028%s\n',O.thing),c,i+1,nm);});
    const C=['Weapons','Armor','Accessories','Miscellaneous'][cat],G=T.money(H.purse().gold).replace(' mil',' mil');
-   let head;if(mode==='own'||mode==='fight')head=F(W('%s for %s the %s%s',O.thingsOf),cat===3?'\x03l':'\x03c',C,m.name,m.cls,cat===3?W('\x03r\t000Charges','\x03r\t000Charges\x03l'):'\x03l',...lines);
+   let head;if(mode==='own'||mode==='fight')head=F(W('%s for %s the %s%s',O.thingsOf),cat===3?'\x03l':'\x03c',C,m.name,m.cls,cat===3?W('\x03r\t000Charges','\x03r\t000Charges\x03l'):' ',...lines);
    else if(act==='buy')head=F(W('Available %s%s',O.thingsToBuy),C,'',H.purse().gold,...lines);
    else head=F(W('%s for %s\x03r\t000%s',O.thingsPriced),C,m.name,mode==='gold'||mode==='buy'?'Cost':'Charges',...lines);
    s.text(30,head);if(cat<3)L.forEach((g,i)=>s.draw('equip.icn',H.mayUse(m,g)?(act==='buy'?H.place(g):g.worn||0):14,8,18+i*9));s.show();}
