@@ -133,6 +133,7 @@ With a copy that holds the CD's image (`MECH2_16B.BIN` and `.CUE`) the front end
 - **From the title one always passes the clan's register**, as in the original. Without the CD it still goes straight to the hall, as before.
 - **Put right on the way:** a star's frames are drawn only for the mechs that are there; the lab's empty weapon rows show dashes; pilots' names are in capitals; the enemy of a trial is Jade Falcon at first, not Steel Viper.
 - The image may lie inside a zip: it is unpacked as a stream.
+- **All missions flown again** on that copy by the test pilot (its mech unhurt, Medium): 53 of the first game's 54 and 21 of the expansion's 22 won. BRON it does not win: it shoots at the marker that order 12 names in place of the staff vehicles. Its orders were carried out one by one instead (look at the vehicles, then destroy them), and each closed as the mission says. BRAN is still not won.
 - **Found by the review of 2 January and put right:** the expansion stopped in its trophy room after the first mission; its pilots forgot their room and their mechs when the page was loaded again; a saved mission outlived its win and was counted for whoever was on the register; a film's sound ran on after one had left it. Films stand still under the F10 menu, and Space, Enter or Esc skips one.
 - Without the CD everything stands still as before.
 
