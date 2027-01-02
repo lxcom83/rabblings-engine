@@ -471,14 +471,16 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
     if(FILE&&p.onGround&&!M.hasUp&&AFP){if(!me.phase)AFP.takeoff(me,{heading:M.standing&&M.standing()!=null?M.standing():AFP.axes(p).yaw,wait:Infinity,climb:(ctx.sky&&ctx.sky.airfield&&ctx.sky.airfield.climb)||150});if(M.cleared)me.phase.wait=0;}
     if(M.hasUp&&p.onGround&&!me.phase)return {pitch:.6,roll:0,yaw:0,throttle:0,brake:1,fire:false};
     if(M.landing&&!me.phase&&M.landMe)M.landMe(!!M.landCleared);
+    /* badly hurt he gives the job up and goes straight home */
+    const hurt=!!(me.dmg&&me.dmg.hurt);if(hurt&&!me.phase){me.bust=null;me.lead=null;if(me.mind.foe&&me.mind.foe.still)me.mind.foe=null;if(me.route&&me.wp<M.wps.length){me.wp=M.wps.length;me.holding=false;}}
     if(!me.phase){const L=me.lead;if(L&&(L.dead||L.down||L.gone||L.phase&&L.phase.kind==='land'&&!M.landing||L.routeDone&&!M.escorts.includes(L)&&!M.landing))me.lead=null;
       /* those he was sent to guard, when they are in the air: he keeps over and behind them till they are home */
-      if(kind==='escort'){const w=M.escorts.find(e=>!e.dead&&!e.down&&!e.gone&&!e.home&&!e.phase);if(w&&(!me.lead||M.escorts.includes(me.lead))){if(me.lead!==w){me.lead=w;me.slot={x:60,y:130,z:170};}}else if(!w&&M.escorts.includes(me.lead))me.lead=null;}
+      if(kind==='escort'&&!hurt){const w=M.escorts.find(e=>!e.dead&&!e.down&&!e.gone&&!e.home&&!e.phase);if(w&&(!me.lead||M.escorts.includes(me.lead))){if(me.lead!==w){me.lead=w;me.slot={x:60,y:130,z:170};}}else if(!w&&M.escorts.includes(me.lead))me.lead=null;}
       /* his route, and home at the end of it: over the field he is to land on, or back over his own side */
       if(!me.lead&&M.wps.length){const k=Math.min(M.myLeg|0,M.wps.length-1);if(!me.route){const h=M.home,f=V(T,h.x,Math.max(hAt(h.x,h.z)+420,Math.min(h.y,900)),h.z);me.route=M.wps.concat([f]);me.wp=k;}if(me.wp<k&&!me.holding)me.wp=k;
         if(me.wp>=M.wps.length)M.goingHome=true;}
       /* his target, when it is on the ground: gone for from two miles and a half off, unless an enemy plane is near */
-      if(kind==='ground'&&M.target&&M.target.p&&ground.groupState('target').share<.9&&(M.strikeT||0)<600&&Math.hypot(M.target.p[0]-p.pos.x,M.target.p[1]-p.pos.z)<4000
+      if(kind==='ground'&&!hurt&&M.target&&M.target.p&&ground.groupState('target').share<.9&&(M.strikeT||0)<600&&Math.hypot(M.target.p[0]-p.pos.x,M.target.p[1]-p.pos.z)<4000
         &&!fight.planes.some(q=>q.side===foeSide&&!q.dead&&!q.down&&!q.still&&q.p.pos.distanceTo(p.pos)<1200)){const i=strike(dt);if(i){M.strikeT=(M.strikeT||0)+dt;return i;}}
       /* a balloon he was sent for, seen from as far */
       if(M.balloons.length){const b=M.balloons.find(x=>!x.dead&&x.p.pos.distanceTo(p.pos)<4500);me.sight=b?4500:3000;
