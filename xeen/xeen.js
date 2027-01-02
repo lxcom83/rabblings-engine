@@ -91,7 +91,8 @@ function readMaze(b,id){
   wallTypes:Array.from(b.slice(782,798)),surfaceTypes:Array.from(b.slice(798,814)),floorType:b[814]};
  m.outdoors=!!(m.flags2&0x8000);m.dark=!!(m.flags2&0x4000);   // dark: the game shows nothing at all here without a Light spell
  m.style=TERRAIN[b[826]]||'town';   // indoor wall style
- m.locks={pick:b[818],grate:b[821],door:b[822],trap:b[825],chest:b[819],run:b[823]};   /* how hard this map's locks, chests and doors are (doors.js; thin walls go by the door's number), and how likely the party is to get away from a fight here, in a hundred. 820: not seen in use */
+ m.locks={pick:b[818],grate:b[821],door:b[822],trap:b[825],chest:b[819],run:b[823]};m.noPass=b[816];   /* how hard this map's locks, chests and doors are (doors.js; thin walls go by the door's number), and how likely the party is to get away from a fight here, in a hundred. 820 lies where a door's own strength would, and is near the grate's in every map, but the program never reads it (doors and walls both go by 822).
+  noPass: a wall with this number or a higher one stops the party */
  m.run=[b[815],b[824]];m.wallKind=b[826];   // where Time Distortion (and running from a fight) puts the party on this map
  return m;}
 // one square: walls are 4 bits each (west, south, east, north from low to high); y grows northward

@@ -1146,7 +1146,7 @@ async function treasure(p,by){const P=play(),L={gold:0,gems:0,items:[]},got=[];l
  if(window.xeenLayout)xeenLayout.draw(true);return true;}
 /* a shut door, grate or thin wall ahead: pick its lock, or bash it in (rules in doors.js). Opened ones stay open, and are kept with the save */
 const wallAhead=()=>{if(!world||!area||area.outdoors)return null;const f=facing(),x=Math.floor(player.x/S),y=Math.floor(-player.z/S),c=cellAt(x,y);if(!c)return null;
- const [dx,dy]=DIR_STEP[f],n=cellAt(x+dx,y+dy),K=['north','east','south','west'],t=c.sq[K[f]]||(n?n.sq[K[(f+2)&3]]:0);return {t,shut:XeenDoors.SHUT[t]||null,maze:c.maze,lx:c.lx,ly:c.ly,dir:f};};
+ const [dx,dy]=DIR_STEP[f],n=cellAt(x+dx,y+dy),K=['north','east','south','west'],t=c.sq[K[f]]||(n?n.sq[K[(f+2)&3]]:0);return {t,beyond:n?n.sq.raw:null,shut:XeenDoors.SHUT[t]||null,maze:c.maze,lx:c.lx,ly:c.ly,dir:f};};
 /* (game) 070d:0004: a grate or door once opened can be shut and opened again with the space bar, and needs no lock picked then */
 const doorKeys=w=>{const [dx,dy]=DIR_STEP[w.dir];return [w.lx+','+w.ly,(w.lx+dx)+','+(w.ly+dy)].map(q=>side.key+':'+w.maze.id+':'+q);};
 const wasOpened=w=>{const O=play().opened;return !!O&&O.has(doorKeys(w)[0]);};
@@ -1161,9 +1161,10 @@ async function pickLock(){const w=wallAhead();if(!w||!w.shut||!w.shut.picked||ga
  finally{game.busy=false;}
  if(!anyUp(scriptHeroesAll())){game.busy=true;await partyFalls(game.gen);}return true;}
 /* the first two heroes on their feet put their might together; each is hurt a little every time */
-async function bashAhead(){const w=wallAhead();if(game.busy||!w)return;if(!w.shut){toast('There is nothing here to bash.');return;}const two=scriptHeroesAll().filter(canAct).slice(0,2),L=mainMaze(w).locks||{};
+async function bashAhead(){const w=wallAhead();if(game.busy||!w)return;if(!XeenDoors.stops(w.t,mainMaze(w))){if(classic.on()){goDown('Tfwd');keys.Tfwd=true;drop.delete('Tfwd');fresh.add('Tfwd');letGo('Tfwd');}else toast('There is nothing here to bash.');return;}   /* (game) 070d:0d86: with nothing in the way the party walks on */
+ const name=(w.shut||{name:'wall'}).name,two=scriptHeroesAll().filter(canAct).slice(0,2),L=mainMaze(w).locks||{};
  const might=two.reduce((t,m)=>t+statNow(m,0),0);for(const m of two)hurtHero(m,2);if(classic.on())adlib.play(31);else snd.play('pow2');if(window.xeenLayout)xeenLayout.draw(true);
- if(XeenDoors.bashes(might,L[w.shut.strong]|0,rollTo)){toast('The '+w.shut.name+' gives way!');openWall(w,XeenDoors.SMASHED);}else toast('The '+w.shut.name+' holds.');
+ if(XeenDoors.breaks(w.t,mainMaze(w),w.beyond)&&XeenDoors.bashes(might,XeenDoors.strength(w.t,L),rollTo)){toast('The '+name+' gives way!');openWall(w,XeenDoors.SMASHED);}else toast('The '+name+' holds.');
  if(!anyUp(scriptHeroesAll())){game.busy=true;await partyFalls(game.gen);}}
 /* walking freely (and on phones): walking into something shut asks what to do about it */
 let shutAsk=0;async function shutAhead(){const w=wallAhead(),n=XeenClock.now();if(!w||!w.shut||game.busy||n-shutAsk<1500)return;shutAsk=n;const opts=[...(w.shut.picked?['Pick the lock']:[]),'Bash it','Leave it'];
@@ -1415,7 +1416,7 @@ function wallBetween(ax,ay,bx,by){ // can you step from square a to neighbouring
  if(area.outdoors)return false;const a=cellAt(ax,ay);if(!a)return true;
  const t=bx>ax?a.sq.east:bx<ax?a.sq.west:by>ay?a.sq.north:a.sq.south;
  const t2=bx>ax?b.sq.west:bx<ax?b.sq.east:by>ay?b.sq.south:b.sq.north;
- return !passable(t)||!passable(t2);}
+ return !passable(t)||!passable(t2)||t>5&&XeenDoors.stops(t,mainMaze(a))||t2>5&&XeenDoors.stops(t2,mainMaze(b));}
 /* a doorway with an event on it (Leave the tower?) is taken through its event, never walked through; walking into it asks again */
 let edgeAsk=0;
 function wayOut(ax,ay,bx,by){if(!world||area.outdoors)return false;const a=cellAt(ax,ay);if(!a)return false;
