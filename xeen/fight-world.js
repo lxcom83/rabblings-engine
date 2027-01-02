@@ -24,7 +24,8 @@ function create(ctx){
  /* the monsters' turn; gives the ones that shoot */
  function turn(){const [x,y]=spot();look();const L=mons().filter(sp=>Math.abs(sp.userData.gx-x)<=4&&Math.abs(sp.userData.gy-y)<=4).map(sp=>{const u=sp.userData;return {sp,x:u.gx,y:u.gy,awake:u.awake,held:u.held>0,ranged:u.stats.ranged};});
   const shots=FR.turn({x,y,f:ctx.facing(),list:L,move:(m,nx,ny)=>ctx.moveMonster(m.sp,nx,ny),line:m=>clear(m.x,m.y,x,y),open:(m,mx,my,dx,dy)=>(dx||dy)?!ctx.wallBetween(mx,my,mx+dx,my+dy):false});
-  for(const sp of mons()){const u=sp.userData;if(u.held>0&&ctx.monSave(u.stats)){u.held=0;u.asleep=false;}}
+  /* (game) 1813:34b9: whoever is held tries to shake it off at the end of every turn of the monsters, his number against 1 to 50 more; only the sleep of dragons holds until a blow (2667:014a wakes the two kinds of sleeper) */
+  for(const sp of mons()){const u=sp.userData;if(u.held>0&&!u.deep&&ctx.monSave(u.stats)){u.held=0;u.asleep=false;}}
   look();return shots.map(m=>foe(m.sp));}
  /* the flags are Clouds' own whichever side the party is on now; one that is set stays as it is, so this may be asked again and again */
  function remember(P,key){const at=String(key).replace(/^clouds:/,''),E=ENDS[at]||(LAKE.test(at)&&BEASTS.every(k=>k===key||(P.killed&&P.killed.has(k)))?{flag:56}:null);if(!E)return false;ctx.flags(P);const set=k=>{if(!P.marks.has(k))P.marks.set(k,new Set());return P.marks.get(k);};if(set(0x14).has(E.flag))return false;set(0x14).add(E.flag);if(E.quest)set(0x68).delete(E.quest);
@@ -32,7 +33,7 @@ function create(ctx){
  /* the sceptre is the party's from the moment Lord Xeen falls (2667:0607); what is shown among the finds is only its name */
  function sceptre(P){ctx.flags(P);if(!P.marks.has(0x15))P.marks.set(0x15,new Set());P.marks.get(0x15).add(90);P.qcount=P.qcount||{};P.qcount[90]=(P.qcount[90]|0)+1;}
  /* games played before 24 December 2026, in any way of fighting, did not remember them: put right whenever a saved game is loaded. Gives how many were owed */
- function owed(P){let n=0;if(!P||!P.killed||!P.marks)return n;for(const k of P.killed)if(/^clouds:/.test(k)&&remember(P,k))n++;
+ function owed(P){let n=0;if(!P||!P.killed||!P.marks||P.brought)return n;   /* brought: a save of the original's (wox.js), which remembers for itself */for(const k of P.killed)if(/^clouds:/.test(k)&&remember(P,k))n++;
   const won=(P.won&&P.won.clouds)||(P.marks.get(0x14)||new Set()).has(75);if(P.killed.has('clouds:78:8')&&!won&&!(P.marks.get(0x15)||new Set()).has(90)){sceptre(P);n++;if(P.loot&&P.loot.special)P.loot.special=P.loot.special.filter(v=>v!==90);}return n;}
  /* a monster falls, in every way of fighting: what it taught, what it leaves, and the few whose end the game remembers. Classic leaves it lying until no monster
     is in sight; in the other ways the party has it at once. Counted once for each monster; gives what it was worth */
@@ -45,12 +46,14 @@ function create(ctx){
  function hit(m,f,bow){const d=ctx.heroBlow(m,f.st,f.sp.userData.held>0,bow);ctx.sound(d?pow(m):'miss');ctx.fx.play(d?ctx.fx.N.blow+ +pow(m).slice(3):ctx.fx.N.miss);if(d)wound(f,d);return d;}
  function strike(f,m,blocking){const out=FR.strike(f.st,m,ctx.shieldOf(m,blocking));for(const b of out){ctx.fx.blow(f.st.dmgType);if(b.special)FR.brings(m,b.special);ctx.hurtHero(m,b.dmg);}ctx.draw();return out;}
  /* a spell at one monster or at all of them; gives the splashes */
- function zap(m,n,list){const A=ctx.spellAttack(n,m),out=[];for(const f of A.all?list:list.slice(0,1)){const h=A.hit(f.st,f),u=f.sp.userData;if(h.held){u.held=1;u.asleep=!!h.asleep;}if(h.dmg)wound(f,h.dmg);out.push([f,h.dmg||0]);}return out;}
+ function zap(A,list){const out=[];for(const f of A.all?list:list.slice(0,1)){const h=A.hit(f.st,f),u=f.sp.userData;if(h.held){u.held=1;u.asleep=!!h.asleep;u.deep=!!h.deep;}if(h.dmg)wound(f,h.dmg);out.push([f,h.dmg||0]);}return out;}
  const attacks=n=>!ctx.onAll[n]&&!ctx.onOne[n]&&!(ctx.spells()[n]||{}).do&&!(ctx.spells()[n]||{}).buff;
- async function cast(m,n,f){if(ctx.onOne[n])return await ctx.castOnOne(m,n);if(!attacks(n))return await ctx.castWorld(m,n,true);const L=here();if(!L.length||!ctx.payFor(m,n))return false;world.kindOf=ctx.kindOf(n);world.harm=ctx.harmOf(n);const Z=zap(m,n,f?[f,...L.filter(x=>x!==f)]:L);ctx.draw();return Z;}
+ async function cast(m,n,f){if(ctx.onOne[n])return await ctx.castOnOne(m,n);if(!attacks(n))return await ctx.castWorld(m,n,true);const L=here();if(!L.length||!ctx.payFor(m,n))return false;world.kindOf=ctx.kindOf(n);world.harm=ctx.harmOf(n);const A=ctx.spellAttack(n,m),Z=zap(A,f?[f,...L.filter(x=>x!==f)]:L);if(A.far)beyond(A);ctx.draw();return Z;}
+ /* (game) 1813:0337: what strikes everyone in sight goes on past the party's square, three more, until a wall */
+ function beyond(A){let [x,y]=spot();const [dx,dy]=STEP[ctx.facing()];for(let i=0;i<3&&!(A.left&&!A.left.length);i++){if(ctx.wallBetween(x,y,x+dx,y+dy))return;x+=dx;y+=dy;for(const [f,d] of zap(A,at(x,y).slice(0,3).map(foe)))if(d>0)struck(f);}}
  const world={foes:here,still:()=>!escaped&&gen0===ctx.game.gen,look(f){const A=f.sp.userData.anim,t=XeenClock.now(),q=f.pose&&t<f.pose.until?f.pose:null,att=A.file.replace(/\.mon$/,'.att');
    /* its attack is the first three pictures of the .att file, the fourth is how it takes a blow */
-   const lit=ctx.lookOf(f.sp);return q&&ctx.has(att)?{look:lit,file:att,frame:q.hurt?3:Math.min(2,Math.floor((t-q.from)/110))}:{look:lit,file:A.file,frame:FR.picture(A.n,Math.floor(t/130+A.phase),f.st.sways)};},
+   const lit=ctx.lookOf(f.sp);return q&&ctx.has(att)?{look:lit,file:att,frame:q.hurt?3:Math.min(2,Math.floor((t-q.from)/110))}:{look:lit,file:A.file,frame:FR.picture(A.n,FR.stands(f.sp.userData,Math.floor(t/130+A.phase)),f.st.sways)};},
   behind:()=>ctx.behind(),glow(f,kind){f.sp.userData.glow={kind,from:XeenClock.now()};},attackLook(f){const t=XeenClock.now();f.pose={from:t,until:t+330};},hurtLook(f,ms){const t=XeenClock.now();f.pose={hurt:true,from:t,until:t+ms};},voice:f=>ctx.sound(f.st.voc),strike,hit,cast,
   use:async(m,g)=>ctx.free(m,g,n=>cast(m,n,here()[0])),runChance:()=>ctx.runChance(),ran(){},
   fallen:(L=party())=>L.every(m=>{const w=HL.worst(m);return w>=11&&w<16;}),   /* L: only these heroes */
@@ -90,7 +93,7 @@ function create(ctx){
   ctx.game.busy=true;ctx.fx.play(ctx.fx.N.arrow);try{await ahead(()=>arrows.map(([m])=>party().indexOf(m)),11,L=>{for(const f of L)arrows=arrows.filter(([m,b])=>{if(f.hp<=0)return true;const d=hit(m,f,b);if(d)struck(f);return !d;});return arrows.length>0;});}finally{ctx.game.busy=false;}
   ctx.passTime(1);await moment();ctx.draw();}
  /* a fight spell with nobody at hand flies ahead */
- async function shootSpell(m,n){if(!ctx.payFor(m,n))return false;const busy=ctx.game.busy,s=ctx.game.sent||[0,0];ctx.game.busy=true;try{await ahead(()=>n==='Poison Volley'?[0,1,2,3,4,5]:[0],s[1]|0,L=>{const harm=ctx.harmOf(n);for(const [f,d] of zap(m,n,L)){if(d>0)struck(f);world.glow(f,harm);}return false;});}finally{ctx.game.busy=busy;}ctx.passTime(1);
+ async function shootSpell(m,n){if(!ctx.payFor(m,n))return false;const busy=ctx.game.busy,s=ctx.game.sent||[0,0];ctx.game.busy=true;const A=ctx.spellAttack(n,m);try{await ahead(()=>A.left?A.left.map(q=>q[1]):[0],s[1]|0,L=>{const harm=ctx.harmOf(n);for(const [f,d] of zap(A,L)){if(d>0)struck(f);if(d>0||!A.left)world.glow(f,harm);}return !!A.far&&!(A.left&&!A.left.length);});}finally{ctx.game.busy=busy;}ctx.passTime(1);
   ctx.game.busy=false;try{await moment();}finally{ctx.game.busy=busy;}return true;}
  return {fell,owed,collect,fight,moment,shoot,shootSpell,spoils,look,show,here,lying,at,facing:()=>{const [x,y]=spot(),[dx,dy]=STEP[ctx.facing()];for(let i=0;i<4;i++){const L=at(x+dx*i,y+dy*i);if(L.length)return L.map(foe);}return [];},escape(){escaped=true;},addLoot(L){const P=ctx.play();P.loot=Object.assign({gold:0,gems:0,items:[],special:[]},P.loot||{});P.loot.gold+=L.gold|0;P.loot.gems+=L.gems|0;P.loot.items.push(...(L.items||[]));if(L.first!=null)P.loot.first=L.first;}};}
 root.XeenFightWorld={create,ENDS};

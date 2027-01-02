@@ -6,8 +6,8 @@
 </head><body>
 <!-- Input test with no game: the same overlay every game shows (ui/inputdebug.js), full screen. Our own code. -->
 <div id="top"><a href="../index.html" title="Back to the engine's page">Back</a><button id="stick" title="Set up a stick or pad: its layout, each lever and button">Stick</button><span>Press a button on your stick or pad. Move each lever: its bar moves.</span></div>
-<script src="../ui/options.js?v=20261229rv"></script><script src="../mod/yaml.js?v=20261231b"></script>
-<script src="../ui/inputdebug.js?v=20261230s1"></script><script src="../ui/sticks.js?v=20261230s4"></script><script src="../input/pad.js?v=20261229pa"></script>
+<script src="../ui/options.js?v=20261229rv"></script><script src="../mod/yaml.js?v=20270102xe"></script>
+<script src="../ui/inputdebug.js?v=20261230s1"></script><script src="../ui/sticks.js?v=20261230s4"></script><script src="../input/pad.js?v=20270102xe"></script>
 <script>RabPad.setup({game:'inputtest',menusOnly:true,menus:['#rabsticks']});document.getElementById('stick').onclick=()=>RabSticks.open();
 addEventListener('DOMContentLoaded',()=>RabInputDebug.open({full:true}));if(document.readyState!=='loading')RabInputDebug.open({full:true});</script>
 </body></html>

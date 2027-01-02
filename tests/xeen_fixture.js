@@ -82,7 +82,16 @@ function playable(o={}){const [chr,pty]=party(o.heroes||HEROES,o.at||[28,8,8,0])
  return {cc:packCC([['mm4.pal',pal()],['ftown1.fwl',sprite()],['ftown2.fwl',sprite()],['001.mon',sprite()],['xeen.mon',monsterList()],['aaze0028.txt',txt],...(o.painted?painted():[])],true),
   cur:packCC([['maze0023.dat',land(23)],['maze0023.evt',new Uint8Array([ev(5,13,0,0,17,10),ev(2,2,0,0,17,12)].flat())],['maze0033.dat',dark(33)],...(o.castle?[['maze0029.dat',town(29)]]:[]),['maze0001.dat',land()],['maze0001.mob',mobOf([])],['maze0028.dat',o.wide?beside(town(),772,100):town()],...(o.wide?[['mazex100.dat',beside(town(100),776,28)]]:[]),['maze0028.mob',mobOf(o.monsters||[])],['maze0028.evt',new Uint8Array(TOWN_EVENTS)],
    ['maze.chr',chr],['maze.pty',pty]],false)};}
-module.exports={disc,packCC,LAND,playable,HEROES,
+/* the files of a save and of a new game as the original has them (xeen/wox.js), hand-made: three little maps (a land, a town of two parts, a mine), the party, and the save's own name.
+   which: 'clouds', 'dark' or 'swords'. o: {name, side, mark, monsters}. archive(): the same inside the head of a .CC, cut into the parts the original cuts it into */
+function start(which,o={}){const [chr,small]=party(o.heroes||HEROES,o.at||(which==='swords'?[49,7,0,0]:which==='dark'?[29,9,9,0]:[28,8,8,0])),pty=new Uint8Array(which==='clouds'?812:which==='dark'?1530:1528),nam=new Uint8Array(31);pty.set(small);for(let i=pty[0];i<8;i++)pty[2+i]=255;
+ [...(o.name||'Nobody yet')].forEach((c,i)=>{nam[i]=c.charCodeAt(0);});nam[29]=which==='swords'?1:o.side|0;nam[30]=o.mark|0;const t=which==='clouds'?28:which==='dark'?29:49,things=m=>{const b=[];for(let i=0;i<16;i++)b.push(i===0?7:i===1?9:255);for(let i=0;i<16;i++)b.push(i===0?1:255);for(let i=0;i<16;i++)b.push(i===0?3:255);
+  b.push(3,4,0,2,5,6,0,1,255,255,255,255);for(const [x,y] of m)b.push(x&255,y&255,0,0);b.push(255,255,255,255,2,2,0,1,255,255,255,255);return new Uint8Array(b);},nm=(id,e)=>'maze'+(id>99?'x':'0')+String(id).padStart(3,'0')+e;
+ return packCC([['maze.nam',nam],['maze.chr',chr],['maze.pty',pty],[nm(23,'.dat'),land(23)],[nm(23,'.mob'),things([[1,1]])],[nm(23,'.evt'),new Uint8Array(ev(5,13,0,0,17,10))],
+  [nm(t,'.dat'),beside(town(t),772,which==='swords'?50:109)],[nm(t,'.mob'),things(o.monsters||[[8,12],[20,3],[-128,-128]])],[nm(t,'.evt'),new Uint8Array(TOWN_EVENTS)],[nm(which==='swords'?50:109,'.dat'),beside(town(which==='swords'?50:109),776,t)],[nm(33,'.dat'),dark(33)]],false);}
+function archive(which,cur,rest){const n=which==='clouds'?5:6,each=Math.ceil(cur.length/n);return packCC([...Array.from({length:n},(_,i)=>['part'+i,cur.slice(i*each,(i+1)*each)]),...rest],true);}
+const pieces=o=>[['mm4.pal',pal()],['ftown1.fwl',sprite()],['ftown2.fwl',sprite()],['001.mon',sprite()],['xeen.mon',monsterList()],['dark.mon',monsterList()],...(o&&o.painted?painted():[])];
+module.exports={start,archive,pieces,disc,packCC,LAND,playable,HEROES,
  cc:()=>packCC([['mm4.pal',pal()],['ftown1.fwl',sprite()]],true),
  cur:()=>packCC([['maze0001.dat',maze(1,true)],['maze0001.mob',mob()],['maze0025.dat',maze(25,false)]],false)};
 if(require.main===module){const fs=require('fs'),d=process.argv[2]||'.';fs.writeFileSync(d+'/XEEN.CC',module.exports.cc());fs.writeFileSync(d+'/XEEN.CUR',module.exports.cur());console.log('wrote test XEEN.CC and XEEN.CUR to',d);}

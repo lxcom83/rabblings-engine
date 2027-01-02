@@ -122,17 +122,25 @@ function painted(f,look){const way=look>>8,n=look&31,w=f.w,h=f.h,index=new Uint8
   else if(way===5){if(Math.random()*65536<=[0x3333,0x6666,0x999a,0xcccd][n&3])continue;}else if(way===2){const m=[7,15,31,63][n&3],far=()=>{const r=Math.random()*(m+1)|0;return r&6?0:FLUNG[(r>>3)*2+(r&1)];},X=i%w+far(),Y=(i/w|0)+far();if(X<0||X>=w||Y<0||Y>=h)continue;at=Y*w+X;}
   index[at]=c;alpha[at]=1;}
  return Object.assign({},f,{index,alpha});}
+/* (game) 3853:2be2 and its like: which line each row of a shrunken picture lands on, from the first; -1: left out. After a run of empty lines the program is one line too low:
+   a row that stays right after it is drawn there, and the next one over it. Some of its routines (stays: pictures cut at the window's edge, and the special looks but for
+   dots flung about, when not mirrored) do not notice before the next row that stays, whichever it is */
+function shrunk(q,K,stays){const to=new Int16Array(q.h).fill(-1),kept=r=>K>>(15-(r&15))&1,gaps=new Map(q.gaps||[]);let next=0,at=next++;
+ for(let r=q.top;r<q.h;){const n=gaps.get(r);if(n){for(let i=0;i<n;i++)next+=kept(r+i);at=next;r+=n;continue;}if(kept(r)){to[r]=at;at=next++;}else if(!stays)at=next-1;r++;}return to;}
+/* the places in the program's list of what is drawn whose pictures are shrunk and cut (flag 2000, not mirrored) */
+const CUT=new Set([0xdb2,0xde2,0xf1a,0xf32,0xf4a,0xf56,0xf62,0xf6e,0x12b6,0x1586,0x1592,0x159e,0x15aa]);
 function create(ctx){
  const px=new Uint8Array(W*H);let pics=new Map();
  function sprite(n){let p=pics.get(n);if(p===undefined){const b=ctx.art(n);p=null;if(b)try{const S=root.XEEN.readSprite(b),f=new Map();p={count:S.count,get(i,k){const q=i*2+k;if(!f.has(q))f.set(q,S.frame(i,k));return f.get(q);}};}catch(e){}pics.set(n,p);}return p;}
  /* one picture: small 0 full size to 15, -1 twice the size. Each picture's own frame (left, wide) says where it shrinks to and what it is mirrored about (3853:2988, 2d4c, 5866) */
- function piece(q,x,y,small,flip,look=0){if(!q)return;const l=q.left,w=q.wide,big=small<0,M=RANK[big?0:small],K=KEEP[big?0:small];
+ function piece(q,x,y,small,flip,look=0,cut=false){if(!q)return;const l=q.left,w=q.wide,big=small<0,M=RANK[big?0:small],K=KEEP[big?0:small];
   const all=M[l+w]-M[l],less=M[l+w-1]-M[l],top=y+q.top<9?2*(y+q.top)-7:y+q.top,X0=flip?x+less+((w-less)>>1):x+((w-all)>>1);
-  for(let r=0;r<q.h;r++){if(small>0&&!(K>>(15-(r&15))&1))continue;const Y=big?top+(r-q.top)*2:y+M[r];if(Y<T-1||Y>=B)continue;
+  const stays=!flip&&(cut||look>0&&look>>8!==2),key=small+(stays?'s':''),to=small>0&&q.gaps&&q.gaps.length?(q.to=q.to||{})[key]||(q.to[key]=shrunk(q,K,stays)):null;
+  for(let r=0;r<q.h;r++){if(small>0&&!(K>>(15-(r&15))&1))continue;if(to&&to[r]<0)continue;const Y=big?top+(r-q.top)*2:to?y+M[q.top]+to[r]:y+M[r];if(Y<T-1||Y>=B)continue;
    for(let c=0,o=r*q.w;c<q.w;c++,o++){if(!q.alpha[o]||(small>0&&!(K>>(15-(c&15))&1)))continue;const v=q.index[o];
     if(big){const X=9+x+l+(c-l)*2;for(let j=0;j<4;j++){const xx=X+(j&1),yy=Y+(j>>1);if(xx>=L&&xx<R&&yy>=T&&yy<B)px[yy*W+xx]=v;}continue;}
     const X=flip?X0-M[c]:X0+M[c];if(X>=L&&X<R&&Y>=T){if(look)dot(px,Y*W+X,v,look,small,px);else px[Y*W+X]=v;}}}}
- function draw(n,i,x,y,small=0,flip=0,look=0){const S=n&&sprite(n);if(!S||i<0||i>=S.count)return;piece(S.get(i,0),x,y,small,flip,look);piece(S.get(i,1),x,y,small,flip,look);}
+ function draw(n,i,x,y,small=0,flip=0,look=0,cut=false){const S=n&&sprite(n);if(!S||i<0||i>=S.count)return;piece(S.get(i,0),x,y,small,flip,look,cut);piece(S.get(i,1),x,y,small,flip,look,cut);}
  /* v: {x,y,facing, square(x,y)->{raw,flags}|null, map:{id,style,outdoors,walls,ground}, side, sky, dark, tick, odd (steps taken), spun (turns taken),
     things:[{x,y,file,id,dir,frame (when not its own turn)}], hung:[{x,y,dir,file,id}], moves and swings: the files that say how things and hung pictures move, monsters:[{x,y,file,frame,bobs,look}], flying:[{lane,far,file,frame,flip}], own (show monsters on the party's own square), open (the door in front is opening)} */
  function paint(v){px.fill(0);if(v.dark)return px;
@@ -141,7 +149,7 @@ function create(ctx){
   const slow=v.tick%5,wave=v.tick>>2&1,spun=v.spun&1,odd=v.odd&1;
   const here=v.square(v.x,v.y),roof=!out&&here&&here.flags&8,skyPic=roof?v.map.style+'.sky':v.sky,base=out?0x1166:0x962;
   put(base,skyPic,0,8,8,0,spun);put(base+12,skyPic,1,8,25,0,spun);
-  put(base+24,out?'water.out':v.map.style+'.gnd',0,8,67,0,out?0:spun);
+  put(base+24,out?'water.out':v.map.style+'.gnd',0,8,67,0,out?wave:spun);   /* the water round the land is mirrored to and fro like the rest that flows (146c:0cbf), a floor with every turn */
   GROUND.forEach(([n,x,y,a,b],i)=>{const q=sq[n];let s=q?out?q.raw&15:q.flags&7:v.beyond?v.beyond(...place(AT[n][0],AT[n][1])):0;if(s===-1)return;const t=v.map.ground[s]|0;if(!t&&!(s===4&&!out))return;   /* number 4 is water when the map does not say */
    const flows=out?t===8||t===5:t===0||t===5||t===12,u=flows?wave:odd;put(base+36+12*i,root.XEEN.SURFACES[t]+'.srf',u?b:a,x,y,0,u);});
   const hidden=hiding(sq,f,out);
@@ -159,7 +167,7 @@ function create(ctx){
    if(!d&&!v.own)continue;const M=(v.monsters||[]).filter(q=>q.x===X&&q.y===Y).slice(0,s.mon.length),two=M.length===2&&s.two;
    M.forEach((m,i)=>{const b=m.bobs?BOB[v.tick&7]:[0,0];put(s.mon[i][out?1:0],m.file,m.frame,(two||s.x)[i]+b[0],[2,34,53,59][d]+b[1],s.size,m.flip,m.look);});}
   for(const a of v.flying||[]){const g=FLY[a.far];if(g)put(g.o[out?1:0]+12*a.lane,a.file,a.frame,...g.at[a.lane],g.small,a.flip);}
-  list.sort((a,b)=>a.o-b.o);for(const q of list)draw(q.n,q.i,q.x,q.y,q.small,q.flip,q.look);
+  list.sort((a,b)=>a.o-b.o);for(const q of list)draw(q.n,q.i,q.x,q.y,q.small,q.flip,q.look,CUT.has(q.o));
   return px;}
  return {paint,forget(){pics=new Map();},px};}
 /* the walls around the party, and what they hide */
@@ -186,5 +194,5 @@ function stage(ctx){
  /* for tests: the window's colours for the first n beats */
  const many=(n,odd,spun)=>{const out=[],pal=ctx.pal();for(let t=0;t<n;t++){const s=ctx.scene(t);s.odd=odd;s.spun=spun;const px=v.paint(s);let q='';for(let y=T;y<B;y++)for(let x=L;x<R;x++){const c=px[y*W+x]*3;q+=String.fromCharCode(pal[c],pal[c+1],pal[c+2]);}out.push(btoa(q));}return out;};
  return {frame,many,on:()=>shown,forget(){v.forget();sig='';},again(){sig='';},canvas:c,get px(){return v.px;},get beat(){return beat;}};}
-root.XeenClassicView={create,stage,spots,lookOf,dot,painted,STRUCK,BOX:[L,T,R-L,B-T]};
+root.XeenClassicView={create,stage,spots,lookOf,dot,painted,shrunk,STRUCK,BOX:[L,T,R-L,B-T]};
 })(typeof self!=='undefined'?self:this);

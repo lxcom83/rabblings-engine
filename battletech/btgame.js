@@ -216,7 +216,7 @@ function create(D,io){
       case 16:A[15]=G.men[A[14]].flags&1;break;case 22:A[15]=G.men[A[14]].flags&2;break;
       case 17:A[16]=G.mechs.filter(Boolean).length;break;
       case 23:A[25]=G.men.some(m=>m&&m.body*10!==m.health)?1:0;break;
-      case 24:{if(A[26]){const c=P.words('healPrice',6)[A[26]-1];if(G.money>=c){G.money-=c;money();await heal(A[26]);}else{S.print('\r');S.print(say('Come back when you can afford it.'));await pause();G.money+=25;money();}}else await heal(0);break;}
+      case 24:{if(A[26]){const c=P.words('healPrice',6)[A[26]-1];if(G.money>=c){G.money-=c;await heal(A[26]);money();}else{S.print('\r');S.print(say('Come back when you can afford it.'));await pause();G.money+=25;money();}}else await heal(0);break;}
       case 25:G.kit=1;break;case 26:G.surgery=1;break;
       case 31:A[31]=G.men[A[14]].armour;break;
       case 32:return mend(G.men[A[14]]);
@@ -256,7 +256,7 @@ function create(D,io){
     let best=0,skill=0;G.men.forEach((m,i)=>{if(m&&m.skill[6]>skill){skill=m.skill[6];best=i;}});S.use(1);S.frame(1);S.clear();let kit=G.kit?2:1;if(skill>=3&&G.surgery)kit=3;if(by){kit=by<=2?2:4;S.print(say('The doctor'));skill=by;}else S.print(names(G.men[best].name));
     if(skill){S.print(say(' uses his '));S.print(say(['First Aid','Adv. First Aid','Field Surgery','Hospital Surgery'][skill>=5?3:skill>=3?skill-2:skill-1]));S.print(say(' skill and his '));S.print(say(['torn cloth','MedKit','Field Surgery Kit','Hospital Facilities'][kit-1]));}else S.print(say(' fumbles with'));S.print(say(' to assist'));S.w.ink=10;
     for(const m of G.men){if(!m||m.health===m.body*10)continue;S.print('\r');S.print(names(m.name));S.print(say(' healing.'));let d=healDice[skill*4+kit-1],by2=1,sum=0;if(d&0xf0){by2=d>>4;d&=15;}while(d--)sum+=six();m.health=Math.min(m.body*10,m.health+sum*by2);}
-    S.w.ink=15;await pause();status();V.v[41]=63;}
+    S.w.ink=15;S.print('\r'+say('Press a key.').trim());await pause();status();V.v[41]=63;}
   /* ---- talking in a house ---- */
   async function talk(){const b=V.v[13];let h=0;while(h<8&&town.building[h]!==b)h++;S.clear();const here=walkers.filter(w=>w.wait&&w.from===h);if(!here.length){S.print(say('Nobody here seems'));await pause();return;}
     S.print(say('You look around and see'));const y=S.w.cy;for(const w of here)S.print(w.name+'\r');S.print(say('Done'));const k=await rows(y,here.length+1);if(k===here.length)return;if(V.v[45]&&h===7&&!k&&here[0]===walkers[0]){V.v[46]=1;walkers[0].wait=0;return;}V.v[46]=0;S.clear();
@@ -344,7 +344,7 @@ function create(D,io){
     S.at(8,4);S.w.ink=15;S.w.x+=8;S.w.w-=8;S.at(0,4);S.print(names(m.name));S.print(say(HEALTH[Math.min(10,m.health/m.body|0)]));S.w.x-=8;S.w.w+=8;
     if(V.v[39]&&V.v[37]===i){S.w.ink=tint(3,14);S.at(0,8);S.print(say("You don't like the way"));}else if(m.armour){const full=armour[m.armour-1],lost=full-m.points;put(say('Armor '),0,8);if(!lost)S.print(say('has not been'));else{S.print(say('has lost '));if(m.points){S.w.ink=10;S.print(String(lost));}else S.print(say('all'));S.w.ink=15;S.print(say(' of its '));S.print(String(full));S.print(say(' protective points.'));}}
     m.skill.forEach((v,k)=>put(say(['Unskilled','Amateur','Adequate','Good','Excellent'][Math.min(4,v)]),12,k+13));put(G.kit?'Yes':'No',8,21);put(V.v[49]?'Yes':'No',20,21);put(G.surgery?'Yes':'No',19,22);await pause();}
-  /* ---- keeping a game (ours: the original's own files are not read yet) ---- */
+  /* ---- keeping a game (ours: the original's own are read and written by btsaves.js) ---- */
   const boxed=m=>m&&{id:m.id,look:m.look,step:m.step,way:m.way,pace:m.pace,rec:[...m.rec]},unbox=m=>{if(!m||!Array.isArray(m.rec)||m.rec.length!==125)return null;return {id:String(m.id),look:m.look===0?0:146,step:0,way:m.way>=0&&m.way<8?m.way:-1,pace:0,heat:0,burn:0,hot:0,rec:Uint8Array.from(m.rec,v=>v&255)};};
   const pack=()=>JSON.stringify({game:'battletech',v:2,x:G.x,y:G.y,vars:[...G.v],money:G.money,stock:G.stock,next:G.next,rate:G.rate,films:G.films,alive:G.alive,kit:G.kit,surgery:G.surgery,men:G.men,turns:G.turns,marks:G.marks,speed:G.speed,places:G.places?[...G.places]:null,mechs:G.mechs.map(boxed),parked:G.parked.map(boxed),seen:btoa(String.fromCharCode(...G.seen))});
   /* all of a save is looked at before anything of the game being played is given up */
@@ -364,7 +364,7 @@ function create(D,io){
   async function run(skip){S.look='land';if(!skip)await intro();else{fresh();world();}S.px.fill(0);back();while(!quit){await turn(10);if(!G.alive||G.won){msg();if(!G.alive){S.print(names(G.lost||0)+say(' has died.  You cannot'));await pause();S.clear();}S.print(say('Do you want to play again?'));if(!await yesno(1))return 'over';breach(false);G.won=false;fresh();world();S.px.fill(0);status(true);back();}}return 'quit';}
     /* the pictures have been changed to the other machine's: what shows is drawn again in its colours */
   const repaint=()=>{if(S.look!=='land')return;S.reframe();const now=S.now,w=S.windows.map(q=>({...q}));status();S.use(now);w.forEach((q,i)=>Object.assign(S.windows[i],q));draw();};
-  return {G,S,land,amount,goIn,run,repaint,overview,paint,corner,sheet,tiles,townsIn,picture,fresh,special,script,enter,step,folk,draw,look,status,menu,rows,yesno,film,names,others,six,dice,turn,pack,unpack,heal,give,quiz,world,toward,fights:W,work:K,rules,get resting(){return resting;},get town(){return town;},get walkers(){return walkers;},NOT_YET};}
+  return {G,S,land,amount,goIn,run,repaint,overview,paint,corner,sheet,tiles,townsIn,picture,fresh,special,script,enter,step,folk,draw,look,status,menu,rows,yesno,film,names,others,six,dice,turn,pack,unpack,sound,heal,give,quiz,world,toward,fights:W,work:K,rules,get resting(){return resting;},get town(){return town;},get walkers(){return walkers;},NOT_YET};}
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabBTGame=api;
 })(typeof self!=='undefined'?self:this);

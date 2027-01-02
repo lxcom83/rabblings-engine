@@ -25,8 +25,8 @@ function create(H){
    else if(f){if(+f[1]<=H.party().length&&!H.inFight()){who=+f[1]-1;top=0;sel=-1;}}
    else if(/^[0-9]$/.test(k)){const x=L[top+(+k+9)%10],i=top+(+k+9)%10;if(!x)continue;
     if(use==='ready'){if(sel===i){sel=-1;}else sel=i;}
-    else if(use==='info'){s.open(21);s.text(21,F(W('Press a Key!',O.aboutSpell),x.name,H.spellWords(x.id)));s.setButtons([]);s.show();await s.anyKey();s.close(21);}
-    else if(await T.ask(F(W('you wish to purchase',O.learnThis),H.spellWords(x.id),x.name,x.price))&&await T.pay(x.price)){H.learn(m,x.name);H.snd(H.side()==='clouds'?'guild12':'parrot2');}}}
+    else if(use==='info'){s.open(22);s.text(22,F(W('Press a Key!',O.aboutSpell),x.name,H.spellWords(x.id).slice(0,199)));s.setButtons([]);s.show();await s.anyKey();s.close(22);}
+    else if(await T.ask(F(W('you wish to purchase',O.learnThis),H.spellWords(x.id).slice(0,199),x.name,x.price),true)&&await T.pay(x.price)){H.learn(m,x.name);H.snd(H.side()==='clouds'?'guild12':'parrot2');}}}
   s.close(25);return {who,spell:out};}
  const guild=async(who,info)=>(await scroll(who,info?'info':'buy')).who;
  /* ---------- cast. Outside a fight any hero may, one after another; in a fight only who (a fight closes the window after a spell) ---------- */

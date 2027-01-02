@@ -20,9 +20,10 @@ function create(H){
  function faces(){s.draw('restorex.icn',0,8,149);H.party().slice(0,6).forEach((m,i)=>{const x=[10,45,81,117,153,189][i],f=H.faceOf(m);s.draw(f[0],f[1],x,150);s.draw('hpbars.icn',H.gemOf(m),[13,50,86,122,158,194][i],182);});}
  function chosen(i){if(i>=0)s.draw('global.icn',8,[10,45,81,117,153,189][i]-1,149);}
  /* a line over everything, until a key */
- async function note(t,n=6){s.open(n);s.text(n,'\x03c\x0b010\t000'+t);s.show();await s.anyKey();s.close(n);s.show();}
- async function ask(t){s.open(21);s.draw('confirm.icn',0,129,112);s.draw('confirm.icn',2,185,112);s.text(21,t);s.setButtons([[129,112,24,20,'Y'],[185,112,24,20,'N']]);s.show();
-  let r;for(;;){const k=await s.key();if(k==='Y'||k==='N'||k==='Escape'||k===null){r=k==='Y';break;}}s.close(21);s.show();return r;}
+ async function note(t,n=6){s.open(n);s.text(n,'\x03c\x0b010\t000'+t);const were=s.buttons,how=s.how;s.setButtons([]);s.show();await s.anyKey();s.close(n);s.setButtons(were,how);s.show();}
+ /* wide: the larger window for a question with much to read before it (1813:124a, its second number) */
+ async function ask(t,wide){const n=wide?22:21,[x,y]=wide?[120,133]:[129,112];s.open(n);s.draw('confirm.icn',0,x,y);s.draw('confirm.icn',2,x+56,y);s.text(n,t);s.setButtons([[x,y,24,20,'Y'],[x+56,y,24,20,'N']]);s.show();
+  let r;for(;;){const k=await s.key();if(k==='Y'||k==='N'||k==='Escape'||k===null){r=k==='Y';break;}}s.close(n);s.show();return r;}
  /* pay from the purse: false, with the game's words, when there isn't enough */
  async function pay(n,gems,bank){const P=H.purse(),k=gems?(bank?'bankGems':'gems'):(bank?'bank':'gold');if((P[k]|0)<n){H.fx(21);await note(fmt(say('Not enough %s in the',O.tooPoor),gems?'Gems':'Gold',bank?'Bank':'Party'));return false;}P[k]-=n;return true;}
  /* ---------- one visit ---------- */
@@ -46,7 +47,8 @@ function create(H){
    H.ornaments(s,{tick:f});
    f=(f+1)%loop;if(!d&&loop===32&&!f)f=17;if(!d&&loop===26&&!f)f=20;
    if(id===1&&(d?f===4||f===13:f===3||f===9))H.fx(45);}
-  function buttons(){for(let i=0;i<B.at.length;i++)s.draw(B.pic,i*2,B.at[i][0],B.at[i][1]);s.setButtons([...B.at.map(b=>[b[0],b[1],24,20,b[2]]),...B.lines,...FACES]);}
+  function buttons(){for(let i=0;i<B.at.length;i++)s.draw(B.pic,i*2,B.at[i][0],B.at[i][1]);/* a line of words is a button only while it is written there: not for who is no member of the guild, nor while the keeper says something in the list's place */
+   const there=id===2?H.guildMember(m()):!lines;s.setButtons([...B.at.map(b=>[b[0],b[1],24,20,b[2]]),...(there?B.lines:[]),...FACES]);}
   /* ---------- the words on the right ---------- */
   const m=()=>H.party()[who];let lines='';
   function words(){const P=H.purse(),g=money(P.gold);
@@ -62,7 +64,7 @@ function create(H){
   const paint=()=>{faces();chosen(who);panel();s.show();};
   /* keys, with the keeper going on moving meanwhile */
   async function key(){for(;;){const k=await s.key(3*TICK);if(k)return k;keeper();s.show();}}
-  async function over(t){s.close(10);s.open(12);s.text(12,t);s.show();await key();s.close(12);s.open(10);paint();}
+  async function over(t){s.close(10);s.open(12);s.text(12,t);s.setButtons([]);s.show();await key();s.close(12);s.open(10);paint();}
   voice(...VOICE[id]);if(id===0)talk=1;keeper();paint();
   const greet=async ok=>{if(!ok){voice('guild11','skull1');}};
   while(!out&&!moved){const k=await key();if(k===null)break;

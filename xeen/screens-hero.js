@@ -21,7 +21,7 @@ function create(H){
  const SPOT=[];[10,61,112,177].forEach(x=>[24,47,70,93,116].forEach(y=>SPOT.push([x,y])));
  async function sheet(who){s.start();let cur=0,on=0,back=null;
   const paint=()=>{T.faces();T.chosen(who);const m=m0(who),b=i=>H.stat(m,i,true),v=i=>H.stat(m,i),P=H.purse(),w=H.worst(m),pair=(a,full)=>[ink(a,full),a],plus=w===16?['bless','hero','shield','holy']:[];
-   const args=['Party Gold',m.name,m.female?'Female':'Male',m.race==='Half-orc'?'H-Orc':m.race,m.cls,...pair(v(0),b(0)),...pair(v(5),b(5)),...pair(m.hp,H.maxHp(m)),m.exp||0,...pair(v(1),b(1)),...pair(v(6),b(6)),...pair(m.sp,H.maxSp(m)),P.gold,
+   const args=['Party Gold',m.name,m.female?'Female':'Male',m.race==='Half-orc'?'H-Orc':m.race,m.cls,...pair(v(0),b(0)),...pair(v(5),b(5)),...pair(m.hp,H.maxHp(m)),H.earned(m),...pair(v(1),b(1)),...pair(v(6),b(6)),...pair(m.sp,H.maxSp(m)),P.gold,
     ...pair(v(2),b(2)),...pair(H.age(m),H.age(m,true)),[11,12,13,14,15,16].reduce((t,k)=>t+H.resist(m,k),0),P.gems,...pair(v(3),b(3)),...pair(H.level(m),m.level),H.skills(m).length,days(),days()===1?' ':'s',
     ...pair(v(4),b(4)),...pair(H.ac(m),H.ac(m,true)),H.awards(m).length,condInk(w),COND[w],...['bless','shield','holy','hero'].map(k=>w===16&&H.buff(k)?'\x0c14+':'')];
    s.text(24,F(W('Mgt\t080Acy',O.sheetNames),
@@ -55,7 +55,7 @@ function create(H){
    else{const c=m.cond||{};H.condNames.forEach((k,j)=>{if(c[k]||(j===12&&m.hp<1&&!c.dead))L.push(j<12?'\n\t020'+COND[j]+'\t095-'+Number(c[k]):'\n\t020'+COND[j]);});if(H.worst(m)===16)L.push('\n\t020'+COND[16]);
     for(const [k,w] of [['bless','Blessed'],['shield','Power Shield'],['holy','Holy Bonus'],['hero','Heroism']])if(H.buff(k))L.push('\n\t020'+w+'\t095+'+H.buff(k));}
    if(!L.length)L=['\n\t020None'];n=L.length;h=n*9+26;t='\x02\x03c'+LINES[i]+'\x03l'+L.join('')+'\x01';}
-  else if(i===15){h=43;const need=H.training(m).need;t=F(W('Next Level:',O.learntLine),'Experience',m.exp||0,need>0?need:W('Eligible','\x0c12Eligible\x0cd'));}
+  else if(i===15){h=43;const need=H.training(m).need;t=F(W('Next Level:',O.learntLine),'Experience',H.earned(m),need>0?need:W('Eligible','\x0c12Eligible\x0cd'));}
   else if(i===16||i===17){h=43;const g=i===16;t=F(W('%lu in bank',O.purseLine),LINES[i],g?P.gold:P.gems,(g?P.bank:P.bankGems)|0);}
   else{h=43;t=F(W('Enough for',O.foodLine),'Food',P.food|0,days(),days()===1?'':'s');}
   let y=Y0;if(i===13)y-=(n>>1)<<3;if(i===19)y-=((n-1)>>1)<<3;if(y+h>199)y=199-h;y=Math.max(0,y);
@@ -71,8 +71,8 @@ function create(H){
  /* quest items, quests, notes */
  async function notes(tab=0){const own=!s.on;if(own)s.start();const shut=frame();let top=0;
   for(;;){bar('quest.icn',W('uto Notes\t221',O.notesBar),[[12,'I',0],[80,'Q',2],[148,'A',4],[216,'ArrowUp',6],[250,'ArrowDown',8],[284,'Escape',10]]);
-   const L=tab===0?H.questItems():tab===1?H.quests():H.autoNotes(),per=tab===1?3:9;
-   if(tab===0)s.text(30,L.length?F(W('Quest Items\x03l\x02\n\x0c04',O.questThings),...Array.from({length:9},(_,i)=>L[top+i]||'\x08 \x08 \x08*\x08 ')):W('No Quest Items',O.noQuestThings));
+   const L=tab===0?H.questItems():tab===1?H.quests():H.autoNotes(),per=3;
+   if(tab===0)s.text(30,L.length?F(W('Quest Items\x03l\x02\n\x0c04',O.questThings),...Array.from({length:9},(_,i)=>L[top+i]||'\x08 \x08*')):W('No Quest Items',O.noQuestThings));
    else if(tab===1)s.text(30,F(W('000Current Quests\x03l',O.errands),...(L.length?[0,1,2].map(i=>L[top+i]||''):[W('No Current Quests',O.noErrands),'',''])));
    else s.text(30,F(W('Auto Notes\x03l\x02',O.notes),...(L.length?Array.from({length:9},(_,i)=>L[top+i]||''):['',W('No Auto Notes',O.noNotes),'','','','','','',''])));
    s.show();
@@ -107,7 +107,7 @@ function create(H){
      if(cat===3&&(!price||act==='sell'&&false))return F(W('%s\x03r\t000%lu\n',O.thingWith),c,i+1,nm,(g.bonus||0)&63);
      return price?F(W('%s\x03r\t000%lu\n',O.thingWith),c,i+1,nm,H.price(g,act==='own'?'buy':act,m)):F(W('%2d)\x03l\t028%s\n',O.thing),c,i+1,nm);});
    const C=['Weapons','Armor','Accessories','Miscellaneous'][cat],G=T.money(H.purse().gold).replace(' mil',' mil');
-   let head;if(mode==='own'||mode==='fight')head=F(W('%s for %s the %s%s',O.thingsOf),cat===3?'\x03l':'\x03c',C,m.name,m.cls,cat===3?W('\x03r\t000Charges','\x03r\t000Charges\x03l'):'\x03l',...lines);
+   let head;if(mode==='own'||mode==='fight')head=F(W('%s for %s the %s%s',O.thingsOf),cat===3?'\x03l':'\x03c',C,m.name,m.cls,cat===3?W('\x03r\t000Charges','\x03r\t000Charges\x03l'):' ',...lines);
    else if(act==='buy')head=F(W('Available %s%s',O.thingsToBuy),C,'',H.purse().gold,...lines);
    else head=F(W('%s for %s\x03r\t000%s',O.thingsPriced),C,m.name,mode==='gold'||mode==='buy'?'Cost':'Charges',...lines);
    s.text(30,head);if(cat<3)L.forEach((g,i)=>s.draw('equip.icn',H.mayUse(m,g)?(act==='buy'?H.place(g):g.worn||0):14,8,18+i*9));s.show();}
@@ -155,19 +155,21 @@ function create(H){
   const t=F(W('Game Information',O.about),H.gameName(),DAYS[(P.day||1)%10],h>12?h-12:h||12,min%60,h<12?'a':'p',P.day||1,P.year||0,L.join(''));
   s.size(28,88,20,160,92+(L.length?L.length*9+13:0));s.open(28);s.text(28,t);s.setButtons([[0,0,320,200,'Escape']]);s.show();await s.anyKey();s.close(28);s.stop();}
  /* ---------- the control panel ---------- */
- async function panel(){s.start();s.open(23);const six=s.windows(23)[3]<140,AT=[[135,56,'E'],[135,75,'M'],[135,94,'L'],[214,56,'S'],[214,75,'A'],[214,94,'Q'],[135,113,'T'],[214,113,'P'],[175,132,'W']].filter(a=>!six||!/[TP]/.test(a[2])).map(a=>six&&a[2]==='W'?[175,113,'W']:a);let r=null;   /* Swords' panel is a row shorter: no text and speech switches (1738:13d2) */
+ async function panel(){const R=root.XeenWayIn,ours=!!R&&R.on(),own=s.windows(23),six=own[3]<140;s.start();if(ours)s.size(23,own[0],own[1],own[2],own[3]+R.ROW,own[4]);s.open(23);const AT=[[135,56,'E'],[135,75,'M'],[135,94,'L'],[214,56,'S'],[214,75,'A'],[214,94,'Q'],[135,113,'T'],[214,113,'P'],[175,132,'W']].filter(a=>!six||!/[TP]/.test(a[2])).map(a=>six&&a[2]==='W'?[175,113,'W']:a);let r=null;   /* Swords' panel is a row shorter: no text and speech switches (1738:13d2) */
   while(!r){const o=H.options(),on=v=>v?W('\x0c15on','\x0c15on\x0c11'):W('\x0c32off','\x0c32off\x0c11'),[X,Y]=s.windows(23);s.text(23,'\r');AT.forEach(([x,y,k])=>s.draw('cpanel.icn',{E:o.effects,M:o.music,T:o.text,P:o.speech}[k]?1:0,x,y));
    s.text(23,F(W('Control Panel',O.panel),
      F(W('load\t141DOS',O.panelKeys),on(o.effects),on(o.music),on(o.text),on(o.speech)),H.saveName()));
-   s.setButtons(AT.map(([x,y,k])=>[x,y,30,13,k,k==='W'?[108,y-1,100,15]:x<200?[94,y-1,74,15]:[167,y-1,79,15]]));   /* the last: a key with its name, for the phone */s.show();const k=await s.key();
+   const more=ours?[R.panel(s)]:[];   /* (ours) one more button, under the original's */
+   s.setButtons([...AT.map(([x,y,k])=>[x,y,30,13,k,k==='W'?[108,y-1,100,15]:x<200?[94,y-1,74,15]:[167,y-1,79,15]]),...more]);   /* the last: a key with its name, for the phone */s.show();const k=await s.key();
    if(k==='E'||k==='M'||k==='T'||k==='P')H.setOption({E:'effects',M:'music',T:'text',P:'speech'}[k]);
    else if(k==='S'){if(H.inFight())await T.note(W('No Saving Allowed',O.noSaveNow));else await saved(H.save());}
    else if(k==='A'){if(H.inFight())await T.note(W('No Saving Allowed',O.noSaveNow));else r='saveas';}
    else if(k==='L'){if(H.inFight())await T.note(W('No Loading Allowed',O.noLoadNow));else r='load';}
    else if(k==='Q'){if(await T.ask(W('you want to quit',O.leaveGame)))r='quit';}
    else if(k==='W'){if(await T.ask(W("want Mr. Wizard",O.callWizard)))r='wizard';}
+   else if(k==='Rabblings'||k==='R'&&ours)r='rabblings';
    else if(k===null||k==='Escape')r='done';}
-  s.close(23);s.stop();return r;}
+  s.close(23);if(ours)s.unsize(23);s.stop();return r;}
  async function saved(ok){await T.note(ok?F(W('has been saved',O.kept),H.saveName()):O.notKept,11);}
  return {sheet,items,quick,notes,info,panel,saved,exchange,pick};}
 root.XeenHero={create,RATE};

@@ -20,12 +20,14 @@ const set=(P,k,v)=>{P.buffs=P.buffs||{};P.buffs[k]=v;};
 const ON_ALL={
  'Awaken':(P,ms)=>{for(const m of ms)if(m.cond){delete m.cond.asleep;if(m.hp>0)delete m.cond.unconscious;}},
  'Bless':(P,ms,o)=>set(P,'bless',o.level),'Heroism':(P,ms,o)=>set(P,'hero',o.level),'Holy Bonus':(P,ms,o)=>set(P,'holy',o.level),'Power Shield':(P,ms,o)=>set(P,'shield',o.level),
- 'Light':P=>{P.light=(Number(P.light)||0)+1;},'Levitate':P=>set(P,'levitate',1),'Walk on Water':P=>set(P,'water',1),'Clairvoyance':P=>{P.eye=1;},'Wizard Eye':P=>{P.wizardEye=1;},
+ 'Light':P=>{P.light=(Number(P.light)||0)+1;},'Levitate':P=>set(P,'levitate',1),'Walk on Water':P=>set(P,'water',1),'Clairvoyance':P=>{P.eye=1;},'Wizard Eye':P=>{P.wizardEye=1;P.corner=false;},
  'Create Food':(P,ms)=>{P.food=(P.food|0)+ms.length;},
- 'Day of Protection':(P,ms,o)=>{for(const k of ['hero','holy','bless','fire','electricity','cold','poison'])set(P,k,o.level);set(P,'water',1);P.light=o.level;},
- 'Day of Sorcery':(P,ms,o)=>{set(P,'shield',o.level);set(P,'levitate',1);P.eye=1;P.wizardEye=1;P.light=o.level;},
+ 'Day of Protection':(P,ms,o)=>{for(const k of ['hero','holy','bless','water','fire','electricity','cold','poison'])set(P,k,o.level);P.light=o.level;},
+ 'Day of Sorcery':(P,ms,o)=>{set(P,'shield',o.level);set(P,'levitate',o.level);P.eye=o.level;P.wizardEye=o.level;P.corner=false;P.light=o.level;},   /* (game) 2964:215a; the two that open the map in the corner put the party's own away (0bdf) */
  'Divine Intervention':(P,ms,o,caster)=>{caster.ageAdd=Math.min(250,(caster.ageAdd|0)+5);for(const m of ms){const e=(m.cond||{}).eradicated;m.cond=e?{eradicated:e}:{};if(!e)m.hp=o.max(m);}}};
+/* (game) 2964:1d7e: Moon Ray strikes everyone in sight and heals every hero as well, 1 to 30 each */
+const ALSO={'Moon Ray':(ms,o)=>{for(const m of ms)gain(m,o.rnd(1,30),m.maxHp);}};
 const element=(P,k,level)=>set(P,k,Math.min(200,2*level+5));
-const XeenSpells={ON_ONE,ON_ALL,element};
+const XeenSpells={ON_ONE,ON_ALL,ALSO,element};
 if(typeof module!=='undefined'&&module.exports)module.exports=XeenSpells;else root.XeenSpells=XeenSpells;
 })(typeof self!=='undefined'?self:this);

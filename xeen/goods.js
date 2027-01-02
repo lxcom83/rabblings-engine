@@ -9,7 +9,7 @@
 const CURSED=64,BROKEN=128,CATS=['weapons','armour','jewellery','other'];
 /* one bit for each class from Archer on; a set bit forbids. Knights and Paladins use everything, and so does everyone jewellery and the rest */
 const BIT={Archer:1,Cleric:2,Sorcerer:4,Robber:8,Ninja:16,Barbarian:32,Druid:64,Ranger:128};
-const NO={weapons:[0,86,86,86,86,86,86,0,6,239,239,239,2,4,4,4,4,6,70,70,70,70,94,70,0,4,239,86,86,86,70,70,70,70,0],armour:[0,0,0,68,100,116,125,255,255,85,0,0,0,0]};
+const NO={weapons:[0,86,86,86,86,86,86,0,6,239,239,239,2,4,4,4,4,6,70,70,70,70,94,70,0,4,239,86,86,86,70,70,70,70,0],armour:[0,0,68,100,116,125,255,255,85,0,0,0,0,0]};
 const ELDER={35:86,36:2,37:4,38:70,40:70};   // Swords of Xeen's six extra weapons, from its own program
 function mayUse(cls,g){const t=NO[g.cat],b=BIT[cls];return !t||!b||!(((g.cat==='weapons'&&ELDER[g.id])||t[g.id]||0)&b);}
 /* where a thing goes: 1 one hand, 13 both hands, 4 bow, 3 body, 2 shield, 5 helm, 9 boots, 10 cloak, 6 gauntlets, 8 ring, 12 belt, 7 medals, 11 round the neck */

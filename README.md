@@ -62,6 +62,8 @@ node tests/underworld.js
 node tests/doom.js
 node tests/shared.js
 node tests/xeen.js
+node tests/xeen_saves.js                                # World of Xeen: the original's own saved games read and written on hand-made files, whole and damaged; what a mod's settings ask for
+node tests/xeen_saves_page.js                           # the same in the page (needs Playwright)
 node tests/roa2.js
 node tests/flight.js
 node tests/realism.js                                    # the flight games' shared realism: each setting flown or fought for and measured, the slider's places, the score factor

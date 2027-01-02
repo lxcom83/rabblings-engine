@@ -33,6 +33,7 @@ const MENU = RabMenu.create({
 ```
 
 - **A choice that has to wait** (for the end of a fight, say): give `how.waits(k)`, which returns a short sentence while it would wait. The menu shows it before the player chooses. `how.choose` may return a sentence to show instead of "Applied."
+- **A mod's settings:** give `how.from(k)`, and `from()` on a row of `settings`, returning a short sentence where a mod made that choice (or an empty string): the row is marked M with the sentence in its popup. `mods.layered()` says whether any are in effect and `mods.meant()` puts them back the mods' way: the Mods tab then has the button. `RabMods.settings` (`mod/mods.js`) reads the mods' `settings:` blocks; the game keeps the player's own apart. Xeen does all of it (`xeen/settings.js`).
 - **The badge's place:** a corner of the window, or, where that lies badly with the game's own panels, a box of the game's: `MENU.seat({x,y,w,h}, 44)`. The badge sits in the middle of the box and the whole box can be pressed; the game draws the box. `MENU.seat(null)` puts it back in its corner.
 - **`set(v)` must take effect at once and keep the value.** It is called when the player presses Apply, not before.
 - **`pause()` must stop everything,** and the game must not read keys while paused: the menu already keeps key presses from reaching the page.
@@ -59,6 +60,13 @@ On-screen movement for every game that goes by squares: walk, turn a quarter, si
 - The spare keys are the game's: `spare: [{id: 'run', word: 'Run', icon: 'actions/move'}, null]`, and `pad.spare([...])` at any time, so that a fight can put something else there. Left empty they are blank and do nothing.
 - Real buttons, never under 48 pixels, that light when pressed and repeat while held. Call `pad.release()` when a menu opens, so nothing stays held.
 - `node tests/turnpad.js` tries both forms.
+
+## bronze.js: a play screen's parts
+
+What the play screens in the bronze skin share, at every size: a hero's card, the purse, action buttons, the plate with an enemy's life, the parchment that words
+and choices stand on (the page's `#msg` box while `body` has the class `rab-bronze`), a parchment with a table, and the heroes' page. A layout decides where they
+go and gives its own element the classes `rab-play bronze`. World of Xeen has two layouts on it: `xeen/phone.js` and `xeen/wide.js`. How to call each part is at the
+top of the file. Checked by `tests/xeen_wide.js` and `tests/xeen_page.js`.
 
 ## The Rules download on the loading screen
 
