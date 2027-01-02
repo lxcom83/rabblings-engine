@@ -144,7 +144,7 @@ function hudGeo(){const r=$('hud').getBoundingClientRect(),k=r.width/(WIDE?WIDE.
  const lift=e=>{const f=fg;if(!f||f.id!==e.pointerId)return;fg=null;clearTimeout(f.t);if(e.type==='pointerup'&&(!f.go||hudState.screen))act(f.go?{x:e.clientX,y:e.clientY}:f,0);};c.addEventListener('pointerup',lift);c.addEventListener('pointercancel',lift);
  function down(e){if(!HUD)return;if(hudState.screen){e.preventDefault();hudState.screen.down(...at(e),e.button);return;}const h=HUD.hit(...at(e));
   if(hudState.onText&&(h.view||h.frame)){e.preventDefault();hudState.onText(...at(e));return;}
-  if(hudState.onSpell){e.preventDefault();hudState.onSpell(...at(e));return;}
+  if(hudState.onSpell){e.preventDefault();if(!(WIDE&&WIDE.phone))hudState.onSpell(...at(e));return;}
   if(h.button&&h.tip!==undefined&&hudState.combat&&fight){e.preventDefault();hudState.down=h.button;setTimeout(()=>{hudState.down=null;},150);hudButton(h.button);return;}
   if(hudState.combat&&fight&&fight.classic){e.preventDefault();const i=WIDE&&WIDE.phone?-1:HUD.combatIcon(...at(e),RULES.combat.bar);if(i>=0){cPick(i);return;}
    if(h.view&&e.button===2){const fo=foeAt(...at(e));if(fo)foeInfo(fo);return;}
@@ -308,6 +308,7 @@ function drawDebug(){if(!DEBUG){if(dbgBox)dbgBox.hidden=true;return;}if(!dbgBox)
  dbgBox.hidden=false;const deg=Math.round((360-(P.yaw||0)*180/Math.PI%360)%360)%360,dir=['N','NE','E','SE','S','SW','W','NW'][Math.round(deg/45)%8];   /* a compass bearing, clockwise as the game's own compass (yaw turns the other way: east and west were swapped here until 1 Jan) */
  const t=(String(T.MAPS[mapNo-1]||'')).replace(/\.MAP$/i,'')+' (map '+mapNo+')  square '+Math.floor(P.x)+','+Math.floor(P.y)+'  at '+P.x.toFixed(2)+','+P.y.toFixed(2)+'  height '+Math.round(P.z)+'  facing '+dir+' '+deg+'\u00b0'+(GOD?'  GOD':'');
  const txt=t+(dbgIssues.length?'\n'+dbgIssues.join('\n'):'');if(dbgBox.textContent!==txt)dbgBox.textContent=txt;}
+const VIEW0=[10,6,300,160],VIEW=VIEW0.slice(),FOVH=2*Math.atan(150/142)*180/Math.PI;
 let LOOK=null;const HOW=RabOptions.game('thunder',[{k:'view',name:'Screen',c:'Original',r:'Full screen',why:'Fill a wide screen, with the game\'s bar in the middle and more of the view at the sides.'},{k:'textures',name:'Pictures',c:'Original',r:'Sharper',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'},{k:'mapfix',name:'Map fixes',c:'Off',r:'On',start:'r',why:'Small slips in the original maps put right, such as the first lift switch, which hung off the side of its panel.'},{k:'subtitles',name:'Subtitles',c:'Off',r:'On',why:'Spoken lines also show their words; a click or a key moves on.'},{...RabWeather.OPTION},{...RabSpace.OPTION},{...RabGameLooks.OPTION}],(s,k)=>{if(k!==undefined&&window.RabGameLooks&&RabGameLooks.current&&(k==='looks'||k===null))RabGameLooks.current.choose(s.looks==='r');if((k==='view'||k==null)&&typeof VIEW!=='undefined')fit();if(k==='mapfix'&&M&&cubeGroup)for(const c of cubes)if(c.fix)redrawCube(c);if(LOOK)LOOK.show();});
 LOOK=V.lookRows(HOW,{game:'thunder',layers:RabWeather.STONE});
 const renderer=V.renderer,scene=V.scene,camera=V.camera;
@@ -317,7 +318,6 @@ const renderer=V.renderer,scene=V.scene,camera=V.camera;
 /* the 3D window: the frame's own see-through hole (x 10-309, y 6-165), not the smaller box measured before (18,16 284x150),
    which left black strips inside the frame; the view keeps the same scale (142 pixels to the unit at 45 degrees), so it
    is a little wider across */
-const VIEW0=[10,6,300,160],VIEW=VIEW0.slice(),FOVH=2*Math.atan(150/142)*180/Math.PI;
 /* (ours) Full screen: the same screen made as wide as the window. WIDE = {w: its width in the original's pixels, dx: where the 320 in the middle
    start, frame: whether the game's frame goes round it}. Near things keep their size and more shows at the sides, up to 110 degrees across */
 function fit(){const cl=document.body.classList.contains('classic'),a=innerWidth/innerHeight,w=cl&&HOW.get('view')&&a>1.4?Math.round(240*a/2)*2:0;
@@ -325,7 +325,7 @@ function fit(){const cl=document.body.classList.contains('classic'),a=innerWidth
  WIDE=R&&!R.screen?{w:R.units,dx:(R.units-320)/2,frame:false,style:'painted',phone:true}:R?null:w?{w,dx:(w-320)/2,frame:SET.get('frame','painted')!=='off',style:SET.get('frame','painted')==='original'?'original':'painted'}:null;if(HUD)HUD.wide=WIDE;
  if(WIDE){VIEW[0]=-WIDE.dx;VIEW[1]=0;VIEW[2]=WIDE.w;VIEW[3]=WIDE.phone||WIDE.style==='original'&&WIDE.frame?168:200;}else VIEW0.forEach((v,i)=>VIEW[i]=v);
  if(!WIDE&&hudImg&&hudImg.width!==320){const c=$('hud');c.width=320;hudImg=c.getContext('2d').createImageData(320,200);}
- V.setBox(cl&&!WIDE?4/3:null);V.setWindow(cl?{screen:[WIDE?WIDE.w:320,200],rect:WIDE?[0,0,WIDE.w,VIEW[3]]:VIEW0,fovAcross:WIDE?Math.min(110,2*Math.atan(WIDE.w/2/142)*180/Math.PI):FOVH}:null);}
+ V.setBox(cl&&!WIDE?4/3:null);V.setWindow(cl?{screen:[WIDE?WIDE.w:320,200],rect:WIDE?[0,0,WIDE.w,VIEW[3]]:VIEW0,fovAcross:WIDE?Math.min(110,2*Math.atan(WIDE.w/2/142)*180/Math.PI):FOVH}:null);placeRabBtn();}
 addEventListener('resize',()=>fit());
 V.onFit(b=>{const H=document.getElementById('hud');if(H&&b){H.style.left=b.x+'px';H.style.top=b.y+'px';H.style.width=b.w+'px';H.style.height=b.h+'px';}});
 function drawView(){V.render();}
@@ -1149,7 +1149,7 @@ function toggleLog(){const l=$('log');l.style.display=l.style.display==='block'?
 let toastT=0,msgBox=null,msgOpen=false;const msgs=[];
 let msgAt='';function msgPlace(){if(!msgBox)return;const on=!!(HUD&&$('hud')&&!$('hud').hidden&&$('front').hidden&&!hudState.screen&&!hudState.onText&&!hudState.combat);if(msgBox.style.display!==(on?'':'none'))msgBox.style.display=on?'':'none';if(!on)return;const r=hudGeo(),ky=r.ky,kx=r.k;
  const at=[r.left,r.top,r.width,r.height,innerHeight].join();if(at===msgAt)return;msgAt=at;Object.assign(msgBox.style,{left:(r.left+12*kx)+'px',bottom:(innerHeight-(r.top+144*ky))+'px',maxWidth:(200*kx)+'px'});}   /* above the notes line at 147 */
-function msgDraw(fresh){if(!msgBox){msgBox=document.createElement('div');msgBox.style.cssText='position:fixed;z-index:30;font:13px/1.35 Georgia,serif;color:#e8dcc0;background:rgba(20,14,10,.78);border:1px solid #5a4632;border-radius:3px;padding:3px 8px;cursor:pointer;white-space:pre-wrap;max-height:40vh;overflow:auto;';
+function msgDraw(fresh){if(!msgBox){msgBox=document.createElement('div');msgBox.className='tsmsg';msgBox.style.cssText='position:fixed;z-index:30;font:13px/1.35 Georgia,serif;color:#e8dcc0;background:rgba(20,14,10,.78);border:1px solid #5a4632;border-radius:3px;padding:3px 8px;cursor:pointer;white-space:pre-wrap;max-height:40vh;overflow:auto;';
   msgBox.title='Messages: click to open or close';msgBox.onclick=e=>{e.stopPropagation();msgOpen=!msgOpen;msgDraw(false);};msgBox.onpointerdown=e=>e.stopPropagation();document.body.appendChild(msgBox);addEventListener('resize',msgPlace);}
  msgPlace();if(msgOpen){msgBox.textContent=msgs.length?msgs.join('\n'):'(no messages yet)';msgBox.style.opacity=1;msgBox.scrollTop=msgBox.scrollHeight;return;}
  msgBox.textContent=msgs.length?'\u25b8 '+msgs[msgs.length-1]:'\u25b8 Messages';msgBox.style.opacity=fresh?1:.55;}
