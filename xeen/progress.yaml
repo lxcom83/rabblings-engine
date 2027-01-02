@@ -9,7 +9,7 @@ play: "xeen/index.html"
 checks:
   files: done      # every file of both games read, with release numbers and hashes in FORMATS.md; tests/xeen.js
   plays: 90        # all four endings reached from New Game by a program pressing a player's keys (24 Dec, Classic, Adventurer) and the optional places after them; not by a person, nor on the version as it stands. An estimate
-  compared: 75     # 97 places by day and by night, monsters, screens, shops, fights, songs and all four endings beside DOSBox; the original not played through, not every creature in a pair, spells and most sounds not. An estimate
+  compared: 85     # 97 places by day and by night, 334 monsters and 229 objects, damage of every kind, 68 spells, screens, shops, songs and all four endings beside DOSBox; the original not played through, most sounds not compared. An estimate
   extras: 75       # bronze panels (framed or floating), free walking, real-time fights, torchlight, larger pictures, the whole map, all optional. A guess at what is left
   yaml: done       # rulesets/xeen and rulesets/xeen-swords with READMEs and OPTIONS.md
   mods: done       # rules by entry, and pictures, sounds and music in place of the game's (main.js); the settings a mod asks for (OPTIONS.md)
