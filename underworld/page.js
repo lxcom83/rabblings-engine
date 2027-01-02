@@ -232,7 +232,10 @@ function map(){if(classic&&classic.on&&!padLast&&classic.mapOpen()){panel='map';
 function portrait(C){const w=C.face||C.npc.npc.whoami,ch=G.gr('CHARHEAD'),p=w&&ch[w-1]||G.gr(G.uw2?'GHED':'GENHEAD')[C.npc.id-64]||G.gr('GENHEAD')[C.npc.id-64];if(p)return canv(p,G.pal);const c=G.crit.get(C.npc.id-64),f=c&&c.frame(c.anim('idle',0)[0]);return canv(f,G.pal);}
 /* in Classic the original's own conversation screen is drawn by classic.js; our panel stays hidden (the trade box still opens when bartering) */
 /* (a controller cannot point at the original's talk screen or map, so a talk or map opened with one uses our own panels, which it can work) */
-let padLast=false,talkPlain=false,talkNow=null;addEventListener('keydown',e=>{padLast=!!e.rabpad;},true);addEventListener('pointerdown',()=>{padLast=false;},true);
+let padLast=false,talkPlain=false,talkNow=null;addEventListener('keydown',e=>{padLast=!!e.rabpad;
+  /* a controller picked up while the original's talk screen or map is open (from the mouse or keys): it goes on in our own panel, and this press only changes over */
+  if(!padLast||!game||!classic||!classic.on)return;if(!$('talk').hidden&&cTalk()&&game.conv&&talkNow){e.preventDefault();e.stopImmediatePropagation();talkTurn(true);}
+  else if(panel==='map'&&$('map').hidden&&$('mid').hidden&&e.code!=='Escape'&&e.code!=='KeyM'){e.preventDefault();e.stopImmediatePropagation();closeAll();map();panel='map';}},true);addEventListener('pointerdown',()=>{padLast=false;},true);
 const cTalk=()=>!!(classic&&classic.on&&!talkPlain);
 function talkOpen(C){closeAll();talkPlain=padLast;talkNow=null;$('says').innerHTML='';$('talk').hidden=false;document.body.classList.toggle('uwctalk',!!cTalk());if(cTalk())classic.talkStart(C);talkFace(C);talkNext();}
 function talkFace(C){const f=$('talk').querySelector('.face'),p=portrait(C),g=f.getContext('2d');f.width=p.width;f.height=p.height;g.drawImage(p,0,0);$('talk').querySelector('h2').textContent=C.name.charAt(0).toUpperCase()+C.name.slice(1);talkOpen.face=C.face;}
@@ -254,8 +257,8 @@ function talkShow(v){const O=$('opts');
 function talkLeave(){$('talk').hidden=true;$('trade').hidden=true;keys={};view.sync();if(classic)classic.talkEnd();document.body.classList.remove('uwctalk');}
 /* the look was changed (the Rabblings menu) while something of the original's screen was open: a talk goes on in the other look from
    the same words and answers; the original's map and options screen are closed, since ours have no such screens to go on with */
-function lookTurned(){if(panel==='opts'||panel==='map')closeAll();if(!game||$('talk').hidden)return;if(!game.conv||!talkNow){talkLeave();return;}
-  classic.talkEnd();talkPlain=false;const c=cTalk();document.body.classList.toggle('uwctalk',c);$('opts').innerHTML='';
+function lookTurned(){if(panel==='opts'||panel==='map')closeAll();if(!game||$('talk').hidden)return;if(!game.conv||!talkNow){talkLeave();return;}talkTurn(false);}
+function talkTurn(plain){classic.talkEnd();talkPlain=plain;const c=cTalk();document.body.classList.toggle('uwctalk',c);$('opts').innerHTML='';
   if(c){classic.talkStart(game.conv);for(const p of Array.from($('says').children).slice(-8))classic.talkLine(p.textContent,p.className==='me'?'me':p.className==='pr'?'pr':'say');}
   trade();talkShow(talkNow);}
 function trade(){const C=game.conv,T=$('trade');if(!C)return;T.hidden=!(C.barter||game.all().length)||!!cTalk();if(T.hidden)return;   /* in Classic the original's own trade places are used (classic.js) */const y=T.scrollTop;T.innerHTML='';
