@@ -74,5 +74,23 @@ with sync_playwright() as pw:
         r = q.evaluate("async([h,names])=>{const l=Array.from(h.files).map((f,i)=>{f.relPath=names[i];return f;});await UWPage.take(l);return Object.keys(localStorage).filter(k=>/SAVE|save|rab/.test(k)).join();}", [h, names])
         q.evaluate("async()=>{const g=/UW2/i.test(%r)?'uw2':'uw1';await UWPage.loadGame(g,'1');}" % sys.argv[2]); q.wait_for_timeout(500)
         ok(q.evaluate("()=>!!(UWPage.game&&UWPage.game.P&&UWPage.game.P.name&&UWPage.game.P.hp>0)"), 'the original\'s own save is there to load: ' + str(q.evaluate("()=>UWPage.game&&UWPage.game.P&&[UWPage.game.P.name,UWPage.game.no,UWPage.game.P.x,UWPage.game.P.y]")))
+    # the picture styles and overlays show, in the original's window too
+    q = b.new_page(viewport={'width': 960, 'height': 600}); q.on('pageerror', lambda e: errs.append(str(e)[:300])); q.add_init_script('window.UW_TEST=1')
+    q.goto('http://127.0.0.1:%d/underworld/index.html' % srv.server_address[1]); q.wait_for_selector('.rl-d1 input', state='attached')
+    q.locator('.rl-d1 input').nth(1).set_input_files(sys.argv[1:2]); q.wait_for_timeout(1500); q.locator('.rl-go').click(); q.wait_for_selector('#title:not([hidden])', timeout=90000)
+    q.evaluate("async()=>{await UWPage.start('uw1',{});UWPage.stop();}"); q.wait_for_timeout(600)
+    px = """()=>{const v=UWPage.view;v.U.uMode.value=window.LIT?2:0;UWPage.draw(0);UWPage.draw(0);const c=v.V.canvas,g=c.getContext('webgl2')||c.getContext('webgl'),d=new Uint8Array(c.width*c.height*4);g.readPixels(0,0,c.width,c.height,g.RGBA,g.UNSIGNED_BYTE,d);let h=7;for(let i=0;i<d.length;i+=4)h=(h*31+d[i]*3+d[i+1]*5+d[i+2])>>>0;return [c.width,h];}"""
+    def put(i, v): q.evaluate("([i,v])=>UWPage.view.look.rows.find(r=>r.id===i).set(v,true)", [i, v]); q.wait_for_timeout(250)
+    for view in ('c', 'r'):
+        q.evaluate("v=>{const H=UWPage.view.HOW;H.choose('textures','c');H.choose('wear','c');H.choose('view',v);}", view); q.wait_for_timeout(300)
+        for _ in range(3): q.evaluate(px); put('pictureStyle', 'orig')
+        seen = [q.evaluate(px)]
+        for st in ('scale2x', 'scale4x', 'smooth'): put('pictureStyle', st); seen.append(q.evaluate(px))
+        put('pictureStyle', 'orig'); seen.append(q.evaluate(px)); where = "the original's window" if view == 'c' else 'the full view'
+        ok(len({tuple(x) for x in seen[:4]}) == 4 and seen[4] == seen[0], 'each picture style shows in ' + where + ', and Original comes back')
+    q.evaluate("()=>{window.LIT=1;}"); bare = q.evaluate(px); q.evaluate("()=>UWPage.view.HOW.choose('wear','r')"); q.wait_for_timeout(300); worn = q.evaluate(px); got = []
+    for l in ('pitting', 'moss', 'grime'): put('wear-' + l, False); got.append(q.evaluate(px) != worn); put('wear-' + l, True)
+    put('wear-amount', 'heavy'); got.append(q.evaluate(px) != worn); put('wear-amount', 'normal')
+    ok(worn != bare and all(got), 'the overlays show, and so does each choice under them ' + str(got)); q.close()
     ok(not errs, 'no errors on the page ' + '; '.join(errs[:3])); b.close()
 print('underworld page:', ('%d FAILED' % len(bad)) if bad else 'all passed'); sys.exit(1 if bad else 0)

@@ -10,7 +10,7 @@ checks:
   files: done      # both games' files read from the CD image; tests/underworld.js
   plays: 95        # both games to their endings; the second by a script that sets no story mark by hand (2 January 2027). Neither was played by a person from start to end
   compared: 90     # every level of the first game and every world of the second side by side with DOSBox, the window drawn by the programs' own rules; fights, bows, hunger and sleep read from the programs, not watched; neither original played through in one go
-  extras: 40       # the shared modern looks (view.js); few improvements of the game's own yet. A guess
+  extras: 50       # full view, picture styles, overlays, modern light, darkness, sound from its source: each checked in both games; few improvements of the game's own yet. A guess
   yaml: done       # rulesets/underworld/uw1 and uw2 with a README
   mods: done       # a MODS folder loaded in Step 2 and laid over the ruleset (page.js)
   saves: done      # lib/saves.js with .rabsave export and import from the Rabblings menu

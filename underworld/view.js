@@ -33,7 +33,7 @@ class View{
     this.V=RabView3D.create({onError:e=>{console.error(e);if(window.UWPage&&UWPage.msg)UWPage.msg('Something went wrong: '+(e.message||e));},parent:el,fixedCanvas:true,pixelRatio:'device',preserve:!!window.UW_TEST,background:0,fov:68,near:.03,far:60});
     /* the Classic / Rabblings options (ui/options.js): all Classic until the player chooses; the panel that shows them is still to be agreed */
     this.HOW=RabOptions.game('underworld',[{k:'view',name:'View',c:'Window',r:'Full screen',why:'Draw the dungeon behind the whole screen, not only in the original\'s window.'},{k:'textures',name:'Pictures',c:'Original',r:'Sharper',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'},{...RabWeather.OPTION},{...RabSpace.OPTION},{...RabGameLooks.OPTION}],(s,k)=>{this.V.setView({full:s.view==='r'});if(this.look)this.look.show();if(this.onHow)this.onHow(k);});
-    this.look=this.V.lookRows(this.HOW,{game:'underworld',layers:RabWeather.STONE});
+    this.look=this.V.lookRows(this.HOW,{game:'underworld',/* stone and wood both: what each picture is made of is known (stuff) */});
     this.V.onLook(()=>this.relook());
     this.r=this.V.renderer;this.scene=this.V.scene;this.cam=this.V.camera;this.cam.rotation.order='YXZ';
     this.U={uSh:{value:new THREE.Vector4(5,56,3,-3)},uMode:{value:0},uDist:{value:2},uAmb:{value:Array.from({length:10},()=>new THREE.Vector4(0,0,0,0))},uLut:{value:null},uLU:{value:2},uLO:{value:0.3},uPix:{value:new THREE.Vector2(3,3)},uVoid:{value:0},uTR:{value:0},uTile:{value:new THREE.Vector2(0,0)},uEven:{value:0},uNudge:{value:new THREE.Vector3(0,0,0)},uXfer:{value:Array.from({length:5},()=>new THREE.Vector4(0,0,0,1))}};this.tex=new Map();this.mats=new Map();this.objs=new Map();this.fx=[];this.anim=0;this.ray=new THREE.Raycaster();this.size();addEventListener('resize',()=>this.size());}
@@ -66,9 +66,14 @@ class View{
   /* how much of its brightness a picture keeps at each darkness step, through the game's own table: 16 steps and black */
   share(px){const L=this.G.lightmap,pal=this.G.pal,n=new Uint32Array(256);for(const v of px)if(v)n[v]++;const lum=c=>pal[c*3]*.3+pal[c*3+1]*.59+pal[c*3+2]*.11,out=[];let all=0;for(let c=1;c<256;c++)all+=n[c]*lum(c);
     for(let l=0;l<16;l++){if(!L||L.length<4096||!all){out.push(1-l/16);continue;}let a=0;for(let c=1;c<256;c++)if(n[c])a+=n[c]*lum(L[l*256+c]);out.push(Math.min(1,a/all));}out.push(0);return out;}
+  /* what a wall or floor is made of, for the overlays, by the game's own name for it (string block 10, the words Look says): stone things wear as stone, boards as wood;
+     banners, stairs, windows, ice, brass and glowing paths are left alone. No name: the shared guess by its colours */
+  stuff(key){const m=/^([wft])(\d+)$/.exec(key);if(!m)return 'auto';const n=+m[2],s=(this.G.text.get(10,m[1]==='f'?510-n:n)||'').toLowerCase();if(!s)return 'auto';
+    if(/stair|slope|ladder|window|banner|standard|tapestry|princess|kaleid|glass|glow|guardian|water|lava|substance|ankh|pentagram|ice|brass|gold|silver|carpet|rug|slick|ethereal|space|disk|bullseye|arrow|path|swamp|puddle|stream|nothing|snow/.test(s))return null;
+    if(/wood|oak|log/.test(s))return 'wood';return /stone|brick|rock|marble|cavern|stucco|granite|tile|hewn|cave-in|caved|drain|grat|rough|manacle|graffit|sand|dirt|pipe|moss/.test(s)?'stone':'auto';}
   /* which pictures need true colours (texture): the player's style and overlays, as the shared view has them */
   lookKey(){return (this.V.style==='smooth'?'soft':'')+(this.V.wear?'worn':'')||'plain';}
-  relook(){const k=this.lookKey();if(k===this.lookWas)return;this.lookWas=k;if(!this.g)return;this.use(this.g);if(this.root&&this.g.L)this.level();}
+  relook(){const k=this.lookKey();if(this.small!==undefined&&this.dotsOn()!==!!this.small)this.size();if(k===this.lookWas)return;this.lookWas=k;if(!this.g)return;this.use(this.g);if(this.root&&this.g.L)this.level();}
   texture(key,get,solid){let t=this.tex.get(key);if(t!==undefined)return t;const p=get();if(!p||!p.w||!p.px){this.tex.set(key,null);return null;}
     /* Pictures hold the game's colour numbers, which its darkness tables need. Two of the Rabblings looks need true colours
        instead (rgb): overlays painted on walls and floors, and the Smooth style, which blends neighbours. Those are darkened
@@ -76,7 +81,7 @@ class View{
        keeps its numbers, and stays crisp */
     const lk=this.lookKey(),xf=p.px.some(v=>v>248&&v<254);let flows=0;const lo=this.G.uw2?[3,5,8,3]:[16,5,21,3],wa=this.G.uw2?224:48;if(solid)for(const v of p.px)if((v>=lo[0]&&v<lo[0]+8)||(v>=wa&&v<wa+16))flows++;flows=flows>p.px.length*.12;
     const rgb=lk==='soft'||lk==='softworn'?!xf||!!solid:!!(solid&&lk==='worn'&&!flows);
-    t=this.V.texture(this.image({w:p.w,h:p.h,px:p.px,solid,rgb}),{mips:rgb&&solid&&(p.w&(p.w-1))===0?THREE.NearestMipmapLinearFilter:false,material:rgb&&solid&&!flows?'auto':null,name:key,upscale:!rgb&&lk.startsWith('soft')?false:undefined});   /* colour numbers cannot be averaged, so they have no smaller copies: far walls shimmer as in the original */
+    t=this.V.texture(this.image({w:p.w,h:p.h,px:p.px,solid,rgb}),{mips:rgb&&solid&&(p.w&(p.w-1))===0?THREE.NearestMipmapLinearFilter:false,material:rgb&&solid&&!flows?this.stuff(key):null,name:key,upscale:!rgb&&lk.startsWith('soft')?false:undefined});   /* colour numbers cannot be averaged, so they have no smaller copies: far walls shimmer as in the original */
     t.generateMipmaps=!!(rgb&&solid&&(p.w&(p.w-1))===0);t.wrapS=t.wrapT=solid?THREE.RepeatWrapping:THREE.ClampToEdgeWrapping;t.userData={w:p.w,h:p.h,hx:p.hx,hy:p.hy,rgb,tab:rgb?this.share(p.px):null};
     /* water and lava move by turning part of the colour table round */
     if(flows)this.moving.push({t,p,lo,wa});
@@ -290,7 +295,7 @@ class View{
      them (raster.js), and laid behind the things with each dot's depth, so things still pass behind corners. Everything else (the
      full view, smoother or Rabblings pictures, the second game, whose drawing is other code) keeps the graphics card's way */
   setDetail(n){if(n===this.detail)return;this.detail=n;for(const [o,v] of this.objs)if(v.leaf){this.dropObj(o,v);this.objs.delete(o);}if(this.g&&this.g.L)this.sync();}
-  dotsOn(){return !!(this.win&&this.G&&root.UWRaster&&!this.vision&&this.U.uMode.value===0&&this.lookKey()==='plain');}
+  dotsOn(){return !!(this.win&&this.V.style==='orig'&&/* the Sharper styles are drawn finer than the original's dots */this.G&&root.UWRaster&&!this.vision&&this.U.uMode.value===0&&this.lookKey()==='plain');}
   dots(sh){const on=this.dotsOn(),D=this.dt;if(on!==!!this.small)this.size();this.U.uDist.value=on?4:2;this.root.visible=!on;if(D){D.m.visible=on;if(!on&&D.was)for(const v of this.objs.values())if(v.patch)v.patch.m.visible=true;D.was=on;}if(!on)return;const A=root.UWRaster,g=this.g,G=this.G;
     const two=!!G.uw2;this.U.uEven.value=two?1:0;
     if(D&&D.two!==two){this.scene.remove(D.m);this.dt=null;}if(!this.dt||this.dt.scene!==this.scene){const ra=new A.Raster(two?A.LENS.uw2:A.LENS.uw1),n=ra.px.length,tex=(d,t)=>{const x=new THREE.DataTexture(d,ra.W,ra.H,THREE.RGBAFormat,t);x.magFilter=x.minFilter=THREE.NearestFilter;return x;},col=new Uint8Array(n*4),dep=new Uint8Array(n*4);

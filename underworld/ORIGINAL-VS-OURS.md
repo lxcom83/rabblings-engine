@@ -1073,7 +1073,7 @@ Read this pass (UW.EXE): the draw-list builders for a floor (0x21B4A) and a wall
 
 None of these stops play.
 
-- For the owner: a layout of its own for tall screens would be an addition to the original's screen, so it waits for his word. Real phones and controllers are not tested (a made-up controller and a phone-sized window are).
+- A layout of its own for tall screens: the owner wants it (2 January 2027), but no UI changes before he has done his bug testing. Real phones and controllers are not tested (a made-up controller and a phone-sized window are).
 - Rules, small: how wide a fireball bursts and what its edge does, and the hidden spell Smite Foe, are still ours'; a blow's reach up and down (your look adds a little to where it starts, UW2.EXE 0x260D3) is not ported; lava takes a point by the picture drawn, so its pace in the original depends on the computer (ours: sixteen pictures a second); the keep's fall on coming home is counted once only.
 - Read from the programs but not watched on DOSBox: the hunger, sleep and healing times, your blows and shots, the speeds in water, lava and air.
 - Not replayed: the first game's story from start to end by script since the twenty-sixth pass (the second game's was). Neither original was played through in one go beside ours.
@@ -1110,6 +1110,8 @@ None of these stops play.
 **Original saves** (origsave.js): SAVE1 to SAVE4 of either game are read (the character, every level, the story marks, the schedule) and put into empty slots once; spells running at the time are left behind.
 
 **The page**: a controller takes over in the middle of a talk or over the map; a save goes out to a file and comes back (tested through the buttons).
+
+**The engine's standard options** (menu, all off in Classic), each switched on alone in both games, in the original's window and the full view: full-screen view; picture styles Original, Crisp, Finer and Smooth; overlays (amount, pitting, cracks, moss, grime, wood wear); modern light and shadow; darkness; sounds from their source. Two faults found and mended: Crisp and Finer changed nothing in the original's window, because the dot-by-dot drawing stayed on over them; and the overlays went by a guess at each picture's colours, so wooden rooms got none. They now go by the game's own name for each wall and floor (string block 10), stone or wood; banners, stairs, windows, ice, brass and glowing paths are left alone.
 
 Checks: tests/underworld.js (83 by itself, 96 and 141 with the games), tests/underworld_page.py with both folders, every level of both games walked for errors (none), and the second game's story by script: one run in four reached the ending; the other three stopped at the script's own weak spot, a wrong answer to the Bishop, seen before this pass too.
 
