@@ -159,6 +159,27 @@ let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('  ok',m);};
    ok(r.most===3&&r.front===3,'ten monsters two squares off, '+name+': never more than three on a square ('+[r.most,r.front,r.after,r.end].join(' ')+')');ok(r.after===3,'  and when the three in front fall, three more take their place');ok(r.places,'  each with a place of its own on the square');await pg.context().close();}
   {const pg=await open(FX.playable({monsters:Array(8).fill([8,10])}),CLASSIC);const n=()=>pg.evaluate(()=>{lab.player.x=8.5*4;lab.player.z=-10.5*4;return lab.fights.here().map(f=>f.sp.userData.n).join();});const seen=[];for(let i=0;i<8;i++){seen.push(await n());await pg.evaluate(()=>lab.fights.fell(lab.fights.here()[0]));}
    ok(seen.join(' ')==='0,1,2 1,2,3 2,3,4 3,4,5 4,5,6 5,6,7 6,7 7'&&await n()==='','Classic fights them three at a time, in the order of the list ('+seen.join(' ')+')');await pg.context().close();}
+  console.log('Spells by the program, and falls');
+  {const pg=await open(FX.playable({monsters:[[8,10],[8,10],[8,11]]}),CLASSIC);
+   const r=await pg.evaluate(async()=>{const P=lab.play(),M=P.party.members,m=M[2],o={},rnd=Math.random;for(const h of M){h.hp=h.maxHp;}
+    /* Divine Intervention is paid for, and not to be had for nothing */
+    m.sp=10;P.gems=50;o.poor=[await castWorld(m,'Divine Intervention'),m.sp,P.gems,m.ageAdd|0].join();m.sp=300;M[0].hp=3;o.rich=[await castWorld(m,'Divine Intervention'),m.sp,P.gems,m.ageAdd,M[0].hp>=casterNow(m).max(M[0])&&M[0].hp>3].join();
+    o.both=['beacon','gold','portal','teleport','enchant','recharge'].some(d=>Object.keys(SPELLS).some(n=>SPELLS[n].do===d&&XeenSpells.ON_ALL[n]));
+    const st=Object.assign({},[...lab.world.mons.values()][0].userData.stats,{ac:0,index:0,resist:[0,0,0,0,0,0,0]}),lv=levelOf(m);
+    Math.random=()=>.7;   /* nothing is saved, every arrow finds its mark */
+    o.sparks=[spellAttack('Sparks',m).hit(st).dmg/lv,spellAttack('Shrapmetal',m).hit(st).dmg/lv].join();
+    const n=M.length,A=spellAttack('Poison Volley',m);o.lanes=A.left.length===n;o.hit=A.hit(st,{hp:1e4}).dmg===10*n&&A.left.length===0&&A.hit(st,{hp:1e4}).dmg===0;
+    const B=spellAttack('Poison Volley',m),d=B.hit(st,{hp:5}).dmg;o.over=d===10&&B.left.length===n-1;
+    const C=spellAttack('Poison Volley',m);Math.random=()=>0;o.miss=C.hit({...st,ac:200},{hp:50}).dmg===0&&C.left.length===n;o.saved=spellAttack('Poison Volley',m).hit({...st,index:60,ac:-30},{hp:1e4}).dmg===5*n;
+    /* out of a fight it goes on: arrows that are left over, and what strikes everyone in sight */
+    Math.random=()=>.7;const S4=[...lab.world.mons.values()];for(const s of S4){s.userData.hp=s.userData.stats.hp=5;s.userData.stats.ac=0;s.userData.stats.resist=[0,0,0,0,0,0,0];s.visible=true;}lab.player.x=8.5*4;lab.player.z=-8.5*4;lab.player.yaw=0;o.near=fights.facing().length;m.sp=300;P.gems=99;await fights.shootSpell(m,'Poison Volley');o.felled=S4.filter(s=>s.userData.dead).length;
+    /* Moon Ray heals as well */
+    for(const h of M){h.maxHp=90;h.hp=10;}m.sp=300;payFor(m,'Moon Ray');o.moon=M.every(h=>h.hp===32);Math.random=rnd;return o;});
+   ok(r.poor.startsWith('false,10,50,')&&r.rich==='true,100,30,5,true'&&!r.both,'Divine Intervention costs 200 and 20 gems, and cannot be cast with less ('+r.poor+' | '+r.rich+')');ok(r.sparks==='2,2','Sparks and Shrapmetal do 2 a level ('+r.sparks+')');
+   ok(r.lanes&&r.hit&&r.over&&r.miss&&r.saved,'Poison Volley is an arrow from every hero: 10 each, 5 where it is saved against; one that misses, or is not needed, is left over ('+JSON.stringify(r)+')');ok(r.felled===3,'  and flies on to the next, and to the squares beyond ('+r.felled+' of 3)');ok(r.moon,'Moon Ray heals every hero too');
+   const f=await pg.evaluate(async()=>{game.busy=false;const go=fallTo(1,5,8,0,0);await Promise.race([go,new Promise(r=>setTimeout(r,2500))]);const o=[hereMaze().id,Math.floor(lab.player.x/4),Math.floor(-lab.player.z/4),canStand(5,8)].join();return o;});
+   await pg.waitForTimeout(300);await pg.evaluate(()=>{game.busy=false;});await pg.keyboard.press('ArrowUp',{delay:60});await pg.waitForTimeout(700);const to=await pg.evaluate(()=>[Math.floor(lab.player.x/4),Math.floor(-lab.player.z/4)].join());
+   ok(f==='1,5,8,false'&&to==='5,9','whoever falls onto a mountain stays there, and walks off it ('+f+' -> '+to+')');await pg.context().close();}
   console.log('Doors');
   {const pg=await open(FX.playable({heroes:[['Test Robber',{cls:5,hp:40,skills:[0,4]}],['Test Knight',{cls:0,hp:40}]]}),CLASSIC);const north=async x=>{await pg.go(28,x,5,0);await pg.step('ArrowUp');return pg.at();};
    ok(await north(5)==='28,5,6','a door opens by walking');ok(await north(11)==='28,11,6','a secret way lets you through');ok(await north(7)==='28,7,5'&&await north(9)==='28,9,5'&&await north(13)==='28,13,5','a locked grate, a locked door and a thin wall do not');

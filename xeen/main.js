@@ -759,7 +759,8 @@ function gemCost(n){if(freeCast)return 0;const r=rulesSpell(n);return r?r.gems||
 function costText(n,m){const g=gemCost(n);return spCost(n,m)+' SP'+(g?', '+g+' gem'+(g>1?'s':''):'');}
 /* pay for a spell: false (with a message) when the caster can't */
 let freeCast=0,freePaid=0;   /* an item's power casts free: payFor only notes that the spell went off */
-function payFor(m,n){if(freeCast){freePaid++;if(classic.on())game.sent=adlib.spell(n);return true;}const P=play(),sp=spCost(n,m),g=gemCost(n);if(m.sp<sp){toast(m.name+' hasn\'t the spell points for '+n+' ('+sp+').');return false;}
+function payFor(m,n){const ok=paid(m,n);if(ok&&XeenSpells.ALSO[n]){XeenSpells.ALSO[n](play().party.members,casterNow(m));if(window.xeenLayout)xeenLayout.draw(true);}return ok;}
+function paid(m,n){if(freeCast){freePaid++;if(classic.on())game.sent=adlib.spell(n);return true;}const P=play(),sp=spCost(n,m),g=gemCost(n);if(m.sp<sp){toast(m.name+' hasn\'t the spell points for '+n+' ('+sp+').');return false;}
  if((P.gems||0)<g){toast(n+' needs '+g+' gem'+(g>1?'s':'')+'.');return false;}m.sp-=sp;P.gems-=g;if(classic.on())game.sent=adlib.spell(n);return true;}
 /* spells that do a job in the world (or a buff), cast from the party screen (K outside a fight) or in a fight */
 const NOT_IN_FIGHTS=['jump','beacon','eye','gold','portal','teleport','ether','enchant','recharge'];
@@ -783,8 +784,10 @@ const canStand=(x,y)=>{if(!cellAt(x,y))return false;if(!area.outdoors)return !wo
 const PORTAL_TOWNS={clouds:[['Vertigo',28],['Nightshadow',29],['Rivercity',30],['Asp',31],['Winterkill',32]],
  dark:[['Castleview',29,14,11,2],['Sandcaster',31,5,12,3],['Lakeside',33,2,15,1],['Necropolis',35,8,11,0],['Olympus',37,2,6,0]],
  swords:[['First town',53,8,3,0],['Second town',92,8,3,0],['Third town',63,8,3,0]]};
-function goToMaze(id,x,y,dir){const i=side.areas.findIndex(a=>a.mazes.some(m=>m.id===id));if(i<0)return false;const back={i:curIdx,x:player.x,z:player.z,yaw:player.yaw};pickArea(i);if(!landsOK(id,x,y)){let f=null;for(let yy=0;yy<16&&!f;yy++)for(let xx=0;xx<16&&!f;xx++)if(landsOK(id,xx,yy))f=[xx,yy];
+function goToMaze(id,x,y,dir,exact){const i=side.areas.findIndex(a=>a.mazes.some(m=>m.id===id));if(i<0)return false;const back={i:curIdx,x:player.x,z:player.z,yaw:player.yaw};pickArea(i);if(!landsOK(id,x,y)&&!(exact&&inMaze(id,x,y))){let f=null;for(let yy=0;yy<16&&!f;yy++)for(let xx=0;xx<16&&!f;xx++)if(landsOK(id,xx,yy))f=[xx,yy];
   if(!f){if(curIdx!==back.i)pickArea(back.i);player.x=back.x;player.z=back.z;player.yaw=back.yaw;player.y=groundY(player.x,player.z)+build3d.eye;game.lastSq='';return false;}[x,y]=f;}teleport(id,x,y);player.yaw=-dir*Math.PI/2;game.lastKey=game.lastSq+':'+facing();if(SET.move==='c')snapToSquare();return true;}
+/* (game) 070d:02d0: whoever falls stays on the square he fell to, a mountain or a wall though it be, and walks out of it: only the square ahead is looked at (06de) */
+function inMaze(id,x,y){const a=area.mazes.find(m=>m.id===id);return !!a&&!!cellAt(a.gx*16+x,a.gy*16+y);}
 /* a map's run square may lie past its edge, in a neighbouring map (the game's way); only a square that exists here will do */
 function landsOK(id,x,y){const a=area.mazes.find(m=>m.id===id);if(!a)return false;const ax=a.gx*16+x,ay=a.gy*16+y;return !!cellAt(ax,ay)&&!world.blocked[ay*area.w+ax]&&!deepAt(ax,ay);}
 function runSpot(){const mz=hereMaze();if(!mz||!mz.run)return null;return landsOK(mz.id,mz.run[0],mz.run[1])?{id:mz.id,x:mz.run[0],y:mz.run[1]}:null;}
@@ -802,7 +805,7 @@ function spellThing(d,g,m,drop){const P=play(),A=adlib.N,failed=(a,b)=>{adlib.pl
 async function castWorld(m,n,inFight){const sp=SPELLS[n]||{},P=play(),pay=()=>payFor(m,n);
  if(inFight&&NOT_IN_FIGHTS.includes(sp.do)){toast(n+' can\'t be cast in a fight.');return false;}
  if(sp.do==='shelter'&&inFight&&(combat.turnOn||combat.style()!=='mm6')){toast(n+' can\'t be cast in the middle of a fight.');return false;}   /* real time: rest with monsters about */
- const CHOOSE_FIRST=['beacon','gold','portal','teleport','enchant','recharge','divine'];   /* these pay once a choice is made */
+ const CHOOSE_FIRST=['beacon','gold','portal','teleport','enchant','recharge'];   /* these pay once a choice is made. None of them is in XeenSpells.ON_ALL, which asks nothing and is paid for before it begins */
  if(!CHOOSE_FIRST.includes(sp.do)&&!pay())return false;
  const mz=hereMaze();if(sp.do&&NO_SPELL_HERE[sp.do]&&mz&&(mz.flags&NO_SPELL_HERE[sp.do])){if(CHOOSE_FIRST.includes(sp.do)&&!pay())return false;toast(n+' fails: something here stops it.');saveGame();return true;}   /* the game takes the spell points all the same */
  if(XeenSpells.ON_ALL[n]){XeenSpells.ON_ALL[n](P,P.party.members,casterNow(m),m);refreshHeroes();if(P.light)lightUp();if(P.wizardEye)bigMap=!classic.on();toast(n+(WORLD_WORDS[n]?': '+WORLD_WORDS[n]:'')+'.');if(window.xeenLayout)xeenLayout.draw(true);saveGame();return true;}
@@ -959,11 +962,17 @@ function statNow(m,n,base){let v=((m.stats[n]||{}).value)|0;if(!rulesOn())return
 const ATTACK_DIVISOR={Barbarian:4,Knight:5,Ninja:5,Paladin:6,Archer:6,Robber:6,Ranger:6,Cleric:7,Druid:7,Sorcerer:8};
 /* a hero's level as it is now, with what a well or shrine has lent for the day: blows, spells and saving throws go by it (1b98:0f89) */
 function levelOf(m){return Math.max(1,(m.level|0)+(m.levelTemp|0));}
+/* (game) 2667:21a8: does one blow or arrow of a hero find its mark? w: the weapon */
+function finds(m,st,held,w){const mt=w&&XeenRules.material(w.mat);let v,chance=XeenRules.statBonus(statNow(m,5))+(mt&&mt.metal?mt.to_hit|0:0)+(w?buff('hero'):0)+Math.floor(levelOf(m)/(HIT_DIVISOR[m.cls]||1))-Number((m.cond||{}).cursed||0);
+ do{v=1+Math.floor(Math.random()*20);chance+=v;}while(v===20);if(held)chance+=20;if(play().war===0)chance+=5;return chance>=(st.ac|0)+10;}
+/* (game) 1813:00a9, 2667:0de2: Poison Volley is an arrow from every hero. Each has to find its mark, by that hero's own aim and bow; one that misses goes on to the next monster, and to the
+   squares beyond. 10 each, halved by a saving throw, with what the bow's own element adds; no resistance but that element's has a say */
+function volley(harm){const A={all:true,far:true,left:((play().party||{}).members||[]).slice(0,6).map((m,i)=>[m,i]),roll:()=>harm*A.left.length,
+  hit(st,f){st=st||{};const hp=f&&f.hp>0?f.hp:1/0,held=!!(f&&f.sp&&f.sp.userData.held>0);let sum=0,n=0;A.left=A.left.filter(([m])=>{if(sum>=hp)return true;const bow=(m.gear||[]).find(g=>g.cat==='weapons'&&g.worn===4);if(!finds(m,st,held,bow))return true;
+    const d=bow&&XeenRules.weaponDamage(bow);let x=harm+(d&&d.element?resisted(st,ELEMENT_KIND[d.element.kind],d.element.amount|0):0);if(monSave(st))x=Math.floor(x/2);sum+=x;n++;return false;});return sum?{dmg:sum,n}:{dmg:0,text:'is missed',short:'missed'};}};return A;}
 function heroBlow(m,st,held,w){const bow=!!w;w=w||heldWeapon(m);const d=w&&XeenRules.weaponDamage(w),mt=w&&XeenRules.material(w.mat),SB=n=>XeenRules.statBonus(statNow(m,n));
  const n=bow?1:Math.floor(levelOf(m)/(ATTACK_DIVISOR[m.cls]||8))+1;let dmg=0;const easy=play().war===0;   /* an Adventurer's game: +5 to hit, and the weapon's part three times over (2667:241c) */
- for(let a=0;a<n;a++){let chance=SB(5)+(mt&&mt.metal?mt.to_hit|0:0)+(w?buff('hero'):0)+Math.floor(levelOf(m)/(HIT_DIVISOR[m.cls]||1))-Number((m.cond||{}).cursed||0),v;
-  do{v=1+Math.floor(Math.random()*20);chance+=v;}while(v===20);if(held)chance+=20;if(easy)chance+=5;
-  if(chance<(st.ac|0)+10)continue;
+ for(let a=0;a<n;a++){if(!finds(m,st,held,w))continue;
   let b=0;if(d){b=d.bonus;for(let i=0;i<d.dice;i++)b+=roll(d.sides);}else if(w)b=roll(w.worn===4?(WEAPON_DIE[w.id-1]||6):weaponDie(m));   /* no weapon: nothing but might */
   dmg+=Math.max(0,SB(0)+Math.max(0,b+(w?buff('holy'):0))*(easy?3:1));}
  if(!dmg)return 0;
@@ -1239,7 +1248,7 @@ function alterLine(sq,line,op){const f=facing(),put=l=>{const k=altKey(sq,l);for
 /* a fall: to the map below (or the one a script names), hurting everyone */
 async function fallTo(maze,x,y,dmg,dir,sideKey){const P=play();
  if(sideKey&&sideKey!==side.key&&sides[sideKey]){stopEvents();pickSide(sideKey);}
- if(!goToMaze(maze,x,y,dir>=0?dir:facing()))tell('The fall leads somewhere not in these files.');
+ if(!goToMaze(maze,x,y,dir>=0?dir:facing(),true))tell('The fall leads somewhere not in these files.');
  harm(P.party?P.party.members:[],dmg,0);await splash();
  toast('The party falls!'+(dmg?' Everyone takes '+dmg+' damage.':''));saveGame();
  if(P.party&&!anyUp(P.party.members))await partyFalls(game.gen);}
@@ -1644,6 +1653,7 @@ const SPECIAL_KIND={7:{on:LIVING,save:1,hold:1,asleep:1,text:'falls asleep',shor
  18:{kind:1,dmg:()=>8}};                                                                          // Magic Arrow: 8, magic
 function spellAttack(n,m){const sp=SPELLS[n]||{},r=rulesSpell(n),a=r&&r.attack,lv=m?levelOf(m):1;
  if(!a){const roll=()=>dice(sp.all||sp.one||[1,6]);return {all:!!sp.all,roll,hit:()=>({dmg:roll()})};}
+ const hitBy=h=>(st,f)=>{const r=h(st,f);return r.dmg&&st&&XeenFightRules.sourceGuard(side.key,st.index)?{dmg:0,text:'is unharmed',short:'immune'}:r;};if(a.kind===17&&rulesOn()){const V=volley(a.damage||10),h=V.hit;V.hit=hitBy(h);return V;}
  const roll=()=>a.per_level?(a.per_level[0]+Math.floor(Math.random()*(a.per_level[1]-a.per_level[0]+1)))*lv:(a.damage||0);
  /* hit(st, foe): what the spell does to one monster: {dmg, held, asleep, text, short} */
  const hit=(st,f)=>{st=st||{};const res=st.resist||[];f=f||{hp:st.hp||1};
@@ -1656,7 +1666,7 @@ function spellAttack(n,m){const sp=SPELLS[n]||{},r=rulesSpell(n),a=r&&r.attack,l
   let d=X?X.dmg():roll();if(X)kind=X.kind;
   if(monSave(st))d=Math.floor(d/2);d=resisted(st,kind,d);   /* a saving throw halves it; resistance takes its share */
   return d>0?{dmg:d}:{dmg:0,text:'is unharmed',short:'immune'};};
- return {all:a.targets>0,roll,hit:(st,f)=>{const h=hit(st,f);return h.dmg&&st&&XeenFightRules.sourceGuard(side.key,st.index)?{dmg:0,text:'is unharmed',short:'immune'}:h;}};}
+ return {all:a.targets>0,far:a.targets>1,roll,hit:hitBy(hit)};}
 /* what a monster's attack does to a hero, by the game's rule (fight-rules.js) */
 const shieldOf=(m,blocking,scale)=>({rnd:smithRnd,ac:armourClass(m),level:(m.level|0)+(m.levelTemp|0),luck:()=>luckSave(m,0),resists:k=>luckSave(m,k),guard:k=>buff(k),shield:buff('shield'),blocking,scale});
 function monsterStrike(st,m,blocking,scale){let d=0;for(const b of XeenFightRules.strike(st,m,shieldOf(m,blocking,scale))){d+=b.dmg;if(b.special){const t=XeenFightRules.brings(m,b.special);if(t&&CONDS[t])toast(m.name+' is '+CONDS[t]+'!');}}return d;}

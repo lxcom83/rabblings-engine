@@ -338,7 +338,7 @@ spells:
     spell_points_per_level: 1
     gems: 0
     schools: ["sorcerer", "druid"]
-    attack: {kind: 0, targets: 1, per_level: [1, 1]}
+    attack: {kind: 0, targets: 1, per_level: [2, 2]}
   - id: 61
     name: "Sleep"
     spell_points: 3
@@ -350,7 +350,7 @@ spells:
     spell_points_per_level: 1
     gems: 1
     schools: ["cleric", "druid"]
-    attack: {kind: 3, targets: 1, per_level: [1, 1]}
+    attack: {kind: 3, targets: 1, per_level: [2, 2]}
   - id: 63
     name: "Star Burst"
     spell_points: 200

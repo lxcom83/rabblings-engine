@@ -45,9 +45,11 @@ function create(ctx){
  function hit(m,f,bow){const d=ctx.heroBlow(m,f.st,f.sp.userData.held>0,bow);ctx.sound(d?pow(m):'miss');ctx.fx.play(d?ctx.fx.N.blow+ +pow(m).slice(3):ctx.fx.N.miss);if(d)wound(f,d);return d;}
  function strike(f,m,blocking){const out=FR.strike(f.st,m,ctx.shieldOf(m,blocking));for(const b of out){ctx.fx.blow(f.st.dmgType);if(b.special)FR.brings(m,b.special);ctx.hurtHero(m,b.dmg);}ctx.draw();return out;}
  /* a spell at one monster or at all of them; gives the splashes */
- function zap(m,n,list){const A=ctx.spellAttack(n,m),out=[];for(const f of A.all?list:list.slice(0,1)){const h=A.hit(f.st,f),u=f.sp.userData;if(h.held){u.held=1;u.asleep=!!h.asleep;}if(h.dmg)wound(f,h.dmg);out.push([f,h.dmg||0]);}return out;}
+ function zap(A,list){const out=[];for(const f of A.all?list:list.slice(0,1)){const h=A.hit(f.st,f),u=f.sp.userData;if(h.held){u.held=1;u.asleep=!!h.asleep;}if(h.dmg)wound(f,h.dmg);out.push([f,h.dmg||0]);}return out;}
  const attacks=n=>!ctx.onAll[n]&&!ctx.onOne[n]&&!(ctx.spells()[n]||{}).do&&!(ctx.spells()[n]||{}).buff;
- async function cast(m,n,f){if(ctx.onOne[n])return await ctx.castOnOne(m,n);if(!attacks(n))return await ctx.castWorld(m,n,true);const L=here();if(!L.length||!ctx.payFor(m,n))return false;world.kindOf=ctx.kindOf(n);world.harm=ctx.harmOf(n);const Z=zap(m,n,f?[f,...L.filter(x=>x!==f)]:L);ctx.draw();return Z;}
+ async function cast(m,n,f){if(ctx.onOne[n])return await ctx.castOnOne(m,n);if(!attacks(n))return await ctx.castWorld(m,n,true);const L=here();if(!L.length||!ctx.payFor(m,n))return false;world.kindOf=ctx.kindOf(n);world.harm=ctx.harmOf(n);const A=ctx.spellAttack(n,m),Z=zap(A,f?[f,...L.filter(x=>x!==f)]:L);if(A.far)beyond(A);ctx.draw();return Z;}
+ /* (game) 1813:0337: what strikes everyone in sight goes on past the party's square, three more, until a wall */
+ function beyond(A){let [x,y]=spot();const [dx,dy]=STEP[ctx.facing()];for(let i=0;i<3&&!(A.left&&!A.left.length);i++){if(ctx.wallBetween(x,y,x+dx,y+dy))return;x+=dx;y+=dy;for(const [f,d] of zap(A,at(x,y).slice(0,3).map(foe)))if(d>0)struck(f);}}
  const world={foes:here,still:()=>!escaped&&gen0===ctx.game.gen,look(f){const A=f.sp.userData.anim,t=XeenClock.now(),q=f.pose&&t<f.pose.until?f.pose:null,att=A.file.replace(/\.mon$/,'.att');
    /* its attack is the first three pictures of the .att file, the fourth is how it takes a blow */
    const lit=ctx.lookOf(f.sp);return q&&ctx.has(att)?{look:lit,file:att,frame:q.hurt?3:Math.min(2,Math.floor((t-q.from)/110))}:{look:lit,file:A.file,frame:FR.picture(A.n,Math.floor(t/130+A.phase),f.st.sways)};},
@@ -90,7 +92,7 @@ function create(ctx){
   ctx.game.busy=true;ctx.fx.play(ctx.fx.N.arrow);try{await ahead(()=>arrows.map(([m])=>party().indexOf(m)),11,L=>{for(const f of L)arrows=arrows.filter(([m,b])=>{if(f.hp<=0)return true;const d=hit(m,f,b);if(d)struck(f);return !d;});return arrows.length>0;});}finally{ctx.game.busy=false;}
   ctx.passTime(1);await moment();ctx.draw();}
  /* a fight spell with nobody at hand flies ahead */
- async function shootSpell(m,n){if(!ctx.payFor(m,n))return false;const busy=ctx.game.busy,s=ctx.game.sent||[0,0];ctx.game.busy=true;try{await ahead(()=>n==='Poison Volley'?[0,1,2,3,4,5]:[0],s[1]|0,L=>{const harm=ctx.harmOf(n);for(const [f,d] of zap(m,n,L)){if(d>0)struck(f);world.glow(f,harm);}return false;});}finally{ctx.game.busy=busy;}ctx.passTime(1);
+ async function shootSpell(m,n){if(!ctx.payFor(m,n))return false;const busy=ctx.game.busy,s=ctx.game.sent||[0,0];ctx.game.busy=true;const A=ctx.spellAttack(n,m);try{await ahead(()=>A.left?A.left.map(q=>q[1]):[0],s[1]|0,L=>{const harm=ctx.harmOf(n);for(const [f,d] of zap(A,L)){if(d>0)struck(f);if(d>0||!A.left)world.glow(f,harm);}return !!A.far&&!(A.left&&!A.left.length);});}finally{ctx.game.busy=busy;}ctx.passTime(1);
   ctx.game.busy=false;try{await moment();}finally{ctx.game.busy=busy;}return true;}
  return {fell,owed,collect,fight,moment,shoot,shootSpell,spoils,look,show,here,lying,at,facing:()=>{const [x,y]=spot(),[dx,dy]=STEP[ctx.facing()];for(let i=0;i<4;i++){const L=at(x+dx*i,y+dy*i);if(L.length)return L.map(foe);}return [];},escape(){escaped=true;},addLoot(L){const P=ctx.play();P.loot=Object.assign({gold:0,gems:0,items:[],special:[]},P.loot||{});P.loot.gold+=L.gold|0;P.loot.gems+=L.gems|0;P.loot.items.push(...(L.items||[]));if(L.first!=null)P.loot.first=L.first;}};}
 root.XeenFightWorld={create,ENDS};

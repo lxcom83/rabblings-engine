@@ -21,8 +21,9 @@ function create(H){
  function chosen(i){if(i>=0)s.draw('global.icn',8,[10,45,81,117,153,189][i]-1,149);}
  /* a line over everything, until a key */
  async function note(t,n=6){s.open(n);s.text(n,'\x03c\x0b010\t000'+t);const were=s.buttons,how=s.how;s.setButtons([]);s.show();await s.anyKey();s.close(n);s.setButtons(were,how);s.show();}
- async function ask(t){s.open(21);s.draw('confirm.icn',0,129,112);s.draw('confirm.icn',2,185,112);s.text(21,t);s.setButtons([[129,112,24,20,'Y'],[185,112,24,20,'N']]);s.show();
-  let r;for(;;){const k=await s.key();if(k==='Y'||k==='N'||k==='Escape'||k===null){r=k==='Y';break;}}s.close(21);s.show();return r;}
+ /* wide: the larger window for a question with much to read before it (1813:124a, its second number) */
+ async function ask(t,wide){const n=wide?22:21,[x,y]=wide?[120,133]:[129,112];s.open(n);s.draw('confirm.icn',0,x,y);s.draw('confirm.icn',2,x+56,y);s.text(n,t);s.setButtons([[x,y,24,20,'Y'],[x+56,y,24,20,'N']]);s.show();
+  let r;for(;;){const k=await s.key();if(k==='Y'||k==='N'||k==='Escape'||k===null){r=k==='Y';break;}}s.close(n);s.show();return r;}
  /* pay from the purse: false, with the game's words, when there isn't enough */
  async function pay(n,gems,bank){const P=H.purse(),k=gems?(bank?'bankGems':'gems'):(bank?'bank':'gold');if((P[k]|0)<n){H.fx(21);await note(fmt(say('Not enough %s in the',O.tooPoor),gems?'Gems':'Gold',bank?'Bank':'Party'));return false;}P[k]-=n;return true;}
  /* ---------- one visit ---------- */

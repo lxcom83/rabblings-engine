@@ -24,6 +24,9 @@ Releases built against: World of Xeen, the CD version in GOG's Might and Magic 4
 | How words are measured | Read in the program (3853:5e5c to 620c), then the sheets, belongings, lists, notes, information, quick reference and town windows of five saves and six services | The same to the dot but for what moves. A space counts four dots when a line is measured and three when small letters are written, and one at the end counts when a line is put in the middle |
 | Walls | The program's numbers; bashed in DOSBox on Clouds 30 at 6,7 and 28 at 3,3, and walked into on Clouds 51 at 7,12 | Every wall that stops the party can be bashed, plain ones too (126 single ones on the maps), but for 7, 14 and 15 and solid rock. Ours knew only thin walls, doors and grates, and let the party through number 7 |
 | Shrunken pictures | The program's row by row (3853:2be2), and 51 monsters and 56 objects at two squares against pictures taken in DOSBox, half of them chosen because the rule moves their rows | 106 as near as before or nearer, 8 of them now the same to the dot, Clouds' object 11 among them; one, whose dots are random, differs by one dot more |
+| Spells | 2 January: cast in both, the party's record or the monster's points read before and after. All 36 that harm then compared with their routines in the CD's program by a script (number, kind, whom) | The same but for these, now put right: Divine Intervention cost nothing (200 points and 20 gems), Sparks and Shrapmetal did 1 a level (2), Poison Volley struck once (1813:00a9, 2667:0de2: an arrow from every hero), what strikes all in sight stopped at the first square with monsters, Moon Ray did not heal the party (2964:1d7e) |
+| The guild's question and a spell's description | Dot for dot | Ours asked in the small window, which cut the price off; now the large one (1813:124a) |
+| Falls | Darkside 89 at 3,1: one step, and the program (070d:02d0) | The party stays where it fell, a mountain or a wall though it be, and walks out. Ours had moved it to an open square |
 | Shooting | Dot for dot, and the monster's record watched in memory | The flight, the struck monster's picture and its half second: the same |
 | Doors, locks, bashing, chests, traps | Pressed in both; odds from the program | The same; a chest glitters while it is emptied and then stands open |
 | Swimmers, Mountaineers, Pathfinders, Light, night | Tried in both with and without the skill | The same |
@@ -112,19 +115,19 @@ What stands between this and "finished" by the Master Rules. None of it is known
 
 1. **The original has not been played through.** Quests, their order and what they pay were read from the program and the files, and played in ours. In the original only single places, windows, fights and endings were seen, all from changed saves.
 2. **The version as it stands has not been played through,** by the program or by a person. Faults were put right during the play, and the screens outside Classic, the fights by turns, the loading of files and the game's own menus (one more button) changed after it.
-3. **Not every creature and object has been seen in a pair.** The files name 336 monsters (90, 95 and 151). Which of them, and which objects, the pictures show was not counted, so how many are left is not known.
-4. **Fights: cold, poison, energy and magic were not counted** in the original, nor how often monsters' special attacks take hold. The rules are from the program.
-5. **What spells do was not seen in the original:** healing, cures, protections, the harm of fight spells, Walk on Water, and the questions some ask (whom, which element, Lloyd's Beacon, Teleport, Town Portal, Identify Monster). From the program, seen in ours only.
-6. **Moving things were hardly checked in motion:** the beat of each animation, monsters that bob in the air, a door as it opens, more than one hung picture at once. Shooting is the exception.
-7. **No record that every decoded picture was looked at on a contact sheet,** which Stage 1 asks for.
+3. **Creatures and objects: all seen in pairs at one distance,** two squares ahead, on 2 January: 334 monsters (the other two, the empty first rows of the Darkside's and Swords' lists, stop the original) and the 229 kinds of object that maps use. At other distances and sides only samples.
+4. Fights: cold, poison, energy, magic and eleven special attacks were counted on 2 January, and are the same within what chance allows. Open: how long a monster stays held (Sleep, Hypnotize, Dragon Sleep, Beast Master).
+5. Spells were cast in both on 2 January: healing, cures, protections, moving about and 32 that harm; what differed is put right ("Spells" above). From the program only, not seen in the original: that Poison Volley is an arrow from every hero, each with his own aim, that what strikes all in sight goes on past the first square, and the healing of Moon Ray. Returning to a beacon was not tried there.
+6. **Water outdoors stands still in ours where the original's has a second picture** (Darkside 3 at 13,12, seen on 2 January, not put right). Hung pictures, lava, a door and flyers were seen in motion and are the same as far as looked at.
+7. Every decoded picture was looked at on a contact sheet on 2 January, at a reduced size; the films' own colours were not judged.
 
 **Smaller things seen in ours only, or not at all**
 
-8. Swords: tavern and temple prices and the trainer in Sand Town; temple prices outside Greyhaven; a fight on the open sea.
-9. Darkside: which water stops the party; the guilds' lists.
-10. Buying in a guild as a member, and the act of training: screens, needs and prices were compared, the act was not.
-11. A sprung trap; a party that dies of sickness between fights; being interrupted at night; winning in the Warzone; falls from the clouds and towers.
-12. The map window's signs on the Darkside.
+8. Swords: a fight on the open sea. (Prices in Sand Town, Hart and Impery were compared on 2 January: the same.)
+9. The harm of a fall from a tower top: the square is the same, but the original asks for the other disc there and could not be followed further.
+10. A thing of a kind the list does not have is called "Bogus" by the original, "Thing" by ours. No game gives one; a save of the original's had it.
+11. A sprung trap; a party that dies of sickness between fights; being interrupted at night; a fight won in the Warzone (what follows it was compared).
+12. The map window's signs on the Darkside: seen only as far as the corner map shows them, which has the same pictures (five squares, the same).
 13. Speech: three lines compared. Songs: two. AdLib effects: five. Recorded sounds: one.
 14. Never played in ours: the DragonMummy in the Castle of the Undead, and the computer in the Dungeon of Death (124 at 14,30), where twenty tries were lost.
 
