@@ -8,8 +8,20 @@ function text(){const el={style:{},classList:{contains:()=>false}},w={document:{
  return `# World of Xeen: its options
 
 Every option on the settings panel, for World of Xeen and Swords of Xeen, with the values it may have: \`c\` is Classic (as the game was made), \`r\` is Rabblings.
-Written by \`tools/xeen_options.js\` from the panel itself. The shared mod loader does not honour a mod's \`settings:\` block yet; when it does, these are the names to use until the engine has
-one list for every game. The keys belong to the player: a mod's choice for them will be passed over.
+Written by \`tools/xeen_options.js\` from the panel itself. These are the names for the \`settings:\` block of a mod's \`metadata.yaml\`, until the engine has one list for every game:
+
+\`\`\`
+settings:
+  slider: classic       # every option below at once: classic or rabblings; what follows is laid over it
+  light: "r"            # or "rabblings"
+  panels: "floating"
+  diff: "expert"
+  required: [light]     # optional: the player is told when he changes one of these
+\`\`\`
+
+They hold while the mod is loaded. The player may change any of them (they are marked M in the Rabblings menu, and one button under Mods puts them back); his own settings are kept apart
+and come back when the mod is gone. Of several mods the last loaded wins. What is unknown or not allowed is left out and named in the load report with its line. \`keys\`, sound, music, speech
+and its text belong to the player: a mod's choice for them is passed over.
 
 | Option | What it is | \`c\` | \`r\` |
 |---|---|---|---|

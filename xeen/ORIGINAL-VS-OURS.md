@@ -19,6 +19,7 @@ Releases built against: World of Xeen, the CD version in GOG's Might and Magic 4
 | Hero, belongings, spells, quests, map, control panel, signs, people, questions | Dot for dot where noted | The same but for the mouse pointer, and in the control panel the Rabblings button (below) |
 | Town services | Pressed in both: temple, bank, tavern, training, smith, guild | The same screens, words, prices and limits; Swords' four special shops from the program and their rooms by eye |
 | Fights | Pressed in both, and counted | Who stands where, who acts when, the screen: the same. Hits and wounds counted in the original: see "Counted" |
+| The original's saved games | 2 January, in DOSBox. Saves the original made after its party had walked and fought (the World from levels 1, 10 and 76, on both sides; Swords at four points; the floppy version) were loaded in ours. Nine games of ours, from level 1 to after the World's ending, were written out and loaded in the original, and eight of them walked on there and saved again | All 31 saves of the original at hand come out byte for byte. Hero sheets, notes and quick reference of three of them dot for dot. In the eight saved again only what had been done there had changed. Not tried: a whole game carried on in the original after ours. "The original's saved games" in `FORMATS.md` |
 | Shooting | Dot for dot, and the monster's record watched in memory | The flight, the struck monster's picture and its half second: the same |
 | Doors, locks, bashing, chests, traps | Pressed in both; odds from the program | The same; a chest glitters while it is emptied and then stands open |
 | Swimmers, Mountaineers, Pathfinders, Light, night | Tried in both with and without the skill | The same |
@@ -48,6 +49,7 @@ Monsters of cold, poison, energy and magic were not counted.
 ## Known differences
 
 - The page asks for the game's files before anything else.
+- A new game begins from the maps inside the archives, as the original's does, and no longer from the `.CUR` an installed copy happens to have. Monsters are met again where they were left, as in the original, until 2 January they went back to where they began. Experience on the hero's sheet is all he has ever earned (1813:0b46); ours showed what was left of it after training.
 - The browser keeps an automatic save, and offers it on return. Saves can be put in a file and brought back.
 - There is no "Please Wait" window: it covers the time a disc took, and there is none.
 - Wizard's Help and Quit lead back to our own page.
@@ -132,7 +134,6 @@ What stands between this and "finished" by the Master Rules. None of it is known
 **Stages 3 and 4**
 
 18. No real phone or tablet has been used: everything ran in a browser made to behave like one. How smoothly it runs on such a device is not known.
-19. The settings a mod asks for are not honoured yet (`rulesets/xeen/OPTIONS.md`).
-20. The original's own saved games (`.WOX`, `.SAV`) are neither read nor written.
-21. The size of the text cannot be chosen: the panels' words go by the size of the window.
-22. A CD image alone is not enough where the disc has no `XEEN.CUR` and `DARK.CUR`, as GOG's has not: the loading screen names them as missing. Speech is read from GOG's `MUSIC` folder, not from the sound tracks of a disc image.
+19. The size of the text cannot be chosen: the panels' words go by the size of the window.
+20. Speech is read from GOG's `MUSIC` folder, not from the sound tracks of a disc image.
+21. **Seen while comparing saves on 2 January, not put right yet:** in the belongings window the title stands a dot or two to the right, a thing that is both is called "cursed broken" where the original says "Broken cursed", and things the hero's class cannot use lack their sign; among the quest things empty rows show half a mark; Swords' quest windows lack the heading with the game's name; one long quest breaks its line a word later. The corner map is our own small drawing.

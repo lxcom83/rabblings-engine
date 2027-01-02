@@ -309,6 +309,15 @@ cab:
 
 **Load order.** The last mod loaded wins. Put `~` and a number on the end of a mod's folder name to set its place: `~1` loads before `~2`, and `~10` after both. Mods with no number load first.
 
+**How it should be played.** `metadata.yaml` may hold a `settings:` block with the game's own options, listed in the `OPTIONS.md` beside its ruleset. They hold while the mod is loaded; the player can change any of them, and his own come back when it is gone. `slider: classic` or `slider: rabblings` sets every option first, and `required:` names those the mod depends on. Keys, sound and text belong to the player. World of Xeen honours it today; other games say so when they do.
+
+```yaml
+settings:
+  slider: classic
+  light: "r"
+  required: [light]
+```
+
 **Keep only what you changed.** The rulesets are still being corrected against the originals; a full copy would undo those fixes.
 
 **The files.** Each game's ruleset can be downloaded from the engine page, file by file or as one zip, with a README naming each file and what it controls.

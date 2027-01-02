@@ -20,7 +20,9 @@ Plays Might and Magic IV: Clouds of Xeen and V: Darkside of Xeen (together, Worl
 
 Playable from a new game in Clouds, Darkside and Swords of Xeen: walking, scripts, people, shops, guilds, training, fights, spells, resting, saving and the endings. `docs/ENGINE-STATUS.md` has the table. Every scripted square of all three games (6,648 of them) has been run through the player with random answers, without an error, and the endings were played from just before them.
 
-**Which files.** World of Xeen is GOG's Might and Magic 4-5. The CD version is the one we follow: its starting files are in the `WORLD` folder and its own XEEN.CC and DARK.CC are inside the disc image `GAME1.GOG`. Give the player the whole game folder, a zip of it, or the image with the two starting files, and it uses those; the archives lying beside the image are the floppy version's, with slightly different wording. The floppy version's files beside them still load on their own, but GOG's floppy `DARK.CUR` is somebody's half-played game. Saves made on either are found again.
+**Which files.** World of Xeen is GOG's Might and Magic 4-5. The CD version is the one we follow: its own XEEN.CC and DARK.CC are inside the disc image `GAME1.GOG`. Give the player the whole game folder, a zip of it, or the image alone, and it uses those; the archives lying beside the image are the floppy version's, with slightly different wording, and load on their own too. A new game's maps are inside the archives; the `.CUR` files are not needed. Saves made on either are found again.
+
+**The original's saved games** (`wox.js`). Those found with the game (`XEENnn.WOX` with `DARKnn.WOX`, `SWRDnn.SAV`) stand in the Load menu in their own rows. Others are brought in under Saves in the Rabblings menu (Original), and any game of ours is written out there as the original's own files (For original), after saying what they cannot hold.
 
 **Classic** (the slider's left end) plays as the original does:
 - One square or a quarter turn at a time; monsters move when the party steps. Ten minutes a step outdoors, one indoors.

@@ -12,14 +12,14 @@ checks:
   compared: 75     # 97 places by day and by night, monsters, screens, shops, fights, songs and all four endings beside DOSBox; the original not played through, not every creature in a pair, spells and most sounds not. An estimate
   extras: 75       # bronze panels (framed or floating), free walking, real-time fights, torchlight, larger pictures, the whole map, all optional. A guess at what is left
   yaml: done       # rulesets/xeen and rulesets/xeen-swords with READMEs and OPTIONS.md
-  mods: done       # rules by entry, and pictures, sounds and music in place of the game's (main.js)
+  mods: done       # rules by entry, and pictures, sounds and music in place of the game's (main.js); the settings a mod asks for (OPTIONS.md)
   saves: done      # an automatic save and ten named ones (lib/saves.js), each can go to a file and come back
-  origsaves: none  # the original's own saved games (.WOX, .SAV) are not read
+  origsaves: done  # World's two halves, one side alone, the floppy version's and Swords' (wox.js): loaded, written back byte for byte, and the original loads and saves ours (checked in DOSBox)
   menu: done       # the badge, F10, and the Rabblings button in the control panel, the title's Options and Swords' title page (wayin.js, ui/menu.js)
   touch: 85        # phone and tablet screens with every action, a button for every prompt (phone.js, wide.js, ways.js); Classic's windows have thumb-size keys; not tried on a real device
   screens: 90      # framed and floating panels on wide and tall screens, phones both ways, stone layout on upright tablets; Classic keeps its own shape; not tried on a real device
   controller: 85   # input/pad.js in play, on the loading screen, the menu, the heroes' page, and every button of the painted windows, letters for names; not tried with a real one, nor through a whole game
 notes:
   - "24 Dec: a program pressing a player's keys reached all four endings (Clouds, Darkside, World, Swords) from a new game; no person has yet."
-  - "Takes the game folder, a zip, or the CD image (with XEEN.CUR and DARK.CUR beside it where the disc has none)."
-  - "Original saved games are not read yet."
+  - "Takes the game folder, a zip, or the CD image alone."
+  - "Saved games of the original in the folder stand in the Load menu; any other can be brought in, and ours written for the original, under Saves in the Rabblings menu."
