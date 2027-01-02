@@ -73,11 +73,11 @@ function create(env){
       out.kind=BS(300+FT.type);out.flight=m.plan&&m.plan.flightNo?m.plan.flightNo:f.mis.flights.indexOf(FT)+1;if(m.plan){const g=m.plan.flights.find(x=>x.id===FT.id);FT.crew0=g&&g.crew;}out.takeoff=hh(FT.start);
       const kindOf=wp=>{const at=SG.place(wp.place,nDiv);if(at.division!=null)return 6;const l=L[at.landmark];return l?l.kindNo:null;};
       FT.waypoints.forEach((wp,i)=>{const k=kindOf(wp);out.wps.push({n:i+1,time:hh(wp.ms),ft:Math.round(wp.alt/8*(out.metric?.3048:1)),kind:k,action:wp.action,target:wp.action===3||wp.action===4&&i===1||[5,7,8,13].includes(wp.action),form:wp.formation,en:wp.enroute,xy:unitsXY(G,f.dat.map,wp.x,wp.y)});});
-      const tg=out.wps.find(x=>x.target)||out.wps[1];if(tg){out.targetKind=tg.kind;out.target=BS(400+(tg.kind==null?6:tg.kind));const a=FT.waypoints[0],b=FT.waypoints[tg.n-1];out.miles=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/MU/(out.metric?1000:MILE));tg.target=true;out.formTg=tg.form;}
+      const tg=out.wps.find(x=>x.target)||out.wps[1];if(tg){out.targetKind=FT.reach>0?FT.targetKind:tg.kind;out.target=BS(400+(out.targetKind==null?6:out.targetKind));out.miles=SG.away(FT,out.metric);tg.target=true;out.formTg=tg.form;}
       out.formEn=(FT.waypoints[1]||FT.waypoints[0]).enroute||0;
       const pl=f.dat.pilot||{};const rankOf=()=>{const n=w&&w.sq.get(FT.squadron)?w.sq.get(FT.squadron).nation:'british';return (K&&w?K.ranks(w,n)[pl.rank|0]:'')||'';};
       for(let i=0;i<FT.count;i++){const pid=FT.pilots[i];let who='',short='';if(i===f.mis.player.position){who=rankOf()+' '+(pl.surname||'Doe');const n=w&&w.sq.get(FT.squadron)?w.sq.get(FT.squadron).nation:'british';short=(K&&w?K.abbr(w,n,pl.rank|0):'')+' '+(pl.surname||'Doe');}else if(m.plan&&FT.crew0){const c=FT.crew0[i]||{},n=w&&w.sq.get(FT.squadron)?w.sq.get(FT.squadron).nation:'british',sn=String(c.name||'').split(' ').pop();who=((K&&w?K.ranks(w,n)[c.rank|0]:'')||'')+' '+sn;short=((K&&w?K.abbr(w,n,c.rank|0):'')||'')+' '+sn;}   /* (game) a squadron pilot by his rank and surname */
-          else{const p=SG.pilot?SG.pilot(pid,{pilots:w?w.pilots:[],extras:f.dat.extras}):null;who=p&&p.name?p.name:'';}
+          else{const p=SG.pilot?SG.pilot(pid,{pilots:w?w.pilots:[],extras:f.dat.extras,side:w&&w.sq.get(FT.squadron)?w.sq.get(FT.squadron).side:null,nation:w&&w.sq.get(FT.squadron)?w.sq.get(FT.squadron).nation:null}):null;who=p&&p.name?p.name:'';if(p&&p.kind==='ace'&&p.pilot&&K&&w){const n=w.sq.get(FT.squadron)?w.sq.get(FT.squadron).nation:'british',d=C.fromJulian(f.dat.day),r=(p.pilot.ranks||[]).filter(x=>x.day<=d).pop(),k=r?r.rank:0,sn=p.pilot.surname||p.name.split(' ').pop();who=(K.ranks(w,n)[k]||'')+' '+sn;short=(K.abbr(w,n,k)||'')+' '+sn;}}   /* (game) an ace by his rank that day and his surname */
         out.crew.push({who:who.trim(),short:short.trim(),plane:env.pname(FT.planes[i]),me:i===f.mis.player.position});}
       return out;}
     /* one of ours or the career's: what it says of itself */
@@ -155,7 +155,9 @@ function create(env){
       if(PR)for(let i=1;i<PR.length;i++)B.pg.line((PR[i-1].x-sx)*2,(PR[i-1].y-sy)*2,(PR[i].x-sx)*2,(PR[i].y-sy)*2,B.blue);
       for(let i=1;i<T.length;i++)B.pg.line((T[i-1].x-sx)*2,(T[i-1].y-sy)*2,(T[i].x-sx)*2,(T[i].y-sy)*2,PR?B.yellow:B.blue);
       const px=(q.x-sx)*2,py=(q.y-sy)*2,[set,ix]=evIcon[e.kind]||evIcon.hit;if(set[ix])B.pg.blit(set[ix],Math.round(px-16),Math.round(py-16));
-      const txt=hh(e.t)+' - '+e.what,F=font('info12.pft'),tw=F?F.width(txt):100;B.pg.line(px+6,py-6,px+20,py-20,B.ink);B.pg.fill(Math.round(px+20),Math.round(py-34),tw+8,22,B.grey);B.text(F,txt,Math.round(px+24),Math.round(py-32));
+      /* (game) the words in lines of at most about 200 pixels, those after the first set in, on the side of the mark with room */
+      const F=font('info12.pft'),T0=hh(e.t)+' - ',ind=F?F.width(T0):40,tl=wrap(F,T0+e.what,ind+190,ind),tw=Math.max(...tl.map((l,i)=>(i?ind:0)+(F?F.width(l):100))),lh=F?22:16,bh=lh*tl.length+2,rt=px+28+tw<630,bx=Math.round(rt?px+20:px-28-tw),by=Math.round(Math.max(4,py-34-lh*(tl.length-1)));
+      B.pg.line(px+(rt?6:-6),py-6,px+(rt?20:-20),py-20,B.ink);B.pg.fill(bx,by,tw+8,bh,B.grey);tl.forEach((l,i)=>B.text(F,l,bx+4+(i?ind:0),by+2+lh*i));
       const sb=Math.round(5*MILE/(193.6/2)*(log.km?1.609344:1));   /* (game) a French or German machine's map is marked in kilometres, on a bar 134 pixels long */B.pg.fill(49,405,sb,1,B.ink);B.pg.fill(49,401,1,5,B.ink);B.pg.fill(49+sb,401,1,5,B.ink);B.pg.fill(49,408,sb+6,12,B.grey);B.text('small6.pft',log.km?(LOG.brief&&LOG.brief(1011))||'kilometers':DS(92)||'miles',50,410);B.text('small6.pft','5',47+sb,410);
       const hint=DS(90)||'Hit Enter to Continue',HF=font('planinfo.pft');B.pg.fill(269,416,HF?HF.width(hint)+4:100,14,B.grey);B.text(HF,hint,271,418);
       B.hot('ev-next',0,0,640,480,hint+' (Escape: the board)',()=>{if(at<events.length-1){at++;drawMap();}else{phase='board';drawBoard();}});R.dataset.page='debrief-map-'+at;B.show();}
@@ -294,11 +296,24 @@ const LOG={cur:null,last:null,
   step(fight,me,dt){const L=LOG.cur;if(!L||!me||!me.pos)return;L.el+=dt;const t=L.t0+L.el*1000;
     if(!L.events.length)L.events.push({t,kind:'start',x:me.pos.x,z:me.pos.z,what:LOG.word(74,'Start of mission')});
     L.acc+=dt;if(L.acc>=1){L.acc=0;L.track.push([t,me.pos.x,me.pos.z]);if(L.track.length>4000)L.track.splice(0,1000);}
+    if(L.who&&fight&&fight.planes){LOG.tell(L,fight,me,t);return;}
     if(fight&&fight.planes)fight.planes.forEach((e,i)=>{if(!e.dead||L.seen.has(e))return;L.seen.add(e);const P=e.p&&e.p.pos;if(!P)return;
       if(i===0)L.events.push({t,kind:me.crashed?'crash':'down',x:P.x,z:P.z,what:(LOG.word(200,'Player'))+' '+(me.crashed?LOG.word(319,'crashed'):LOG.word(327,'shot')+' '+LOG.word(80,'by')+' '+(e.by&&e.by.name||LOG.word(206,'Enemy fighter')))});
       else L.events.push({t,kind:'kill',x:P.x,z:P.z,what:(e.by&&!e.by.ai?LOG.word(200,'Player')+' '+LOG.word(327,'shot')+' ':'')+(e.name||'')+(e.by&&!e.by.ai?'':' '+LOG.word(43,'').replace(/.*/,'down'))});});},
-  end(o={}){const L=LOG.cur;if(!L)return;const tr=L.track[L.track.length-1];if(o.km!=null)L.km=!!o.km;const t=L.t0+L.el*1000;if(tr||L.events.length){const p=o.me&&o.me.pos?o.me.pos:{x:tr?tr[1]:0,z:tr?tr[2]:0};L.events.push({t,kind:'end',x:p.x,z:p.z,what:LOG.word(0,'End of mission.')});}
+  end(o={}){const L=LOG.cur;if(!L)return;if(L.who&&o.fight){L.look=14;L.over=true;LOG.tell(L,o.fight,o.me||{},L.t0+L.el*1000);}const tr=L.track[L.track.length-1];if(o.km!=null)L.km=!!o.km;const t=L.t0+L.el*1000;if(tr||L.events.length){const p=o.me&&o.me.pos?o.me.pos:{x:tr?tr[1]:0,z:tr?tr[2]:0};L.events.push({t,kind:'end',x:p.x,z:p.z,what:LOG.word(0,'End of mission.')});}
     Object.assign(L,{endT:t,score:o.score|0,result:o.result||'',target:o.target||'',crew:o.crew||[],lines:o.lines||[]});LOG.last=L;LOG.cur=null;},
+  /* (game) the map tells what befell his flight, and what it did: who damaged whom, a pilot hit, an oil leak, an engine gone,
+     a plane down, in the game's own words (debrfstr.dat). A pair's hits are told once, and again after a minute (ours) */
+  tell(L,fight,me,t){if((L.look=(L.look||0)+1)%15)return;const W=LOG.word,S=L.st||(L.st=new Map()),put=(kind,e,what)=>{const P=e.p&&e.p.pos;if(P)L.events.push({t,kind,x:P.x,z:P.z,what:what.trim()+'.'});};
+    for(const e of fight.planes){if(e.still)continue;let s=S.get(e);if(!s){s={by:new Map()};S.set(e,s);}const w=()=>L.who(e),D=e.dmg;
+      if(e.dealt&&!s.gone)for(const [q,d] of e.dealt){const was=s.by.get(q);if(was&&(d.share-was.share<.05||t-was.t<6e4))continue;if(d.share<.02&&!was)continue;s.by.set(q,{share:d.share,t});const a=w(),b=L.who(q);if(!a.mine&&!b.mine)continue;
+        put('hit',e,b.mine&&!a.mine?b.text+' '+W(41,'damaged')+' '+a.text:a.text+' '+W(41,'damaged')+' '+W(80,'by')+' '+b.text);}
+      if(D){const a=w();if(a.mine){if(D.pilot.wound&&D.pilot.wound!==s.wound&&D.pilot.wound!=='dead')put('hit',e,a.text+' '+W(302,'wounded'));s.wound=D.pilot.wound;
+          if(D.leak&&!s.leak){s.leak=true;put('hit',e,a.text+' '+W(308,'had an oil leak'));}if(D.fire&&!s.fire){s.fire=true;put('hit',e,a.text+' '+W(316,'had an engine fire'));}
+          if(D.engines.every(x=>x.output<=0)&&!s.engine){s.engine=true;put('hit',e,a.text+' '+W(309,'had an engine failure'));}}}
+      const crash=e===fight.planes[0]&&me.crashed;if((e.dead||crash)&&!s.gone){s.gone=true;const a=w(),by=e.by,b=by?L.who(by):null;
+        if(a.mine){if(b)put('hit',e,a.text+' '+W(324,'shot')+' '+W(80,'by')+' '+b.text);s.fell=true;}else if(b&&b.mine)put('kill',e,b.text+' '+W(603,'destroyed')+' '+a.text);}
+      if(s.fell&&(crash||!e.falling||L.over)&&!s.told){s.told=true;put('crash',e,w().text+' '+W(319,'crashed'));}}},
   word:(k,d)=>{const s=LOG.words&&LOG.words.get(k);return s||d;},words:null,briefWords:null,brief:k=>LOG.briefWords&&LOG.briefWords.get(k)||null};
 const api={create,KNEE,TABS,RING_X,LOG};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBBoard=api;

@@ -98,6 +98,6 @@ function think(e,dt,heightAt){const P=e.phase;if(!P)return null;const p=e.p,A=ax
       if(p.speed<R.stop){P.stage='stopped';e.landed=true;e.phase=null;if(P.done)P.done(e);}return {inp,shoot:false};}}
   return null;}
 function leave(fight,e){const i=fight&&fight.planes?fight.planes.indexOf(e):-1;if(i>=0)fight.planes.splice(i,1);e.gone=true;if(e.model)e.model.visible=false;}
-const api={RULES,park,takeoff,land,think,leave,headingTo,axes};
+const api={RULES,park,takeoff,land,think,leave,headingTo,axes,hold};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlyAirfield=api;
 })(typeof window!=='undefined'?window:globalThis);

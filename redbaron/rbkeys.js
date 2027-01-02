@@ -196,18 +196,20 @@ function tpos(){const t=S.target;if(!t)return null;if(t.p){if(t.dead)return null
 function steer(me,dir,alt,thr){const T=E.THREE,q=me.quat,inv=q.clone().invert(),l=dir.clone().applyQuaternion(inv),r=new T.Vector3(1,0,0).applyQuaternion(q),u=new T.Vector3(0,1,0).applyQuaternion(q),f=new T.Vector3(0,0,-1).applyQuaternion(q);
   const yawErr=Math.atan2(l.x,-l.z),want=clamp(yawErr*1.4,-1.05,1.05),bank=-Math.atan2(r.y,u.y),vs=f.y*(me.speed||0),vsWant=clamp((alt-me.pos.y)*.06,-7,7);
   const roll=clamp((want-bank)*1.8,-1,1),pitch=clamp((vsWant-vs)*.07+Math.abs(want)*.22,-.8,.9);return {pitch,roll,yaw:0,throttle:thr};}
-function autopilot(me){const T=E.THREE,M=E.mission(),F=E.fight();if(!me)return null;const f=new T.Vector3(0,0,-1).applyQuaternion(me.quat);
+function autopilot(me,dt){const T=E.THREE,M=E.mission(),F=E.fight();if(!me)return null;
+  /* full: a computer pilot has the plane (rbmission.js M.fly; with no mission, the fight's own pilot) */
+  if(S.ap==='full'&&F&&F.pilot){if(M&&M.fly&&!M.over)return M.fly(dt);const e=F.planes[0];if(e&&planesBy('tgtengage').length&&!me.onGround){if(e.skill0!==undefined)e.skill=.8;return F.pilot(e,dt);}}
+  if(M&&M.autopilot&&S.ap!=='full')M.autopilot(false);const f=new T.Vector3(0,0,-1).applyQuaternion(me.quat);
   /* on the field it waits for his turn, as the flight's other pilots do (rbmission.js) */
   if(me.onGround&&M&&M.onField&&!M.cleared)return {pitch:0,roll:0,yaw:0,throttle:0};
   /* (ours) a take-off: the tail kept down and the wings level at full throttle until the speed is safely over the stall, then away */
   {const gh=E.world().t.heightAt(me.pos.x,me.pos.z),above=me.pos.y-gh,vs=me.vstall||me.vs||25;if(above<60&&(me.speed||0)<vs*1.6){const bank=-Math.atan2(new T.Vector3(1,0,0).applyQuaternion(me.quat).y,new T.Vector3(0,1,0).applyQuaternion(me.quat).y);return {pitch:me.onGround?0:.15,roll:clamp(-bank*1.5,-1,1),yaw:0,throttle:1};}}
-  if(S.ap==='full'&&F){const foes=planesBy('tgtengage');const q=foes[0];if(q&&q.p.pos.distanceTo(me.pos)<2500){const lead=q.p.pos.clone().addScaledVector(new T.Vector3(0,0,-1).applyQuaternion(q.p.quat),(q.p.speed||40)*q.p.pos.distanceTo(me.pos)/820);
-      const d=lead.clone().sub(me.pos),dist=d.length();d.normalize();const i=steer(me,d,lead.y,1);i.fire=dist<380&&f.dot(d)>Math.cos(.05);return i;}}
   if((S.ap==='nav'||S.ap==='full')&&M&&M.wps&&M.wps.length){if(S.navAt<(M.myLeg|0))S.navAt=M.myLeg|0;let w=M.wps[Math.min(S.navAt,M.wps.length-1)];
     if(w&&Math.hypot(w.x-me.pos.x,w.z-me.pos.z)<500&&S.navAt<M.wps.length-1){S.navAt++;w=M.wps[S.navAt];}
     if(w){const d=new T.Vector3(w.x-me.pos.x,0,w.z-me.pos.z).normalize();return steer(me,d,Math.max(w.y,E.world().t.heightAt(me.pos.x,me.pos.z)+150),.8);}}
   const flat=new T.Vector3(f.x,0,f.z);if(flat.lengthSq()<1e-6)flat.set(0,0,-1);flat.normalize();if(S.holdAlt==null)S.holdAlt=me.pos.y;return steer(me,flat,S.holdAlt,.7);}
-function setAp(v){const was=S.ap;S.ap=v;S.holdAlt=null;S.navAt=0;if(v)message(say(v==='full'?'apfull':v==='nav'?'apnav':'aplevel'));else{if(was)message(say('apoff'));S.tc=1;}}
+function setAp(v){const was=S.ap;S.ap=v;if(v&&!S.engine)act('engine');   /* (game) the autopilot starts the engine */
+  S.holdAlt=null;S.navAt=0;if(v)message(say(v==='full'?'apfull':v==='nav'?'apnav':'aplevel'));else{if(was)message(say('apoff'));const M=E.mission();if(M&&M.autopilot)M.autopilot(false);S.tc=1;}}
 function enemyNear(){const F=E.fight(),me=F&&F.planes[0];return !!(F&&me&&F.planes.some(q=>q.side!==me.side&&!q.dead&&!q.still&&q.p.pos.distanceTo(me.p.pos)<SIGHT));}
 
 /* ---------- what each key does ---------- */
@@ -317,7 +319,7 @@ function stickCam(inp,dt){const v=E.view(),x=inp.roll||0,y=inp.pitch||0;S.stickc
   return Object.assign({},inp,{pitch:S.lastIn?S.lastIn.pitch:0,roll:S.lastIn?S.lastIn.roll:0});}
 function input(inp,dt){if(!E)return inp;const me=E.me();
   if(S.held.stickcam||padButton2()){inp=stickCam(inp,dt);}else{S.stickcam=false;S.lastIn={pitch:inp.pitch||0,roll:inp.roll||0};}
-  if(S.ap&&me&&!me.crashed){const a=autopilot(me);if(a){if(a.throttle!=null)E.setThr(a.throttle);return Object.assign({},inp,a,{throttle:S.engine?a.throttle:0});}}
+  if(S.ap&&me&&!me.crashed){const a=autopilot(me,dt);if(a){if(a.throttle!=null)E.setThr(a.throttle);return Object.assign({},inp,a,{throttle:S.engine?a.throttle:0});}}
   const o=Object.assign({},inp);o.yaw=clamp((o.yaw||0)+S.rud,-1,1);if(!S.engine)o.throttle=0;return o;}
 const scale=()=>S.tc;
 

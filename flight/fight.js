@@ -169,6 +169,9 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
     if(M.mode==='climb')aim=new THREE.Vector3(f.x,0,f.z).normalize().add(new THREE.Vector3(0,alt<120?.3:.18,0));
     /* a pilot short of speed does not point his nose far above the horizon after a higher enemy: he climbs to him */
     else if(M.mode==='chase'&&p.speed<vs*1.7){const h=Math.hypot(aim.x,aim.z),top=h*(p.speed<vs*1.3?.08:.3);if(aim.y>top)aim.y=top;}
+    /* a balloon hangs where it is: passed, or come too close to bear on, he flies straight on and comes in at it again */
+    if(foe&&foe.still&&M.mode!=='climb'&&M.mode!=='break'){const on=f.dot(to)/Math.max(1,dist);if(!M.out&&(dist<130||dist<600&&on<.6))M.out=true;if(M.out&&dist>1100)M.out=false;
+      if(M.out){M.mode='chase';aim=new THREE.Vector3(f.x,0,f.z).normalize();aim.y=Math.max(-.1,Math.min(.15,(foe.p.pos.y-p.pos.y)*.002));}}else M.out=false;
     if(M.mode==='break'){const r=new THREE.Vector3(1,0,0).applyQuaternion(q);aim=r.multiplyScalar(M.dir).add(new THREE.Vector3(0,-.15,0));}
     /* badly hurt, he breaks off: away from his enemy and gently down for speed, and he does not shoot */
     const home=!!(D&&D.hurt&&foe&&M.mode!=='climb');if(home){M.mode='home';aim=new THREE.Vector3(p.pos.x-foe.p.pos.x,0,p.pos.z-foe.p.pos.z);if(aim.lengthSq()<1)aim.set(f.x,0,f.z);aim.normalize();aim.y=alt>500?-.08:.03;}
@@ -191,7 +194,7 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
     if(p.speed<vs*1.2||p.stalled){inp.throttle=1;if(p.stalled||p.speed<vs*1.08){const r=new THREE.Vector3(1,0,0).applyQuaternion(q);inp.roll=Math.max(-1,Math.min(1,Math.atan2(r.y,up.y)*2));inp.yaw=0;inp.pitch=Math.min(inp.pitch,alt>60?-.2:0);}}
     if(foe&&!home){const ang=Math.acos(Math.max(-1,Math.min(1,f.dot(to)/dist)));
       /* bursts of about a second, then a pause; the aim wanders, less for a better pilot */
-      M.rest-=dt;M.burst-=dt;if(M.burst<=0&&M.rest<=0&&M.mode==='chase'&&dist<470-190*sa('fire')&&ang<.095-.045*sa('fire')){M.burst=.6+Math.random()*.8;   /* the green pilot fires from too far and too wide */const w=.1*(1.2-sa('aim'));M.err.set((Math.random()-.5)*w,(Math.random()-.5)*w,(Math.random()-.5)*w);}
+      M.rest-=dt;M.burst-=dt;if(M.burst<=0&&M.rest<=0&&M.mode==='chase'&&!M.out&&dist<470-190*sa('fire')&&ang<.095-.045*sa('fire')){M.burst=.6+Math.random()*.8;   /* the green pilot fires from too far and too wide */const w=.1*(1.2-sa('aim'));M.err.set((Math.random()-.5)*w,(Math.random()-.5)*w,(Math.random()-.5)*w);}
       if(M.burst>0){shoot=true;if(M.burst<=dt)M.rest=(1.2+Math.random()*1.5)*(1.4-.6*sa('fire'));
         for(const o of planes){if(o===e||o.dead||o.side!==e.side)continue;const w=o.p.pos.clone().sub(p.pos),along=w.dot(f);if(along>0&&along<dist+60&&w.lengthSq()-along*along<144){shoot=false;break;}}}}   /* not through a friend */
     return {inp,shoot};}
@@ -245,6 +248,9 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
     const kinds=e.guns||[e.belt];let any=false,jam=true;
     for(const G of kinds){if(G.out)continue;const has=S.ammo==='unlimited'||o.ownAmmo||G.left>0,j=RL().jamStep(G,dt,!!shoot&&has,p.g,S,rnd);G.hold=!has||j;if(!G.hold)any=true;if(!j)jam=false;}
     e.jammed=jam&&kinds.some(G=>!G.out&&G.jam>0);return shoot&&any;}
+  /* a computer pilot's hands for the player's own plane (an autopilot): what think() would do with him, as a stick with fire.
+     His skills, route, lead and phase are read from his own entry, as any pilot's are; the caller sets them */
+  function pilot(e,dt){const t=think(e||meOf(),dt);return Object.assign({},t.inp,{fire:!!t.shoot});}
   function step(dt,trigger,playerInput){T+=dt;
     for(const e of planes){if(e.dead&&!e.falling)continue;
       if(e.falling){/* down it goes, trailing smoke */e.p.quat.premultiply(new THREE.Quaternion().setFromAxisAngle(fwdOf(e.p.quat),dt*1.2));e.p.pos.addScaledVector(fwdOf(e.p.quat),e.p.speed*dt);e.p.pos.y-=(20+e.fall*25)*dt;e.fall+=dt;
@@ -289,7 +295,7 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
       if(A.bump>0)A.bump-=dt;}
     const me=planes.find(q=>!q.ai);if(me&&me.dead)over='lost';else{const foes=planes.filter(q=>me?q.side!==me.side:q.ai);if(foes.length&&foes.every(q=>(q.dead&&!q.falling)||q.down))over='won';}}   /* no enemies (free flight) is no win */
   function clear(){for(const s of smoke){scene.remove(s.s);s.s.material.dispose();}smoke.length=0;bullets.length=0;scene.remove(tracers);tracerGeo.dispose();scene.remove(heads);headGeo.dispose();heads.material.dispose();tracers.material.dispose();if(puffTex)puffTex.dispose();}
-  return {addPlane,step,clear,planes,bullets,get kills(){return kills;},get over(){return over;},hit,burst,set onDamage(f){o.onDamage=f;},get onDamage(){return o.onDamage;},setGround(f){o.hitGround=f;},set onKill(f){o.onKill=f;},set credit(v){o.credit=v;},set noSmoke(v){o.noSmoke=!!v;},get onKill(){return o.onKill;},get realism(){return REAL;},set realism(v){REAL=v&&RL()?RL().normal(v):null;for(const e of planes){if(e.ai||e.still)continue;e.invuln=!!(REAL&&REAL.vulnerable==='off');if(!REAL){e.p.hands=1;e.p.dry=false;for(const G of e.guns||[e.belt])G.hold=false;}}},
+  return {addPlane,step,pilot,clear,planes,bullets,get kills(){return kills;},get over(){return over;},hit,burst,set onDamage(f){o.onDamage=f;},get onDamage(){return o.onDamage;},setGround(f){o.hitGround=f;},set onKill(f){o.onKill=f;},set credit(v){o.credit=v;},set noSmoke(v){o.noSmoke=!!v;},get onKill(){return o.onKill;},get realism(){return REAL;},set realism(v){REAL=v&&RL()?RL().normal(v):null;for(const e of planes){if(e.ai||e.still)continue;e.invuln=!!(REAL&&REAL.vulnerable==='off');if(!REAL){e.p.hands=1;e.p.dry=false;for(const G of e.guns||[e.belt])G.hold=false;}}},
     /* the ground a plane flies over for Collisions: with buildings on it, or bare when they are off */
     ground(withObjects,bare){return (x,z)=>REAL&&REAL.collisions==='off'&&bare?bare(x,z):withObjects(x,z);}};}
 const api={create};
