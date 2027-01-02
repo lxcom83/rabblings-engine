@@ -22,7 +22,7 @@ function sharp(px,n,pal){const C=pal.map(c=>c[0]<<16|c[1]<<8|c[2]),at=(x,y)=>px[
   return {size:N,rgba:out};}
 function create(V,o){const can=document.createElement('canvas'),g=can.getContext('2d'),pics={};can.width=can.height=352;can.setAttribute('aria-hidden','true');can.style.cssText='position:fixed;pointer-events:none;display:none;image-rendering:auto;z-index:1';o.box.appendChild(can);
   let now=null,seen=false,ours=false,timer=0;const still=root.matchMedia&&root.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const pic=name=>{let p=pics[name];if(!p){p=pics[name]=new Image();p.onload=()=>{p.good=true;if(now&&seen&&OURS[now.n]===name)paint();};p.src=BASE+name+'.jpg';}return p;};
+  const pic=name=>{let p=pics[name];if(!p){p=pics[name]=new Image();p.onload=()=>{p.good=true;if(now&&now.done&&seen&&OURS[now.n]===name)paint();};p.src=BASE+name+'.jpg';}return p;};
   function place(){if(!seen)return;const r=V.canvas.getBoundingClientRect(),x=r.width/320,y=r.height/200;can.style.left=r.left+8*x+'px';can.style.top=r.top+8*y+'px';can.style.width=88*x+'px';can.style.height=88*y+'px';}
   const face=k=>{const p=pic(OURS[now.n]);if(!p.good)return false;g.drawImage(p,k%3*352,(k/3|0)*352,352,352,0,0,352,352);return true;};
   function paint(){clearInterval(timer);timer=0;const own=now.ours&&OURS[now.n],shop=now.n>16;if(own&&face(shop?0:Math.min(5,Math.floor(now.step*6/now.of)))){if(shop&&!still){let i=0;timer=setInterval(()=>face(IDLE[i=(i+1)%IDLE.length]),900);}return;}

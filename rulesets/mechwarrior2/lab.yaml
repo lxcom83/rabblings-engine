@@ -1,0 +1,181 @@
+# MechWarrior 2: 31st Century Combat (Activision, 1995), vanilla ruleset: building a mech.
+# The numbers were read from the mech lab in MW2SHELL.EXE (game). Masses are in hundredths of a ton, as the lab keeps them.
+# A stock design is always allowed; the limits below hold for what the player changes.
+format: "rabblings-ruleset"
+version: 1
+game: "mechwarrior2"
+
+# who built the engine of each rating, from 10 up in steps of 5 (game)
+makers: ["Omni", "GM", "Pitban", "Omni", "Nissan", "VOX", "GM", "GM", "DAV", "VOX", "Leenex", "Nissan", "Omni", "GM", "VOX", "DAV", "DAV", "Nissan", "Hermes", "DAV", "GM", "GM", "GM", "Vlar", "Magna", "Hermes", "Leenex", "Omni", "GM", "GM", "LTV", "VOX", "DAV", "Omni", "GM", "GM", "DAV", "Nissan", "Nissan", "Vlar", "GM", "Core Tex", "DAV", "VOX", "Leenex", "GM", "Pitban", "Magna", "Magna", "Strand", "Magna", "Vlar", "GM", "Core Tex", "VOX", "Pitban", "Omni", "GM", "Vlar", "GM", "Magna", "GM", "Pitban", "VOX", "VOX", "Leenex", "VOX", "Vlar", "Magna", "LTV", "Hermes", "Hermes", "Magna", "GM", "GM", "LTV", "Magna", "Hermes", "LTV"]
+# rating is walking speed times mass; xl engines weigh half as much and take two places in each side torso
+engines:
+  - {id: "e10", rating: 10, mass: 50}
+  - {id: "e15", rating: 15, mass: 50}
+  - {id: "e20", rating: 20, mass: 50}
+  - {id: "e25", rating: 25, mass: 50}
+  - {id: "e30", rating: 30, mass: 100}
+  - {id: "e35", rating: 35, mass: 100}
+  - {id: "e40", rating: 40, mass: 100}
+  - {id: "e45", rating: 45, mass: 100}
+  - {id: "e50", rating: 50, mass: 150}
+  - {id: "e55", rating: 55, mass: 150}
+  - {id: "e60", rating: 60, mass: 150}
+  - {id: "e65", rating: 65, mass: 200}
+  - {id: "e70", rating: 70, mass: 200}
+  - {id: "e75", rating: 75, mass: 200}
+  - {id: "e80", rating: 80, mass: 250}
+  - {id: "e85", rating: 85, mass: 250}
+  - {id: "e90", rating: 90, mass: 300}
+  - {id: "e95", rating: 95, mass: 300}
+  - {id: "e100", rating: 100, mass: 300}
+  - {id: "e105", rating: 105, mass: 350}
+  - {id: "e110", rating: 110, mass: 350}
+  - {id: "e115", rating: 115, mass: 400}
+  - {id: "e120", rating: 120, mass: 400}
+  - {id: "e125", rating: 125, mass: 400}
+  - {id: "e130", rating: 130, mass: 450}
+  - {id: "e135", rating: 135, mass: 450}
+  - {id: "e140", rating: 140, mass: 500}
+  - {id: "e145", rating: 145, mass: 500}
+  - {id: "e150", rating: 150, mass: 550}
+  - {id: "e155", rating: 155, mass: 550}
+  - {id: "e160", rating: 160, mass: 600}
+  - {id: "e165", rating: 165, mass: 600}
+  - {id: "e170", rating: 170, mass: 600}
+  - {id: "e175", rating: 175, mass: 700}
+  - {id: "e180", rating: 180, mass: 700}
+  - {id: "e185", rating: 185, mass: 750}
+  - {id: "e190", rating: 190, mass: 750}
+  - {id: "e195", rating: 195, mass: 800}
+  - {id: "e200", rating: 200, mass: 850}
+  - {id: "e205", rating: 205, mass: 850}
+  - {id: "e210", rating: 210, mass: 900}
+  - {id: "e215", rating: 215, mass: 850}
+  - {id: "e220", rating: 220, mass: 1000}
+  - {id: "e225", rating: 225, mass: 1000}
+  - {id: "e230", rating: 230, mass: 1050}
+  - {id: "e235", rating: 235, mass: 1100}
+  - {id: "e240", rating: 240, mass: 1150}
+  - {id: "e245", rating: 245, mass: 1200}
+  - {id: "e250", rating: 250, mass: 1250}
+  - {id: "e255", rating: 255, mass: 1300}
+  - {id: "e260", rating: 260, mass: 1350}
+  - {id: "e265", rating: 265, mass: 1400}
+  - {id: "e270", rating: 270, mass: 1450}
+  - {id: "e275", rating: 275, mass: 1550}
+  - {id: "e280", rating: 280, mass: 1600}
+  - {id: "e285", rating: 285, mass: 1650}
+  - {id: "e290", rating: 290, mass: 1750}
+  - {id: "e295", rating: 295, mass: 1800}
+  - {id: "e300", rating: 300, mass: 1900}
+  - {id: "e305", rating: 305, mass: 1950}
+  - {id: "e310", rating: 310, mass: 2050}
+  - {id: "e315", rating: 315, mass: 2150}
+  - {id: "e320", rating: 320, mass: 2250}
+  - {id: "e325", rating: 325, mass: 2350}
+  - {id: "e330", rating: 330, mass: 2400}
+  - {id: "e335", rating: 335, mass: 2550}
+  - {id: "e340", rating: 340, mass: 2700}
+  - {id: "e345", rating: 345, mass: 2850}
+  - {id: "e350", rating: 350, mass: 2950}
+  - {id: "e355", rating: 355, mass: 3150}
+  - {id: "e360", rating: 360, mass: 3300}
+  - {id: "e365", rating: 365, mass: 3450}
+  - {id: "e370", rating: 370, mass: 3650}
+  - {id: "e375", rating: 375, mass: 3850}
+  - {id: "e380", rating: 380, mass: 4100}
+  - {id: "e385", rating: 385, mass: 4350}
+  - {id: "e390", rating: 390, mass: 4600}
+  - {id: "e395", rating: 395, mass: 4900}
+  - {id: "e400", rating: 400, mass: 5250}
+
+# points of internal structure for each mass; the most armour a part can carry is twice that (the head: 9)
+frames:
+  - {id: "f10", tons: 10, centre: 4, side: 3, arm: 1, leg: 2}
+  - {id: "f15", tons: 15, centre: 5, side: 4, arm: 2, leg: 3}
+  - {id: "f20", tons: 20, centre: 6, side: 5, arm: 3, leg: 4}
+  - {id: "f25", tons: 25, centre: 8, side: 6, arm: 4, leg: 6}
+  - {id: "f30", tons: 30, centre: 10, side: 7, arm: 5, leg: 7}
+  - {id: "f35", tons: 35, centre: 11, side: 8, arm: 6, leg: 8}
+  - {id: "f40", tons: 40, centre: 12, side: 10, arm: 6, leg: 10}
+  - {id: "f45", tons: 45, centre: 14, side: 11, arm: 7, leg: 11}
+  - {id: "f50", tons: 50, centre: 16, side: 12, arm: 8, leg: 12}
+  - {id: "f55", tons: 55, centre: 18, side: 13, arm: 9, leg: 13}
+  - {id: "f60", tons: 60, centre: 20, side: 14, arm: 10, leg: 14}
+  - {id: "f65", tons: 65, centre: 21, side: 15, arm: 10, leg: 15}
+  - {id: "f70", tons: 70, centre: 22, side: 15, arm: 11, leg: 15}
+  - {id: "f75", tons: 75, centre: 23, side: 16, arm: 12, leg: 16}
+  - {id: "f80", tons: 80, centre: 25, side: 17, arm: 13, leg: 17}
+  - {id: "f85", tons: 85, centre: 27, side: 18, arm: 14, leg: 18}
+  - {id: "f90", tons: 90, centre: 29, side: 19, arm: 15, leg: 19}
+  - {id: "f95", tons: 95, centre: 30, side: 20, arm: 16, leg: 20}
+  - {id: "f100", tons: 100, centre: 31, side: 21, arm: 17, leg: 21}
+
+# damage: below zero is per missile; close, far: the ranges the lab shows, in hexes of 30 m (-1: none); reach: metres; places: critical places it fills; rounds: shots in a ton (0: none)
+arms:
+  - {id: "a0", type: 0, name: "LRM 20", heat: 6, damage: -1, least: -1, close: 7, far: 14, reach: 1000, mass: 500, places: 4, rounds: 6}
+  - {id: "a1", type: 1, name: "LRM 15", heat: 5, damage: -1, least: -1, close: 7, far: 14, reach: 1000, mass: 350, places: 2, rounds: 8}
+  - {id: "a2", type: 2, name: "LRM 10", heat: 4, damage: -1, least: -1, close: 7, far: 14, reach: 1000, mass: 250, places: 1, rounds: 12}
+  - {id: "a3", type: 3, name: "LRM 5", heat: 2, damage: -1, least: -1, close: 7, far: 14, reach: 1000, mass: 100, places: 1, rounds: 24}
+  - {id: "a4", type: 4, name: "SRM 6", heat: 4, damage: -2, least: -1, close: 3, far: 6, reach: 497, mass: 150, places: 1, rounds: 15}
+  - {id: "a5", type: 5, name: "SRM 4", heat: 3, damage: -2, least: -1, close: 3, far: 6, reach: 497, mass: 100, places: 1, rounds: 25}
+  - {id: "a6", type: 6, name: "SRM 2", heat: 2, damage: -2, least: -1, close: 3, far: 6, reach: 497, mass: 50, places: 1, rounds: 50}
+  - {id: "a7", type: 7, name: "Streak SRM-6", heat: 4, damage: -2, least: -1, close: 4, far: 8, reach: 497, mass: 300, places: 2, rounds: 15}
+  - {id: "a8", type: 8, name: "Streak SRM-4", heat: 3, damage: -2, least: -1, close: 4, far: 8, reach: 497, mass: 200, places: 1, rounds: 25}
+  - {id: "a9", type: 9, name: "Streak SRM-2", heat: 2, damage: -2, least: -1, close: 4, far: 8, reach: 497, mass: 100, places: 1, rounds: 50}
+  - {id: "a10", type: 10, name: "Machine Gun", heat: 0, damage: 2, least: -1, close: 1, far: 2, reach: 175, mass: 25, places: 1, rounds: 200}
+  - {id: "a11", type: 11, name: "Gauss Rifle", heat: 1, damage: 15, least: 2, close: 7, far: 15, reach: 1820, mass: 1200, places: 6, rounds: 8}
+  - {id: "a12", type: 12, name: "LB 2-X AC", heat: 1, damage: 2, least: 4, close: 10, far: 20, reach: 800, mass: 500, places: 3, rounds: 45}
+  - {id: "a13", type: 13, name: "LB 5-X AC", heat: 1, damage: 5, least: 3, close: 8, far: 15, reach: 700, mass: 700, places: 4, rounds: 20}
+  - {id: "a14", type: 14, name: "LB 10-X AC", heat: 2, damage: 10, least: -1, close: 6, far: 12, reach: 600, mass: 1000, places: 5, rounds: 10}
+  - {id: "a15", type: 15, name: "LB 20-X AC", heat: 6, damage: 20, least: -1, close: 4, far: 8, reach: 450, mass: 1200, places: 9, rounds: 5}
+  - {id: "a16", type: 16, name: "Ultra AC/2", heat: 1, damage: 2, least: 2, close: 9, far: 18, reach: 700, mass: 500, places: 2, rounds: 45}
+  - {id: "a17", type: 17, name: "Ultra AC/5", heat: 1, damage: 5, least: -1, close: 7, far: 14, reach: 600, mass: 700, places: 3, rounds: 20}
+  - {id: "a18", type: 18, name: "Ultra AC/10", heat: 3, damage: 10, least: -1, close: 6, far: 12, reach: 500, mass: 1000, places: 4, rounds: 10}
+  - {id: "a19", type: 19, name: "Ultra AC/20", heat: 7, damage: 20, least: -1, close: 4, far: 8, reach: 400, mass: 1200, places: 8, rounds: 5}
+  - {id: "a20", type: 20, name: "Flamer", heat: 3, damage: 2, least: -1, close: 1, far: 2, reach: 3, mass: 50, places: 1, rounds: 0}
+  - {id: "a21", type: 21, name: "ER PPC", heat: 15, damage: 15, least: -1, close: 7, far: 14, reach: 746, mass: 600, places: 2, rounds: 0}
+  - {id: "a22", type: 22, name: "ER Laser (Large)", heat: 12, damage: 10, least: -1, close: 8, far: 15, reach: 1019, mass: 400, places: 1, rounds: 0}
+  - {id: "a23", type: 23, name: "ER Laser (Medium)", heat: 5, damage: 7, least: -1, close: 5, far: 10, reach: 510, mass: 100, places: 1, rounds: 0}
+  - {id: "a24", type: 24, name: "ER Laser (Small)", heat: 2, damage: 5, least: -1, close: 2, far: 4, reach: 255, mass: 50, places: 1, rounds: 0}
+  - {id: "a25", type: 25, name: "Pulse Laser (Large)", heat: 10, damage: 10, least: -1, close: 6, far: 14, reach: 815, mass: 600, places: 2, rounds: 0}
+  - {id: "a26", type: 26, name: "Pulse Laser (Medium)", heat: 4, damage: 7, least: -1, close: 4, far: 8, reach: 408, mass: 200, places: 1, rounds: 0}
+  - {id: "a27", type: 27, name: "Pulse Laser (Small)", heat: 2, damage: 3, least: -1, close: 2, far: 4, reach: 204, mass: 100, places: 1, rounds: 0}
+  - {id: "a28", type: 28, name: "Narc Missile Beacon", heat: 0, damage: 0, least: -1, close: 4, far: 8, reach: 12, mass: 200, places: 1, rounds: 0}
+  - {id: "a29", type: 29, name: "Anti-Missile System", heat: 1, damage: 0, least: -1, close: -1, far: -1, reach: -1, mass: 50, places: 1, rounds: 0}
+
+# offered: the chassis the front end lets a pilot choose, lightest first
+chassis:                      # voice: the entry of DATABASE.MW2 that speaks its name (game)
+  - {id: "frm", code: "FRM", look: "DS", file: "FIREMOTH", name: "Firemoth", tons: 20, offered: true, voice: 85}
+  - {id: "ktf", code: "KTF", look: "KF", file: "KITFOX", name: "Kit Fox", tons: 30, offered: true, voice: 89}
+  - {id: "jnr", code: "JNR", look: "JN", file: "JENNER", name: "Jenner IIC", tons: 35, offered: true, voice: 88}
+  - {id: "nva", code: "NVA", look: "BH", file: "NOVA", name: "Nova", tons: 50, offered: true, voice: 92}
+  - {id: "stm", code: "STM", look: "SC", file: "STRMCROW", name: "Stormcrow", tons: 55, offered: true, voice: 94}
+  - {id: "mdg", code: "MDG", look: "MD", file: "MADDOG", name: "Mad Dog", tons: 60, offered: true, voice: 90}
+  - {id: "hlb", code: "HLB", look: "LO", file: "HELLBRGR", name: "Hellbringer", tons: 65, offered: true, voice: 87}
+  - {id: "rfl", code: "RFL", look: "RF", file: "RIFLEMAN", name: "Rifleman IIC", tons: 65, offered: true, voice: 93}
+  - {id: "smn", code: "SMN", look: "SU", file: "SUMMONER", name: "Summoner", tons: 70, offered: true, voice: 95}
+  - {id: "tbr", code: "TBR", look: "MC", file: "TIMBRWLF", name: "Timber Wolf", tons: 75, offered: true, voice: 96}
+  - {id: "grg", code: "GRG", look: "MW", file: "GARGOYLE", name: "Gargoyle", tons: 80, offered: true, voice: 86}
+  - {id: "whm", code: "WHM", look: "WH", file: "WARHAMMR", name: "Warhammer IIC", tons: 80, offered: true, voice: 97}
+  - {id: "mrd", code: "MRD", look: "MR", file: "MARAUDER", name: "Marauder IIC", tons: 85, offered: true, voice: 91}
+  - {id: "whk", code: "WHK", look: "MS", file: "WARHAWK", name: "Warhawk", tons: 85, offered: true, voice: 98}
+  - {id: "drw", code: "DRW", look: "DA", file: "DIREWOLF", name: "Dire Wolf", tons: 100, offered: true, voice: 83}
+  - {id: "ele", code: "ELE", look: "EL", file: "ELEMENTL", name: "Elemental", tons: 100, offered: false, voice: 84}
+  - {id: "tar", code: "TAR", look: "TA", file: "TARANTUL", name: "Tarantula", tons: 100, offered: false}
+  - {id: "btm", code: "BTM", file: "BTLLMSTR", name: "Battle Master IIC", tons: 100, offered: false, voice: 99}
+
+rules:
+  heads: 9              # most armour on the head (game)
+  points: 16            # points of armour in a ton (game)
+  ferro: 1.2            # and with ferro-fibrous armour (game)
+  ferroPlaces: 7        # places ferro-fibrous armour fills (game)
+  endoPlaces: 7         # places an endo steel frame fills (game)
+  cockpit: 300          # mass of the cockpit (game)
+  sinks: 10             # heat sinks that come with the engine (game)
+  weapons: 10           # most weapons (game)
+  ammo: 25              # most tons of ammunition (game)
+  kph: 10.8             # speed of one step of walking (game)
+  jump: 30              # metres one jump jet adds (game)
+  jets: [5500, 50, 8500, 100, 200]   # up to 55 t a jet weighs half a ton, up to 85 t one, above that two (game)
+  designs: 20           # designs of their own a player can keep (ours; the original keeps 100 of each chassis)

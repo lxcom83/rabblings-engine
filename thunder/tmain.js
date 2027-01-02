@@ -108,7 +108,7 @@ function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%2
    if(h.view){/* the rule book: left-click a creature to make it the one all attacks go to */const [cx,cy]=at(e),V=VIEW;let best=null,bd=40;const v=new THREE.Vector3();
     for(const f of foesNear()){if(!f.sp)continue;v.copy(f.sp.position).project(camera);const sx=V[0]+(v.x+1)/2*V[2],sy=V[1]+(1-v.y)/2*V[3],d=Math.hypot(sx-cx,sy-cy);if(d<bd){bd=d;best=f;}}
     if(best){fight.target=best;toast('Target: '+best.name);}}return;}
-  if(h.view){if(e.button===2&&held){e.preventDefault();putBack();toast('Put back.');return;}if(AIM){if(e.button===0)shootAt(...at(e));else AIM=false;c.style.cursor=viewCursor(...at(e));return;}if(!busy&&!held&&e.button===2){const fo=foeAt(...at(e));if(fo){foeInfo(fo);return;}}if(!busy&&!fight&&!held&&e.button===2){const sp=spriteAt(...at(e));if(sp&&sp.userData.thing.name){const [mx,my]=at(e);hudState.note={t:sp.userData.thing.name,until:performance.now()+2000,x:mx,y:my-10};log('  '+sp.userData.thing.name);}return;}if(!busy&&!fight&&!held&&e.button===0){const sp=spriteAt(...at(e));if(sp&&isChest(sp.userData.thing)){openChest(sp);return;}if(sp){const it=pickUp(sp);if(it)clickOn(Math.floor(it.x),Math.floor(it.y),'item',{thing:it});return;}if(FREELOOK&&renderer.domElement.requestPointerLock){renderer.domElement.requestPointerLock();return;}if(!useAtPointer(...at(e)))useHere();}return;}   /* a click on a thing always uses it; a right click on an item names it at the pointer, as the program (MAIN.EXE 0x3b183: the item's name, font 1, 10 above the pointer). Free look is its own toggle (Testing tab): with it on, a click on nothing locks the pointer; Esc lets go */
+  if(h.view){if(e.button===2&&held){e.preventDefault();putBack();toast('Put back.');return;}if(AIM){if(e.button===0)shootAt(...at(e));else AIM=false;c.style.cursor=viewCursor(...at(e));return;}if(!busy&&!held&&e.button===2){const fo=foeAt(...at(e));if(fo){foeInfo(fo);return;}}if(!busy&&!fight&&!held&&e.button===2){const sp=spriteAt(...at(e));if(sp&&sp.userData.thing.name){const [mx,my]=at(e);hudState.note={t:sp.userData.thing.name,until:performance.now()+2000,x:mx,y:my-10};log('  '+sp.userData.thing.name);}return;}if(!busy&&!fight&&!held&&e.button===0){const sp=spriteAt(...at(e));if(sp&&isChest(sp.userData.thing)){openChest(sp);return;}if(sp){const it=pickUp(sp);if(it)clickOn(Math.floor(it.x),Math.floor(it.y),'item',{thing:it});return;}if(FREELOOK&&renderer.domElement.requestPointerLock){if(!useAtPointer(...at(e)))renderer.domElement.requestPointerLock();return;}if(!useAtPointer(...at(e)))useHere();}return;}   /* a click on a thing always uses it; a right click on an item names it at the pointer, as the program (MAIN.EXE 0x3b183: the item's name, font 1, 10 above the pointer). Free look is its own toggle (Testing tab): with it on, a click on nothing locks the pointer; Esc lets go */
   e.preventDefault();if(h.slot!=null){const m=party[h.slot];if(!m)return;if(e.button===2){hudState.active=h.slot;return;}openSheet(h.slot);return;}
   if(h.button){hudState.down=h.button;setTimeout(()=>{hudState.down=null;},150);hudButton(h.button);}});}
 function hudButton(b){if(b==='crouch'){hudState.on.crouch=!hudState.on.crouch;crouch=hudState.on.crouch;return;}
@@ -388,16 +388,18 @@ function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)
   const tx=spriteTex(pic);if(!tx)continue;const sp=V.sprite(tx,{material:litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(t.x,t.y))});
   const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);sp.position.set(t.x,Y(t.z)+h/2,t.y);sp.userData.thing=t;wallClip(sp,t,w,h);world.add(sp);if(t.tag==='ITEM')itemSprites.push(sp);}
  for(const d of drops)if(d.map===mapNo){const t=Object.assign({},d);delete t.map;if(!picked.has(itemKey(t)))dropSprite(t);}}   /* what creatures dropped here */
-/* (ours) slips in the original's maps, put right by the 'Map fixes' option: map number -> block id -> how far to move its picture, in squares.
-   GRAYMT_1's lift lever is the only one of the game's mounted switches off the middle of its panel (its plate 32.31-32.69 on a panel 32.5-33) */
-const MAPFIX={1:{19:[0,.25]}};
+/* (ours) slips in the original's maps, put right by the 'Map fixes' option: map number -> block id -> where its picture stands at first, in squares.
+   GRAYMT_1's lift switch hangs off the side of its panel (32.31-32.69 on a panel 32.5-33; the same in DOSBox). The map's own script "Bank
+   Swarm" moves it later to 2084/64 = 32.5625, the middle of the panel: it is drawn there from the start, and wherever a script
+   puts it after that is where it stands (moving it a quarter square for good put it in the wall once that script had run, 1 Jan) */
+const MAPFIX={1:{19:[43.578125,32.5625]}};
 /* blocks (CUBE): lifts, steps, levers, plaques. Each is its own group so scripts can move it. */
 function buildCubes(){if(cubeGroup){scene.remove(cubeGroup);cubeGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
  cubeGroup=new THREE.Group();scene.add(cubeGroup);cubes=T.readCubes(M.chunks.CUBE&&M.chunks.CUBE.data);
  for(const c of cubes){let h=c.h;
   if(h<=0){const t=c.sides.map(n=>n&&wallTex(n)).find(Boolean);h=t?t.userData.h:16;}c.h=h;c.zNow=c.z;c.zTo=c.z;c.x0=c.x;c.y0=c.y;c.xTo=c.x;c.yTo=c.y;c.fix=(MAPFIX[mapNo]||{})[c.id]||null;
   cubeGroup.add(cubeMesh(c));}}
-function cubeMesh(c){const g=new THREE.Group(),h=c.h,[mx,my]=c.fix&&HOW.get('mapfix')?c.fix:[0,0];
+function cubeMesh(c){const g=new THREE.Group(),h=c.h,[mx,my]=c.fix&&HOW.get('mapfix')&&c.yTo===c.y0&&c.xTo===c.x0?[c.fix[0]-c.x0,c.fix[1]-c.y0]:[0,0];
   const x0=c.x0+mx,x1=x0+c.sx,y0=c.y0+my,y1=y0+c.sy,H=Y(h),cl=thingLight(c.x0+c.sx/2,c.y0+c.sy/2);
   const face=(tex,pts,uv,sh,out)=>{if(!tex)return;const geo=new THREE.BufferGeometry();const p=[],u=[];for(const i of [0,1,2,0,2,3]){p.push(...pts[i]);u.push(...uv[i]);}
    geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));
@@ -1012,7 +1014,20 @@ addEventListener('keydown',e=>{if(!HUD||LAB||busy||fight||e.repeat)return;const 
 const keys={};addEventListener('keydown',e=>{if(busy)return;keys[e.code]=true;if((e.code==='KeyE'||e.code==='Space')&&!fight){e.preventDefault();useHere();}if(e.code==='KeyL')toggleLog();if(e.code==='KeyB')cycleLight();if(e.code==='KeyN')setSound(!sndOn);});
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&AIM)AIM=false;
- if(e.code==='KeyJ'&&!busy&&!fight&&!e.repeat&&!(P.jumpT>0)){const fl=floorAt(P.x,P.y);P.z=(fl!=null?fl:P.z)+48;P.jumpT=.5;log('  (testing) jump');}});   /* (ours, for testing) J jumps: half a second 48 higher, to get out of a spot the map holds you in; not in the original */
+ if(e.code==='KeyJ'&&!busy&&!fight&&!e.repeat&&P.jump===undefined){const fl=floorAt(P.x,P.y);if(fl===null||P.z-fl<8){P.jump=JUMP.v;P.jumpBase=P.z;log('  (testing) jump');}}});
+/* (ours, for testing; not in the original) J jumps: up at a speed that falling takes away, 56 high at the top and down again in 0.7 seconds,
+   enough to get out of a spot the map holds you in. A ceiling or a slab overhead stops it */
+const JUMP={v:317,g:897};
+function headRoom(x,y,z){/* the lowest thing over the head of a party standing at z: the height its feet may reach */const cx=Math.floor(x),cy=Math.floor(y);if(cx<0||cy<0||cx>=W||cy>=W)return Infinity;const L=M.L,i=id(cx,cy),eye=z+EYE;let top=Infinity;
+ const over=v=>{if(v>=eye&&v<top)top=v;};if(L.cPic[i]&0x3fff)over(Math.min(...flatCorners(L.cZ,i,flatType(i,'c'))));for(const p of ['u','t'])if(L[p+'Pic'][i]&0x3fff)over(L[p+'Z'][i]);
+ for(const k of cubes)if(cubeAt(x,y,k))over(k.zNow);return top-EYE-4;}
+/* one frame of a jump; false once it is over and the ordinary fall and step take it from there */
+function stepJump(dt){if(P.jump===undefined)return false;const fl=floorAt(P.x,P.y),up=Math.max(P.jumpBase,headRoom(P.x,P.y,P.jumpBase));
+ const was=P.z;P.z+=P.jump*dt-JUMP.g*dt*dt/2;P.jump-=JUMP.g*dt;if(P.z>up){P.z=up;if(P.jump>0)P.jump=0;}
+ if(P.jump<=0&&fl!==null&&P.z<=fl){if(was>=fl)P.z=fl;P.jump=undefined;}else if(P.jump<=0&&fl!==null&&fl<P.jumpBase-80&&P.z<=P.jumpBase)P.jump=undefined;   /* over an edge: the usual fall, and its harm */
+ if(P.jump<=0&&fl===null&&P.z<=P.jumpBase){P.z=P.jumpBase;P.jump=undefined;}   /* nothing under the party: back to where it was */
+ return P.jump!==undefined;}
+renderer.domElement.addEventListener('pointerdown',e=>{if(document.pointerLockElement!==renderer.domElement||e.button!==0||busy||fight||held||AIM)return;if(!useAtPointer(VIEW[0]+VIEW[2]/2,VIEW[1]+VIEW[3]/2))useHere();});   /* free look: while the pointer is held, a click uses what is in the middle of the view */
 addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domElement)return;P.yaw-=e.movementX*.0025;if(FREELOOK)P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-e.movementY*.0025));});
 for(const b of document.querySelectorAll('#touch button[data-k]')){const k=b.dataset.k;b.addEventListener('touchstart',e=>{e.preventDefault();keys[k]=true;});b.addEventListener('touchend',()=>keys[k]=false);b.addEventListener('touchcancel',()=>keys[k]=false);}
 $('use').onclick=()=>useHere();
@@ -1044,7 +1059,7 @@ async function loadMap(no,x,y,yaw,pickSpot,z){const name=T.MAPS[no-1];$('status'
  const newMap=mapNo!==no||!MUS.track;mapNo=no;if(newMap){MUS.turn=0;setTimeout(musicNow,0);}trig=T.readTriggers(M.chunks.TRIG.data);for(const d of mapThings())for(const tr of d.trigs||[])trig.push(Object.assign(tr,{x:Math.floor(d.x),y:Math.floor(d.y),next:0,head:[0,0,0,0],what:[0,0,0,0],owner:d}));   /* scripts kept with a door, object, item or creature (0x3599b) sit at its square; a click on it marks and runs its own (0x3adca) */
  initTriggers();texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;stopAllSound();if(monGroup){scene.remove(monGroup);monGroup.traverse(o=>{if(o.material)o.material.dispose();});}monGroup=new THREE.Group();scene.add(monGroup);spawned=0;fight=null;if($('cbt'))$('cbt').style.display='none';doors={};LG.fill(0);lgs=[];currents=new Map();slides=[];wade=0;build();buildCubes();buildDoors();buildFoes();foes.born=foes.length;restoreMap();P.fallFrom=undefined;$('mapsel').value=no;
  if(pickSpot&&!roomy(Math.floor(y)*64+Math.floor(x))){/* no floor here: start on the nearest square with one */let best=null,bd=1e9;for(let i=0;i<4096;i++)if(M.L.fZ[i]&&roomy(i)){const d=Math.hypot((i&63)+.5-x,(i>>6)+.5-y);if(d<bd){bd=d;best=i;}}if(best!==null){x=(best&63)+.5;y=(best>>6)+.5;}}
- P.x=x;P.y=y;P.yaw=yaw;P.z=z===undefined?(M.L.fZ[id(Math.floor(x)&63,Math.floor(y)&63)]||0):z;P.z=floorAt(x,y)??P.z;P.sq='';$('status').textContent=name+' · '+trig.length+' scripts';log('— '+name+' —');}
+ P.jump=undefined;P.x=x;P.y=y;P.yaw=yaw;P.z=z===undefined?(M.L.fZ[id(Math.floor(x)&63,Math.floor(y)&63)]||0):z;P.z=floorAt(x,y)??P.z;P.sq='';$('status').textContent=name+' · '+trig.length+' scripts';log('— '+name+' —');}
 function roomy(i){const x=i&63,y=i>>6,z=M.L.fZ[i];if(x<1||y<1||x>62||y>62)return false;
  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const j=(y+dy)*64+x+dx;if(!M.L.fZ[j]||Math.abs(M.L.fZ[j]-z)>40)return false;}
  return !edgeH('n',i)&&!edgeH('w',i)&&!(i+64<4096&&edgeH('n',i+64))&&!edgeH('w',i+1);}
@@ -1114,7 +1129,7 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 33:{const txt=texts.get(a[0]-1);   /* scripts number their texts from 1 (Meet Theros' 1 and 2 are the dock greeting and his question; every map checked, 31 Dec) */if(!txt){log('  text #'+a[0]+' missing');break;}if(/~\(/.test(txt)){pending=txt;log('  question #'+a[0]);}else{await say(txt);log('  says #'+a[0]);}break;}
    case 34:{const ax=a[3]>2?2:a[3],v=a[1]<32768?a[1]:a[1]-65536;let n=0;   /* 34 id value speed axis: axis 0 slides along x, 1 along y, 2 moves up or down */
     const first=cubes.find(k=>k.id===a[0]),d=first?(ax===0?v/64-first.x0:ax===1?v/64-first.y0:v-first.z):0;
-    for(const k of cubes)if(k.id===a[0]){if(ax===0)k.xTo=k.x0+d;else if(ax===1)k.yTo=k.y0+d;else k.zTo=k.z+d;k.speed=Math.min(600,Math.max(40,(a[2]||1)*10));n++;}
+    for(const k of cubes)if(k.id===a[0]){if(ax===0)k.xTo=k.x0+d;else if(ax===1)k.yTo=k.y0+d;else k.zTo=k.z+d;k.speed=Math.min(600,Math.max(40,(a[2]||1)*10));if(k.fix&&ax!==2){k.x=k.xTo;k.y=k.yTo;redrawCube(k);}n++;}
     log('  block '+a[0]+' moves '+['along x','along y','up/down'][ax>2?2:ax]+' to '+v+(n?'':' (no such block)'));break;}
    case 19:case 20:{const d=doors[a[0]]||(doors[a[0]]={s:0});if(d.locked&&e.type===19){log('  door '+cell(a[0])+' is locked');break;}d.s=e.type===19?3:0;log('  door '+cell(a[0])+(d.s?' opens':' shuts'));break;}
    case 21:case 22:{const d=doors[a[0]]||(doors[a[0]]={s:0});d.locked=e.type===21;log('  door '+cell(a[0])+(d.locked?' locked':' unlocked'));break;}
@@ -1159,8 +1174,8 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 50:{const v=a[2]===1?(vars[a[1]]||0):a[1];if(a[0]>0&&a[0]<251){vars[a[0]]=v;log('  set '+a[0]+' = '+v);}break;}   /* 50 flag value [1 = take the value of flag "value"] */
    case 73:case 74:{const n=a[0];if(n>0&&n<251){vars[n]=((vars[n]||0)+(e.type===73?1:-1))<<16>>16;log('  flag '+n+(e.type===73?' + 1':' - 1')+' = '+vars[n]);}break;}
    case 25:{const x=a[0]+.5,y=a[1]+.5,map=a[3],ang=a[4];log('  move to '+a[0]+','+a[1]+(map?' on map '+map:''));
-    if(map&&map!==mapNo){await loadMap(map,x,y,angOf(ang),false,a[2]);return;}if(ang<65535)P.yaw=angOf(ang);if(P.sq){const [ox,oy]=P.sq.split(',').map(Number);leftSquare(ox,oy);}P.x=x;P.y=y;P.z=a[2];P.z=floorAt(x,y)??a[2];P.sq=Math.floor(x)+','+Math.floor(y);break;}
-   case 53:toast('You find '+a[0]+' gold.');log('  gold +'+a[0]);break;
+    if(map&&map!==mapNo){await loadMap(map,x,y,angOf(ang),false,a[2]);return;}if(ang<65535)P.yaw=angOf(ang);if(P.sq){const [ox,oy]=P.sq.split(',').map(Number);leftSquare(ox,oy);}P.jump=undefined;P.x=x;P.y=y;P.z=a[2];P.z=floorAt(x,y)??a[2];P.sq=Math.floor(x)+','+Math.floor(y);break;}
+   case 53:{const m=party.find(q=>q&&q.hp>0)||party[0];if(m)m.gold=(m.gold|0)+a[0];toast('You find '+a[0]+' gold.');log('  gold +'+a[0]);break;}   /* into the party's purse (MAIN.EXE 0x37417 adds it to 0xa6bcc). Until 2 Jan it was only said, never given */
    case 52:{/* 52 n: item n goes into the active character's pouches */const it=(RULES&&RULES.items||[]).find(i=>i.num===a[0]);const m=party[hudState.active|0]&&party[hudState.active|0].hp>0?party[hudState.active|0]:party.find(q=>q.hp>0);
     if(it&&m){m.pack=m.pack||[];const k=m.pack.indexOf(null);if(k>=0)m.pack[k]=it.id;else m.pack.push(it.id);toast(m.name.split(' ')[0]+' receives '+it.name+'.');}else toast('You receive an item.');log('  item #'+a[0]+(it?' '+it.name:''));break;}
    case 62:{giveExp(a[0]);log('  experience +'+a[0]+' each');break;}
@@ -1238,7 +1253,7 @@ function rememberMap(){if(!M||!mapNo||!M.L0)return;const L=M.L,E=[];for(const k 
 function restoreEditsFor(no){M.L0={};for(const k in M.L)if(M.L[k]&&M.L[k].length)M.L0[k]=M.L[k].slice();const m=mapMem[no];if(!m)return;for(const [k,i,v] of m.edits||[])if(M.L[k])M.L[k][i]=v;}
 /* after it is built: doors, blocks and the dead */
 function restoreMap(){const m=mapMem[mapNo];if(!m)return;Object.assign(doors,JSON.parse(JSON.stringify(m.doors||{})));
- (m.cubes||[]).forEach((v,i)=>{const c=cubes[i];if(!c||!v)return;c.x=c.xTo=v[0];c.y=c.yTo=v[1];c.zNow=c.zTo=v[2];if(c.mesh)c.mesh.position.set(c.x-c.x0,Y(c.zNow),c.y-c.y0);});
+ (m.cubes||[]).forEach((v,i)=>{const c=cubes[i];if(!c||!v)return;c.x=c.xTo=v[0];c.y=c.yTo=v[1];c.zNow=c.zTo=v[2];if(c.fix)redrawCube(c);else if(c.mesh)c.mesh.position.set(c.x-c.x0,Y(c.zNow),c.y-c.y0);});
  for(const i of m.dead||[]){const f=foes[i];if(!f)continue;f.hp=0;f.state='dead';if(f.sp)f.sp.visible=false;}}
 /* each trigger's running state; the shared ones (named by event 80, kept on square 63,63) only run when another calls them */
 function initTriggers(){const mem=mapMem[mapNo]&&mapMem[mapNo].trig;trig.forEach((t,i)=>{t.s={run:false,done:false,here:false,click:0,cx:-1,cy:-1,held:null,block:null};
@@ -1319,23 +1334,34 @@ function viewCursor(x,y){if(!CUR&&hudArt){const M=hudArt.shp('MOUSE'),url=f=>{if
  if(!CUR||busy||fight)return '';if(AIM)return CUR.target;return spriteAt(x,y)||usableAt(x,y)?CUR.hand:CUR.sword;}
 /* the hand also over a door, gate, block or person within reach, as the original (gates, levers, the club wall: DOSBox, 1 Jan);
    the nearest thing on the line from the eye through the pointer, walls in front hiding what is behind them; kept a tenth of a second */
-const USE=new THREE.Raycaster(),REACH=1.7;let useAt={t:0,x:-1,y:-1,v:null};   /* (ours) the reach; the original opened the gem door from 1.4 squares */
+/* the program's reach (0x3b65f): the place on the map of what was clicked lies less than 128 (two squares) from the party both ways; a wall's
+   place is the corner of its square, a floor's too. Ours had been 1.7 along the line, and for walls only the one straight ahead, within .8
+   (the gems in GRAYMT_1's wall, 1 Jan; 396 tests in the 22 maps wait for a click on a wall or floor) */
+const USE=new THREE.Raycaster(),REACH=2,inReach=(x,y)=>Math.abs(x-P.x)<REACH&&Math.abs(y-P.y)<REACH;let useAt={t:0,x:-1,y:-1,v:null};
+const SURF={wall:[4,11],wall2:[5,12],flat:[6,13]};
+/* does a script on this square wait for a click on that wall or floor? */
+const surfWaits=(what,x,y)=>trig.some(t=>!t.s.done&&!t.owner&&t.x===x&&t.y===y&&(t.conds||[]).some(c=>SURF[what].includes(c.type)));
+/* the wall or floor a line has met: a north edge is 'wall', a west edge 'wall2', each of the square south or east of it */
+function surfAt(hit){const n=hit.face&&hit.face.normal;if(!n)return null;const q=hit.point;let what,x=Math.floor(q.x),y=Math.floor(q.z);
+ if(Math.abs(n.y)>.5)what='flat';else if(Math.abs(n.z)>Math.abs(n.x)){what='wall';y=Math.round(q.z);if(Math.abs(q.z-y)>.02)return null;}else{what='wall2';x=Math.round(q.x);if(Math.abs(q.x-x)>.02)return null;}
+ return inReach(x,y)&&surfWaits(what,x,y)?{surf:what,x,y}:null;}
 function targetAt(x,y){if(!camera||!world)return null;const V=VIEW,nx=(x-V[0])/V[2]*2-1,ny=-((y-V[1])/V[3]*2-1);if(Math.abs(nx)>1||Math.abs(ny)>1)return null;
  const folk=world.children.filter(o=>o.isSprite&&o.visible&&o.userData.thing&&o.userData.thing.tag==='OBJ'&&((o.userData.thing.trigs&&o.userData.thing.trigs.length)||o.userData.thing.marker!==undefined)),blocks=cubes.filter(k=>k.mesh);
- USE.setFromCamera({x:nx,y:ny},camera);USE.camera=camera;USE.far=REACH;
+ USE.setFromCamera({x:nx,y:ny},camera);USE.camera=camera;USE.far=4;
  for(const hit of USE.intersectObjects([...world.children.filter(o=>o.isMesh),...(doorGroup?doorGroup.children:[]),...blocks.map(k=>k.mesh),...folk],true)){
   const up=[];for(let o=hit.object;o;o=o.parent)up.push(o);
-  const d=doorObjs.find(d=>up.includes(d.mesh));if(d)return {door:d};
-  const k=blocks.find(k=>up.includes(k.mesh));if(k)return blockWaits(k)?{block:k,at:hit.point}:null;
-  if(folk.includes(hit.object))return {folk:hit.object};return null;}
+  const d=doorObjs.find(d=>up.includes(d.mesh));if(d)return inReach(d.x,d.y)?{door:d}:null;
+  const k=blocks.find(k=>up.includes(k.mesh));if(k)return blockWaits(k)&&(inReach(k.x,k.y)||hit.distance<1.7)?{block:k,at:hit.point}:null;
+  if(folk.includes(hit.object)){const t=hit.object.userData.thing;return inReach(t.x,t.y)?{folk:hit.object}:null;}return surfAt(hit);}
  return null;}
 /* does a script close by wait for a click on this block? (many plain blocks share the id 0) */
 const blockWaits=k=>trig.some(t=>!t.s.done&&Math.abs(t.x+.5-k.x0-k.sx/2)<2.5&&Math.abs(t.y+.5-k.y0-k.sy/2)<2.5&&(t.conds||[]).some(c=>c.type===37&&c.a[0]===k.id||c.type===40&&c.a[1]===k.id));
-function usableAt(x,y){const now=performance.now();if(!(now-useAt.t<100&&Math.abs(x-useAt.x)<3&&Math.abs(y-useAt.y)<3))useAt={t:now,x,y,v:targetAt(x,y)};return !!useAt.v;}
+function usableAt(x,y){const now=performance.now();if(!(now-useAt.t<100&&Math.abs(x-useAt.x)<3&&Math.abs(y-useAt.y)<3))useAt={t:now,x,y,v:targetAt(x,y)};return !!useAt.v&&!useAt.v.surf;}   /* no hand over a wall, as the original (the gem wall, DOSBox) */
 /* a click uses what is under the pointer, as the program does (0x3acd0), not only what is straight ahead (the lift's lever) */
 function useAtPointer(x,y){const g=targetAt(x,y);if(!g||busy)return false;
  if(g.door){useDoor(g.door);clickOn(g.door.sx,g.door.sy,'door',{thing:g.door.t});return true;}
  if(g.block){const q=blockSquare(g.block,Math.floor(g.at.x),Math.floor(g.at.z));usedCube=g.block.id;clickOn(q[0],q[1],'block',{block:g.block.id});return true;}
+ if(g.surf){clickOn(g.x,g.y,g.surf);return true;}
  return false;}
 function chestAhead(click){const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw);let best=null,bd=1e9;
  for(const sp of itemSprites){const t=sp.userData.thing;if(!isChest(t))continue;const ox=t.x-P.x,oy=t.y-P.y,d=Math.hypot(ox,oy);if(d>1.6||Math.abs(t.z-P.z)>96)continue;
@@ -1372,6 +1398,7 @@ function useHere(click){if(busy)return;{const ch=chestAhead(click);if(ch){openCh
    if(dr&&((fx!==sx&&wallBetween(sx,sy,fx,sy))||(fy!==sy&&wallBetween(fx,sy,fx,fy))))dr=null;}   /* both edges on a slant (review) */
   if(dr){useDoor(dr);clickOn(dr.sx,dr.sy,'door',{thing:dr.t});return;}}   /* the door's own square, where its scripts sit */
  const th=thingInFront();if(th){clickOn(Math.floor(th.x),Math.floor(th.y),th.person?'person':'scenery',{thing:th});return;}
+ {const g=targetAt(VIEW[0]+VIEW[2]/2,VIEW[1]+VIEW[3]/2);if(g&&g.surf){clickOn(g.x,g.y,g.surf);return;}}   /* Use (E): the wall or floor in the middle of the view */
  {/* the wall on the edge in front: an edge belongs to the square south of it (north edge) or east of it (west edge) */
   const ox=P.x-sx,oy=P.y-sy;let e=null;
   if(Math.abs(dy)>=Math.abs(dx)){if(dy<0)e=['n',sx,sy];else e=['n',sx,sy+1];}else{if(dx<0)e=['w',sx,sy];else e=['w',sx+1,sy];}
@@ -1462,8 +1489,8 @@ function frame(t){const dt=Math.min(.05,(t-frame.last)/1000||0);frame.last=t;if(
   const z0=k.zNow,x0=k.x,y0=k.y;k.zNow=step(k.zNow,k.zTo,st);k.x=step(k.x,k.xTo,st/64);k.y=step(k.y,k.yTo,st/64);
   k.mesh.position.set(k.x-k.x0,Y(k.zNow),k.y-k.y0);
   if(on){P.z+=k.zNow-z0;const nx=P.x+k.x-x0,ny=P.y+k.y-y0;if(nx!==P.x||ny!==P.y){P.x=nx;P.y=ny;}}}   /* a lift or slide carries whoever stands on it */
- if(P.jumpT>0)P.jumpT-=dt;const zdt=P.jumpT>0?0:dt;   /* (ours, testing) a jump holds the party up for a moment */
- {const fl=floorAt(P.x,P.y);if(fl!==null){if(fl<P.z-80&&P.fallFrom===undefined)P.fallFrom=P.z;P.z+=(fl-P.z)*Math.min(1,zdt*12);
+ const inAir=stepJump(dt);
+ if(!inAir){const fl=floorAt(P.x,P.y);if(fl!==null){if(fl<P.z-80&&P.fallFrom===undefined)P.fallFrom=P.z;P.z+=(fl-P.z)*Math.min(1,dt*12);
   if(P.fallFrom!==undefined&&Math.abs(fl-P.z)<4){const drop=P.fallFrom-P.z;P.fallFrom=undefined;if(drop>120)hurtParty(Math.round(drop/40),'The party falls '+(drop>300?'a long way':'and lands hard')+'!');}}}
  camera.position.set(P.x,Y(P.z+EYE-wade-(crouch?20:0)),P.y);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');cutSprites();drawView();hear();hudDraw();}
 /* the Rabblings badge and menu (ui/menu.js) */

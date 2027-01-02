@@ -1,0 +1,57 @@
+# MechWarrior 2: Ghost Bear's Legacy, laid by id over rulesets/mechwarrior2: its mech lab.
+# Read from the mech lab in its MW2SHELL.EXE (game).
+format: "rabblings-ruleset"
+version: 1
+game: "mechwarrior2-gbl"
+
+arms:
+  - {id: "a20", type: 20, name: "Flamer", heat: 3, damage: 2, least: -1, close: 2, far: 4, reach: 10, mass: 50, places: 1, rounds: 0}
+  - {id: "a28", type: 28, name: "NARC", heat: 0, damage: 0, least: -1, close: 4, far: 8, reach: 450, mass: 200, places: 1, rounds: 6}
+  - {id: "a29", type: 29, name: "AMS", heat: 1, damage: 2, least: -1, close: -1, far: -1, reach: -1, mass: 50, places: 1, rounds: 20}
+  - {id: "a31", type: 31, name: "Inferno SRM-2", heat: 2, damage: -2, least: -1, close: 3, far: 6, reach: 497, mass: 50, places: 1, rounds: 50}
+  - {id: "a32", type: 32, name: "Torpedo", heat: 4, damage: -2, least: -1, close: 4, far: 8, reach: 497, mass: 300, places: 2, rounds: 15, offered: false}
+  - {id: "a33", type: 33, name: "Inferno SSRM-2", heat: 2, damage: -2, least: -1, close: 4, far: 8, reach: 497, mass: 100, places: 1, rounds: 50}
+  - {id: "a34", type: 34, name: "ARROW IV", heat: 10, damage: -20, least: -1, close: -1, far: -1, reach: 1000, mass: 1200, places: 12, rounds: 5, where: ["side", "arm"]}
+
+# offered: false is a weapon no pilot can fit; where: the only parts it may go in
+arms_order: ["a22", "a23", "a24", "a21", "a20", "a25", "a26", "a27", "a29", "a11", "a12", "a13", "a14", "a15", "a10", "a16", "a17", "a18", "a19", "a6", "a5", "a4", "a9", "a8", "a7", "a3", "a2", "a1", "a0", "a28", "a31", "a33", "a34"]
+
+# look: the letters of its pictures; voice: the entry of DATABASE.MW2 that speaks its name; simulator: offered in the combat simulator only
+chassis:
+  - {id: "frm", code: "FRM", look: "FM", file: "FIREMOTH", name: "Firemoth", tons: 20, voice: 86, offered: true}
+  - {id: "vxn", code: "VXN", look: "VX", file: "VIXEN", name: "Incubus", tons: 30, voice: 101, offered: true}
+  - {id: "ktf", code: "KTF", look: "KF", file: "KITFOX", name: "Kit Fox", tons: 30, voice: 90, offered: true}
+  - {id: "prg", code: "PRG", look: "PG", file: "PEREGRIN", name: "Horned Owl", tons: 35, voice: 102, offered: true}
+  - {id: "jnr", code: "JNR", look: "JN", file: "JENNER", name: "Jenner IIC", tons: 35, voice: 89, offered: true}
+  - {id: "ptm", code: "PTM", look: "PT", file: "PHANTOM", name: "Phantom", tons: 40, voice: 103, offered: true}
+  - {id: "nva", code: "NVA", look: "NV", file: "NOVA", name: "Nova", tons: 50, voice: 93, offered: true}
+  - {id: "stm", code: "STM", look: "SC", file: "STRMCROW", name: "Stormcrow", tons: 55, voice: 95, offered: true}
+  - {id: "mdg", code: "MDG", look: "MD", file: "MADDOG", name: "Mad Dog", tons: 60, voice: 91, offered: true}
+  - {id: "hlb", code: "HLB", look: "HB", file: "HELLBRGR", name: "Hellbringer", tons: 65, voice: 88, offered: true}
+  - {id: "lbk", code: "LBK", look: "LB", file: "LINEBACK", name: "LineBacker", tons: 65, voice: 104, offered: true}
+  - {id: "rfl", code: "RFL", look: "RF", file: "RIFLEMAN", name: "Rifleman IIC", tons: 65, voice: 94, offered: true}
+  - {id: "grz", code: "GRZ", look: "GR", file: "GRIZZLY", name: "Grizzly", tons: 70, voice: 105, offered: true}
+  - {id: "smn", code: "SMN", look: "SU", file: "SUMMONER", name: "Summoner", tons: 70, voice: 96, offered: true}
+  - {id: "tbr", code: "TBR", look: "TW", file: "TIMBRWLF", name: "Timber Wolf", tons: 75, voice: 97, offered: true}
+  - {id: "grg", code: "GRG", look: "GG", file: "GARGOYLE", name: "Gargoyle", tons: 80, voice: 87, offered: true}
+  - {id: "nga", code: "NGA", look: "NG", file: "NAGA", name: "Naga", tons: 80, voice: 106, offered: true}
+  - {id: "whm", code: "WHM", look: "WH", file: "WARHAMMR", name: "Warhammer", tons: 80, voice: 98, offered: true}
+  - {id: "mrd", code: "MRD", look: "MR", file: "MARAUDER", name: "Marauder IIC", tons: 85, voice: 92, offered: true}
+  - {id: "whk", code: "WHK", look: "WK", file: "WARHAWK", name: "Warhawk", tons: 85, voice: 99, offered: true}
+  - {id: "exe", code: "EXE", look: "EX", file: "EXECUTNR", name: "Executioner", tons: 95, voice: 107, offered: true}
+  - {id: "drw", code: "DRW", look: "DW", file: "DIREWOLF", name: "Dire Wolf", tons: 100, voice: 84, offered: true}
+  - {id: "kdk", code: "KDK", look: "KD", file: "KODIAK", name: "Kodiak", tons: 100, voice: 108, offered: true}
+  - {id: "bhm", code: "BHM", look: "BH", file: "BEHEMOTH", name: "Stone Rhino", tons: 100, voice: 109, offered: true}
+  - {id: "rvn", code: "RVN", look: "RV", file: "RAVEN", name: "Raven", tons: 35, voice: 110, offered: false, simulator: true, group: "I.S."}
+  - {id: "hat", code: "HAT", look: "HC", file: "HATAMOTO", name: "Hatamoto-Chi", tons: 80, voice: 111, offered: false, simulator: true, group: "I.S."}
+  - {id: "vct", code: "VCT", look: "VT", file: "VICTOR", name: "Victor", tons: 80, voice: 112, offered: false, simulator: true, group: "I.S."}
+  - {id: "ani", code: "ANI", look: "AN", file: "ANIHILAT", name: "Anihilator", tons: 100, voice: 113, offered: false, simulator: true, group: "I.S."}
+  - {id: "atl", code: "ATL", look: "AT", file: "ATLAS", name: "Atlas", tons: 100, voice: 114, offered: false, simulator: true, group: "I.S."}
+  - {id: "ele", code: "ELE", look: "EL", file: "ELEMENTL", name: "Elemental", tons: 100, voice: 85, offered: false}
+  - {id: "tar", code: "TAR", look: "TR", file: "TARANTUL", name: "Tarantula", tons: 100, offered: false}
+  - {id: "btm", code: "BTM", look: "BM", file: "BTTLMSTR", name: "Battle Master IIC", tons: 100, voice: 100, offered: false}
+
+chassis_order: ["frm", "vxn", "ktf", "prg", "jnr", "ptm", "nva", "stm", "mdg", "hlb", "lbk", "rfl", "grz", "smn", "tbr", "grg", "nga", "whm", "mrd", "whk", "exe", "drw", "kdk", "bhm", "rvn", "hat", "vct", "ani", "atl", "ele", "tar", "btm"]
+
+rules:
+  weapons: 14           # most weapons (game)

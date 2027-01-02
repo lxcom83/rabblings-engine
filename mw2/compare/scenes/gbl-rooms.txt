@@ -1,0 +1,58 @@
+wait 1
+shot a1
+wait 1
+shot a2
+wait 1
+shot a3
+wait 1
+shot a4
+wait 1
+shot a5
+wait 1
+shot a6
+wait 1
+click 320 240
+wait .3
+shot b1
+wait 1.5
+shot b2
+click 100 90
+wait .5
+type hunk
+key Return
+wait .5
+click 344 465
+wait 1
+shot b3
+move 310 310
+wait 1
+shot b4
+wait 2
+shot b5
+move 600 200
+wait 1
+click 310 310
+wait 1
+shot b6
+wait 2
+shot c1
+wait 4
+shot c2
+click 25 360
+wait 3
+shot c3
+click 370 314
+wait 1
+click 459 440
+wait 1
+click 60 445
+wait 1
+click 10 150
+wait 1
+click 460 330
+wait 1
+shot c4
+wait 2.5
+shot c5
+click 440 410
+wait 1

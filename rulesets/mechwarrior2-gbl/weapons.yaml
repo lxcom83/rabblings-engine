@@ -1,0 +1,25 @@
+# MechWarrior 2: Ghost Bear's Legacy (Activision, 1995): what its weapons change. Laid over rulesets/mechwarrior2/weapons.yaml, where the words are explained.
+# Every number was read from the weapon table in the expansion's MW2.EXE (game), by tools/mw2_ruleset.js.
+# guard: fires by itself at missiles; steer soft: turns after its target slowly; frames: its shot is a run of so many pictures; marks: whoever it hits can be locked at once.
+format: "rabblings-ruleset"
+version: 1
+game: "mechwarrior2-gbl"
+
+weapons:
+  - {id: "lrm5_3", ammo: 24}
+  - {id: "xac2_12", damage: 4}
+  - {id: "xac5_13", damage: 10}
+  - {id: "xac10_14", damage: 20}
+  - {id: "xac20_15", damage: 40}
+  - {id: "uac2_16", damage: 4}
+  - {id: "uac5_17", damage: 10}
+  - {id: "uac10_18", damage: 25}
+  - {id: "uac20_19", damage: 50}
+  - {id: "flamer_20", auto: true, salvo: 10, ammo: -1, speed: 20, damage: 0, heat: 3.5, burn: 5, arc: 0, range: 5000, recycle: 182, between: 4, life: 364, shot: 8, burst: 10, flash: 26, sound: 456, frames: 8}
+  - {id: "narc_28", ammo: 6, shot: 12, burst: -1, marks: true}
+  - {id: "ams_29", salvo: 24, ammo: 20, damage: 0, recycle: 22, between: 11, life: 182, sound: 455, guard: true}
+  - {id: "nuke_30", speed: 100, damage: 1000, burn: 50, recycle: 182, shot: 4, sound: 461}
+  - {id: "inf_srm_31", type: 31, name: "Inf SRM", lock: false, auto: false, salvo: 2, ammo: 50, speed: 70, damage: 0, heat: 1.34, range: 49686, recycle: 910, between: 60, life: 709, shot: 3, burst: 10, flash: 26, sound: 258}
+  - {id: "torpedo_32", type: 32, name: "Torpedo", lock: true, auto: false, salvo: 2, ammo: 50, speed: 10, damage: 50, heat: 1.34, range: 49686, recycle: 910, between: 60, life: 2730, shot: 9, burst: 34, flash: 32, sound: 466, steer: "soft"}
+  - {id: "infssrm_33", type: 33, name: "InfSSRM", lock: true, auto: false, salvo: 2, ammo: 50, speed: 70, damage: 0, heat: 1.34, range: 49686, recycle: 910, between: 60, life: 709, shot: 3, burst: 10, flash: 26, sound: 258}
+  - {id: "arrowiv_34", type: 34, name: "ArrowIV", lock: true, auto: false, salvo: 1, ammo: 5, speed: 100, damage: 7, heat: 10, range: 200200, recycle: 3640, between: 60, life: 2002, shot: 10, burst: 35, flash: -1, sound: 464}

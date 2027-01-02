@@ -1,0 +1,40 @@
+# MechWarrior 2: Ghost Bear's Legacy: the points compared with the original (tools/compare/README.md). Shots live outside the repository:
+#   python3 mw2/compare/take.py GAME_FOLDER OURS_DIR        takes ours; how the original's were taken: mw2/compare/README.md
+#   python3 tools/compare/pairs.py mw2/compare-gbl.yaml ORIG_DIR OURS_DIR
+game: "mw2-gbl"
+size: [320, 200]             # a mission is 320 by 200; DOSBox shows it doubled, over 80 empty lines
+crop: [0, 0, 640, 400]
+tolerance: 40
+threshold: 6                 # moving mechs, shots and explosions are never at the same spot in both
+shift: 2
+regions:
+  view: [60, 55, 202, 95]
+  radar: [0, 0, 80, 70]
+  top: [82, 0, 143, 30]
+  weapons: [226, 0, 94, 70]
+  height: [0, 72, 40, 76]
+  bottom: [0, 150, 320, 50]
+points:
+  # missions, 6.9 s after the start, in STM01STD
+  - {id: "bear_andy", what: "MW2.EXE ANDYSCN1 -of=echelonl"}
+  - {id: "bear_asah", what: "MW2.EXE ASAHSCN1 -of=echelonl"}
+  - {id: "bear_bass", what: "MW2.EXE BASSSCN1 -of=echelonl"}
+  - {id: "bear_bran", what: "MW2.EXE BRANSCN1 -of=echelonl"}
+  - {id: "bear_cath", what: "MW2.EXE CATHSCN1 -of=echelonl"}
+  - {id: "bear_clai", what: "MW2.EXE CLAISCN1 -of=echelonl"}
+  - {id: "bear_fost", what: "MW2.EXE FOSTSCN1 -of=echelonl"}
+  - {id: "bear_fran", what: "MW2.EXE FRANSCN1 -of=echelonl"}
+  - {id: "bear_gui1", what: "MW2.EXE GUI1SCN1 -of=echelonl"}
+  - {id: "bear_gui2", what: "MW2.EXE GUI2SCN1 -of=echelonl"}
+  - {id: "bear_gui3", what: "MW2.EXE GUI3SCN1 -of=echelonl"}
+  - {id: "bear_gui4", what: "MW2.EXE GUI4SCN1 -of=echelonl"}
+  - {id: "bear_guin", what: "MW2.EXE GUINSCN1 -of=echelonl"}
+  - {id: "bear_hoff", what: "MW2.EXE HOFFSCN1 -of=echelonl"}
+  - {id: "bear_jeeh", what: "MW2.EXE JEEHSCN1 -of=echelonl"}
+  - {id: "bear_jess", what: "MW2.EXE JESSSCN1 -of=echelonl"}
+  - {id: "bear_newc", what: "MW2.EXE NEWCSCN1 -of=echelonl"}
+  - {id: "bear_pete", what: "MW2.EXE PETESCN1 -of=echelonl"}
+  - {id: "bear_sach", what: "MW2.EXE SACHSCN1 -of=echelonl"}
+  - {id: "bear_sean", what: "MW2.EXE SEANSCN1 -of=echelonl"}
+  - {id: "bear_tim", what: "MW2.EXE TIM_SCN1 -of=echelonl"}
+  - {id: "bear_zack", what: "MW2.EXE ZACKSCN1 -of=echelonl"}

@@ -24,6 +24,27 @@
     "things.yaml"
    ]
   },
+  "mechwarrior2": {
+   "files": [
+    "README.md",
+    "behaviour.yaml",
+    "lab.yaml",
+    "missions.yaml",
+    "rules.yaml",
+    "shell.yaml",
+    "weapons.yaml"
+   ]
+  },
+  "mechwarrior2-gbl": {
+   "files": [
+    "README.md",
+    "lab.yaml",
+    "missions.yaml",
+    "rules.yaml",
+    "shell.yaml",
+    "weapons.yaml"
+   ]
+  },
   "quarantine": {
    "files": [
     "README.md",
