@@ -70,7 +70,8 @@ const TYPE=(()=>{const i=document.createElement('input');Object.assign(i,{type:'
   i.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();fire(e.key);}});
   return {on(text,to){send=to;i.value=old=text||'';try{i.focus({preventScroll:true});}catch(e){i.focus();}},off(){if(!send)return;send=null;i.blur();},get active(){return !!send;},enter(){fire('Enter');}};})();
 const FR={q:[],waiter:null,hit:false,booted:{},voices:[]};
-function frontPush(e){if(e.type!=='move')FR.hit=true;if(FR.waiter){const w=FR.waiter;FR.waiter=null;w(e);}else{if(e.type==='move'&&FR.q.length&&FR.q[FR.q.length-1].type==='move')FR.q.pop();FR.q.push(e);if(FR.q.length>40)FR.q.shift();}}
+/* (a touch screen has no Escape: two quick taps end a film) */
+function frontPush(e){if(e.type!=='move'){FR.hit=true;const n=performance.now();if(e.type==='click'&&n-(FR.tap||0)<400)FR.twice=true;FR.tap=e.type==='click'?n:0;}if(FR.waiter){const w=FR.waiter;FR.waiter=null;w(e);}else{if(e.type==='move'&&FR.q.length&&FR.q[FR.q.length-1].type==='move')FR.q.pop();FR.q.push(e);if(FR.q.length>40)FR.q.shift();}}
 {const box=$('front'),cv=box.firstElementChild;const at=e=>{const r=cv.getBoundingClientRect();return {x:Math.floor((e.clientX-r.left)/r.width*320),y:Math.floor((e.clientY-r.top)/r.height*200)};};
  cv.addEventListener('pointermove',e=>frontPush(Object.assign({type:'move'},at(e))));
  cv.addEventListener('pointerdown',e=>{e.preventDefault();ac();frontPush(Object.assign({type:'click'},at(e)));});
@@ -83,7 +84,7 @@ function frontIO(){const cv=$('front').firstElementChild,ctx=cv.getContext('2d')
       if(FR.clip){const [X,Y,W,H,dx,dy]=FR.clip,d=img.data,o=new Uint8ClampedArray(d.length);for(let y=Y;y<Y+H;y++)for(let x=X;x<X+W;x++){const a=(y*320+x)*4,b=((y+dy)*320+x+dx)*4;o[a]=d[b];o[a+1]=d[b+1];o[a+2]=d[b+2];o[a+3]=255;}d.set(o);}
       ctx.putImageData(img,0,0);},wait:ms=>new Promise(r=>setTimeout(r,ms)),
     input(ms){return new Promise(r=>{if(FR.q.length)return r(FR.q.shift());FR.waiter=r;if(ms)setTimeout(()=>{if(FR.waiter===r){FR.waiter=null;r(null);}},ms);});},
-    skip(){if(!FR.hit)return false;FR.hit=false;FR.q.length=0;return true;},
+    skip(){if(!FR.hit)return false;const last=FR.q[FR.q.length-1],esc=!last||FR.leave||FR.twice||(last.type==='key'&&last.key==='Escape');FR.hit=false;FR.twice=false;FR.q.length=0;return esc?true:'line';},
     voice(n){const v=G&&G.sound(String(n).padStart(2,'0'));ac();if(!v||!AC||mute)return new Promise(r=>setTimeout(r,v?v.samples.length/v.rate*1000:0));
       FR.voices.push(1);return MIX.sound(v.samples,v.rate,'speech').then(()=>{FR.voices.pop();});},
     /* words under a film's pictures: the original shows none while its speech plays (seen on DOSBox with a Sound Blaster); they
@@ -331,7 +332,9 @@ function look(dx,dy){const P=game&&game.P;if(!P||panel||game.conv)return;P.yaw=(
 function lookStep(k){const P=game&&game.P;if(!P)return;if(k===2){P.pitch=0;return;}const st=pitchMax()/4,n=Math.round(P.pitch/st)+(k===3?1:-1);P.pitch=Math.max(-4,Math.min(4,n))*st;}
 for(const b of document.querySelectorAll('#touch button')){const k=b.dataset.k;const dn=e=>{e.preventDefault();dispatchEvent(new KeyboardEvent('keydown',{code:k}));},u=e=>{e.preventDefault();dispatchEvent(new KeyboardEvent('keyup',{code:k}));};b.addEventListener('pointerdown',dn);b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u);b.addEventListener('pointerleave',u);b.addEventListener('contextmenu',e=>e.preventDefault());}
 $('bInv').onclick=()=>{bagOpen=[];show('bag');};$('bChar').onclick=()=>show('char');$('bMagic').onclick=()=>show('magic');$('bMap').onclick=()=>show('map');$('bMenu').onclick=()=>show('menu');
-RabPad.setup({game:'underworld',title:'Ultima Underworld',menus:['#title','#bag','#map','#mid','#talk'],touch:{sel:'#touch',display:'flex'},active:()=>running&&!panel&&!(game&&game.conv),
+/* the original's own map or talk is up: a controller's first press is let through, to change over to ours */
+const overOriginal=()=>!!classic&&(panel==='map'&&classic.mapView||!!(game&&game.conv)&&!!talkNow&&cTalk());
+RabPad.setup({game:'underworld',title:'Ultima Underworld',menus:['#title','#bag','#map','#mid','#talk'],touch:{sel:'#touch',display:'flex'},active:()=>running&&(!panel&&!(game&&game.conv)||overOriginal()),
   actions:[{id:'fwd',label:'Move forward',key:'KeyW',pad:['a1-','b12']},{id:'back2',label:'Move back',key:'KeyS',pad:['a1+','b13']},{id:'left',label:'Step left',key:'KeyA',pad:['a0-']},{id:'right',label:'Step right',key:'KeyD',pad:['a0+']},{id:'turnL',label:'Turn left',key:'ArrowLeft',pad:['b14']},{id:'turnR',label:'Turn right',key:'ArrowRight',pad:['b15']},
    {id:'walk',label:'Walk carefully (stops at ledges)',key:'ShiftLeft',pad:['b10']},{id:'use',label:'Use, take, talk',key:'KeyE',pad:['b0']},{id:'jump',label:'Jump, or rise when flying',key:'Space',pad:['b2']},{id:'down',label:'Sink when flying',key:'KeyQ',pad:['b4']},{id:'attack',label:'Attack (hold, then let go)',key:'KeyF',pad:['b7']},{id:'cast',label:'Cast the spell on the shelf',key:'KeyV',pad:['b3']},{id:'look',label:'Look at',key:'KeyL',pad:['b5']},
    {id:'map',label:'Map',key:'KeyM',pad:['b6']},{id:'bag',label:'Bag',key:'KeyI',pad:['b9']},{id:'magic',label:'Magic',key:'KeyR',pad:['b11']},{id:'char',label:'Character',key:'KeyC'},{id:'menu',label:'Menu',key:'Escape',pad:['b1']}],

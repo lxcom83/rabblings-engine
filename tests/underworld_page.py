@@ -1,7 +1,7 @@
 """Underworld in a real browser, with your own copy: python3 tests/underworld_page.py <game.gog, or the game's files>
 Needs Playwright for Python. Checks what only shows on the page: a talk carried over a change of look, a controller in a talk
 and on the map, the original's options screen left by the Rabblings button, and a save's label. Nothing of the game is kept."""
-import functools, http.server, os, sys, threading
+import functools, http.server, os, sys, tempfile, threading
 if len(sys.argv) < 2:
     print('SKIPPED: give your copy (game.gog)'); sys.exit(0)
 try:
@@ -47,7 +47,11 @@ with sync_playwright() as pw:
     p.evaluate("async()=>{await UWPage.start('uw1',{});document.getElementById('talk').hidden=true;}"); p.wait_for_timeout(400)
     p.evaluate("()=>padPress(6)"); ok(p.evaluate("()=>!document.getElementById('map').hidden"), 'the map opens with a controller')
     p.evaluate("()=>padPress(1)"); ok(p.evaluate("()=>document.getElementById('map').hidden&&!UWClassic.now.mapView"), 'and closes with it')
-    p.evaluate("()=>{PAD=null;}"); p.mouse.move(5, 5)
+    p.mouse.click(5, 300); p.evaluate("()=>{UWPage.closeAll();UWPage.show('map');}"); a = p.evaluate("()=>!!UWClassic.now.mapView"); p.evaluate("()=>padPress(13)")
+    ok(a and p.evaluate("()=>!document.getElementById('map').hidden&&!UWClassic.now.mapView"), 'a controller picked up over the original\'s map goes on in ours')
+    p.evaluate("()=>padPress(1)"); talk(False); s = S(); p.evaluate("()=>padPress(13)"); t = S()
+    ok(s['body'] and t['conv'] and t['panel'] and not t['body'] and t['answers'] > 0, 'and one picked up in the middle of a talk too')
+    p.evaluate("async()=>{PAD=null;await UWPage.start('uw1',{});document.getElementById('talk').hidden=true;document.body.classList.remove('uwctalk');UWClassic.now.talkEnd();}"); p.mouse.move(5, 5)
     p.evaluate("()=>UWClassic.now.openOpts()"); p.wait_for_timeout(300); p.locator('#uw-rab').click(); p.wait_for_timeout(300)
     look('r'); p.keyboard.press('Escape'); p.wait_for_timeout(400)
     a = p.evaluate("()=>UWPage.game.P.x+UWPage.game.P.y")
@@ -56,5 +60,9 @@ with sync_playwright() as pw:
     ok(p.evaluate("()=>UWClassic.now.opt===null") and p.evaluate("()=>UWPage.game.P.x+UWPage.game.P.y") != a, 'the options screen, Rabblings, another look: play goes on')
     look('c'); p.keyboard.press('F10'); p.wait_for_timeout(300); p.locator('button:visible', has_text='Saves').first.click(); p.locator('button:visible', has_text='Save').nth(1).click(); p.wait_for_timeout(500)
     ok(p.evaluate("()=>{const n=UWPage.game.P.name;return !!n&&document.body.innerText.includes(n)}"), 'a save in the Rabblings menu shows the character\'s name')
+    n = p.evaluate("()=>UWPage.game.P.x"); files = []
+    with p.expect_download(timeout=15000) as d: p.locator('button:visible', has_text='file').first.click()
+    f = os.path.join(tempfile.mkdtemp(), d.value.suggested_filename); d.value.save_as(f); ok(f.endswith('.rabsave') and os.path.getsize(f) > 500, 'a save goes out to a file')
+    p.locator('input[type=file][accept*=rabsave]').set_input_files(f); p.wait_for_timeout(600); ok('Added as' in p.evaluate("()=>document.body.innerText"), 'and comes back in from it')
     ok(not errs, 'no errors on the page ' + '; '.join(errs[:3])); b.close()
 print('underworld page:', ('%d FAILED' % len(bad)) if bad else 'all passed'); sys.exit(1 if bad else 0)
