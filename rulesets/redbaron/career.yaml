@@ -112,12 +112,15 @@ fate:
     hospital_days: 365        # days in hospital: this x (injury x (0.8 to 1.2)) squared
     spread: [0.8, 0.4]
 
-# how badly a pilot is hurt, 0 to 1 (1 kills). In the game the flight itself decides this, from the rounds that strike
-# the pilot and how hard he comes down; our flight does not yet, so these are (ours): chances out of 1, and the range
-# the injury is thrown in when he is wounded.
+# how badly a pilot is hurt, 0 to 1 (1 kills): levels, by his wounds in the flight and how he comes down. shot, crashed
+# and hit are (ours), only for a mission whose flight says nothing of his wounds.
 injury:
   shot: {killed: 0.25, wounded: 0.55, range: [0.15, 0.75]}
   crashed: {killed: 0.12, wounded: 0.45, range: [0.1, 0.6]}
+  # (game, 0x4104b0) a round or the ground striking him: a throw under each figure sets how badly he is hurt
+  levels: [{under: 0.5, hurt: 0.1}, {under: 0.75, hurt: 0.25}, {under: 0.9, hurt: 0.5}, {under: 1, hurt: 1}]
+  grave: 0.375                # of the flight's "serious" wounds, how many are the third level (15 of its 40 in a hundred)
+  throws: {shot: 3, crashed: 1}   # (ours) how often the ground strikes him: falling out of control, and a crash in control
   hit: {over: 0.5, slope: 1, less: 0.3, range: [0.05, 0.4]}    # home with the plane badly hit: wounded when a throw is under slope x damage - less
 
 # ---- the days (game)
@@ -161,7 +164,7 @@ missions:
 # ---- conduct (game). Conduct rises with every kill's points and falls with each finding below.
 conduct:
   friend_hit_chance: 0.5      # shooting a friendly plane (more than hits_over rounds landed, and damage done) is looked into this often
-  hits_over: 20               # (game) our flight does not count rounds on friends: every friendly plane brought down is taken to have had them (ours)
+  hits_over: 20               # (game) rounds of his landed on the friend, as the flight counts them
   excuse_units: 200           # (reading) fighting the enemy within this many of the game's clock units clears him: a fifth of a second if the clock is in thousandths
   excuse_seconds: 10          # (ours) what our missions go by: an enemy brought down within this many seconds
   friend_kills: {prison: 1, death: 3}      # friendly planes brought down and not excused: prison from the first, death from the third
@@ -171,6 +174,12 @@ conduct:
     - {id: "demoted", level: 3, conduct: -400, letter: "disdemot.txt"}       # points go back to nothing; the lowest rank goes to prison instead
     - {id: "prison", level: 4, letter: "dispris", letters: 2}
     - {id: "death", level: 5, letter: "disexc", shot_at: 5, of: 10}          # a throw of 0 to 10: at or under 5 shot (disexcs), over it hanged (disexch)
+  razed:                      # (game) what he destroyed on the ground: class and numbers are OBJDAT.DAT's
+    buildings: 9              # this class is looked into this often (chance); anything else of a friend's, this often (other): demoted
+    chance: 0.25
+    other: 0.5
+    grave: [0, 1, 2, 3, 4, 5, 18, 27] # a friend's: prison; any other building of a friend's: a reprimand
+    always: [6, 7, 8, 9]      # the church and the town's houses: demoted even when the enemy's, prison when a friend's
   letter_two: [5, 11]         # which of a pair of letters: a throw of 0 to 11, the second from 5
   poor: -600                  # conduct under this, with nothing found against him: posted to a poorer squadron, one time in two
   good: 1000                  # conduct over this: posted to a better one, one time in two

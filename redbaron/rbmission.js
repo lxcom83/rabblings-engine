@@ -135,7 +135,8 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
   {const RS=root.RabRBSim||(typeof require!=='undefined'?require('./rbsim.js'):null);M.hour0=FILE?FT.start/36e5:ctx.career&&ctx.career.hour!=null?ctx.career.hour:ctx.hour!=null?ctx.hour:10;
    if(RS&&ctx.sky)M.conditions=RS.conditions({sky:ctx.sky,day,hour:M.hour0,weather:ctx.weather|0,sun:ctx.sun});}
   const ground=FM.create(T,scene,{heightAt:hAt,fight});M.ground=ground;if(fight.setGround)fight.setGround(ground.hitGround);
-  const spawn=(id,o)=>{const e=ctx.spawn(id,o);if(e){e.planeId=id;if(o.ace){e.name=(ctx.names[id]||'')+' ('+o.ace.name+')';e.isAce=true;e.aceNo=o.ace.no;}}return e;};
+  /* each plane in its ace's or squadron's paint (the game's rule: rbmodel.js schemeFor); paint: {ace, squadron} */
+  const spawn=(id,o)=>{const e=ctx.spawn(id,Object.assign({},o,{paint:Object.assign({ace:o.ace?o.ace.no:null,squadrons:data.squadrons},o.paint||{})}));if(e){e.planeId=id;if(o.ace){e.name=(ctx.names[id]||'')+' ('+o.ace.name+')';e.isAce=true;e.aceNo=o.ace.no;}}return e;};
   const flight=(ids,n,pos,q,side,opt)=>{const out=[];for(let i=0;i<n;i++){const id=pick(ids);const off=V(T,(i%2?1:-1)*(25+18*i),(i?-8*i:0),20*i).applyQuaternion(q);
       const e=spawn(id,Object.assign({pos:pos.clone().add(off),quat:q.clone(),side},opt&&opt(i,out)));if(e)out.push(e);}return out;};
   const place=(e,pos,q)=>{e.p.pos.copy(pos);e.p.quat.copy(q);};
@@ -145,10 +146,10 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
   const along=(f,dist)=>{/* the front point about dist away from f, along the line */let b=null,bd=1e18;for(const g of front){const q=Math.abs(Math.hypot(g[0]-f[0],g[1]-f[1])-dist);if(q<bd&&g!==f){bd=q;b=g;}}return b||into(f,foeSide,dist*.3);};
   const nat=Math.max(0,C.NATION.indexOf(mine?mine.sq.nation:(mySide==='german'?'german':'british'))),nm=data.names&&data.names[nat];
   const wing=(n,lead,slots)=>{for(let i=0;i<n;i++){const ace=i===0&&ourAces.length?pick(ourAces):null,sl=slots[i];
-    const e=spawn(ctx.myId,Object.assign({pos:lead.p.pos.clone().add(V(T,sl.x,sl.y,sl.z).applyQuaternion(lead.p.quat)),quat:lead.p.quat.clone(),side:mySide,lead,slot:sl,skill:ace?Math.min(1,ace.skills.reduce((a,b)=>a+b,0)/5e5):.55,ace},crew(ctx,{ace,level:mine?mine.sq.qualityNo:null},rnd)||{}));
+    const e=spawn(ctx.myId,Object.assign({pos:lead.p.pos.clone().add(V(T,sl.x,sl.y,sl.z).applyQuaternion(lead.p.quat)),quat:lead.p.quat.clone(),side:mySide,lead,slot:sl,skill:ace?Math.min(1,ace.skills.reduce((a,b)=>a+b,0)/5e5):.55,ace},crew(ctx,{ace,level:mine?mine.sq.qualityNo:null},rnd)||{},{paint:{squadron:mine?mine.sq.id:null}}));
     if(e){e.pilot=ace?ace.name:nm?pick(nm.first)+' '+pick(nm.last):'';if(e.pilot&&!ace)e.name=(ctx.names[ctx.myId]||'')+' ('+e.pilot+')';M.ours.push(e);}}};
   const enemy=(ids,n,pos,q,o)=>{const ace=aces.length&&ids===foeFighters&&rnd()<.6?pick(aces):null,fsq=foeSq.length?pick(foeSq).sq:null;   /* a generic pilot is his squadron's quality (the game's rule) */
-    if(ids===foeFighters){if(ctx.foePlane!=null&&flyable(ctx.foePlane))ids=[ctx.foePlane];if(ctx.foes>0)n=Math.min(4,ctx.foes|0);}   /* a single mission made in the rooms (rbrooms.js): its enemy plane and how many */const out=flight(ids,n,pos,q,foeSide,(i,prev)=>Object.assign({skill:i===0&&ace?Math.min(1,ace.skills.reduce((a,b)=>a+b,0)/5e5):Math.max(0,Math.min(1,(ctx.skill==null?.45:ctx.skill)+(rnd()-.5)*.2)),ace:i===0?ace:null,lead:i?prev[0]:null,slot:{x:(i%2?1:-1)*35,y:5,z:35}},crew(ctx,{ace:i===0?ace:null,level:fsq?fsq.qualityNo:null},rnd)||{},o||{}));M.theirs.push(...out);if(ace)M.ace=ace.name;return out;};
+    if(ids===foeFighters){if(ctx.foePlane!=null&&flyable(ctx.foePlane))ids=[ctx.foePlane];if(ctx.foes>0)n=Math.min(4,ctx.foes|0);}   /* a single mission made in the rooms (rbrooms.js): its enemy plane and how many */const out=flight(ids,n,pos,q,foeSide,(i,prev)=>Object.assign({skill:i===0&&ace?Math.min(1,ace.skills.reduce((a,b)=>a+b,0)/5e5):Math.max(0,Math.min(1,(ctx.skill==null?.45:ctx.skill)+(rnd()-.5)*.2)),ace:i===0?ace:null,lead:i?prev[0]:null,slot:{x:(i%2?1:-1)*35,y:5,z:35}},crew(ctx,{ace:i===0?ace:null,level:fsq?fsq.qualityNo:null},rnd)||{},fsq?{paint:{squadron:fsq.id}}:{},o||{}));M.theirs.push(...out);if(ace)M.ace=ace.name;return out;};
   /* ----- a mission of the game's own (the Single folder, redbaron/rbsingle.js): its flights as the file sets them out ----- */
   function fileSetup(){const S=SG(),MIS=FILE.mis,flights=MIS.flights,nDiv=(data.divisions[k]||[]).length,T0=FT.start,mine2=mine;
     const W=(x,y)=>[x/MU,-y/MU],sqOf=id=>data.squadrons.find(s=>s.id===id)||null;
@@ -195,7 +196,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
         const off=lead?V(T,sl.x,sl.y,sl.z).applyQuaternion(q):V(T,0,0,0);
         const e=spawn(id,Object.assign({pos:pos.clone().add(off),quat:q.clone(),side,lead,slot:lead?sl:null,route:lead?null:route.map(p=>{const v=p.clone();v.hold=p.hold;v.wpt=p.wpt;return v;}),passive:two,gunner:two,sight:two?1:3000,
           ace:ace&&!ace.generic?ace:null,skill:ace?Math.min(1,ace.skills.reduce((x,y)=>x+y,0)/5e5):Math.max(0,Math.min(1,(ctx.skill==null?.45:ctx.skill)))},
-          crew(ctx,{ace:ace,level:sq?sq.qualityNo:null},rnd)||{}));
+          crew(ctx,{ace:ace,level:sq?sq.qualityNo:null},rnd)||{},{paint:{squadron:f.squadron,nation:sq?sq.nation:null,ace:who.kind==='ace'&&who.pilot?who.pilot.no:null}}));
         if(!e)continue;e.flightId=f.id;e.flightNo=flights.indexOf(f);e.seat=i;e.pilotKind=who.kind;if(ace&&ace.generic)e.pilot=ace.name;if(ace&&!ace.generic)e.pilot=ace.name;if(named){e.pilot=named;e.rosterNo=who.pilot&&who.pilot.roster;}
         if(!lead&&held0>0&&route[0]&&route[0].hold>0){e.holding=true;e.held=held0;}
         if(onField){const pp=parkAt(i);AF.park(e.p,{x:pp[0],z:pp[1],heading:hd,heightAt:hAt});AF.takeoff(e,{heading:hd,wait:Infinity,climb:AFR.climb});}   /* each waits to be cleared (clearing, below) */
@@ -324,6 +325,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
   else if(kind==='balloon'||kind==='patrol'){/* their guns along the front near the balloons */}
   M.bombsFull=ground.bombs(me);M.targets=ground.targets.length;
   M.myKills=[];M.aceKills=0;M.killAt=[];M.myFriendly=[];M.friendlyAt=[];M.flightKills=0;   /* the last four: what the career's conduct and rating rules ask (rbcareer.js) */
+  fight.credit='largest';   /* (game, 0x46bc20) a kill is his whose hit was latest and largest together */
   M.killsBy=new Map();fight.onKill=(v,by)=>{if(by&&v.side!==mySide&&v.planeId!=null){if(!M.killsBy.has(by))M.killsBy.set(by,[]);M.killsBy.get(by).push(v.planeId);}if(v.side===mySide){if(M.escorts.includes(v))M.lostEscort++;else if(v!==me)M.lostOurs++;if(by===me&&v!==me&&v.planeId!=null){M.myFriendly.push(v.planeId);M.friendlyAt.push(M.time);}}else{M.lostTheirs++;if(by===me||M.ours.includes(by))M.flightKills++;if(by&&M.flights&&M.flights.some(r=>r.mine&&r.planes.includes(by)))M.myFlightKills=(M.myFlightKills|0)+1;if(by===me&&v.planeId!=null){M.myKills.push(v.planeId);M.killAt.push(M.time);if(v.isAce)M.aceKills++;}}};
   /* how good the enemy's squadrons here are (SQUADRON.DAT 0 novice to 4 elite), for a career's points */
   M.quality=foeSq.length?Math.round(foeSq.reduce((a,x)=>a+x.sq.qualityNo,0)/foeSq.length):2;
@@ -419,7 +421,12 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
      Object.assign(M.outcome,{crew:crewOut,plane:ctx.myId,leader:FILE?MIS0().player.position===0:true,time:M.time,flight:[me,...M.ours].map(lost),flightKills:M.flightKills,where:{home:M.homeT>5,friend:near(mySide),enemy:near(foeSide)},
       rate:kind==='escort'?{table:'escort',achieved:es.length?es.reduce((a,e)=>a+lost(e),0)/es.length:0,reached:es.some(e=>e.reached)}:kind==='ground'?{table:'attack',achieved:g.share,nearest:M.nearest/mile}:kind==='balloon'?{table:'attack',achieved:bl.length?bl.filter(e=>e.dead).length/bl.length:0,nearest:M.nearest/mile}:{table:'patrol',achieved:M.flightKills},
       game:FILE?{type:FT.type,table:RATE[FT.type]||null,name:FILE.dsc&&FILE.dsc.name}:null,
-      ground:ground.targets.filter(x=>x.name&&x.hp<x.strength).map(x=>({id:x.name,share:x.dead?1:1-x.hp/x.strength})),friendly:{kills:M.myFriendly.slice(),at:M.friendlyAt.slice(),foeAt:M.killAt.slice()}});}
+      /* (game) what he did himself: the share he took of each target and each plane, hit or brought down; rounds on friends; and
+         his own wounds, by the damage tables' throw (flight/damage.js), for the career's conduct, score and hospital */
+      ground:[...tl.dealt].filter(([x])=>x.name).map(([x,share])=>({id:x.name,share:Math.min(1,share)})),
+      dealt:fight.planes.filter(e=>e!==me&&e.planeId!=null&&e.dealt&&e.dealt.has(me)).map(e=>({plane:e.planeId,ace:e.aceNo!=null,friend:e.side===mySide,share:Math.min(1,e.dealt.get(me).share),rounds:e.dealt.get(me).rounds,lost:!!e.dead,mine:e.by===me})),
+      razed:tl.razed.filter(r=>r.target.name).map(r=>({id:r.target.name,how:r.how,friend:r.target.side===mySide})),
+      wound:me.dmg?me.dmg.pilot.wound:null,friendly:{kills:M.myFriendly.slice(),at:M.friendlyAt.slice(),foeAt:M.killAt.slice()}});}
     M.result={grade,success:grade>=5,outcome:M.outcome,short:grade>=5?'success':grade>=4?'inconclusive':'failed',lines,numbers:n,time:M.time};
     if(ctx.ui&&ctx.ui.debrief)ctx.ui.debrief(M);}
   M.finish=finish;

@@ -222,10 +222,14 @@ async function fly1(){SND.start();SND.load(FILES);LOGGED=false;if(window.RabRBBo
    const GF=await groundFiles(g,plKey),t=RabRBFly.terrain(THREE,GF,map,{pal:PAL,geo,season:g});scene.add(t.group);const t0=performance.now();world={file:mapFile,key:gkey,gfiles:GF,gkey,t,marks,geo,objects:places(t,marks,FILES.has('brigade'+k+'.dat')&&window.RabRBCampaign?RabRBCampaign.divisions(FILES.get('brigade'+k+'.dat')):[])};rb.lastBuildMs=Math.round(performance.now()-t0);scene.add(world.objects);}
   if(meModel){scene.remove(meModel);dispose(meModel);}
   world.t.group.visible=true;if(world.objects)world.objects.visible=true;lastShots=myShots=0;
-  const r=MODEL.plane(id,{detail:0,scheme:$('scheme').value});if(!r)throw new Error('this plane is in an older form that is not drawn yet');meModel=new THREE.Group();const inner=r.group;inner.scale.setScalar(1/RabRBFly.UNIT);meModel.add(inner);scene.add(meModel);
+  /* his own plane: in a career or a mission in his squadron's paint (or the ace's he flies as); else the paint chosen */
+  const SQDS=window.RabRBMission?(await RabRBMission.load(async n=>{const f=BY.get(n);return f?new Uint8Array(await f.arrayBuffer()):null;},FILES)).squadrons:[];
+  const MYSC=(()=>{let who=null;if(CAR)who={squadron:CAR.next.squadron};else if(SINGLE&&SINGLE.file&&window.RabRBSingle){const F=SINGLE.file,ft=RabRBSingle.playerFlight(F.mis),p=F.dat&&F.dat.pilot;who={squadron:ft&&ft.squadron,ace:p&&p.no!=null&&p.surname!=='Doe'?p.no:null};}else if(SINGLE&&SINGLE.squadron!=null)who={squadron:SINGLE.squadron};
+   return who&&MODEL.schemeFor(id,Object.assign({squadrons:SQDS},who))||$('scheme').value;})();
+  const r=MODEL.plane(id,{detail:0,scheme:MYSC});if(!r)throw new Error('this plane is in an older form that is not drawn yet');meModel=new THREE.Group();const inner=r.group;inner.scale.setScalar(1/RabRBFly.UNIT);meModel.add(inner);scene.add(meModel);
   if(pit){camera.remove(pit);dispose(pit);pit=null;}
   const pid=window.RabRBPit?RabRBPit.pitFor(id,SIDE(id),FILES):id;   /* a plane without a 3D cockpit of its own sits in its side's (rbpit.js) */
-  const c=MODEL.shape('03'+pid.toString(16).padStart(2,'0')+'8f00.dts','03'+pid.toString(16).padStart(2,'0')+'9f00.dml',pid,pid===id?$('scheme').value:'00');
+  const c=MODEL.shape('03'+pid.toString(16).padStart(2,'0')+'8f00.dts','03'+pid.toString(16).padStart(2,'0')+'9f00.dml',pid,pid===id?MYSC:'00');
   if(c){pit=c.group;pit.scale.setScalar(1/RabRBFly.UNIT);}
   /* Easy: the game's older, gentler figures, and a pilot's hand that will not pull the wing past its stall. Real: the Authentic ones, and it will */
   /* (Intermediate flies the Authentic figures with the stall softened: flight/plane.js soft) */
@@ -243,7 +247,7 @@ async function fly1(){SND.start();SND.load(FILES);LOGGED=false;if(window.RabRBBo
   /* a plane shot down breaks into the game's own pieces of wreckage, painted as it was (rbwreck.js) */
   if(window.RabRBWreck)WRECK=RabRBWreck.create(THREE,scene,{heightAt:world.t.heightAt,drop:g=>dispose(g),make:(nm,pid)=>{const r=MODEL.shape(nm+'.dts',nm.replace(/8(0[0-9a-f])$/,'9$1')+'.dml',pid,'00');if(!r)return null;const g=new THREE.Group();r.group.scale.setScalar(1/RabRBFly.UNIT);g.add(r.group);return g;}});
   /* a plane flown by the shared AI, for missions: its model, its propeller, its place in the fight */
-  const spawn=(k,o)=>{const pl=RabRBFly.plane(SPECS[k]||null);pl.pos=o.pos.clone();pl.quat=o.quat.clone();const r2=o.shape?MODEL.shape(o.shape+'8000.dts',o.shape+'9000.dml',0,'00'):MODEL.plane(k,{detail:1});let g=null;
+  const spawn=(k,o)=>{const pl=RabRBFly.plane(SPECS[k]||null);pl.pos=o.pos.clone();pl.quat=o.quat.clone();const r2=o.shape?MODEL.shape(o.shape+'8000.dts',o.shape+'9000.dml',0,'00'):MODEL.plane(k,{detail:1,scheme:MODEL.schemeFor(k,o.paint)});let g=null;
    if(r2){g=new THREE.Group();r2.group.scale.setScalar(1/RabRBFly.UNIT);g.add(r2.group);scene.add(g);foes.push({model:g,anim:r2.animations});}const fe=fight.addPlane(pl,Object.assign({},o,{side:o.side||SIDE(k),model:g,ai:true,name:o.name||NAMES[k],parts:o.shape?null:RBP(k)}));if(r2)r2.group.userData.entry=fe;return fe;};
   if(mission){mission.end();mission=null;}if(MIS)MIS.hide();const kindV=CAR?CAR.next.kind:$('mission').value;
   /* a career's mission is flown as the game's mission generator made it (rbplan.js): its flights in the game's own form */
@@ -267,7 +271,7 @@ async function fly1(){SND.start();SND.load(FILES);LOGGED=false;if(window.RabRBBo
    /* Fly Now: a new enemy every so many minutes, in sight ahead (game) */
    if(SINGLE&&SINGLE.flynow&&SINGLE.minutes>0&&ids.length)FNSPAWN={every:SINGLE.minutes*60,t:0,add:()=>one(ids[Math.floor(Math.random()*ids.length)],(foes.length)&1,2200)};}
   document.body.classList.remove('bare');free=freeNow;if(free){const e=new THREE.Euler().setFromQuaternion(me.quat,'YXZ');yawF=e.y;pitchF=0;me.speed=0;}$('upb').hidden=$('downb').hidden=!free;
-  if(window.RabRBPit)RabRBPit.fly({THREE,id:pid,side:SIDE(id),scheme:pid===id?$('scheme').value:'00',files:FILES,by:BY,pal:PAL,camera,setThr:v=>{thr=v;}});   /* the instruments and looking about: rbpit.js */
+  if(window.RabRBPit)RabRBPit.fly({THREE,id:pid,side:SIDE(id),scheme:pid===id?MYSC:'00',files:FILES,by:BY,pal:PAL,camera,setThr:v=>{thr=v;}});   /* the instruments and looking about: rbpit.js */
   if(!CAR&&SINGLE&&SINGLE.id&&(!SINGLE.file||SINGLE.file.plan&&SINGLE.file.dsc))try{const F0=SINGLE.file,g=F0?RabRBSingle.write(F0):gameFiles();if(g)keep.set('single.files.'+SINGLE.id,JSON.stringify({dat:[...g.dat],mis:[...g.mis],dsc:[...g.dsc]}));}catch(e){console.warn('The mission could not be put in the game\'s form: '+e.message);}   /* our builder's mission in the game's own form, for its Game files button (rbrooms.js) */
   me.name=NAMES[id];hangarStage.visible=false;scene.fog=new THREE.Fog(SKY,4000,26000);mode='fly';$('bar').hidden=true;$('flybar').hidden=true;$('touch').hidden=!matchMedia('(pointer:coarse)').matches;
   document.body.classList.add('rbfly');view=pid!=null&&window.RabRBPit?'cockpit':'chase';if(free)view='chase';if(window.RabRBKeys)RabRBKeys.begin({onField:!!(mission&&mission.onField),rockets:rocketsFor(id)});if(mission&&window.RabRBKeys){mission.onCleared=()=>RabRBKeys.cleared();mission.onLand=()=>RabRBKeys.landNow();}}   /* the game starts every flight in the cockpit (F1) */

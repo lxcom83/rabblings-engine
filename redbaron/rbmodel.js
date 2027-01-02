@@ -76,6 +76,13 @@ function create(THREE,files,o){const R=root.RabRB||require('./rbfiles.js'),pal=o
     if(!on){if(m.material!==L.classic)m.material=L.classic;return;}
     const k=phong?'phong':'lambert';if(!L[k])L[k]=rabMaterial(L,phong);if(m.material!==L[k])m.material=L[k];});}
   function schemes(id){const p=hex(id),out=new Set();for(const n of files.names())if(n.length===12&&n.startsWith('03'+p+'00')&&n.endsWith('.bmp'))out.add(n.slice(6,8));return [...out].sort();}
+  /* (game, 0x4e67e0) the paint a plane is flown in: an ace's own (191 + his PILOTS.DAT number) where the game has one for that
+     plane, else his squadron's (its SQUADRON.DAT id). who: {ace, squadron, nation, squadrons}. Where a squadron has none for
+     the plane, another's of its nation (ours: the program's way was not followed); null when nothing says */
+  const MATE=new Map();
+  function schemeFor(id,who){if(!who)return null;const S=schemes(id),has=n=>{const s=n!=null&&hex(n);return s&&S.includes(s)?s:null;};
+    let s=who.ace!=null?has(191+(who.ace|0)):null;if(!s)s=has(who.squadron);if(s||who.squadron==null&&!who.nation)return s;
+    const nat=who.nation||((who.squadrons||[]).find(q=>q.id===who.squadron)||{}).nation;if(!nat)return null;const k=id+nat;if(!MATE.has(k)){const q=(who.squadrons||[]).find(q=>q.nation===nat&&has(q.id));MATE.set(k,q?hex(q.id):null);}return MATE.get(k);}
   function paint(id,file,scheme){const part=R.PARTS[file.replace(/\.bmp$/,'')];if(part===undefined)return file;const n='03'+hex(id)+hex(part)+scheme+'.bmp';return files.has(n)?n:file;}
   /* the far shapes colour their faces with palette colours 1 to 9, which the planes' own palettes leave empty: each stands
      for one of the paint's parts (1 the fuselage, 2 the upper wing's top ... 9 the wheels, in the game's own order), so it
@@ -130,13 +137,13 @@ function create(THREE,files,o){const R=root.RabRB||require('./rbfiles.js'),pal=o
       for(const f of frames)pb.expandByObject(f);for(const c of r.group.children)if(!frames.includes(c))gb.expandByObject(c);a={hub:(pb.min.z+pb.max.z)/2,low:gb.min.y};}
     if(mine&&r)r.group.traverse(n=>{if(n.geometry)n.geometry.dispose();});
     anchors.set(id,a);return a;}
-  return {texture,schemes,shine,crisp,sharp,set low(v){o.low=!!v;},
+  return {texture,schemes,schemeFor,shine,crisp,sharp,set low(v){o.low=!!v;},
     plane(id,opt={}){const d=opt.detail||0,sc=opt.scheme||schemes(id)[0]||'00',p=hex(id);
       const r=build('03'+p+'8'+hex(d,1)+'00.dts','03'+p+'9'+hex(d,1)+'00.dml',id,sc);
-      if(r){r.group.userData.rbPlane={radius:r.info.radius,shine:(on,o)=>shine(r.group,on,o)};
-        /* in its first paint, and no mod's: our own model may stand in for it on the Rabblings side (rbmodels.js), set by
-           where this shape has its propeller's hub and its wheels */
-        const own=sc===(schemes(id)[0]||'00')&&(!o.untouched||o.untouched(id,sc))?anchor(id,sc,d===0?r:null):null;if(own)r.group.userData.rbPlane.own=Object.assign({id},own);}return r;},
+      if(r){r.group.userData.rbPlane={scheme:sc,radius:r.info.radius,shine:(on,o)=>shine(r.group,on,o)};
+        /* no mod's shape or paint: our own model may stand in for it on the Rabblings side (rbmodels.js), set by where this
+           shape has its propeller's hub and its wheels. Ours is in its standard paint whatever the squadron */
+        const own=(!o.untouched||o.untouched(id,sc))?anchor(id,sc,d===0?r:null):null;if(own)r.group.userData.rbPlane.own=Object.assign({id},own);}return r;},
     shape(name,list,id,scheme){const r=build(name,list,id,scheme);if(r)r.group.userData.rbPit={crisp:(on,low)=>{o.low=!!low;crisp(r.group,on);}};return r;}};}
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBModel=api;
