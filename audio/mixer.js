@@ -81,7 +81,7 @@ function create(opts){
   return api;}
 /* where a tune can really be heard (from, to, in seconds), and how much louder a quiet one may be made: by its level half a second at a time */
 function level(d,rate){const n=Math.max(1,Math.floor(rate/2)),L=[];for(let i=0;i<d.length;i+=n){let s=0,c=0;const end=Math.min(d.length,i+n);for(let k=i;k<end;k+=8){s+=d[k]*d[k];c++;}L.push(Math.sqrt(s/Math.max(1,c)));}
-  const top=[...L].sort((a,b)=>b-a)[Math.floor(L.length*.15)]||0;if(top<.002)return {from:0,to:d.length/rate,up:1};let a=0,b=L.length-1;while(a<b&&L[a]<top*.28)a++;while(b>a&&L[b]<top*.1)b--;return {from:a*.5,to:Math.min(d.length/rate,(b+1)*.5),up:Math.max(1,Math.min(3.2,.13/top))};}
+  const top=[...L].sort((a,b)=>b-a)[Math.floor(L.length*.15)]||0;let peak=0;for(let i=0;i<d.length;i++){const v=d[i]<0?-d[i]:d[i];if(v>peak)peak=v;}if(top<.002)return {from:0,to:d.length/rate,up:1};let a=0,b=L.length-1;while(a<b&&L[a]<top*.28)a++;while(b>a&&L[b]<top*.1)b--;return {from:a*.5,to:Math.min(d.length/rate,(b+1)*.5),up:Math.max(1,Math.min(3.2,.13/top,1.2/peak))};}
 const even=buf=>level(buf.getChannelData(0),buf.sampleRate);
 root.RabMixer={create,level};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.RabMixer;
