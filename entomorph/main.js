@@ -41,7 +41,7 @@ async function take(got){const msg=t=>{$('loadmsg').textContent=t;},step=(t,f)=>
     const scripts=[];for(let n=0;n<256;n++)if(DISC.has('GPLS/GPL'+n+'.COD'))scripts.push(n);
     try{const exe=await DISC.read('PLAGUE.EXE');LOOKS=exe?EntoPointers.read(exe):null;}catch(e){LOOKS=null;wrong(e,'The game\'s own pointers:');}
     OLD=[];for(let n=1;n<=30;n++){const b=await DISC.read('SAVE'+n+'.DAT');if(EntoOrigSave.is(b))OLD.push({name:'SAVE'+n+'.DAT',bytes:b});}
-    if(!V)screen();begin(scripts);$('load').style.display='none';msg('');if(!DISC.tracks)say('The music is on the CD: choose its image (.bin) together with its .cue to hear it.');}
+    if(!V)screen();begin(scripts);$('load').style.display='none';msg('');if(!DISC.tracks)say('The music is on the CD: choose its image (.bin) together with its .cue to hear it, or the whole folder of an installed copy.');}
   catch(e){msg(wrong(e));}if(LOADER)LOADER.done();}
 function begin(scripts){if(SND)SND.hush();SND=EntoSound.create({mixer:MIX,disc:DISC,settings:SET,warn:t=>console.warn(t)});
   const host={settings:SET,apply:()=>SND.apply(),keep:v=>KEPT.set('set',Object.assign({},v)),play:SND.play,playing:SND.playing,stop:SND.stop,music:n=>SND.music(n),voice:n=>SND.voice(n),film,saves,tell:say};
@@ -125,8 +125,8 @@ for(const b of document.querySelectorAll('#touch button')){const k=b.dataset.key
 new ResizeObserver(()=>{const shown=getComputedStyle($('touch')).display!=='none';document.body.classList.toggle('touching',shown);if(V)V.fit();}).observe($('touch'));addEventListener('resize',()=>{document.body.classList.toggle('touching',getComputedStyle($('touch')).display!=='none');});
 
 LOADER=RabLoad.create({box:$('loadbox'),game:'entomorph',how:{mode:()=>HOW.mode(),set:v=>HOW.all(v)},rules:['entomorph'],start:'Start Entomorph',accept:'.zip,.bin,.cue,.iso,.img,.gog,.lib,.exe',together:true,
-  about:{status:'The whole game by the original\'s rules, compared with it step by step.',bring:'your own copy of Entomorph: Plague of the Darkfall for Windows (1995): the image of its CD (.bin with its .cue), the disc\'s folder, or a zip or .rar of either.'},
-  titles:[{id:'entomorph',name:'Entomorph: Plague of the Darkfall',needs:[['SYSFILE.LIB','*.ZIP','*.BIN','*.ISO','*.IMG','*.GOG']],note:'The music is in the CD\'s own tracks: choose the .bin and the .cue together to hear it.'}],onStart:take});
+  about:{status:'The whole game by the original\'s rules, compared with it step by step.',bring:'your own copy of Entomorph: Plague of the Darkfall for Windows (1995): the image of its CD (.bin with its .cue), the folder of the disc or of an installed copy, or a zip or .rar of either.',buy:{label:'Entomorph on GOG',href:'https://www.gog.com/en/game/entomorph_plague_of_the_darkfall'}},
+  titles:[{id:'entomorph',name:'Entomorph: Plague of the Darkfall',needs:[['SYSFILE.LIB','*.ZIP','*.BIN','*.ISO','*.IMG','*.GOG']],note:'The music is in the CD\'s own tracks: choose the .bin and the .cue together to hear it. Songs beside an installed game (Track02.ogg and on) are found by themselves.'}],onStart:take});
 addEventListener('error',e=>{const t='Something went wrong: '+(e.message||e);if($('load').style.display!=='none')$('loadmsg').textContent=t;else say(t);});
 window.ENTO={get S(){return S;},get V(){return V;},get field(){return FIELD;},get sound(){return SND;},get disc(){return DISC;},get menu(){return MENU;},take};
 })();

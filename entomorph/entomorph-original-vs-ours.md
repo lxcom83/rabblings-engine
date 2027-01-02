@@ -70,4 +70,5 @@ Each is on purpose, or cannot be told by a player.
 - Films, voices, sounds and music: which one is played when comes from the same rules, but how they sound next to each other was not measured.
 - Acid Bolt, because it stops the original.
 - Real players' speed and feel over an evening, a real phone and a real controller (made-up touches and presses only).
-- The other releases (DOS, later patches, other languages): only this one was at hand.
+- The other releases: GOG's (sold at https://www.gog.com/en/game/entomorph_plague_of_the_darkfall), the 1.1 patch, which GOG's copy is said not to have, and the Macintosh one. Only the 1995 CD was at hand.
+  Songs beside the game as files (Track02.ogg and on, as some shop copies have them) were tried with a copy laid out that way by us, not with GOG's own.

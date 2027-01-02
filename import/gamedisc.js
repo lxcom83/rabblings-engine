@@ -1,10 +1,12 @@
 /* Rabblings engine: a player's files wherever they lie: the game's folder, a zip (or .rar, where import/rar.js is loaded) of it, or the image of its CD (.iso, .gog, .img, or .bin with its .cue).
    Nothing big is read before it is asked for, so films, voices and music cost no memory until they are heard. Our own code, shared.
-     await RabGameDisc.open(files, {rank, longest, zip, iso, cue}) -> D
+     await RabGameDisc.open(files, {rank, longest, zip, iso, cue, decode}) -> D
          files:   [File] (a folder's files keep their folder, webkitRelativePath or .path), or a Map of NAME -> {size, read() -> bytes, blob?}
          rank:    optional, (path) -> number: where a name lies in several folders of the disc, the lowest goes first (else the disc's own order)
          longest: optional, seconds: no song is read further than this (1200)
          zip, iso, cue: optional, the readers (import/zip.js, iso.js, cue.js); found by themselves where they are loaded
+         decode:  optional, (bytes) -> Int16Array: for songs that lie beside the game as files, as shops sell some CD games: TRACK02.OGG, track 3.mp3 ...
+                  (.ogg, .mp3, .flac, .wav). The number is the CD's own. Found by itself in a browser. They are used when there is no track list
      D.has(path), D.size(path), await D.read(path) -> bytes | null     path: 'WORLDS/HOME.LIB' or just 'HOME.LIB', in any case; the last folder counts
      D.names()       every file's own name, upper case
      D.songs         [numbers] of the CD's sound tracks;   D.tracks: how many;   await D.track(n) -> Int16Array (stereo, 44100) | null
@@ -31,9 +33,14 @@ async function open(files,o){o=o||{};const iso=find(o.iso,'RabIso','./iso.js'),c
   for(const d of discs)if(!blobs.has(d.n)&&tracks.some(t=>t.audio&&t.file===d.n))try{blobs.set(d.n,new Blob([await d.x.read()]));}catch(e){no(d.n,e);}
   const get=p=>{const q=p.toUpperCase().replace(/\\/g,'/').split('/'),n=q.pop();return q.length&&by.get(q.pop()+'/'+n)||by.get(n);};
   /* a track list may speak of its image by a name the player has changed since */
-  const blob=n=>blobs.get(n)||(DISC.test(n)?image:null),songs=tracks.filter(t=>t.audio).map(t=>t.n),most=(o.longest||1200)*44100*4;
+  const blob=n=>blobs.get(n)||(DISC.test(n)?image:null),loose=new Map();let songs=tracks.filter(t=>t.audio).map(t=>t.n);
+  if(!songs.length){for(const k of by.keys()){const m=/^TRACK[ _-]?(\d{1,2})\.(OGG|FLAC|MP3|WAV)$/.exec(k);if(m&&+m[1]&&!loose.has(+m[1]))loose.set(+m[1],by.get(k));}songs=[...loose.keys()].sort((a,b)=>a-b);}
+  const most=(o.longest||1200)*44100*4;
   return {said,image:imageName,songs,tracks:songs.length,has:p=>!!get(p),size:p=>{const x=get(p);return x?x.size:0;},names:()=>[...by.keys()].filter(k=>!k.includes('/')),read:async p=>{const x=get(p);return x?x.read():null;},
-    async track(n){const b=cue&&cue.audio(tracks,n,blob);if(!b)return null;const s=new Uint8Array(await b.slice(0,most).arrayBuffer());return new Int16Array(s.buffer,0,s.byteLength>>2<<1);}};}
+    async track(n){if(loose.size){const x=loose.get(n);return x?(o.decode||decoded)(await x.read()):null;}const b=cue&&cue.audio(tracks,n,blob);if(!b)return null;const s=new Uint8Array(await b.slice(0,most).arrayBuffer());return new Int16Array(s.buffer,0,s.byteLength>>2<<1);}};}
+/* a song file, by the browser's own decoder, at the CD's rate */
+async function decoded(b){const A=root.OfflineAudioContext||root.webkitOfflineAudioContext;if(!A)throw new Error('This browser cannot play the song files beside the game.');let q;try{q=await new A(2,1,44100).decodeAudioData(b.slice().buffer);}catch(e){throw new Error('This browser cannot play this song file.');}
+  const L=q.getChannelData(0),R=q.numberOfChannels>1?q.getChannelData(1):L,s=new Int16Array(L.length*2);for(let i=0;i<L.length;i++){s[2*i]=Math.max(-1,Math.min(1,L[i]))*32767;s[2*i+1]=Math.max(-1,Math.min(1,R[i]))*32767;}return s;}
 const api={open};
 if(node)module.exports=api;else root.RabGameDisc=api;
 })(typeof self!=='undefined'?self:this);

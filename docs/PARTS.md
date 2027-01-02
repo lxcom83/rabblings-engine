@@ -19,7 +19,7 @@ See them all at work in `showcase/index.html` (the Old Keep). Its art, sounds an
 | Made-up sounds | `audio/foley.js` | Fire, wind, water, steps, doors, creatures, spells: 21 sounds made from sums |
 | Amiga disks | `import/adf.js` | Lists and reads the files on an `.adf` disk. `ui/loadscreen.js` opens them for any game that asks with `amiga: true`, also inside zips |
 | Amiga and Atari ST pictures | `import/amiga.js` | Bitplanes in the four usual layouts, and palettes |
-| A game's disc | `import/gamedisc.js` | One way to a game's files, by folder and name, whether the player gave a CD image with its track list, a folder or a zip; and its music tracks |
+| A game's disc | `import/gamedisc.js` | One way to a game's files, by folder and name, whether the player gave a CD image with its track list, a folder or a zip; and its music tracks, from the track list or from song files beside the game (`Track02.ogg` and on) |
 | `.rar` archives | `import/rar.js` | Our own reader for RAR 5. `ui/loadscreen.js` opens them for every game and fetches this file only then. Passwords, older kinds and split archives are refused in words |
 | Smacker films | `import/smk.js` | `.smk`, as many 1990s CD games have them |
 | IFF pictures | `import/iff.js` | Deluxe Paint pictures with their turning colours, the parts of any IFF file, and packed runs both ways |
