@@ -1,5 +1,5 @@
 # Ultima Underworld I and II: how far it has come, for the progress page (docs/PROGRESS.md).
-# Checked against underworld/ORIGINAL-VS-OURS.md (twenty-fifth pass), underworld/FORMATS.md, rulesets/underworld/ and the code, 2 January 2027.
+# Checked against underworld/ORIGINAL-VS-OURS.md (twenty-sixth pass), underworld/FORMATS.md, rulesets/underworld/ and the code, 2 January 2027.
 name: "Ultima Underworld I and II"
 group: "Older games"
 listed: true
@@ -8,18 +8,18 @@ tested: "GOG CD image (game.gog, both games)"
 play: "underworld/index.html"
 checks:
   files: done      # both games' files read from the CD image; tests/underworld.js
-  plays: 92        # the first game to its ending; the second from a new game to its ending by a script that sets no story mark by hand (2 January 2027); a few small rules open
-  compared: 80     # every level of the first game and every world of the second, fights, talks, keys, switches, puzzles and the endings, side by side with DOSBox in Classic; neither original was played through in one go, and five small differences in looks are listed
+  plays: 95        # both games to their endings; the second by a script that sets no story mark by hand (2 January 2027). Neither was played by a person from start to end
+  compared: 90     # every level of the first game and every world of the second side by side with DOSBox, the window drawn by the programs' own rules; fights, bows, hunger and sleep read from the programs, not watched; neither original played through in one go
   extras: 40       # the shared modern looks (view.js); few improvements of the game's own yet. A guess
   yaml: done       # rulesets/underworld/uw1 and uw2 with a README
   mods: done       # a MODS folder loaded in Step 2 and laid over the ruleset (page.js)
   saves: done      # lib/saves.js with .rabsave export and import from the Rabblings menu
-  origsaves: none  # the original's own saved games are not read
+  origsaves: done # SAVE1 to SAVE4 of either game come in with the game folder (origsave.js)
   menu: done       # the badge, the shared menu, and its button in the game's own menu and on the original's options screen
   touch: 40        # on-screen buttons for moving and acting; the panels and screens not made for a finger
   screens: 20      # small screens trimmed; no layout of its own for tall screens
-  controller: 70   # input/pad.js in play and on the title, bag, map and talk screens
+  controller: 80   # input/pad.js in play and on every screen, and it takes over in the middle of a talk or the map; not tried with a real one
 notes:
   - "Classic plays on the original's own screen."
-  - "Still open: a thrown thing does not bounce, and a few walls seen close at a slant differ a little."
-  - "Original saved games are not read yet."
+  - "The original's own four saved games come in with your game folder."
+  - "No layout of its own for tall phone screens yet."

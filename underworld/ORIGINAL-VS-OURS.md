@@ -2,13 +2,21 @@
 
 Release built against: the GOG copy (game.gog, one CD image holding both games: UW and UW2 folders). The originals were run in DOSBox 0.74 beside ours. Updated 2 January 2027.
 
-## Where Underworld stands (2 January 2027, after the twenty-fifth pass)
+## Where Underworld stands (2 January 2027, after the twenty-sixth pass)
 
-Is anything open? Yes, a short list, and none of it stops play: both games play to their endings in ours, the second now from a new game to its last scene with nothing set by hand (twenty-fifth pass).
+Is anything open? Nothing that we know of stops play, and every open point listed after the twenty-fifth pass has been worked through but the two under "Open points" that are the owner's to decide or need real devices. Both games play to their endings in ours.
 
 Still different from the originals:
-- Looks: wall pictures seen very close at a steep slant are spread a little differently; a few places are one step darker or lighter (the level 1 doors with no light, the far wall on level 7); one raised square in the second game's Void is a few pixels off; the first game's intro does not hold 7 seconds on the last guard; the ice golem's see-through body is a little weaker.
-- Rules: a thrown thing does not bounce or slide where it lands (about a quarter of a square).
+- Looks: accepted as it is, the ice golem's see-through body, a little weaker. Portcullis bars within a dot; the second game's door posts a darkness step off; the nonsense-colours kind of seeing things fitted by eye. The great gem's colours are the program's, not compared on DOSBox.
+- Rules: see "Open points" for the few small ones.
+
+What a player would notice from the twenty-sixth pass:
+- Bows, crossbows and slings work, and take arrows, bolts and stones. (They had asked for "magic missiles", which nobody has: no launcher could be fired in ours before.) Arrows fall: aim high for a far shot.
+- Your own blows follow the original's sums: slow heavy weapons build up slowly and hit hard, a dagger is ready at once, a strike from behind is easier and worse for them, and some creatures blunt or break the weapon that misses badly.
+- Swimming and wading lava are slow; levitating you hardly move along; lava burns a point at a time.
+- Hunger, sleep, healing, poison, drink, torches and dreams keep the original's times; the clock runs in real time.
+- Doors swing in steps and portcullises rise, built as the originals'.
+- The original's own four saved games come in with the game folder.
 
 What a player would notice from the last pass (the code-reading list):
 - Creatures no longer stand still while they swing: they keep backing off, closing in or drifting, so fights move about more, and a creature can back right out of reach.
@@ -942,13 +950,7 @@ Cannot be matched (or is not worth forcing). The engine owner accepted all three
 2. **Dice**: where the original's dice fall the same way on every fresh start, ours' do not. The level 7 gazer is the plain case: its rules are now the program's (twenty-third pass, 1), the original's gazer backs out to 10 eighths in its first seconds every time, ours does so in about one fight in eight.
 3. **The original's own records of opened doors** (flags 4-5, height 88-120 written into the save): not seen on the screen, ours keeps the closed door's values.
 
-Could be matched, still open (all of them looks, none stops play):
-
-4. **The wall-picture spread at close slants** (first game, a wall face a third of a square ahead seen at a steep slant): needs the original's per-square routine and span drawers read (UW.EXE 0x21EBC and segment 5624); see the twenty-third pass, 8.
-5. **The light at a few places** (no light at the level 1 doors, the level 7 far wall: one to one and a half darkness steps) and **the level 65 raised square** (a few pixels): the same routines.
-6. **The last guard's 7 s hold in the first game's intro**: needs the cut-scene player or the sound driver read; ours does not hold.
-7. **A thrown thing's bounce and slide** where it comes down (about a quarter of a square), and your look up or down added to a throw's climb.
-8. **Which worn pieces stand for body places 1 and 2** (twenty-third pass, 4): ours' choice is a guess.
+The five that were listed here as open (the picture spread at close slants, the light at a few places with the level 65 square, the last guard's hold, the bounce and your look in a throw, which worn pieces guard body places 1 and 2) are all done: twenty-fourth to twenty-sixth passes.
 
 ## Twenty-second pass: where this stopped (for the next agent)
 
@@ -1067,19 +1069,49 @@ Read this pass (UW.EXE): the draw-list builders for a floor (0x21B4A) and a wall
 
 (The scripts named in these notes, such as `u/x.py`, are working tools kept by the engine owner, not part of the engine.)
 
-## Open points, kept for later (2 January 2027)
+## Open points, kept for later (2 January 2027, after the twenty-sixth pass)
 
 None of these stops play.
 
-- Rules: a thrown thing's bounce and slide, and your look added to a throw.
-- Rules, second game: the single-target spells (Cause Fear, Charm, Poison, Paralyze and the rest of class 7, the table after DS:1B3D) still work by ours' sums, as do the lengths of Fear and Paralysis in the first game; the barter tricks of two talks (babl_hack 7, 8 and 9: Silanus, Kintara, Merzan).
-- Rules: how soon a creature's thrown stone comes down, not timed again on DOSBox since the fall was changed.
-- Looks: wall pictures close at a steep slant; the light at the level 1 doors and the level 7 far wall; the raised square on level 65; the last guard's 7 seconds in the first game's intro. The great gem's colours are from the program, not compared on DOSBox.
-- Page: the original's Detail setting does nothing; a talk or map opened with the mouse or keys cannot be taken over by a controller halfway.
-- Not done: the original's own saved games are not read; no layout of its own for tall screens.
-- Not tested: real phones and controllers; a save out to a file and back through the buttons; a natural barter across a change of look; one whole playthrough of either game beside the original.
+- For the owner: a layout of its own for tall screens would be an addition to the original's screen, so it waits for his word. Real phones and controllers are not tested (a made-up controller and a phone-sized window are).
+- Rules, small: how wide a fireball bursts and what its edge does, and the hidden spell Smite Foe, are still ours'; a blow's reach up and down (your look adds a little to where it starts, UW2.EXE 0x260D3) is not ported; lava takes a point by the picture drawn, so its pace in the original depends on the computer (ours: sixteen pictures a second); the keep's fall on coming home is counted once only.
+- Read from the programs but not watched on DOSBox: the hunger, sleep and healing times, your blows and shots, the speeds in water, lava and air.
+- Not replayed: the first game's story from start to end by script since the twenty-sixth pass (the second game's was). Neither original was played through in one go beside ours.
 
-Where to start on the rules and looks: "Twenty-third pass: where this stopped" and "Cannot match, and why", below.
+## Twenty-sixth pass (2 January 2027): the open points
+
+**The picture.** The window of both games is now drawn dot by dot by the programs' own rules in Classic: the wall, floor and ceiling fillers, the light per square and per strip, the lens, the tilt and the eye (raster.js, view.js). Same-place comparison with DOSBox, frozen: the first game's 30 places mean difference 1.1 of 255, the second's 26 places 6.2 (most of that the creatures, who stand in another step). The Detail setting does what the originals' does: Low all plain colours, Medium walls, High floors too, Very high the ceiling too; each level compared.
+
+**Doors** (the programs' 3D models 1, 12, 14, 15): frame, leaf, secret door and portcullis from their own models, five steps of 22.5 degrees or three quarters of a square up, their edges in the wall picture's plain colour.
+
+**Flat things and models**: size, darkness and soft faces by the programs. **Seeing things** (mushrooms, a spell): three kinds, rows that jump, another palette, and nonsense colours.
+
+**Films**: each picture holds as long as the original's; a press moves on a line, Escape or two quick taps end the film.
+
+**Throws** bounce, roll, slide and wear (UW.EXE 0x2B5DC, 0x2C9A0, 0x2CFD7), and your look counts. **Spells on one target** and **bargaining** are the programs'.
+
+**Living** (survive.js): hunger, tiredness, healing, mana, poison and drink go by a count of 21 seconds (20 in the second game); torches burn by it; swimming wears you out by your skill and load; sleep by bed, ground or dream plant; dreams in order; the second game's vivid dreams; Killorn's countdown. The clock is real time (ours had run six times too fast) and starts at 19:00 and 5:00.
+
+**Your blows** (UW.EXE 0x25406 the strength, 0x24AC9 the aim, 0x24CB5 the hurt; UW2.EXE 0x26D02, 0x262F7, 0x26543, the same):
+
+| What | The program |
+|---|---|
+| Aim | half of attack + the weapon's skill + a seventh of dexterity, 7 more on Easy, 0 to 4 more the further behind it you stand; + 0 to 30, less its defence: over 15 hits, over 28 is doubled one time in two, under 3 on a hard creature wears your weapon |
+| Strength | weapon: its number for the swing + a ninth of your strength; fists: 4 + a sixth of your strength + two fifths of the skill |
+| Hurt | that many pips of dice x the charge / 128 + the same 0 to 4, less the armour where it lands (two thirds more on a fierce one) |
+| Charge | the weapon's own speed out of 100 each sixteenth of a second, from its least to its most |
+
+**Your shots** (UW.EXE 0x277FF, 0x2776D, 0x27EF1, 0x2B2BD; UW2.EXE 0x2C98A): a launcher's row names what it takes (0 stone, 1 bolt, 2 arrow) and gives the speed, 15 for all; the missile's row the hurt, x (3/4 + a 32nd a point of missile skill), a good or bad test of the skill changing it. Spells take their own row with no test. Whatever has not flag 8 in COMOBJ.DAT falls, acid too. No room 7 eighths ahead: "You need more space to fire that weapon." In Classic an arrow goes where the pointer is; in Rabblings it is lobbed to what you aim at.
+
+**Speeds** (the seven bytes at DS:D4, UW.EXE 0x1D3DC): of your run, water .3, lava .5 (.7), flying .7, levitating .1 (.05), slow fall .2. **Lava**: one chance in five each picture of one point; the dragon skin boots (47) stop it.
+
+**Timer triggers** (UW2.EXE 0x37D39, 0x32CB5): one count of quarter seconds, 0 to 127; a timer goes off at each multiple of its height + 1, only within eight squares of you. Checked on DOSBox: the sixteen moving floors of level 3 stood exactly as this says at two times, and did not move with you far away. Ours had one second a step, and everywhere.
+
+**Original saves** (origsave.js): SAVE1 to SAVE4 of either game are read (the character, every level, the story marks, the schedule) and put into empty slots once; spells running at the time are left behind.
+
+**The page**: a controller takes over in the middle of a talk or over the map; a save goes out to a file and comes back (tested through the buttons).
+
+Checks: tests/underworld.js (83 by itself, 96 and 141 with the games), tests/underworld_page.py with both folders, every level of both games walked for errors (none), and the second game's story by script: one run in four reached the ending; the other three stopped at the script's own weak spot, a wrong answer to the Bishop, seen before this pass too.
 
 ## Twenty-fifth pass (2 January 2027): the second game's story played through
 
@@ -1156,4 +1188,4 @@ The work of the passes above was joined to the engine as it is live (engine 1efa
 
 ## Our stand-ins, marked "(ours)"
 
-In `rulesets/underworld/uw1/` and `uw2/`, where a mod can change them: when Garamon's dreams come, how often timers tick, the silver tree, spell strengths, and the other lines marked "(ours)" in `rules.yaml` and `spells.yaml`.
+In `rulesets/underworld/uw1/` and `uw2/`, where a mod can change them: the strengths of the wider spells in `spells.yaml`, the fireball's burst, and how the music is picked. The fight, speed, hunger and timer numbers that were here are now the programs' (twenty-sixth pass).
