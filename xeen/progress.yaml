@@ -1,5 +1,5 @@
 # World of Xeen (with Swords of Xeen): how far it has come, for the progress page (docs/PROGRESS.md).
-# Checked against xeen/ORIGINAL-VS-OURS.md (24 Dec), xeen/FORMATS.md, rulesets/xeen and xeen-swords, docs/ENGINE-STATUS.md and the code, 29 December 2026.
+# Checked against xeen/ORIGINAL-VS-OURS.md (2 Jan), xeen/FORMATS.md, rulesets/xeen and xeen-swords, docs/ENGINE-STATUS.md and the code, 2 January 2027.
 name: "World of Xeen"
 group: "Older games"
 listed: true
@@ -8,17 +8,18 @@ tested: "GOG CD version (Might and Magic 4-5, GOG 1207661233)"
 play: "xeen/index.html"
 checks:
   files: done      # every file of both games read, with release numbers and hashes in FORMATS.md; tests/xeen.js
-  plays: 80        # plays from New Game, all endings reached from changed saves; neither game played through to its end yet
-  compared: 70     # views, monsters, screens, shops, fights, songs and all four endings compared with DOSBox; a whole playthrough and some views not compared
-  extras: 70       # simple and wide screens, free walking, real-time fights, torchlight, larger pictures, the whole map, all optional. A guess at what is left
+  plays: 90        # all four endings reached from New Game by a program pressing a player's keys (24 Dec, Classic, Adventurer) and the optional places after them; not by a person, nor on the version as it stands. An estimate
+  compared: 85     # 97 places by day and by night, 334 monsters and 229 objects, damage of every kind, 68 spells, screens, shops, songs and all four endings beside DOSBox; the original not played through, most sounds not compared. An estimate
+  extras: 75       # bronze panels (framed or floating), free walking, real-time fights, torchlight, larger pictures, the whole map, all optional. A guess at what is left
   yaml: done       # rulesets/xeen and rulesets/xeen-swords with READMEs and OPTIONS.md
-  mods: done       # rules by entry, and pictures, sounds and music in place of the game's (main.js)
+  mods: done       # rules by entry, and pictures, sounds and music in place of the game's (main.js); the settings a mod asks for (OPTIONS.md)
   saves: done      # an automatic save and ten named ones (lib/saves.js), each can go to a file and come back
-  origsaves: none  # the original's own saved games (.WOX, .SAV) are not read
-  menu: 60         # the badge and shared menu work; the Rabblings button in the game's own menu (rule 1.13) still to add
-  touch: 70        # the phone layout with the turning pad (phone.js, ui/turnpad.js); Classic's own screens are tapped as the mouse
-  screens: 80      # upright and sideways phone layouts and the wide screen; Classic keeps its own shape
-  controller: 80   # input/pad.js in play and on the loading and menu screens; not tried through a whole game
+  origsaves: done  # World's two halves, one side alone, the floppy version's and Swords' (wox.js): loaded, written back byte for byte, and the original loads and saves ours (checked in DOSBox)
+  menu: done       # the badge, F10, and the Rabblings button in the control panel, the title's Options and Swords' title page (wayin.js, ui/menu.js)
+  touch: 85        # phone and tablet screens with every action, a button for every prompt (phone.js, wide.js, ways.js); Classic's windows have thumb-size keys; not tried on a real device
+  screens: 90      # framed and floating panels on wide and tall screens, phones both ways, stone layout on upright tablets; Classic keeps its own shape; not tried on a real device
+  controller: 85   # input/pad.js in play, on the loading screen, the menu, the heroes' page, and every button of the painted windows, letters for names; not tried with a real one, nor through a whole game
 notes:
-  - "Neither game has been played from start to end yet."
-  - "Original saved games are not read yet."
+  - "24 Dec: a program pressing a player's keys reached all four endings (Clouds, Darkside, World, Swords) from a new game; no person has yet."
+  - "Takes the game folder, a zip, or the CD image alone."
+  - "Saved games of the original in the folder stand in the Load menu; any other can be brought in, and ours written for the original, under Saves in the Rabblings menu."

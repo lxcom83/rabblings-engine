@@ -69,8 +69,8 @@ function create(o){
   /* time: 18.2 ticks a second, counted from mark() */
   mark(){marked=ticks();},since:()=>ticks()-marked,
   async wait(n){while(f.since()<n)await nap(Math.max(1,(marked+n)*TICK-now()));},
-  key(){const k=keys.shift();return k||null;},clearKeys(){keys=[];},async breath(){await nap(1);},
-  async press(){keys=[];const was=skipping;skipping=false;try{while(!keys.length)await nap(50);}finally{skipping=was;}return keys.shift();},
+  key(){const k=keys.shift();return k||null;},clearKeys(){keys=[];s.setButtons([],'any');},async breath(){await nap(1);},
+  async press(){f.clearKeys();const was=skipping;skipping=false;try{while(!keys.length)await nap(50);}finally{skipping=was;s.setButtons([]);}return keys.shift();},
   /* sound: one voice at a time, a new one stops the last; playing() is false at once where there is none, as with no sound card in the original */
   voc(n){f.quiet();const v=o.voice(n,()=>file(n));if(v){api.voice={stop:v.stop,until:now()+v.seconds*1000};}},
   playing:()=>!!api.voice&&now()<api.voice.until,quiet(){if(api.voice){api.voice.stop();api.voice=null;}},
@@ -85,7 +85,7 @@ function create(o){
   print(n,t){s.pen.x=s.box(n).l;s.pen.y=s.box(n).t;s.text(n,t);},room(n,x,y,w,h,m){s.size(n,x,y,w,h,m);},
   words:(piece,ours)=>root.XeenProgram.say(o.words(),piece,ours),fmt:root.XeenProgram.fmt,rnd:(a,b)=>a+Math.floor(Math.random()*(b-a+1)),lost,
   /* a part the player cannot skip (a last page to read), or one that can be */
-  async steady(fn){const was=skipping;skipping=false;keys=[];try{await fn(f);}finally{skipping=was;}},
+  async steady(fn){const was=skipping;skipping=false;keys=[];try{await fn(f);}finally{skipping=was;s.setButtons([]);}},
   async part(fn){try{await fn(f);return true;}catch(e){if(e!==SKIP)throw e;f.quiet();o.fx(0);return false;}}};
  const api={speed:1,voice:null,dead:false,f,get on(){return s.on;},screen:s,get shown(){return shown;},
   /* way.whole: keys do not cut it short. way.own: the game's own inks, not the film program's. way.over: drawn over what is on the screen already, in the colours of palette way.pal */

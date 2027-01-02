@@ -13,7 +13,7 @@ Read, compared and tested on our own bought copies from GOG:
 | Swords of Xeen | 1207661243 | `XEEN.DAT` (its game program) | 619,778, `a25257adb8d34bef` |
 | | | `SWORDS.EXE`, `SWRD.CC`, `SWRD.CUR` | 231,852, `424f2bad378460b4`; 13,026,924, `617609c56be3b232`; 242,048, `695de552714091d2` |
 
-The CD version is the reference for World of Xeen. The floppy version's files lying beside it load too, but nothing is measured on them (its `DARK.CUR` is a half-played game).
+The CD version is the reference for World of Xeen. The floppy version's files lying beside it load too, but nothing is measured on them but their saves.
 
 How each thing below was worked out: by reading the files' bytes and looking at what came out; by reading the two programs with a disassembler script of our own (built on Capstone), where "1813:0d05" is a place in `XEEN.DAT` as segment:offset; and by running the games in DOSBox 0.74 and comparing pictures dot by dot, sounds by spectrogram, and hit points as they changed in its memory. Each source file says at its top which places its rules came from.
 
@@ -39,6 +39,7 @@ Notes on the files, worked out by reading the player's copies and checking the r
 - Names are not stored. The name number is made from the upper-case name: start with the first letter, then for each next letter rotate the 16-bit total left by 9 and add the letter.
 - File contents in `.CC` are XORed with 0x35. `.CUR` (the starting state of the maps) is not scrambled.
 - Maps live in `XEEN.CUR` / `DARK.CUR`; art and the monster list live in `XEEN.CC` / `DARK.CC`.
+- **A new game's maps are in the `.CC` itself** (07ff:1324 in the CD's program): the first five parts of `XEEN.CC`, or six of `DARK.CC` and `SWRD.CC`, one behind the other, are the whole `.CUR`, cut into pieces because a part can be 65,535 bytes at most. Start a New Game writes it out over whatever `.CUR` is there. So a CD image without a `.CUR` is complete, and the `.CUR` in an installed folder is only what the last game left: GOG's `WORLD/XEEN.CUR` has forty of Vertigo's monsters moved and squares walked on, its `SWRD.CUR` a used line, the floppy `DARK.CUR` is a half-played game. We always begin from the archive (`XeenWox.start`) and use the `.CUR` only where an archive holds none. Checked: the start made from the archives is the same as the original's own first save after Start a New Game, but for the name, the smiths' goods and the time played.
 
 ## Maps (`maze0NNN.dat`, `mazexNNN.dat` for 100+), 892 bytes
 - 256 x 2 bytes: one per square, row by row, y going north. Four 4-bit wall numbers: west (low), south, east, north (high).
@@ -70,7 +71,7 @@ Checked against the real game: the squares you can see are drawn with the wall s
 - Monsters `NNN.mon` (attacks `NNN.att`), objects `NNN.obj`. `<style>.til` are automap tiles.
 - Object pictures 100 and up (outdoor landmarks: towns, towers, caves, pyramids, statues) are not found under `NNN.obj`. The game's file-name pattern has a letter slot; the archive number for these matches `NNN.0bj` (with a zero), so we look them up that way. Checked against the real game: 106 is a town, 107 a stone block with a door.
 - Objects can have several frames for different sides. Frame = (direction you are facing − the object's direction) & 3. With 3 frames the last side reuses frame 1 mirrored; with 2 frames, frame 1 is every side but the front. Checked: the block at map 12 (6,6) shows its plain back from the south, as in the real game.
-- Wall numbers were tried one by one in the original: see `xeen/doors.js`. Byte 818 is how hard the map's locks are to pick, 821 its grates and 822 its doors and thin walls to bash, 825 the damage of a sprung trap.
+- Wall numbers were tried one by one in the original: see `xeen/doors.js`. Byte 818 is how hard the map's locks are to pick, 821 its grates and 822 its doors and thin walls to bash, 825 the damage of a sprung trap. 816 is the first wall number that stops the party (7, or 6 on most maps of Swords). 820 is never read by the World's program; it lies where a door's own strength would.
 
 ## Map events (stage 2)
 
@@ -176,7 +177,56 @@ Each character has four lists of 9 slots, 4 bytes per slot: weapons from byte 16
 - Which effect goes with what: `effects.js`.
 
 ## Our own saves
-Kept by the engine's shared code (`lib/saves.js`), as games `xeen` and `xeen-swords`, for each copy of the game's files: `auto`, `place1` to `place10`, and `aside`, `aside2` to `aside20`: games that were in `auto` when another took its place. Every game carries a mark of its own, `gid`, to tell them apart; when all twenty are taken the one least far along goes, and the player is told. A damaged `auto` is moved to `auto-damaged`. As a file, one of these is a `.rabsave`. Its `data.save` holds `plays` (for each side: the party, purse, clock, marks, belongings and played time), where the party stands, and what scripts, doors and monsters have changed. Nothing of the game's files is in it. Saves from before 24 December 2026 (`xeenlab-...` in the browser) are copied in once and left where they were. The original's own save files are not read or written.
+Kept by the engine's shared code (`lib/saves.js`), as games `xeen` and `xeen-swords`, for each copy of the game's files: `auto`, `place1` to `place10`, and `aside`, `aside2` to `aside20`: games that were in `auto` when another took its place. Every game carries a mark of its own, `gid`, to tell them apart; when all twenty are taken the one least far along goes, and the player is told. A damaged `auto` is moved to `auto-damaged`. As a file, one of these is a `.rabsave`. Its `data.save` holds `plays` (for each side: the party, purse, clock, marks, belongings and played time), where the party stands, and what scripts, doors and monsters have changed. Nothing of the game's files is in it. Saves from before 24 December 2026 (`xeenlab-...` in the browser) are copied in once and left where they were. Besides these fields a game brought in from the original has `orig` (below) and `brought`.
+
+## The original's saved games (.WOX, .SAV), read and written by `wox.js`
+
+Read from the CD's program (07ff:0047 to 1963, 1813:13d2, 1b98:55b4, 05ee, 0fcc) and Swords', and seen in saves made in DOSBox on 2 January 2027.
+
+- **Files.** World of Xeen, CD: `XEENnn.WOX` and `DARKnn.WOX` in the folder the game runs from, nn 01 to 10. Floppy version: the same pair as `.SAV`. Darkside alone: `DARKnn` only; Clouds alone: `XEENnn` only. Swords: `SWRDnn.SAV`. Each is a whole `.CUR` archive with the same parts in the same order, the party and every map as they are now.
+- **Which is which:** `maze.pty` is 812 bytes in Clouds, 1,530 in the CD's Darkside, 1,528 in the floppy Darkside and in Swords, whose maps end at 99.
+- **The party of World of Xeen is in the Darkside's half**, also while it walks on Clouds. What Clouds' half has of it is old.
+- **`maze.nam`** (31 bytes): the name given to the game (20 letters; letters of an older name can stand behind the closing zero), at 29 the side the party is on (1: Darkside; always 1 in Swords), at 30 a mark from 1 to 254. Two halves with different marks are thrown out by the original when it starts, so both are written with one.
+- **One half only:** the original makes the other from a new game (07ff:0373). Without the Darkside's, it takes the party from Clouds' half and lowers levels above 24 to 25. Ours does the same and says so.
+
+### maze.pty
+
+| Bytes | What | Bytes | What |
+|---|---|---|---|
+| 0, 1 | How many heroes, twice | 612, 614, 616 | Day, year, minutes |
+| 2 to 9 | Their numbers in `maze.chr`, in order; 255 behind them | 618 | Food |
+| 10 to 13 | Facing, x, y, map (a town of several parts counts as its first map, squares to 31) | 620 | Light |
+| 14, 15 | Effects, music on | 624, 626, 628, 630 | Kept off: fire, electricity, cold, poison |
+| 17 | The map whose inn was last used | 638, 642 | Gold, gems (4 each) |
+| 18, 20, 21, 22 | Levitate, Wizard Eye, Clairvoyance, Walk on Water | 646, 650 | The bank's gold, gems |
+| 19 | The corner shows the map | 654 | Seconds played |
+| 23, 24, 25, 26 | Bless, Power Shield, Holy Bonus, Heroism | 658 | Rested since yesterday |
+| 27 | 1: Warrior, 0: Adventurer | 659 | Game flags, 512 bits: Clouds and Swords 0 to 255, Darkside from 256 |
+| 28 to 603 | Clouds' smiths: four lists (weapons, armour, accessories, other) of 9 x 4 smiths x 4 bytes | 723 | Auto notes, 128 bits |
+| 604, 606, 608 | Won: Clouds, Darkside, the World | 739 | Quests, 64 bits: the Darkside's from 30 |
+| 610 | A word the program sets as the party moves on (070d:084f). Leftover for us | 747 to 831 | Quest things, a count each: number 82 first (88 in Swords) |
+| | | 832 to 1407 | The Darkside's smiths (also all of Swords') |
+| | | 1408 to 1527 | 32 bits for each of the 30 heroes: what scripts remember of him |
+| | | 1528, 1529 | CD only: text while people speak, speech on |
+
+Bits are counted from the top: number n is `0x80 >> (n & 7)` of byte n / 8.
+
+### maze.chr, besides what stands above
+
+18 and 340: the side and map of the inn he was left at. 21 to 33 (odd), 34, 36, 38: what is added for a while to the seven statistics, armour class, level and age. 57 to 120: awards, two to a byte (number 64 on in the high half), but 73 and 81 in the high halves of 119 and 120, and 66 counts the Warzone. 121: his school's 39 spells. 160 to 162 and 310: Lloyd's Beacon, map, x, y and side. 163: 1 for who can cast. 164: the spell made ready; 165: what Quick does. 274 on: for other things the kind comes first and the power second, and the power may be 0. 311 to 322: resistances, his own and for a while, by turns. 323 to 338: the sixteen conditions. 339, 352, 353: no use found.
+
+### The maps
+
+- `.dat` 0 to 767: walls and squares as they are now; bit 0x80 of a square: its door or grate has been opened once. 860 to 891: the squares the party has stood on, for the map. 828 to 859: no use found, never changed.
+- `.mob`: where things, monsters and wall pictures are now, and which picture a thing has (an emptied chest). Dead monsters stand at 128,128.
+- `.evt`: a line changed by command 24 has its new command; a used-up square (14, 46) has 0 in all its lines. Nothing else changes, so the length stays.
+- The floppy version's scripts lack the CD's spoken lines (60), and its lines are numbered on accordingly. Loaded on the other version's files, scripts are matched in their order round those lines.
+
+### There and back
+
+`orig` in our game holds, for each file it came from, only what differs from the player's own new game, as copy-and-insert steps (1 to 25 KB). On the way out the file is put together again from that, and a field is written only when our game has changed it since. So a save brought in and written out at once is the same file, byte for byte, with no field excepted: 31 saves the original wrote, of both games, by `wox.js` itself. With `orig` taken away, eight of them still came out the same but for the letters behind the name, Clouds' old party and 610: the names above cover everything else in them. In the page the seconds played have moved on by then, and nothing else. Left as they were because nobody knows them or nothing of ours touches them: 14, 15, 17, 610, 622, 632 to 637, 1528, 1529 of `maze.pty`, 339, 352, 353 of a hero, the letters behind the name's end, and the old party in Clouds' half.
+
+What our game has and the file cannot hold is listed before anything is written (the button "... stay" beside the files): things and spells a mod added, a name over 15 letters, two heroes of one face, more than nine of a kind when nobody has room, numbers past what the bytes can hold, a plus on old treasure of ours, what lies on the ground after a fight, a view between two quarters, a difficulty of ours.
 
 ## The stone heads (aaze0NNN.hed, aazexNNN.hed)
 - What the two heads on the frame answer with Clairvoyance: two bytes a square (left, right), 32 squares to a row, 2,048 bytes. 0 no, 1 yes, 2 nothing. Read at 09cc:05a9, shown while a question is up; command 36 changes the pair of the party's square.

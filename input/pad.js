@@ -14,6 +14,8 @@
        (d-pad or left stick), A presses, B sends Escape. List them from lowest to highest priority.
      look(dx, dy): turn and tilt the view by these angles (radians); return false if the game cannot look freely
        right now, and the look stick then works the turn left / turn right actions instead.
+     plain: true: a key held with Ctrl, Alt or Meta does nothing in the game (RabPad.withMod(event) says so for the game's own keys)
+     an action with late:true was added after players had set their keys: it gives way to a key they gave to something else
      touch: {sel, display, css}: the game's on-screen buttons, so players can choose how they play (see below).
      type, point, slide, modal, shut: (menus with a game's own screens, asked for one by one) type: text boxes are chosen too and
        typed on letters on screen, radios are chosen, LB/RB press Left and Right where there are no tabs (a book's pages), the right
@@ -60,8 +62,13 @@ function loadPad(gp){padKey=gp?gp.id:'';const p=store.get('rabpad:'+G.game+':'+p
  pref=p?Object.assign(d,p,{binds:Object.assign(d.binds,p.binds||{})}):d;}
 const savePad=()=>{if(pref)store.set('rabpad:'+G.game+':'+padKey,pref);};
 const defKeys=a=>a.keys?a.keys.slice():a.key?[a.key]:[];
-function loadKeys(){const p=store.get('rabkeys:'+G.game)||{};kpref={};for(const a of A)kpref[a.id]=p[a.id]?p[a.id].slice():defKeys(a);}
-const saveKeys=()=>{const o={};for(const a of A)if(JSON.stringify(kpref[a.id])!==JSON.stringify(defKeys(a)))o[a.id]=kpref[a.id];store.set('rabkeys:'+G.game,o);};
+function loadKeys(){const p=store.get('rabkeys:'+G.game)||{};kpref={};for(const a of A)kpref[a.id]=p[a.id]?p[a.id].slice():defKeys(a);giveWay();}
+/* an action marked late came after players had chosen their keys: where its usual key is one that a player gave to something else, it gives way and has none */
+const gave=new Set();function giveWay(){for(const a of A){if(!a.late)continue;const d=defKeys(a);if(gave.delete(a.id)&&!(kpref[a.id]||[]).length)kpref[a.id]=d.slice();
+ if(d.length&&JSON.stringify(kpref[a.id])===JSON.stringify(d)&&A.some(b=>b!==a&&d.some(k=>(kpref[b.id]||[]).includes(k)&&!defKeys(b).includes(k)))){kpref[a.id]=[];gave.add(a.id);}}}
+/* a key pressed with Ctrl, Alt or Meta is the browser's, not the game's; unless the player has given one of those keys to an action */
+const withMod=e=>!!(e.ctrlKey||e.altKey||e.metaKey)&&!e.rabpad&&!/^(Control|Alt|Meta|Shift|Arrow)/.test(e.code||'')&&!(kpref&&Object.values(kpref).some(l=>l.some(k=>/^(Control|Alt|Meta)/.test(k))));
+const saveKeys=()=>{const o={};for(const a of A)if(!(gave.has(a.id)&&!kpref[a.id].length)&&JSON.stringify(kpref[a.id])!==JSON.stringify(defKeys(a)))o[a.id]=kpref[a.id];store.set('rabkeys:'+G.game,o);giveWay();};
 
 /* ---------- how you play: on-screen buttons ---------- */
 const TOUCH={auto:'Auto: hide them while a controller is on',on:'Always show them',off:'Off: controller, keyboard or mouse'};
@@ -225,7 +232,7 @@ function onKey(e){if(e.rabpad||!kpref||e.code==='F10')return;   /* F10 opens the
   if(e.code!=='Escape'){const l=kpref[capture.id]||(kpref[capture.id]=[]);if(capture.add){if(!l.includes(e.code))l.push(e.code);}else kpref[capture.id]=[e.code];saveKeys();}
   capture=null;drawPanel();return;}
  if(panel&&shown(panel)){if(e.type==='keydown'&&e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeSetup();}return;}
- if(topMenu())return;const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
+ if(topMenu())return;if(G.plain&&e.type==='keydown'&&withMod(e))return;const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;
  for(const a of A){const mine=kpref[a.id]||[];if(!mine.includes(e.code))continue;if(a.key===e.code&&!a.press&&!a.click)return;   /* its own key: the game handles it */
   e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;if(e.type==='keydown')down(a,'key');else up(a,'key');return;}}
 addEventListener('keydown',onKey,true);addEventListener('keyup',onKey,true);
@@ -302,7 +309,7 @@ function setup(o){G=Object.assign({game:'engine',actions:[],menus:[],look:null,t
  else{A=G.actions.filter(a=>a.id!=='controls');const b8=A.some(a=>(a.pad||[]).includes('b8'));   /* a game's own action on View (a map) keeps it: the setup is then in the Rabblings menu's Controls tab */
   A=A.concat([{id:'controls',label:'Controls setup',press:()=>openSetup(),pad:b8?[]:['b8']}]);}
  loadKeys();loadPad(pads()[0]||null);if(document.body)applyTouch();else addEventListener('DOMContentLoaded',applyTouch);if(!started){started=true;RAF(frame);}}
-window.RabPad={reach,setup,get hasSetup(){return !G.menusOnly;},inputPref,setInputPref,openSetup,closeSetup,setLook:f=>{G.look=f;},rumble,get prefs(){return pref;},get keys(){return kpref;},bindName,keyName,
+window.RabPad={reach,setup,get hasSetup(){return !G.menusOnly;},inputPref,setInputPref,openSetup,closeSetup,setLook:f=>{G.look=f;},rumble,get prefs(){return pref;},get keys(){return kpref;},withMod,bindName,keyName,
  get mode(){return topMenu()?'menu':(G.active&&!G.active())?'idle':'game';},
  _test:{firstInput,isOn,topMenu,nav,axv,hatPad,defPad,get held(){return held;}}};
 /* convenience haptic presets: RabRumble.hit() / .crit() / .bump(), or RabRumble(strong,weak,ms) */

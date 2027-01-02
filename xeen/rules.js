@@ -9,7 +9,7 @@ const WORLD=empty(),SWORDS=empty();let R=WORLD,BASE=null;   /* Swords of Xeen: W
 const newest=set=>Math.max(1,...Object.values(set).map(d=>d&&+d.version||0));
 /* read the rulesets as they ship; mods are laid over them by lay(). Gives what could not be read, in words */
 async function load(base){const Y=root.RabYaml,bad=[];
- const get=async f=>{let r;try{r=await fetch(base+f+'.yaml');if(!r.ok)throw new Error('the server answered '+r.status);return Y.parse(await r.text());}catch(e){bad.push('The rules in '+f.split('/').pop()+'.yaml could not be read: '+e.message+'.');return null;}};
+ const get=async f=>{let r;try{r=await fetch(base+f+'.yaml?v=20270102xe');if(!r.ok)throw new Error('the server answered '+r.status);return Y.parse(await r.text());}catch(e){bad.push('The rules in '+f.split('/').pop()+'.yaml could not be read: '+e.message+'.');return null;}};
  const read=async(dir,names)=>{const got=await Promise.all(names.map(f=>get(dir+f))),out={};names.forEach((f,i)=>{if(got[i])out[f+'.yaml']=got[i];});return out;};
  BASE={world:await read('',FILES),swords:await read('../xeen-swords/',['items','spells','monsters'])};lay([]);return bad;}
 /* what a mod may put in place of what: the same kind of thing as the shipped rules have there. shape(list) is every kind of value each field of its entries takes */

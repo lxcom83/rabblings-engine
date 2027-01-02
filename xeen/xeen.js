@@ -40,10 +40,10 @@ function readSprite(b){
  for(let i=0;i<n;i++){const o=2+i*4;if(o+4>b.length)break;frames.push([b[o]|b[o+1]<<8,b[o+2]|b[o+3]<<8]);}
  function cell(off,put){
   if(off+8>b.length)return [0,0];
-  const xo=b[off]|b[off+1]<<8,w=b[off+2]|b[off+3]<<8,yo=b[off+4]|b[off+5]<<8,h=b[off+6]|b[off+7]<<8;let p=off+8,y=yo;
+  const xo=b[off]|b[off+1]<<8,w=b[off+2]|b[off+3]<<8,yo=b[off+4]|b[off+5]<<8,h=b[off+6]|b[off+7]<<8,gaps=[];let p=off+8,y=yo;
   while(y<yo+h&&p<b.length){
    const len=b[p++];
-   if(len===0){y+=b[p++]+1;continue;}          // run of empty lines
+   if(len===0){const n=b[p++]+1;gaps.push([y,n]);y+=n;continue;}          // run of empty lines
    let x=xo+b[p++],used=1;
    while(used<len&&p<b.length){
     const op=b[p++];used++;const cmd=op>>5,n5=op&31;
@@ -56,18 +56,18 @@ function readSprite(b){
     else{const n3=op&7,s=(op>>2)&14;let c=b[p++];used++;for(let i=0;i<n3+3;i++){put(x++,y,c&255);c+=STEPS[s+(i&1)];}} // colour ramp
    }
    y++;}
-  return [xo+w,yo+h,yo,xo,w];}
+  return [xo+w,yo+h,yo,xo,w,gaps];}
  return {count:frames.length,frames,
   // returns {w,h,index:Uint8Array,alpha:Uint8Array} or null for an empty frame
   /* one: just the first (0) or the second (1) of a frame's two pictures */
   frame(i,one){let f=frames[i];if(!f)return null;if(one!=null){if(one&&(!f[1]||f[1]===f[0]))return null;f=[f[one],0];}const px=[];const put=(x,y,c)=>{if(x>=0&&y>=0&&x<1024&&y<1024)px.push(x,y,c);};
-   let [w,h,top,left,wide]=cell(f[0],put);if(f[1]&&f[1]!==f[0]){const [w2,h2]=cell(f[1],put);w=Math.max(w,w2);h=Math.max(h,h2);}
+   let [w,h,top,left,wide,gaps]=cell(f[0],put);if(f[1]&&f[1]!==f[0]){const [w2,h2]=cell(f[1],put);w=Math.max(w,w2);h=Math.max(h,h2);}
    if(w>1024||h>1024){w=0;h=0;}   // a damaged header (one INTRO.CC picture claims 29955 x 29959): size it from the pixels drawn instead
    if(!px.length)return null;
    for(let i=0;i<px.length;i+=3){w=Math.max(w,px[i]+1);h=Math.max(h,px[i+1]+1);}
    const index=new Uint8Array(w*h),alpha=new Uint8Array(w*h);
    for(let i=0;i<px.length;i+=3){const o=px[i+1]*w+px[i];index[o]=px[i+2];alpha[o]=255;}
-   return {w,h,index,alpha,top:top|0,left:Math.min(1023,left|0),wide:Math.min(1023-Math.min(1023,left|0),wide|0)};}};}   /* top: how far down its first line starts; left and wide: where its own frame lies (it is mirrored and shrunk about that) */
+   return {w,h,index,alpha,top:top|0,left:Math.min(1023,left|0),wide:Math.min(1023-Math.min(1023,left|0),wide|0),gaps};}};}   /* top: how far down its first line starts; left and wide: where its own frame lies (it is mirrored and shrunk about that); gaps: its runs of empty lines, [first, how many], as the file has them */
 
 // RGBA pixels for a frame, with optional crop of the drawn area
 function frameRGBA(fr,pal){const out=new Uint8ClampedArray(fr.w*fr.h*4);
@@ -91,7 +91,8 @@ function readMaze(b,id){
   wallTypes:Array.from(b.slice(782,798)),surfaceTypes:Array.from(b.slice(798,814)),floorType:b[814]};
  m.outdoors=!!(m.flags2&0x8000);m.dark=!!(m.flags2&0x4000);   // dark: the game shows nothing at all here without a Light spell
  m.style=TERRAIN[b[826]]||'town';   // indoor wall style
- m.locks={pick:b[818],grate:b[821],door:b[822],trap:b[825],chest:b[819],run:b[823]};   /* how hard this map's locks, chests and doors are (doors.js; thin walls go by the door's number), and how likely the party is to get away from a fight here, in a hundred. 820: not seen in use */
+ m.locks={pick:b[818],grate:b[821],door:b[822],trap:b[825],chest:b[819],run:b[823]};m.noPass=b[816];   /* how hard this map's locks, chests and doors are (doors.js; thin walls go by the door's number), and how likely the party is to get away from a fight here, in a hundred. 820 lies where a door's own strength would, and is near the grate's in every map, but the program never reads it (doors and walls both go by 822).
+  noPass: a wall with this number or a higher one stops the party */
  m.run=[b[815],b[824]];m.wallKind=b[826];   // where Time Distortion (and running from a fight) puts the party on this map
  return m;}
 // one square: walls are 4 bits each (west, south, east, north from low to high); y grows northward
@@ -144,15 +145,15 @@ function readCharacter(chr,k){const u16=(b,o)=>b[o]|b[o+1]<<8,o=k*354;   /* town
  const name=TXT.cstr(chr,o,'cp437',16);if(!name.trim())return null;
  return {slot:k,town:u16(chr,o+340),townSide:chr[o+18]?'dark':'clouds',name,female:!!chr[o+16],race:RACES[chr[o+17]]||'?',cls:CLASSES[chr[o+19]]||'?',
   stats:STATS.map((n,j)=>({name:n,value:chr[o+20+j*2]})),level:chr[o+35],hp:(u16(chr,o+342)<<16)>>16,sp:u16(chr,o+344),
-  /* skills (18 at 39), awards (64 at 57: low and high nibble), experience (4 at 348), the year of birth (2 at 346) */
-  skills:Array.from(chr.slice(o+39,o+57)).map(v=>v?1:0),awards:Array.from(chr.slice(o+57,o+121)).flatMap((v,i)=>[[i,v&15],[i+64,v>>4]]).filter(a=>a[1]).map(a=>a[0]),
+  /* skills (18 at 39), awards (64 at 57: low and high nibble; (game) 345e:1da4: 73 and 81 are in the high halves of the last two, and the ninth is a count of its own), experience (4 at 348), the year of birth (2 at 346) */
+  skills:Array.from(chr.slice(o+39,o+57)).map(v=>v?1:0),awards:Array.from(chr.slice(o+57,o+121)).flatMap((v,i)=>i===9?[[9,v]]:[[i,v&15],[i===62?73:i===63?81:i+64,i===17?0:v>>4]]).filter(a=>a[1]).map(a=>a[0]),
   /* how well it withstands fire, electricity, cold, poison, energy and magic (from 311, two bytes each: its own, and for now), by the scripts' numbers 52 to 57 */
   res:Object.fromEntries([0,4,2,6,8,10].map((q,i)=>[52+i,chr[o+311+q]])),bornDay:chr[o+37]||1,
   exp:(chr[o+348]|chr[o+349]<<8|chr[o+350]<<16|chr[o+351]<<24)>>>0,born:u16(chr,o+346),
   /* the spell book: 39 flags at 121, in the order of the school's list */
   book:Array.from(chr.slice(o+121,o+160)),ready:chr[o+164],quickDo:chr[o+165]&3,
-  /* belongings: weapons at 166, armour 202, jewellery 238, other things 274; 9 slots of 4 bytes: material, item (from 1), bonus, worn (0 = carried) */
-  gear:['weapons','armour','jewellery','other'].map((cat,c)=>{const g=[];for(let s=0;s<9;s++){const q=o+166+c*36+s*4;if(chr[q+1])g.push({cat,mat:chr[q],id:chr[q+1],bonus:chr[q+2],worn:chr[q+3],v:2});}return g;}).flat()};}
+  /* belongings: weapons at 166, armour 202, jewellery 238, other things 274; 9 slots of 4 bytes: material, item (from 1), bonus, worn (0 = carried). Other things: what it is comes first, its power second, and may be none */
+  gear:['weapons','armour','jewellery','other'].map((cat,c)=>{const g=[];for(let s=0;s<9;s++){const q=o+166+c*36+s*4;if(c===3?chr[q]:chr[q+1])g.push({cat,mat:chr[q],id:chr[q+1],bonus:chr[q+2],worn:chr[q+3],v:2});}return g;}).flat()};}
 /* everyone in MAZE.CHR: the game's ready-made adventurers wait at the inns */
 function readRoster(chr){const out=[];if(!chr)return out;for(let k=0;k*354+354<=chr.length;k++){const c=readCharacter(chr,k);if(c)out.push(c);}return out;}
 function readParty(chr,pty){if(!chr||!pty||pty.length<14)return null;

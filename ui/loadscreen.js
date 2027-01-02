@@ -27,6 +27,9 @@
                                  dropped or chosen on its own or inside a zip, is opened here (import/iso.js) and read like a
                                  folder, nothing copied out of it until the game reads a file; where the disc holds the same
                                  name more than once (a language's copies), the one nearest the disc's top is kept
+       tracks: true,             optional, with discs and import/cue.js: the sound tracks of a CD image are handed on too, from a .nrg or from a
+                                 .bin with its .cue (or the .ogg, .mp3 or .wav files the .cue names). Each is a File in 'all' with .track = {n, raw,
+                                 disc:{name, label}}; raw: plain samples, 16 bits, stereo, 44,100 a second. Nothing is read until the game does
        onStart({title, files, byPath, all, mods, report, how})  how: 'c', 'r' or 'mix';  files: Map of UPPER-CASE file name -> File
        amiga: true,              optional: Amiga disk images (.adf), on their own or in a zip, are opened here (import/adf.js) and read like a
                                  folder; their files are marked amiga:true, so a game can tell them from a DOS copy's of the same name. Of
@@ -130,10 +133,20 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
   /* what the bar says while a dropped folder is listed, and a word that a whole CD takes longer */
   const LONG=' (a whole CD: this takes a little longer)',BIG=n=>'Reading what you dropped'+(n?': '+n+' files':'')+(n>400&&cfg.discs?LONG:'');
   const DISC=/\.(iso|gog|bin|img|nrg)$/i,discs=!!cfg.discs&&!!root.RabIso,isDisc=x=>discs&&DISC.test(x.path||x.file.name),isCue=x=>discs&&/\.cue$/i.test(x.path||x.file.name);
+  /* the sound tracks of a disc: a .cue and the images it speaks of may come in any order, together or one after the other */
+  const cues=discs&&!!cfg.tracks&&!!root.RabCue,SOUND=/\.(ogg|mp3|wav|flac)$/i,near=new Map(),opened=new Map(),lists=[];
+  function addTrack(disc,n,b,ext,got){const f=new File([b],'track'+String(n).padStart(2,'0')+'.'+(ext||'cdda').toLowerCase());f.track={n,raw:!ext,disc};got.push({file:f,path:'CD '+disc.name+'/'+f.name});}
+  async function readCues(list,bad){for(const x of list){if(SOUND.test(x.file.name)||isDisc(x))near.set(base(x.file.name),x.file);if(!isCue(x)||x.file.size>1e6)continue;
+      const T=root.RabCue.read(await x.file.text()),names=new Set(T.map(t=>t.file));if(T.some(t=>t.audio))lists.push({name:x.file.name,T,names});}}
+  const onlySound=nm=>lists.some(c=>c.names.has(nm)&&c.T.filter(t=>t.file===nm).every(t=>t.audio));
+  function cueTracks(bad){for(const c of lists.slice()){const data=c.T.find(t=>!t.audio),D=data&&(opened.get(data.file)||c.names.size===1&&opened.size===1&&[...opened.values()][0]);if(data&&!D)continue;
+      const file=nm=>near.get(nm)||(D&&nm===data.file?D.file:null);if([...c.names].some(nm=>!file(nm)))continue;lists.splice(lists.indexOf(c),1);
+      const disc={name:c.name,label:D?D.label:''},got=[];for(const t of c.T){if(!t.audio)continue;const ext=SOUND.exec(t.file);if(t.kind==='MOTOROLA'){bad.push(c.name+': its sound is stored back to front, which is not read.');break;}
+        const b=ext?file(t.file):root.RabCue.audio(c.T,t.n,file);if(b&&b.size)addTrack(disc,t.n,b,ext&&ext[1],got);}if(D)D.sound=true;if(got.length)add(got);}}
   /* a CD image: its files handed on as Blobs that point into it (nothing is copied until the game reads one) */
   async function addDisc(file,name){progress('Reading the CD image '+name+LONG,null);const d=await root.RabIso.open(file),got=[];
     for(const p of d.files.keys()){if(cfg.discSkip&&cfg.discSkip.test(p))continue;const b=d.blob(p);if(b)got.push({file:new File([b],p.split('/').pop()),path:p,disc:true});}
-    if(!got.length)throw new Error('the disc holds no files');add(got);return got.length;}
+    if(!got.length)throw new Error('the disc holds no files');if(cues){opened.set(base(name),{file,label:d.label||'',raw:d.raw,sectors:d.sectors,name});if(d.audio)for(const t of d.tracks){const b=t.sector===2352&&t.mode===7&&d.audio(t.n);if(b)addTrack(opened.get(base(name)),t.n,b,'',got);}}add(got);return got.length;}
   /* a game that arrives zipped, or several games in one zip: opened here and read like a folder. What is plainly not the game is passed over */
   /* a file cut into numbered parts (name.001, name.002 …, as rabblings.com/tools/split makes): the parts are joined back
      into one File in number order, nothing copied. A set with a part missing is left as it is and said */
@@ -156,20 +169,22 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
       catch(e){bad.push(name+' could not be read as an Amiga disk: '+e.message+'.');}}
     return any;}
   async function addGame(list,deep){const joinBad=[];list=joinParts(list,joinBad);if(joinBad.length)say('.rl-msg1',joinBad.join(' '));const zips=list.filter(x=>isZip(x)),dsk=list.filter(x=>isDisc(x)),adf=list.filter(isAdf),rest=list.filter(x=>!isZip(x)&&!isDisc(x)&&!isCue(x)&&!isAdf(x)),bad=[],inner=[];
-    if(rest.length||(!zips.length&&!dsk.length&&!adf.length))add(rest);if(!zips.length&&!dsk.length&&!adf.length)return;
+    if(rest.length||(!zips.length&&!dsk.length&&!adf.length))add(rest);if(!zips.length&&!dsk.length&&!adf.length){if(cues){await readCues(list,bad);cueTracks(bad);if(bad.length)say('.rl-msg1',bad.join(' '));}return;}
     unzipping++;go();
-    for(const x of dsk){const name=x.file.name;try{await addDisc(x.file,name);}catch(e){bad.push(name+' could not be read as a CD: '+e.message+'.');}}
+    if(cues)await readCues(list,bad);
+    for(const x of dsk){const name=x.file.name;if(cues&&onlySound(base(name)))continue;try{await addDisc(x.file,name);}catch(e){bad.push(name+' could not be read as a CD: '+e.message+'.');}}
     for(const z of zips){const name=z.file.name;say('.rl-msg1','');progress('Opening '+name,null);
-      try{if(!root.RabZip)throw new Error('this page cannot open zips. Unzip it and choose the folder');const o=await root.RabZip.open(z.file,ZIP),got=[],lost=[...o.problems];
-        const want=o.entries.filter(e=>!e.dir&&(discs&&DISC.test(e.path)||amiga&&(deep||0)<3&&/\.zip$/i.test(e.path)||!NOT_GAME.test(e.path))),total=want.reduce((a,e)=>a+e.size,0)||1;let doneB=0;
+      try{if(!root.RabZip)throw new Error('this page cannot open zips. Unzip it and choose the folder');const o=await root.RabZip.open(z.file,ZIP),got=[],lost=[...o.problems],listed=cues&&o.entries.some(e=>/\.cue$/i.test(e.path));
+        const want=o.entries.filter(e=>!e.dir&&(discs&&DISC.test(e.path)||listed&&/\.cue$/i.test(e.path)||amiga&&(deep||0)<3&&/\.zip$/i.test(e.path)||!NOT_GAME.test(e.path))),total=want.reduce((a,e)=>a+e.size,0)||1;let doneB=0;
         for(const e of want){const short=e.path.split('/').pop();
           try{if(discs&&DISC.test(e.path)){const bl=await e.blob(n=>progress('Unpacking the CD image '+short+LONG,(doneB+n)/total));doneB+=e.size;
-                await addDisc(new File([bl],short),short);continue;}
+                if(listed){inner.push({file:new File([bl],short),path:e.path});continue;}await addDisc(new File([bl],short),short);continue;}
             const data=e.size>64*MB&&e.blob?await e.blob(n=>progress('Unpacking '+short,(doneB+n)/total)):await e.read();doneB+=e.size;progress('Unpacking '+name,doneB/total);
-            const F={file:new File([data],short),path:e.path};if(amiga&&isZip(F))inner.push(F);else if(isAdf(F))adf.push(F);else got.push(F);}
+            const F={file:new File([data],short),path:e.path};if(amiga&&isZip(F)||listed&&(isCue(F)||SOUND.test(short)))inner.push(F);else if(isAdf(F))adf.push(F);else got.push(F);}
           catch(x){lost.push(x.message);}}
         if(got.length)add(got);else if(!all.length&&!adf.length&&!inner.length)bad.push(name+' holds no files that can be read.');bad.push(...lost.filter(x=>!NOT_GAME.test(x.replace(/ was left out.*|:.*/,''))).map(x=>name+': '+x+(/[.!?]$/.test(x)?'':'.')));}
       catch(x){bad.push(name+' could not be opened: '+x.message+'.');}}
+    if(cues){cueTracks(bad);for(const D of opened.values())if(D.raw&&!D.sound&&!D.told&&D.file.size/2352-D.sectors>1500){D.told=true;bad.push(D.name+' seems to hold sound as well. Add its track list (the .cue file) and it is played.');}}
     if(adf.length)await addAdfs(adf,bad);if(inner.length)await addGame(inner,(deep||0)+1);
     unzipping--;done();refresh();if(bad.length)say('.rl-msg1',(q('.rl-msg1').textContent+' '+bad.slice(0,6).join(' ')).trim());}
   function state(t){return (t.needs||[]).map(need=>{const alts=Array.isArray(need)?need:[need];let found=null;

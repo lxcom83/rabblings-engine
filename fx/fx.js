@@ -69,12 +69,13 @@ function create(o){
   if(flash.animate)flash.animate([{opacity:1},{opacity:0}],{duration:450});}
  /* the monster being aimed at: a ring at its feet and its health above it */
  let ring=null,aimAt=null,aimHp=0;
- function aim(sp,frac,name){aimAt=sp;aimHp=frac;bar.querySelector('b').textContent=name||'';
+ function aim(sp,frac,name,far){aimAt=sp;aimHp=frac;bar.querySelector('b').textContent=name||'';
   /* the ring lies flat on the ground and is drawn after the ground but before the monsters (first of the see-through things) without marking depth, so a monster always
      covers it (never the other way round) while walls in front still hide it */
   if(!ring){const mat=new THREE.MeshBasicMaterial({map:texOf(6),alphaTest:.4,transparent:true,fog:false,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2});
    ring=new THREE.Mesh(new THREE.PlaneGeometry(1,1),mat);ring.rotation.x=-Math.PI/2;ring.renderOrder=-1;scene.add(ring);
-   pic('hud/ring-gold',p=>{mat.map=p.t;mat.needsUpdate=true;});}}
+   pic('hud/ring-gold',p=>{mat.map=p.t;mat.needsUpdate=true;});}
+  ring.material.color.set(far?0x6a6a72:0xffffff);ring.material.opacity=far?.5:1;}   /* bright: in reach; dull: not yet */
  function crosshair(on,hot){cross.style.display=on?'block':'none';cross.classList.toggle('on',!!hot);}
  function update(dt){const r=o.viewRect();cross.style.left=(r.x+r.w/2)+'px';cross.style.top=(r.y+r.h/2)+'px';
   if(aimAt&&aimAt.visible){const sp=aimAt,A=sp.userData&&sp.userData.anim,base=A&&typeof A.base==='number'?A.base:sp.position.y-sp.scale.y/2;   /* the ground, even under a flyer */ring.visible=true;ring.position.set(sp.position.x,base+.03,sp.position.z);const k=Math.max(.9,Math.min(2.6,sp.scale.x*1.25));ring.scale.set(k,k,1);

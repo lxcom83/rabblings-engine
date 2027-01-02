@@ -5,7 +5,7 @@
 'use strict';
 function create(ctx){const S=ctx.S;
 let WALL_H=2.0;            // set from the wall pictures' shape
-let EYE=0.9;              // eye height; 0.9 and a 74 degree view for the wide and simple screens
+let EYE=0.9;              // eye height; 0.9 and a 74 degree view for the bronze screens
 const texCache=new Map();
 function upscale2x(src){ // our own Scale2x-style pass: keeps hard pixel edges but rounds off stair-steps
  const w=src.width,h=src.height,si=src.getContext('2d').getImageData(0,0,w,h).data,out=document.createElement('canvas');
@@ -80,7 +80,7 @@ function buildWorld(){
  bigCache.clear();for(const m of matCache.values()){m.dispose();}matCache.clear();for(const t of texCache.values())if(t)t.dispose();texCache.clear();
  const root=new THREE.Group(),grid=new Array((ctx.area.w>>4)*(ctx.area.h>>4)).fill(null);
  for(const a of ctx.area.mazes)grid[a.gy*(ctx.area.w>>4)+a.gx]=a.maze;
- ctx.world={root,grid,heights:null,blocked:new Uint8Array(ctx.area.w*ctx.area.h)};
+ ctx.world={root,grid,of:ctx.play(),heights:null,blocked:new Uint8Array(ctx.area.w*ctx.area.h)};
  const plain=tex('f'+ctx.area.style+'1.fwl',0);if(plain&&plain.userData.w)WALL_H=S*plain.image.height/plain.image.width;ctx.world.classic=ctx.classicView();
  if(ctx.area.outdoors)buildOutdoors(root);else buildIndoors(root);
  addThings(root);
@@ -238,7 +238,7 @@ function hangUp(root){const L=[];ctx.world.hung=L;if(ctx.area.outdoors)return;fo
   const g=new THREE.BufferGeometry();g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,0,1,1,0,1],2));const m=new THREE.Mesh(g,mat('hung|none',()=>new THREE.MeshBasicMaterial({visible:false})));m.visible=false;root.add(m);const file=String(id).padStart(3,'0')+'.pic';L.push({a,o,file,n:Math.min(frameTotal(file),Math.max(1,ctx.swingOf(id))),mesh:m,cur:''});}}}
 function updateAnim(t){updateHung(t);if(!ctx.world||!ctx.world.mons)return;const scale=S/168,div=ctx.artMode==='up2'?2:ctx.artMode==='up4'?4:1;
  for(const sp of ctx.world.mons.values()){const A=sp.userData.anim;if(!A)continue;let file=A.file,i;
-  if(A.att&&t<A.att.until){file=A.att.file;i=Math.min(A.att.n-1,Math.floor((t-A.att.from)/110));}else{if(A.att){A.att=null;A.cur='x';}if(A.n<2&&A.cur!=='x'&&!sp.userData.glow&&!(sp.userData.stats&&sp.userData.stats.look))continue;i=XeenFightRules.picture(A.n,Math.floor(t/130+A.phase),sp.userData.stats&&sp.userData.stats.sways);}
+  if(A.att&&t<A.att.until){file=A.att.file;i=Math.min(A.att.n-1,Math.floor((t-A.att.from)/110));}else{if(A.att){A.att=null;A.cur='x';}if(A.n<2&&A.cur!=='x'&&!sp.userData.glow&&!(sp.userData.stats&&sp.userData.stats.look))continue;i=XeenFightRules.picture(A.n,XeenFightRules.stands(sp.userData,Math.floor(t/130+A.phase)),sp.userData.stats&&sp.userData.stats.sways);}
   /* a special monster in its own colours, or a spell's for a moment (view-classic.js); a ghost lets what is behind it through */
   const look=ctx.lookOf(sp),key=file+i+'|'+look;if(key===A.cur)continue;A.cur=key;
   const tx=tex(file,i,look?{look}:{});if(!tx)continue;sp.material=mat('sp|'+file+'|'+i+'|'+look+'|'+ctx.artMode,()=>new THREE.SpriteMaterial(look>>8===3?{map:tx,transparent:true,opacity:.25+.12*(look&3),depthWrite:false}:{map:tx,alphaTest:0.5}));

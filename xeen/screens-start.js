@@ -18,7 +18,7 @@ function create(ctx){const W=ctx.word,F=root.XeenProgram.fmt;
   const ROWS=[1,2,3,4,5,6,7,8,9,0],TITLE={start:['=Start','Start'],load:['=Load','Load'],save:['=Save','Save']}[mode],empty=W('=Empty','Empty'),L=places.map(p=>p&&Object.assign({},p));let at=0,top=0;const rest=Math.max(0,L.length-10);   /* (ours) more than ten to load from: the arrows of the scroll show the others */
   const name=i=>L[top+i]?L[top+i].name:empty,tag=i=>(L[top+i].war===undefined?'?':L[top+i].war?'W':'A')+' '+(L[top+i].lvl||1);
   const page=W('%s Game Menu',O.places);
-  const paint=()=>{if(behind){s.forget();behind();s.open(25);}const a=[W(...TITLE)];for(let i=0;i<10;i++)a.push(at===i+1?15:0,name(i),'');a.push(at&&L[top+at-1]&&!L[top+at-1].slot?(ctx.swords&&ctx.swords()?'swrd'+String(at).padStart(2,'0')+'.SAV':'DARK'+String(at).padStart(2,'0')+'.WOX'):'');s.text(25,'\r');s.text(25,F(page,...a));for(let i=0;i<10;i++)if(L[top+i])s.text(25,'\x02\x03l\x0b'+String(15+i*9).padStart(3,'0')+'\t'+String(148-s.width(tag(i))).padStart(3,'0')+(at===i+1?'\x0c15':'\x0cd')+tag(i)+'\x0cd\x01');
+  const paint=()=>{if(behind){s.forget();behind();s.open(25);}const a=[W(...TITLE)];for(let i=0;i<10;i++)a.push(at===i+1?15:0,name(i),'');a.push(at&&L[top+at-1]&&L[top+at-1].file?L[top+at-1].file:at&&L[top+at-1]&&!L[top+at-1].slot?(ctx.swords&&ctx.swords()?'swrd'+String(at).padStart(2,'0')+'.SAV':'DARK'+String(at).padStart(2,'0')+'.WOX'):'');s.text(25,'\r');s.text(25,F(page,...a));for(let i=0;i<10;i++)if(L[top+i])s.text(25,'\x02\x03l\x0b'+String(15+i*9).padStart(3,'0')+'\t'+String(148-s.width(tag(i))).padStart(3,'0')+(at===i+1?'\x0c15':'\x0cd')+tag(i)+'\x0cd\x01');
    for(const [i,x,y] of [[4,39,26],[0,187,26],[2,187,111],[5,132,123]])s.draw('scroll.icn',i,x,y);
    s.setButtons([...ROWS.map((n,i)=>[40,28+i*9,147,9,String(n)]),[174,123,24,10,'Escape'],[132,123,36,10,'S'],...(rest?[[187,26,11,10,'PageUp'],[187,111,11,10,'PageDown']]:[])]);s.show();};
   const typed=async()=>{s.open(6);s.text(6,'\r\x0cd'+W('Name for this Game',O.gameName));s.show();const n=await s.line(6,{max:20,start:'',just:1,names:1});s.close(6);return n&&n.trim();};
@@ -45,9 +45,10 @@ function create(ctx){const W=ctx.word,F=root.XeenProgram.fmt;
    if(picture){s.setButtons([],'any');while(!isKey(await beat(null,4)));picture=false;}
    /* the options */
    const B=[['S',53],['L',78],['C',103],['O',128]];
-   const menu=()=>{s.size(28,72,25,176,150);s.open(28);s.text(28,F(W(world?'Options\nWorld of Xeen':'Options\n%s of Xeen',world?O.optionsWorld:O.options),...(world&&s.isOpen?[]:['Darkside',117])));B.forEach(([,y],i)=>s.draw('start.icn',i*2,93,y));s.setButtons(B.map(([k,y])=>[93,y,134,20,k]));};
+   const R=root.XeenWayIn,menu=()=>{const ours=!!R&&R.on();s.size(28,72,25,176,ours?175:150);s.open(28);s.text(28,F(W(world?'Options\nWorld of Xeen':'Options\n%s of Xeen',world?O.optionsWorld:O.options),...(world&&s.isOpen?[]:['Darkside',117])));B.forEach(([,y],i)=>s.draw('start.icn',i*2,93,y));s.setButtons([...B.map(([k,y])=>[93,y,134,20,k]),...(ours?[R.options(s,169)]:[])]);};   /* (ours) one more, under the original's words */
    const k=await beat(menu,3);if(k===null)continue;
    if(k==='Escape'){picture=true;continue;}
+   if(k==='Rabblings'||k==='R'){if(R&&R.on())ctx.rabblings();continue;}
    if(k==='C'||k==='V'){await credits(f,s);base();f.show();picture=true;continue;}
    if(k==='S'||k==='L'){const L=k==='L'?o.loads():o.places();if(k==='L'&&!L.some(Boolean)){await note(s,W('saved games to load',O.noneKept));continue;}
     const r=await gameMenu(s,k==='S'?'start':'load',L,0,()=>{paint();menu();});if(r)return {go:k==='S'?'start':'load',...r};continue;}
@@ -57,8 +58,9 @@ function create(ctx){const W=ctx.word,F=root.XeenProgram.fmt;
    const other=()=>{s.size(28,72,25,176,75+more);s.open(28);s.text(28,F(W('Options\n%s of Xeen',O.options),world?'World':'Darkside',42+more));M.forEach(([,g],i)=>s.draw('special.icn',g,93,53+25*i));s.setButtons(M.map(([q],i)=>[93,53+25*i,134,20,q]));};
    for(;;){const q=await beat(other,3);if(q===null)continue;const m=M.find(x=>x[0]===q);if(m)return {film:m[2]};break;}}}
  /* Swords of Xeen's one title page (0616:0942): Start, Load, View Credits */
- async function swordsTitle(f,s,o){const page=()=>{s.forget();f.black();f.draw('start.int',0,0,0);f.draw('start.int',1,160,0);s.setButtons([[124,87,53,10,'S'],[126,98,47,10,'L'],[91,110,118,10,'V']],'must');s.show();};f.pal('scr.pal');page();await f.fadeIn(0x81);
+ async function swordsTitle(f,s,o){const R=root.XeenWayIn,page=()=>{s.forget();f.black();f.draw('start.int',0,0,0);f.draw('start.int',1,160,0);s.setButtons([[124,87,53,10,'S'],[126,98,47,10,'L'],[91,110,118,10,'V'],...[R&&R.on()&&R.slab(s)].filter(Boolean)],'must');s.show();};f.pal('scr.pal');page();await f.fadeIn(0x81);
   for(;;){page();const k=await s.key();if(k==='V'||k==='C'){await f.fadeOut(4);await swordsCredits(f,s);f.pal('scr.pal');page();await f.fadeIn(0x81);continue;}
+   if(k==='Rabblings'||k==='R'){if(R&&R.on())ctx.rabblings();continue;}
    if(k!=='S'&&k!=='L')continue;const L=k==='L'?o.loads():o.places();if(k==='L'&&!L.some(Boolean)){await note(s,W('saved games to load',O.noneKept));continue;}
    const r=await gameMenu(s,k==='S'?'start':'load',L,0,page);if(r)return {go:k==='S'?'start':'load',...r};}}
  /* its credits are written in the program itself, piece by piece (0616:0074): the names come from the player's own copy */

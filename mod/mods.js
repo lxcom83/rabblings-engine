@@ -23,6 +23,10 @@
          -> {mods:[{id, name, version, folder, num, meta, yaml:{file:data}, resources:Map(path -> {size, read()})}], report:[...]}
      RabMods.apply(ruleset, mods)  -> {rules, report}   ruleset is {fileName: data}; files are matched by name
      RabMods.resource(mods, path)  -> the newest mod's resource at that path, or null
+     RabMods.settings(mods, {options:{name:[allowed values]}, never:[names], sliders:[names]})
+         -> {values:{name:value}, from:{name:the mod's name}, required:{name:the mod's name}, report:[...]}   what the mods' settings: blocks ask for. The last mod
+            wins, and the report names every setting two of them disagreed on. slider: classic or rabblings sets all of sliders to 'c' or 'r' first (either word is good for one of them
+            too). Groups are allowed (movement: { free: true }): an option is known by its full name, movement.free, or by its last part. never: what belongs to the player
 
    Merging: a list whose entries carry an id merges entry by entry: an existing id changes only the values written, a
    new id adds an entry, and an entry with delete: true removes that id. Maps merge key by key. Anything else replaces
@@ -32,6 +36,8 @@
 const MB=1<<20,MAX_YAML=MB,MAX_RES=64*MB,MAX_MOD=512*MB;
 const LOOSE='loose files',over=(n,g)=>{const m=(n-g)/MB;return (m<10?m.toFixed(1):Math.round(m))+' MB over';};
 const isIdList=v=>Array.isArray(v)&&v.length>0&&v.every(e=>e&&typeof e==='object'&&!Array.isArray(e)&&'id' in e);
+const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);   /* a mod may use any word as a name, constructor and toString too */
+const own=(o,k,v)=>{if(k==='__proto__')Object.defineProperty(o,k,{value:v,enumerable:true,configurable:true,writable:true});else o[k]=v;};
 const plain=v=>v&&typeof v==='object'&&!Array.isArray(v);
 function merge(base,over){
   if(over==null)return base;if(base==null)return isIdList(over)?over.filter(e=>e.delete!==true):over;
@@ -40,7 +46,7 @@ function merge(base,over){
       if(e.delete===true){if(i>=0)list.splice(i,1);continue;}
       if(i>=0)list[i]=merge(list[i],e);else list.push(Object.assign({},e));}
     return list;}
-  if(plain(base)&&plain(over)){const out=Object.assign({},base);for(const k of Object.keys(over))out[k]=k in base?merge(base[k],over[k]):over[k];return out;}
+  if(plain(base)&&plain(over)){const out=Object.assign({},base);for(const k of Object.keys(over))own(out,k,has(base,k)?merge(base[k],over[k]):over[k]);return out;}
   return over;}
 function order(names){const list=[],problems=[];
   for(const name of names){const i=name.lastIndexOf('~');let base=name,num=null;
@@ -98,6 +104,18 @@ function apply(ruleset,mods){const rules=Object.assign({},ruleset),report=[];
   return {rules,report};}
 function resource(mods,path){path=String(path).replace(/\\/g,'/').replace(/^\.?\//,'').toLowerCase();
   for(let i=(mods||[]).length-1;i>=0;i--){const r=mods[i].resources.get(path);if(r)return r;}return null;}
-const api={LOOSE,loosePath,order,merge,fromFiles,fromZip,load,apply,resource,isIdList};
+/* the settings: blocks of the mods' metadata.yaml, in load order (Master Rules, "Mod settings"). Nothing is put into effect here: the game does that, and keeps the player's own apart */
+function settings(mods,o){const opts=o.options||{},never=new Set(o.never||[]),out={values:{},from:{},required:{},report:[]},say=t=>out.report.push(t),word=v=>v==='classic'?'c':v==='rabblings'?'r':v;
+  const known=p=>has(opts,p)?p:has(opts,p.split('.').pop())?p.split('.').pop():null,mine=p=>never.has(p)||p.split('.').some(x=>never.has(x));
+  for(const m of mods||[]){const S=m.meta&&m.meta.settings;if(S==null)continue;const at=(g,k)=>m.folder+'/metadata.yaml'+(g&&g.__lines&&has(g.__lines,k)?', line '+g.__lines[k]:'');
+    if(!plain(S)){say(m.folder+'/metadata.yaml: settings: should be a group of names and values, so it was left out.');continue;}
+    const put=(k,v)=>{if(has(out.values,k)&&out.values[k]!==v)say('Two mods disagree on the setting '+k+': '+out.from[k]+' asks for '+out.values[k]+', '+m.name+' for '+v+'. '+m.name+' is loaded later, so it wins.');out.values[k]=v;out.from[k]=m.name;};
+    if(has(S,'slider')){const v=word(S.slider);if(v==='c'||v==='r')for(const k of o.sliders||[])put(k,v);else say(at(S,'slider')+': slider is classic or rabblings, not '+JSON.stringify(S.slider)+'; it was left out.');}
+    (function walk(g,pre){for(const k of Object.keys(g)){if(!pre&&(k==='slider'||k==='required'))continue;const p=pre+k;if(mine(p)){say(at(g,k)+': '+p+' is the player\'s own to choose, so it was left out.');continue;}
+      if(plain(g[k])&&!has(opts,p)){walk(g[k],p+'.');continue;}const n=known(p);if(!n){say(at(g,k)+': this game has no setting called '+p+'; it was left out.');continue;}
+      const v=opts[n].includes(g[k])?g[k]:word(g[k]);if(!opts[n].includes(v)){say(at(g,k)+': '+p+' cannot be '+JSON.stringify(g[k])+' (it is '+opts[n].join(', ')+'); it was left out.');continue;}put(n,v);}})(S,'');
+    for(const r of [].concat(!has(S,'required')||S.required==null?[]:S.required)){const n=typeof r==='string'?known(r):null;if(!n||mine(String(r))||!has(out.values,n))say(at(S,'required')+': '+JSON.stringify(r)+' is not one of the settings this mod makes, so it cannot be required.');else out.required[n]=m.name;}}
+  return out;}
+const api={settings,LOOSE,loosePath,order,merge,fromFiles,fromZip,load,apply,resource,isIdList};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabMods=api;
 })(typeof window!=='undefined'?window:globalThis);

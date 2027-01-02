@@ -33,6 +33,7 @@ function create(ctx){
   pass:min=>ctx.passTime(min),town:i=>lines('tavern.bin')[i]||'',
   /* the bank, the temple, the training ground */
   training(m){const most=(HR.TEACHES[ctx.side()]||{})[ctx.map()]||255,full=m.level>=most;return {full,need:full?0:HR.expNeeded(m.cls,m.level)-(m.exp||0),cost:HR.trainingCost(m.level)};},
+  earned:m=>HR.expTotal(m.cls,m.level,m.exp),   /* (game) 1813:0b46, shown at 328f:0559 and 345e:2472: all a hero has ever earned, with what training took */
   trainUp(m){m.exp-=HR.expNeeded(m.cls,m.level);m.level++;ctx.setMax(m);HL.heal(m,m.maxHp);m.sp=m.maxSp;},
   temple(m,given){const t=TEMPLES[(TEMPLE_AT[ctx.side()]||{})[ctx.map()]||'poor'],lv=H.level(m),c=m.cond||{},n=k=>Number(c[k]||0);let heal=m.hp<m.maxHp?10*lv+t[0]:0;
    for(const k of ['heartbroken','weak','poisoned','diseased','insane','inlove','drunk','asleep','depressed','confused','paralysed','unconscious'])if(c[k])heal+=10*lv;
@@ -44,7 +45,8 @@ function create(ctx){
   tavern(){const [k,meals,cost]=(TAVERN_AT[ctx.side()]||{})[ctx.map()]||[0,15,10],d=ctx.side()==='clouds'?0:1;return {food:meals*Math.max(1,party().length),cost,foodText:(d?60:75)+k,tips:[[30,45,60],[30,40,50,30]][d][k],rumours:[0,10,20,0][k]};},
   signIn:async d=>{if(!inn)return ctx.signIn(d);ctx.inn.start();await inn.visit();ctx.inn.end();},inn:ctx.inn,guildMember:m=>ctx.guildMember(m),items:async(who,mode,only)=>{const r=await hero.items(who,mode,only);return typeof r==='number'?r:who;},guild:(who,info)=>magic?magic.guild(who,info):null,
   /* belongings */
-  inFight:()=>ctx.inFight(),itemName(g,ink){const pad=String(ink).padStart(2,'0'),b=g.bonus||0,flags=g.v?b&192:0,c=(flags&64?H.word('09cursed','\x0c09cursed '):'')+(flags&128?H.word('32broken','\x0c32broken '):'');return '\x0c'+pad+c+(c?'\x0c'+pad:'')+ctx.rawName(g,!!flags);},
+  inFight:()=>ctx.inFight(),itemName(g,ink){const pad='\x0c'+String(ink).padStart(2,'0'),b=g.bonus||0,flags=g.v?b&192:0,c=(flags&128?H.word('32broken','\x0c32broken '):'')+(flags&64?H.word('09cursed','\x0c09cursed '):'');   /* (game) 345e:3017: only the first letter of all is a large one */
+   return (pad+c+pad+ctx.rawName(g,!!flags)).replace(/^((?:\x0c..)+)(.)/,(q,i,l)=>i+l.toUpperCase());},
   baseName:g=>ctx.baseName(g),mayUse:(m,g)=>G.mayUse(m.cls,g),place:G.place,stops:(m,g)=>G.stops(m.gear||[],g),
   price(g,what,m){return G.cost(root.XeenRules.price(g),what,!!(m.skills&&m.skills[8]));},
   drop(m,g){const i=(m.gear||[]).indexOf(g);if(i>=0)m.gear.splice(i,1);},
@@ -60,10 +62,11 @@ function create(ctx){
   /* magic */
   caster:m=>ctx.maxSpells(m),ready(m){const L=ctx.spellsOf(m),n=m.quick||ctx.firstReady(m);return n&&L.find(x=>x.name===n);},spellsOf:m=>ctx.spellsOf(m),guildSpells:(m,all)=>ctx.guildSpells(m,all),spellWords:id=>lines('spldesc.bin')[id]||'',learn:(m,n)=>ctx.learn(m,n),fightSpell:n=>false,cannotPay:(m,n)=>ctx.cannotPay(m,n),
   /* quests and notes */
-  questItems(){const L=[],o=ctx.itemOff(),max=ctx.side()==='swords'?51:85,sw=ctx.side()==='swords';let a=0,b=0;for(let i=0;i<max;i++){const v=82+o+i,n=ctx.questCount(v);if(!n)continue;if(!sw){if(i<35&&!a){a=1;L.push(H.word('04Clouds of Xeen','*-- \x0c04Clouds of Xeen\x0cd --'));}if(i>=35&&!b){b=1;L.push(H.word('04Darkside of Xeen','*-- \x0c04Darkside of Xeen\x0cd --'));}}
-    const nm=ctx.specialName(v);L.push(!sw&&(i===17||i===26||i>=79)?n+' '+nm+(n>1?'s':' '):nm);}return L;},
-  quests(){const T=lines('qnotes.bin'),L=[];let a=0,b=0;for(let i=0;i<56;i++){if(!ctx.questFlag(i+1))continue;if(ctx.side()!=='swords'){if(i<29&&!a){a=1;L.push(H.word('04Clouds of Xeen','*-- \x0c04Clouds of Xeen\x0cd --'));}if(i>28&&!b){b=1;L.push(H.word('04Darkside of Xeen','*-- \x0c04Darkside of Xeen\x0cd --'));}}L.push(T[i]||'');}return L;},
-  autoNotes(){const T=lines('qnotes.bin'),L=[];let a=0,b=0;for(let i=0;i<128;i++){if(!ctx.noteFlag(i+1))continue;if(ctx.side()!=='swords'){if(i<72&&!a){a=1;L.push(H.word('04Clouds of Xeen','*-- \x0c04Clouds of Xeen\x0cd --'));}if(i>71&&!b){b=1;L.push(H.word('04Darkside of Xeen','*-- \x0c04Darkside of Xeen\x0cd --'));}}L.push(T[i+56]||'');}return L;},
+  /* (game) 2e24:000f, Swords' 2ca2:000f: the name of the game stands over its own, one line of the list. Swords has one name, shorter lists, and notes that count from 0 */
+  listed(n,name,of,half){const L=[],sw=ctx.side()==='swords',done={};for(let i=0;i<n;i++){if(!of(i))continue;const g=sw?'Swords':i<half?'Clouds':'Darkside';if(!done[g]){done[g]=1;L.push(H.word('04'+g+' of Xeen','\x08 \x08*-- \x0c04'+g+' of Xeen\x0cd --'));}L.push(name(i));}return L;},
+  questItems(){const o=ctx.itemOff(),sw=ctx.side()==='swords',many=i=>sw?[20,27,41].includes(i):i===17||i===26||i>=79;return H.listed(sw?51:85,i=>{const n=ctx.questCount(82+o+i),nm=ctx.specialName(82+o+i);return many(i)?n+' '+nm+(n>1?'s':' '):nm;},i=>ctx.questCount(82+o+i),35);},
+  quests(){const T=lines('qnotes.bin');return H.listed(ctx.side()==='swords'?49:56,i=>T[i]||'',i=>ctx.questFlag(i+1),29);},
+  autoNotes(){const T=lines('qnotes.bin'),sw=ctx.side()==='swords';return H.listed(sw?49:128,i=>T[i+(sw?51:56)]||'',i=>ctx.noteFlag(sw?i:i+1),72);},
   answers:()=>ctx.answers?ctx.answers():{},gameName:()=>ctx.gameName(),repaint:()=>ctx.repaint(),spoken:()=>ctx.spoken(),hushSpeech:()=>ctx.hushSpeech(),options:()=>ctx.options(),words:()=>ctx.options().text,setOption:k=>ctx.setOption(k),save:()=>ctx.save(),saveName:()=>ctx.saveName(),slots:()=>ctx.slots()};
  const town=root.XeenTown.create(H);H.townScreen=town;const helpers=Object.assign({},town);H.town=Object.assign(i=>lines('tavern.bin')[i]||'',helpers);
  const hero=root.XeenHero.create(H),magic=root.XeenMagic?root.XeenMagic.create(H):null,fight=root.XeenFightScreen?root.XeenFightScreen.create(H):null;
@@ -71,9 +74,12 @@ function create(ctx){
  /* the frame's ornaments, for the frame itself and for the pictures that fill its window */
  const surface=root.XeenScreen.create({art:ctx.art,program:()=>program,pal:ctx.pal,rect:ctx.rect});let tick=0;
  const state=()=>({levitate:ctx.buff('levitate'),secret:ctx.secret(),danger:ctx.danger(),buff:k=>ctx.buff(k),letter:party().some(m=>m.skills&&m.skills[6])?'NESW'[ctx.facing()]:'',tick,...H.heads});
- H.heads={};H.ornaments=(s,o)=>{root.XeenFrame.draw(s,{...state(),...o});for(const n of [2,10])if(s.isOpen(n))s.edge(n);};   /* the parchment beside the view lies over them */
- const extrasSig=()=>{if(!on())return 0;const o=state();return [root.XeenFrame.alive(o)?++tick:0,o.letter,talk?talk.sig():0,['fire','electricity','cold','poison'].map(k=>!!ctx.buff(k))];};
- function extras(g){if(!on())return;surface.wipe();root.XeenFrame.draw(surface,state());if(talk)talk.drawHeld(surface);surface.blit(g);}
- return {on,extras,extrasSig,screen,town,hero,magic,fight,map,talk,H,lines,setProgram(p){program=p||Pr.read(null);},reset(){texts=new Map();screen.reset();},get program(){return program;}};}
+ H.heads={};H.ornaments=(s,o)=>{root.XeenFrame.draw(s,{...state(),...o});for(const n of [2,10,35])if(s.isOpen(n))s.edge(n);};   /* the parchment beside the view lies over them */
+ /* the corner of the frame: the game's name, or the map round the party */
+ let beat=0;const corner=()=>{const o=ctx.corner&&on()&&root.XeenMap?ctx.corner():null;if(!o)return null;o.pics=root.XeenMap.pics(o);return surface.sprite(o.pics)?o:null;};
+ const cornerSig=()=>{const o=corner();if(!o||!o.asked&&!o.eye)return 0;const L=[];for(let y=o.y-3;y<=o.y+4;y++)for(let x=o.x-4;x<=o.x+3;x++){const c=!o.asked||o.seen(x,y)?o.cell(x,y):null;L.push(c?[c.north,c.west,c.ground,c.surface,c.scenery,c.top].join('.'):'');}return [o.x,o.y,o.facing,o.name,o.asked,root.XeenMap.moves(o)?++beat:0,L.join()];};
+ const extrasSig=()=>{if(!on())return 0;const o=state();return [root.XeenFrame.alive(o)?++tick:0,o.letter,talk?talk.sig():0,cornerSig(),['fire','electricity','cold','poison'].map(k=>!!ctx.buff(k))];};
+ function extras(g){if(!on())return;surface.wipe();{const o=corner();if(o)root.XeenMap.corner(surface,o,beat);}root.XeenFrame.draw(surface,state());if(talk)talk.drawHeld(surface);surface.blit(g);}
+ return {on,corner,extras,extrasSig,screen,town,hero,magic,fight,map,talk,H,lines,setProgram(p){program=p||Pr.read(null);},reset(){texts=new Map();screen.reset();surface.reset();},get program(){return program;}};}
 root.XeenClassic={create};
 })(window);

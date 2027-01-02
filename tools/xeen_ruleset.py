@@ -157,7 +157,7 @@ def spell_effects(mem):
     for i,t in enumerate(tab):
         a=CSB+t;first=next(md.disasm(mem[a:a+6],a),None)
         if first is not None and first.mnemonic=='lcall' and first.op_str.startswith('0x3908'):a=SB+int(first.op_str.split(', ')[1],16)
-        pushes=[];eff={};rnd=None;lvl=False
+        pushes=[];eff={};rnd=None;lvl=False;times=1
         for ins in md.disasm(mem[a:a+400],a):
             if ins.mnemonic=='push':
                 try:pushes.append(int(ins.op_str,0))
@@ -166,6 +166,7 @@ def spell_effects(mem):
                 if ins.op_str=='0x475c, 0x805c' and len(pushes)>=2:rnd=(pushes[-1],pushes[-2])
                 elif ins.op_str=='0x2b78, 0x3b72':lvl=True
                 pushes=[]
+            if lvl and ins.mnemonic=='shl' and ins.op_str.startswith('ax, '):times<<=int(ins.op_str.split(', ')[1],0)   # Sparks and Shrapmetal: twice the level
             if ins.mnemonic=='mov' and ins.op_str.startswith('word ptr [0x9a6'):
                 tgt,val=ins.op_str.split(', ');addr=tgt[10:16]
                 if val.startswith('0x') or val.isdigit():eff[addr]=int(val,0)
@@ -176,7 +177,7 @@ def spell_effects(mem):
         dmg=eff.get('0x9a6a')
         if dmg=='calc':
             if rnd and lvl:e['per_level']=[min(rnd),max(rnd)]
-            elif lvl:e['per_level']=[1,1]
+            elif lvl:e['per_level']=[times,times]
             elif rnd:e['kind_random']=[min(rnd),max(rnd)]
         elif isinstance(dmg,int):e['damage']=dmg
         if eff['0x9a68']=='calc' and rnd and not lvl:e['kind_random']=[min(rnd),max(rnd)]   # Elemental Storm, Prismatic Light: a random kind

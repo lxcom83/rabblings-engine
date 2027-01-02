@@ -36,6 +36,7 @@ function create(ctx){
   for(let r=0;r<h;r++){px.set(s.a.subarray(r*w,r*w+w),(y+r)*W+x);on.set(s.b.subarray(r*w,r*w+w),(y+r)*W+x);}}
  /* the game gives window 28 a new place and size for each use */
  const size=(n,x,y,w,h,m=8)=>{sized[n]=[x,y,w,h,m];};
+ const unsize=n=>{delete sized[n];};
  const isOpen=n=>wins.some(w=>w.n===n);
  /* ---------- lettering (the file 'fnt': 16 bytes a letter, two bits a dot; the second 128 letters are the small ones; widths from 4096) ---------- */
  const pen={x:0,y:0},st={ink:0,paper:PAPER,small:0,just:0};
@@ -44,6 +45,10 @@ function create(ctx){
  function letter(c,x,y){const F=getFont();if(!F)return 6;if(c===103||c===112||c===113||c===121)y++;const o=(c|st.small)*16,I=(ctx.inks&&ctx.inks()||Pr.INKS)[st.ink]||[0,st.ink,st.ink,st.ink];
   for(let r=0;r<8;r++){let v=F[o+r*2]|F[o+r*2+1]<<8;for(let q=0;q<8;q++,v>>=2){const k=v&3;if(!k)continue;const X=x+q,Y=y+r;if(X>=0&&X<W&&Y>=0&&Y<H){px[Y*W+X]=I[k];on[Y*W+X]=1;}}}
   return F[4096+(c|st.small)];}
+ /* a word by itself, for a button of ours: [colour, the first letter's, the shadow's] */
+ const measure=t=>{getFont();const was=st.small;st.small=0;let n=0;for(const c of t)n+=wide(c.charCodeAt(0));st.small=was;return n;},ink=i=>{const I=(ctx.inks&&ctx.inks()||Pr.INKS)[i];return I?I[2]:i;};
+ function write(t,x,y,[c,first=c,under]){const F=getFont();if(!F)return;for(const d of under===undefined?[0]:[1,0]){let X=x+d;for(let i=0;i<t.length;i++){const q=t.charCodeAt(i),o=q*16,Y0=y+d+(q===103||q===112||q===113||q===121?1:0);
+   for(let r=0;r<8;r++){let v=F[o+r*2]|F[o+r*2+1]<<8;for(let k=0;k<8;k++,v>>=2)if(v&3){const Xk=X+k,Y=Y0+r;if(Xk>=0&&Xk<W&&Y>=0&&Y<H){px[Y*W+Xk]=d?under:i?c:first;on[Y*W+Xk]=1;}}}X+=F[4096+q];}}}
  /* write in a window. Marks: \x03 l c r side, \x04nnn clear nnn dots, \x07nnn paper, \x08c back over a letter, \x09nnn column, \n next line,
     \x0bnnn row, \x0cnn or \x0cd ink, \r clear the window, \x01 and \x02 large and small letters, \x06 a space that never breaks */
  function text(n,t){getFont();const B=box(n),p=pen,s=String(t);let i=0;   /* the pen, the ink and the side stay as the last line left them, as in the game */
@@ -53,13 +58,12 @@ function create(ctx){
   while(i<s.length){
    /* how much fits on this line */
    let j=i,x=st.just===1?B.l:p.x,over=false,small=st.small;const w0=c=>c===32?(small?3:4):(font?font[4096+(c|small)]:6);
-   const step=()=>{if(j>=s.length)return false;const c=s.charCodeAt(j);if(c>32){x+=w0(c);j++;return true;}if(c===32){x+=small?3:4;j++;return true;}
+   const step=()=>{if(j>=s.length)return false;const c=s.charCodeAt(j);if(c>32){x+=w0(c);j++;return true;}if(c===32){x+=4;j++;return true;}   /* (game) 3853:61d4: a space counts four dots in every size when a line is measured, and is three wide when small letters are written */
     if(c===8){if(s[j+1]===' '){x-=2;j+=2;return true;}return false;}if(c===12){j+=s[j+1]==='d'?2:3;return true;}return false;};
    while(step())if(x>=B.r){over=true;break;}
    let end=j;                 // [i,end) is written on this line
-   if(over){let k=j-1;while(k>i&&s[k]!==' ')k--;if(s[k]!==' '){if(st.just!==2){if(p.x!==B.l){if(!next())return s.slice(i);continue;}end=j;}else end=j;}else{while(k>i&&s[k-1]===' ')k--;end=k;}}
-   if(st.just){let q=i,wd=0;while(q<end){const c=s.charCodeAt(q);if(c>=32){wd+=c===32&&st.just===1?4:w0(c);q++;}else if(c===8){if(s[q+1]===' ')wd-=2;q+=2;}else if(c===12)q+=s[q+1]==='d'?2:3;else break;}
-    if(s[end-1]===' ')wd-=small?3:4;
+   if(over){let k=j-1;while(k>i&&s[k]!==' ')k--;if(s[k]!==' '){if(st.just!==2){if(p.x!==B.l){if(!next())return s.slice(i);continue;}end=Math.max(i+1,j-1);}else end=j;}else{while(k>i&&s[k-1]===' ')k--;end=k;}}
+   if(st.just){let q=i,wd=0;while(q<end){const c=s.charCodeAt(q);if(c>=32){wd+=c===32?4:w0(c);q++;}else if(c===8){if(s[q+1]===' ')wd-=2;q+=2;}else if(c===12)q+=s[q+1]==='d'?2:3;else break;}
     if(st.just===2){if(p.x===B.l)p.x=B.r;p.x-=wd+1;}
     else p.x=p.x===B.l?Math.ceil((B.l+B.r+1-wd)/2):Math.ceil((2*p.x-wd)/2);}
    while(i<end){const c=s.charCodeAt(i);if(c>32){p.x+=letter(c,p.x,p.y);i++;}else if(c===32){p.x+=st.small?3:4;i++;}else if(mark())return s.slice(i);}
@@ -80,19 +84,31 @@ function create(ctx){
    default:}return false;}
   return '';}
  /* ---------- the picture on the page ---------- */
- function place(){if(!canvas)return;const r=ctx.rect();Object.assign(canvas.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});}
+ function place(){if(!canvas)return;const r=ctx.rect();Object.assign(canvas.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});lay();}
  function start(){if(depth++)return;if(!canvas){canvas=document.createElement('canvas');canvas.id=ctx.id||'xscreen';canvas.width=W;canvas.height=H;
    Object.assign(canvas.style,{position:'absolute',zIndex:ctx.id?60:7,imageRendering:'pixelated',touchAction:'none',display:'none'});document.body.appendChild(canvas);g=canvas.getContext('2d');img=g.createImageData(W,H);
    canvas.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const r=canvas.getBoundingClientRect();press((e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height,e.pointerType==='touch'?12:0);});
    addEventListener('resize',place);}
   wipe();wins.length=0;queue=[];st.ink=0;st.paper=PAPER;st.small=0;st.just=0;place();canvas.style.display='block';addEventListener('keydown',onKey,true);document.body.classList.add('xscreen-on');}
- function stop(){if(--depth)return;canvas.style.display='none';removeEventListener('keydown',onKey,true);document.body.classList.remove('xscreen-on');buttons=[];if(waiting){const w=waiting;waiting=null;w(null);}}
+ function stop(){if(--depth)return;canvas.style.display='none';removeEventListener('keydown',onKey,true);document.body.classList.remove('xscreen-on');buttons=[];lay();if(waiting){const w=waiting;waiting=null;w(null);}}
  function show(){const p=ctx.pal(),d=img.data;if(!p)return;for(let i=0,j=0;i<W*H;i++,j+=4){const c=px[i]*3;d[j]=p[c];d[j+1]=p[c+1];d[j+2]=p[c+2];d[j+3]=on[i]?255:0;}g.putImageData(img,0,0);}
  /* the same picture for somebody else's canvas */
  let spare=null;function blit(to){const p=ctx.pal();if(!p)return;if(!spare){spare=document.createElement('canvas');spare.width=W;spare.height=H;}const q=spare.getContext('2d'),im=q.createImageData(W,H),d=im.data;for(let i=0,j=0;i<W*H;i++,j+=4){if(!on[i])continue;const c=px[i]*3;d[j]=p[c];d[j+1]=p[c+1];d[j+2]=p[c+2];d[j+3]=255;}q.putImageData(im,0,0);to.drawImage(spare,0,0);}
  /* ---------- keys and the mouse. Buttons: [x,y,w,h,key]; a finger may land a little beside one ---------- */
- /* how: 'any' (a film's picture that waits for any key), 'fight' or 'must' (no way back out of it but by its own buttons), for the phone's keys */
- let how='';function setButtons(list,h){buttons=list||[];how=h||'';}
+ /* over the picture: the badge on our own button in the game's menus (wayin.js), and, with a controller connected, a place to choose for every button, so that
+    input/pad.js can go from one to the next. The mouse and the finger go through to the picture but for our own button, which has its words on a hover */
+ let layer=null,layerSig='';const pad=()=>!!(root.RabPad&&navigator.getGamepads&&[...navigator.getGamepads()].some(p=>p&&p.connected));
+ function lay(){const P=depth>0&&canvas&&how!=='type'&&pad(),L=!canvas||depth<1?[]:P?(buttons.some(b=>b[4]!=null)?buttons.filter(b=>b[4]!=null&&!/^line:/.test(b[4])):how==='any'?[[0,0,W,H,'Enter']]:[]):buttons.filter(b=>b[6]&&b[6].badge);
+  if(!L.length){if(layerSig){layerSig='';layer.style.display='none';layer.textContent='';}return;}
+  const r=canvas.getBoundingClientRect(),sig=JSON.stringify([P,L,r.left,r.top,r.width,r.height]);if(sig===layerSig)return;layerSig=sig;if(!layer){layer=document.createElement('div');layer.className='xhot';canvas.after(layer);}
+  layer.className='xhot'+(P?' pad':'');Object.assign(layer.style,{position:'absolute',pointerEvents:'none',display:'block',zIndex:canvas.style.zIndex,left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});layer.textContent='';const kx=r.width/W,ky=r.height/H;
+  for(const b of L){const mine=!!(b[6]&&b[6].badge),e=document.createElement('button');e.type='button';e.dataset.id=e.dataset.key=b[4];e.setAttribute('aria-label',mine?'Rabblings':b[4]);if(!P&&!mine)e.tabIndex=-1;
+   Object.assign(e.style,{position:'absolute',left:b[0]*kx+'px',top:b[1]*ky+'px',width:b[2]*kx+'px',height:b[3]*ky+'px',padding:0,margin:0,border:0,background:'none',pointerEvents:mine?'auto':'none',cursor:'pointer'});
+   if(mine){const n=Math.max(28,Math.min(64,Math.round(b[3]*ky*.86)));e.textContent='Rabblings';root.RabMenu.mark(e,n);Object.assign(e.style,{display:'flex',alignItems:'center',justifyContent:'flex-start',fontSize:0,touchAction:'manipulation'});if(b[3]*ky<18&&document.body.classList.contains('phone'))e.firstChild.style.visibility='hidden';   /* too low a picture for a badge: the key under it has one */e.firstChild.style.margin='0 0 0 '+Math.max(0,Math.min(3*kx,28*kx-n))+'px';e.addEventListener('pointerdown',v=>v.stopPropagation());}
+   e.onclick=()=>give(b[4]);layer.appendChild(e);}}
+ setInterval(()=>{if(depth>0||layerSig)lay();},200);   /* a controller may come or go, and a film's picture makes room for the page's own buttons */
+ /* how: 'any' (a film's picture that waits for any key), 'type' (letters are being typed), 'fight' or 'must' (no way back out of it but by its own buttons), for the phone's keys */
+ let how='';function setButtons(list,h){buttons=list||[];how=h||'';lay();}
  function press(x,y,slack){let best=null,bd=1e9;for(const b of buttons){const dx=Math.max(b[0]-x,0,x-(b[0]+b[2]-1)),dy=Math.max(b[1]-y,0,y-(b[1]+b[3]-1)),d=Math.hypot(dx,dy);if(d<bd){bd=d;best=b;}}
   give(best&&bd<=slack&&best[4]!=null&&best[4]!==0?best[4]:'click:'+Math.floor(x)+','+Math.floor(y));}
  function give(k){if(waiting){const w=waiting;waiting=null;w(k);}else if(queue.length<4)queue.push(k);}
@@ -103,15 +119,15 @@ function create(ctx){
  async function anyKey(){queue=[];for(;;){const k=await key();if(k)return k;}}
  /* type a line in a window, the way the game asks for names and sums */
  async function line(n,o={}){
-  if(ctx.typeIn&&matchMedia('(pointer:coarse)').matches){away=true;try{const t=await ctx.typeIn(o);return t==null?null:String(t).slice(0,o.max||20).replace(o.digits?/[^0-9]/g:/^$/,'');}finally{away=false;}}   /* a phone has no keys: the page's own box brings up its keyboard */
+  if(ctx.typeIn&&(pad()||matchMedia('(pointer:coarse)').matches)){away=true;try{const t=await ctx.typeIn(o);return t==null?null:String(t).slice(0,o.max||20).replace(o.digits?/[^0-9]/g:/^$/,'');}finally{away=false;}}   /* a phone has no keys: the page's own box brings up its keyboard */
   const max=o.max||20;let t=o.start||'';const at={...pen};const paint=c=>{const B=box(n),j=o.just||0;pen.x=at.x;pen.y=at.y;
    fill(B.l,at.y,B.r-B.l,9,PAPER);text(n,(j===1?'\x03c':'')+t);letter(CURSOR[c%6],pen.x,pen.y);show();};
-  const were=buttons;buttons=buttons.filter(b=>b[4]==='Escape'||b[4]==='Enter');   /* a click on an older question's Yes must not type a letter */
+  const were=buttons,wasHow=how;buttons=buttons.filter(b=>b[4]==='Escape'||b[4]==='Enter');how='type';   /* a click on an older question's Yes must not type a letter */
   ctx.typing=true;try{let c=0;for(;;){paint(c++);const k=await key(55);if(k===null)continue;if(k==='Enter'){return t;}if(k==='Escape')return null;if(k==='Backspace'){t=t.slice(0,-1);continue;}
-    if(k.length===1&&t.length<max&&(!o.digits||/[0-9]/.test(k)))t+=k;if(o.names)t=t.toLowerCase().replace(/(^| )./g,x=>x.toUpperCase());}}finally{ctx.typing=false;buttons=were;}}
+    if(k.length===1&&t.length<max&&(!o.digits||/[0-9]/.test(k)))t+=k;if(o.names)t=t.toLowerCase().replace(/(^| )./g,x=>x.toUpperCase());}}finally{ctx.typing=false;buttons=were;how=wasHow;}}
  function reset(){pics.clear();font=fontOf=null;}
  /* how wide a word is in the small letters */
  const width=t=>{getFont();const was=st.small;st.small=128;let n=0;for(const c of t)n+=wide(c.charCodeAt(0));st.small=was;return n;};
- return {width,forget:()=>{wins.length=0;},start,stop,show,blit,size,windows,open,close,isOpen,text,draw,raw,fill,wipe,sprite,box,edge,setButtons,key,anyKey,line,reset,press,send:give,get buttons(){return buttons;},get how(){return how;},get on(){return depth>0;},px,mask:on,get canvas(){return canvas;},pen};}
+ return {width,measure,write,ink,forget:()=>{wins.length=0;},start,stop,show,blit,size,unsize,windows,open,close,isOpen,text,draw,raw,fill,wipe,sprite,box,edge,setButtons,key,anyKey,line,reset,press,send:give,get buttons(){return buttons;},get how(){return how;},get on(){return depth>0;},px,mask:on,get canvas(){return canvas;},pen};}
 root.XeenScreen={create};
 })(window);

@@ -62,6 +62,8 @@ const picture=(n,step,sways)=>{n=Math.max(1,n);if(!sways||n<2)return step%n;cons
    (its own program, 24f7:00c4) */
 const GUARDS=[2,3,145,146,147],sourceGuard=(side,index)=>side==='swords'&&GUARDS.includes(index);
 const onGuard=(dmg,weapon,shot)=>weapon>=34?(shot?0:dmg)+30:0;
-const XeenFightRules={sourceGuard,onGuard,picture,order,targets,strike,brings,share,leaves,finder,turn,inSight,HATES};
+/* (game) 09cc:1481: whoever is held stands still in the picture he was caught in. u: the monster's own record here */
+const stands=(u,step)=>{if(!(u.held>0)){u.caught=null;return step;}if(u.caught==null)u.caught=step;return u.caught;};
+const XeenFightRules={sourceGuard,onGuard,picture,stands,order,targets,strike,brings,share,leaves,finder,turn,inSight,HATES};
 if(typeof module!=='undefined'&&module.exports)module.exports=XeenFightRules;else root.XeenFightRules=XeenFightRules;
 })(typeof self!=='undefined'?self:this);
