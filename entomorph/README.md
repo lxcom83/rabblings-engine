@@ -26,6 +26,7 @@ the original's own five.
 - **Saves:** the Saves tab keeps thirty (packed small: about 140,000 characters for one that has been everywhere, where a browser gives a site about five million), and also reads and writes the original's own `SAVEn.DAT`.
 - **Testing (ours, off at every start):** a Debug box, God mode (no harm, health and mana stay full) and Go to map. A save made with them is marked "(tested)".
 - **Full screen (ours, off in Classic):** the world fills a wide screen, with the game's own tubes at the sides and its buttons below; talk, lists and the game's menu lie over it.
+- **Painted frame, small map, easier levers (ours, off in Classic):** a frame of our own pictures round the full screen; a round map of what has been on the screen, kept in the saves; and levers and doors that answer from a little further up or down.
   The game still plays by its own window, so nothing gets harder or easier, except that things asleep while out of sight wake at the wider edge.
 - **Manual:** the Manual tab opens the player's own copy (a PDF), with a search.
 - **How it plays (ours, off in Classic):** sharper pictures (crisp 2x, crisp 4x or smooth), and keys in lists.
@@ -41,6 +42,8 @@ the original's own five.
 | `script.js` | Runs the game's own scripts, all 166 instructions |
 | `spells.js`, `hero.js`, `sim.js` | Spells; the hero's controls; the clock, worlds, camera, fades and saving |
 | `wide.js` | Full screen: what is shown round the game's own window, and where a press lands |
+| `painted.js` | The painted frame: where its pieces lie, and which of the game's own buttons is under each |
+| `mapview.js` | What the small map needs to know of a world |
 | `manual.yaml` | Our own list of subjects for the manual's search, by page |
 | `scene.js`, `panels.js`, `front.js` | Painting, with `render/paint8.js`: the world, the frame, windows and lists, the title and endings |
 | `sound.js`, `pointers.js`, `rules.js` | Sound through the shared mixer; the game's mouse pointers; the ruleset |

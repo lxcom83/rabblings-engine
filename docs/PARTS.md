@@ -30,6 +30,7 @@ See them all at work in `showcase/index.html` (the Old Keep). Its art, sounds an
 | Long text made small | `lib/pack.js` | At once, for the browser's small store. `RabSaves.open({pack: true})` keeps a game's saves with it: Entomorph's longest became eight times smaller. Files a player exports stay plain. With `parts` too, what has not changed since the last save is not packed again: Entomorph's longest save went from over a second to a few thousandths |
 | Testing tools | `ui/testing.js` | Debug, God mode and Go to for the menu's Testing tab, as the Master Rules ask of every game. The game says where the player is, what God mode does and how to get to a level; off at every start; what was used marks the saves "(tested)". First user: Entomorph |
 | The game's manual | `ui/manual.js` | A Manual tab in the shared menu: the player's own PDF, found among their game files or chosen by hand, with pages, zoom and a search. For scans, a game may bring its own list of subjects by page (`entomorph/manual.yaml`), never the manual's words. Uses PDF.js (`lib/pdf`), fetched only when a manual is opened |
+| A small round map | `ui/minimap.js` | A round map for the corner of any game's screen: the game hands over its land as one picture and says what has been seen; three sizes by a click, others as dots. `ui/automap.js` keeps the memory, `entomorph/mapview.js` is an example of the game's side |
 | CD track lists | `import/cue.js` | Where each track of a raw CD image begins (`.cue`), and cutting out the music |
 
 ## Giving a game the modern looks

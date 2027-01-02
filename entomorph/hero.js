@@ -28,14 +28,17 @@ function add(S){const {w,sw,uw,b,sb,d,sd,on,off,has,kind,frame,four}=S,H=8,busyS
   /* asks a thing whether it lets itself be used in some way: 4 pushed, 5 pulled, 6 and 7 before each step, 8 and 9 after it */
   const may=function*(i,ev,x,y,sort){const N=S.vars.GN,file=uw(i,122)&0xfff,h=uw(i,126)&0xfff;N[1]=1;N[14]=ev;if(file){S.reg.me=i;S.reg.other=H;S.about(i);if(sort!==3){S.reg.x=x;S.reg.y=y;}yield* S.run(file,w(i,124));}if(h)yield* S.handler(h,i,ev);return N[1];};
   /* stand rightly beside a thing to take hold of it: close enough and facing it, or not at all */
-  function lineUp(i){const f=four(H),R=S.R.play.hero.reach,r=S.relState(H,2,8),B=S.box(i,2),C=S.box(i,0),z=w(i,O.Z),X=w(H,O.X),Y=w(H,O.Y),A=Math.abs,mid=(a,c)=>a+(c-a>>1);B[0]-=z;B[2]-=z;let dx,dy,mx,my;
+  function lineUp(i){const f=four(H),R=S.R.play.hero.reach+(S.R.play.hero.ease||0),r=S.relState(H,2,8),B=S.box(i,2),C=S.box(i,0),z=w(i,O.Z),X=w(H,O.X),Y=w(H,O.Y),A=Math.abs,mid=(a,c)=>a+(c-a>>1);B[0]-=z;B[2]-=z;let dx,dy,mx,my;
     if(has(i,O.F42,[0x400,0x800,0x100,0x200][f]))return false;
     if(f===0){if(A(Y-C[2])>=A(Y-C[0]))return false;dx=mid(B[1],B[3])-X;dy=B[2]-(Y+r[0]);my=A(r[0])+R;mx=R;}
     else if(f===2){if(A(Y-C[0])>=A(Y-C[2]))return false;dx=mid(B[1],B[3])-X;dy=B[0]-(Y+r[2]);my=A(r[0])+R;mx=R;}
     else{dy=mid(B[0],B[2])-(Y+mid(r[0],r[2]));my=R;if(f===1){if(A(X-C[1])>=A(X-C[3]))return false;dx=B[1]-(X+r[3]);mx=A(r[3])+R;}else{if(A(X-C[3])>=A(X-C[1]))return false;dx=B[3]-(X+r[1]);mx=A(r[1])+R;}}
     if(A(dx)>mx||A(dy)>my)return false;const q=S.boxState(H,0,0);q[0]+=dy;q[2]+=dy;q[1]+=dx;q[3]+=dx;if(S.blocked(q,H,0,1))return false;sw(H,O.X,X+dx);sw(H,O.Y,Y+dy);frame(H,0,NONE,1,1);return true;}
+  /* (ours, only with the rule ease) a lever or a door a little to the side of where he looks; he is put in front of it when he takes hold */
+  function beside(){const most=S.R.play.hero.ease|0,at=four(H)&1?O.Y:O.X,was=w(H,at);let g=0;for(let d=4;d<=most&&!g;d+=4)for(const q of [-d,d]){sw(H,at,was+q);const i=S.usable(S.boxState(H,2,0),H)[1];sw(H,at,was);if(i&&b(i,O.SORT)===3){g=i;break;}}return g;}
   const letGo=()=>{S.charge=0;S.buttons=0;S.quiet|=1;};
   function*useOrStrike(){const [who,what]=S.usable(S.boxState(H,2,0),H),N=S.vars.GN,foe=i=>{const v=w(i,O.AIM);return v===1||v===2;};let g=0,hostile=false;if(who){g=who;hostile=foe(who);}if(what&&!g){g=what;hostile=foe(what);}
+    if(!g&&S.R.play.hero.ease)g=beside();
     const strike=S.swinging&&!has(H,170,16)&&!busyState();
     if(!g){if(strike)yield* swing(true);return;}
     if(hostile&&S.swinging){if(strike)yield* swing(true);return;}

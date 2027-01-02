@@ -16,6 +16,7 @@
 'use strict';
 const node=typeof module!=='undefined'&&module.exports,find=(own,name,file)=>own||root[name]||(node?require(file):null);
 const DISC=/\.(BIN|IMG|ISO|GOG)$/;
+const SONG=/\.(OGG|FLAC|MP3|WAV)$/i;
 async function open(files,o){o=o||{};const iso=find(o.iso,'RabIso','./iso.js'),cue=find(o.cue,'RabCue','./cue.js'),zip=find(o.zip,'RabZip','./zip.js'),by=new Map(),said=[],discs=[],cues=[],blobs=new Map();let image=null,imageName='',tracks=[];
   const no=(n,e)=>said.push(n+': '+String(e.message||e).replace(/\.?$/,'.'));const put=(p,x)=>{const q=p.toUpperCase().replace(/\\/g,'/').split('/'),n=q.pop(),k=q.length?q.pop()+'/'+n:n;if(!by.has(k))by.set(k,x);if(!by.has(n))by.set(n,x);};
   const take=(p,x)=>{const n=p.toUpperCase().replace(/\\/g,'/').split('/').pop();if(DISC.test(n)&&x.size>1<<20)discs.push({n,x});else if(/\.CUE$/.test(n)&&x.size<1<<20)cues.push({n,x});put(p,x);if(x.blob)blobs.set(n,x.blob);};
@@ -37,7 +38,7 @@ async function open(files,o){o=o||{};const iso=find(o.iso,'RabIso','./iso.js'),c
   if(!songs.length){for(const k of by.keys()){const m=/^TRACK[ _-]?(\d{1,2})\.(OGG|FLAC|MP3|WAV)$/.exec(k);if(m&&+m[1]&&!loose.has(+m[1]))loose.set(+m[1],by.get(k));}songs=[...loose.keys()].sort((a,b)=>a-b);}
   const most=(o.longest||1200)*44100*4;
   return {said,image:imageName,songs,tracks:songs.length,has:p=>!!get(p),size:p=>{const x=get(p);return x?x.size:0;},names:()=>[...by.keys()].filter(k=>!k.includes('/')),read:async p=>{const x=get(p);return x?x.read():null;},
-    async track(n){if(loose.size){const x=loose.get(n);return x?(o.decode||decoded)(await x.read()):null;}const b=cue&&cue.audio(tracks,n,blob);if(!b)return null;const s=new Uint8Array(await b.slice(0,most).arrayBuffer());return new Int16Array(s.buffer,0,s.byteLength>>2<<1);}};}
+    async track(n){if(loose.size){const x=loose.get(n);return x?(o.decode||decoded)(await x.read()):null;}const t=tracks.find(q=>q.n===n&&q.audio);if(t&&SONG.test(t.file)){const x=get(t.file);return x?(o.decode||decoded)(await x.read()):null;}/* a track list may name packed songs */const b=cue&&cue.audio(tracks,n,blob);if(!b)return null;const s=new Uint8Array(await b.slice(0,most).arrayBuffer());return new Int16Array(s.buffer,0,s.byteLength>>2<<1);}};}
 /* a song file, by the browser's own decoder, at the CD's rate */
 async function decoded(b){const A=root.OfflineAudioContext||root.webkitOfflineAudioContext;if(!A)throw new Error('This browser cannot play the song files beside the game.');let q;try{q=await new A(2,1,44100).decodeAudioData(b.slice().buffer);}catch(e){throw new Error('This browser cannot play this song file.');}
   const L=q.getChannelData(0),R=q.numberOfChannels>1?q.getChannelData(1):L,s=new Int16Array(L.length*2);for(let i=0;i<L.length;i++){s[2*i]=Math.max(-1,Math.min(1,L[i]))*32767;s[2*i+1]=Math.max(-1,Math.min(1,R[i]))*32767;}return s;}

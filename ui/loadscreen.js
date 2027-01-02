@@ -31,6 +31,7 @@
                                  .bin with its .cue (or the .ogg, .mp3 or .wav files the .cue names). Each is a File in 'all' with .track = {n, raw,
                                  disc:{name, label}}; raw: plain samples, 16 bits, stereo, 44,100 a second. Nothing is read until the game does
        onStart({title, files, byPath, all, mods, report, how})  how: 'c', 'r' or 'mix';  files: Map of UPPER-CASE file name -> File
+       manual: true,             optional: a PDF in a zip or .rar is kept with the game's files, for a game that shows its manual (ui/manual.js)
        amiga: true,              optional: Amiga disk images (.adf), on their own or in a zip, are opened here (import/adf.js) and read like a
                                  folder; their files are marked amiga:true, so a game can tell them from a DOS copy's of the same name. Of
                                  several copies of one disk the one with the plainest name is read. Zips inside a zip are opened too, three deep
@@ -179,7 +180,7 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
     for(const x of dsk){const name=x.file.name;if(cues&&onlySound(base(name)))continue;try{await addDisc(x.file,name);}catch(e){bad.push(name+' could not be read as a CD: '+e.message+'.');}}
     for(const z of zips){const name=z.file.name;say('.rl-msg1','');progress('Opening '+name,null);
       try{const packed=/\.rar$/i.test(name);if(!packed&&!root.RabZip)throw new Error('this page cannot open zips. Unzip it and choose the folder');const o=await(packed?openRar(z.file):root.RabZip.open(z.file,ZIP)),got=[],lost=[...o.problems],listed=cues&&o.entries.some(e=>/\.cue$/i.test(e.path));
-        const want=o.entries.filter(e=>!e.dir&&(discs&&DISC.test(e.path)||listed&&/\.cue$/i.test(e.path)||amiga&&(deep||0)<3&&/\.zip$/i.test(e.path)||!NOT_GAME.test(e.path))),total=want.reduce((a,e)=>a+e.size,0)||1;let doneB=0;
+        const want=o.entries.filter(e=>!e.dir&&(discs&&DISC.test(e.path)||listed&&/\.cue$/i.test(e.path)||amiga&&(deep||0)<3&&/\.zip$/i.test(e.path)||(cfg.manual&&/\.pdf$/i.test(e.path)||!NOT_GAME.test(e.path)))),total=want.reduce((a,e)=>a+e.size,0)||1;let doneB=0;
         for(const e of want){const short=e.path.split('/').pop();
           try{if(discs&&DISC.test(e.path)){const bl=await e.blob(n=>progress('Unpacking the CD image '+short+LONG,(doneB+n)/total));doneB+=e.size;
                 if(listed){inner.push({file:new File([bl],short),path:e.path});continue;}await addDisc(new File([bl],short),short);continue;}

@@ -52,6 +52,9 @@ Each is on purpose, or cannot be told by a player.
 | Saved games | Thirty files on disk | Thirty places in the browser, exported and imported as `.rabsave`. The original's own saves are read and written too |
 | **Rabblings button** (ours) | | On the game's own menu: the bronze badge on the bare stone between its five buttons |
 | Full screen (ours, off) | A window of 520 by 360 dots | The world to the edges of a wide screen. Rules, camera and talk are those of the small window; things that sleep while out of sight wake at the wider edge |
+| Frame (ours, off) | The stone frame | The same parts in our own paintings (`ui/skins/hive`), in full screen only |
+| Minimap (ours, off) | None | What has been on the screen, without rooms still under their black sheets; people only while they are in view. In full screen only |
+| Levers (ours, off) | A lever or door answers only from some 10 dots up or down (checked in the original at MIDWEST 1405,1629 and 1405,1614) | Easier: 24 dots more |
 | Manual (ours) | A printed Rule Book | The player's own PDF, opened from the Rabblings menu |
 | Keys in lists (ours, off) | Mouse only | Under How it plays, or `menuKeys: true` in `rulesets/entomorph/play.yaml`: Esc, Enter, Y and N work |
 | Sharper pictures (ours, off) | Square dots | Under How it plays: crisp 2x, crisp 4x or smooth, worked out from the same picture |

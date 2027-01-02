@@ -27,9 +27,10 @@ function search(pages,subjects,sheets,words){const q=plain(words);if(q.length<2)
 function create(c){c=c||{};const doc=root.document,el=(t,text,css)=>{const e=doc.createElement(t);if(text!=null)e.textContent=text;if(css)e.style.cssText=css;return e;},btn=(t,f,label)=>{const b=el('button',t);b.type='button';b.onclick=f;if(label){b.title=label;b.setAttribute('aria-label',label);}return b;};
   let chosen=null,pdf=null,lib=null,texts=null,subj=null,box=null,asked='',view=null,zoom=1,drawn=new Map(),loading=null,back=null;
   const list=()=>{const l=c.found?c.found():[];return chosen?[chosen,...l]:l;};
-  async function load(src){if(pdf&&pdf.from===src)return pdf;if(loading)return loading;loading=(async()=>{if(!lib){const m=await import(base+'lib/pdf/pdf.min.mjs');lib=m.GlobalWorkerOptions?m:root.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=base+'lib/pdf/pdf.worker.min.mjs';}
-      if(pdf)pdf.doc.destroy();pdf=null;texts=null;drawn.clear();const d=await lib.getDocument({data:await src.read(),isEvalSupported:false,enableXfa:false,disableFontFace:false,useSystemFonts:true,maxImageSize:96e6}).promise;
-      pdf={doc:d,from:src,count:d.numPages};if(c.subjects&&!subj)try{subj=await c.subjects();}catch(e){subj=null;}return pdf;})().finally(()=>{loading=null;});return loading;}
+  let busy=null;/* the opening of a file under way, so that closing the reader ends it */
+  async function load(src){if(pdf&&pdf.from===src)return pdf;if(loading)return loading;const mine=loading=(async()=>{if(!lib){const m=await import(base+'lib/pdf/pdf.min.mjs');lib=m.GlobalWorkerOptions?m:root.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=base+'lib/pdf/pdf.worker.min.mjs';}
+      if(pdf)pdf.doc.destroy();pdf=null;texts=null;drawn.clear();const task=busy=lib.getDocument({data:await src.read(),isEvalSupported:false,enableXfa:false,disableFontFace:false,useSystemFonts:true,maxImageSize:96e6});let d;try{d=await task.promise;}catch(e){task.destroy();throw e;}finally{if(busy===task)busy=null;}
+      pdf={doc:d,from:src,count:d.numPages};if(c.subjects&&!subj)try{subj=await c.subjects();}catch(e){subj=null;}return pdf;})().finally(()=>{if(loading===mine)loading=null;});return mine;}
   async function words(){if(texts)return texts;const t=[];for(let i=1;i<=pdf.count;i++){const p=await pdf.doc.getPage(i),q=await p.getTextContent();t.push(q.items.map(x=>x.str+(x.hasEOL?' ':'')).join(' ').replace(/- +/g,'-'));}return texts=t;}
 
   /* ---- the reader, over everything ---- */
@@ -61,9 +62,10 @@ function create(c){c=c||{};const doc=root.document,el=(t,text,css)=>{const e=doc
     if(!r.length)side.appendChild(el('div',t.some(x=>x.length>40)?'Nothing found.':'Nothing found. This copy holds only pictures of its pages, so only our list of subjects can be searched.'));
     for(const h of r){const b=btn('',()=>{side.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');if(h.sheet)go(h.sheet);});b.className='hit';b.appendChild(el('span',h.name||'Page '+h.sheet));b.appendChild(el('small',h.name?'Page '+(h.page||'i')+' of the book'+(h.sheet?'':': look for the number at its edge'):h.text));side.appendChild(b);}
     for(const i of drawn.keys())light(i);}
-  async function open(page,ask){const src=list()[0];if(!src)return false;back=doc.activeElement;const v=reader();v.where.textContent='Opening';v.q.value=asked=ask||asked;try{await load(src);if(!view)return false;await layout();tell();if(page)go(page);if(asked)await find();return true;}
+  async function open(page,ask){const src=list()[0];if(!src)return false;back=doc.activeElement;const v=reader();v.where.textContent='Opening';v.q.value=asked=ask||asked;try{await load(src);if(!view){free();return false;}await layout();tell();if(page)go(page);if(asked)await find();return true;}
     catch(e){if(view){v.pages.textContent='This manual could not be opened: '+(e&&e.message||e)+'.';v.where.textContent='';}return false;}}
-  function close(){if(!view)return;view.off();view=null;drawn.clear();if(pdf){pdf.doc.destroy();pdf=null;texts=null;}if(back&&back.focus)back.focus();}
+  function free(){drawn.clear();if(pdf){pdf.doc.destroy();pdf=null;texts=null;}}
+  function close(){if(!view)return;view.off();view=null;if(busy){busy.destroy();busy=null;loading=null;}free();if(back&&back.focus)back.focus();}
 
   /* ---- the tab ---- */
   function tab(b){const l=list(),f=el('input');f.type='file';f.accept='.pdf,application/pdf';f.hidden=true;f.onchange=()=>{const x=f.files[0];f.value='';if(!x)return;chosen={name:x.name,read:async()=>new Uint8Array(await x.arrayBuffer())};b.textContent='';tab(b);open();};

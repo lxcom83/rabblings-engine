@@ -10,14 +10,15 @@ const wrong=(e,where)=>{console.error(e);return (where?where+' ':'')+(e&&e.messa
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;},button=(t,f)=>{const b=el('button',t);b.type='button';b.onclick=f;return b;};
 
 /* ---- how it plays: Classic changes nothing ---- */
-const styleNow=()=>HOW.get('textures')?KEPT.get('style','scale4x'):'orig',HOW=RabOptions.game('entomorph',[{k:'view',name:'Screen',c:'Original',r:'Full screen',why:'The world fills a wide screen, with the tubes at its edges and the buttons below.'},{k:'textures',name:'Pictures',c:'Original',r:'Sharper',why:'Smooth the stair-steps while keeping hard edges. The style is under Sound and screen.'},
+const styleNow=()=>HOW.get('textures')?KEPT.get('style','scale4x'):'orig',HOW=RabOptions.game('entomorph',[{k:'view',name:'Screen',c:'Original',r:'Full screen',why:'The world fills a wide screen, with the tubes at its edges and the buttons below.'},{k:'frame',name:'Frame',c:'Original',r:'Painted',why:'The stone and moss round a full screen: the game\'s own pieces, or our painted ones.'},{k:'map',name:'Minimap',c:'Off',r:'On',why:'A small map of what you have seen, at the top right of the full screen. Click it to see more of the land.'},{k:'textures',name:'Pictures',c:'Original',r:'Sharper',why:'Smooth the stair-steps while keeping hard edges. The style is under Sound and screen.'},
+  {k:'reach',name:'Levers',c:'Original',r:'Easier',why:'The original only lets you pull a lever or a door when you stand almost level with it. Easier lets you stand a little further up or down.'},
   {k:'keys',name:'Lists',c:'Mouse only',r:'Keys as well',why:'Esc, Enter, Y and N answer lists and questions, where the original only knew the mouse.'}],()=>setTimeout(()=>{looks();if(S&&FIELD&&paused)draw();}));/* at once, behind the open menu too */
-function looks(){if(FIELD)FIELD.style(styleNow());if(RULES)RULES.play.menuKeys=MENUKEYS||HOW.get('keys');}let MENUKEYS=false;
+function looks(){if(FIELD)FIELD.style(styleNow());if(RULES){RULES.play.menuKeys=MENUKEYS||HOW.get('keys');RULES.play.hero.ease=Math.max(EASE,HOW.get('reach')?24:0);}}let MENUKEYS=false,EASE=0;
 
 /* ---- the rules and any mods ---- */
 async function rules(mods){const text=async f=>{const r=await fetch('../rulesets/entomorph/'+f+'.yaml');if(!r.ok)throw new Error('The ruleset file entomorph/'+f+'.yaml could not be fetched: the server answered '+r.status+'.');return r.text();};
   const D={};for(const f of EntoRules.FILES)D[f+'.yaml']=RabYaml.parse(await text(f));let out=D;REPORT=[];if(mods.length){const A=RabMods.apply(D,mods);REPORT.push(...A.report);out=Object.assign({},D,A.rules);}
-  const q={};for(const f of EntoRules.FILES)q[f]=out[f+'.yaml'];RULES=EntoRules.build(q);RULES.version=D['play.yaml'].version;MENUKEYS=!!RULES.play.menuKeys;looks();}
+  const q={};for(const f of EntoRules.FILES)q[f]=out[f+'.yaml'];RULES=EntoRules.build(q);RULES.version=D['play.yaml'].version;MENUKEYS=!!RULES.play.menuKeys;EASE=RULES.play.hero.ease|0;looks();}
 
 /* ---- saved games: thirty places, as the original has ---- */
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s);},un64=t=>{const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;};
@@ -45,20 +46,37 @@ async function take(got){const msg=t=>{$('loadmsg').textContent=t;},step=(t,f)=>
   catch(e){msg(wrong(e));}if(LOADER)LOADER.done();}
 function begin(scripts){if(SND)SND.hush();SND=EntoSound.create({mixer:MIX,disc:DISC,settings:SET,warn:t=>console.warn(t)});
   const host={settings:SET,apply:()=>SND.apply(),keep:v=>KEPT.set('set',Object.assign({},v)),play:SND.play,playing:SND.playing,stop:SND.stop,music:n=>SND.music(n),voice:n=>SND.voice(n),film,saves,tell:say};
-  S=EntoSim.create({files:p=>DISC.read(p),rules:RULES,scripts,host,seed:Date.now()&0x3fffffff});EntoScene.add(S,RabPaint8);EntoPanels.add(S,RabPaint8);EntoFront.add(S);S.sinceStart=Date.now()&1;S.control=SET.control;S.start(S.program({intro:true}));left=0;}
+  S=EntoSim.create({files:p=>DISC.read(p),rules:RULES,scripts,host,seed:Date.now()&0x3fffffff});EntoScene.add(S,RabPaint8);EntoPanels.add(S,RabPaint8);EntoFront.add(S);S.extras.map={out:()=>MEM.toJSON(),in(o){MEM=RabAutomap.fromJSON(o).map;landOf=null;},clear(){MEM=RabAutomap.create();landOf=null;}};S.sinceStart=Date.now()&1;S.control=SET.control;S.start(S.program({intro:true}));left=0;}
 
 /* ---- the picture: the world on the flat field, the frame and the panels on the glass before it ---- */
 function screen(){V=RabView3D.create({parent:$('wrap'),fov:50,background:0,preserve:/[?&]keep\b/.test(location.search),onError:e=>say(wrong(e,'Something went wrong:'))});V.setBox(4/3);field(640);V.start(frame);}
 /* the sheets: the original's screen is 640 dots across; full screen as many as the window has room for at the same height */
-let WIDE=null,parts={};const across=()=>{const r=$('wrap').getBoundingClientRect(),a=r.width/Math.max(1,r.height);return HOW.get('view')&&a>1.4&&S?Math.min(1720,Math.round(240*a)*2):640;};
-function field(w){if(FIELD)FIELD.dispose();FIELD=RabField2D.create(V,{w,h:480});V.setBox(w/480);WIDE=w>640?EntoWide.create(S,RabPaint8,{w}):null;parts={};if(S)S.more=WIDE?WIDE.near:null;
-  world=FIELD.layer({name:'world',rect:WIDE?[0,0,w,480]:[60,30,520,360],order:0});if(WIDE)for(const n of ['left','right','foot'])parts[n]=FIELD.layer({name:n,rect:WIDE.strip(n),order:5,screen:true,clear:255});
+let WIDE=null,parts={},HIVE=null,mouse=[-1,-1];const touching=()=>document.body.classList.contains('touching');const across=()=>{const r=$('wrap').getBoundingClientRect(),a=r.width/Math.max(1,r.height);return HOW.get('view')&&a>1.4&&S?Math.min(1720,Math.round(240*a)*2):640;};
+/* the painted frame, where the player wants it: it lies over the picture, and presses go through it to the game's own buttons */
+function painted(w){if(HIVE){HIVE.remove();HIVE=null;}if(WIDE&&HOW.get('frame')){HIVE=EntoPainted.create({parent:$('wrap'),skin:'../ui/skins/hive/',icons:'../ui/skins/bronze/icons/',W:w,big:touching()});WIDE.hit=HIVE.press;}document.body.classList.toggle('hive',!!HIVE);}
+const part=(v,m)=>m>0?v/m:0;
+function gauges(frame){const g=S,O=EntoThings.O,N=g.vars.GN,held=g.slotAt?g.slotHeld:-1;let now=0,full=0;const W=g.world&&g.world.palette;if(W)for(let i=0;i<768;i++){now+=g.screenPal[i];full+=W[i];}
+  const at=HIVE.places().find(q=>(mouse[0]-q.x)**2+(mouse[1]-q.y)**2<=q.r*q.r);
+  const slots=[[222,418],[279,418],[336,419]].map(([X,Y],k)=>{const s=g.slots[k];if(!s)return null;return {key:s.look.join()+':'+now,state:k===held?'charge':'',w:52,h:52,get rgba(){const d=new Uint8ClampedArray(52*52*4),P=g.screenPal;for(let y=0;y<52;y++)for(let x=0;x<52;x++){const c=frame[(Y+y)*640+X+x]*3,j=(y*52+x)*4;d[j]=P[c];d[j+1]=P[c+1];d[j+2]=P[c+2];d[j+3]=255;}return d;}};});
+  HIVE.show({life:part(g.w(8,O.HP),g.w(8,O.HPMAX)),mana:part(g.w(8,O.MANA),g.w(8,O.MANAMAX)),claws:g.mostSwing?N[20]*0xf2aaa/65536/91:1,shell:(N[21]+g.w(8,176))*0x50e38/65536/91,charge:g.pips?g.castLevel()/g.R.play.charge.most:null,slots,over:at&&at.name,down:!!(real||FINGER.busy),open:g.menuOpen?'menu':'',light:full?Math.min(1,now/full):1});}
+/* the small map: what has been on the screen is remembered with the game and kept in its saves, whether the map shows or not */
+let MAP=null,MEM=RabAutomap.create(),landOf=null,looked='';
+function remember(x,y,w,h){if(!S.atRest||!S.world||S.hold)return;const key='world'+S.area,M=S.world.map;MEM.level(key,M.w,M.h);const at=[key,x>>4,y>>4,w,S.now>>6].join();if(at===looked&&landOf===S.world)return;looked=at;
+  if(MAP&&landOf!==S.world){MAP.land(EntoMap.land(S,EntoFormats,4));for(let r=0;r<M.h;r++)for(let c=0;c<M.w;c++)if(MEM.seen(key,c,r))MAP.open(c,r);}landOf=S.world;
+  EntoMap.look(S,x,y,w,h,(c,r)=>{if(MEM.seen(key,c,r))return;MEM.mark(key,c,r);if(MAP)MAP.open(c,r);});}
+function smallMap(box){const on=!!(WIDE&&HOW.get('map'));if(on!==!!MAP){if(MAP){MAP.remove();MAP=null;}else MAP=RabMinimap.create({parent:$('wrap'),rim:'../ui/skins/hive/slot.webp',hole:.7});landOf=null;}if(!MAP)return;
+  const open=world.visible&&!(S.layers.length&&WIDE.W<850);MAP.hide(!open);if(!open||landOf!==S.world||!S.w)return;const r=$('wrap').getBoundingClientRect(),k=box.height/480,O=EntoThings.O,[x,y]=WIDE.corner();
+  MAP.place(box.left-r.left+(WIDE.W-176-WIDE.inset)*k,box.top-r.top+20*k,112*k);MAP.show({x:S.w(8,O.X)/16,y:S.w(8,O.Y)/16,face:S.facing(8)*90,others:EntoMap.people(S,x,y,WIDE.W,480)});}
+function field(w){if(FIELD)FIELD.dispose();FIELD=RabField2D.create(V,{w,h:480});V.setBox(w/480);WIDE=w>640?EntoWide.create(S,RabPaint8,{w}):null;parts={};if(S)S.more=WIDE?WIDE.near:null;painted(w);
+  world=FIELD.layer({name:'world',rect:WIDE?[0,0,w,480]:[60,30,520,360],order:0});if(WIDE&&!HIVE)for(const n of ['left','right','foot'])parts[n]=FIELD.layer({name:n,rect:WIDE.strip(n),order:5,screen:true,clear:255});
   glass=FIELD.layer({name:'glass',rect:[0,0,640,480],order:10,screen:true});looks();if(ring)ring.hidden=true;}
-function drawWide(){const touch=document.body.classList.contains('touching');WIDE.inset=touch?Math.ceil(124*480/V.canvas.getBoundingClientRect().height):0;const q=WIDE.paint();world.visible=q.open;glass.clear=q.open?255:-1;glass.move(q.at[0],q.at[1]);glass.write(q.over.px);
-  for(const n in parts){const L=parts[n],r=WIDE.strip(n);L.visible=q.open;if(q.open){L.move(r[0],r[1]);L.write(WIDE.part(n,q.frame));}}if(q.open)world.write(q.world.px);FIELD.palette(S.screenPal);pointer();}
+function drawWide(){const box=V.canvas.getBoundingClientRect();WIDE.inset=touching()&&!HIVE?Math.ceil(124*480/box.height):0;const q=WIDE.paint();if(HIVE){HIVE.hide(!q.open);if(q.open){const r=$('wrap').getBoundingClientRect(),h=HIVE.host.style;h.left=box.left-r.left+'px';h.top=box.top-r.top+'px';HIVE.fit(box,0);gauges(q.frame);}}world.visible=q.open;glass.clear=q.open?255:-1;glass.move(q.at[0],q.at[1]);glass.write(q.over.px);
+  for(const n in parts){const L=parts[n],r=WIDE.strip(n);L.visible=q.open;if(q.open){L.move(r[0],r[1]);L.write(WIDE.part(n,q.frame));}}if(q.open)world.write(q.world.px);FIELD.palette(S.screenPal);pointer();if(q.open){const [x,y]=WIDE.corner();smallMap(box);remember(x,y,WIDE.W,480);}else smallMap(box);still();}
 /* a place on the page -> the game's own dot */
-function spotAt(cx,cy){const q=FIELD.at(cx,cy);if(!WIDE)return Object.assign(q,{field:false});const g=WIDE.game(q.x,q.y);return {x:g.x,y:g.y,inside:q.inside,field:g.field};}
-function draw(){const w=across();if(w!==FIELD.w||WIDE&&WIDE.game_!==S){field(w);if(WIDE)WIDE.game_=S;}if(WIDE){drawWide();return;}const P=S.show(),v=S.view,open=!S.busyScreen&&v.w===520;glass.hole(open?[v.x,v.y,v.w,v.h]:null);world.visible=open;if(open)world.write(P.px,640,v.x,v.y);glass.write(P.px);FIELD.palette(S.screenPal);pointer();}
+let lay=null;/* where on the page the pointer lay last, and the dot it meant: in full screen the land may slide under a still hand */
+function still(){const i=S.input;if(!lay||!WIDE||i.x!==lay.x||i.y!==lay.y)return;const q=spotAt(lay.cx,lay.cy);i.x=q.x;i.y=q.y;i.field=q.field;}
+function spotAt(cx,cy){const q=FIELD.at(cx,cy);mouse=[q.x,q.y];if(!WIDE)return Object.assign(q,{field:false});const g=WIDE.game(q.x,q.y);lay={cx,cy,x:g.x,y:g.y};return {x:g.x,y:g.y,inside:q.inside,field:g.field};}
+function draw(){if(MAP&&across()===640){MAP.remove();MAP=null;landOf=null;}const w=across();if(w!==FIELD.w||WIDE&&(WIDE.game_!==S||!!HIVE!==!!HOW.get('frame')||HIVE&&HIVE.big!==touching())){field(w);if(WIDE)WIDE.game_=S;}if(WIDE){drawWide();return;}const P=S.show(),v=S.view,open=!S.busyScreen&&v.w===520;if(open)remember(S.cam.x,S.cam.y,v.w,v.h);glass.hole(open?[v.x,v.y,v.w,v.h]:null);world.visible=open;if(open)world.write(P.px,640,v.x,v.y);glass.write(P.px);FIELD.palette(S.screenPal);pointer();}
 function frame(dt){TEST.frame();rabButton();letters();if(!S||paused)return;testing();left=Math.min(left+dt,.25);let n=0;while(left>=STEP){left-=STEP;n++;SND.step();try{if(!S.step()){finished();return;}}catch(e){left=0;S.start(function*(){S.hold=true;for(;;)yield;}());say(wrong(e,'The game stopped:'));return;}}
   if(n){fresh=tapped=0;if(S){S.input.buttons=real;S.input.keys=mask();}draw();if(S.log.length!==seen){for(const t of S.log.slice(Math.max(0,seen))){console.warn(t);TEST.say(t);}seen=S.log.length;}}}
 /* ---- testing (ours; off at every start): Debug, God mode and Go to, from ui/testing.js ---- */
@@ -134,7 +152,7 @@ for(const b of document.querySelectorAll('#touch button')){const k=b.dataset.key
   b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch(x){}go(true);});for(const n of ['pointerup','pointercancel'])b.addEventListener(n,()=>go(false));b.addEventListener('click',e=>{if(!e.detail){go(true);setTimeout(()=>go(false),120);}});b.addEventListener('contextmenu',e=>e.preventDefault());}
 new ResizeObserver(()=>{const shown=getComputedStyle($('touch')).display!=='none';document.body.classList.toggle('touching',shown);if(V)V.fit();}).observe($('touch'));addEventListener('resize',()=>{document.body.classList.toggle('touching',getComputedStyle($('touch')).display!=='none');});
 
-LOADER=RabLoad.create({box:$('loadbox'),game:'entomorph',how:{mode:()=>HOW.mode(),set:v=>HOW.all(v)},rules:['entomorph'],start:'Start Entomorph',accept:'.zip,.bin,.cue,.iso,.img,.gog,.lib,.exe',together:true,
+LOADER=RabLoad.create({box:$('loadbox'),game:'entomorph',how:{mode:()=>HOW.mode(),set:v=>HOW.all(v)},rules:['entomorph'],start:'Start Entomorph',accept:'.zip,.bin,.cue,.iso,.img,.gog,.lib,.exe,.pdf',manual:true,together:true,
   about:{status:'The whole game by the original\'s rules, compared with it step by step.',bring:'your own copy of Entomorph: Plague of the Darkfall for Windows (1995): the image of its CD (.bin with its .cue), the folder of the disc or of an installed copy, or a zip or .rar of either.',buy:{label:'Entomorph on GOG',href:'https://www.gog.com/en/game/entomorph_plague_of_the_darkfall'}},
   titles:[{id:'entomorph',name:'Entomorph: Plague of the Darkfall',needs:[['SYSFILE.LIB','*.ZIP','*.BIN','*.ISO','*.IMG','*.GOG']],note:'The music is in the CD\'s own tracks: choose the .bin and the .cue together to hear it. Songs beside an installed game (Track02.ogg and on) are found by themselves.'}],onStart:take});
 addEventListener('error',e=>{const t='Something went wrong: '+(e.message||e);if($('load').style.display!=='none')$('loadmsg').textContent=t;else say(t);});

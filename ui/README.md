@@ -7,6 +7,7 @@ Interface art every game can use: toolbar icons, touch buttons, condition badges
 - `skins/pixel/` the pixel-art set for a Classic look. PNG.
 - `skins/bone/` roots, bone and carved stone: frame corners and lengths, a compass, portrait ovals, tubes, buttons. WebP.
 - `skins/gargoyle/` a dark frame of stone, roots and carved beams: gargoyle corners, lengths for every side, a T piece, a horned head. WebP.
+- `skins/hive/` weathered stone and moss: beetle and bone corners with lengths to go between, a low bar, glass tubes standing and lying with four liquids, round buttons in five states, spell slots in four, plates and rows, a round claw button, a thumb ring with its knob, and claw, shell and wisp icons. WebP, sizes in `pieces.json`. First used by Entomorph.
 - `skins/spells/` spell effects with clear backgrounds: bolts, orbs, flames, water, wind, stars, a net, skulls, a storm. WebP.
 - Each skin's `pieces.json` lists its pieces and their sizes.
 

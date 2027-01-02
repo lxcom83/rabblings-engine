@@ -18,6 +18,7 @@ function create(S,D,o){const W=o.w,H=480,wide=D.surface(W,H),over=D.surface(640,
   function corner(){const c=S.cam,x=S.mapW<=W?-(W-S.mapW>>1):clamp(c.x-(W-S.view.w>>1),0,S.mapW-W),y=Math.max(Math.min(0,c.y),c.y-TOP);return [x,y];}
   const X={W,H,STRIPS,
     /* room at both sides for buttons of the page, in dots */
+    get inset(){return inset;},
     set inset(v){inset=Math.max(0,Math.min(W-640>>1,v|0));},
     strip(n){const q=STRIPS[n];return [q[4]<0?inset:q[4]>0?W-q[2]-inset:W-q[2]>>1,q[1],q[2],q[3]];},
     /* that part of the game's frame as it is now, ready to be shown: 255 where there is nothing */
@@ -27,10 +28,13 @@ function create(S,D,o){const W=o.w,H=480,wide=D.surface(W,H),over=D.surface(640,
       S.cam={x:Math.max(0,x),y:Math.max(0,y)};S.view={x:x0,y:y0,w:Math.min(W-x0,S.mapW),h:H-y0};wide.whole();wide.fill(0,0,H,W,0);try{S.paintWorld(wide);}finally{S.cam=cam;S.view=view;}
       at=[cam.x-view.x-x,cam.y-view.y-y];const u=S.under(),a=P.px,d=over.px;d.fill(255);if(u)for(let j=view.y;j<view.y+view.h;j++)for(let i=j*640+view.x,e=i+view.w;i<e;i++)if(a[i]!==u[i])d[i]=a[i]===255?254:a[i];
       return {open,world:wide,over,at,frame:P.px};},
-    game(x,y){const gx=x-at[0],gy=y-at[1],v=S.view,here=S.layers.length&&gx>=v.x&&gy>=v.y&&gx<v.x+v.w&&gy<v.y+v.h;if(!open||here)return {x:gx,y:gy,field:false};for(const n of ['foot','left','right']){const q=X.strip(n);if(x>=q[0]&&x<q[0]+q[2]&&y>=q[1]&&y<q[1]+q[3]&&(n!=='foot'||cut()[(y-q[1])*q[2]+x-q[0]]))return {x:x-q[0]+STRIPS[n][0],y:y-q[1]+STRIPS[n][1],field:false};}
+    hit:null,/* (x, y) -> [x, y] of the game's own button, false, or null: for a page that lays its own frame over the world in place of the game's */
+    game(x,y){const gx=x-at[0],gy=y-at[1],v=S.view,here=S.layers.length&&gx>=v.x&&gy>=v.y&&gx<v.x+v.w&&gy<v.y+v.h;if(!open||here)return {x:gx,y:gy,field:false};if(X.hit){const q=X.hit(x,y);return q===null?{x:gx,y:gy,field:!S.layers.length}:{x:q?q[0]:30,y:q?q[1]:240,field:false};}for(const n of ['foot','left','right']){const q=X.strip(n);if(x>=q[0]&&x<q[0]+q[2]&&y>=q[1]&&y<q[1]+q[3]&&(n!=='foot'||cut()[(y-q[1])*q[2]+x-q[0]]))return {x:x-q[0]+STRIPS[n][0],y:y-q[1]+STRIPS[n][1],field:false};}
       return {x:gx,y:gy,field:!S.layers.length};},
     /* a dot of the game's own screen -> the wide one */
     wide(x,y){return [x+at[0],y+at[1]];},
+    /* the corner of the world that shows at the screen's own */
+    corner,
     near(x,y,m){const [cx,cy]=corner();return x>=cx-m&&x<cx+W+m&&y>=cy-m&&y<cy+H+m;}};
   return X;}
 const api={create,STRIPS};

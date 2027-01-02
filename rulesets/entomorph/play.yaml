@@ -14,6 +14,7 @@ start:
 # reach is how far, in pixels, the hero may be from the right place to take hold of a thing; hook is what a hero without a script of his own does when struck down
 hero:
   reach: 20
+  ease: 0   # (ours) how much further up or down he may stand from a lever or a door he means to use. The original allows nothing: 0
   hook: 110
   hookEntry: 27
   idle: 1000

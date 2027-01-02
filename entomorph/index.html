@@ -20,6 +20,8 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 @media (pointer:coarse){#touch{display:flex}}
 @media (orientation:portrait){#touch{left:0;right:0;bottom:0;padding:12px 10px 22px;flex-direction:column}body.touching #wrap{bottom:250px}}
 @media (orientation:landscape){#touch{left:0;right:0;bottom:0;top:0;justify-content:space-between;align-items:flex-end;pointer-events:none;padding:8px}#touch div{pointer-events:auto;flex-direction:column;max-width:112px}#touch .big{min-width:84px;min-height:84px}}
+/* the painted frame holds the bag, the book, the menu and the spells itself: only the blow stays at the thumb */
+body.hive #touch button:not(.big){display:none}body.hive #touch .big{width:104px;height:104px;padding:0;border:0;background:url("../ui/skins/hive/strike.webp") 0 0/100% 100% no-repeat;font-size:0;filter:drop-shadow(0 3px 4px #000)}body.hive #touch .big:active{background-image:url("../ui/skins/hive/strike-down.webp")}
 </style></head><body>
 <div id="wrap" aria-label="Entomorph"></div>
 <div id="touch"><div><button type="button" data-typed="97">Bag</button><button type="button" data-typed="115">Spells</button><button type="button" data-typed="27">Menu</button></div><div><button type="button" data-key="KeyZ" aria-label="First spell">1</button><button type="button" data-key="KeyX" aria-label="Second spell">2</button><button type="button" data-key="KeyC" aria-label="Third spell">3</button><button type="button" class="big" data-key="Space">Strike</button></div></div>
@@ -34,7 +36,7 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 <script src="../import/iso.js?v=20270102xe"></script>
 <script src="../import/cue.js?v=20270102xe"></script>
 <script src="../import/smk.js?v=20270102en"></script>
-<script src="../import/gamedisc.js?v=20270103en"></script>
+<script src="../import/gamedisc.js?v=20270103hv"></script>
 <script src="../import/iff.js?v=20270102en"></script>
 <script src="../import/macfont.js?v=20270102en"></script>
 <script src="../import/winres.js?v=20270102en"></script>
@@ -50,22 +52,22 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 <script src="../render/field2d.js?v=20270103en"></script>
 <script src="../ui/menu.js?v=20270103en"></script>
 <script src="../ui/testing.js?v=20270103en"></script>
-<script src="../ui/manual.js?v=20270103en"></script>
-<script src="../ui/loadscreen.js?v=20270102en"></script>
-<script src="formats.js?v=20270102en"></script>
-<script src="things.js?v=20270102en"></script>
-<script src="script.js?v=20270102en"></script>
-<script src="acts.js?v=20270102en"></script>
-<script src="spells.js?v=20270102en"></script>
-<script src="hero.js?v=20270102en"></script>
-<script src="sim.js?v=20270102en"></script>
-<script src="scene.js?v=20270102en"></script>
-<script src="panels.js?v=20270102en"></script>
-<script src="front.js?v=20270102en"></script>
-<script src="rules.js?v=20270102en"></script>
-<script src="origsave.js?v=20270102en"></script>
-<script src="sound.js?v=20270102en"></script>
-<script src="pointers.js?v=20270102en"></script>
-<script src="wide.js?v=20270103en"></script>
-<script src="main.js?v=20270103en"></script>
+<script src="../ui/manual.js?v=20270103hv"></script>
+<script src="../ui/loadscreen.js?v=20270103hv"></script>
+<script src="formats.js?v=20270103hv"></script>
+<script src="things.js?v=20270103hv"></script>
+<script src="script.js?v=20270103hv"></script>
+<script src="acts.js?v=20270103hv"></script>
+<script src="spells.js?v=20270103hv"></script>
+<script src="hero.js?v=20270103hv"></script>
+<script src="sim.js?v=20270103hv"></script>
+<script src="scene.js?v=20270103hv"></script>
+<script src="panels.js?v=20270103hv"></script>
+<script src="front.js?v=20270103hv"></script>
+<script src="rules.js?v=20270103hv"></script>
+<script src="origsave.js?v=20270103hv"></script>
+<script src="sound.js?v=20270103hv"></script>
+<script src="pointers.js?v=20270103hv"></script>
+<script src="wide.js?v=20270103hv"></script><script src="painted.js?v=20270103hv"></script><script src="../ui/automap.js?v=20261225k"></script><script src="../ui/minimap.js?v=20270103hv"></script><script src="mapview.js?v=20270103hv"></script>
+<script src="main.js?v=20270103hv"></script>
 </body></html>
