@@ -1,0 +1,4 @@
+// png.js: png(file, surface 640x480 of colour numbers, palette 768 bytes, 0-255)
+const zlib=require('zlib'),fs=require('fs');const T=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^n>>>1:n>>>1;return n>>>0;}),crc=b=>{let c=~0;for(const x of b)c=T[(c^x)&255]^c>>>8;return ~c>>>0;};
+const part=(t,d)=>{const b=Buffer.concat([Buffer.from(t),d]),l=Buffer.alloc(4),c=Buffer.alloc(4);l.writeUInt32BE(d.length);c.writeUInt32BE(crc(b));return Buffer.concat([l,b,c]);};
+module.exports=(f,P,pal)=>{const px=P.px||P,w=P.w||640,h=px.length/w,H=Buffer.alloc(13);H.writeUInt32BE(w,0);H.writeUInt32BE(h,4);H[8]=8;H[9]=3;const r=Buffer.alloc(h*(w+1));for(let y=0;y<h;y++)Buffer.from(px.buffer,px.byteOffset+y*w,w).copy(r,y*(w+1)+1);fs.writeFileSync(f,Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),part('IHDR',H),part('PLTE',Buffer.from(pal)),part('IDAT',zlib.deflateSync(r)),part('IEND',Buffer.alloc(0))]));};

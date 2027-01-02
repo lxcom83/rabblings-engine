@@ -27,7 +27,7 @@ function add(S){const P=S.P,wait=S.waitOrKey,none=()=>{},C=()=>S.R.play.panels.c
     const m={y:0,x:0,items:[[426,380,26,82,0,2,20],[426,552,26,82,0,2,22],...X.map((y,k)=>[y,49,50,49,2,0,4*k])].map(q=>({y:q[0],x:q[1],h:q[2],w:q[3],kind:q[4],flags:q[5],pic:q[6],group:0}))},f=S.big();S.choose(m,0,2+(S.difficulty==null?2:S.difficulty));
     const draw=()=>{from();const c=S.chosen(m,0);m.items.forEach((i,k)=>put(P,L,i.pic+(k<2?(m.hover===k?1:0):i.flags&1),i.y,i.x));LB.forEach((q,k)=>put(P,L,4*k+2+(c===k+2?1:0),q[0],q[1]));put(P,L,24,23,247);P.text(f,47,255,name,194);if(!((S.clock-blink)/25&1)){const x=247+f.width(name)+9;P.fill(31,x,47,x+1,0);}};
     m.hook=q=>{const c=q.key;if(c>=32&&c<=122&&name.length<19&&!(c===32&&!name)){name+=String.fromCharCode(c);if(f.width(name)>=152)name=name.slice(0,-1);blink=S.clock;}else if(c===8){name=name.slice(0,-1);blink=S.clock;}else if(c===13&&name)q.leave=0;else if(c===27)q.leave=1;m.items[0].flags=m.items[0].flags&~4|(name?0:4);};
-    m.items[0].flags|=4;draw();S.full=draw;yield* S.fadeTo(g.palette,144);let r;do r=yield* S.menu(m);while(r>1);S.full=none;draw();if(r===1){yield* S.fadeTo(BLACK,72);return null;}return {name,difficulty:S.chosen(m,0)-2};};
+    m.items[0].flags|=4;draw();S.full=draw;yield* S.fadeTo(g.palette,144);let r;S.typing=()=>name;do r=yield* S.menu(m);while(r>1);S.typing=null;S.full=none;draw();if(r===1){yield* S.fadeTo(BLACK,72);return null;}return {name,difficulty:S.chosen(m,0)-2};};
 
   /* ---- credits: they roll up inside a frame until Quit; space stops them ---- */
   const credits=function*(){const L=F.hlib(S.libs.SYSFILE[18]),f=S.small(),LH=f.line;let s='';for(const q of S.libs.SYSFILE[19])if(q!==10)s+=String.fromCharCode(q);

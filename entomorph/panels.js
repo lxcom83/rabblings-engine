@@ -110,7 +110,7 @@ function add(S,D){const {w,uw,b,has,kind,sw}=S,P=S.P=D.surface(640,480),R=S.R.pl
   /* ---- lists of buttons: {y, x, items:[{y,x,h,w,kind,flags,pic,group}], hook}: kind 0 button, 1 on-off, 2 one of a group; flags 1 on, 2 closes, 4 shut, 8 repeats ---- */
   S.menuHit=m=>{const q=S.input,x=q.x-m.x,y=q.y-m.y;return m.items.findIndex(i=>i.kind!==3&&x>=i.x&&x<i.x+i.w&&y>=i.y&&y<i.y+i.h);};
   S.chosen=(m,g)=>m.items.findIndex(i=>i.kind===2&&i.group===g&&i.flags&1);S.choose=(m,g,n)=>m.items.forEach((i,k)=>{if(i.kind===2&&i.group===g)i.flags=i.flags&~1|(k===n?1:0);});
-  S.menu=function*(m){down=true;let rep=0,on=-1;for(;;){yield;const q={hover:S.menuHit(m),key:S.typedKey(),hit:-1};if(clicked()){q.hit=on=q.hover;rep=S.clock+20;}else if(held()&&on>=0&&on===q.hover&&m.items[on].flags&8&&S.clock>=rep){q.hit=on;rep=S.clock+10;}if(!held())on=-1;
+  S.menu=function*(m){down=true;let rep=0,on=-1;for(;;){S.menuNow=m;S.menuAt=S.clock+1;/* what can be pressed, for a page that leads a controller from one to the next */yield;const q={hover:S.menuHit(m),key:S.typedKey(),hit:-1};if(clicked()){q.hit=on=q.hover;rep=S.clock+20;}else if(held()&&on>=0&&on===q.hover&&m.items[on].flags&8&&S.clock>=rep){q.hit=on;rep=S.clock+10;}if(!held())on=-1;
       if(m.hook)m.hook(q);m.hover=q.hover>=0&&!(m.items[q.hover].flags&4)?q.hover:-1;if(q.leave!=null)return q.leave;if(q.hit>=0){const i=m.items[q.hit];if(i.flags&4)continue;click();if(i.kind===1)i.flags^=1;else if(i.kind===2)S.choose(m,i.group,q.hit);if(i.flags&2)return q.hit;}}};
   const drawItem=(Q,m,i,n)=>S.uiPic(Q,10,m.x+i.x,m.y+i.y,i.pic,0,n);
 
@@ -142,8 +142,9 @@ function add(S,D){const {w,uw,b,has,kind,sw}=S,P=S.P=D.surface(640,480),R=S.R.pl
   S.thumb=()=>{const V=S.view,px=new Uint8Array(11700);if(!S.still)S.paintWorld(P);for(let y=0;y<90;y++)for(let x=0;x<130;x++)px[y*130+x]=P.px[(V.y+y*4)*640+V.x+x*4];return {px,pal:(S.world?S.world.palette:S.screenPal).slice()};};
   S.saveList=function*(shot){const m=listMenu(F.hlib(S.libs.SYSFILE[10]));m.items[0].pic=3;m.read();const map=shot&&shot.px;m.thumb=map||null;const undo=lay(m.paint),begin=i=>{m.edit=i;m.text=m.names[i]||'';m.blink=S.clock;};let r=null;
     m.hook=q=>{if(m.edit>=0){let c=q.key;if(c>=32&&c<=122&&m.text.length<31){m.text+=String.fromCharCode(c);if(small().width(m.text)>=167)m.text=m.text.slice(0,-1);m.blink=S.clock;}else if(c===8){m.text=m.text.slice(0,-1);m.blink=S.clock;}else if(c===13&&m.text)q.leave=0;}if(extra()&&q.key===27)q.leave=1;m.items[0].flags=m.items[0].flags&~4|(m.edit>=0&&m.text.length?0:4);};
+    S.typing=()=>m.edit>=0?m.text:null;/* what is being written now, for a page that has to bring the letters itself */
     for(;;){const k=yield* S.menu(m);if(k===1)break;if(k===0){const s=S.chosen(m,0);if(s>=4&&m.text){r={slot:m.page+s-4,name:m.text};break;}}else if(k===2||k===3)turnPage(m,k,begin);else begin(k-4);}
-    undo();return r;};
+    S.typing=null;undo();return r;};
 
   /* ---- the menu behind the round button: five mounds ---- */
   const MOUND=[[282,246,352,332,12],[180,446,265,529,14],[125,383,207,455,15],[153,222,241,310,16],[243,387,312,460,17]];

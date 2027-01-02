@@ -10,8 +10,20 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 #loadmsg{text-align:center;color:#ffb199;min-height:1.4em}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
 #note{position:fixed;left:8px;bottom:6px;font:13px system-ui,sans-serif;color:#d8d050;z-index:3;pointer-events:none;white-space:pre-wrap;max-width:60vw;text-shadow:0 1px 2px #000}
+#touch{display:none;position:fixed;z-index:3;gap:10px;user-select:none;-webkit-user-select:none}
+#touch button{min-width:58px;min-height:52px;padding:0 10px;font:bold 14px Georgia,serif;color:#c9c3b4;background:radial-gradient(#6a6262,#3a3434);border:3px solid #7c7474;border-color:#8c8484 #4a4444 #3a3434 #7c7474;border-radius:14px;text-shadow:1px 1px 0 #181414;touch-action:none}
+#touch .big{min-width:96px;min-height:96px;border-radius:50%;color:#d8d050}
+#touch div{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+#letters{position:fixed;z-index:4;left:50%;top:8px;transform:translateX(-50%);display:flex;gap:8px;padding:8px;background:#26220f;border:2px solid #7c7474;border-radius:12px}#letters[hidden]{display:none}
+#letters input{width:min(46vw,260px);font:16px Georgia,serif;padding:8px;background:#0d0f08;color:#d8d050;border:1px solid #7c7474;border-radius:8px}#letters button{min-width:52px;min-height:44px;font:bold 14px Georgia,serif;color:#c9c3b4;background:#3a3434;border:1px solid #7c7474;border-radius:8px}
+#ring{box-sizing:border-box;border:2px solid #f0e070;border-radius:50%;box-shadow:0 0 0 1px #000,inset 0 0 0 1px #000;pointer-events:none;z-index:4}
+@media (pointer:coarse){#touch{display:flex}}
+@media (orientation:portrait){#touch{left:0;right:0;bottom:0;padding:12px 10px 22px;flex-direction:column}body.touching #wrap{bottom:250px}}
+@media (orientation:landscape){#touch{left:0;right:0;bottom:0;top:0;justify-content:space-between;align-items:flex-end;pointer-events:none;padding:8px}#touch div{pointer-events:auto;flex-direction:column;max-width:112px}#touch .big{min-width:84px;min-height:84px}}
 </style></head><body>
 <div id="wrap" aria-label="Entomorph"></div>
+<div id="touch"><div><button type="button" data-typed="97">Bag</button><button type="button" data-typed="115">Spells</button><button type="button" data-typed="27">Menu</button></div><div><button type="button" data-key="KeyZ" aria-label="First spell">1</button><button type="button" data-key="KeyX" aria-label="Second spell">2</button><button type="button" data-key="KeyC" aria-label="Third spell">3</button><button type="button" class="big" data-key="Space">Strike</button></div></div>
+<div id="letters" hidden><input id="lettersin" type="text" maxlength="31" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Name"><button type="button" id="lettersok">OK</button><button type="button" id="lettersno">Close</button></div>
 <div id="note" role="status"></div>
 <div id="load"><h2>Entomorph: Plague of the Darkfall</h2><div id="loadbox"></div><p id="loadmsg" role="status"></p></div>
 <script src="../lib/three/three.min.js?v=20270102g"></script>
@@ -30,12 +42,13 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 <script src="../mod/mods.js?v=20270102xe"></script>
 <script src="../audio/mixer.js?v=20270102zg"></script>
 <script src="../input/pad.js?v=20270102xe"></script>
+<script src="../input/finger.js?v=20270102en"></script>
 <script src="../ui/options.js?v=20261229rv"></script>
 <script src="../render/upscale.js?v=20261225k"></script>
 <script src="../render/view3d.js?v=20270102zd"></script>
 <script src="../render/paint8.js?v=20270102en"></script>
-<script src="../render/field2d.js?v=20270102g"></script>
-<script src="../ui/menu.js?v=20270102zb"></script>
+<script src="../render/field2d.js?v=20270102en"></script>
+<script src="../ui/menu.js?v=20270102en"></script>
 <script src="../ui/loadscreen.js?v=20270102en"></script>
 <script src="formats.js?v=20270102en"></script>
 <script src="things.js?v=20270102en"></script>
@@ -48,6 +61,7 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 <script src="panels.js?v=20270102en"></script>
 <script src="front.js?v=20270102en"></script>
 <script src="rules.js?v=20270102en"></script>
+<script src="origsave.js?v=20270102en"></script>
 <script src="sound.js?v=20270102en"></script>
 <script src="pointers.js?v=20270102en"></script>
 <script src="main.js?v=20270102en"></script>

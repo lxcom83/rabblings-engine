@@ -121,7 +121,7 @@ function create(o){const S={R:o.rules,host:o.host||{},KEY,input:{keys:0,typed:[]
     for(let i=16;i<64;i++)if(kind[i]){S.kind[i]=0;S.count--;}if(q.hero){S.T.set(q.hero,8*REC);S.kind[8]=1;}if(!kind[8])throw new Error('World '+S.worldName+' has no hero in it, so a game cannot begin there.');
     sw(8,0,8);sb(8,2,0);sw(8,18,0);sb(8,13,0);sw(8,40,uw(8,40)&~0x18|0x10);on(8,42,0x40);sb(8,48,1);on(8,108,0x4000);heroLook(w(8,140));S.frame(8,0,1,1,0);S.homes();S.rebuild();S.lists();
     if(q.x!=null){sw(8,O.X,q.x);sw(8,O.Y,q.y);}S.stopAll=false;S.changed=false;if(!q.quiet)yield* S.trigger(8,P.script,P.entry);yield* S.enter(false);S.changed=true;yield* S.playOn();};
-  S.playOn=function*(){while(!S.over){yield* S.pass();yield;}S.hold=true;};
+  S.playOn=function*(){while(!S.over){S.atRest=false;yield* S.pass();S.atRest=!S.over;yield;}S.atRest=false;S.hold=true;};/* atRest: between two rounds, where the original's own menu would open: here a game can be saved */
   const b64={to(u){let s='';for(const c of u)s+=String.fromCharCode(c);return typeof btoa==='function'?btoa(s):Buffer.from(u).toString('base64');},from(t){if(typeof atob==='function'){const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;}return new Uint8Array(Buffer.from(t,'base64'));}};
   const packed=u=>b64.to(F.packBits(u)),unpacked=(t,n)=>F.unpackBits(b64.from(t),n),bytesOf=a=>new Uint8Array(a.buffer,a.byteOffset,a.byteLength);
   const plainWorld=k=>({things:packed(k.things),kind:packed(k.kind),tasks:k.tasks.map((t,i)=>t.state||t.in||t.out?[i,t]:null).filter(Boolean),routes:k.routes.map((r,i)=>r.n?[i,r]:null).filter(Boolean)});

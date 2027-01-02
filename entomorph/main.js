@@ -3,23 +3,29 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id),STEP=14/1000,FILMS=['OPENING','CYBLOGO','SSILOGO','NYMPH','ZOOM','ZOOMOUCH','TRANS1','TRANS2','TRANS3','TRANS4'];
-let S=null,V=null,FIELD=null,world=null,glass=null,DISC=null,STORE=null,SND=null,RULES=null,MODS=[],REPORT=[],paused=false,left=0,LOADER=null,seen=-1,shown='',LOOKS=null;
+let S=null,V=null,FIELD=null,world=null,glass=null,DISC=null,STORE=null,SND=null,RULES=null,MODS=[],REPORT=[],paused=false,left=0,LOADER=null,seen=-1,shown='',LOOKS=null,OLD=[];
 const KEPT=RabOptions.store('entomorph'),SET=Object.assign({sound:1,music:1,soundVol:127,musicVol:90,control:1},KEPT.get('set',{}));
 const MIX=window.RabMixer?RabMixer.create({}):null;if(MIX)MIX.setVolume(KEPT.get('loud',.8));
 const wrong=(e,where)=>{console.error(e);return (where?where+' ':'')+(e&&e.message||e);},say=t=>{$('note').textContent=t||'';clearTimeout(say.t);if(t)say.t=setTimeout(()=>say(''),9000);};
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;},button=(t,f)=>{const b=el('button',t);b.type='button';b.onclick=f;return b;};
 
+/* ---- how it plays: Classic changes nothing ---- */
+const styleNow=()=>HOW.get('textures')?KEPT.get('style','scale4x'):'orig',HOW=RabOptions.game('entomorph',[{k:'textures',name:'Pictures',c:'Original',r:'Sharper',why:'Smooth the stair-steps while keeping hard edges. The style is under Sound and screen.'},
+  {k:'keys',name:'Lists',c:'Mouse only',r:'Keys as well',why:'Esc, Enter, Y and N answer lists and questions, where the original only knew the mouse.'}],()=>setTimeout(looks));
+function looks(){if(FIELD)FIELD.style(styleNow());if(RULES)RULES.play.menuKeys=MENUKEYS||HOW.get('keys');}let MENUKEYS=false;
+
 /* ---- the rules and any mods ---- */
 async function rules(mods){const text=async f=>{const r=await fetch('../rulesets/entomorph/'+f+'.yaml');if(!r.ok)throw new Error('The ruleset file entomorph/'+f+'.yaml could not be fetched: the server answered '+r.status+'.');return r.text();};
   const D={};for(const f of EntoRules.FILES)D[f+'.yaml']=RabYaml.parse(await text(f));let out=D;REPORT=[];if(mods.length){const A=RabMods.apply(D,mods);REPORT.push(...A.report);out=Object.assign({},D,A.rules);}
-  const q={};for(const f of EntoRules.FILES)q[f]=out[f+'.yaml'];RULES=EntoRules.build(q);RULES.version=D['play.yaml'].version;}
+  const q={};for(const f of EntoRules.FILES)q[f]=out[f+'.yaml'];RULES=EntoRules.build(q);RULES.version=D['play.yaml'].version;MENUKEYS=!!RULES.play.menuKeys;looks();}
 
 /* ---- saved games: thirty places, as the original has ---- */
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s);},un64=t=>{const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;};
+const thumbOut=t=>t?{pal:b64(t.pal),px:b64(EntoFormats.packBits(t.px))}:null,thumbIn=t=>t?{pal:un64(t.pal),px:EntoFormats.unpackBits(un64(t.px),11700)}:null;
 const saves={why:'',names(){const a=Array(30).fill('');if(STORE)for(const s of STORE.list()){const n=+(/^game(\d+)$/.exec(s.slot)||[])[1];if(n>=1&&n<=30)a[n-1]=s.label||'Saved game';}return a;},
   read(n){const r=STORE.load('game'+(n+1));if(!r.ok){say(r.error);return null;}if(r.notes&&r.notes.length)say(r.notes.join(' '));return r.data.state;},
-  thumb(n){try{const r=STORE.load('game'+(n+1));if(!r.ok||!r.data.thumb)return null;return {pal:un64(r.data.thumb.pal),px:EntoFormats.unpackBits(un64(r.data.thumb.px),11700)};}catch(e){return null;}},
-  write(n,o){const t=o.thumb,r=STORE.save('game'+(n+1),{state:o.data,thumb:t?{pal:b64(t.pal),px:b64(EntoFormats.packBits(t.px))}:null},o.name);saves.why=r.ok?'':r.error;return r.ok;}};
+  thumb(n){try{const r=STORE.load('game'+(n+1));return r.ok?thumbIn(r.data.thumb):null;}catch(e){return null;}},
+  write(n,o){const t=o.thumb,r=STORE.save('game'+(n+1),{state:o.data,thumb:thumbOut(t)},o.name);saves.why=r.ok?'':r.error;return r.ok;}};
 
 /* ---- films ---- */
 function film(n){const h={failed:false,at:0,film:null,snd:null,frame(){if(!h.film)return null;const f=h.film;h.at+=STEP;const i=Math.min(f.frames-1,Math.floor(h.at*f.fps)),q=f.frame(i);return {n:i,w:f.w,h:f.h,px:q.px,pal:q.pal,last:i>=f.frames-1&&h.at>f.frames/f.fps};},stop(){if(h.snd)h.snd.stop();if(n===0)SND.music(0);}};
@@ -33,6 +39,7 @@ async function take(got){const msg=t=>{$('loadmsg').textContent=t;},step=(t,f)=>
     const id=await DISC.read('ENGINE/SYSFILE.LIB');STORE=RabSaves.open({game:'entomorph',id:RabSaves.fingerprint(id.subarray(0,65536)),version:1,ruleset:{version:RULES.version},mods:MODS});
     const scripts=[];for(let n=0;n<256;n++)if(DISC.has('GPLS/GPL'+n+'.COD'))scripts.push(n);
     try{const exe=await DISC.read('PLAGUE.EXE');LOOKS=exe?EntoPointers.read(exe):null;}catch(e){LOOKS=null;wrong(e,'The game\'s own pointers:');}
+    OLD=[];for(let n=1;n<=30;n++){const b=await DISC.read('SAVE'+n+'.DAT');if(EntoOrigSave.is(b))OLD.push({name:'SAVE'+n+'.DAT',bytes:b});}
     if(!V)screen();begin(scripts);$('load').style.display='none';msg('');if(!DISC.tracks)say('The music is on the CD: choose its image (.bin) together with its .cue to hear it.');}
   catch(e){msg(wrong(e));}if(LOADER)LOADER.done();}
 function begin(scripts){if(SND)SND.hush();SND=EntoSound.create({mixer:MIX,disc:DISC,settings:SET,warn:t=>console.warn(t)});
@@ -40,11 +47,18 @@ function begin(scripts){if(SND)SND.hush();SND=EntoSound.create({mixer:MIX,disc:D
   S=EntoSim.create({files:p=>DISC.read(p),rules:RULES,scripts,host,seed:Date.now()&0x3fffffff});EntoScene.add(S,RabPaint8);EntoPanels.add(S,RabPaint8);EntoFront.add(S);S.sinceStart=Date.now()&1;S.control=SET.control;S.start(S.program({intro:!KEPT.get('seen',false)}));KEPT.set('seen',true);left=0;}
 
 /* ---- the picture: the world on the flat field, the frame and the panels on the glass before it ---- */
-function screen(){V=RabView3D.create({parent:$('wrap'),fov:50,background:0,preserve:/[?&]keep\b/.test(location.search),onError:e=>say(wrong(e,'Something went wrong:'))});V.setBox(4/3);FIELD=RabField2D.create(V,{w:640,h:480});V.start(frame);
+function screen(){V=RabView3D.create({parent:$('wrap'),fov:50,background:0,preserve:/[?&]keep\b/.test(location.search),onError:e=>say(wrong(e,'Something went wrong:'))});V.setBox(4/3);FIELD=RabField2D.create(V,{w:640,h:480});V.start(frame);looks();
   world=FIELD.layer({name:'world',rect:[60,30,520,360],order:0});glass=FIELD.layer({name:'glass',rect:[0,0,640,480],order:10,screen:true});}
 function draw(){const P=S.show(),v=S.view,open=!S.busyScreen&&v.w===520;glass.hole(open?[v.x,v.y,v.w,v.h]:null);world.visible=open;if(open)world.write(P.px,640,v.x,v.y);glass.write(P.px);FIELD.palette(S.screenPal);pointer();}
-function frame(dt){rabButton();if(!S||paused)return;left=Math.min(left+dt,.25);let n=0;while(left>=STEP){left-=STEP;n++;SND.step();try{if(!S.step()){finished();return;}}catch(e){left=0;S.start(function*(){S.hold=true;for(;;)yield;}());say(wrong(e,'The game stopped:'));return;}}
+function frame(dt){rabButton();letters();if(!S||paused)return;left=Math.min(left+dt,.25);let n=0;while(left>=STEP){left-=STEP;n++;SND.step();try{if(!S.step()){finished();return;}}catch(e){left=0;S.start(function*(){S.hold=true;for(;;)yield;}());say(wrong(e,'The game stopped:'));return;}}
   if(n){fresh=tapped=0;if(S){S.input.buttons=real;S.input.keys=mask();}draw();if(S.log.length!==seen){for(const t of S.log.slice(Math.max(0,seen)))console.warn(t);seen=S.log.length;}}}
+/* letters for those without a keyboard: a box over the game while it waits for a name, its words kept the same as the game's */
+let box=null,boxWas='',boxOff=false;function letters(){const t=S&&S.typing&&!paused?S.typing():null;if(t==null&&!paused)boxOff=false;const want=t!=null&&!boxOff&&(document.body.classList.contains('touching')||ring&&!ring.hidden);$('letters').hidden=!want;if(!want){box=null;return;}const f=$('lettersin');if(!box){box=f;f.value=boxWas=t;return;}
+  /* what the player changed goes to the game as keys */
+  if(f.value!==boxWas&&!S.input.typed.length){let n=0;while(n<t.length&&n<f.value.length&&t[n]===f.value[n])n++;for(let i=t.length;i>n;i--)S.input.typed.push(8);for(const c of f.value.slice(n)){const k=c.charCodeAt(0);if(k>=32&&k<=122)S.input.typed.push(k);}boxWas=f.value;box.sent=true;}
+  else if(!S.input.typed.length&&f.value!==t){f.value=boxWas=t;}}
+$('lettersok').onclick=()=>{$('lettersin').blur();if(S)S.input.typed.push(13);};$('lettersno').onclick=()=>{$('lettersin').blur();boxOff=true;};/* the game's own buttons are free again */
+$('lettersin').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('lettersok').click();});$('lettersin').addEventListener('keyup',e=>e.stopPropagation());
 function finished(){SND.hush();S=null;$('load').style.display='';}
 /* the game's own pointers where PLAGUE.EXE is among the files, the browser's where it is not */
 function pointer(){const n=S.pointer|0,p=EntoPointers.which(n),c=LOOKS&&LOOKS[p.name];const k=c?c.css:p.css;if(k!==shown){shown=k;$('wrap').style.cursor=k;}}
@@ -54,30 +68,55 @@ const RAB=[331,312,104,26];let rab=null;
 function rabButton(){const on=!!(S&&S.menuOpen&&!paused&&MENU);if(!on){if(rab)rab.style.display='none';return;}
   if(!rab){rab=el('button','Rabblings');rab.type='button';rab.id='rabm';rab.style.cssText='position:fixed;z-index:2;display:flex;align-items:center;justify-content:center;padding:0 6px;box-sizing:border-box;cursor:pointer;font-family:Georgia,serif;font-weight:bold;color:#b8b4b4;background:radial-gradient(#6a6262,#3a3434);border:3px solid #7c7474;border-color:#8c8484 #4a4444 #3a3434 #7c7474;border-radius:14px;text-shadow:1px 1px 0 #181414';
     RabMenu.mark(rab,28);rab.onclick=e=>{e.stopPropagation();MENU.open();};document.body.appendChild(rab);}
-  const r=V.canvas.getBoundingClientRect(),k=r.width/640,h=Math.max(30,RAB[3]*k),w=Math.max(112,RAB[2]*k);Object.assign(rab.style,{display:'flex',left:r.left+(RAB[0]+RAB[2]/2)*k-w/2+'px',top:r.top+(RAB[1]+RAB[3]/2)*k-h/2+'px',width:w+'px',height:h+'px',fontSize:Math.max(12,Math.min(18,10*k))+'px'});}
+  rab.style.display='flex';const k=FIELD.place(rab,RAB,{least:[112,30]});rab.style.fontSize=Math.max(12,Math.min(18,10*k))+'px';}
 
 /* ---- pressing ---- */
 const BIT={ControlLeft:1,ControlRight:2,ShiftLeft:4,ShiftRight:8,AltLeft:0x10,AltRight:0x20,ArrowUp:0x40,Numpad8:0x40,ArrowDown:0x80,Numpad2:0x80,ArrowLeft:0x100,Numpad4:0x100,ArrowRight:0x200,Numpad6:0x200,Numpad7:0x140,Numpad9:0x240,Numpad1:0x180,Numpad3:0x280,Enter:0x400,NumpadEnter:0x400,Space:0x8000,KeyZ:0x800,KeyX:0x1000,KeyC:0x2000},down=new Set();
 let real=0,fresh=0,tapped=0;const mask=()=>{let m=tapped;for(const k of down)m|=BIT[k];return m;},playing=()=>S&&!paused&&$('load').style.display==='none';
-const drop=()=>{down.clear();real=fresh=tapped=0;if(S){S.input.keys=0;S.input.buttons=0;}};
+const drop=()=>{if(FINGER.busy)FINGER.drop();down.clear();real=fresh=tapped=0;if(S){S.input.keys=0;S.input.buttons=0;}};
 addEventListener('keydown',e=>{if(!playing()||e.metaKey)return;if(MIX)MIX.unlock();if(BIT[e.code]){down.add(e.code);tapped|=BIT[e.code];S.input.keys=mask();e.preventDefault();}
-  let c=0;if(e.key==='Escape')c=27;else if(e.key==='Backspace')c=8;else if(e.key==='Enter')c=13;else if(e.key&&e.key.length===1&&!e.ctrlKey&&!e.altKey)c=e.key.charCodeAt(0);if(c&&c<256&&S.input.typed.length<16&&(!e.repeat||c===8)){S.input.typed.push(c);if(c===8||c===32||c===39||c===47)e.preventDefault();}});
+  let c=0;if(!e.isTrusted&&S.typing&&S.typing()!=null&&e.key.length===1)return;/* a controller's spell button writes no letter */if(e.key==='Escape')c=27;else if(e.key==='Backspace')c=8;else if(e.key==='Enter')c=13;else if(e.key&&e.key.length===1&&!e.ctrlKey&&!e.altKey)c=e.key.charCodeAt(0);if(c&&c<256&&S.input.typed.length<16&&(!e.repeat||c===8)){S.input.typed.push(c);if(c===8||c===32||c===39||c===47)e.preventDefault();}});
 addEventListener('keyup',e=>{down.delete(e.code);if(S)S.input.keys=mask();});addEventListener('blur',drop);
 const wrap=$('wrap'),spot=e=>{if(!S||!FIELD)return;const q=FIELD.at(e.clientX,e.clientY);S.input.x=q.x;S.input.y=q.y;},held=e=>{real=(e.buttons&1)|(e.buttons&2);fresh|=real;S.input.buttons=real|fresh;};/* a quick tap still lasts until the game has looked once */
-wrap.addEventListener('pointermove',e=>{if(playing()){spot(e);held(e);}});wrap.addEventListener('pointerdown',e=>{if(!playing())return;if(MIX)MIX.unlock();spot(e);held(e);try{wrap.setPointerCapture(e.pointerId);}catch(x){}});wrap.addEventListener('pointerup',e=>{if(S){spot(e);held(e);}});wrap.addEventListener('pointercancel',drop);wrap.addEventListener('contextmenu',e=>e.preventDefault());
+const isMouse=e=>e.pointerType==='mouse';
+wrap.addEventListener('pointermove',e=>{if(playing()&&isMouse(e)){padMouse(false);spot(e);held(e);}});wrap.addEventListener('pointerdown',e=>{if(!playing())return;if(MIX)MIX.unlock();if(!isMouse(e))return;spot(e);held(e);try{wrap.setPointerCapture(e.pointerId);}catch(x){}});wrap.addEventListener('pointerup',e=>{if(S&&isMouse(e)){spot(e);held(e);}});wrap.addEventListener('pointercancel',e=>{if(isMouse(e))drop();});wrap.addEventListener('contextmenu',e=>e.preventDefault());
+/* a finger: held in the world it walks there, a tap uses or strikes, and in panels and talks it is the left button. In the world means on the window
+   onto it: the buttons and slots in the frame answer to a press at once */
+const inWorld=()=>!!(S&&S.atRest&&S.playing&&!S.held),onView=()=>{const v=S.view,i=S.input;return i.x>=v.x&&i.x<v.x+v.w&&i.y>=v.y&&i.y<v.y+v.h;};
+const FINGER=RabFinger.create({el:wrap,at:e=>{const q=FIELD.at(e.clientX,e.clientY);if(S){S.input.x=q.x;S.input.y=q.y;}return q;},out:()=>playing()&&inWorld()&&onView(),put(q){if(!playing())return;padMouse(false);S.input.x=q.x;S.input.y=q.y;real=q.buttons;fresh|=real;S.input.buttons=real|fresh;}});
+/* the controller's own pointer, for a game whose panels know only the mouse: the right stick moves it, and the strike button presses it while a panel or a talk is up */
+let ring=null,padHeld=0;function padMouse(on){if(ring)ring.hidden=!on;}
+function pointAt(dx,dy){if(!playing())return true;const i=S.input,k=230;i.x=Math.max(0,Math.min(639,i.x+dx*k));i.y=Math.max(0,Math.min(479,i.y+dy*k));if(!ring){ring=el('div');ring.id='ring';document.body.appendChild(ring);}ring.hidden=false;FIELD.place(ring,[i.x-9,i.y-9,18,18]);return true;}
+/* the d-pad or left stick: walks in the world; in a list it takes the pointer to the next button that way; in a talk it is the game's own arrow keys */
+const inMenu=()=>!!(S&&S.menuNow&&S.menuAt===S.clock+1);
+const DIR={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
+function padWay(k,on){if(!on){down.delete(k);if(S)S.input.keys=mask();return;}const m=S&&S.menuNow,i=S&&S.input;if(inMenu()){let best=null,far=1e9;const [dx,dy]=DIR[k],first=S.menuHit(m)<0&&m.items.find(q=>!(q.flags&4));/* from nowhere: to the first */if(first)best=[m.x+first.x+first.w/2,m.y+first.y+first.h/2];else for(const q of m.items){if(q.flags&4)continue;const x=m.x+q.x+q.w/2,y=m.y+q.y+q.h/2,a=x-i.x,b=y-i.y,ahead=a*dx+b*dy,side=Math.abs(a*dy)+Math.abs(b*dx);if(ahead<6)continue;const d=ahead+2.5*side;if(d<far){far=d;best=[x,y];}}
+    if(best){i.x=best[0]|0;i.y=best[1]|0;}pointAt(0,0);return;}down.add(k);tapped|=BIT[k];S.input.keys=mask();}
+const padPress=(bit,on)=>{if(on){padHeld|=bit;if(bit===1&&!inMenu()&&!(inWorld()&&ring&&!ring.hidden&&!onView())){down.add('Space');tapped|=BIT.Space;S.input.keys=mask();}else{real|=bit;fresh|=bit;S.input.buttons=real|fresh;}}else{padHeld&=~bit;down.delete('Space');real&=~bit;if(S){S.input.keys=mask();S.input.buttons=real|fresh;}}};
 
 /* ---- the Rabblings badge and menu ---- */
-const MENU=window.RabMenu?RabMenu.create({game:'entomorph',title:'Entomorph',fade:true,pause(){paused=true;drop();if(MIX)MIX.hold(true);},resume(){paused=false;left=0;if(MIX)MIX.hold(false);},
+/* the shared Saves tab over the game's own thirty places; the original's saved games come in and go out there too */
+const names=n=>'SAVE'+n+'.DAT',ORIGINAL={button:'For the original',why:'A saved game for the original, SAVE1.DAT. Put it in the game\'s folder and load the first one there.',found:()=>OLD,is:f=>!/\.(rabsave|json)$/i.test(f.name),label:d=>d.label||'From the original',
+  read(b){const q=EntoOrigSave.read(b);return {state:q.data,label:q.name,thumb:thumbOut(q.thumb)};},write:d=>({name:names(1),blob:new Blob([EntoOrigSave.write({name:d.label||'From Rabblings',thumb:thumbIn(d.thumb),data:d.state,settings:SET})]),said:'Saved as SAVE1.DAT.'})};
+const resting=()=>!!(S&&S.playing&&S.atRest&&!S.menuOpen),KEEP=window.RabMenu?RabMenu.savesFor({original:ORIGINAL,store:()=>STORE,slots:Array.from({length:30},(_,i)=>['game'+(i+1),'Place '+(i+1)]),menu:()=>MENU,playing:()=>!!(S&&S.playing),can:resting,
+  save(k){if(!resting())return 'The game cannot be saved just now.';const r=STORE.save(k,{state:S.saveGame(),thumb:thumbOut(S.thumb())},S.heroName);return r.ok?'':r.error;},
+  load(k){const r=STORE.load(k);if(!r.ok){say(r.error);return;}SND.hush();left=0;S.start(S.program({saved:r.data.state}));}}):null;
+const MENU=window.RabMenu?RabMenu.create({game:'entomorph',title:'Entomorph',how:HOW,fade:true,pause(){paused=true;drop();if(MIX)MIX.hold(true);},resume(){paused=false;left=0;if(MIX)MIX.hold(false);},
   settings:[{id:'control',tab:'controls',label:'Walking',type:'choice',options:[[0,'Keyboard'],[1,'Keyboard and mouse'],[2,'Keyboard and mouse II']],get:()=>SET.control,set:v=>{SET.control=+v;if(S)S.control=+v;KEPT.set('set',Object.assign({},SET));},def:1,note:'As on the game\'s own Controls screen. With the mouse, the right button walks towards the pointer. In II one press starts walking and another stops.'},
+    {id:'style',tab:'sound',label:'Picture style',type:'choice',options:[['scale2x','Crisp 2x'],['scale4x','Crisp 4x'],['smooth','Smooth']],get:()=>KEPT.get('style','scale4x'),set:v=>{KEPT.set('style',v);looks();},def:'scale4x',note:'For Pictures: Sharper, under How it plays.'},
     {id:'loud',tab:'sound',label:'Loudness',type:'range',min:0,max:1,step:.05,get:()=>KEPT.get('loud',.8),set:v=>{KEPT.set('loud',+v);if(MIX)MIX.setVolume(+v);},def:.8},
     {id:'sound',tab:'sound',label:'Sounds',type:'toggle',get:()=>!!SET.sound,set:v=>{SET.sound=v?1:0;KEPT.set('set',Object.assign({},SET));},def:true},{id:'music',tab:'sound',label:'Music',type:'toggle',get:()=>!!SET.music,set:v=>{SET.music=v?1:0;if(SND)SND.apply();KEPT.set('set',Object.assign({},SET));},def:true}],
-  saves(box){if(!STORE){box.append(el('p','Load your game first.'));return;}const note=el('p');const show=()=>{box.replaceChildren(el('p','Your games are kept in this browser, in the thirty places of the game\'s own list. Save and load them from the game\'s menu (the round button, or Esc).'));for(const s of STORE.list()){const r=el('div',null,'row');r.append(el('span',(s.label||s.slot)+' '),button('Export',()=>STORE.download(s.slot)),button('Delete',()=>{STORE.remove(s.slot);show();}));box.append(r);}
-      const f=el('input');f.type='file';f.accept='.rabsave';f.setAttribute('aria-label','Bring in a saved game');f.onchange=async()=>{const n=saves.names().findIndex(t=>!t);if(n<0){note.textContent='All thirty places are taken. Delete one first.';return;}const r=await STORE.importFile(f.files[0],'game'+(n+1));show();note.textContent=r.ok?'Brought in, at place '+(n+1)+' of the game\'s list.':r.error;};box.append(f,note);};show();},
+  saves:(box,said)=>KEEP.tab(box,said),leave:()=>KEEP.leave(),
   mods:{list:()=>MODS.map(m=>m.name),report:()=>REPORT},ownMenu(){if(S)S.input.typed.push(27);}}):null;
-if(window.RabPad)RabPad.setup({game:'entomorph',active:()=>playing()&&!paused,menus:[],actions:[{id:'up',label:'Walk up',key:'ArrowUp',pad:['a1-','b12']},{id:'down',label:'Walk down',key:'ArrowDown',pad:['a1+','b13']},{id:'left',label:'Walk left',key:'ArrowLeft',pad:['a0-','b14']},{id:'right',label:'Walk right',key:'ArrowRight',pad:['a0+','b15']},
-  {id:'act',label:'Strike or use',key:'Space',pad:['b0']},{id:'spell1',label:'First spell',key:'KeyZ',pad:['b2']},{id:'spell2',label:'Second spell',key:'KeyX',pad:['b3']},{id:'spell3',label:'Third spell',key:'KeyC',pad:['b1']},{id:'pack',label:'Backpack',key:'KeyA',pad:['b4']},{id:'book',label:'Spell book',key:'KeyS',pad:['b5']},{id:'menu',label:'Game menu',key:'Escape',pad:['b9']}]});
+if(window.RabPad)RabPad.setup({game:'entomorph',title:'Entomorph',active:()=>playing()&&!paused,type:true,shut:{'#letters':'#lettersno'},menus:['#load','#letters','.rab-menu'],touch:{sel:'#touch',display:'flex'},look:pointAt,actions:[{id:'up',label:'Walk up',key:'ArrowUp',press:()=>padWay('ArrowUp',true),release:()=>padWay('ArrowUp',false),pad:['a1-','b12']},{id:'down',label:'Walk down',key:'ArrowDown',press:()=>padWay('ArrowDown',true),release:()=>padWay('ArrowDown',false),pad:['a1+','b13']},{id:'left',label:'Walk left',key:'ArrowLeft',press:()=>padWay('ArrowLeft',true),release:()=>padWay('ArrowLeft',false),pad:['a0-','b14']},{id:'right',label:'Walk right',key:'ArrowRight',press:()=>padWay('ArrowRight',true),release:()=>padWay('ArrowRight',false),pad:['a0+','b15']},
+  {id:'act',label:'Strike or use',key:'Space',press:()=>padPress(1,true),release:()=>padPress(1,false),pad:['b0']},{id:'walk',label:'Walk to the pointer',press:()=>padPress(2,true),release:()=>padPress(2,false),pad:['b7']},{id:'spell1',label:'First spell',key:'KeyZ',pad:['b2']},{id:'spell2',label:'Second spell',key:'KeyX',pad:['b3']},{id:'spell3',label:'Third spell',key:'KeyC',pad:['b1']},{id:'pack',label:'Backpack',key:'KeyA',pad:['b4']},{id:'book',label:'Spell book',key:'KeyS',pad:['b5']},{id:'menu',label:'Game menu',key:'Escape',pad:['b9']}]});
 
-LOADER=RabLoad.create({box:$('loadbox'),game:'entomorph',rules:['entomorph'],start:'Start Entomorph',accept:'.zip,.bin,.cue,.iso,.img,.lib,.exe',together:true,
+/* the buttons on a touch screen: held ones work as their keys do */
+for(const b of document.querySelectorAll('#touch button')){const k=b.dataset.key,typed=b.dataset.typed;const go=on=>{if(!playing())return;if(MIX)MIX.unlock();if(typed){if(on&&S.input.typed.length<16)S.input.typed.push(+typed);return;}if(on){down.add(k);tapped|=BIT[k];}else down.delete(k);S.input.keys=mask();};
+  b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch(x){}go(true);});for(const n of ['pointerup','pointercancel'])b.addEventListener(n,()=>go(false));b.addEventListener('click',e=>{if(!e.detail){go(true);setTimeout(()=>go(false),120);}});b.addEventListener('contextmenu',e=>e.preventDefault());}
+new ResizeObserver(()=>{const shown=getComputedStyle($('touch')).display!=='none';document.body.classList.toggle('touching',shown);if(V)V.fit();}).observe($('touch'));addEventListener('resize',()=>{document.body.classList.toggle('touching',getComputedStyle($('touch')).display!=='none');});
+
+LOADER=RabLoad.create({box:$('loadbox'),game:'entomorph',how:{mode:()=>HOW.mode(),set:v=>HOW.all(v)},rules:['entomorph'],start:'Start Entomorph',accept:'.zip,.bin,.cue,.iso,.img,.lib,.exe',together:true,
   about:{status:'The whole game by the original\'s rules, compared with it step by step.',bring:'your own copy of Entomorph: Plague of the Darkfall for Windows (1995): the image of its CD (.bin with its .cue), the disc\'s folder, or a zip of either.'},
   titles:[{id:'entomorph',name:'Entomorph: Plague of the Darkfall',needs:[['SYSFILE.LIB','*.ZIP','*.BIN','*.ISO']],note:'The music is in the CD\'s own tracks: choose the .bin and the .cue together to hear it.'}],onStart:take});
 addEventListener('error',e=>{const t='Something went wrong: '+(e.message||e);if($('load').style.display!=='none')$('loadmsg').textContent=t;else say(t);});
