@@ -11,7 +11,7 @@ extra=ci(D,'tpref.dat')
 if extra: files.append(extra)
 files+=[f for f in glob.glob(D+'/*') if re.search(r'(?i)(camphist|brigade|lndmrks)',os.path.basename(f))]
 with sync_playwright() as p:
-    b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--js-flags=--expose-gc']);pg=b.new_page(viewport={'width':800,'height':600});errs=[]
+    b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--js-flags=--expose-gc','--enable-precise-memory-info']);pg=b.new_page(viewport={'width':800,'height':600});errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)[:400]));pg.on('console',lambda m:m.type=='error' and errs.append(m.text[:300]));pg.on('crash',lambda *_:errs.append('the page crashed'))
     pg.add_init_script("try{localStorage.setItem('rb3d.films','off');localStorage.setItem('rb3d.music','off');localStorage.setItem('rb3d.sound','off');}catch(e){}")
     pg.goto('http://127.0.0.1:%d/redbaron/index.html'%srv.server_port);pg.wait_for_timeout(600)
@@ -28,8 +28,8 @@ with sync_playwright() as p:
         pg.locator('#rbshell button.plate[data-id=fly]:visible').first.click()
         try: pg.wait_for_function("()=>rb.me&&rb.mission&&rb.fight",timeout=180000)
         except Exception as e: check(False,'mission %d starts: %s'%(i+1,errs[-2:]));break
-        pg.wait_for_timeout(800);r=pg.evaluate("""()=>{rb.paused=true;RabRBKeys.act&&RabRBKeys.act('autopilot');const M=rb.mission;if(M.autopilot)M.autopilot(true);let t=0;while(!M.over&&!M.landed&&t<9000&&!rb.fight.planes[0].dead&&!rb.me.crashed){rb.flyFor(30,1/20);t+=30;}rb.paused=false;return [M.kind,Math.round(M.time),!!M.landed,!!rb.fight.planes[0].dead,!!M.done,rb.fight.planes[0].kills|0];}""")
-        pg.wait_for_timeout(300);shot('end%d'%i)
+        pg.wait_for_timeout(800);r=pg.evaluate("""()=>{rb.paused=false;RabRBKeys.act('apfull');const M=rb.mission;let t=0;while(!M.over&&!M.landed&&t<9000&&!rb.fight.planes[0].dead&&!rb.me.crashed){rb.flyFor(30,1/20);t+=30;}return [M.kind,Math.round(M.time),!!M.landed,!!rb.fight.planes[0].dead,!!M.done,rb.fight.planes[0].kills|0];}""")
+        check(r[1]>60,'mission %d was flown (%s)'%(i+1,r));pg.wait_for_timeout(300);shot('end%d'%i)
         for _ in range(8):
             if room()=='debrief': break
             e=pg.locator('[data-id=fm-end]:visible')
