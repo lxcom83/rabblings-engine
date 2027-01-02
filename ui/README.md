@@ -6,6 +6,8 @@ Interface art every game can use: toolbar icons, touch buttons, condition badges
 - `skins/bronze/` painted bronze and iron, the default (icons, touch, conditions, frames, pieces). WebP with transparency.
 - `skins/pixel/` the pixel-art set for a Classic look. PNG.
 - `skins/bone/` roots, bone and carved stone: frame corners and lengths, a compass, portrait ovals, tubes, buttons. WebP.
+- `skins/gargoyle/` a dark frame of stone, roots and carved beams: gargoyle corners, lengths for every side, a T piece, a horned head. WebP.
+- `skins/spells/` spell effects with clear backgrounds: bolts, orbs, flames, water, wind, stars, a net, skulls, a storm. WebP.
 - Each skin's `pieces.json` lists its pieces and their sizes.
 
 The pieces were cut from artwork sheets drawn on a flat magenta background with `tools/cut_ui_sheet.py` (`python3 tools/cut_ui_sheet.py sheet.png outdir name1,name2,...`). The prompts for new sheets are in the project's UI art list.

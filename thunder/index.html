@@ -44,6 +44,7 @@ body{margin:0;background:#0b0a10;color:#e8e0d0;font:15px system-ui,sans-serif;ov
 #front{position:fixed;inset:0;background:#000;z-index:6;display:flex;align-items:center;justify-content:center}#front[hidden]{display:none}
 #hud{position:fixed;z-index:4;image-rendering:pixelated;touch-action:none}#hud[hidden]{display:none}
 body.classic #party,body.classic #bar{display:none!important}
+#front:not([hidden])~.tsmsg{display:none!important}
 #front canvas{image-rendering:pixelated;width:min(100vw,133.33vh);height:min(75vw,100vh);touch-action:none}
 </style></head>
 <body>
@@ -59,6 +60,7 @@ body.classic #party,body.classic #bar{display:none!important}
 <div id="log"></div>
 <div id="touch"><div><button data-k="ArrowLeft">◀</button><button data-k="KeyW">▲</button><button data-k="KeyS">▼</button><button data-k="ArrowRight">▶</button></div><div><button id="use">Use</button></div></div>
 <canvas id="hudhd" hidden style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:4;pointer-events:none;filter:brightness(.86)"></canvas>
+<canvas id="hudmap" hidden title="Map" style="position:fixed;z-index:5;cursor:pointer;touch-action:none"></canvas>
 <canvas id="hud" width="320" height="200" hidden></canvas>
 <div id="front" hidden><canvas width="320" height="200"></canvas></div>
 <div id="load"><div class="box">
@@ -76,12 +78,12 @@ body.classic #party,body.classic #bar{display:none!important}
 <script src="../import/zip.js?v=20261231t"></script>
 <script src="../mod/yaml.js?v=20270102xe"></script>
 <script src="../mod/mods.js?v=20270102xe"></script>
-<script src="../audio/mixer.js?v=20270102m"></script>
+<script src="../audio/mixer.js?v=20270102zg"></script>
 <script src="../audio/space.js?v=20261225k"></script>
 <script src="../ui/options.js?v=20261229rv"></script>
 <script src="../render/upscale.js?v=20261225k"></script>
 <script src="../render/weather.js?v=20261225k"></script>
-<script src="../render/view3d.js?v=20261225k"></script>
+<script src="../render/view3d.js?v=20270102zd"></script>
 <script src="../render/looks.js?v=20270102n"></script>
 <script src="../render/gamelooks.js?v=20270102n"></script>
 <script src="../ui/menu.js?v=20270102zb"></script>
@@ -90,11 +92,13 @@ body.classic #party,body.classic #bar{display:none!important}
 <script src="smk.js?v=20270102p"></script>
 <script src="front.js?v=20270101h"></script>
 <script src="gen.js?v=20270101h"></script>
-<script src="hud.js?v=20270102r"></script>
+<script src="hud.js?v=20270102zg"></script>
 <script src="combat.js?v=20270101h"></script>
 <script src="triggers.js?v=20270101h"></script>
 <script src="screens.js?v=20270101h"></script>
 <script src="../ui/inputdebug.js?v=20261230s5"></script><script src="../input/pad.js?v=20270102xe"></script>
-<script src="painted.js?v=20270102u"></script>
-<script src="tmain.js?v=20270102u"></script>
+<script src="painted.js?v=20270102zg"></script>
+<script src="phone.js?v=20270102zg"></script>
+<script src="spellfx.js?v=20270102zg"></script>
+<script src="tmain.js?v=20270102zg"></script>
 </body></html>

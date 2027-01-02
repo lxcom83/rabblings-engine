@@ -9,7 +9,7 @@ const L={top:[24,18,0],bottom:[25,0,166],left:[26,0,0],right:[27,302,0],garg:[[2
   slot:{x:56,y:171,dx:35,w:28,h:26},bar:{shape:38,x:86,y:171},
   /* the action buttons: four pictures each (up, lit, down, off), where they sit, and what they do (rule book page 3) */
   buttons:[['missile',4,19,171],['spell',12,36,171],['crouch',16,28,185],['map',0,269,171],['disk',8,286,171],['options',20,278,185]]};   /* checked in DOSBox 29 Dec: the square at the top right opens Load/Save, the round 0 below opens Options */
-class Hud{constructor(art){this.PAINT=[['missile','missile',19,171],['spell','spell',36,171],['crouch','crouch',28,185],['map','map',269,171],['disk','journal',286,171],['options','options',278,185]];this.A=art.shp('ALL');this.small=art.shp('SMALLPRT');this.font=art.font('SMALL');this.CB=art.shp('COMBAT');this.SP=art.shp('SPELL');}
+class Hud{constructor(art){this.A=art.shp('ALL');this.small=art.shp('SMALLPRT');this.font=art.font('SMALL');this.CB=art.shp('COMBAT');this.SP=art.shp('SPELL');}
   /* st = {party:[{portrait, hp, maxhp}], active, facing (0-255, 0 east), hot / down (button id), on: {button id: lit}, text: [lines]} */
   draw(S,st){const A=this.A;S.px.fill(0);
     const put=(k,x,y)=>S.draw(A[k],x,y);if(st.painted);else if(st.wide)this.top(S);else{put(...L.left);put(...L.right);put(...L.top);for(const g of L.garg)put(...g);}
@@ -24,7 +24,7 @@ class Hud{constructor(art){this.PAINT=[['missile','missile',19,171],['spell','sp
     this.words=[];
     if(st.text&&st.text.length&&this.font){/* the game's screen text in the 3D window: white with a black edge; answer words
        (the script's ~(n*word) marks) in gold. A line is a string or a list of {s, n} pieces; n marks an answer. */
-      const F=this.font,SH={9:36,11:36},GOLD={9:114,11:115};let y=st.textY||118;
+      const F=this.font,SH={9:36,11:36},GOLD={9:114,11:115};let y=(st.textY||118)-(st.painted?5:0);
       for(const line of st.text){let x=20;for(const p of (typeof line==='string'?[{s:line}]:line)){S.text(F,p.s,x+1,y+1,SH);const x1=S.text(F,p.s,x,y,p.n?GOLD:null);
           if(p.n)this.words.push({n:p.n,x0:x,x1,y0:y-1,y1:y+F.h+1});x=x1;}y+=9;}}
     if(st.entry&&this.font)this.ask(S,st.entry);}
@@ -76,9 +76,9 @@ class Hud{constructor(art){this.PAINT=[['missile','missile',19,171],['spell','sp
   /* the blue health bar: the picture's own colours, cut down from the top as health falls */
   bar(S,i,f,empty){const B=this.A[L.bar.shape];if(!B)return;const x=L.bar.x+i*L.slot.dx,y=L.bar.y,keep=Math.round(B.h*f);
     for(let j=0;j<B.h;j++)for(let k=0;k<B.w;k++)S.px[(y+j)*320+x+k]=j>=B.h-keep?B.px[j*B.w+k]:16;}
-  hit(x,y){for(const [id,k,bx,by] of L.buttons){const s=this.A[k];if(s&&x>=bx&&x<bx+s.w&&y>=by&&y<by+s.h)return {button:id};}
+  hit(x,y){if(this.wide&&this.wide.phone)return {view:true};const wb=this.wide&&this.wide.buttons;if(wb){for(const b of wb)if(x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h)return {button:b.id,tip:b.tip};}else for(const [id,k,bx,by] of L.buttons){const s=this.A[k];if(s&&x>=bx&&x<bx+s.w&&y>=by&&y<by+s.h)return {button:id};}
     if(y>=L.slot.y&&y<L.slot.y+L.slot.h){const i=Math.floor((x-L.slot.x)/L.slot.dx);if(i>=0&&i<6&&x-L.slot.x-i*L.slot.dx<L.slot.w)return {slot:i};}
-    const w=this.wide;if(w){if(y>=166&&(w.frame||x>=0&&x<320))return {frame:true};return {view:true};}
+    const w=this.wide;if(w){if(y>=166&&(w.panel?x>=w.panel[0]&&x<w.panel[1]:w.frame||x>=0&&x<320))return {frame:true};return {view:true};}
     if(y>=166||x<18||x>=302)return {frame:true};return {view:true};}}
 const api={Hud,LAYOUT:L};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TSHud=api;

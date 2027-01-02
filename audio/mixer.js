@@ -5,7 +5,8 @@
                                set musicOn, set soundOn, setVolume(0..1), setMusicVolume(0..1) (music only), current,
                                add(name, samples, rate), has(name), play(name, {vol, rate, loop, pan}) -> {stop(), rate, vol, pan} (pan: -1 left to 1 right),
                                cd(pcm16stereo, {loop, vol}) (a CD audio track: 16-bit stereo at 44.1 kHz), stopCd(),
-                               remove(name), file(blob, {loop, vol, onend}) -> {stop(), paused, volume} (a decoded music file),
+                               remove(name), file(blob, {loop, vol, onend, even, fade}) -> {stop(seconds), paused, volume} (a decoded music file; even: its nearly silent
+                               start and end are left out and a quiet one is brought up to the others; fade: seconds to come in; stop(s) dies away in s),
                                buffer(name) (for audio/space.js), context(), output() (for a game's own sound node, such as audio/adlib.js's worklet)}
    The AdLib music needs audio/opl.js and audio/miles.js on the page; sounds and CD tracks work without them. */
 (function(root){
@@ -69,14 +70,19 @@ function create(opts){
     remove(name){named.delete(name);raw.delete(name);},
     /* a music file the browser can decode (.ogg, .mp3, .wav): plays once (or looped) and calls onend when it finishes.
        Returns at once a handle {stop(), paused, volume}; the sound starts as soon as it is decoded. */
-    file(blob,o){o=o||{};const h={paused:false,src:null,gain:null,stop(){h.paused=true;if(h.src)try{h.src.stop();}catch(e){}},set volume(v){h.v=v;if(h.gain)h.gain.gain.value=v;},v:o.vol==null?.6:o.vol};
+    file(blob,o){o=o||{};const h={paused:false,src:null,gain:null,up:1,stop(s){h.paused=true;if(!h.src)return;try{if(s>0){const t=ctx.currentTime,g=h.gain.gain;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+s);h.src.stop(t+s+.05);}else h.src.stop();}catch(e){}},set volume(v){h.v=v;if(h.gain&&!h.paused){h.gain.gain.cancelScheduledValues(0);h.gain.gain.value=v*h.up;}},v:o.vol==null?.6:o.vol};
       if(!blob||!start()){h.paused=true;return h;}
-      blob.arrayBuffer().then(b=>ctx.decodeAudioData(b)).then(buf=>{if(h.paused)return;const s=ctx.createBufferSource();s.buffer=buf;s.loop=!!o.loop;const g=ctx.createGain();g.gain.value=h.v;
-        s.connect(g);g.connect(master);h.src=s;h.gain=g;s.onended=()=>{if(h.paused)return;h.paused=true;if(o.onend)o.onend();};s.start();}).catch(()=>{h.paused=true;});
+      blob.arrayBuffer().then(b=>ctx.decodeAudioData(b)).then(buf=>{if(h.paused)return;const s=ctx.createBufferSource();s.buffer=buf;s.loop=!!o.loop;const g=ctx.createGain(),e=o.even?even(buf):{from:0,to:buf.duration,up:1};h.up=e.up;g.gain.value=h.v*h.up;
+        if(o.fade>0){const t=ctx.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(h.v*h.up,t+o.fade);}
+        s.connect(g);g.connect(master);h.src=s;h.gain=g;s.onended=()=>{if(h.paused)return;h.paused=true;if(o.onend)o.onend();};if(o.even){s.loopStart=e.from;s.loopEnd=e.to;s.start(0,e.from,...(o.loop?[]:[e.to-e.from]));}else s.start();}).catch(()=>{h.paused=true;});
       return h;},
     /* for a game's own sound node (an AudioWorklet): the one AudioContext of the page, and the volume it should join */
     context(){start();return ctx;},output(){start();return master;}};
   return api;}
-root.RabMixer={create};
+/* where a tune can really be heard (from, to, in seconds), and how much louder a quiet one may be made: by its level half a second at a time */
+function level(d,rate){const n=Math.max(1,Math.floor(rate/2)),L=[];for(let i=0;i<d.length;i+=n){let s=0,c=0;const end=Math.min(d.length,i+n);for(let k=i;k<end;k+=8){s+=d[k]*d[k];c++;}L.push(Math.sqrt(s/Math.max(1,c)));}
+  const top=[...L].sort((a,b)=>b-a)[Math.floor(L.length*.15)]||0;let peak=0;for(let i=0;i<d.length;i++){const v=d[i]<0?-d[i]:d[i];if(v>peak)peak=v;}if(top<.002)return {from:0,to:d.length/rate,up:1};let a=0,b=L.length-1;while(a<b&&L[a]<top*.28)a++;while(b>a&&L[b]<top*.1)b--;return {from:a*.5,to:Math.min(d.length/rate,(b+1)*.5),up:Math.max(1,Math.min(3.2,.13/top,1.2/peak))};}
+const even=buf=>level(buf.getChannelData(0),buf.sampleRate);
+root.RabMixer={create,level};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.RabMixer;
 })(typeof window!=='undefined'?window:globalThis);

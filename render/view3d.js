@@ -17,6 +17,7 @@
      V.fit()                    size to the parent now (also done on window resize)
      V.setBox(aspect|null)      keep the picture at this aspect (4/3 for an old game's screen), centred, black around it;
                                 V.box is then {x, y, w, h} in CSS pixels, for laying a 2D screen over it
+     V.setRoom([x,y,w,h]|null)  keep the picture in this part of the page (a phone's buttons round it);
      V.setWindow({screen:[320,200], rect:[x,y,w,h], fovAcross}|null)  draw the 3D view only inside a window of an old
                                 game's screen (the rest is cleared), with that game's width of view across the window;
                                 V.windowPx is then the window in canvas pixels [x, y-from-bottom, w, h]
@@ -87,10 +88,10 @@ function create(o){o=o||{};const T=root.THREE;if(!T)throw new Error('The 3D view
   let fov=o.fov||70,aspect=o.aspect||null;
   if(o.lens){const L=o.lens;fov=2*Math.atan((L.h/2)/L.fy)*180/Math.PI;aspect=((L.w/2)/L.fx)/((L.h/2)/L.fy);}
   const camera=new T.PerspectiveCamera(fov,aspect||1,o.near||0.05,o.far||400);
-  const min=o.minSize||[1,1],baseFov=fov,fits=[];let boxAspect=o.box||null,win=null;const view={full:false,fovAcross:null};const V={box:null,windowPx:null,view};
+  const min=o.minSize||[1,1],baseFov=fov,fits=[];let boxAspect=o.box||null,win=null,room=null;const view={full:false,fovAcross:null};const V={box:null,windowPx:null,view};
   function fit(){let w,h;if(parent&&!o.fixedCanvas){const r=parent.getBoundingClientRect();w=r.width;h=r.height;}else{w=root.innerWidth;h=root.innerHeight;}
-    let x=0,y=0;const W0=w,H0=h;
-    if(boxAspect){if(w/h>boxAspect){w=Math.floor(h*boxAspect);x=(W0-w)>>1;}else{h=Math.floor(w/boxAspect);y=(H0-h)>>1;}}
+    let x=0,y=0;if(room){w=room[2];h=room[3];}const W0=w,H0=h;
+    if(boxAspect){if(w/h>boxAspect){w=Math.floor(h*boxAspect);x=(W0-w)>>1;}else{h=Math.floor(w/boxAspect);y=(H0-h)>>1;}}if(room){x+=room[0];y+=room[1];}
     w=Math.max(min[0],w|0);h=Math.max(min[1],h|0);
     if(o.fixedCanvas){renderer.setSize(w,h);canvas.style.position='fixed';canvas.style.left=x+'px';canvas.style.top=y+'px';}
     else renderer.setSize(w,h,!!parent?false:true);
@@ -100,6 +101,7 @@ function create(o){o=o||{};const T=root.THREE;if(!T)throw new Error('The 3D view
     else{V.windowPx=null;const across=view.fovAcross||(view.full&&win&&win.fovAcross)||null;
       if(!aspect||view.full){camera.aspect=w/h;camera.fov=across?2*Math.atan(Math.tan(across*Math.PI/360)/camera.aspect)*180/Math.PI:baseFov;camera.updateProjectionMatrix();}}
     for(const f of fits)f(V.box);}
+  function setRoom(r){room=r||null;fit();}
   function setBox(a){boxAspect=a||null;fit();}
   function setWindow(w){win=w||null;fit();}
   function setView(s){s=s||{};view.full=!!s.full;const f=+s.fovAcross;view.fovAcross=f>=30&&f<=150?f:null;fit();return view;}
@@ -144,7 +146,7 @@ function create(o){o=o||{};const T=root.THREE;if(!T)throw new Error('The 3D view
   function dispose(obj){if(!obj)return;obj.traverse(x=>{if(x.geometry)x.geometry.dispose();const ms=x.material?(Array.isArray(x.material)?x.material:[x.material]):[];
       for(const m of ms){if(m.map&&m.map.dispose&&!(m.map.userData&&m.map.userData.keep))m.map.dispose();m.dispose();}});if(obj.parent)obj.parent.remove(obj);}
   fit();
-  Object.defineProperties(V,{style:{get:()=>PX.style},wear:{get:()=>PX.wear}});return Object.assign(V,{THREE:T,renderer,scene,camera,canvas,fit,setBox,setWindow,setView,setUpscale:PX.setUpscale,setLook:PX.setLook,onLook:PX.onLook,repaint:PX.repaint,lookRows:PX.lookRows,picture:PX.picture,onFit:f=>{fits.push(f);f(V.box);},start,stop,render,setFog,texture,colourTable,basic,mesh,quad,sprite,group,toScreen,pick,dispose});}
+  Object.defineProperties(V,{style:{get:()=>PX.style},wear:{get:()=>PX.wear}});return Object.assign(V,{THREE:T,renderer,scene,camera,canvas,fit,setBox,setRoom,setWindow,setView,setUpscale:PX.setUpscale,setLook:PX.setLook,onLook:PX.onLook,repaint:PX.repaint,lookRows:PX.lookRows,picture:PX.picture,onFit:f=>{fits.push(f);f(V.box);},start,stop,render,setFog,texture,colourTable,basic,mesh,quad,sprite,group,toScreen,pick,dispose});}
 const api={create,pictures};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabView3D=api;
 })(typeof window!=='undefined'?window:globalThis);

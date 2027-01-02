@@ -17,7 +17,7 @@ checks:
   origsaves: none  # the original's own saved games are not read
   menu: 80         # the badge, shared menu and the Rabblings button on the game's own Options screen (rule 1.13); Testing tab (Debug, God mode, Free look, Go to map)
   touch: 40        # on-screen buttons and a drag to look; the panels not made for a finger
-  screens: 20      # small screens trimmed; no layout of its own for tall screens
+  screens: 20      # phones and tablets have a layout of their own, upright and on their side (phone.js, 2 Jan)
   controller: 70   # input/pad.js in play and on the fight, message and character screens
 notes:
   - "The maps were not yet played beside the original from start to end (planned for the week of 4 January)."
@@ -56,3 +56,5 @@ notes:
   - "How long a spell lasts (1 Jan, 0x4f11c, 0x4fab5, 0x4ff4f): until the walking clock passes twice its reading plus the whole clock's at the casting, looked at every five seconds of walking; the end of a fight changes nothing. Both clocks are kept in saves. Asleep and paralysed lose their turn. A charmed character obeys until its foe falls, then strikes its own party; a charmed creature strikes the others (0x69621). (ours) With nobody on either side able to move, the party comes to."
   - "Stepping down: the party's trailing edge comes off a low step at the step's height. Its own face had held the party at the foot of 1,432 of the 6,778 low steps on the 22 maps, depending on walking speed (GRAYMT_1 61,28). 13 are left, not looked into: the way there is shut by a block."
   - "Full screen (ours, 2 Jan): the bar and compass in the middle and the game's own frame carried to the edges of a wide window, a painted one from the owner's art (the choices under attack and defend keep the game's own pictures), or none."
+  - "The full screen has buttons for the map, saves, options, bag, journal, sound, use, run and looking up, the first ones in a fight too, and a corner map (2 Jan, the owner). The painted frame is the owner's gargoyle art (ui/skins/gargoyle), thin, with the bar only as wide as its buttons, and spell pictures reach the window's edges. With the painted bar or the phone layout the spells are painted too (spellfx.js, ui/skins/spells), after the game's own sequences; so are all the orders in a fight."
+  - "Music (ours, 2 Jan): one tune fades into the next, the fight tunes start where they can be heard and the quiet ones (tracks 16, 17) are made louder; on the CD track 16 is next to silent for twelve seconds."
