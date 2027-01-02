@@ -1,7 +1,7 @@
 # Entomorph: the original against ours
 
 Release built against: the CD, Windows version 1.0 (21 September 1995), the engine owner's own copy. The original was run in Wine at its own
-640 x 480 in 256 colours. Updated 31 December 2026.
+640 x 480 in 256 colours. Updated 2 January 2027.
 
 ## How it was compared
 
@@ -25,6 +25,10 @@ number. One dot or one random number out of place ends a run as a failure. The s
 | Panels | The bag, the spell book, quick slots, the game's own menu, options, controls, saving, loading, the main menu, the credits | Same |
 | Pictures | The window at the end of 177 fixed runs (`compare.yaml`) | 175 same dot for dot; the other 2 hold leftovers of an earlier screen in the original |
 
+**Checked again, 2 January 2027,** by another session than the one that made it, with new made-up players on all maps (`compare/sample.sh`, seeds 902 to 905): 103 runs recorded in the
+original, all the same to the end in ours. World 24 was left out of two, because the original itself divides by nothing there and stops. The saved games were tried both ways on
+33 maps: same to the end on 32, and world 24 stops the original.
+
 ## Differences left, and why
 
 Each is on purpose, or cannot be told by a player.
@@ -45,9 +49,11 @@ Each is on purpose, or cannot be told by a player.
 | Bubbles in the two bars beside the window | Start from when the program was started | From when ours was |
 | Music track missing (no `.cue` given) | Asks for the CD | A line says so; the opening film uses its own sound |
 | Pointing at a mirrored picture | | The dot under the pointer is looked up in the picture as it is shown |
-| Saved games | Thirty files on disk | Thirty places in the browser, exported and imported as `.rabsave`. The original's own saves are not read yet (Stage 3) |
+| Saved games | Thirty files on disk | Thirty places in the browser, exported and imported as `.rabsave`. The original's own saves are read and written too |
 | **Rabblings button** (ours) | | On the game's own menu, under its five buttons, between Controls and Quit's row; drawn like them |
-| Keys in menus (ours, off) | Mouse only | `menuKeys: true` in `rulesets/entomorph/play.yaml` lets Esc, Enter, Y and N work |
+| Keys in lists (ours, off) | Mouse only | Under How it plays, or `menuKeys: true` in `rulesets/entomorph/play.yaml`: Esc, Enter, Y and N work |
+| Sharper pictures (ours, off) | Square dots | Under How it plays: crisp 2x, crisp 4x or smooth, worked out from the same picture |
+| Finger and controller (ours) | | Hold to walk and tap to use; the stick walks or moves the pointer; a box for writing names |
 
 ## Faults of the original kept as they are
 
@@ -62,5 +68,5 @@ Each is on purpose, or cannot be told by a player.
 - Side errands the story does not need: each was tried on its own, not on the way through.
 - Films, voices, sounds and music: which one is played when comes from the same rules, but how they sound next to each other was not measured.
 - Acid Bolt, because it stops the original.
-- Real players' speed and feel over an evening, touch, and a real controller.
+- Real players' speed and feel over an evening, a real phone and a real controller (made-up touches and presses only).
 - The other releases (DOS, later patches, other languages): only this one was at hand.

@@ -5,8 +5,10 @@
   while it ran the same steps as ours.
 - **Not read:** no source code of the game, and nobody else's rewrite, decompile, tool or format description. None was found or needed.
 - **Used:** the engine's own shared modules and Three.js as the engine carries it. No other library.
-- **Written by us:** everything in `entomorph/`, `rulesets/entomorph/`, `tests/entomorph.js`, `tools/ento_ruleset.js`, `render/field2d.js` and
-  `import/cue.js`. No program code of the original was copied or translated line by line into these files. The rules were written down in our own
+- **Written by us:** everything in `entomorph/`, `rulesets/entomorph/`, `tests/entomorph.js`, `tools/ento_ruleset.js`, `render/field2d.js`, `render/paint8.js`,
+  `input/finger.js` and `import/cue.js`, `gamedisc.js`, `iff.js`, `macfont.js`, `winres.js` and `rar.js`. `rar.js` follows RARLAB's published
+  notes for the archive's layout; the packing itself is not described there, so that part was written from general knowledge of the format and proved on archives of
+  our own. No unpacker's source was opened for it, and it cannot make archives. No program code of the original was copied or translated line by line into these files. The rules were written down in our own
   words first and the code written from those notes.
 - **Not included:** no picture, sound, music, film, map, script or story text of the game. The ruleset holds numbers and the names of things.
 - **Tools used to work it out:** Python with capstone (disassembly), a small reading aid of our own that prints the disassembly more readably

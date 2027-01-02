@@ -27,6 +27,8 @@ V.render();
 | `layer.hole([x, y, w, h])` | A window cut in the sheet; `null` closes it |
 | `layer.visible`, `layer.dispose()` | |
 | `F.palette(rgb)` | The 256 colours of all sheets at once. Fades and turning colours cost one small upload, not a new picture |
+| `F.style('orig')` | How the dots are drawn, for all sheets: `orig`, `smooth`, `scale2x`, `scale4x`, the styles of `render/upscale.js`. Done on the graphics card from the colour numbers, so fades and turning colours cost nothing more. First user: Entomorph |
+| `F.place(element, [x, y, w, h], {least})` | Keeps a page element over a place on the game's screen, never smaller than `least` |
 | `F.stand(object, x, y, up)` | Puts a 3D thing on the field at a dot of the screen |
 | `F.rig({lean, turn, zoom, about})` | The camera. Nothing given: straight on. `lean` and `turn` are in degrees |
 | `F.at(clientX, clientY)` | Which dot of the screen lies under a place on the page |

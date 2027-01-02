@@ -13,6 +13,8 @@ of your own (`/root/ento/shots/q1.png`). Build the two hooks with `as --32`, the
 | `playo.py W S 2` | The original: world W, made-up player S. Everything in memory that matters is written out as it goes, and a picture at the end |
 | `playc.js W S` | Ours with the same, compared: `same to the end`, or the first step at which anything differs, and what |
 | `inp.js W SEED` | Makes up a player: random keys and clicks for some 1200 steps |
+| `sample.sh` | Many worlds and made-up players in a row, one line for each. Only one script may drive the original at a time: it takes the lock `/tmp/rig.lock` |
+| `saves.sh`, `saveo.py`, `savec.js` | The original's saved games: one of its own played on in both, and one written by ours played on in both |
 | `near.js`, `near.py`, `nrun.sh` | Every thing that can be used: walk up to it, use it, push it, pull it |
 | `zone.js`, `zone.py`, `zrun.sh` | Every region: doorways, map edges, places that set something off. In, about, and out again |
 | `ent.js`, `carr.js`, `eall.sh`, `pool.sh`, `pools.sh` | Every entry of every script, started by hanging it on somebody on a fitting map (`V=3 node ent.js` makes the runs, `pools.sh 3` plays them, with three originals side by side: `/root/t2` and `/root/t3` are copies of `/root/t` with their own display, Wine folder and `-mem` number). `NOTRUN` means the script never started, so the run proves nothing |

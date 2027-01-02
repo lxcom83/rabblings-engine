@@ -1,5 +1,6 @@
-/* Rabblings engine: opens .rar archives (RAR 5, what WinRAR has made since 2013) on the player's own device, in the same way as import/zip.js. Our own code,
-   written from the published description of the archive's layout and packing; no one else's program was used. Shared.
+/* Rabblings engine: opens .rar archives (RAR 5, what WinRAR has made since 2013) on the player's own device, in the same way as import/zip.js. Our own code:
+   the layout after RARLAB's published notes; how the packing works is not in those notes, so it was written from general knowledge of the format and proved on
+   archives made for the purpose. No unpacker's source was opened for it, and it only unpacks. Shared.
      await RabRar.open(file, {maxFile}) -> {entries: [{path, size, dir, read(progress) -> bytes, blob(progress) -> Blob}], problems: [words]}
          progress: optional, called with the bytes unpacked so far; maxFile: optional, files larger than this are left out, and said so
    Large files are unpacked in pieces into a Blob, which a browser may keep on disk, so a whole CD image can be read. Files packed together ("solid")

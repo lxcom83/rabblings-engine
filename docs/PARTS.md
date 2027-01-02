@@ -19,6 +19,14 @@ See them all at work in `showcase/index.html` (the Old Keep). Its art, sounds an
 | Made-up sounds | `audio/foley.js` | Fire, wind, water, steps, doors, creatures, spells: 21 sounds made from sums |
 | Amiga disks | `import/adf.js` | Lists and reads the files on an `.adf` disk. `ui/loadscreen.js` opens them for any game that asks with `amiga: true`, also inside zips |
 | Amiga and Atari ST pictures | `import/amiga.js` | Bitplanes in the four usual layouts, and palettes |
+| A game's disc | `import/gamedisc.js` | One way to a game's files, by folder and name, whether the player gave a CD image with its track list, a folder or a zip; and its music tracks |
+| `.rar` archives | `import/rar.js` | Our own reader for RAR 5. `ui/loadscreen.js` opens them for every game and fetches this file only then. Passwords, older kinds and split archives are refused in words |
+| Smacker films | `import/smk.js` | `.smk`, as many 1990s CD games have them |
+| IFF pictures | `import/iff.js` | Deluxe Paint pictures with their turning colours, the parts of any IFF file, and packed runs both ways |
+| Macintosh letters | `import/macfont.js` | Bitmap fonts of old Macintosh tools, in either byte order |
+| Pictures in Windows programs | `import/winres.js` | Mouse pointers, bitmaps and words out of a 32-bit `.exe` or `.dll`, and a pointer as the page's own cursor |
+| A 256-colour painter | `render/paint8.js` | Clipped, see-through, mirrored, shaded and recoloured pictures on a picture of colour numbers, with no browser needed. Shown by the flat field |
+| A finger for a two-button mouse | `input/finger.js` | Hold is one button, a tap the other, a second finger taps while the first holds; in menus a click |
 | CD track lists | `import/cue.js` | Where each track of a raw CD image begins (`.cue`), and cutting out the music |
 
 ## Giving a game the modern looks
@@ -38,6 +46,9 @@ It starts on Classic. To try it in any game now, add `?looks=1` to the address; 
 
 ## Migration notes
 
+- `thunder/smk.js` is now `import/smk.js` (the same reader, for any game). `mw2/mwdisc.js` still works as before, over `import/gamedisc.js`.
+- `ui/loadscreen.js` opens `.rar` archives for every game; a page has nothing to add.
+- `ui/menu.js`: a game with more than twelve save places shows the used ones and the next free one.
 - `ui.sound` in `underworld/game.js` now also says where a sound happened (x, y, z). A page that ignores the extra words works as before.
 - `audio/mixer.js` gained `buffer(name)`, `setMusicVolume(0..1)`, a third state for `music` (a song played once), and takes songs already read as well as XMI bytes. Older calls work as before.
 - `lib/three.min.js` is gone; use `lib/three/three.min.js` (the same file).

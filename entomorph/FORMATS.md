@@ -91,7 +91,7 @@ IFF `FORM PBM `: `BMHD`, `CMAP`, `BODY` packed as runs, and `CRNG` for the colou
 Numbered cursors with names inside `PLAGUE.EXE`, in Windows' usual resource tables (`pointers.js`).
 
 ## Saved games of the original (`SAVEn.DAT`)
-Worked out, **not read by ours yet** (Stage 3).
+Read and written by `origsave.js`. `compare/saves.sh` checks it: a save of the original's played on in both, and one of ours played on in both.
 
 | Byte | |
 |---|---|
@@ -103,6 +103,11 @@ Worked out, **not read by ours yet** (Stage 3).
 | 12888 | 106 bytes: the clock, current world, camera, options, music |
 | 12994 | 101 bytes of flags, 800 words, 200 double words, 80 strings of 42 |
 | 18855 | for each world: what every thing is doing (1000 x 32), 50 routes of 134 bytes, the table of things; each packed as runs, in linked blocks of 12 bytes of header (`next`, room, used) |
+
+What a thing is doing, 32 bytes: 0 state; 1, 3, 5, 7 four numbers; 9 and 10 the script when it is done; 12 and 18 the scripts of meeting and leaving (file, entry, how near with
+0x4000 for "need not be seen", who); 24 its route (-1 none, 0x4000 more when a new one is to be looked for); 26 where it goes, or when it began; 30 how it goes round things.
+A route, 134 bytes: how many points, which is next, direction at 6, seen at 8, when to try again at 10 (`s32`), then up to 30 points from 14.
+The 106 bytes at 12888 are named one by one in `read` and `write`.
 
 Runs: a count 0 to 127 is that many bytes and one more as they are; -1 to -127 is one byte, repeated 1 minus the count.
 

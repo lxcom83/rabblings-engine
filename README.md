@@ -80,6 +80,7 @@ python3 tests/realism_page.py [--shots DIR] [--aces <folder>] [--rb <folder>]   
 node tests/xint.js                                      # X-COM Interceptor's readers on made-up files; XINT_DIR=<game folder> adds the player's own copy
 node tests/thunder.js
 node tests/entomorph.js
+node tests/parts90.js                                  # the readers of 1990s discs, archives, pictures, letters and pointers, the painter, a finger as a mouse, Entomorph's own saves: made-up data
 node tests/quarantine.js
 node tests/films.js
 node tests/ascension.js                                 # Ascension's pace and rules (ascension/feel.js)

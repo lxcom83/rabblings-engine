@@ -1,5 +1,5 @@
 # Entomorph: Plague of the Darkfall: how far it has come, for the progress page (docs/PROGRESS.md).
-# Checked against entomorph/entomorph-original-vs-ours.md, 31 December 2026. Not listed until the engine owner says so.
+# Checked against entomorph/entomorph-original-vs-ours.md, 2 January 2027. Not listed until the engine owner says so.
 name: "Entomorph"
 group: "Older games"
 listed: false
@@ -10,12 +10,12 @@ checks:
   files: done      # every kind of file on the CD the game uses (FORMATS.md); tests/entomorph.js
   plays: 90        # all worlds, scripts, creatures, spells and endings run by the program's rules; not yet played from start to end by a person. A guess
   compared: 85     # in step with the original on every map; films, voices and music only by ear and eye. A guess at what is left
-  extras: none     # Stage 3 and 4 are not begun
+  extras: 20       # sharper pictures and keys in lists, off in Classic; nothing larger yet. A guess
   yaml: done       # rulesets/entomorph/ (five files) with a README
   mods: done       # mods laid over the ruleset in Step 2 of the loading screen
   saves: done      # lib/saves.js, thirty places as the original has, with .rabsave export and import
-  origsaves: none  # their layout is worked out (FORMATS.md) but they are not read yet
+  origsaves: done  # SAVEn.DAT read and written, played on in both games on 32 of 33 maps; the last stops the original
   menu: done       # the badge, the shared menu, and the Rabblings button on the game's own menu
-  touch: 20        # a finger works as the mouse does; no buttons of its own. A guess
-  screens: 50      # the picture fits any window with its shape kept; no layout of its own for a tall screen
-  controller: 50   # input/pad.js in play; tried with made-up presses only
+  touch: 75        # hold to walk, tap to use, buttons, a box for names; made-up touches only, no real phone yet. A guess
+  screens: 75      # the picture fits any window with its shape kept, buttons beside or under it; upright phone tried. A guess
+  controller: 75   # play, lists, panels and names; made-up presses only. A guess

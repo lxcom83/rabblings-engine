@@ -34,6 +34,13 @@ with sync_playwright() as pw:
   ok(r['bad']==0,'every dot in its place and its own colour (%s wrong)'%r['bad']);ok(r['s']=={'x':32,'y':20,'inside':True},'a place on the page is the right dot');ok(abs(r['mid']['x']-32)<=1 and abs(r['mid']['y']-20)<=1,'and through a leaning camera')
   ok(abs(r['sq2']['x']-212)<=1 and abs(r['sq2']['y']-104)<=1 and r['sq']['y']==100,'a field of dots that are not square: the camera still looks where it is told')
   p.set_viewport_size({'width':700,'height':400});p.wait_for_timeout(300);ok(r['left']==0 and r['z']==1,'a field put away is gone and lets go of the camera')
+  st=p.evaluate("""()=>{document.getElementById('h').innerHTML='';const V=RabView3D.create({parent:document.getElementById('h'),fov:40,box:8/5,canvas:{preserveDrawingBuffer:true},renderer:{preserveDrawingBuffer:true}}),w=32,h=20,F=RabField2D.create(V,{w,h}),L=F.layer({name:'a',rect:[0,0,w,h],clear:0});
+    let s=9;const r=n=>{s=s*16807%2147483647;return s%n;},px=new Uint8Array(w*h).map(()=>1+r(3)),pal=new Uint8Array(768);pal.set([255,0,0, 0,255,0, 0,0,255],3);F.palette(pal);L.write(px,w);const gl=V.renderer.getContext(),W=gl.drawingBufferWidth,H=gl.drawingBufferHeight,out=new Uint8Array(W*H*4),wrong={};
+    for(const [k,z] of [['orig',1],['scale2x',2],['scale4x',4]]){F.style(k);V.render();gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,out);let u=new Uint32Array(px),a=w,b=h;
+      for(let m=z;m>1;m/=2){const q=new Uint32Array(a*b*4),g=(x,y)=>u[Math.max(0,Math.min(b-1,y))*a+Math.max(0,Math.min(a-1,x))];for(let y=0;y<b;y++)for(let x=0;x<a;x++){const P=g(x,y),A=g(x,y-1),B=g(x+1,y),C=g(x-1,y),D=g(x,y+1),o=2*y*2*a+2*x;q[o]=C===A&&C!==D&&A!==B?A:P;q[o+1]=A===B&&A!==C&&B!==D?B:P;q[o+2*a]=D===C&&D!==B&&C!==A?C:P;q[o+2*a+1]=B===D&&B!==A&&D!==C?D:P;}u=q;a*=2;b*=2;}
+      let bad=0;for(let y=0;y<b;y++)for(let x=0;x<a;x++){const o=((H-1-Math.floor((y+.5)/b*H))*W+Math.floor((x+.5)/a*W))*4;if(out[o+u[y*a+x]-1]<250)bad++;}wrong[k]=bad;}
+    F.style('smooth');V.render();gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,out);let mixed=0;for(let i=0;i<out.length;i+=4)if(Math.max(out[i],out[i+1],out[i+2])<250)mixed++;F.dispose();return {wrong,mixed:mixed>1000};}""")
+  ok(st=={'wrong':{'orig':0,'scale2x':0,'scale4x':0},'mixed':True},'picture styles: the crisp ones dot for dot by the Scale2x rule, smooth runs together: '+str(st))
   for f in ['a.adf','deep.zip']:
     p=b.new_page(viewport={'width':900,'height':600});p.on('pageerror',lambda e:er.append(str(e)[:300]));p.goto(U+'tests/view3d.html');p.set_content('<div id="load"></div>')
     for x in ['lib/text.js','lib/gamefolders.js','import/zip.js','import/adf.js','ui/options.js','ui/loadscreen.js']:p.add_script_tag(url=U+x)
