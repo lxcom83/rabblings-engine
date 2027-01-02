@@ -11,7 +11,7 @@ roof([182],'grid','glass');roof([177],'concrete','glass',{thing:'dish'});roof([1
 wall([135,141,161,162,163,167,169,178,179,180,181,183,184],'glass');wall([85,86,103,185,208,209,224,225,235,236,237,238,239,240,242,243,244,245,248,249],'blue');wall([190,192,193,194,195,196,197,198,199,200,203,204,205,206,207],'white');
 wall([92,94,97,98,99,100,101,102,108,109,110,143],'red');wall([147,148,149,151,152],'tan');
 set([104,186,210,211,213,214,216],{part:'low',low:9,top:'redroof',wall:'red'});set([156,157,158],{part:'low',low:5,top:'redroof',wall:'red'});set([95,160,187,188],{part:'low',low:5,top:'bluedeck',wall:'blue'});
-set([153,154],{thing:'gate'});set([105,111,112,113],{thing:'pylon',post:true});set([106],{wire:1});set([107],{wire:2});set([93],{thing:'tent'});set([229,230],{thing:'bunker'});
+set([87,88,89,90,91],{part:'low',low:3.5,top:'concrete',wall:'grey',crowd:1});set([153,154],{thing:'gate'});set([105,111,112,113],{thing:'pylon',post:true});set([106],{wire:1});set([107],{wire:2});set([93],{thing:'tent'});set([229,230],{thing:'bunker'});
 /* after the attack the first town has a sheet of its own, on which many numbers show something else: rubble (drawn as broken earth), burnt-out rooms, broken walls */
 const whole=kinds.slice(),ruined=kinds.map(k=>k&&{...k}),rubble=new Set([81,83,93,135,105,212,217,220,111,113]);
 {const again=(l,k)=>{for(const t of l)ruined[t]=k?{...k}:undefined;};again(rubble);again([87,88,89,159],{part:'wall',wall:'tan'});again([90,107,209],{part:'wall',wall:'blue'});again([131,132,133,134,176],{part:'wall',wall:'glass'});again([91,92,211],{part:'low',low:5,top:'redroof',wall:'red'});
