@@ -188,9 +188,9 @@ async function groundFiles(g,pl){const k=g+(pl?'+pl':'');if(SEASONED.has(k))retu
   const sv={f:'3DFALL.VOL',w:'3DWINTER.VOL'}[g];const L=VOLS.slice();
   if(sv&&BY.get(sv))try{L.push(RabRB.vol(new Uint8Array(await BY.get(sv).arrayBuffer())));}catch(e){console.warn('The season\'s archive could not be read: '+e.message);}
   if(pl&&window.RabRBGround)try{const O=await RabRBGround.load(pl,FILES,PAL);if(O)L.push(O);}catch(e){console.warn('Our ground for the season could not be made: '+e.message);}   /* ours over the game's own (rbground.js) */
-  if(L.length>VOLS.length)out=RabRB.layers(L);SEASONED.set(k,out);return out;}
+  if(L.length>VOLS.length)out=RabRB.layers(L);SEASONED.clear();SEASONED.set(k,out);return out;}   /* only the season being flown is kept: each is some seventy megabytes, and a long war sees them all */
 /* the weather's cloud sheet in the game's own pictures (csheetN.bmp with its alpha, csheetN.aph), for the Classic sky */
-function sheetTex(n){const F=world&&world.gfiles||FILES;const k=n+':'+(world&&world.gkey||'');if(SHEETS.has(k))return SHEETS.get(k);let t=null;
+function sheetTex(n){const F=world&&world.gfiles||FILES;const k=n+':'+(world&&world.gkey||'');if(SHEETS.has(k))return SHEETS.get(k);let t=null;for(const [o,x] of SHEETS)if(!o.endsWith(':'+(world&&world.gkey||''))){if(x)x.dispose();SHEETS.delete(o);}
   try{const b=F.get('csheet'+n+'.bmp'),a=F.get('csheet'+n+'.aph');if(b){const bm=RabRB.bitmap(b),al=a?RabRB.bitmap(a):null,P=bm.pal||PAL,px=new Uint8Array(bm.w*bm.h*4);let mx=1;if(al)for(const v of al.px)mx=Math.max(mx,v);
     for(let i=0;i<bm.w*bm.h;i++){const c=bm.px[i];px[i*4]=P[c*4];px[i*4+1]=P[c*4+1];px[i*4+2]=P[c*4+2];px[i*4+3]=al?Math.round(al.px[i]/mx*255):255;}
     t=new THREE.DataTexture(px,bm.w,bm.h,THREE.RGBAFormat);t.needsUpdate=true;t.magFilter=THREE.LinearFilter;}}catch(e){t=null;}

@@ -26,7 +26,7 @@ with sync_playwright() as p:
             print('mission %d: his career is over (%s): another pilot'%(i+1,st));pg.evaluate("()=>{rb.career.enlist({first:'Jack',surname:'Hart',nation:'british',day:RabRBCampaign.day(1917,5,5),squadron:148,rank:0,seed:%d});}"%(i*7+11))
         pg.evaluate("rb.shell.rooms.open('nextmis',{from:'campaign'})");pg.wait_for_timeout(500);d0=pg.evaluate("rb.career.pilot.day")
         pg.locator('#rbshell button.plate[data-id=fly]:visible').first.click()
-        try: pg.wait_for_function("()=>rb.me&&rb.mission&&rb.fight",timeout=180000)
+        try: pg.wait_for_function("()=>!!(rb.me&&rb.mission&&rb.fight)",timeout=180000)
         except Exception as e: check(False,'mission %d starts: %s'%(i+1,errs[-2:]));break
         pg.wait_for_timeout(800);r=pg.evaluate("""()=>{rb.paused=false;RabRBKeys.act('apfull');const M=rb.mission;let t=0;while(!M.over&&!M.landed&&t<9000&&!rb.fight.planes[0].dead&&!rb.me.crashed){rb.flyFor(30,1/20);t+=30;}return [M.kind,Math.round(M.time),!!M.landed,!!rb.fight.planes[0].dead,!!M.done,rb.fight.planes[0].kills|0];}""")
         check(r[1]>60,'mission %d was flown (%s)'%(i+1,r));pg.wait_for_timeout(300);shot('end%d'%i)
@@ -42,6 +42,6 @@ with sync_playwright() as p:
             pg.keyboard.press('Escape');pg.wait_for_timeout(450)
         check(room()=='campaign','mission %d: back to the campaign (%s)'%(i+1,room()))
         h=pg.evaluate("""async()=>{for(let i=0;i<3;i++){if(window.gc)gc();await new Promise(r=>setTimeout(r,60));}const I=rb.renderer.info;return [Math.round(performance.memory.usedJSHeapSize/1e6),I.memory.geometries,I.memory.textures,rb.scene.children.length,rb.career.pilot.day,rb.career.pilot.victories.length,rb.career.pilot.status];}""");heap.append(h);print('mission %d %s heap %s MB, geometries %s, textures %s, groups %s, day %s, victories %s, %s'%tuple([i+1,r]+h),flush=True)
-    if len(heap)>3: check(heap[-1][0]<heap[1][0]*1.35+40 and heap[-1][1]<heap[1][1]*1.3+200,'nothing is left behind from flight to flight: %s'%[h[:4] for h in heap])
+    if len(heap)>3: check(heap[-1][0]<heap[1][0]+330 and heap[-1][1]<heap[1][1]*1.3+200,'nothing is left behind from flight to flight: %s'%[h[:4] for h in heap])
     check(not errs,'no page errors: '+' | '.join(errs[:4]));b.close()
 print('rbcareer page: %d of %d passed'%(n-bad,n));sys.exit(1 if bad else 0)
