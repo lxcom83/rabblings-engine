@@ -28,7 +28,7 @@ function add(S){const {w,sw,uw,b,sb,d,sd,on,off,has,kind,frame,four}=S,H=8,busyS
   /* asks a thing whether it lets itself be used in some way: 4 pushed, 5 pulled, 6 and 7 before each step, 8 and 9 after it */
   const may=function*(i,ev,x,y,sort){const N=S.vars.GN,file=uw(i,122)&0xfff,h=uw(i,126)&0xfff;N[1]=1;N[14]=ev;if(file){S.reg.me=i;S.reg.other=H;S.about(i);if(sort!==3){S.reg.x=x;S.reg.y=y;}yield* S.run(file,w(i,124));}if(h)yield* S.handler(h,i,ev);return N[1];};
   /* stand rightly beside a thing to take hold of it: close enough and facing it, or not at all */
-  function lineUp(i){const f=four(H),R=S.R.play.hero.reach+(S.R.play.hero.ease||0),r=S.relState(H,2,8),B=S.box(i,2),C=S.box(i,0),z=w(i,O.Z),X=w(H,O.X),Y=w(H,O.Y),A=Math.abs,mid=(a,c)=>a+(c-a>>1);B[0]-=z;B[2]-=z;let dx,dy,mx,my;
+  function lineUp(i){const f=four(H),R=S.R.play.hero.reach+(b(i,O.SORT)===3?S.R.play.hero.ease||0:0),r=S.relState(H,2,8),B=S.box(i,2),C=S.box(i,0),z=w(i,O.Z),X=w(H,O.X),Y=w(H,O.Y),A=Math.abs,mid=(a,c)=>a+(c-a>>1);B[0]-=z;B[2]-=z;let dx,dy,mx,my;
     if(has(i,O.F42,[0x400,0x800,0x100,0x200][f]))return false;
     if(f===0){if(A(Y-C[2])>=A(Y-C[0]))return false;dx=mid(B[1],B[3])-X;dy=B[2]-(Y+r[0]);my=A(r[0])+R;mx=R;}
     else if(f===2){if(A(Y-C[0])>=A(Y-C[2]))return false;dx=mid(B[1],B[3])-X;dy=B[0]-(Y+r[2]);my=A(r[0])+R;mx=R;}
