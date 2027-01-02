@@ -34,6 +34,7 @@ function film(n){const h={failed:false,at:0,film:null,snd:null,frame(){if(!h.fil
 /* ---- loading ---- */
 async function take(got){const msg=t=>{$('loadmsg').textContent=t;},step=(t,f)=>{if(LOADER)LOADER.progress(t,f==null?null:f);};msg('');step('Reading your game');if(MIX)MIX.unlock();
   try{DISC=await RabGameDisc.open((got.all||[]).map(x=>{const f=x.file||x;return x.path&&!f.webkitRelativePath?Object.assign(f,{path:x.path}):f;}),{});
+    if(DISC.has('HOME.OJT')&&!DISC.has('WORLDS/HOME.LIB'))throw new Error('This is the demo of Entomorph that comes with Thunderscape. It is an earlier version, packed in another way, so it cannot be played here: the full game\'s CD is needed.');
     if(!DISC.has('ENGINE/SYSFILE.LIB')||!DISC.has('WORLDS/HOME.LIB'))throw new Error('ENGINE/SYSFILE.LIB and the WORLDS folder were not found among your files. They are on the game\'s CD: choose its image (.bin with its .cue), or the whole folder.'+(DISC.said.length?' '+DISC.said.join(' '):''));
     MODS=got.mods||[];await rules(MODS);REPORT.unshift(...(got.report||[]));
     const id=await DISC.read('ENGINE/SYSFILE.LIB');STORE=RabSaves.open({game:'entomorph',id:RabSaves.fingerprint(id.subarray(0,65536)),version:1,ruleset:{version:RULES.version},mods:MODS});
@@ -117,7 +118,7 @@ for(const b of document.querySelectorAll('#touch button')){const k=b.dataset.key
 new ResizeObserver(()=>{const shown=getComputedStyle($('touch')).display!=='none';document.body.classList.toggle('touching',shown);if(V)V.fit();}).observe($('touch'));addEventListener('resize',()=>{document.body.classList.toggle('touching',getComputedStyle($('touch')).display!=='none');});
 
 LOADER=RabLoad.create({box:$('loadbox'),game:'entomorph',how:{mode:()=>HOW.mode(),set:v=>HOW.all(v)},rules:['entomorph'],start:'Start Entomorph',accept:'.zip,.bin,.cue,.iso,.img,.lib,.exe',together:true,
-  about:{status:'The whole game by the original\'s rules, compared with it step by step.',bring:'your own copy of Entomorph: Plague of the Darkfall for Windows (1995): the image of its CD (.bin with its .cue), the disc\'s folder, or a zip of either.'},
+  about:{status:'The whole game by the original\'s rules, compared with it step by step.',bring:'your own copy of Entomorph: Plague of the Darkfall for Windows (1995): the image of its CD (.bin with its .cue), the disc\'s folder, or a zip or .rar of either.'},
   titles:[{id:'entomorph',name:'Entomorph: Plague of the Darkfall',needs:[['SYSFILE.LIB','*.ZIP','*.BIN','*.ISO']],note:'The music is in the CD\'s own tracks: choose the .bin and the .cue together to hear it.'}],onStart:take});
 addEventListener('error',e=>{const t='Something went wrong: '+(e.message||e);if($('load').style.display!=='none')$('loadmsg').textContent=t;else say(t);});
 window.ENTO={get S(){return S;},get V(){return V;},get field(){return FIELD;},get sound(){return SND;},get disc(){return DISC;},get menu(){return MENU;},take};
