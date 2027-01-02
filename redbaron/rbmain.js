@@ -274,7 +274,7 @@ async function fly1(){SND.start();SND.load(FILES);LOGGED=false;if(window.RabRBBo
   if(window.RabRBPit)RabRBPit.fly({THREE,id:pid,side:SIDE(id),scheme:pid===id?MYSC:'00',files:FILES,by:BY,pal:PAL,camera,setThr:v=>{thr=v;}});   /* the instruments and looking about: rbpit.js */
   if(!CAR&&SINGLE&&SINGLE.id&&(!SINGLE.file||SINGLE.file.plan&&SINGLE.file.dsc))try{const F0=SINGLE.file,g=F0?RabRBSingle.write(F0):gameFiles();if(g)keep.set('single.files.'+SINGLE.id,JSON.stringify({dat:[...g.dat],mis:[...g.mis],dsc:[...g.dsc]}));}catch(e){console.warn('The mission could not be put in the game\'s form: '+e.message);}   /* our builder's mission in the game's own form, for its Game files button (rbrooms.js) */
   me.name=NAMES[id];hangarStage.visible=false;scene.fog=new THREE.Fog(SKY,4000,26000);mode='fly';$('bar').hidden=true;$('flybar').hidden=true;$('touch').hidden=!matchMedia('(pointer:coarse)').matches;
-  document.body.classList.add('rbfly');view=pid!=null&&window.RabRBPit?'cockpit':'chase';if(free)view='chase';if(window.RabRBKeys)RabRBKeys.begin({onField:!!(mission&&mission.onField),rockets:rocketsFor(id)});if(mission&&window.RabRBKeys){mission.onCleared=()=>RabRBKeys.cleared();mission.onLand=()=>RabRBKeys.landNow();}}   /* the game starts every flight in the cockpit (F1) */
+  document.body.classList.add('rbfly');view=pid!=null&&window.RabRBPit?'cockpit':'chase';if(free)view='chase';if(window.RabRBKeys)RabRBKeys.begin({onField:!!(mission&&mission.onField),rockets:rocketsFor(id)});if(mission&&window.RabRBKeys){mission.onCleared=()=>RabRBKeys.cleared();mission.onLand=()=>RabRBKeys.landNow();mission.onLanded=()=>RabRBKeys.landed();}}   /* the game starts every flight in the cockpit (F1) */
  catch(e){console.error(e);CAR=null;$('hud').textContent='The map could not be built: '+e.message;}}
 /* ---------- the career (redbaron/rbcareer.js, the screens rbcareerui.js): pilots kept with RabSaves ---------- */
 let CUI=null,CAR=null,CSAVES=null,CWORLD=null,CARFILE=null;
@@ -359,6 +359,7 @@ function teller(){const M=mission,mine=M.flights.find(r=>r.mine),sh=CWORLD&&CWOR
  const g=CARFILE&&CAR?CARFILE.plan.flights.find(x=>x.id===CARFILE.plan.player.flight):null,dp=M.file&&M.file.dat&&M.file.dat.pilot||{};
  return e=>{const r=M.flights.find(x=>x.planes.includes(e)||x.onLine&&x.onLine.includes(e)),me0=fight&&e===fight.planes[0];
   if(me0)return {mine:true,text:(CAR?ab(CAR.pilot.rank)+' '+CAR.pilot.surname:ab(dp.rank)+' '+(dp.surname||LG.word(200,'Player'))).trim()};
+  if(e.ground)return {mine:false,text:e.name};
   if(r&&r.mine){const c=g&&g.crew&&g.crew[e.seat|0];return {mine:true,text:(c?ab(c.rank)+' '+sur(c.name):ab(e.rankNo)+' '+sur(e.pilot||e.name)).trim()};}
   const nm=sh&&sh.get(e.planeId)||NAMES[e.planeId]||'plane',art=/^[AEIOU]/.test(nm)?LG.word(15,'an'):LG.word(12,'a');let tail='';
   if(r){if(!letters.has(r)){const k=r.sq?r.sq.id:-1;letters.set(r,String.fromCharCode(65+M.flights.filter(x=>x!==r&&x.sq&&x.sq.id===k&&letters.has(x)).length));}tail=(r.sq?' '+LG.word(13,'from')+' '+r.sq.name.replace(/\s+/g,' ').trim():'')+' ('+letters.get(r)+((e.seat|0)+1)+')';}

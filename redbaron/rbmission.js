@@ -353,10 +353,14 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
       'Your flight: '+say(M.flights.find(r=>r.mine))+(FILE.mis.player.position?', you fly number '+(FILE.mis.player.position+1):', you lead')+(M.target&&M.target.name?'. Target: '+M.target.name:'')+'.',
       (fl.filter(r=>!r.mine&&r.side===mySide).length?'With you: '+fl.filter(r=>!r.mine&&r.side===mySide).map(say).join(', ')+'. ':'')+(fl.filter(r=>r.side!==mySide).length?'Enemy in the air: '+fl.filter(r=>r.side!==mySide).map(say).join(', ')+'. ':'')+(M.pending.length?M.pending.length+' more flight'+(M.pending.length>1?'s':'')+' on the way. ':''),
       M.ace?'Look out for '+M.ace+'.':''].filter(Boolean);}
+  /* ----- the machine guns along the front: every division's, as its layout stands them (rbguns.js) ----- */
+  {const GN=root.RabRBGuns||(typeof require!=='undefined'?require('./rbguns.js'):null),by=world.objects&&world.objects.userData&&world.objects.userData.byMark,all=by||(ctx.divisionGuns?ctx.divisionGuns():null);
+   if(GN&&all){const G=ctx.sky&&ctx.sky.ground_guns,rules=G?Object.assign({},G,{burst:[G.burst_least,G.burst_more]}):null;M.guns=GN.create({THREE:T,fight,rules,aim:ctx.slider==null?1:ctx.slider,rnd});
+     for(const [k,l] of all){if(!/^division/.test(String(k)))continue;for(const ob of l)if(ob.cls===8&&(ob.no===1||ob.no===5)){const t2=ground.targets.find(t=>Math.abs(t.x-ob.x)<.5&&Math.abs(t.z-ob.z)<.5);M.guns.add({x:ob.x,y:ob.y,z:ob.z,side:ob.no===5?'german':'allied',gone:t2?()=>t2.dead:null});}}}}
   /* ----- each frame ----- */
   let foesSpawned=kind!=='escort'||!!FILE;
   const foesToCome=()=>!!(FILE&&M.pending.some(f=>{const s=data.squadrons.find(x=>x.id===f.squadron),sd=s?s.side:(f.planes[0]<19?'german':'allied');return sd===foeSide&&f.role!==1;}));
-  M.step=dt=>{if(M.over)return;M.time+=dt;if(FILE){M.clock=FT.start+M.time*1000;if(M.pending.length)M.spawnAt(M.clock);if(M.fileStep)M.fileStep(dt);}if(M.conditions)M.conditions.hour=M.hour0+M.time/3600;ground.step(dt);for(const c of cables)c.l.visible=!c.b.dead;
+  M.step=dt=>{if(M.over)return;M.time+=dt;if(FILE){M.clock=FT.start+M.time*1000;if(M.pending.length)M.spawnAt(M.clock);if(M.fileStep)M.fileStep(dt);}if(M.conditions)M.conditions.hour=M.hour0+M.time/3600;ground.step(dt);if(M.guns)M.guns.step(dt,me.p.pos);for(const c of cables)c.l.visible=!c.b.dead;
     const P=me.p.pos;if(M.target&&M.target.p){const d=Math.hypot(M.target.p[0]-P.x,M.target.p[1]-P.z);if(!(M.nearest<=d))M.nearest=d;if(FILE&&M.target.w0!=null&&d<(ctx.losses&&ctx.losses.reach_miles||2)*1609.344&&Math.abs(M.clock-M.target.w0)<6e5)M.onTime=true;}   /* how near he came to the target */
     if(kind==='patrol'||kind==='escort'){const w=M.wps[M.wp];if(kind==='patrol'&&w&&Math.hypot(w.x-P.x,w.z-P.z)<900)M.wp++;}
     if(kind==='escort'){const live=M.escorts.filter(e=>!e.dead);if(!foesSpawned&&live.some(e=>sideAt(e.p.pos.x,e.p.pos.z)===foeSide)){foesSpawned=true;M.spawnFoes();}
@@ -377,7 +381,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
     /* (game) a mission that ends in a landing goes on until he has landed and stopped, or ends it himself; ours without one ends when he is home */
     const lands=!!(FILE&&FT.waypoints[FT.waypoints.length-1].action===12);
     if(!me.p.onGround)M.hasUp=true;
-    if(dead||(lands?M.hasUp&&me.p.onGround&&me.p.speed<3&&(M.done||M.landing):M.homeT>5||(M.done&&me.p.onGround)))finish();};
+    if(dead||(lands?M.hasUp&&me.p.onGround&&me.p.speed<3&&(M.done||M.landing):M.homeT>5||(M.done&&me.p.onGround))){if(!dead&&lands&&M.onLanded){if(!M.landed){M.landed=true;M.onLanded();}}else finish();}};   /* (game) landed: it asks whether to end the mission */
   /* ----- the HUD's line ----- */
   M.line=()=>{if(M.over)return K.label+': '+(M.result?M.result.short:'over');const P=me.p.pos;let s=K.label+': ';
     if(M.done)s+=FILE&&M.landAt&&FT.waypoints[FT.waypoints.length-1].action===12?'done. Land at your field, '+where(M.landAt)+', or End.':'done. Fly home over our lines, or End.';
@@ -477,16 +481,18 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
       if(kind==='ground'&&M.target&&M.target.p&&ground.groupState('target').share<.9&&(M.strikeT||0)<600&&Math.hypot(M.target.p[0]-p.pos.x,M.target.p[1]-p.pos.z)<4000
         &&!fight.planes.some(q=>q.side===foeSide&&!q.dead&&!q.down&&!q.still&&q.p.pos.distanceTo(p.pos)<1200)){const i=strike(dt);if(i){M.strikeT=(M.strikeT||0)+dt;return i;}}
       /* a balloon he was sent for, seen from as far */
-      if(M.balloons.length){const b=M.balloons.find(x=>!x.dead&&x.p.pos.distanceTo(p.pos)<4500);me.sight=b?4500:3000;}}
+      if(M.balloons.length){const b=M.balloons.find(x=>!x.dead&&x.p.pos.distanceTo(p.pos)<4500);me.sight=b?4500:3000;
+        if(me.mind.foe&&me.mind.foe.still&&(AP.busting=(AP.busting||0)+dt)>600){me.bust=null;me.mind.foe=null;}}}   /* ten minutes at it without luck: he goes home */
     return fight.pilot(me,dt);};
   return M;}
 
 /* a landmark's ground objects where the page sets them out (rbmain.js places()): its layout lo02 KK NN, groups of class 13
    and 14 being layouts themselves, turned with their place; positions in metres, as the map's. For tests and for any page
    that has not set them out itself. */
-function layoutObjects(files,m,at,heightAt){const hex=x=>x.toString(16).padStart(2,'0'),FT=.3048,out=[];
+function layoutObjects(files,m,at,heightAt,division){const hex=x=>x.toString(16).padStart(2,'0'),FT=.3048,out=[];   /* division: m is one of brigadeN.dat, laid out as it stands (its turn is the page's, rbmain.js) */
   const lay=(name,ox,oz,yaw,depth)=>{if(!files.has(name)||depth>3)return;for(const o of R.layout(files.get(name))){const c=Math.cos(yaw),sn=Math.sin(yaw),lx=o.x*FT,lz=-o.y*FT,x=ox+lx*c+lz*sn,z=oz-lx*sn+lz*c,h=yaw-o.heading*Math.PI/180;
     if(o.cls===0x13||o.cls===0x14){lay('lo'+hex(o.cls)+hex(o.no)+'00.dat',x,z,h,depth+1);continue;}out.push({cls:o.cls,no:o.no,x,y:heightAt(x,z)+o.z*FT,z,heading:h});}};
+  if(division){lay('lo01'+hex(m.layout)+'00.dat',at[0],at[1],0,0);return out;}
   lay('lo02'+hex(m.kindNo)+hex(m.layout)+'.dat',at[0],at[1],-(m.heading||0)*Math.PI/180,0);return out;}
 
 /* the ruleset's landing (sky.yaml airfield, feet and miles an hour) as flight/airfield.js takes it; what it does not give is that file's own */

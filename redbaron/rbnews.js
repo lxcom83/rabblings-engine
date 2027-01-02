@@ -7,7 +7,10 @@
   /* camphist.dat: from byte 68, 16 to a record: u32 number, u8 year-1900, month, day, 0, nations, 1<<(kind-1), texts */
   function events(b,day){const out=[];if(!b)return out;for(let o=68;o+16<=b.length;o+=16){const id=(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0,m=b[o+5],d=b[o+6],bits=b[o+9];
       if(!id||m<1||m>12||d<1||d>31||!bits)continue;const kinds=[1,2,3,4,5].filter(k=>bits&(1<<(k-1)));if(!kinds.length)continue;
-      out.push({id,day:day(1900+b[o+4],m,d),nations:b[o+8],kind:kinds[0],kinds,texts:b[o+10]||1});}return out;}
+      out.push({id,day:day(1900+b[o+4],m,d),nations:b[o+8],kind:kinds[0],kinds,texts:b[o+10]||1,films:[11,12,13,14,15].map(k=>b[o+k])});}return out;}
+  /* (game, 0x4f4dc0) the film of a history page or a card: one of the (up to five) numbers its record names, by a throw: chsNNN.flc
+     if there is such a file, else chdNNN.flc; a page that names none has none */
+  const filmOf=(e,r)=>{const l=(e.films||[]).filter(Boolean);return l.length?String(l[Math.min(l.length-1,Math.floor(r()*l.length))]).padStart(3,'0'):'';};
   const fileName=(e,v,k)=>'ch'+String(e.id).padStart(4,'0')+(k||e.kind)+v+'.txt';
   /* the pages his nation reads that are dated after `after` and no later than `upTo`: (game, 0x4f4300) every kind, and where
      a date has several kinds, one of them by a throw */
@@ -22,10 +25,10 @@
      picture over its last frame, the sheet the words are on with where it starts, stops, and how far it goes each so many ms,
      the words' place and size on it, and the picture laid over all */
   const PAGES={
-    1:{film:(e,r)=>'CHD'+String(1+Math.floor(r()*18)).padStart(3,'0')+'.FLC',over:{pic:'border.bmp',at:[70,90]},words:{at:[112,116],w:416,h:252,px:13,light:true}},
+    1:{film:filmOf,over:{pic:'border.bmp',at:[70,90]},words:{at:[112,116],w:416,h:252,px:13,light:true}},
     3:{film:()=>'TYPE.FLC',sheet:{pic:'typepapr.bmp',from:[132,363],to:[132,60],step:[0,-14],ms:300},words:{at:[14,14],w:340,h:304,px:11,line:14},mask:{pic:'typepart.bmp',at:[105,317]}},
     4:{film:()=>'TICKER1.FLC',sheet:{pic:'ticktape.bmp',from:[600,365],to:[43,365],step:[-20,0],ms:60},words:{at:[8,2],w:538,h:16,px:12,run:true},mask:{pic:'tickmask.bmp',at:[0,365]}},
-    5:{film:e=>'CHS'+String(e.id).padStart(3,'0')+'.FLC',sheet:{pic:'textcard.bmp',from:[600,72],to:[300,72],step:[-20,0],ms:40},words:{at:[34,18],w:212,h:288,px:11,line:13},mask:{pic:'textmask.bmp',at:[587,68]}}};
+    5:{film:filmOf,sheet:{pic:'textcard.bmp',from:[600,72],to:[300,72],step:[-20,0],ms:40},words:{at:[34,18],w:212,h:288,px:11,line:13},mask:{pic:'textmask.bmp',at:[587,68]}}};
   const two=n=>String(n).padStart(2,'0');
   /* what the campaign room has to show him on coming back: the squadron's aces lost since the last paper, then the news by
      date. Marks them read. texts: name -> string or null */
@@ -33,7 +36,7 @@
     if(since!=null){for(const x of pl.news||[]){if(x.kind!=='death'||!x.ace||x.printed)continue;x.printed=true;const name=String(x.name||''),k=name.indexOf(' '),when=o.dateOf(x.day);
         const s=story(o.text(aceFile(pl.nation,pl.nation)),[k<0?'':name.slice(0,k),k<0?name:name.slice(k+1),o.squadron||'',two(when.m)+'/'+two(when.d)+'/'+when.y]);if(s)out.push(s);}
       for(const e of due(o.events,pl.born==='american'?'american':pl.nation,since,pl.day)){const rnd=o.rnd||Math.random,k=e.kinds[Math.min(e.kinds.length-1,Math.floor(rnd()*e.kinds.length))],v=1+Math.floor(rnd()*e.texts),t=o.text(fileName(e,v,k))||o.text(fileName(e,1,k));if(!t)continue;
-        const s=k===2?story(t,[]):plain(t);if(s)out.push(Object.assign(s,{kind:k,id:e.id}));}}
+        const s=k===2?story(t,[]):plain(t);if(s)out.push(Object.assign(s,{kind:k,id:e.id,films:e.films}));}}
     pl.paperDay=pl.day;return out;}
   /* the page: on a 640 by 480 canvas over the room, then the column on its clipped card. env: {read, fli, bitmap, get} */
   async function page(canvas,nation,env){const g=canvas.getContext('2d'),code=CODE[nation]||'br';
@@ -52,8 +55,8 @@
       for(let i=0;i<b.w*b.h;i++){const p=b.px[i];if(!p&&clear)continue;im.data[i*4]=pal[p*3];im.data[i*4+1]=pal[p*3+1];im.data[i*4+2]=pal[p*3+2];im.data[i*4+3]=255;}q.putImageData(im,0,0);g.imageSmoothingEnabled=true;g.clearRect(0,0,c.width,c.height);g.drawImage(t,0,0,c.width,c.height);};
     const wait=ms=>new Promise(r=>{if(skip||dead)return r();timer=setTimeout(r,ms);S.go=()=>{clearTimeout(timer);r();};});
     const S={go:null,stop(){dead=true;if(S.go)S.go();},finish(){skip=true;if(S.go)S.go();}};
-    S.done=(async()=>{const back=layer(640,480,0,0,1);let f=null;const b=await env.read(P.film(x,rnd||Math.random));if(b)try{f=env.fli.open(b);}catch(e){f=null;}
-      if(!f||dead)return false;const n=f.frames||1;for(let i=0;i<n&&!dead;i++){f.next();if(!skip||i===n-1)paint(back,{w:f.w,h:f.h,px:f.px},f.pal);await wait(f.speed||70);}
+    S.done=(async()=>{const back=layer(640,480,0,0,1);let f=null;const nm=P.film(x,rnd||Math.random),b=P.film===filmOf?(nm?await env.read('CHS'+nm+'.FLC')||await env.read('CHD'+nm+'.FLC'):null):await env.read(nm);if(b)try{f=env.fli.open(b);}catch(e){f=null;}
+      if(dead)return false;if(!f)return false;const n=f.frames||1;for(let i=0;i<n&&!dead;i++){f.next();if(!skip||i===n-1)paint(back,{w:f.w,h:f.h,px:f.px},f.pal);await wait(f.speed||70);}
       if(dead)return false;const W=P.words,say=(box,l,t)=>{const d=env.add('div','position:absolute;left:'+l+';top:'+t+';white-space:'+(W.run?'nowrap':'pre-wrap')+';overflow:'+(W.run?'hidden':'auto')+';font-family:'+(W.run?'Courier New,Cousine,monospace':'Times New Roman,Tinos,serif')+';color:'+(W.light?'#e8ddd0':'#111')+';font-weight:'+(W.light?'bold':'normal')+';z-index:3');d.dataset.id='column';d.textContent=W.run?x.body.replace(/\s+/g,' '):x.body;return d;};
       const size=(d,w,h)=>{d.style.width=w;d.style.height=h;d.style.fontSize='calc('+W.px+'px*var(--k,1))';d.style.lineHeight=W.line?'calc('+W.line+'px*var(--k,1))':'1.2';};
       if(P.over){const o=env.bitmap(P.over.pic);if(o)paint(layer(o.w,o.h,...P.over.at,2),o,f.pal);size(say(null,W.at[0]/6.4+'%',W.at[1]/4.8+'%'),W.w/6.4+'%',W.h/4.8+'%');return true;}

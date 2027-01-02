@@ -358,10 +358,12 @@ function begin(o={}){strings();S.rockets=o.rockets|0;S.rk=S.rk||[];for(const r o
   apply(prefs());}
 /* (game, 0x52fd41) his turn to take off: "You can take off now" */
 function cleared(){message(say('takeoff'),6);}
-/* (game, 0x4ac422) and his turn to land: "You can land now" */
+/* (game) down on his field and stopped: "You have landed. Do you wish to end the mission?" */
+function landed(){if(!S.menu)endMenu();}
+/* (game, 0x4ac422) and his turn to land: "You are cleared to land" */
 function landNow(){message(say('land'),6);}
 function end(){closeBox();for(const r of S.rk||[])if(r.mesh&&r.mesh.parent)r.mesh.parent.remove(r.mesh);S.rk=[];if(ui){ui.pad.hidden=true;ui.map.hidden=ui.wing.hidden=ui.fps.hidden=ui.tc.hidden=true;ui.msg.hidden=true;}S.tc=1;S.ap=null;S.map=false;}
-const api={KEYS,BY_CODE,attach,begin,end,act,input,scale,camera,frame,keypad,endMenu,prefsMenu,closeMenu:closeBox,prefs,message,cleared,landNow,
+const api={KEYS,BY_CODE,attach,begin,end,act,input,scale,camera,frame,keypad,endMenu,prefsMenu,closeMenu:closeBox,prefs,message,cleared,landNow,landed,
   get state(){return {rockets:S.rockets|0,rocketsFlying:(S.rk||[]).length,stickcam:!!S.stickcam,tc:S.tc,ap:S.ap,rudder:S.rud,engine:S.engine,target:S.target?(S.target.name||'target'):null,targetKind:S.tkind,slew:!!S.slew,view:E?E.view():null,menu:S.menu?S.menu.kind:null,map:S.map,page:S.page,fps:S.fps,wing:S.wing,see:S.see,cam:Object.assign({},S.cam),thr:E?E.thr():null};},
   get flying(){return !!(E&&E.flying());}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBKeys=api;

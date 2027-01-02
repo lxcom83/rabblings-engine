@@ -185,7 +185,7 @@ def run(b,name,phone):
     # ---- the other kinds of dated page: a page of history, a typed report, the tape, a card (rbnews.js PAGES) ----
     for k,pn in ((1,'history'),(3,'typed'),(4,'tape'),(5,'card')):
         n=pg.evaluate("""k=>{const N=RabRBNews,V=rb.shell.vol,get=n=>{const b=V.get(n);return b?new TextDecoder('latin1').decode(b):null;},e=N.events(V.get('camphist.dat'),RabRBCampaign.day).filter(e=>e.kinds.includes(k))[3],
-          x=Object.assign(N.plain(get(N.fileName(e,1,k))),{kind:k,id:e.id});rb.shell.rooms.papers(rb.career.pilot,[x]);return x.body.length;}""",k)
+          x=Object.assign(N.plain(get(N.fileName(e,1,k))),{kind:k,id:e.id,films:e.films});rb.shell.rooms.papers(rb.career.pilot,[x]);return x.body.length;}""",k)
         pg.wait_for_selector('#rbshell .rpanel.news[data-drawn="1"]',timeout=90000);t=pg.locator('#rbshell .rpanel.news [data-id=column]')
         bx=t.bounding_box();sb=pg.locator('#rbshell .rpanel.news').bounding_box()
         check(len(t.inner_text())>n*.9 and bx['x']>=sb['x'] and bx['x']+bx['width']<=sb['x']+sb['width']+1 and bx['y']+bx['height']<=sb['y']+sb['height']+1,name+': the '+pn+' page: its film, its sheet and its words ('+str(n)+' letters)');shot('page-'+pn)
