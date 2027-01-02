@@ -177,7 +177,7 @@ async function loadGame(g,n){try{const S=saveStore(g),r=S&&S.load(n);if(!r)retur
 
 /* ---------- what the game tells the page ---------- */
 const dirty=new Set();
-const ui={classic:()=>!!(classic&&classic.on),msg(t){if(classic)classic.msg(t);const L=$('log');for(const s of String(t).split('\n').filter(Boolean)){const d=el('div',{textContent:s});L.append(d);setTimeout(()=>d.classList.add('old'),9000);setTimeout(()=>d.remove(),10200);}while(L.children.length>6)L.firstChild.remove();},
+const ui={classic:()=>!!(classic&&classic.on),msg(t){if(classic)classic.msg(t);const L=$('log');for(const s of String(t).split('\n').filter(Boolean)){const d=el('div',{textContent:s});L.append(d);setTimeout(()=>{if(!(BARS&&BARS.on))d.classList.add('old');},9000);setTimeout(()=>{if(!(BARS&&BARS.on))d.remove();},10200);   /* the painted scroll keeps its last words */}while(L.children.length>6)L.firstChild.remove();},
   sound:(s,x,y,z)=>play(s,x,y,z),fx(k,x,y,z,n){view&&view.spark(k,x,y,z,n);},changed(w){dirty.add(w);if(w==='hold')held();},
   shake(a){if(view)view.shake=a;},
   flash(c){const f=$('flash');f.style.background=c;f.style.transition='none';f.style.opacity=.45;requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transition='opacity .5s';f.style.opacity=0;}));if(c==='#c02020'){view.shake=.09;window.RabRumble&&RabRumble.hit&&RabRumble.hit();}},
@@ -297,7 +297,7 @@ function useAhead(look){act(aimAt||target(0,0),look);}
 /* ---------- the painted bars of the full screen (wide.js) ---------- */
 let BARS=null;
 const SPELLPIC=[[/fire|flame|burn/i,'shot/fire'],[/lightning|electric/i,'shot/lightning'],[/magic arrow|missile|arrow/i,'shot/magic'],[/poison/i,'shot/poison'],[/heal/i,'shot/energy'],[/curse|fear|death|slay/i,'shot/curse'],[/cold|frost|ice/i,'shot/frost'],[/acid/i,'shot/acid']];
-function makeBars(){if(BARS||!window.UWWide)return;BARS=UWWide.create({game:()=>game,which:()=>which,show:n=>{if(n==='bag')bagOpen=[];show(n);},icon,store:{get:k=>{try{return JSON.parse(opt.get(k)||'null');}catch(e){return null;}},set:(k,v)=>opt.set(k,JSON.stringify(v))},wanted:()=>opt.get('bars')!=='0',
+function makeBars(){if(BARS||!window.UWWide)return;BARS=UWWide.create({game:()=>game,which:()=>which,show:n=>{if(n==='bag')bagOpen=[];show(n);},icon,store:{get:k=>{try{return JSON.parse(opt.get(k)||'null');}catch(e){return null;}},set:(k,v)=>opt.set(k,JSON.stringify(v))},wanted:()=>opt.get('bars')!=='0',stone:()=>opt.get('stone')==='1',
   key:(k,down)=>{if(running)dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code:k}));},count:o=>game.count(o),plain:o=>game.plain(o),things:()=>game.P.pack.filter(showable),
   useful:o=>{const c=R.obj.get(o.id)||{};return R.weapon.has(o.id)||['eat','drink','potion','read','light','key'].includes(c.use);},
   use:o=>{if(!running||panel||game.conv)return;if(R.weapon.has(o.id))game.equip(o);else{game.use(o);held();}},
@@ -464,6 +464,7 @@ function badge(){makeBars();if(UMENU||!window.RabMenu)return;const KEEP=RabMenu.
   label:r=>{const i=readLabel(r.label);return [i.name,i.place||(i.level?'level '+i.level:'')].filter(Boolean).join(', ');},save:n=>save(n)?'':'The game could not be saved.',load:n=>loadGame(which,n)});
  UMENU=RabMenu.create({game:'underworld',title:'Ultima Underworld',how:view.HOW,fade:true,saves:KEEP.tab,leave:KEEP.leave,settings:[...view.look.rows,
    {id:'bars',tab:'how',under:'view',label:'Painted bars',type:'toggle',def:true,get:()=>opt.get('bars')!=='0',set:v=>{opt.set('bars',v?'1':'0');if(BARS)BARS.fit();},note:'Painted buttons, flasks and belts round the full screen on a wide window. Off shows the small plain ones.'},
+   {id:'stone',tab:'how',under:'view',label:'Stone frame',type:'toggle',def:false,get:()=>opt.get('stone')==='1',set:v=>{opt.set('stone',v?'1':'0');if(BARS)BARS.fit();},note:'A carved stone frame round the painted bars.'},
    {id:'light',tab:'how',label:'Darkness',type:'choice',def:'0',options:[['0','Original'],['1','Smooth'],['2','None']],get:()=>String(+(opt.get('light')||0)),set:v=>{opt.set('light',v);if(!view.HOW.get('looks'))view.U.uMode.value=+v;},note:'How the dark falls off: in steps as the original, without steps, or not at all.'},
    {id:'snd',tab:'sound',label:'Sound',type:'toggle',def:true,get:()=>!mute,set:v=>{mute=!v;opt.set('mute',mute?1:0);sndVol();}},
    {id:'subs',tab:'sound',label:'Subtitles',type:'toggle',def:false,get:()=>opt.get('subs')==='1',set:v=>opt.set('subs',v?'1':'0'),note:'Words under the films while a line is spoken. The original shows none when its speech plays. With the sound off they always show.'},

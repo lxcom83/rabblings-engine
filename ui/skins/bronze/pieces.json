@@ -556,6 +556,22 @@
   ]
  },
  "wide": {
+  "dragon-left": [
+   300,
+   268
+  ],
+  "dragon-low-left": [
+   300,
+   259
+  ],
+  "dragon-low-right": [
+   300,
+   257
+  ],
+  "dragon-right": [
+   300,
+   268
+  ],
   "panel-long": [
    512,
    109
@@ -584,9 +600,37 @@
    512,
    100
   ],
+  "stone-block": [
+   290,
+   289
+  ],
+  "stone-bottom": [
+   405,
+   281
+  ],
+  "stone-side": [
+   152,
+   405
+  ],
+  "stone-top": [
+   405,
+   152
+  ],
   "sundial": [
    238,
    238
+  ],
+  "tab": [
+   774,
+   255
+  ],
+  "tab-hi": [
+   774,
+   255
+  ],
+  "tab-out": [
+   929,
+   255
   ],
   "verb-attack": [
    140,
