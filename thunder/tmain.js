@@ -89,7 +89,7 @@ function hudOff(){$('mapsel').style.display=$('files').style.display='';HUD=null
 function hudOn(art){$('mapsel').style.display=$('files').style.display='none';HUD=new TSHud.Hud(art);hudArt=art;hudS=new TSFront.Screen();hudS.pal.set(art.pal);const c=$('hud');hudImg=c.getContext('2d').createImageData(320,200);c.hidden=false;document.body.classList.add('classic');fit();}
 /* (ours) the painted bar and frame under the game's own words (painted.js); while its pictures load, or if one is missing, the game's own are drawn */
 let PAINT=false,PT=null;
-function paintDraw(a){const want=!!(WIDE&&!WIDE.phone&&WIDE.style!=='original'&&HUD&&window.TSPainted),c=$('hudhd');if(!want||hudState.screen){PAINT=false;if(c&&!c.hidden)c.hidden=true;return;}if(!PT)PT=new TSPainted(c);
+function paintDraw(a){const want=!!(WIDE&&!WIDE.phone&&WIDE.style!=='original'&&HUD&&window.TSPainted),c=$('hudhd');if(!want||hudState.screen){PAINT=false;if(c&&!c.hidden)c.hidden=true;return;}if(!PT){PT=new TSPainted(c);if(window.TSSpells)TSSpells.load();}
  const one=m=>({key:m.portrait,face:m.portrait!=null&&HUD.small[m.portrait]?PT.face(HUD.small[m.portrait],hudS.pal,m.portrait):null,f:m.max?Math.max(0,m.hp)/m.max:0,hurt:m.hp<=0||m.hp<m.max*.3,dead:m.hp<=0}),K=hudState.combat&&!hudState.combat.resolving?hudState.combat:null;
  PAINT=PT.draw({frame:WIDE.frame,facing:a,active:hudState.active,hot:hudState.hot,down:hudState.down,on:hudState.on,party:party.map(one),buttons:sideButtons(!!hudState.combat),mapZ:mapOn()?mapSize():0,combat:K?{key:K.portrait,face:K.portrait!=null&&HUD.small[K.portrait]?PT.face(HUD.small[K.portrait],hudS.pal,K.portrait):null,f:K.maxhp?K.hp/K.maxhp:0,icons:(K.icons||[]).map(i=>i?{n:i.icon,ok:!!i.ok,pic:HUD.CB[i.icon]?PT.face(HUD.CB[i.icon],hudS.pal,'c'+i.icon):null}:null),hot:K.hot,down:K.down}:null},{W:innerWidth,H:innerHeight,k:innerWidth/WIDE.w,ky:innerHeight/200,dx:WIDE.dx});c.hidden=!PAINT;WIDE.buttons=PAINT?sideButtons(!!hudState.combat):null;WIDE.panel=PAINT?PT.panel:null;}
 /* (ours) the full screen's buttons: the game's own three on the left of the faces; where the window leaves room at the side, six more that stay in a fight
@@ -783,7 +783,7 @@ async function foeTurned(f){const F=fight,mates=()=>foesNear().filter(g=>g!==f&&
   await cSay(r.text);if(fight!==F)return;if(g.hp<=0){g.state='dying';g.t=0;expTotal+=g.exp;giveExp(Math.trunc(g.exp/Math.max(1,party.filter(q=>q.hp>0).length)));await cSay(g.name+' dies');if(fight!==F)return;g=pick();}}}
 async function foeCast(f){const F=fight,R=RULES,ix=f.magic.cast[Math.floor(Math.random()*f.magic.cast.length)],pw=Math.max(1,CB.scale((f.magic.skill|0)+1,false));
  f.attack=.6;f.heading=Math.atan2(P.x-f.x,P.y-f.y);if(f.snd)foeSound(f,20000);
- const show=(R.combat.spell_pictures||{})[((R.spells||[])[15]||{}).id];playSound(2015);if(show&&OPT.anim)await playOverlay(show,R.combat.picture_rate,null,true);if(fight!==F)return;
+ const show=(R.combat.spell_pictures||{})[((R.spells||[])[15]||{}).id];playSound(2015);if(show&&OPT.anim)await playOverlay(show,R.combat.picture_rate,null,true,R.spells[15].id);if(fight!==F)return;
  const live=party.filter(m=>m.hp>0);if(!live.length||!R.spells[ix])return;await cSay(f.name+' cast '+R.spells[ix].name);if(fight!==F)return;
  await spellOnParty(R.spells[ix],pw+1,pw*25,live[Math.floor(Math.random()*live.length)]);}
 /* a blow that wounds passes on what it carries (0x503bf): its strength is experience / 100 + 1; a disease one time in ten, against Willpower x level too (ours) */
@@ -843,7 +843,12 @@ function spellPanel(m){return new Promise(res=>{const R=RULES,B=R.combat.spell_p
 async function swing(m){if(!OPT.anim)return;const fr=hudArt&&hudArt.shp('ANIM');if(!fr||fr.length<42)return;const w=CB.hand(m,'right'),D=w&&w.damage||{};
  const set=!w?null:w.skill==='axe_mace'?(D.cutting?[10,18,4]:[18,26,4]):w.skill==='pole_arm'?(D.cutting||D.impaling?[26,34,4]:[34,42,4]):null;
  const [a,b,t]=set||[0,10,1];hudState.overlayClip=VIEW0;for(let i=a;i<b;i++){hudState.overlay=fr[i];hudState.overlayAt=null;await wait(Math.max(40,t*1000/70));}hudState.overlay=null;hudState.overlayClip=null;}
-async function playOverlay(name,rate,at,back){let fr=hudArt&&hudArt.shp(name);if(!fr||!fr.length)return;if(back)fr=[...fr].reverse();for(const f of fr){hudState.overlay=f;hudState.overlayAt=at||null;await wait(1000/(rate||15));}hudState.overlay=null;hudState.overlayAt=null;}
+/* (ours) with the painted bar or the phone layout the spells are painted too (spellfx.js): over the whole view, or round the face of the one a small one is for */
+const fxBox=()=>WIDE&&WIDE.phone?TSPhone.view:[0,0,innerWidth,innerHeight];
+function fxSpot(at){const i=Math.round((at[0]-48)/35);if(WIDE.phone)return TSPhone.face(i);const o=hudGeo();return [o.left+(69+35*i)*o.k,o.top+184*o.ky,27*o.k];}
+async function playOverlay(name,rate,at,back,spell){let fr=hudArt&&hudArt.shp(name);if(!fr||!fr.length)return;
+ if((PAINT||WIDE&&WIDE.phone)&&window.TSSpells){const m=gen;if(await TSSpells.play(name,{spell,seconds:fr.length/(rate||15),back,box:fxBox,spot:at?fxSpot(at):null,stop:()=>gen!==m||!HUD}))return;}
+if(back)fr=[...fr].reverse();for(const f of fr){hudState.overlay=f;hudState.overlayAt=at||null;await wait(1000/(rate||15));}hudState.overlay=null;hudState.overlayAt=null;}
 /* casting, as the program does it (spells.yaml; read from MAIN.EXE's code): the power level L is the steps bought on the
    panel (from 1); the caster's strength is Cast spells / 10 x (L + 1); a creature resists a spell with its experience / 5
    (a character with Will x level) in a contest against that strength. Damage always lands: each kind's dice x L plus its
@@ -855,7 +860,7 @@ async function castSpell(m,c){const who=m.name,R=RULES,sp=(R.spells||[]).find(x=
     twinkle, is drawn over the portrait of the one it is cast on, 8 up and 8 left, 0x4cb27) */
  {const pic=(R.combat.spell_pictures||{})[c.id];const tg=pic==='SMLTWINK'&&sp.target==='one_ally'&&c.on?party.indexOf(c.on):-1;
   {const si=(R.spells||[]).indexOf(sp);if(si>=0)playSound(2000+si);}   /* the spell's own sound, SOUND/2000+n by its place in the program's spell table (MAIN.EXE 0x4caba) */
-  if(pic&&OPT.anim)await playOverlay(pic,R.combat.picture_rate,pic==='SMLTWINK'?[48+35*Math.max(0,tg<0?party.indexOf(m):tg),163]:null);}
+  if(pic&&OPT.anim)await playOverlay(pic,R.combat.picture_rate,pic==='SMLTWINK'?[48+35*Math.max(0,tg<0?party.indexOf(m):tg),163]:null,false,c.id);}
  const L=Math.max(1,c.power|0),dice=sp.dice||Array(9).fill(0),bonus=sp.bonus||Array(9).fill(0),d6=n=>{let t=0;for(let i=0;i<n;i++)t+=roll(1,6);return t;};
  const value=c.value!=null?c.value:Math.trunc(CB.skill(m,'cast_spells')/10)*(L+1);
  let mult=value<=(sp.min_skill|0)?1:Math.trunc((value-(sp.min_skill|0))/Math.max(1,sp.bonus_every||50))+1;mult+=Math.trunc(L/(c.id==='haste'?10:5));mult=Math.min(10,mult);
@@ -1325,7 +1330,7 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
     const SPN=[0,1,2,3,4,5,6,7,8,8,8,9,9,10,11,11,11,12,13,14,15,16,17,18],sp=(RULES.spells||[])[SPN[a[1]&255]];const who=a[2];
     const list=who===128?party.map((m,i)=>i).filter(i=>party[i].hp>0):who===129?[hudState.active|0]:[who];
     const pic=sp&&(RULES.combat.spell_pictures||{})[sp.id];log('  a script casts '+(sp?sp.name:'spell '+a[1]));
-    if(pic&&OPT.anim)for(const i of list)if(party[i])await playOverlay(pic,RULES.combat.picture_rate,pic==='SMLTWINK'?[48+35*i,163]:null);break;}
+    if(pic&&OPT.anim)for(const i of list)if(party[i])await playOverlay(pic,RULES.combat.picture_rate,pic==='SMLTWINK'?[48+35*i,163]:null,false,sp.id);break;}
    case 16:{/* 16 kind: every creature of that kind leaves the map, with no experience (0x45d65) */const ty=varArg(a[0]);let k=0;
     for(const f of foes)if(f.kind===ty&&f.state!=='dead'){f.hp=0;f.state='dead';if(f.sp)f.sp.visible=false;k++;}log('  creatures of kind '+ty+' leave ('+k+')');break;}
    case 76:{/* 76 item: the item is taken from the pointer, or else from the first pouch holding one (0x3e797) */const num=varArg(a[0]);

@@ -8,7 +8,6 @@ const me=document.currentScript&&document.currentScript.src,UI=me?me.replace(/th
 const coarse=()=>!!(root.matchMedia&&root.matchMedia('(pointer:coarse)').matches);
 const wanted=()=>{const v=SET.get('phone','auto');return v==='on'||v!=='off'&&coarse();};
 const ACTS=[['use','Use'],['bag','Bag'],['spell','Spell'],['missile','Shoot'],['crouch','Crouch'],['run','Run'],['map','Map'],['journal','Journal'],['disk','Save'],['options','Options']],IMG={disk:'save'};
-const FIGHT={37:'attack',109:'guard',57:'hide',1:'shoot',29:'cast',113:'wait',93:'talk',69:'yes',61:'back'};
 /* the orders' names, short enough for under a button (combat.yaml's ids; its own words are read out to a screen reader) */
 const ORDER={attack:'Attack',defend:'Defend',stealth:'Stealth',missile:'Shoot',spell:'Spell',inventory:'Items',talk:'Talk',repeat:'Repeat',back:'Back',standard:'Standard',berserk:'Berserk',vitals:'Vitals',feint:'Feint',mighty_blow:'Mighty',shield_bash:'Bash',kick:'Kick',close_combat:'Close',defensive:'Careful',stop_thrust:'Thrust',dodge:'Dodge',flee:'Flee',ready:'Ready',hide:'Hide',backstab:'Backstab',shoot:'Shoot',missile_vitals:'Vitals',aim:'Aim',confuse:'Confuse',parlay:'Parlay',bribe:'Bribe'};
 const PAD=[['ArrowLeft','turnl','Turn left'],['KeyW','fwd','Walk'],['ArrowRight','turnr','Turn right'],['KeyA','left','Step left'],['KeyS','bk','Step back'],['KeyD','right','Step right']];
@@ -56,7 +55,7 @@ function plan(){const W=innerWidth,H=innerHeight,tall=H>W*1.05;
   if(tall){const bar=Math.round(Math.min(W*.1,H*.055)),vw=W,full=Math.min(W*.75,(H-bar)*.5*200/168),vh=Math.round(full*.84);return {tall,W,H,bar,v:[0,bar,vw,vh],full};}
   const col=Math.max(128,Math.min(210,W*.19)),bar=Math.round(H*.075),full=Math.min((H*.8-bar)*200/168,(W-2*col)*.75),vh=Math.round(full*.84);return {tall,W,H,bar,col,v:[Math.round(col),bar,W-2*Math.round(col),vh],full};}
 function room(){const on=!!(wanted()&&HUD&&$('front').hidden);document.body.classList.toggle('phone',on);if(!on){R=null;if(E)E.root.hidden=true;letGo();return null;}
-  if(!E)build();const typing=document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);if(!R||!typing)R=plan();   /* the phone's keyboard coming up must not turn the layout over */
+  if(!E){build();if(root.TSSpells)TSSpells.load();}const typing=document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);if(!R||!typing)R=plan();   /* the phone's keyboard coming up must not turn the layout over */
   sig=sheetSig=mapS=compS='';R.screen=!!hudState.screen;
   if(hudState.screen){const k=Math.min(R.W/4,R.H/3),w=Math.floor(k*4),h=Math.floor(k*3);return {x:(R.W-w)>>1,y:R.tall?Math.round((R.H-h)*.3):(R.H-h)>>1,w,h,units:320,seen:200,screen:true};}
   place();const [x,y,w,h]=R.v;return {x,y,w,h:Math.round(R.full),units:Math.max(320,Math.round(240*w/R.full/2)*2),seen:168};}
@@ -79,7 +78,7 @@ function panel(){const C=hudState.combat,F=!!C,pick=F&&!C.resolving,who=pick&&fi
     if(HUD.small[m.portrait])b.appendChild(canvasOf(HUD.small[m.portrait]));const u=el('u','',el('b','',b));u.style.width=100*Math.max(0,Math.min(1,m.max?m.hp/m.max:0))+'%';if(sl[i]!=='')el('em','',b).textContent=sl[i];
     press(b,()=>{if(busy||fight)return;if((hudState.active|0)===i)openSheet(i);else hudState.active=i;},()=>{if(!busy&&!fight)openSheet(i);});}
   E.acts.textContent='';
-  if(F)(pick?C.icons:[]).forEach((ic,i)=>{if(ic)tile(E.acts,FIGHT[ic.icon]||(HUD.CB[ic.icon]?canvasOf(HUD.CB[ic.icon]):'button'),ORDER[ic.id]||'',{tip:ic.tip||ORDER[ic.id],off:!ic.ok,fn:()=>cPick(i)});});
+  if(F)(pick?C.icons:[]).forEach((ic,i)=>{if(ic)tile(E.acts,(root.TSPainted&&TSPainted.COMBAT[ic.icon])||(HUD.CB[ic.icon]?canvasOf(HUD.CB[ic.icon]):'button'),ORDER[ic.id]||'',{tip:ic.tip||ORDER[ic.id],off:!ic.ok,fn:()=>cPick(i)});});
   else for(const [id,label] of ACTS)tile(E.acts,IMG[id]||id,label,{on:hudState.on[id],fn:()=>hudButton(id)});
   for(const t of E.pad.querySelectorAll('.tile'))t.remove();for(const k of E.pad.querySelectorAll('.key'))k.hidden=F,k.style.display=F?'none':'';
   if(F)for(const id of ['map','journal','options'])tile(E.pad,id,ACTS.find(a=>a[0]===id)[1],{off:!canPause(),fn:()=>hudButton(id)});}
@@ -103,5 +102,5 @@ function map(){const z=E.mapZ,S=seen[mapNo]||new Set(),s=[z,mapNo,S.size,Math.ro
 const art={};const load=n=>{let i=art[n];if(!i){i=art[n]=new Image();i.src=UI+n+'.webp';}return i.complete&&i.naturalWidth?i:null;},beam=()=>load('gargoyle/top');
 function compass(a){const i=load('gargoyle/compass'),c=E.comp,s=[c.width,Math.round(a*2),!!i].join();if(!i||s===compS&&c.dataset.w===String(c.width))return;compS=s;c.dataset.w=c.width;const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);TSPainted.compass(g,i,0,0,c.width,a);}
 function sync(a){if(!R||!E)return;const sc=!!hudState.screen,off=!HUD||!$('front').hidden;if(sc!==R.screen){letGo();fit();}E.root.hidden=sc||off;if(sc||off)return;if(busy&&held.size&&hudState.onText)letGo();panel();sheet();map();compass(a);}
-root.TSPhone={room,sync,get on(){return !!R;}};
+root.TSPhone={room,sync,get view(){return R?R.v:[0,0,innerWidth,innerHeight];},face(i){const b=E&&E.party.children[i];if(!b)return null;const r=b.getBoundingClientRect();return [r.left+r.width/2,r.top+r.width/2,r.width];},get on(){return !!R;}};
 })(window);

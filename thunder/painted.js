@@ -5,9 +5,10 @@
 'use strict';
 const me=document.currentScript&&document.currentScript.src,base=me?me.replace(/thunder\/painted\.js.*$/,'ui/skins/bone/'):'../ui/skins/bone/';
 const FRAME='corner-tl corner-tr corner-bl corner-br top bottom side-left side-right head compass slate'.split(' ');   /* the owner's gargoyle frame, ui/skins/gargoyle */
-const NAMES='portrait-empty button button-hi button-off tube tube-fill missile spell crouch map save options bag journal sound use run look attack guard hide shoot cast wait talk yes back'.split(' ');
-/* the painted picture for each of the main combat icons (COMBAT.SHP numbers, combat.yaml); the others keep the game's own */
-const COMBAT={37:'attack',109:'guard',57:'hide',1:'shoot',29:'cast',113:'wait',93:'talk',69:'yes',61:'back'};
+const ORDERS=[53,121,101,5,33,77,117,45,81,97,17,73,105,41,21,9,13,89,85,65];   /* the choices under attack, defend and the others, by the same numbers */
+const NAMES='portrait-empty button button-hi button-off tube tube-fill missile spell crouch map save options bag journal sound use run look attack guard hide shoot cast wait talk yes back'.split(' ').concat(ORDERS.map(n=>'order-'+n));
+/* the painted picture for each of the main combat icons (COMBAT.SHP numbers, combat.yaml) */
+const COMBAT={37:'attack',109:'guard',57:'hide',1:'shoot',29:'cast',113:'wait',93:'talk',69:'yes',61:'back'};for(const n of ORDERS)COMBAT[n]='order-'+n;
 const COMBAT_PICS=new Set(Object.values(COMBAT));
 class Painted{constructor(c){this.c=c;this.g=c.getContext('2d');this.I={};this.left=NAMES.length+FRAME.length;this.faces=new Map();this.sig='';
     for(const n of NAMES.concat(FRAME.map(f=>'f/'+f))){const i=new Image();i.onload=()=>{this.left--;this.sig='';};i.onerror=()=>{if(i.again){this.failed=true;return;}i.again=true;setTimeout(()=>{i.src+='?again';},1500);};i.src=n.slice(0,2)==='f/'?base.replace('/bone/','/gargoyle/')+n.slice(2)+'.webp':base+n+'.webp';this.I[n]=i;}}
@@ -58,5 +59,5 @@ Painted.map=function(g,z,pad,m){const c=z/2,s=(z-2*pad)/m.span,X=x=>c+(x-m.x)*s,
   each((x,y,i)=>{g.fillStyle=m.door(i)?m.col.door:m.col.floor;g.fillRect(X(x)-.3,Y(y)-.3,s+.6,s+.6);});g.strokeStyle=m.col.wall;g.lineWidth=L;g.lineCap='square';g.beginPath();
   each((x,y,i)=>{if(m.wallN(i)){g.moveTo(X(x),Y(y));g.lineTo(X(x+1),Y(y));}if(m.wallW(i)){g.moveTo(X(x),Y(y));g.lineTo(X(x),Y(y+1));}if(x+1<m.w&&m.wallW(i+1)){g.moveTo(X(x+1),Y(y));g.lineTo(X(x+1),Y(y+1));}if(y+1<m.w&&m.wallN(i+m.w)){g.moveTo(X(x),Y(y+1));g.lineTo(X(x+1),Y(y+1));}});g.stroke();
   g.translate(c,c);g.rotate(-m.yaw);g.fillStyle=m.col.party;g.strokeStyle='#1a0d08';g.lineWidth=1;const a=Math.max(5,s*.55);g.beginPath();g.moveTo(0,-a);g.lineTo(a*.7,a*.8);g.lineTo(0,a*.4);g.lineTo(-a*.7,a*.8);g.closePath();g.fill();g.stroke();g.restore();};
-root.TSPainted=Painted;
+Painted.COMBAT=COMBAT;root.TSPainted=Painted;
 })(window);
