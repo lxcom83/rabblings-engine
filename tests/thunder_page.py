@@ -65,6 +65,7 @@ with sync_playwright() as pw:
     tap('Map'); ok(p.evaluate("()=>!!hudState.screen&&$('phone').hidden"), 'the map opens in the whole window'); p.keyboard.press('Escape'); p.wait_for_timeout(400); ok(p.evaluate("()=>!hudState.screen&&!$('phone').hidden"), 'and the buttons come back')
     i = p.evaluate("()=>party.findIndex(m=>m.spells&&m.spells.length>1)"); p.locator('#phone .who').nth(i).tap(); p.wait_for_timeout(200); tap('Spell'); p.locator('#phone .list button').nth(1).tap(); p.locator('#phone .sheet button', has_text='+').tap(); p.wait_for_timeout(200)
     ok(p.evaluate("()=>hudState.spell&&hudState.spell.sel===1&&hudState.spell.power===2"), 'a spell and its power are chosen from the list'); p.locator('#phone .sheet button', has_text='Cancel').tap(); p.wait_for_timeout(300); ok(p.evaluate("()=>!hudState.spell&&!busy&&$('phone').querySelector('.sheet').hidden"), 'the spell list closes')
+    p.evaluate("()=>loadMap(1,47.49,21.23,0)"); p.wait_for_timeout(900); quiet()
     p.evaluate(ask); p.wait_for_timeout(600); p.keyboard.type('bravery'); p.keyboard.press('Enter'); p.wait_for_timeout(400); p.keyboard.press('Space'); p.wait_for_timeout(300); ok(p.evaluate("()=>window.__a") == 1, 'a riddle is answered on a phone')
     c.close(); p = d
     ok(not errs, 'no errors on the page ' + '; '.join(errs[:3])); b.close()

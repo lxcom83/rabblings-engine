@@ -78,7 +78,7 @@ class Hud{constructor(art){this.A=art.shp('ALL');this.small=art.shp('SMALLPRT');
     for(let j=0;j<B.h;j++)for(let k=0;k<B.w;k++)S.px[(y+j)*320+x+k]=j>=B.h-keep?B.px[j*B.w+k]:16;}
   hit(x,y){if(this.wide&&this.wide.phone)return {view:true};const wb=this.wide&&this.wide.buttons;if(wb){for(const b of wb)if(x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h)return {button:b.id,tip:b.tip};}else for(const [id,k,bx,by] of L.buttons){const s=this.A[k];if(s&&x>=bx&&x<bx+s.w&&y>=by&&y<by+s.h)return {button:id};}
     if(y>=L.slot.y&&y<L.slot.y+L.slot.h){const i=Math.floor((x-L.slot.x)/L.slot.dx);if(i>=0&&i<6&&x-L.slot.x-i*L.slot.dx<L.slot.w)return {slot:i};}
-    const w=this.wide;if(w){if(y>=166&&(w.frame||x>=0&&x<320))return {frame:true};return {view:true};}
+    const w=this.wide;if(w){if(y>=166&&(w.panel?x>=w.panel[0]&&x<w.panel[1]:w.frame||x>=0&&x<320))return {frame:true};return {view:true};}
     if(y>=166||x<18||x>=302)return {frame:true};return {view:true};}}
 const api={Hud,LAYOUT:L};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TSHud=api;

@@ -15,7 +15,7 @@ const PAD=[['ArrowLeft','turnl','Turn left'],['KeyW','fwd','Walk'],['ArrowRight'
 const ARROW={fwd:'M12 4 20 14H15V20H9V14H4Z',bk:'M12 20 4 10H9V4H15V10H20Z',left:'M4 12 14 4V9H20V15H14V20Z',right:'M20 12 10 20V15H4V9H10V4Z',turnl:'M9 3 2 9 9 15V11H13A3 3 0 0 1 13 17H8V21H13A7 7 0 0 0 13 7H9Z',turnr:'M15 3 22 9 15 15V11H11A3 3 0 0 0 11 17H16V21H11A7 7 0 0 1 11 7H15Z'};
 const CSS=`#phone{position:fixed;inset:0;z-index:5;pointer-events:none;font-family:Georgia,serif;color:#d8c29a;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #phone[hidden]{display:none}#phone>*{position:absolute;box-sizing:border-box}#phone button{font:inherit;color:inherit;margin:0;padding:0;border:0;background:none;touch-action:none;pointer-events:auto;-webkit-tap-highlight-color:transparent}
-#phone .back{background:linear-gradient(#2a1f24,#151013 60%,#0c090b)}
+#phone .back{background:linear-gradient(rgba(30,18,22,.25),rgba(0,0,0,.45)),${pic('gargoyle/slate')} 50% 0/cover}
 #phone .beam{background:${pic('gargoyle/top')} 0 50%/auto 128%;box-shadow:0 2px 5px #000}#phone .sill{background:${pic('gargoyle/bottom')} 0 50%/auto 100%}
 #phone .garg{pointer-events:none}
 #phone .set{display:grid;justify-content:center;align-content:center;gap:var(--g)}
@@ -97,7 +97,7 @@ function sheet(){const p=hudState.spell,T=!p&&hudState.onText&&!hudState.entry,w
   p.names.forEach((n,i)=>but(L,n,()=>{p.top=Math.max(0,Math.min(Math.max(0,p.names.length-rows),i));at(B.list_at[0]+4,B.list_at[1]+(i-p.top)*st+2);},i===p.sel));L.scrollTop=keep;
   const r=el('div','row',S);but(r,'−',()=>mid(B.lower)).setAttribute('aria-label','Less power');el('span','',r).textContent='Power '+p.power+' · '+p.cost+' of '+p.mana+' mana';but(r,'+',()=>mid(B.raise)).setAttribute('aria-label','More power');
   const q=el('div','row',S);but(q,'Cast',()=>at(B.cast[0]+4,B.cast[1]+4));but(q,'Cancel',()=>at(B.exit[0]+4,B.exit[1]+4));}
-function map(){const z=E.mapZ,S=seen[mapNo]||new Set(),s=[z,mapNo,S.size,Math.round(P.x*12),Math.round(P.y*12),Math.round(P.yaw*30),doorObjs.length,worldDirty].join();if(s===mapS||!M||!root.TSPainted)return;mapS=s;const g=E.map.getContext('2d');g.setTransform(E.dpr,0,0,E.dpr,0,0);
+function map(){const z=E.mapZ,S=seen[mapNo]||new Set(),s=[z,mapNo,S.size,Math.round(P.x*12),Math.round(P.y*12),Math.round(P.yaw*30),doorObjs.length,worldN].join();if(s===mapS||!M||!root.TSPainted)return;mapS=s;const g=E.map.getContext('2d');g.setTransform(E.dpr,0,0,E.dpr,0,0);
   TSPainted.map(g,z,z*.05,{...mapWalls(),seen:S,x:P.x,y:P.y,yaw:P.yaw,span:13,col:{floor:'#5b4b40',wall:'#d8c29a',door:'#9c3a22',party:'#ffd257'}});const i=beam();if(!i){mapS='';return;}
   const t=z*.085;for(let r=0;r<4;r++){g.save();g.translate(z/2,z/2);g.rotate(r*Math.PI/2);g.translate(-z/2,-z/2);g.beginPath();g.rect(0,0,z,t);g.clip();const w=i.width*t/i.height;for(let x=0;x<z;x+=w)g.drawImage(i,x,0,w+1,t);g.restore();}}
 const art={};const load=n=>{let i=art[n];if(!i){i=art[n]=new Image();i.src=UI+n+'.webp';}return i.complete&&i.naturalWidth?i:null;},beam=()=>load('gargoyle/top');
