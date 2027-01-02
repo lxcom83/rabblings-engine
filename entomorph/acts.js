@@ -22,7 +22,7 @@ function add(S){const {w,sw,uw,b,sb,d,sd,on,off,has,kind,frame,face,four}=S,clam
   const everyone=who=>S.each(who).filter(i=>kind[i]===1||kind[i]===2);
 
   /* ---- health ---- */
-  S.health=(i,v)=>{if(kind[i]===2)sw(i,154,Math.max(0,w(i,154)+v));else if(kind[i]===1)sw(i,O.HP,Math.min(Math.max(0,w(i,O.HP)+v),w(i,O.HPMAX)));};
+  S.health=(i,v)=>{if(S.god&&i===8&&v<0)return;if(kind[i]===2)sw(i,154,Math.max(0,w(i,154)+v));else if(kind[i]===1)sw(i,O.HP,Math.min(Math.max(0,w(i,O.HP)+v),w(i,O.HPMAX)));};
   S.harder=(i,v)=>{if(i===8){const g=S.vars.GN[13];v=Math.trunc(g===0?v/2:g===1?v*3/4:g===3?v*3/2:g===4?v*5/3:v);}return v<=0?1:v;};
   S.setMax=(who,v)=>{for(const i of S.each12(who))if(npc(i)){const old=w(i,O.HPMAX);sw(i,O.HPMAX,v);if(v>old)S.health(i,v-old);else if(w(i,O.HP)>v)sw(i,O.HP,v);}};
 

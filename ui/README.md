@@ -16,6 +16,7 @@ The pieces were cut from artwork sheets drawn on a flat magenta background with 
 
 Every game shows the badge and opens the same menu (Master Rules, "The Rabblings badge and menu"). To add it to a game:
 
+0. The Testing tab every game needs comes from `ui/testing.js`: its first lines show how; add `...TEST.settings` to the settings below.
 1. Load `../ui/menu.js` in the game's page, before `../ui/loadscreen.js`. The loading screen then shows its note about the badge by itself.
 2. Call it once, when the page starts:
 

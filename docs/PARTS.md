@@ -27,7 +27,8 @@ See them all at work in `showcase/index.html` (the Old Keep). Its art, sounds an
 | Pictures in Windows programs | `import/winres.js` | Mouse pointers, bitmaps and words out of a 32-bit `.exe` or `.dll`, and a pointer as the page's own cursor |
 | A 256-colour painter | `render/paint8.js` | Clipped, see-through, mirrored, shaded and recoloured pictures on a picture of colour numbers, with no browser needed. Shown by the flat field |
 | A finger for a two-button mouse | `input/finger.js` | Hold is one button, a tap the other, a second finger taps while the first holds; in menus a click |
-| Long text made small | `lib/pack.js` | At once, for the browser's small store. `RabSaves.open({pack: true})` keeps a game's saves with it: Entomorph's longest became eight times smaller. Files a player exports stay plain |
+| Long text made small | `lib/pack.js` | At once, for the browser's small store. `RabSaves.open({pack: true})` keeps a game's saves with it: Entomorph's longest became eight times smaller. Files a player exports stay plain. With `parts` too, what has not changed since the last save is not packed again: Entomorph's longest save went from over a second to a few thousandths |
+| Testing tools | `ui/testing.js` | Debug, God mode and Go to for the menu's Testing tab, as the Master Rules ask of every game. The game says where the player is, what God mode does and how to get to a level; off at every start; what was used marks the saves "(tested)". First user: Entomorph |
 | CD track lists | `import/cue.js` | Where each track of a raw CD image begins (`.cue`), and cutting out the music |
 
 ## Giving a game the modern looks

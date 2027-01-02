@@ -1,5 +1,5 @@
 # Entomorph: Plague of the Darkfall: how far it has come, for the progress page (docs/PROGRESS.md).
-# Checked against entomorph/entomorph-original-vs-ours.md, 2 January 2027. Not listed until the engine owner says so.
+# Checked against entomorph/entomorph-original-vs-ours.md, 3 January 2027. Not listed until the engine owner says so.
 name: "Entomorph"
 group: "Older games"
 listed: false
@@ -10,7 +10,7 @@ checks:
   files: done      # every kind of file on the CD the game uses (FORMATS.md); tests/entomorph.js
   plays: 90        # all worlds, scripts, creatures, spells and endings run by the program's rules; not yet played from start to end by a person. A guess
   compared: 85     # in step with the original on every map; films, voices and music only by ear and eye. A guess at what is left
-  extras: 20       # sharper pictures and keys in lists, off in Classic; nothing larger yet. A guess
+  extras: 20       # sharper pictures and keys in lists, off in Classic; the testing tools; nothing larger yet. A guess
   yaml: done       # rulesets/entomorph/ (five files) with a README
   mods: done       # mods laid over the ruleset in Step 2 of the loading screen
   saves: done      # lib/saves.js, thirty places as the original has, with .rabsave export and import

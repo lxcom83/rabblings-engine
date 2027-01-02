@@ -67,4 +67,8 @@ if(Panels.wrap){const f={width:s=>s.length*6},l=Panels.wrap('one two three four'
 {const C=require(path.join(R,'import','cue.js')),t=C.read('FILE "GAME.BIN" BINARY\n TRACK 01 MODE1/2352\n  INDEX 01 00:00:00\n TRACK 02 AUDIO\n  INDEX 00 00:02:00\n  INDEX 01 00:04:00\n TRACK 03 AUDIO\n  INDEX 01 00:06:00\n');
  eq('a track list: where each track begins',t.map(q=>[q.n,q.audio,q.start]),[[1,false,0],[2,true,300*2352],[3,true,450*2352]]);const blob={size:500*2352,slice:(a,b)=>[a,b]};eq('the bytes of a music track',C.audio(t,2,()=>blob),[300*2352,450*2352]);eq('the last one runs to the end of the image',C.audio(t,3,()=>blob),[450*2352,500*2352]);eq('no music track 9',C.audio(t,9,()=>blob),null);}
 
+{const Sim=E('sim.js'),S=Sim.create({rules,files:()=>null});for(const i of [8,70]){S.kind[i]=1;S.sw(i,O.HP,20);S.sw(i,O.HPMAX,30);}S.health(8,-5);const a=S.w(8,O.HP);S.god=true;S.health(8,-500);S.health(70,-5);S.health(8,4);
+ eq('God mode: no harm to the hero, healing and others as before',[a,S.w(8,O.HP),S.w(70,O.HP)],[15,19,15]);
+ S.scriptsHeld[3]=U([1,94,128,37,0,6,1,2,3,4,0,1,94,128,37,0,7,1,2,3,4,0,1,94,128,37,0,6]);eq('Go to: the places where the game\'s own scripts bring the hero into a map',[S.arrivals(6),S.arrivals(9)],[[[258,772]],[]]);}
+
 console.log(bad?bad+' of '+(done+bad)+' checks failed':done+' checks passed');process.exit(bad?1:0);
