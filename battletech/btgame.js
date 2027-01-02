@@ -67,8 +67,8 @@ function create(D,io){
     let n=0;for(const [i,m] of G.mechs.entries())if(m){const dx=s8(mechOff[n]),dy=s8(mechOff[4+n]);n++;m.sunk=sunk(G.x+dx,G.y+dy,true);if(!(stand&&stand(m.id,'m'+i,cx+dx*8+4,cy+dy*8+5,m.sunk,[G.x+dx,G.y+dy],m.way,null)))put(fig[m.look+m.step],cx+dx*8-8,cy+dy*8-16,m.sunk);}}
   const draw=()=>{for(const m of G.marks)if((m[0]&126)===124)m[0]^=1;paint(S.land,216,200,104,96);};   /* fires flicker once for each picture, however often it is painted */
   const corner=(cx,cy)=>{const C=W&&W.on?W.cam:G;return [(C.x+1)*8-cx,C.y*8-cy];},sheet=sheetNo,
-    /* the towns within a stretch of the world, in tiles: [number, its field's left top, its doors in tiles from there] */
-    townsIn=(x0,y0,x1,y1)=>{const l=[];for(let fy=Math.max(0,y0>>6);fy<=y1>>6;fy++)for(let fx=Math.max(0,x0>>6);fx<=x1>>6;fx++){const n=land.place(fx*64+32,fy*64+32);if(!n||!D.maps[n-1])continue;const m=D.maps[n-1],[dx,dy]=moved(n),d=[];(m.doorX||[]).forEach((x,i)=>{const a=(x+dx)*8-fx*1024,b=(m.doorY[i]+dy)*8-fy*1024;if(x>0&&a>0&&b>0&&a<1024&&b<1024)d.push([a+4,b+4]);});l.push([n,fx*64,fy*64,d]);}return l;};   /* the land's dot at a picture's left top, and whose tiles are in use */
+    /* the towns within a stretch of the world, in tiles: [number, its field's left top, its doors in dots from there; across, the game counts from half a tile further on (as in at and corner)] */
+    townsIn=(x0,y0,x1,y1)=>{const l=[];for(let fy=Math.max(0,y0>>6);fy<=y1>>6;fy++)for(let fx=Math.max(0,x0>>6);fx<=x1>>6;fx++){const n=land.place(fx*64+32,fy*64+32);if(!n||!D.maps[n-1])continue;const m=D.maps[n-1],[dx,dy]=moved(n),d=[];(m.doorX||[]).forEach((x,i)=>{const a=(x+dx+1)*8-fx*1024,b=(m.doorY[i]+dy)*8-fy*1024;if(x>0&&a>0&&b>0&&a<1024&&b<1024)d.push([a+4,b+4]);});l.push([n,fx*64,fy*64,d]);}return l;};   /* the land's dot at a picture's left top, and whose tiles are in use */
   const look=()=>{draw();S.show(true);io.show('land');};
   /* ---- windows, waiting and choosing ---- */
   const show=()=>io.show();
@@ -314,12 +314,12 @@ function create(D,io){
   const turnMech=d=>{for(const m of G.mechs)if(m){if(m.way!==d){m.way=d;m.pace=0;}m.step=steps[d*8+2+m.pace];m.pace=m.pace+1&3;}},turnMen=d=>{for(const m of G.men)if(m){if(m.way!==d){m.way=d;m.pace=0;}m.step=steps[64+d*8+2+m.pace];m.pace=m.pace+1&3;}};
   let beat=0;
   async function turn(ticks){nextPhase();const d=io.way();let e=null;
-    if(d<0){show();resting=!busy&&!rack&&inside!==2&&G.alive;e=await io.event(ticks);const free=resting;resting=false;if(e&&e.load!=null){if(free){await bring(e.load);show();}return '';}}   /* load: a place chosen in the Rabblings menu */
+    if(d<0){show();resting=!busy&&!rack&&inside!==2&&G.alive;e=await io.event(ticks);const free=resting;resting=false;if(e&&e.load!=null){if(free){await bring(e.load);back();show();}return '';}}   /* load: a place chosen in the Rabblings menu */
     if(e&&(e.key==='menu'||e.key===' '||e.key==='Escape'||e.right)){if(!busy){await mainMenu();look();}return 'menu';}
     let w=d;if(w<0&&e)w=e.way!=null?e.way:-1;
     if(w>=0){const r=busy||V.v[66]?1:G.rate;for(let k=0;k<r;k++){await step(w);if(G.asked||quit)break;}
       turnMech(w);turnMen(w);seen();if(!G.asked){S.use(4);S.w.ink=15;S.print(P.exact(['\rNorth','\rNortheast','\rEast','\rSoutheast','\rSouth','\rSouthwest','\rWest','\rNorthwest'][w]));}}
-    time();if(!(dice()&V.v[36])&&V.v[4]&&!V.v[58]&&!busy)await W.fight(0);if(!G.alive)return '';if(++beat===3){beat=0;folk();}look();if(w>=0){show();await io.event(G.pace||5,'walk');}return w>=0?'went':'';}
+    time();if(!(dice()&V.v[36])&&V.v[4]&&!V.v[58]&&!busy)await W.fight(0);if(!G.alive)return '';if(++beat===3){beat=0;folk();}look();if(w>=0){show();await io.event(G.pace||5,'step');}return w>=0?'went':'';}
   function time(){const A=V.v;G.turns++;if(A[41])A[41]--;if(A[55]){if(!A[56]--)A[57]--;A[55]=A[56]|A[57];if(!A[55])breach(false);}if(A[29])A[29]--;if(A[20])A[20]--;if(A[21])A[21]--;if(A[22])A[22]--;const due=!A[23];A[23]=A[23]-1&255;
     if(due){const all=G.money+G.stock[0]+G.stock[1]+G.stock[2];if(!A[4]&&all<G.allow)G.money+=15;money();const dr=P.words('drift',6);if(A[4]||all<G.allow)for(let i=0;i<3;i++){const q=dr[3+i];if(dr[i]&dice()){G.stock[i]=Math.floor(G.stock[i]*100/q);if(i===2&&G.stock[i]>18000)G.stock[i]=G.stock[i]>>2;}else G.stock[i]=Math.floor(G.stock[i]*q/110);}}}
   /* ---- the menu on the space bar ---- */

@@ -114,7 +114,7 @@ The rules are in `thunder/triggers.js`, tested by `tests/thunder_triggers.js`.
 
 ## Fixed on 2 Jan (the owner's three bugs, and one found with them)
 - **Clicks on walls and floors**: whatever the pointer is on is used when its place on the map lies under 128 (two squares) from the party both ways (0x3acd0, 0x3b65f); a north edge sets bit 8 (condition 4), a west edge bit 0x10 (condition 5). Ours had taken only the wall straight ahead within 0.8 of a square, so most of the 396 tests in the 22 maps that wait for such a click were hard or impossible to set off. Seen in DOSBox: the gems in GRAYMT_1's north mine come out of the wall from 62.09,30.48, with the sword pointer, not the hand. Tried on all maps: 337 of 353 wall tests can be met; the other 16 are second faces of a gem corner, walls a script puts up later, or shared scripts on square 63,63.
-- **Event 53 gives its gold** (0x37417 adds it to the purse at 0xa6bcc). Ours only said so: 32 events, 35,421 gold in all.
+- **Event 53 gives its gold** (0x37417 adds it to the purse at 0xa6bcc). Ours only said so: 32 events in the maps' own scripts, 35,421 gold; a few more hang on people and things.
 - **The first lift's switch**: its own map moves it to the middle of its panel (script "Bank Swarm", event 34 to 2084/64). Our fix added to that and put it in the wall; it now starts at that same place.
 
 ## Still to lay beside the original (in the playthrough)

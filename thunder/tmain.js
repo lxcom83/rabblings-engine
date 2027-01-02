@@ -1025,6 +1025,7 @@ function headRoom(x,y,z){/* the lowest thing over the head of a party standing a
 function stepJump(dt){if(P.jump===undefined)return false;const fl=floorAt(P.x,P.y),up=Math.max(P.jumpBase,headRoom(P.x,P.y,P.jumpBase));
  const was=P.z;P.z+=P.jump*dt-JUMP.g*dt*dt/2;P.jump-=JUMP.g*dt;if(P.z>up){P.z=up;if(P.jump>0)P.jump=0;}
  if(P.jump<=0&&fl!==null&&P.z<=fl){if(was>=fl)P.z=fl;P.jump=undefined;}else if(P.jump<=0&&fl!==null&&fl<P.jumpBase-80&&P.z<=P.jumpBase)P.jump=undefined;   /* over an edge: the usual fall, and its harm */
+ if(P.jump<=0&&fl===null&&P.z<=P.jumpBase){P.z=P.jumpBase;P.jump=undefined;}   /* nothing under the party: back to where it was */
  return P.jump!==undefined;}
 renderer.domElement.addEventListener('pointerdown',e=>{if(document.pointerLockElement!==renderer.domElement||e.button!==0||busy||fight||held||AIM)return;if(!useAtPointer(VIEW[0]+VIEW[2]/2,VIEW[1]+VIEW[3]/2))useHere();});   /* free look: while the pointer is held, a click uses what is in the middle of the view */
 addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domElement)return;P.yaw-=e.movementX*.0025;if(FREELOOK)P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-e.movementY*.0025));});

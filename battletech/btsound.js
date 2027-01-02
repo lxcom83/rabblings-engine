@@ -8,7 +8,7 @@
 'use strict';
 const CLOCK=1193182;
 /* SND: for each noise its rate (two bytes), its length (four), then signed bytes. The program makes the Amiga's period of it, 3579545 / rate */
-function recorded(b){const out=[];let o=0;while(o+6<=b.length){const rate=b[o]<<8|b[o+1],n=(b[o+2]<<24|b[o+3]<<16|b[o+4]<<8|b[o+5])>>>0;o+=6;if(!rate||o+n>b.length)throw new Error('the sound file is damaged');
+function recorded(b){const out=[];let o=0;while(o+6<=b.length){const rate=b[o]<<8|b[o+1],n=(b[o+2]<<24|b[o+3]<<16|b[o+4]<<8|b[o+5])>>>0;o+=6;if(rate<1000||rate>60000||o+n>b.length)throw new Error('the sound file is damaged');
     const s=new Float32Array(n);for(let i=0;i<n;i++)s[i]=(b[o+i]<<24>>24)/128;out.push({rate,samples:s});o+=n;if(out.length>40)break;}if(!out.length)throw new Error('the sound file is empty');return out;}
 /* the DOS scripts: words in the program's data, 0x4555 past the tune's file name. times, divisor, length: a tone. 1001-1004: noise, a tone swept
    up, noise falling, noise rising. A one and two noughts end a noise */
@@ -32,7 +32,7 @@ function speaker(script,rate){const L=line(rate);
   const out=L.done();let dc=0;for(let i=0;i<out.length;i++){dc+=(out[i]-dc)*.002;out[i]=(out[i]-dc)*.35;}return out;}
 /* the tune: a byte a note, twelve to the octave, 96 the C whose pitch is 4186; 128 and more are rests. A nought followed by a nought ends it.
    The timer runs at 1193182 / 4095 a second; the speaker takes a new note every fourth tick */
-function tune(b){const notes=[];for(let i=0;i<b.length;i++){if(!b[i]&&!b[i+1])break;if(!b[i])continue;notes.push(b[i]>127?-1:b[i]);}return {beat:4*4095/CLOCK,notes};}
+function tune(b){const notes=[];for(let i=0;i<b.length&&notes.length<8192;i++){if(!b[i]&&!b[i+1])break;if(!b[i])continue;notes.push(b[i]>127?-1:b[i]);}return {beat:4*4095/CLOCK,notes};}
 const pitch=n=>4186*2**((n-96)/12);
 /* four: the Tandy's way, four voices at once, twenty ticks to a chord; else the speaker's, one after another */
 const wave=x=>{const f=x-Math.floor(x);return f<.5?f:1-f;};   /* the sum of a square wave so far: its slope over a sample is that sample's mean */
@@ -56,6 +56,8 @@ function create(o){const mix=o.mixer,kept=new Map();let from=null,theme=null,son
     film(n,at){for(const k of inFilm(n,at))api.noise(k,1,true);},
     title(four){if(!theme||!mix.musicOn)return;api.hush();songOn=true;const id='tune'+(four?4:1);if(!mix.has(id))mix.add(id,play4(theme,22050,four),22050);song=mix.play(id,{vol:.7});if(!song)api.later=()=>{if(songOn&&!song)song=mix.play(id,{vol:.7});};},
     hush(){songOn=false;api.later=null;if(song)song.stop();song=null;}};
+  /* a noise that cannot be made is not heard; it never stops the game */
+  for(const k of ['noise','film','title']){const f=api[k];api[k]=(...a)=>{try{return f(...a)||0;}catch(e){if(!api.odd)console.warn('Sound:',e);api.odd=true;return 0;}};}
   return api;}
 /* browsers refuse very low rates: every noise is given to them at one rate, drawn with straight lines between its own points */
 const RATE=22050;function at(s){if(s.rate===RATE)return s.samples;const n=Math.max(1,Math.floor(s.samples.length*RATE/s.rate)),o=new Float32Array(n),k=s.rate/RATE;for(let i=0;i<n;i++){const p=i*k,a=p|0,f=p-a,x=s.samples[a]||0,y=a+1<s.samples.length?s.samples[a+1]:0;o[i]=x+(y-x)*f;}return o;}
