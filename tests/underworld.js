@@ -119,4 +119,6 @@ if(dir&&which==='uw2'){const files=new Map();for(const s of ['DATA','CRIT'])for(
  ok(g.n1.fx===10.5,'a move the player would see does not happen');
  g.P.yaw=Math.PI;g._scd=null;g.P.scd=null;g.scdRun(1);ok(g.n1.fx===20.5&&g.n1.npc.xhome===20,'a move out of sight happens');
  ok(SCD.transform(5,7,5)===0&&SCD.transform(4,7,5)===5&&SCD.transform(3,6,2)===12,'variable operations');}
+/* a door kept open in the game's own data is stored three quarters of a square up; its frame stands on the floor, open or shut */
+{const {Game}=require('../underworld/game.js'),f=Game&&Game.prototype.doorUp;ok(f&&f({id:334,flags:4,z:120},{floor:12})===24&&f({id:326,flags:4,z:120},{floor:12})===24&&f({id:326,flags:0,z:120},{floor:12})===0&&f({id:334,flags:0,z:96},{floor:12})===0,'an open door\'s frame stands on the floor');}
 console.log(bad?bad+' of '+n+' checks failed':'all '+n+' checks passed');process.exit(bad?1:0);})();

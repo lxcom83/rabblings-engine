@@ -105,9 +105,12 @@ class Game{
   liquid(x,y){const t=this.tile(x,y);if(!t||!t.type)return '';const k=this.G.terrainF(this.L.tex.floors[t.ftex]??0);return k===0x10||(k&0xc0)===0x40?'water':k===0x20||(k&0xc0)===0x80?'lava':(k&0xc0)===0xc0?'ice':'';}
 
   /* ---------- things that block or carry you ---------- */
+  /* a door or portcullis that stands open in the game's own data is kept three quarters of a square up, and carries how far it has moved in its
+     flags (UW.EXE 0x2FD48); its frame stands on the floor all the same, also once it is shut */
+  doorUp(o,t){return isDoor(o.id)&&(o.flags&7)&&o.z>=t.floor*8+24?24:0;}
   boxes(x,y){const out=[],X=Math.floor(x),Y=Math.floor(y);
     for(let j=Y-1;j<=Y+1;j++)for(let i=X-1;i<=X+1;i++){if(i<0||j<0||i>63||j>63)continue;const t=this.L.tiles[j*64+i];if(!t.type)continue;
-      for(const o of t.list){const c=this.R.obj.get(o.id);if(!c)continue;const z=Z(o.z),cx=i+(o.x+.5)/8,cy=j+(o.y+.5)/8;
+      for(const o of t.list){const c=this.R.obj.get(o.id);if(!c)continue;const z=Z(o.z-this.doorUp(o,t)),cx=i+(o.x+.5)/8,cy=j+(o.y+.5)/8;
         if(isDoor(o.id)){const alongX=!(o.heading&2),z1=z+.8125,d=.05,open=o.id>=328||o.moving;
           const seg=(a,b,z0,zz,sight)=>out.push(alongX?{x0:i+a,x1:i+b,y0:cy-d,y1:cy+d,z0,z1:zz,o,sight}:{x0:cx-d,x1:cx+d,y0:j+a,y1:j+b,z0,z1:zz,o,sight});
           seg(0,.25,z,TOP,true);seg(.75,1,z,TOP,true);seg(.25,.75,z1,TOP,true);if(!open)seg(.25,.75,z,z1,(o.id&7)!==6);}

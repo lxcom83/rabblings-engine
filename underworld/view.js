@@ -5,7 +5,6 @@
 const PX=64;                                   /* picture dots to a square */
 let CPX=256/3;                                 /* creatures: 3/256 of a square to the dot each way in the second game (its scaler's numbers, 24 and 24 at 4FAF:C848; its things are the first game's 4 and 5) */
 const V=(x,y,z)=>new THREE.Vector3(x,z,-y);
-let DOOR_OPEN1=2.05;   /* how far the first game's doors open, in radians (see pose) */
 /* vD: how far a point is straight ahead of the eye (depth); vR the distance; vH the distance along the floor, which the light
    goes by (uDist 2, the default): measured on DOSBox with no light, a torch and a lantern down a long corridor, the floor-distance
    fits the original's steps at every depth (4, used beside the first game's own drawer below: the program's rule itself, UW.EXE 0xA9A0, the true
@@ -92,7 +91,7 @@ class View{
      (UW.EXE 0x30AEC-0x30BA0): the light's start + its spread x isqrt((dx >> 5)^2 + (dy >> 5)^2 + (dz >> 5)^2) / 64 + its lead, in 256ths of a
      square, 14 at most; nothing past the light's reach in whole squares */
   flatStep(x,y,z,P,sh){if(this.U.uVoid.value)return -1;const dx=Math.floor(x)-Math.floor(P.x),dy=Math.floor(y)-Math.floor(P.y);if(Math.floor(Math.sqrt(dx*dx+dy*dy)+1e-6)>sh[2])return 16;
-    const f=v=>Math.floor(v*256)>>5,a=f(x-P.x),b=f(y-P.y),c=f(z-(P.z+this.eye-10/256));return Math.min(14,sh[0]+Math.max(0,(Math.floor(Math.sqrt(a*a+b*b+c*c))*sh[1]>>6)+sh[3]));}
+    const f=v=>Math.floor(v*256)>>5,/* measured in the map turned to your view, as the program has it: parts of a square are dropped downward there */k=((Math.round(P.yaw/(Math.PI/2))%4)+4)%4,X=x-P.x,Y=y-P.y,a=f([X,-Y,-X,Y][k]),b=f([Y,X,-Y,-X][k]),c=f(z-(P.z+this.eye-10/256));return Math.min(14,sh[0]+Math.max(0,(Math.floor(Math.sqrt(a*a+b*b+c*c))*sh[1]>>6)+sh[3]));}
   critStep(n,P,sh){if(this.dotsOn())return this.flatStep(n.fx,n.fy,n.fz,P,sh);if(this.U.uVoid.value)return -1;const t=this.g.L.tiles[Math.floor(n.fy)*64+Math.floor(n.fx)];
     if(t&&this.amb(t)){const U=this.U,lev=s=>{const gg=(Math.hypot(n.fx-P.x,n.fy-P.y)+.4+U.uLO.value)/U.uLU.value;if(gg>s.z+.5)return 16;return Math.min(14,s.x+Math.max(0,gg*s.y*.1767767+s.w));};
       const a=U.uAmb.value[this.amb(t)];return Math.round(Math.min(lev(U.uSh.value),a&&a.z>0?lev(a):16));}
@@ -177,6 +176,8 @@ class View{
        about 0.06 of a square higher than ours, which hung them from 0.06 above their height) */
     /* stand a hair off the wall, on the player's side */
     /* a wall patch (366, 367) a little nearer the wall than the small pictures, so a writing on a patched wall shows (level 24 of the second game: the writing 901 over the lever 915 was hidden behind the patch 739) */const n=big?.008:.014;v.g.position.x-=Math.sin(o.heading*Math.PI/4)*n;v.g.position.z+=Math.cos(o.heading*Math.PI/4)*n;v.g.add(m);return v;}
+  /* plain faces take the thing's one darkness and their own added steps (UW.EXE 0x11E0D, 0xCC37) */
+  plain(v,m,jamb){m.onBeforeRender=()=>{const u=m.material.uniforms,c=this.small&&v.step!==undefined?jamb&&v.jamb!==undefined?v.jamb:v.step:-1;if(u.uCl)u.uCl.value=c;m.material.uniformsNeedUpdate=true;};v.plain=1;return m;}
   shape(o,md,v,t,am){const G=this.G,M=G.models[md.model],cols=md.colours||['#806040'],by=new Map(),TOPZ=4-o.z/32;let top=Math.max(.1,...M.faces.flatMap(f=>f.p.map(p=>isNaN(p[2])?0:p[2])));
     let pic=null;if(md.picture){const n=md.picture[1]+(o.id===352?(o.tex&3):o.id===356||o.id===357||o.id===355||o.id===361?(o.tex&63):0);if(o.id===356&&(o.tex&63)>=2){const f=G.uw2?this.g.L.tex.walls[(o.tex&63)-2]:this.g.L.tex.floors[(o.tex&63)-2];pic=this.texture((G.uw2?'t':'f')+f,()=>G.floors[f],true);}else pic=this.texture('tm'+n,()=>G.gr('TMOBJ')[n]);}
     const tri=(key,mat)=>{let q=by.get(key);if(!q)by.set(key,q={p:[],u:[],s:[],l:[],a:[],mat});return q;};
@@ -189,7 +190,7 @@ class View{
         let cut=[];if(p.length<5)for(let i=1;i<p.length-1;i++)cut.push([0,i,i+1]);else{const ax=Math.abs(nx)>=Math.abs(ny)&&Math.abs(nx)>=Math.abs(nz)?[1,2]:Math.abs(ny)>=Math.abs(nz)?[0,2]:[0,1];const pl=p.map(a=>new THREE.Vector2(a[ax[0]],a[ax[1]]));if(THREE.ShapeUtils.isClockWise(pl)){const n=p.length;cut=THREE.ShapeUtils.triangulateShape(pl.slice().reverse(),[]).map(t=>t.map(i=>n-1-i));}else cut=THREE.ShapeUtils.triangulateShape(pl,[]);if(!cut.length)for(let i=1;i<p.length-1;i++)cut.push([0,i,i+1]);}
         for(const tri3 of cut)for(const k of tri3){q.p.push(p[k][0],p[k][2],-p[k][1]);const uv=use?f.uv[k]:[.5,.5];q.u.push(uv[0],use?1-uv[1]:.5);q.s.push(sh);q.l.push(am);q.a.push(use?0:f.sv?f.sv[k]:f.shade||0);}}
       }
-    for(const [k,q] of by){const m=new THREE.Mesh(this.geo(q),q.mat);if(k[0]==='c'){/* plain faces take the thing's one darkness and their own added steps (UW.EXE 0x11E0D, 0xCC37) */m.onBeforeRender=()=>{const u=m.material.uniforms,c=this.small&&v.step!==undefined?v.step:-1;if(u.uCl&&u.uCl.value!==c){u.uCl.value=c;}m.material.uniformsNeedUpdate=true;};v.plain=1;}if(k[0]==='g')(v.gem=v.gem||[]).push([+k.slice(1),m]);v.g.add(m);}if(v.gem){this.gemV=v;this.gemPaint();}
+    for(const [k,q] of by){const m=new THREE.Mesh(this.geo(q),q.mat);if(k[0]==='c')this.plain(v,m);if(k[0]==='g')(v.gem=v.gem||[]).push([+k.slice(1),m]);v.g.add(m);}if(v.gem){this.gemV=v;this.gemPaint();}
     /* a moongate. In the second game (the Ethereal Void's gates) it is solid, in the palette colour its link field names (link & 255:
        90 purple, 33 red, 79 blue, 16 yellow...), and shaded by the level's light like any thing, not drawn at full colour as the Void's
        floors and walls are: on DOSBox the purple gate 1.3 squares off (level 65, 29, 12) is colours 91-93, LIGHT.DAT's colour 90 at
@@ -199,32 +200,24 @@ class View{
     /* bridges lie square with the map; the rest turn with their heading */
     if(o.id===356){v.g.position.copy(V(Math.floor(o.tx)+(o.heading&2?.5:.4375),o.ty+(o.heading&2?.5:.4375),o.z/32));}
     v.g.rotation.y=-o.heading*Math.PI/4;return v;}
-  door(o,t,tx,ty,v,am){const G=this.G,L=this.g.L,k=o.id&7,open=o.id>=328,wt=L.tex.walls[t.wtex],wall=this.texture((G.uw2?'t':'w')+wt,()=>G.walls[wt],true),along=!(o.heading&2),z=o.z/32,H=.8125,top=4-z;
-    v.g.position.copy(V(tx+(along?.5:(o.x+.5)/8),ty+(along?(o.y+.5)/8:.5),z));v.g.rotation.y=along?0:Math.PI/2;const th=.04,frame={p:[],u:[],s:[],l:[]},jamb={p:[],u:[],s:[],l:[]};
-    const side=(a,b,z0,z1,y,flip)=>{const p=[[a,y,z0],[b,y,z0],[b,y,z1],[a,y,z1]],u=[[a+.5,z+z0],[b+.5,z+z0],[b+.5,z+z1],[a+.5,z+z1]];if(flip){p.reverse();u.reverse();}this.quad(frame,p,u,.92,am);};
-    for(const [y,f] of [[-th,false],[th,true]]){side(-.5,-.25,0,top,y,f);side(.25,.5,0,top,y,f);side(-.25,.25,H,top,y,f);}
-    this.quad(jamb,[[-.25,-th,0],[-.25,th,0],[-.25,th,H],[-.25,-th,H]],[[0,0],[1,0],[1,1],[0,1]],.6,am);this.quad(jamb,[[.25,-th,0],[.25,th,0],[.25,th,H],[.25,-th,H]],[[0,0],[1,0],[1,1],[0,1]],.6,am);this.quad(jamb,[[-.25,-th,H],[.25,-th,H],[.25,th,H],[-.25,th,H]],[[0,0],[1,0],[1,1],[0,1]],.5,am);
-    v.g.add(new THREE.Mesh(this.geo(frame),this.mat(wall,{two:true})));v.g.add(new THREE.Mesh(this.geo(jamb),this.mat(this.colourTex('#3a3634'),{two:true})));
-    const leaf=new THREE.Group(),q={p:[],u:[],s:[],l:[]};
-    if(k===6){/* the portcullis, as each original draws it (measured on DOSBox): the first game five upright bars an eighth of a square apart, edge
-       to edge, and four cross bars 0.16 apart; the second game three thick uprights 0.16 apart and two cross bars */
-      const u2=G.uw2,ups=u2?[-.16,0,.16]:[-.25,-.125,0,.125,.25],r=u2?.016:.015,cross=u2?[.25,.68]:[.2,.36,.52,.68],ct=u2?.035:.03;
-      for(const x of ups){for(const [a,b,c,d] of [[-r,-r,r,-r],[r,-r,r,r],[r,r,-r,r],[-r,r,-r,-r]])this.quad(q,[[x+a,b,0],[x+c,d,0],[x+c,d,H],[x+a,b,H]],[[0,0],[1,0],[1,1],[0,1]],.9,am);}for(const h of cross)this.quad(q,[[-.25,0,h],[.25,0,h],[.25,0,h+ct],[-.25,0,h+ct]],[[0,0],[1,0],[1,1],[0,1]],.7,am);leaf.add(new THREE.Mesh(this.geo(q),this.mat(this.colourTex(u2?'#34343c':'#5a5870'),{two:true})));if(open)leaf.position.y=H*.86;v.lift=true;}
-    else{const dt=k===7?wall:this.texture('dr'+L.tex.doors[k],()=>G.gr('DOORS')[L.tex.doors[k]]),vt=dt&&k!==7?Math.min(1,H*PX/dt.userData.h):1,uv=k===7?[[.25,z],[.75,z],[.75,z+H],[.25,z+H]]:[[0,0],[1,0],[1,vt],[0,vt]],d=k===7?th-.002:.02;
-      /* the first game shows the door's picture from behind as if seen through it, so its lock is at the free edge from both sides
-         (DOSBox: the door at 24, 7 from 24.5, 8.7 and from 24.5, 6.3); ours showed the same picture both ways */
-      const ub=!G.uw2&&k!==7?uv.map(([a,b])=>[1-a,b]):uv;
-      this.quad(q,[[0,-d,0],[.5,-d,0],[.5,-d,H],[0,-d,H]],ub,.96,am);this.quad(q,[[.5,d,0],[0,d,0],[0,d,H],[.5,d,H]],uv,.9,am);leaf.add(new THREE.Mesh(this.geo(q),this.mat(dt||this.colourTex('#6a4a2c'),{two:true})));
-      /* in the first game a door turns with its heading like any thing (DOSBox, level 1: heading 0 at 24, 7 hinged on its west jamb swings
-         south, heading 4 at 22, 17 hinged on its east jamb swings north, heading 6 at 57, 6 swings west, whichever side it is opened from);
-         ours drew headings 4 and 2 as 0 and 6. So a door facing 4 or 2 has its hinge on the other jamb and swings the other way */
-      /* the second game the same (DOSBox, the castle's door at 15, 53, heading 2, opened from the east: its leaf is not seen on the
-         near left, as ours had it, but lies behind the far right jamb) */
-      v.flip=o.heading===2||o.heading===4;leaf.position.x=v.flip?.25:-.25;v.swing=true;}
-    v.leaf=leaf;v.g.add(leaf);/* its foot a hair into the floor: no line of what lies behind shows under it */v.g.traverse(m=>{const a=m.geometry&&m.geometry.attributes.position;if(!a)return;for(let i=0;i<a.count;i++)if(Math.abs(a.getY(i))<.002)a.setY(i,-.02);a.needsUpdate=true;});v.turn=open?1:0;v.open=open;const was=o.shown;v.turn=o.swing&&was!==undefined?(open?0:1):open?1:0;o.shown=open;this.pose(v);return v;}
-  /* an open door's leaf: the first game opens it about 120 degrees, past square, so it lies out from the wall at a slant (fitted on
-     DOSBox to three doors on level 1, headings 0, 4 and 6: best at 2.0-2.1 radians; ours had 85 degrees, nearly edge on); the second game's is left at 85 */
-  pose(v){if(v.lift)v.leaf.position.y=v.turn*.8125*.88;else v.leaf.rotation.y=(v.flip?Math.PI:0)+(v.o.doordir?-1:1)*v.turn*(this.G.uw2?1.48:DOOR_OPEN1);}
+  /* doors as the program draws them (UW.EXE 0x2FC26, the same in the second game): its own model 1 for the frame (a slab 1/32 of a square thick,
+     the wall's picture on both sides, plain jambs), model 14 for a door's leaf and 15 for a secret one (a box as thick, the door's whole picture
+     with its dark border, hung on the frame's edge), model 12 for a portcullis; all stand where the thing does and turn with its heading.
+     Ours had built frames and bars by eye */
+  door(o,t,tx,ty,v,am){const G=this.G,L=this.g.L,k=o.id&7,open=o.id>=328,wt=L.tex.walls[t.wtex],wall=this.texture((G.uw2?'t':'w')+wt,()=>G.walls[wt],true),z=(o.z-this.g.doorUp(o,t))/32,H=.8125,top=4-z;
+    v.g.position.copy(V(tx+(o.x+.5)/8,ty+(o.y+.5)/8,z));v.g.rotation.y=-o.heading*Math.PI/4;
+    const part=(M,to,pic,colour,uv,jamb)=>{const F={p:[],u:[],s:[],l:[]},J={p:[],u:[],s:[],l:[],a:[]};
+      for(const f of M.faces){const q=f.uv?F:J;for(const n of [0,1,2,0,2,3]){const c=f.p[n],zz=isNaN(c[2])?(to===v.g?top:H):c[2],w=f.uv?uv(f.uv[n],c[0],zz):[.5,.5];q.p.push(c[0],zz,-c[1]);q.u.push(w[0],w[1]);q.s.push(f.uv?.94:.7);q.l.push(am);if(!f.uv)q.a.push(f.sv?f.sv[n]:f.shade&255);}}
+      if(F.p.length)to.add(new THREE.Mesh(this.geo(F),this.mat(pic,{two:true})));if(J.p.length)to.add(this.plain(v,new THREE.Mesh(this.geo(J),this.mat(this.indexTex(colour),{two:true})),jamb));};
+    /* the jambs take the colour of the wall picture's first dot (UW.EXE 0x2F5C7) */part(G.models[1],v.g,wall,G.walls[wt].px[0],(w,x,h)=>[x+.4375,z+h],true);
+    const leaf=new THREE.Group();
+    if(k===6){part(G.models[12],leaf,null,G.models[12].colours[0]);/* (the jambs are drawn over the bars' ends) */leaf.scale.x=.965;leaf.position.x=.0625*.035;v.lift=true;}
+    else{const n=L.tex.doors[k],dt=k===7?wall:this.texture('dr'+n,()=>G.gr('DOORS')[n],true);part(G.models[k===7?15:14],leaf,dt||this.colourTex('#6a4a2c'),k===7?G.walls[wt].px[0]:G.models[14].colours[0],k===7?(w,x,h)=>[w[0],z+h]:w=>[w[0],1-w[1]]);
+      /* it hangs on the frame's edge, a hair in from the frame's faces, and always swings to the same side whichever way it is opened from */
+      leaf.position.x=-.1875;v.swing=true;}
+    v.leaf=leaf;v.g.add(leaf);/* its foot a hair into the floor: no line of what lies behind shows under it */v.g.traverse(m=>{const a=m.geometry&&m.geometry.attributes.position;if(!a)return;for(let i=0;i<a.count;i++)if(Math.abs(a.getY(i))<.002)a.setY(i,-.004);a.needsUpdate=true;});v.turn=open?1:0;v.open=open;const was=o.shown;v.turn=o.swing&&was!==undefined?(open?0:1):open?1:0;o.shown=open;this.pose(v);return v;}
+  /* an open door has turned five steps of 22.5 degrees and an open portcullis has risen four steps of 48/256 (the thing's own flags count them) */
+  pose(v){if(v.lift)v.leaf.position.y=v.turn*.75;else v.leaf.rotation.y=(v.o.doordir?-1:1)*v.turn*Math.PI*.625;}
   /* the great blackrock gem's colours (UW2.EXE 0x31392, its clock 512 steps a second): a face with its key gem in it is 77, the one that is lit now 79, the
      rest 82, and the narrow faces between go to and fro over 83-86, a step every eighth of a second; with all eight in, the eight
      change between 76 and 79 by turns every quarter and the rest are 80 */
@@ -270,7 +263,9 @@ class View{
          round it, about step 6.6 from 0.8 square and 10 from 1.5 (ours, darkened as a wall, 8 and 11); 0.12 fits both */
       if(v.flat){const [fx,fy,fm]=v.flat,u=fm.material.uniforms;if(this.U.uVoid.value)u.uCl.value=-1;else{const g=(Math.hypot(fx-P.x,fy-P.y)+.12)/this.U.uLU.value;u.uCl.value=g>sh[2]+.5?16:Math.min(14,Math.max(0,sh[0]+Math.max(0,g*sh[1]*.1767767+sh[3])));}}
       if(v.m&&v.m.userData.bill){v.m.rotation.y=yaw;if(v.m.material.uniforms.uCl)v.m.material.uniforms.uCl.value=!v.cycle&&dots1?this.flatStep(v.g.position.x,-v.g.position.z,v.g.position.y,P,sh):-1;if(v.cycle)this.setPic(v.m,v.cycle[1](Math.floor(this.anim*6)%v.cycle[0])||v.m.material.uniforms.map.value);}
-      if(v.plain)v.step=dots1?this.flatStep(v.g.position.x,-v.g.position.z,v.g.position.y,P,sh):undefined;
+      if(v.plain){v.step=dots1?this.flatStep(v.g.position.x,-v.g.position.z,v.g.position.y,P,sh):undefined;
+        /* a door's jambs take their whole square's darkness in the first game (read from its drawing list: 11 a square away with no light, 14 two away) */
+        if(v.leaf&&dots1&&!this.G.uw2&&v.step>=0&&v.step<15){const a=Math.floor(v.g.position.x)-Math.floor(P.x),b=Math.floor(-v.g.position.z)-Math.floor(P.y);v.jamb=Math.min(14,sh[0]+Math.max(0,((8*Math.floor(Math.sqrt(a*a+b*b))+3)*sh[1]>>6)+sh[3]));}else v.jamb=undefined;}
       if(v.leaf){const to=v.open?1:0;if(v.turn!==to){v.turn+=Math.sign(to-v.turn)*Math.min(Math.abs(to-v.turn),dt*2.6);this.pose(v);}}}
     for(const s of g.shots){if(!s.m){const t=this.shotPic(s);if(!t){s.m=new THREE.Group();}else{s.m=this.billboard(t,{glow:s.picture==='object'?0:1});this.setPic(s.m,t);}this.scene.add(s.m);this.flying=(this.flying||[]).concat({s,m:s.m});}s.m.position.copy(V(s.x,s.y,s.z-.08));s.m.rotation.y=yaw;}
     if(this.flying)this.flying=this.flying.filter(f=>{if(g.shots.includes(f.s))return true;this.scene.remove(f.m);return false;});
