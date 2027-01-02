@@ -1,0 +1,190 @@
+# Entomorph: the fixed places to compare with the original, for tools/compare/pairs.py. Each is the last picture of a run of 239 or 248 steps
+# of the clock with the keys that compare/near.py (n) or compare/zone.py (z) gives; compare/README.md says how to take them again.
+game: entomorph
+scale: 1
+tolerance: 4
+threshold: 0
+shift: 0
+regions:
+  world: [60, 30, 520, 360]
+  buttons: [30, 400, 580, 75]
+# the bubbles in the two bars beside the window begin with the program, not with the game; the last line is not in the original's shots
+ignore: [[10, 100, 50, 290], [580, 100, 50, 290], [0, 478, 640, 2]]
+points:
+  - {id: mole_n80, what: "MOLE, from x 695, y 1332: walks up to thing 80, uses it, pushes, pulls", run: "0 n80"}
+  - {id: mole_n89, what: "MOLE, from x 1009, y 712: walks up to thing 89, uses it, pushes, pulls", run: "0 n89"}
+  - {id: mole_n97, what: "MOLE, from x 424, y 432: walks up to thing 97, uses it, pushes, pulls", run: "0 n97"}
+  - {id: mole_n125, what: "MOLE, from x 985, y 750: walks up to thing 125, uses it, pushes, pulls", run: "0 n125"}
+  - {id: mole_z101, what: "MOLE, from x 541, y 361: walks into region 101, and back", run: "0 z101"}
+  - {id: mole_z503, what: "MOLE, from x 203, y 856: walks into region 503, and back", run: "0 z503"}
+  - {id: home_n64, what: "HOME, from x 1715, y 1607: walks up to thing 64, uses it, pushes, pulls", run: "1 n64"}
+  - {id: home_n73, what: "HOME, from x 2454, y 1140: walks up to thing 73, uses it, pushes, pulls", run: "1 n73"}
+  - {id: home_n83, what: "HOME, from x 836, y 1267: walks up to thing 83, uses it, pushes, pulls", run: "1 n83"}
+  - {id: home_n90, what: "HOME, from x 1484, y 737: walks up to thing 90, uses it, pushes, pulls", run: "1 n90"}
+  - {id: home_z85, what: "HOME, from x 1218, y 1450: walks into region 85, and back", run: "1 z85"}
+  - {id: home_z454, what: "HOME, from x 2052, y 1073: walks into region 454, and back", run: "1 z454"}
+  - {id: ant_a_n64, what: "ANT_A, from x 1614, y 1283: walks up to thing 64, uses it, pushes, pulls", run: "2 n64"}
+  - {id: ant_a_n373, what: "ANT_A, from x 202, y 633: walks up to thing 373, uses it, pushes, pulls", run: "2 n373"}
+  - {id: ant_a_n405, what: "ANT_A, from x 874, y 1724: walks up to thing 405, uses it, pushes, pulls", run: "2 n405"}
+  - {id: ant_a_n503, what: "ANT_A, from x 1583, y 801: walks up to thing 503, uses it, pushes, pulls", run: "2 n503"}
+  - {id: ant_a_z412, what: "ANT_A, from x 1684, y 1040: walks into region 412, and back", run: "2 z412"}
+  - {id: ant_a_z505, what: "ANT_A, from x 982, y 471: walks into region 505, and back", run: "2 z505"}
+  - {id: ant_b_n64, what: "ANT_B, from x 870, y 501: walks up to thing 64, uses it, pushes, pulls", run: "3 n64"}
+  - {id: ant_b_n559, what: "ANT_B, from x 454, y 444: walks up to thing 559, uses it, pushes, pulls", run: "3 n559"}
+  - {id: ant_b_n562, what: "ANT_B, from x 919, y 436: walks up to thing 562, uses it, pushes, pulls", run: "3 n562"}
+  - {id: ant_b_n572, what: "ANT_B, from x 1611, y 1140: walks up to thing 572, uses it, pushes, pulls", run: "3 n572"}
+  - {id: ant_b_z531, what: "ANT_B, from x 1360, y 763: walks into region 531, and back", run: "3 z531"}
+  - {id: ant_b_z534, what: "ANT_B, from x 583, y 1055: walks into region 534, and back", run: "3 z534"}
+  - {id: ant_c_n65, what: "ANT_C, from x 1684, y 1502: walks up to thing 65, uses it, pushes, pulls", run: "4 n65"}
+  - {id: ant_c_n119, what: "ANT_C, from x 1737, y 1588: walks up to thing 119, uses it, pushes, pulls", run: "4 n119"}
+  - {id: ant_c_n140, what: "ANT_C, from x 1888, y 499: walks up to thing 140, uses it, pushes, pulls", run: "4 n140"}
+  - {id: ant_c_n833, what: "ANT_C, from x 754, y 587: walks up to thing 833, uses it, pushes, pulls", run: "4 n833"}
+  - {id: ant_c_z143, what: "ANT_C, from x 1673, y 636: walks into region 143, and back", run: "4 z143"}
+  - {id: ant_c_z474, what: "ANT_C, from x 111, y 61: walks into region 474, and back", run: "4 z474"}
+  - {id: ravine_n66, what: "RAVINE, from x 1293, y 327: walks up to thing 66, uses it, pushes, pulls", run: "5 n66"}
+  - {id: ravine_n70, what: "RAVINE, from x 207, y 924: walks up to thing 70, uses it, pushes, pulls", run: "5 n70"}
+  - {id: ravine_n76, what: "RAVINE, from x 185, y 908: walks up to thing 76, uses it, pushes, pulls", run: "5 n76"}
+  - {id: ravine_n109, what: "RAVINE, from x 974, y 983: walks up to thing 109, uses it, pushes, pulls", run: "5 n109"}
+  - {id: ravine_z64, what: "RAVINE, from x 1327, y 226: walks into region 64, and back", run: "5 z64"}
+  - {id: ravine_z154, what: "RAVINE, from x 1100, y 681: walks into region 154, and back", run: "5 z154"}
+  - {id: web_n66, what: "WEB, from x 609, y 1520: walks up to thing 66, uses it, pushes, pulls", run: "6 n66"}
+  - {id: web_n68, what: "WEB, from x 508, y 1533: walks up to thing 68, uses it, pushes, pulls", run: "6 n68"}
+  - {id: web_n74, what: "WEB, from x 1862, y 1286: walks up to thing 74, uses it, pushes, pulls", run: "6 n74"}
+  - {id: web_n77, what: "WEB, from x 214, y 1189: walks up to thing 77, uses it, pushes, pulls", run: "6 n77"}
+  - {id: web_z73, what: "WEB, from x 1854, y 1219: walks into region 73, and back", run: "6 z73"}
+  - {id: web_z97, what: "WEB, from x 1351, y 993: walks into region 97, and back", run: "6 z97"}
+  - {id: islandw_n64, what: "ISLANDW, from x 696, y 1631: walks up to thing 64, uses it, pushes, pulls", run: "7 n64"}
+  - {id: islandw_n70, what: "ISLANDW, from x 922, y 1264: walks up to thing 70, uses it, pushes, pulls", run: "7 n70"}
+  - {id: islandw_n329, what: "ISLANDW, from x 1371, y 528: walks up to thing 329, uses it, pushes, pulls", run: "7 n329"}
+  - {id: islandw_n436, what: "ISLANDW, from x 2363, y 1672: walks up to thing 436, uses it, pushes, pulls", run: "7 n436"}
+  - {id: islandw_z65, what: "ISLANDW, from x 2655, y 479: walks into region 65, and back", run: "7 z65"}
+  - {id: islandw_z314, what: "ISLANDW, from x 589, y 1517: walks into region 314, and back", run: "7 z314"}
+  - {id: islandc_n627, what: "ISLANDC, from x 1456, y 1838: walks up to thing 627, uses it, pushes, pulls", run: "8 n627"}
+  - {id: islandc_n648, what: "ISLANDC, from x 1337, y 983: walks up to thing 648, uses it, pushes, pulls", run: "8 n648"}
+  - {id: islandc_n657, what: "ISLANDC, from x 1961, y 2255: walks up to thing 657, uses it, pushes, pulls", run: "8 n657"}
+  - {id: islandc_n663, what: "ISLANDC, from x 484, y 1786: walks up to thing 663, uses it, pushes, pulls", run: "8 n663"}
+  - {id: islandc_z64, what: "ISLANDC, from x 40, y 688: walks into region 64, and back", run: "8 z64"}
+  - {id: islandc_z625, what: "ISLANDC, from x 1200, y 1099: walks into region 625, and back", run: "8 z625"}
+  - {id: islands_n241, what: "ISLANDS, from x 140, y 249: walks up to thing 241, uses it, pushes, pulls", run: "9 n241"}
+  - {id: islands_n261, what: "ISLANDS, from x 223, y 156: walks up to thing 261, uses it, pushes, pulls", run: "9 n261"}
+  - {id: islands_n265, what: "ISLANDS, from x 184, y 462: walks up to thing 265, uses it, pushes, pulls", run: "9 n265"}
+  - {id: islands_n267, what: "ISLANDS, from x 357, y 955: walks up to thing 267, uses it, pushes, pulls", run: "9 n267"}
+  - {id: islands_z64, what: "ISLANDS, from x 482, y 26: walks into region 64, and back", run: "9 z64"}
+  - {id: islands_z264, what: "ISLANDS, from x 339, y 143: walks into region 264, and back", run: "9 z264"}
+  - {id: village_n64, what: "VILLAGE, from x 605, y 886: walks up to thing 64, uses it, pushes, pulls", run: "10 n64"}
+  - {id: village_n69, what: "VILLAGE, from x 1405, y 953: walks up to thing 69, uses it, pushes, pulls", run: "10 n69"}
+  - {id: village_n73, what: "VILLAGE, from x 1174, y 1184: walks up to thing 73, uses it, pushes, pulls", run: "10 n73"}
+  - {id: village_n88, what: "VILLAGE, from x 1662, y 952: walks up to thing 88, uses it, pushes, pulls", run: "10 n88"}
+  - {id: village_z66, what: "VILLAGE, from x 311, y 981: walks into region 66, and back", run: "10 z66"}
+  - {id: village_z424, what: "VILLAGE, from x 2561, y 1242: walks into region 424, and back", run: "10 z424"}
+  - {id: rebela_n65, what: "REBELA, from x 167, y 695: walks up to thing 65, uses it, pushes, pulls", run: "11 n65"}
+  - {id: rebela_n68, what: "REBELA, from x 353, y 731: walks up to thing 68, uses it, pushes, pulls", run: "11 n68"}
+  - {id: rebela_n71, what: "REBELA, from x 326, y 460: walks up to thing 71, uses it, pushes, pulls", run: "11 n71"}
+  - {id: rebela_n80, what: "REBELA, from x 372, y 423: walks up to thing 80, uses it, pushes, pulls", run: "11 n80"}
+  - {id: rebela_z116, what: "REBELA, from x 239, y 286: walks into region 116, and back", run: "11 z116"}
+  - {id: rebela_z184, what: "REBELA, from x 525, y 294: walks into region 184, and back", run: "11 z184"}
+  - {id: rebelb_n72, what: "REBELB, from x 181, y 775: walks up to thing 72, uses it, pushes, pulls", run: "12 n72"}
+  - {id: rebelb_n96, what: "REBELB, from x 397, y 762: walks up to thing 96, uses it, pushes, pulls", run: "12 n96"}
+  - {id: rebelb_n128, what: "REBELB, from x 445, y 677: walks up to thing 128, uses it, pushes, pulls", run: "12 n128"}
+  - {id: rebelb_n162, what: "REBELB, from x 70, y 248: walks up to thing 162, uses it, pushes, pulls", run: "12 n162"}
+  - {id: rebelb_z143, what: "REBELB, from x 686, y 662: walks into region 143, and back", run: "12 z143"}
+  - {id: rebelb_z228, what: "REBELB, from x 192, y 607: walks into region 228, and back", run: "12 z228"}
+  - {id: rebelc_n64, what: "REBELC, from x 342, y 98: walks up to thing 64, uses it, pushes, pulls", run: "13 n64"}
+  - {id: rebelc_n73, what: "REBELC, from x 750, y 961: walks up to thing 73, uses it, pushes, pulls", run: "13 n73"}
+  - {id: rebelc_n109, what: "REBELC, from x 752, y 907: walks up to thing 109, uses it, pushes, pulls", run: "13 n109"}
+  - {id: rebelc_n127, what: "REBELC, from x 815, y 315: walks up to thing 127, uses it, pushes, pulls", run: "13 n127"}
+  - {id: rebelc_z147, what: "REBELC, from x 686, y 477: walks into region 147, and back", run: "13 z147"}
+  - {id: rebelc_z193, what: "REBELC, from x 976, y 995: walks into region 193, and back", run: "13 z193"}
+  - {id: zig_n67, what: "ZIG, from x 309, y 280: walks up to thing 67, uses it, pushes, pulls", run: "14 n67"}
+  - {id: zig_z120, what: "ZIG, from x 309, y 371: walks into region 120, and back", run: "14 z120"}
+  - {id: midwest_n71, what: "MIDWEST, from x 449, y 643: walks up to thing 71, uses it, pushes, pulls", run: "15 n71"}
+  - {id: midwest_n102, what: "MIDWEST, from x 1505, y 1886: walks up to thing 102, uses it, pushes, pulls", run: "15 n102"}
+  - {id: midwest_n116, what: "MIDWEST, from x 608, y 1740: walks up to thing 116, uses it, pushes, pulls", run: "15 n116"}
+  - {id: midwest_n124, what: "MIDWEST, from x 379, y 1989: walks up to thing 124, uses it, pushes, pulls", run: "15 n124"}
+  - {id: midwest_z66, what: "MIDWEST, from x 1556, y 636: walks into region 66, and back", run: "15 z66"}
+  - {id: midwest_z67, what: "MIDWEST, from x 1217, y 1346: walks into region 67, and back", run: "15 z67"}
+  - {id: lowwest_n69, what: "LOWWEST, from x 1250, y 596: walks up to thing 69, uses it, pushes, pulls", run: "16 n69"}
+  - {id: lowwest_n85, what: "LOWWEST, from x 1139, y 1708: walks up to thing 85, uses it, pushes, pulls", run: "16 n85"}
+  - {id: lowwest_n98, what: "LOWWEST, from x 943, y 153: walks up to thing 98, uses it, pushes, pulls", run: "16 n98"}
+  - {id: lowwest_n101, what: "LOWWEST, from x 591, y 276: walks up to thing 101, uses it, pushes, pulls", run: "16 n101"}
+  - {id: lowwest_z84, what: "LOWWEST, from x 1466, y 241: walks into region 84, and back", run: "16 z84"}
+  - {id: lowwest_z111, what: "LOWWEST, from x 452, y 1314: walks into region 111, and back", run: "16 z111"}
+  - {id: islande_n73, what: "ISLANDE, from x 601, y 327: walks up to thing 73, uses it, pushes, pulls", run: "17 n73"}
+  - {id: islande_n98, what: "ISLANDE, from x 1986, y 1810: walks up to thing 98, uses it, pushes, pulls", run: "17 n98"}
+  - {id: islande_n628, what: "ISLANDE, from x 1101, y 1130: walks up to thing 628, uses it, pushes, pulls", run: "17 n628"}
+  - {id: islande_n657, what: "ISLANDE, from x 1065, y 870: walks up to thing 657, uses it, pushes, pulls", run: "17 n657"}
+  - {id: islande_z68, what: "ISLANDE, from x 187, y 1991: walks into region 68, and back", run: "17 z68"}
+  - {id: islande_z100, what: "ISLANDE, from x 2166, y 1805: walks into region 100, and back", run: "17 z100"}
+  - {id: lowcntr_n65, what: "LOWCNTR, from x 526, y 918: walks up to thing 65, uses it, pushes, pulls", run: "18 n65"}
+  - {id: lowcntr_n70, what: "LOWCNTR, from x 678, y 798: walks up to thing 70, uses it, pushes, pulls", run: "18 n70"}
+  - {id: lowcntr_n72, what: "LOWCNTR, from x 248, y 486: walks up to thing 72, uses it, pushes, pulls", run: "18 n72"}
+  - {id: lowcntr_n81, what: "LOWCNTR, from x 1552, y 672: walks up to thing 81, uses it, pushes, pulls", run: "18 n81"}
+  - {id: lowcntr_z64, what: "LOWCNTR, from x 83, y 1433: walks into region 64, and back", run: "18 z64"}
+  - {id: lowcntr_z107, what: "LOWCNTR, from x 958, y 1141: walks into region 107, and back", run: "18 z107"}
+  - {id: midcntr_n64, what: "MIDCNTR, from x 370, y 963: walks up to thing 64, uses it, pushes, pulls", run: "19 n64"}
+  - {id: midcntr_n65, what: "MIDCNTR, from x 401, y 1002: walks up to thing 65, uses it, pushes, pulls", run: "19 n65"}
+  - {id: midcntr_n66, what: "MIDCNTR, from x 432, y 949: walks up to thing 66, uses it, pushes, pulls", run: "19 n66"}
+  - {id: midcntr_n84, what: "MIDCNTR, from x 1572, y 816: walks up to thing 84, uses it, pushes, pulls", run: "19 n84"}
+  - {id: midcntr_z67, what: "MIDCNTR, from x 422, y 1111: walks into region 67, and back", run: "19 z67"}
+  - {id: midcntr_z71, what: "MIDCNTR, from x 83, y 1433: walks into region 71, and back", run: "19 z71"}
+  - {id: loweast_n69, what: "LOWEAST, from x 142, y 1106: walks up to thing 69, uses it, pushes, pulls", run: "20 n69"}
+  - {id: loweast_n72, what: "LOWEAST, from x 236, y 1050: walks up to thing 72, uses it, pushes, pulls", run: "20 n72"}
+  - {id: loweast_n146, what: "LOWEAST, from x 776, y 801: walks up to thing 146, uses it, pushes, pulls", run: "20 n146"}
+  - {id: loweast_n162, what: "LOWEAST, from x 1146, y 421: walks up to thing 162, uses it, pushes, pulls", run: "20 n162"}
+  - {id: loweast_z66, what: "LOWEAST, from x 258, y 1500: walks into region 66, and back", run: "20 z66"}
+  - {id: loweast_z115, what: "LOWEAST, from x 756, y 1607: walks into region 115, and back", run: "20 z115"}
+  - {id: anthill_n139, what: "ANTHILL, from x 648, y 477: walks up to thing 139, uses it, pushes, pulls", run: "21 n139"}
+  - {id: anthill_n150, what: "ANTHILL, from x 366, y 1613: walks up to thing 150, uses it, pushes, pulls", run: "21 n150"}
+  - {id: anthill_n153, what: "ANTHILL, from x 250, y 1276: walks up to thing 153, uses it, pushes, pulls", run: "21 n153"}
+  - {id: anthill_n166, what: "ANTHILL, from x 526, y 903: walks up to thing 166, uses it, pushes, pulls", run: "21 n166"}
+  - {id: anthill_z65, what: "ANTHILL, from x 225, y 2127: walks into region 65, and back", run: "21 z65"}
+  - {id: anthill_z125, what: "ANTHILL, from x 331, y 1980: walks into region 125, and back", run: "21 z125"}
+  - {id: beesurf_z64, what: "BEESURF, from x 555, y 629: walks into region 64, and back", run: "22 z64"}
+  - {id: beesurf_z67, what: "BEESURF, from x 549, y 330: walks into region 67, and back", run: "22 z67"}
+  - {id: beenew1_n64, what: "BEENEW1, from x 1256, y 1349: walks up to thing 64, uses it, pushes, pulls", run: "23 n64"}
+  - {id: beenew1_n95, what: "BEENEW1, from x 1003, y 287: walks up to thing 95, uses it, pushes, pulls", run: "23 n95"}
+  - {id: beenew1_n111, what: "BEENEW1, from x 1543, y 1409: walks up to thing 111, uses it, pushes, pulls", run: "23 n111"}
+  - {id: beenew1_n114, what: "BEENEW1, from x 742, y 1574: walks up to thing 114, uses it, pushes, pulls", run: "23 n114"}
+  - {id: beenew1_z66, what: "BEENEW1, from x 496, y 1194: walks into region 66, and back", run: "23 z66"}
+  - {id: beenew1_z70, what: "BEENEW1, from x 1614, y 1191: walks into region 70, and back", run: "23 z70"}
+  - {id: mantis1_n65, what: "MANTIS1, from x 2193, y 623: walks up to thing 65, uses it, pushes, pulls", run: "28 n65"}
+  - {id: mantis1_n71, what: "MANTIS1, from x 2261, y 1226: walks up to thing 71, uses it, pushes, pulls", run: "28 n71"}
+  - {id: mantis1_n79, what: "MANTIS1, from x 375, y 756: walks up to thing 79, uses it, pushes, pulls", run: "28 n79"}
+  - {id: mantis1_n85, what: "MANTIS1, from x 380, y 181: walks up to thing 85, uses it, pushes, pulls", run: "28 n85"}
+  - {id: mantis1_z64, what: "MANTIS1, from x 2341, y 789: walks into region 64, and back", run: "28 z64"}
+  - {id: mantis1_z109, what: "MANTIS1, from x 1289, y 1339: walks into region 109, and back", run: "28 z109"}
+  - {id: mantis2_n66, what: "MANTIS2, from x 2023, y 1414: walks up to thing 66, uses it, pushes, pulls", run: "29 n66"}
+  - {id: mantis2_n70, what: "MANTIS2, from x 1428, y 1364: walks up to thing 70, uses it, pushes, pulls", run: "29 n70"}
+  - {id: mantis2_n85, what: "MANTIS2, from x 1347, y 1416: walks up to thing 85, uses it, pushes, pulls", run: "29 n85"}
+  - {id: mantis2_n117, what: "MANTIS2, from x 1237, y 1438: walks up to thing 117, uses it, pushes, pulls", run: "29 n117"}
+  - {id: mantis2_z64, what: "MANTIS2, from x 46, y 1350: walks into region 64, and back", run: "29 z64"}
+  - {id: mantis2_z125, what: "MANTIS2, from x 340, y 149: walks into region 125, and back", run: "29 z125"}
+  - {id: dung0_n64, what: "DUNG0, from x 387, y 244: walks up to thing 64, uses it, pushes, pulls", run: "30 n64"}
+  - {id: dung0_n66, what: "DUNG0, from x 296, y 237: walks up to thing 66, uses it, pushes, pulls", run: "30 n66"}
+  - {id: dung0_n70, what: "DUNG0, from x 252, y 244: walks up to thing 70, uses it, pushes, pulls", run: "30 n70"}
+  - {id: dung0_n121, what: "DUNG0, from x 173, y 490: walks up to thing 121, uses it, pushes, pulls", run: "30 n121"}
+  - {id: dung0_z69, what: "DUNG0, from x 199, y 249: walks into region 69, and back", run: "30 z69"}
+  - {id: dung0_z111, what: "DUNG0, from x 459, y 782: walks into region 111, and back", run: "30 z111"}
+  - {id: shrine1_n64, what: "SHRINE1, from x 156, y 938: walks up to thing 64, uses it, pushes, pulls", run: "31 n64"}
+  - {id: shrine1_n71, what: "SHRINE1, from x 515, y 614: walks up to thing 71, uses it, pushes, pulls", run: "31 n71"}
+  - {id: shrine1_n93, what: "SHRINE1, from x 708, y 1146: walks up to thing 93, uses it, pushes, pulls", run: "31 n93"}
+  - {id: shrine1_n96, what: "SHRINE1, from x 1151, y 710: walks up to thing 96, uses it, pushes, pulls", run: "31 n96"}
+  - {id: shrine1_z72, what: "SHRINE1, from x 356, y 1219: walks into region 72, and back", run: "31 z72"}
+  - {id: shrine1_z143, what: "SHRINE1, from x 1195, y 438: walks into region 143, and back", run: "31 z143"}
+  - {id: shrine2_n67, what: "SHRINE2, from x 914, y 182: walks up to thing 67, uses it, pushes, pulls", run: "32 n67"}
+  - {id: shrine2_n81, what: "SHRINE2, from x 416, y 920: walks up to thing 81, uses it, pushes, pulls", run: "32 n81"}
+  - {id: shrine2_n89, what: "SHRINE2, from x 405, y 605: walks up to thing 89, uses it, pushes, pulls", run: "32 n89"}
+  - {id: shrine2_n115, what: "SHRINE2, from x 920, y 479: walks up to thing 115, uses it, pushes, pulls", run: "32 n115"}
+  - {id: shrine2_z66, what: "SHRINE2, from x 424, y 1006: walks into region 66, and back", run: "32 z66"}
+  - {id: shrine2_z130, what: "SHRINE2, from x 346, y 1090: walks into region 130, and back", run: "32 z130"}
+  - {id: s2cave_n66, what: "S2CAVE, from x 306, y 338: walks up to thing 66, uses it, pushes, pulls", run: "33 n66"}
+  - {id: s2cave_n71, what: "S2CAVE, from x 90, y 214: walks up to thing 71, uses it, pushes, pulls", run: "33 n71"}
+  - {id: s2cave_z67, what: "S2CAVE, from x 308, y 382: walks into region 67, and back", run: "33 z67"}
+  - {id: s2cave_z68, what: "S2CAVE, from x 148, y 274: walks into region 68, and back", run: "33 z68"}
+  - {id: mcave_n65, what: "MCAVE, from x 855, y 109: walks up to thing 65, uses it, pushes, pulls", run: "34 n65"}
+  - {id: mcave_n107, what: "MCAVE, from x 672, y 1225: walks up to thing 107, uses it, pushes, pulls", run: "34 n107"}
+  - {id: mcave_n113, what: "MCAVE, from x 486, y 859: walks up to thing 113, uses it, pushes, pulls", run: "34 n113"}
+  - {id: mcave_n116, what: "MCAVE, from x 903, y 409: walks up to thing 116, uses it, pushes, pulls", run: "34 n116"}
+  - {id: mcave_z64, what: "MCAVE, from x 830, y 1326: walks into region 64, and back", run: "34 z64"}
+  - {id: mcave_z112, what: "MCAVE, from x 326, y 983: walks into region 112, and back", run: "34 z112"}
+  - {id: joeweb_n64, what: "JOEWEB, from x 306, y 191: walks up to thing 64, uses it, pushes, pulls", run: "36 n64"}

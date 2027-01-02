@@ -79,6 +79,7 @@ python3 tests/rbsingle_page.py <game folder> [--shots DIR]  # three of the game'
 python3 tests/realism_page.py [--shots DIR] [--aces <folder>] [--rb <folder>]   # the Realism panel and a flight by it in Skies, Earth Defence, and with the player's folders Aces Over Europe and Red Baron 3D; desktop and phone
 node tests/xint.js                                      # X-COM Interceptor's readers on made-up files; XINT_DIR=<game folder> adds the player's own copy
 node tests/thunder.js
+node tests/entomorph.js
 node tests/quarantine.js
 node tests/films.js
 node tests/ascension.js                                 # Ascension's pace and rules (ascension/feel.js)

@@ -1,0 +1,86 @@
+# Entomorph: Plague of the Darkfall, vanilla ruleset: things that can be carried
+# In the order the backpack shows them. icon: its row in the pack's pictures (spells: in the spell book's). spell: true for spells.
+# Written by tools/ento_ruleset.js from the player's own PLAGUE.EXE. Mods override any entry by its id.
+format: "rabblings-ruleset"
+version: 1
+game: "entomorph"
+
+items:
+  - {id: -1416, name: "Mana Potion", spell: false, icon: 25, ground: -1}
+  - {id: -2309, name: "Potion of Restoration", spell: false, icon: 48, ground: -1}
+  - {id: -1603, name: "Jar of Nectar", spell: false, icon: 22, ground: -1}
+  - {id: -1604, name: "Jar of Honey", spell: false, icon: 21, ground: -1}
+  - {id: -1406, name: "Sea Sponge", spell: false, icon: 1, ground: -1}
+  - {id: -1408, name: "Bloody Sponge", spell: false, icon: 2, ground: -1}
+  - {id: -1600, name: "Orchid", spell: false, icon: 0, ground: -1}
+  - {id: -1404, name: "Book", spell: false, icon: 3, ground: -1}
+  - {id: -1201, name: "Orb of Disclosure", spell: false, icon: 24, ground: -1}
+  - {id: -1412, name: "Tube Maze Key", spell: false, icon: 40, ground: -1}
+  - {id: -2005, name: "Talking Skull", spell: false, icon: 6, ground: -1}
+  - {id: -1202, name: "Bag of Ants", spell: false, icon: 7, ground: -1}
+  - {id: -1407, name: "Shaman's Amulet", spell: false, icon: 9, ground: -1}
+  - {id: -1403, name: "Blueprints", spell: false, icon: 10, ground: -1}
+  - {id: -1211, name: "Machine Module", spell: false, icon: 11, ground: -1}
+  - {id: -1205, name: "Machine Module", spell: false, icon: 12, ground: -1}
+  - {id: -1206, name: "Machine Module", spell: false, icon: 13, ground: -1}
+  - {id: -1204, name: "Machine Module", spell: false, icon: 14, ground: -1}
+  - {id: -1210, name: "Machine Module", spell: false, icon: 15, ground: -1}
+  - {id: -1208, name: "Machine Module", spell: false, icon: 16, ground: -1}
+  - {id: -1209, name: "Machine Module", spell: false, icon: 17, ground: -1}
+  - {id: -1207, name: "Machine Module", spell: false, icon: 18, ground: -1}
+  - {id: -1212, name: "Machine Module", spell: false, icon: 19, ground: -1}
+  - {id: -1405, name: "Mookaluke", spell: false, icon: 20, ground: -1}
+  - {id: -1200, name: "Mooka Statue", spell: false, icon: 49, ground: -1}
+  - {id: -1402, name: "Wires", spell: false, icon: 26, ground: -1}
+  - {id: -1413, name: "Wires", spell: false, icon: 26, ground: -1}
+  - {id: -1401, name: "Crystals", spell: false, icon: 27, ground: -1}
+  - {id: -1414, name: "Crystals", spell: false, icon: 27, ground: -1}
+  - {id: -2001, name: "Urthrax Eyes", spell: false, icon: 4, ground: -1}
+  - {id: -2002, name: "Urthrax Eyes", spell: false, icon: 4, ground: -1}
+  - {id: -1415, name: "Pendant of Communication", spell: false, icon: 23, ground: -1}
+  - {id: -1417, name: "Elaborate Scroll", spell: false, icon: 31, ground: -1}
+  - {id: -2315, name: "Golden Scarab", spell: false, icon: 50, ground: -1}
+  - {id: -1419, name: "History Book", spell: false, icon: 8, ground: -1}
+  - {id: -1410, name: "Gift", spell: false, icon: 32, ground: -1}
+  - {id: -2067, name: "Mutrizzba's Egg", spell: false, icon: 29, ground: -1}
+  - {id: -2068, name: "Sleeping Fly", spell: false, icon: 30, ground: -1}
+  - {id: -2100, name: "Bee Egg", spell: false, icon: 28, ground: -1}
+  - {id: -2102, name: "Bee Wax", spell: false, icon: 34, ground: -1}
+  - {id: -1024, name: "Key", spell: false, icon: 5, ground: -1}
+  - {id: -1602, name: "Perfume", spell: false, icon: 39, ground: -1}
+  - {id: -1605, name: "Strength Charm", spell: false, icon: 35, ground: -1}
+  - {id: -1606, name: "Mana Charm", spell: false, icon: 36, ground: -1}
+  - {id: -1607, name: "Armor Charm", spell: false, icon: 37, ground: -1}
+  - {id: -1608, name: "Luck Charm", spell: false, icon: 38, ground: -1}
+  - {id: -2317, name: "Super Mana Charm", spell: false, icon: 52, ground: -1}
+  - {id: -1601, name: "Child's Toy", spell: false, icon: 33, ground: -1}
+  - {id: -1400, name: "Severed Head", spell: false, icon: 41, ground: -1}
+  - {id: -1203, name: "Ball of Poison", spell: false, icon: 42, ground: -1}
+  - {id: -2109, name: "Noble's Body", spell: false, icon: 43, ground: -1}
+  - {id: -2115, name: "Golden Coin", spell: false, icon: 44, ground: -1}
+  - {id: -2304, name: "Room Key", spell: false, icon: 45, ground: -1}
+  - {id: -2075, name: "Medallion", spell: false, icon: 46, ground: -1}
+  - {id: -2308, name: "Mushrooms", spell: false, icon: 47, ground: -1}
+  - {id: -2305, name: "Parchment", spell: false, icon: 51, ground: -1}
+  - {id: -5107, name: "Acid Bolt", spell: true, icon: 25, ground: -1}
+  - {id: -5105, name: "Acid Rain", spell: true, icon: 2, ground: -1}
+  - {id: -5117, name: "Aid", spell: true, icon: 18, ground: -1}
+  - {id: -5114, name: "Armor", spell: true, icon: 4, ground: -1}
+  - {id: -5118, name: "Spit Fire", spell: true, icon: 6, ground: -1}
+  - {id: -5116, name: "Cure Poison", spell: true, icon: 5, ground: -1}
+  - {id: -5119, name: "Death", spell: true, icon: 15, ground: -1}
+  - {id: -5101, name: "Disintegrate", spell: true, icon: 19, ground: -1}
+  - {id: -5102, name: "Fire Ball", spell: true, icon: 24, ground: -1}
+  - {id: -5123, name: "Flash", spell: true, icon: 23, ground: -1}
+  - {id: -5113, name: "Haste", spell: true, icon: 13, ground: -1}
+  - {id: -5115, name: "Heal", spell: true, icon: 14, ground: -1}
+  - {id: -5104, name: "Ice Missile", spell: true, icon: 22, ground: -1}
+  - {id: -5108, name: "Lightning Bolt", spell: true, icon: 12, ground: -1}
+  - {id: -5112, name: "Maelstrom", spell: true, icon: 7, ground: -1}
+  - {id: -5120, name: "Magic Barrier", spell: true, icon: 8, ground: -1}
+  - {id: -5100, name: "Mana Bolt", spell: true, icon: 20, ground: -1}
+  - {id: -5110, name: "Poison Dart", spell: true, icon: 17, ground: -1}
+  - {id: -5121, name: "Slow", spell: true, icon: 21, ground: -1}
+  - {id: -5122, name: "Strength", spell: true, icon: 16, ground: -1}
+  - {id: -5109, name: "Web Walk", spell: true, icon: 3, ground: -1}
+  - {id: -5103, name: "Whirlwind", spell: true, icon: 11, ground: -1}

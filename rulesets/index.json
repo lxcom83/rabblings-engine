@@ -24,6 +24,16 @@
     "things.yaml"
    ]
   },
+  "entomorph": {
+   "files": [
+    "README.md",
+    "items.yaml",
+    "looks.yaml",
+    "motion.yaml",
+    "play.yaml",
+    "spells.yaml"
+   ]
+  },
   "mechwarrior2": {
    "files": [
     "README.md",

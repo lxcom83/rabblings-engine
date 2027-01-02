@@ -1,0 +1,91 @@
+# Entomorph: Plague of the Darkfall, vanilla ruleset: numbers of the game's running
+# Read from the original's program and written here by hand. Times are clock steps of 14 ms (71.4 to the second).
+format: "rabblings-ruleset"
+version: 1
+game: "entomorph"
+
+# where a new game begins: the world (its place in the game's own list of worlds), and the script run before it
+start:
+  world: 36
+  script: 110
+  entry: 36
+  name: "Cedric"
+
+# reach is how far, in pixels, the hero may be from the right place to take hold of a thing; hook is what a hero without a script of his own does when struck down
+hero:
+  reach: 20
+  hook: 110
+  hookEntry: 27
+  idle: 1000
+
+camera:
+  step: 16
+  rate: 10
+
+# hold the button longer than strongAfter for the strong blow
+swing:
+  strongAfter: 18
+  most: 2
+
+# a quick slot held down adds a level every step; most is the highest; keep is how long the gauge stays after letting go
+charge:
+  step: 32
+  most: 11
+  keep: 72
+
+# mana comes back one at a time, a point each manaEvery steps. calmAfter: how long after the last foe left the window a fight is over
+health:
+  manaEvery: 1800
+  calmAfter: 72
+
+fades:
+  leave: 40
+  enter: 100
+
+# talk and pictures. answer and speech: the colours of a letter's rows from top to bottom. scenes: what the scripts' picture numbers mean, from 1:
+# a part of PIC.LIB, or a film (0 opening, 1 Cyberlore, 2 SSI, 3 nymph, 4 zoom, 5 zoom ouch, 6-9 the four changes).
+panels:
+  answer: [57, 57, 58, 58, 59, 59, 60, 60, 61, 61, 62, 62, 61, 61, 60, 60, 59, 59, 58, 58]
+  speech: [9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 13, 13, 12, 12, 11, 11, 10, 10]
+  scenes:
+    - {picture: 2}
+    - {picture: 3}
+    - {picture: 4}
+    - {picture: 5}
+    - {picture: 6}
+    - {picture: 7}
+    - {picture: 8}
+    - {picture: 9}
+    - {picture: 10}
+    - {picture: 11}
+    - {picture: 12}
+    - {picture: 13}
+    - {picture: 14}
+    - {picture: 15}
+    - {film: 3}
+    - {picture: 16, clear: true}
+    - {film: 4}
+    - {film: 5}
+    - {film: 6}
+    - {film: 7}
+    - {film: 8}
+    - {film: 9}
+# sounds played with a film: which film, which effects (one at random, again when it ends), between which frames. hold: how long the last picture stays
+  filmSounds:
+    - {film: 3, ids: [161], from: 0, to: 1, once: true}
+    - {film: 4, ids: [84, 85], from: 0, to: 156}
+    - {film: 5, ids: [84, 85], from: 0, to: 138}
+    - {film: 5, ids: [24], from: 138, to: 9999, once: true, hold: 216}
+# the credits: the colour behind them, and for each of three colour sets how letters come out of the dark at the edge, last the full colour
+  credits:
+    back: 123
+    sets:
+      - [122, 122, 102, 102, 171, 171, 147, 147, 7]
+      - [124, 124, 125, 125, 150, 150, 150, 150, 109]
+      - [122, 122, 44, 44, 30, 30, 155, 155, 56]
+
+# after a spoken line the game always stands still this long, voices on or off
+voiceAfter: 216
+
+# true lets Esc, Enter, Y and N work in the lists and question boxes (ours); the original answers only to the mouse there
+menuKeys: false

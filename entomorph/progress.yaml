@@ -1,0 +1,21 @@
+# Entomorph: Plague of the Darkfall: how far it has come, for the progress page (docs/PROGRESS.md).
+# Checked against entomorph/entomorph-original-vs-ours.md, 31 December 2026. Not listed until the engine owner says so.
+name: "Entomorph"
+group: "Older games"
+listed: false
+status: "The whole game by the original's rules, compared with it step by step."
+tested: "CD, Windows version 1.0 (21 September 1995)"
+play: "entomorph/index.html"
+checks:
+  files: done      # every kind of file on the CD the game uses (FORMATS.md); tests/entomorph.js
+  plays: 90        # all worlds, scripts, creatures, spells and endings run by the program's rules; not yet played from start to end by a person. A guess
+  compared: 85     # in step with the original on every map; films, voices and music only by ear and eye. A guess at what is left
+  extras: none     # Stage 3 and 4 are not begun
+  yaml: done       # rulesets/entomorph/ (five files) with a README
+  mods: done       # mods laid over the ruleset in Step 2 of the loading screen
+  saves: done      # lib/saves.js, thirty places as the original has, with .rabsave export and import
+  origsaves: none  # their layout is worked out (FORMATS.md) but they are not read yet
+  menu: done       # the badge, the shared menu, and the Rabblings button on the game's own menu
+  touch: 20        # a finger works as the mouse does; no buttons of its own. A guess
+  screens: 50      # the picture fits any window with its shape kept; no layout of its own for a tall screen
+  controller: 50   # input/pad.js in play; tried with made-up presses only

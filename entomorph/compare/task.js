@@ -1,0 +1,6 @@
+// task.js W S THING FROM TO: task and route of one thing in both (record made with THING=n playo.py W S 1 a-b)
+const fs=require('fs');const [,,W,Q,T,A,B]=process.argv;let s=fs.readFileSync('/root/t/playc.js','utf8');
+s=s.replace('if(D.at[k])bad=test(D.at[k],k);',`{const e=D.at[k];if(e&&e.now>=${A}&&e.now<=${B}&&e.tk){const k4=Buffer.from(e.tk,'hex'),q=e.rt&&Buffer.from(e.rt,'hex'),t=S.task[${T}],R=S.routes[t.route]||{pts:[]};
+console.log(e.now,'O',k4[0],'av',k4.readUInt16LE(30).toString(16),'hex',e.tk,q?'n '+q.readInt16LE(0)+' at '+q.readInt16LE(2)+' dir '+q.readInt16LE(6)+' retry '+q.readInt32LE(10)+' pts '+[14,16,18,20].map(o=>q.readInt16LE(o)):'');
+if(e.now===1477||e.now===1472){const z=Buffer.from(e.tr,'hex'),W=o=>z.readInt16LE(o),g=[];for(let i=0;i<30;i++)g.push([W(6+4*i),W(8+4*i)]);console.log('TR O',W(0),W(2),W(4),g.join(' '));console.log('TR M',S.trail.head,S.trail.tail,S.trail.n,Array.from(S.trail.x).map((x,i)=>[x,S.trail.y[i]]).join(' '),'seen',R.seen,'orig seen',Buffer.from(e.rt,'hex').readInt16LE(8));}console.log(e.now,'M',t.state,'av',t.avoid.toString(16),JSON.stringify([t.a,t.b,t.c,t.d,t.route,t.fresh,t.gx,t.gy]),'n',R.n,'at',R.at,'dir',R.dir,'retry',R.retry,'pts',R.pts.slice(0,2).join());}}if(D.at[k])test(D.at[k],k);`);
+process.argv=['node','playc.js',W,Q,'f'];fs.writeFileSync('/root/t/_k.js',s);require('/root/t/_k.js');

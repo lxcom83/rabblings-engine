@@ -302,7 +302,7 @@ The expansion is a game of its own with the same kinds of files, and a later bui
 | Weapon table | 35 rows of 104 bytes; four numbers stand before those of the first game, the name is at 96 |
 | A mech in memory | 14 places for weapons and 10 for ammunition; what follows them lies 4 bytes further on |
 | Pictures of the front end | loose `.SHP` files in `SMK`, and `DATABASE.MW2` |
-| Films | `.SMK`, Smacker, in `SMK` on the CD (read by the engine's `thunder/smk.js`) |
+| Films | `.SMK`, Smacker, in `SMK` on the CD (read by the engine's `import/smk.js`) |
 | Voices | `DBSOUND.MW2`, the same container as `DATABASE.MW2`: briefings from entry 0, debriefings from 22 |
 | Music | tracks 2 and up of the CD; `MUS` entries hold the track's number |
 

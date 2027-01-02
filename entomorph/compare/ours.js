@@ -1,0 +1,5 @@
+// ours.js W S: the made-up player in ours alone, where nothing of the original was recorded: says what happens
+globalThis.LS='';const fs=require('fs');const [,,W,Q]=process.argv,x=JSON.parse(fs.readFileSync('/tmp/pl/w'+W+'_'+Q+'.json')),h=fs.readFileSync('/tmp/sw/hero.hex','utf8').trim();
+fs.writeFileSync('/tmp/pl/'+W+'_o.json',JSON.stringify({hero:h,x:x[0],y:x[1],w:+W,mode:1,at:{"-1":{clock:0,now:0,objs:{},cam:[0,0]}},talks:0}));for(const k of 'iwgb')if(fs.existsSync(`/tmp/pl/${k}${W}_${Q}.json`))fs.copyFileSync(`/tmp/pl/${k}${W}_${Q}.json`,`/tmp/pl/${k}${W}_o.json`);else fs.rmSync(`/tmp/pl/${k}${W}_o.json`,{force:true});
+const H=require('/root/t/head.js'),m=H.make;H.make=(...a)=>{const S=m(...a);const r=S.run;S.run=function*(f,e){globalThis.LS!==f+','+e&&console.log('T',S.now,'script',LS=f+','+e);return yield* r(f,e);};const t=S.travel;S.travel=function*(...a){console.log('T',S.now,'travel',a.join());return yield* t(...a);};if(S.edge){const e=S.edge;S.edge=function*(...a){console.log('T',S.now,'edge',a.join());return yield* e(...a);};}return S;};
+process.argv=['node','playc.js',W,'o'];require('/root/t/playc.js');

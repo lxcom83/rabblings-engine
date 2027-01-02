@@ -19,7 +19,7 @@ Fights use the original's Combat Menu along the bottom: each character is given 
 | `index.html` | The page: the screen's parts and the modules, nothing else |
 | `tmain.js` | The game itself: loading, the world in 3D on the shared view, scripts, the party, fights, spells, shops, saves, music and sound |
 | `thunder.js` | THUNDER.DAT, THUNDER.GLB, maps, pictures, texts and triggers |
-| `smk.js` | Smacker films |
+| `../import/smk.js` | Smacker films (shared) |
 | `front.js` | The start-up screens and the 320x200 screen |
 | `gen.js` | Create Party |
 | `hud.js` | The adventure frame |

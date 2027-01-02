@@ -1,5 +1,5 @@
 /* Rabblings Engine: a game's loading screen, shared by every game (Master Rules, "The loading screen"). Our own code.
-   Everything a player chooses before a game starts is on this one screen. Step 1, load your game: a folder picker, a file picker and drag-and-drop, a zip as well as a folder (import/zip.js; one zip may hold several games), more than one go, and a list per
+   Everything a player chooses before a game starts is on this one screen. Step 1, load your game: a folder picker, a file picker and drag-and-drop, a zip or .rar as well as a folder (import/zip.js, rar.js; one zip may hold several games), more than one go, and a list per
    title of the files it needs, found or missing. Step 2, load mods for this game: optional and skippable in one click.
    Step 3, choose how to play: one toggle between Original and Rabblings (the two ends of the Classic / Rabblings slider),
    with a note that it can be changed at any time in the game from the Rabblings badge.
@@ -59,10 +59,14 @@ function style(){if(styled||typeof document==='undefined')return;styled=true;con
  '@keyframes rl-busy{0%{margin-left:-30%}100%{margin-left:100%}}.rab-load .rl-ptext{font-size:.9em;opacity:.85;margin-top:3px;text-align:center}';
  document.head.appendChild(s);}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const MB=1<<20,isZip=x=>/\.zip$/i.test(x.path||x.file.name),NOT_GAME=/(^|\/)(dosbox|__macosx)\/|(^|\/)(unins\d+\.[a-z]+|goglog\.ini)$|\.(pdf|dll|zip|ico|lnk|msg)$/i;
+const MB=1<<20,isZip=x=>/\.(zip|rar)$/i.test(x.path||x.file.name),NOT_GAME=/(^|\/)(dosbox|__macosx)\/|(^|\/)(unins\d+\.[a-z]+|goglog\.ini)$|\.(pdf|dll|zip|rar|ico|lnk|msg)$/i;
 const base=p=>p.split('/').pop().toUpperCase();
 /* a mod zip is opened with the same room as a game zip (a replacement-file mod can be as large as the game's own archives) */
 const ZIP={maxTotal:1536*MB,maxFile:1024*MB,maxRatio:1100};
+/* .rar archives are rare, so their reader (import/rar.js) is fetched when the first one comes */
+const HERE=root.document&&document.currentScript&&document.currentScript.src||'';let rar=null;
+function openRar(f){const get=root.RabRar?Promise.resolve():rar=rar||new Promise((ok,no)=>{const s=document.createElement('script');s.src=new URL('../import/rar.js',HERE||location.href).href+(/\?.*$/.exec(HERE)||[''])[0];s.onload=ok;s.onerror=()=>{rar=null;no(new Error('the reader of .rar archives could not be fetched. Unpack it and choose the folder'));};document.head.appendChild(s);});
+  return get.then(()=>root.RabRar.open(f,{maxFile:ZIP.maxFile}));}
 /* where a mod's file goes in the MODS layout: kept from MODS/ on if its path has one, put in a folder named for the folder
    it came in, or, chosen on its own, in the loose files' own folder (RabMods.loosePath) */
 function modPath(p){p=String(p).replace(/\\/g,'/').replace(/^\//,'');const i=p.search(/(^|\/)MODS?\//i);if(i>=0)return p.slice(i).replace(/^\//,'');
@@ -102,7 +106,7 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
    (root.RabMenu?'<p class="rl-hint rl-fine"><span>Change this any time in the game with this button</span><img alt="the Rabblings badge" src="'+esc(cfg.badge||'../ui/skins/bronze/buttons/menu-badge-letter.webp')+'"></p>':'')+'</div>'+
    '<div class="rl-row"><button class="rl-go" disabled></button><button class="rl-nomods" hidden>Start without mods</button></div>';
   const q=s=>el.querySelector(s),[inDir,inFiles]=q('.rl-d1').querySelectorAll('input'),[inZip,inMDir]=q('.rl-d2').querySelectorAll('input');
-  if(cfg.accept)inFiles.accept=cfg.accept+(cfg.amiga?',.adf':'')+',.zip'+(cfg.discs&&root.RabIso?',.iso,.gog,.bin,.cue,.img,.nrg':'');
+  if(cfg.accept)inFiles.accept=cfg.accept+(cfg.amiga?',.adf':'')+',.zip,.rar'+(cfg.discs&&root.RabIso?',.iso,.gog,.bin,.cue,.img,.nrg':'');
   const say=(s,t)=>{q(s).textContent=t||'';};
   if(q('.rl-rulesbtn'))q('.rl-rulesbtn').onclick=async()=>{const b=q('.rl-rulesbtn');b.disabled=true;say('.rl-rulesmsg','Gathering the rules\u2026');
     try{const z=await rulesZip(cfg);const url=URL.createObjectURL(new Blob([z.bytes],{type:'application/zip'})),a=document.createElement('a');a.href=url;a.download=z.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
@@ -174,7 +178,7 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
     if(cues)await readCues(list,bad);
     for(const x of dsk){const name=x.file.name;if(cues&&onlySound(base(name)))continue;try{await addDisc(x.file,name);}catch(e){bad.push(name+' could not be read as a CD: '+e.message+'.');}}
     for(const z of zips){const name=z.file.name;say('.rl-msg1','');progress('Opening '+name,null);
-      try{if(!root.RabZip)throw new Error('this page cannot open zips. Unzip it and choose the folder');const o=await root.RabZip.open(z.file,ZIP),got=[],lost=[...o.problems],listed=cues&&o.entries.some(e=>/\.cue$/i.test(e.path));
+      try{const packed=/\.rar$/i.test(name);if(!packed&&!root.RabZip)throw new Error('this page cannot open zips. Unzip it and choose the folder');const o=await(packed?openRar(z.file):root.RabZip.open(z.file,ZIP)),got=[],lost=[...o.problems],listed=cues&&o.entries.some(e=>/\.cue$/i.test(e.path));
         const want=o.entries.filter(e=>!e.dir&&(discs&&DISC.test(e.path)||listed&&/\.cue$/i.test(e.path)||amiga&&(deep||0)<3&&/\.zip$/i.test(e.path)||!NOT_GAME.test(e.path))),total=want.reduce((a,e)=>a+e.size,0)||1;let doneB=0;
         for(const e of want){const short=e.path.split('/').pop();
           try{if(discs&&DISC.test(e.path)){const bl=await e.blob(n=>progress('Unpacking the CD image '+short+LONG,(doneB+n)/total));doneB+=e.size;
