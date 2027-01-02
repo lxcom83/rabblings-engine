@@ -18,7 +18,7 @@ const ARM=[108,36,36,36,84,84,84,48,48,60,96,96,72,72,60],SIDE=[2,1,1,1,0,3,3,3]
 function aimed(w,d){const g=ARM[w]+SIDE[d]*3,l=[32+SIDE[d],g,g+1,g+2];if((w===9||w===14)&&(d===0||d===4))l.push(g+1,g);return l;}
 const SPARK=[[34,35,36,37,36,35],[26,27,28,29,28,27],[26,27,28,29,28,27],[26,27,28,29,28,27],[38,39,40,41,40,39],[30,31,32,33,32,31],[30,31,32,33,32,31],[30,31,32,33,32,31]];
 function create(E){const {P,G,S,land,dice,six,say,names,toward,tile,WAY}=E,T=P;
-  const s8=v=>v<<24>>24,two=()=>six()+six(),menOff=P.bytes('men',16),mechOff=P.bytes('mechs',8),steps=P.bytes('steps',128),arms=P.weapons(33),where=P.bytes('where',44),missiles=P.bytes('missiles',77),moved=P.bytes('moved',24),facing=P.bytes('facing',16),grass=P.bytes('grass',4),spreadX=P.bytes('spreadX',24),spreadY=P.bytes('spreadY',16);
+  const s8=v=>v<<24>>24,two=()=>six()+six(),menOff=P.bytes('men',16),mechOff=P.bytes('mechs',8),steps=P.bytes('steps',128),arms=P.weapons(33),where=P.bytes('where',44),missiles=P.bytes('missiles',77),moved=P.bytes('moved',24),facing=P.bytes('facing',16),grass=P.bytes('grass',4),arrows=P.bytes('arrows',64),spreadX=P.bytes('spreadX',24),spreadY=P.bytes('spreadY',16);
   const arm=(w,k)=>arms[w*18+k],armName=w=>{let s='';for(let i=0;i<11&&arms[w*18+i];i++)s+=String.fromCharCode(arms[w*18+i]);return s;};
   const V=G.v,W={on:false,fled:false,cam:{x:0,y:0},units:[],path:null,cursor:null,shots:[],messages:2,graphics:true,locked:false,practice:false,arena:false,wrecks:[]};
   const U=W.units,foeMechs=[null,null,null,null],foeMen=Array(8).fill(null);let target=12;
@@ -37,11 +37,17 @@ function create(E){const {P,G,S,land,dice,six,say,names,toward,tile,WAY}=E,T=P;
   W.paint=(put,X,Y,w,h,px,stand)=>{const figs=E.fig();
     for(let u=23;u>=0;u--){const q=U[u];if(!q.on)continue;const f=figs[q.pic+q.step];if(!f)continue;const big=f.w===24,low=E.sunk(q.x,q.y,MECH(u));if(big&&stand&&mech(mechNo(u))&&stand(mech(mechNo(u)).id,(u<12?'m':'e')+u%12,X(q.x)+4,Y(q.y)+5,Math.min(low,f.h),[q.x,q.y],q.seq>=0?q.seq:q.face,q.act))continue;if(!big&&stand&&stand(u>11?'raider':q.pic===150?'hero':'friend',(u<12?'m':'e')+u%12,X(q.x)+4,Y(q.y)+7,Math.min(low,f.h),[q.x,q.y],q.seq>=0?q.seq:q.face,q.act))continue;put(f,X(q.x)-(big?8:0),Y(q.y)-(big?16:0),Math.min(low,f.h));}
     const dot=(x,y,c)=>{if(x>=0&&x<w&&y>=0&&y<h)px[y*w+x]=c;};
+    /* in the original's own picture, its own signs: the unit whose turn it is stands on its colours turned over, the route is a row of its little arrows, and so is the place pointed at */
+    if(!stand&&w===216){const flip=(x0,y0,n,c)=>{for(let y=Math.max(0,y0);y<Math.min(h,y0+n);y++)for(let x=Math.max(0,x0);x<Math.min(w,x0+n);x++)px[y*w+x]^=c;};
+      if(W.mark){const q=U[W.mark-1];if(q&&q.on)MECH(W.mark-1)?flip(X(q.x)-8,Y(q.y)-16,24,15):flip(X(q.x),Y(q.y),8,15);}
+      if(W.path){let x=W.path.x,y=W.path.y;for(const [dx,dy] of W.path.route){x+=dx;y+=dy;const k=WAY.findIndex(v=>v[0]===dx&&v[1]===dy);if(k<0)continue;for(let v=0;v<8;v++)for(let u=0;u<8;u++)dot(X(x)+u,Y(y)+v,arrows[k*8+v]>>7-u&1?15:0);}}
+      if(W.cursor)flip(X(W.cursor.x),Y(W.cursor.y),8,P.amiga?3:14);}
+    else{
     if(W.path){let x=W.path.x,y=W.path.y;const line=(x0,y0,x1,y1)=>{const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1);for(let i=0;i<=n;i++){const a=Math.round(x0+(x1-x0)*i/n),b=Math.round(y0+(y1-y0)*i/n);dot(a,b,15);dot(a+1,b,15);}};
       for(const [dx,dy] of W.path.route){line(X(x)+4,Y(y)+4,X(x+dx)+4,Y(y+dy)+4);x+=dx;y+=dy;}}
     const box=(x,y,a,b,c)=>{for(let i=0;i<a;i++){dot(x+i,y,c);dot(x+i,y+b-1,c);}for(let i=0;i<b;i++){dot(x,y+i,c);dot(x+a-1,y+i,c);}};
     if(W.mark){const q=U[W.mark-1];if(q&&q.on)MECH(W.mark-1)?box(X(q.x)-9,Y(q.y)-17,26,26,15):box(X(q.x)-1,Y(q.y)-1,10,10,15);}
-    if(W.cursor){const x=X(W.cursor.x),y=Y(W.cursor.y);box(x,y,8,8,14);box(x-1,y-1,10,10,0);}
+    if(W.cursor){const x=X(W.cursor.x),y=Y(W.cursor.y);box(x,y,8,8,14);box(x-1,y-1,10,10,0);}}
     for(const s of W.shots){if(s.f)put(figs[s.f],X(s.x/8)|0,Y(s.y/8)|0,0);else for(const [x,y] of s.dots)dot(X(x/8)|0,Y(y/8)|0,s.c);}};
   const view=u=>{W.cam.x=U[u].x;W.cam.y=U[u].y;},show=()=>E.look();
   const key=async()=>{S.print('\r'+say('Press a key.').trim());await E.pause();};
@@ -99,7 +105,7 @@ function create(E){const {P,G,S,land,dice,six,say,names,toward,tile,WAY}=E,T=P;
   /* ---- the player's orders ---- */
   const plan=(u,y)=>{view(u);W.path=null;W.mark=u+1;let e={x:U[u].x,y:U[u].y};if(u<12){e=route(u,reach(u));W.path={x:U[u].x,y:U[u].y,route:U[u].route.filter(s=>s[0]||s[1])};}show();return e;};
   const unitName=(u,more)=>{S.w.ink=15;if(u<4){const m=mech(u);S.print(names(G.men[m.rec[R.pilot]]?G.men[m.rec[R.pilot]].name:0)+"'s "+name(m.rec));return;}const i=u-4,m=man(i);S.print(names(m.name));if(V[39]&&V[37]===i&&more){S.print(' looks very suspicious to you.');G.warned=true;return;}
-      S.print(E.health(m));S.at(0,7);S.w.ink=10;S.print('Weapon:\r\rArmor:');S.w.ink=15;S.at(0,8);S.print(E.gun(m.weapon));S.at(0,10);if(!m.armour)S.print('None');else if(!m.points){S.w.ink=11;S.print('Ruined');}else{if(m.points!==E.armour[m.armour-1])S.w.ink=3;S.print(E.coat(m.armour));}S.w.ink=15;};
+      S.print(E.health(m));S.at(0,7);S.w.ink=10;S.print('Weapon:\r\rArmor:');S.w.ink=15;S.at(0,8);S.print(E.gun(m.weapon));S.at(0,10);if(!m.armour)S.print('None');else if(!m.points){S.w.ink=E.tint(11,8);S.print('Ruined');}else{if(m.points!==E.armour[m.armour-1])S.w.ink=E.tint(3,14);S.print(E.coat(m.armour));}S.w.ink=15;};
   async function orders(){let u=U.findIndex((q,i)=>i<12&&q.on),row=null;for(;;){const q=U[u],m=u<4;if(W.locked)q.auto=false;E.win(4);unitName(u,false);S.w.ink=15;if(q.auto){S.print('\r'+say('The computer is currently'));think(u);}plan(u);
       E.win(3);S.print(m?'Walk\rRun\rJump\rUse Weapons\rKick\rComputer\rScan Unit\rNext Unit\rFlee\rBegin Fight':'Move\rClear Moves\rUse Weapon\rComputer\rScan Unit\rNext Unit\rFlee\rBegin Fight');const n=m?10:8;
       const k=await E.rows(0,n,row==null||row>=n?n-1:row);row=k;const what=m?['walk','run','jump','weapons','kick','computer','scan','next','flee','fight'][k]:['move','clear','weapon','computer','scan','next','flee','fight'][k];
@@ -131,7 +137,7 @@ function create(E){const {P,G,S,land,dice,six,say,names,toward,tile,WAY}=E,T=P;
   async function choose(u){const q=U[u],m=mech(u),r=m.rec;q.auto=false;E.win(4);if(m.heat===30){S.print(say("This 'Mech has overheated"));await key();q.aim.fill(NO);return;}
     if(r[R.sensors]===1){S.print(say("This Mech's sensors are damaged"));await E.pause();}if(r[R.sensors]>=2){S.print(say("This Mech's sensors are destroyed"));await E.pause();return;}
     for(;;){plan(u);E.win(4);S.print(say('Select the weapon to fire'));const l=weapons(r),w=S.windows[5],old={...w};Object.assign(w,{h:l.length+2,y:22-l.length});E.win(5);S.frame(0);S.w.ink=10;S.print('Weapon     Ammo Target');
-      l.forEach((g,i)=>{const t=q.aim[i];S.at(0,i+1);S.w.ink=g.broken?11:t>=0?3:15;S.print(armName(g.w));S.at(11,i+1);if(g.broken){S.print('Destroyed');q.aim[i]=NO;return;}const a=r[R.ammo+i];S.print(a===255?'Full':a===0?'Out':String(a).padStart(3));S.at(16,i+1);if(t>=0&&t<24&&!U[t].on)q.aim[i]=NO;if(q.aim[i]>=0){S.print(t>15?'Human':name(mech(t-8).rec).slice(0,7));S.at(23,i+1);S.print(' '+range(band(q,t,g.w)));}else S.print('None');});
+      l.forEach((g,i)=>{const t=q.aim[i];S.at(0,i+1);S.w.ink=g.broken?E.tint(11,8):t>=0?E.tint(3,14):15;S.print(armName(g.w));S.at(11,i+1);if(g.broken){S.print('Destroyed');q.aim[i]=NO;return;}const a=r[R.ammo+i];S.print(a===255?'Full':a===0?'Out':String(a).padStart(3));S.at(16,i+1);if(t>=0&&t<24&&!U[t].on)q.aim[i]=NO;if(q.aim[i]>=0){S.print(t>15?'Human':name(mech(t-8).rec).slice(0,7));S.at(23,i+1);S.print(' '+range(band(q,t,g.w)));}else S.print('None');});
       S.at(0,l.length+1);S.w.ink=15;S.print('Done');const k=await E.rows(1,l.length+1);Object.assign(w,old);if(k===l.length)break;const g=l[k];
       if(g.broken||!r[R.ammo+k]){E.win(4);S.print(say(g.broken?'That weapon has been':'That weapon is out of'));await E.pause();continue;}
       if(q.aim[k]>=0){E.win(4);S.print(say('That weapon is already'));if(!await E.yesno(1))continue;}q.aim[k]=NO;E.win(4);S.print(say('Choose the enemy to shoot'));show();const t=await pick(u,g.w);if(t!=null)q.aim[k]=t;show();}
@@ -179,7 +185,7 @@ function create(E){const {P,G,S,land,dice,six,say,names,toward,tile,WAY}=E,T=P;
     if(w&DONE)return false;const t=U[v];if(!t.on){q.aim[i]=NO;return false;}const b=band(q,v,w);if(b>2)return false;let d=toward(q.x,q.y,t.x,t.y);if(d<0)d=0;if(!sees(u,v))return false;
     if(!me&&ours(u)){const s=arm(w,16),k=u-4;if(V[88+k]===s){V[80+k]++;if(!V[80+k]&&G.men[k].skill[s]<4)G.men[k].skill[s]++;}else{V[88+k]=s;V[80+k]=0;}}   /* practice: 256 shots with one sort of weapon */
     if(me&&i<11&&m.rec[R.ammo+i]!==255)m.rec[R.ammo+i]--;
-    let n=odds(u,v,w,b,went);if(me)m.hot+=arm(w,13)&15;const words=[],full=W.messages===2;if(W.messages)E.win(4);S.w.ink=ours(u)?15:3;const spectator=W.arena&&v===13;
+    let n=odds(u,v,w,b,went);if(me)m.hot+=arm(w,13)&15;const words=[],full=W.messages===2;if(W.messages)E.win(4);S.w.ink=ours(u)?15:E.tint(3,14);const spectator=W.arena&&v===13;
     if(W.messages){const who=me?m.rec[R.pilot]:manNo(u);if(full)S.print(ours(u)?names(G.men[who]?G.men[who].name:0)+(me?"'s Mech ":''):say('An enemy ')+(me?'Mech ':'human'));if(w===KICK)S.print(full?'kicks':'Kick');else{if(full)S.print(me?'uses a ':' uses a ');S.print(armName(w));}
       if(full){S.print(' on ');if(!ours(v)||spectator)S.print(spectator?'a Spectator.':say('an enemy ')+(MECH(v)?'Mech.':'human.'));else if(MECH(v)){const p=G.men[mech(v).rec[R.pilot]];S.print((p?names(p.name):names(0))+"'s Mech.");}else S.print(names(man(v-4).name)+'.');}}
     let hit=false,killed=false,dead=false;W.crit=W.armOff=W.dead=false;const hot=w>15&&w<19||w===11;
@@ -256,7 +262,7 @@ function create(E){const {P,G,S,land,dice,six,say,names,toward,tile,WAY}=E,T=P;
     n=0;G.mechs.forEach((m,i)=>{const q=U[i];if(m){m.heat=m.burn=m.hot=0;Object.assign(q,{on:true,x:G.x+s8(mechOff[n]),y:G.y+s8(mechOff[4+n]),pic:m.look,step:m.step,seq:m.way>=0?m.way:4,face:kind?m.way:NO});n++;}else q.on=false;});
     let engage=true;if(!kind){chance();if(!near()||open0||!await E.open())return 'none';W.on=true;W.cam={x:G.x,y:G.y};show();E.win(4);const a=foeMechs.filter(Boolean).length,b=foeMen.filter(Boolean).length;S.print(say('Attacking force:')+(a?a+" 'Mech"+(a>1?'s':''):'')+(a&&b?' and\r':'')+(b?b+' human'+(b>1?'s':''):'')+'.');E.win(3);S.print(say('Engage in combat?'));engage=await E.yesno(1);if(!engage){if(dice()&3){W.on=false;E.back();return 'evaded';}S.clear();S.print(say('You did not evade'));await key();engage=true;}}
     W.on=true;W.cam={x:G.x,y:G.y};settle();show();if(W.practice)await note(say("These 'Mechs are unlike"));let uneasy=0,all=false;
-    if(!W.locked){E.win(3);S.print(say('Do you want the computer'));all=await E.yesno(W.all?1:0);W.all=all;}E.win(3);S.print(say('Combat messages:'));W.messages=await E.rows(1,3,W.messages);E.win(3);S.print(say('See combat graphics:'));W.graphics=await E.yesno(W.graphics?1:0);
+    if(!W.locked){E.win(3);S.print(say('Do you want the computer'));all=await E.yesno(W.all?1:0);W.all=all;}E.win(3);S.print(say('Combat messages:'));W.messages=await E.rows(2,3,W.messages);E.win(3);S.print(say('See combat graphics:'));W.graphics=await E.yesno(W.graphics?1:0);
     let over=0,escaped=0,burst=false;
     for(let guard=0;!over&&guard<5000;guard++){W.fled=false;escaped=0;
       if(!all){for(let u=0;u<12;u++)if(U[u].x<-900)U[u].on=false;const flee=await orders();escaped=flee?1:0;if(W.practice){const q=U[0].on?U[0]:U[4],a=q.x-E.wx(0xb7f),y=q.y-E.wy(0xb07f);if(!(q.y<E.wy(0xd000)&&q.x<E.wx(0xd00)&&y>=0&&a>=0))escaped=2;}

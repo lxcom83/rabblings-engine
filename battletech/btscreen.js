@@ -18,15 +18,19 @@ function create(o){const px=new Uint8Array(64000),land=new Uint8Array(216*200),W
     clear(){const w=at[cur];rect(w.x*8,w.y*8,(w.x+w.w)*8-1,(w.y+w.h)*8-1,w.paper);w.cx=w.cy=0;w.full=false;},
     open(n){cur=n;S.w.ink=15;S.w.paper=0;S.clear();},
     at(x,y){at[cur].cx=x;at[cur].cy=y;at[cur].full=false;},
-    /* the game's words: kept whole, a line full begins the next, and a full window moves up */
-    print(s){const w=at[cur];let i=0;const nl=()=>{w.cx=0;w.cy++;},room=()=>{if(w.cy<w.h)return;const n=w.cy-w.h+1;for(let y=w.y*8;y<(w.y+w.h-n)*8;y++)px.copyWithin(y*320+w.x*8,(y+n*8)*320+w.x*8,(y+n*8)*320+(w.x+w.w)*8);rect(w.x*8,(w.y+w.h-n)*8,(w.x+w.w)*8-1,(w.y+w.h)*8-1,w.paper);w.cy=w.h-1;};
-      while(i<s.length){const c=s.charCodeAt(i);
-        if(c===13){if(w.full)w.full=false;else nl();i++;}   /* a line that was just filled has gone on by itself */
-        else if(c===6){w.ink=s.charCodeAt(i+1)&15;i+=2;}else if(c===2){w.paper=s.charCodeAt(i+1)&15;i+=2;}else if(c===9){w.cx=s.charCodeAt(i+1);i+=2;if(w.cx>=w.w)w.cx=0;}
-        else if(c===19){const n=s.charCodeAt(i+1);i+=2;while(w.cx<n){room();letter(32,w.x+w.cx,w.y+w.cy,w.ink,w.paper);w.cx++;}}
-        else if(c===32){w.full=false;if(w.cx===0&&i&&s.charCodeAt(i-1)!==13&&w.wrapped){i++;continue;}if(w.cx>=w.w){nl();w.wrapped=true;i++;continue;}room();letter(32,w.x+w.cx,w.y+w.cy,w.ink,w.paper);w.cx++;i++;}
-        else{let e=i;while(e<s.length&&s.charCodeAt(e)>32)e++;const t=s.slice(i,e);if(w.cx&&w.cx+t.length>w.w)nl();for(const q of t){if(w.cx>=w.w)nl();room();letter(q.charCodeAt(0),w.x+w.cx,w.y+w.cy,w.ink,w.paper);w.cx++;}i=e;w.wrapped=w.full=false;if(w.cx>=w.w){nl();w.wrapped=w.full=true;}}}
-    },
+    /* the game's words, put down as its own routine does (Amiga 2a81e, DOS 16955, run on its own to be sure): a line and a word are gathered apart. A word that does not fit
+       begins the next line, and the blanks after it are passed over; a line that is just full goes on by itself, so that a line's end after it leaves one empty */
+    print(s){const w=at[cur];let line='',word='',col=w.cx,i=0;
+      const emit=(t,nl)=>{let x=w.cx;if(w.cy>=w.h){const n=w.cy-w.h+1;void n;for(let y=w.y*8;y<(w.y+w.h-1)*8;y++)px.copyWithin(y*320+w.x*8,(y+8)*320+w.x*8,(y+8)*320+(w.x+w.w)*8);rect(w.x*8,(w.y+w.h-1)*8,(w.x+w.w)*8-1,(w.y+w.h)*8-1,w.paper);x=0;w.cy=w.h-1;}
+        for(let k=0;k<t.length&&x+k<w.w;k++)letter(t.charCodeAt(k),w.x+x+k,w.y+w.cy,w.ink,w.paper);if(nl){w.cx=0;w.cy++;}else{w.cx+=t.length;if(w.cx>=w.w){w.cx=0;w.cy++;}}};
+      const flush=nl=>{if(word.length+col>w.w){emit(line,1);emit(word,nl);}else emit(line+word,nl);line=word='';col=w.cx;};
+      for(;i<s.length;i++){const c=s.charCodeAt(i);
+        if(c===13)flush(1);else if(c===6){if(line||word)flush(0);w.ink=s.charCodeAt(++i)&15;}else if(c===2){if(line||word)flush(0);w.paper=s.charCodeAt(++i)&15;}
+        else if(c===9){if(line||word)flush(0);col=w.cx=s.charCodeAt(++i);if(w.cx>=w.w)col=w.cx=0;}
+        else if(c===19){const n=s.charCodeAt(++i);if(w.cx<n){word+=' '.repeat(n-w.cx);line+=word;col+=word.length;word='';}}
+        else if(c===32){const sum=word.length+col;if(sum>w.w){emit(line,1);line=word+' ';col=line.length;word='';while(s.charCodeAt(i+1)===32)i++;}else{if(sum<w.w&&sum)word+=' ';line+=word;col+=word.length;word='';}}
+        else if(word.length>=w.w-1){if(line)emit(line,1);emit(word+s[i],1);line=word='';col=0;}else word+=s[i];}
+      if(line||word)flush(0);},
     /* the border: pieces of 8 x 8 from the game's own picture; the corners first, then the runs for top, left, right and foot */
     frame(n){framed.set(cur,n);const B=o.border();const f=at[cur],T=o.frames[n]||o.frames[0];const put=(k,x,y)=>{if(x<0||x>39||y<0||y>24)return;for(let v=0;v<8;v++)for(let u=0;u<8;u++)px[(y*8+v)*320+x*8+u]=B[v*320+k*8+u];};
       put(T[0],f.x-1,f.y-1);put(T[1],f.x+f.w,f.y-1);put(T[2],f.x-1,f.y+f.h);put(T[3],f.x+f.w,f.y+f.h);let p=4;
