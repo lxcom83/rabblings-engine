@@ -25,7 +25,7 @@ with sync_playwright() as pw:
       window.padOn=()=>{PAD={index:0,id:'test pad',connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};};
       window.padPress=async i=>{PAD.buttons[i]={pressed:true,value:1};await new Promise(r=>setTimeout(r,200));PAD.buttons[i]={pressed:false,value:0};await new Promise(r=>setTimeout(r,250));};""")
     p.goto('http://127.0.0.1:%d/underworld/index.html' % srv.server_address[1]); p.wait_for_selector('.rl-d1 input', state='attached')
-    p.locator('.rl-d1 input').nth(1).set_input_files(sys.argv[1:]); p.wait_for_timeout(1500); p.locator('.rl-go').click()
+    p.locator('.rl-d1 input').nth(1).set_input_files(sys.argv[1:2]); p.wait_for_timeout(1500); p.locator('.rl-go').click()
     p.wait_for_selector('#title:not([hidden])', timeout=90000)
     p.evaluate("async()=>{await UWPage.start('uw1',{});}"); p.wait_for_timeout(600)
     look = lambda v: (p.evaluate("v=>UWPage.view.HOW.choose('view',v)", v), p.wait_for_timeout(300))
@@ -64,5 +64,15 @@ with sync_playwright() as pw:
     with p.expect_download(timeout=15000) as d: p.locator('button:visible', has_text='file').first.click()
     f = os.path.join(tempfile.mkdtemp(), d.value.suggested_filename); d.value.save_as(f); ok(f.endswith('.rabsave') and os.path.getsize(f) > 500, 'a save goes out to a file')
     p.locator('input[type=file][accept*=rabsave]').set_input_files(f); p.wait_for_timeout(600); ok('Added as' in p.evaluate("()=>document.body.innerText"), 'and comes back in from it')
+    if len(sys.argv) > 2 and os.path.isdir(sys.argv[2]):   # a game folder with the original's own saves in it
+        q = b.new_page(); q.on('pageerror', lambda e: errs.append(str(e)[:300])); q.add_init_script('window.UW_TEST=1')
+        q.goto('http://127.0.0.1:%d/underworld/index.html' % srv.server_address[1]); q.wait_for_selector('.rl-d1 input', state='attached')
+        q.evaluate("()=>{window.DONE=0;}")
+        fs = [os.path.join(d, f) for d, _, l in os.walk(sys.argv[2]) for f in l if os.path.basename(d).upper() in ('DATA', 'CRIT') or f.upper().endswith('.EXE') or os.path.basename(d).upper().startswith('SAVE')]
+        root = os.path.dirname(os.path.abspath(sys.argv[2])); h = q.evaluate_handle("()=>{const i=document.createElement('input');i.type='file';i.multiple=true;document.body.append(i);return i;}"); h.as_element().set_input_files(fs)
+        names = [os.path.relpath(f, root) for f in fs]
+        r = q.evaluate("async([h,names])=>{const l=Array.from(h.files).map((f,i)=>{f.relPath=names[i];return f;});await UWPage.take(l);return Object.keys(localStorage).filter(k=>/SAVE|save|rab/.test(k)).join();}", [h, names])
+        q.evaluate("async()=>{const g=/UW2/i.test(%r)?'uw2':'uw1';await UWPage.loadGame(g,'1');}" % sys.argv[2]); q.wait_for_timeout(500)
+        ok(q.evaluate("()=>!!(UWPage.game&&UWPage.game.P&&UWPage.game.P.name&&UWPage.game.P.hp>0)"), 'the original\'s own save is there to load: ' + str(q.evaluate("()=>UWPage.game&&UWPage.game.P&&[UWPage.game.P.name,UWPage.game.no,UWPage.game.P.x,UWPage.game.P.y]")))
     ok(not errs, 'no errors on the page ' + '; '.join(errs[:3])); b.close()
 print('underworld page:', ('%d FAILED' % len(bad)) if bad else 'all passed'); sys.exit(1 if bad else 0)

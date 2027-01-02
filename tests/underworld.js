@@ -130,4 +130,11 @@ if(dir&&which==='uw2'){const files=new Map();for(const s of ['DATA','CRIT'])for(
  P.hp=20;g.sleep(1);ok(P.time===9*60&&P.hp===40&&P.fatigue===0&&P.hunger===215-40&&P.mana>1,'a night in a bedroll');
  ok(g.dream(1)==='032'&&g.dream(1)==='033','dreams come in order, the second of them only from level 2 down');g.no=1;ok(g.dream(1)==='031','and then');g.no=0;
  Math.random=()=>0;P.str=3;P.drink=60;P.hp=30;g.ambush=()=>true;const o={id:190,quality:40};g.consume=()=>true;g.eat(o,{name:'port',use:'drink',nutrition:-8});ok(P.drink===63-16,'strong drink fells the weak');Math.random=mr;}
+/* your own blows and shots, and the second game's timers, by the program's sums (game.js) */
+{const {Game}=require('../underworld/game.js'),R=rules('uw1'),mr=Math.random,g=Object.create(Game.prototype);Object.assign(g,{G:{uw2:false},R,P:{str:27,skills:{unarmed:10},spells:[],wear:{}}});
+ const sw=R.weapon.get(4),fist=R.weapon.get(15);ok(g.blowPips(fist,'slash')===12&&g.blowPips(sw,'slash')===sw.slash+3,'a blow is the weapon and a ninth of your strength, or your fists');
+ Math.random=()=>.999;ok(g.blowRoll(14,{charge_min:64,charge_max:128},1)===14&&g.blowRoll(14,{charge_min:64,charge_max:128},0)===7,'dice of six and what is left, by the charge');Math.random=mr;
+ for(const q of ['uw1','uw2']){const M=rules(q);ok(['sling sling_stone','bow arrow','crossbow crossbow_bolt','jeweled_bow arrow'].every(k=>{const [w,a]=k.split(' ');return M.missile_weapons.find(z=>z.id===w).ammo===a;}),q+' each bow takes its own missiles');}
+ const hit=[],T=Object.create(Game.prototype);Object.assign(T,{P:{x:10.5,y:10.5,spells:[],wear:{}},L:{timers:[{z:31,flags:2,tx:12,ty:10},{z:41,flags:2,tx:3,ty:17},{z:42,flags:2,tx:10,ty:10},{z:1,flags:2,tx:18,ty:10}]},trigger(o){hit.push(o.z);}});
+ for(let i=0;i<128;i++)T.timers(.25);const c=z=>hit.filter(h=>h===z).length;ok(c(31)===4&&c(41)===3&&c(42)===2&&c(1)===0,'timers go by quarter seconds, 128 to a round, within eight squares: '+[c(31),c(41),c(42),c(1)]);}
 console.log(bad?bad+' of '+n+' checks failed':'all '+n+' checks passed');process.exit(bad?1:0);})();

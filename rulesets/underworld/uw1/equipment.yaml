@@ -154,17 +154,17 @@ weapons:
 
 missile_weapons:
   - id: "sling"
-    ammo: "magic_missile"
-    damage: 6
+    ammo: "sling_stone"
+    damage: 5
   - id: "bow"
-    ammo: "magic_missile"
-    damage: 10
+    ammo: "arrow"
+    damage: 8
   - id: "crossbow"
-    ammo: "magic_missile"
-    damage: 14
+    ammo: "crossbow_bolt"
+    damage: 10
   - id: "jeweled_bow"
-    ammo: "magic_missile"
-    damage: 16
+    ammo: "arrow"
+    damage: 8
 
 armour:
   - id: "leather_vest"

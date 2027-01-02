@@ -498,7 +498,7 @@ class Game{
       /* the first game's hallucination potion: "Your vision distorts and you feel light headed." and the walls' pictures change (DOSBox) */
       case 'hallucinate':add();this.say(this.t1(uw2?243:228));break;   /* both games say it (DOSBox, second game: the green potion, link 581) */
       case 'freeze_time':this.frozen=s.seconds;add();break;
-      case 'missile':this.shoot({x:P.x,y:P.y,z:P.z+R.movement.eye_height-.08,...(o&&o.aim?{yaw:o.aim.yaw,pitch:o.aim.pitch}:this.line()),speed:7,power:s.power,burst:s.burst||0,picture:s.picture||'magic',mine:true,homing:s.homing});break;
+      case 'missile':{const row={magic_arrow:7,lightning:5,fireball:4,acid:6,deadly_seeker:11}[s.id];if(row!==undefined&&(this.G.obj||{}).ranged&&this.G.com&&this.G.com[16+row]){if(!this.loose(row,{picture:s.picture||'magic',burst:s.burst||0,homing:s.homing},o&&o.aim))this.say(this.t1(uw2?271:255));break;}this.shoot({x:P.x,y:P.y,z:P.z+R.movement.eye_height-.08,...(o&&o.aim?{yaw:o.aim.yaw,pitch:o.aim.pitch}:this.line()),speed:7,power:s.power,burst:s.burst||0,picture:s.picture||'magic',mine:true,homing:s.homing});break;}
       case 'wind':if(uw2){this.area2(s.picture);break;}if(!uw2&&s.picture!=='rock'){this.areaWind(P.x,P.y,P.yaw,null,s.picture==='fire'?1:2);break;}for(let i=-2;i<=2;i++)if(s.picture!=='rock')this.shoot({x:P.x,y:P.y,z:P.z+.5,yaw:P.yaw+i*.22,pitch:P.pitch,speed:6,power:Math.round(s.power*.6),burst:.8,picture:s.picture,mine:true});if(s.picture==='rock'){for(const n of nearby(5))this.wound(n,die(s.power));this.ui.flash('#806040');}break;
       /* the spells on one creature, both games (UW.EXE 0x34C29-0x34D66; UW2.EXE 0x9D293-0x9DB45 and the table at DS:1B4B). Poison: five dice of four at once,
          of the poison kind. Cause Fear: what does not shrug off magic runs (goal 6). Paralyze: the first game leaves it standing, calm (goal 7); the second holds
@@ -561,23 +561,37 @@ class Game{
   dist(n){return Math.hypot((n.fx??n.tx+.5)-this.P.x,(n.fy??n.ty+.5)-this.P.y);}
   sees(n){const P=this.P,h=Z((this.R.obj.get(n.id)||{height:20}).height)*.8;return this.w.clear(n.fx,n.fy,n.fz+Math.max(.15,h),P.x,P.y,P.z+.55,(x,y)=>this.boxes(x,y));}
   aimed(r,wide){const P=this.P;let best=null,bs=9;for(const n of this.npcs()){if(n.act==='dying')continue;const d=this.dist(n);if(d>r)continue;const a=Math.abs(((Math.atan2(n.fx-P.x,n.fy-P.y)-P.yaw+Math.PI*3)%TAU)-Math.PI);if(a>(wide||.35)+.25/Math.max(.4,d))continue;if(Math.abs(n.fz-P.z)>1.2&&!wide&&r<3)continue;const s=a+d*.12;if(s<bs&&this.sees(n)){bs=s;best=n;}}return best;}
-  roll(att,def){const c=this.R.combat,r=die(c.roll)+att-def;return r>=c.crit_from?2:r>=c.hit_from?1:0;}
   weapon(){const o=this.P.wear.weapon;return o&&(this.R.weapon.has(o.id)||this.R.missile.has(o.id))?o:null;}
-  drawRate(){const o=this.weapon(),w=o&&this.R.weapon.get(o.id)||this.R.weapon.get(15),C=this.R.combat;return C.draw_base+w.charge_speed/C.draw_by;}
+  /* the arm draws back by the weapon's own speed out of 100 every sixteenth of a second (UW.EXE 0x2574B) */
+  drawRate(){const o=this.weapon(),w=o&&this.R.weapon.get(o.id)||this.R.weapon.get(15);return Math.max(.05,w.charge_speed*.16);}
+  /* how far a blow reaches: it is tried in a box (the weapon's width + 3) eighths ahead of you and (its width + 1) eighths to each side (0x24876) */
+  reach(n){const o=this.weapon(),C=this.G.com||{},r=(C[o?o.id:15]||{}).radius,t=n&&(C[n.id]||{}).radius;return r===undefined?this.R.combat.player_reach:(2*r+4+(t||1))/8;}
+  /* your blow's strength (UW.EXE 0x25406 and 0x24CB5, UW2.EXE 0x26D02 and 0x26543 the same): with a weapon its damage for the swing and a ninth of your
+     strength; bare hands 4, a sixth of your strength and two fifths of your skill. That many pips of dice (sixes, and one die of what is left), times the
+     charge (the weapon's least to its most) over 128 */
+  blowPips(w,how){const P=this.P;return Math.max(2,(w.skill==='unarmed'?4+Math.floor(P.str/6)+Math.floor(P.skills.unarmed*2/5):w[how]+Math.floor(P.str/9))+this.worn('damage')+this.on('poison_weapon'));}
+  blowRoll(pips,w,charge){let d=0;for(let i=0;i<Math.floor(pips/6);i++)d+=die(6);if(pips%6)d+=die(pips%6);return Math.floor(d*(w.charge_min+Math.trunc((w.charge_max-w.charge_min)*Math.round(charge*100)/100))/128);}
+  /* the weapon that struck a hard thing, or that you fumbled, loses condition by its make; at nothing it breaks */
+  wearWeapon(o,d){const q=((this.G.com&&this.G.com[o.id]||{qclass:3}).qclass|0);if(q===3)return;const h=d>>q;if(h<1)return;o.quality=Math.max(0,o.quality-h);if(!o.quality){const P=this.P;this.say('Your '+this.R.obj.get(o.id).name+' breaks.');for(const k of ['weapon','shield'])if(P.wear[k]===o)P.wear[k]=null;}this.ui.changed('inv');}
   /* hold to draw the arm back, let go to strike; high in the view bashes, middle slashes, low stabs */
-  strike(charge,how){const P=this.P,R=this.R,o=this.weapon();
-    const mw=o&&R.missile.get(o.id);if(mw){const am=this.all().find(x=>x.id===R.num(mw.ammo));if(!am){this.say('You have no '+(R.objId.get(mw.ammo)||{name:'missiles'}).name+'s left.');return false;}this.consume(am);
-      this.shoot({x:P.x,y:P.y,z:P.z+R.movement.eye_height-.08,...this.line(),speed:9,power:Math.round(mw.damage*(.5+charge*.8)+P.skills.missile/3),picture:'object',id:am.id,mine:true,drops:am.id});this.ui.sound('swing');return true;}
-    const w=o?R.weapon.get(o.id):R.weapon.get(15);this.ui.sound('swing');const n=this.aimed(R.combat.player_reach,.5);if(!n){const d=this.aimThing;if(d&&isDoor(d.id)&&d.id<326&&this.near(d,1.3)){d.quality-=1+Math.floor(w.bash*charge/3);this.ui.sound('hit',d.tx+.5,d.ty+.5);if(d.quality<=0&&!(this.kids(d).find(k=>k.id===271)||{z:0}).z){this.setDoor(d,true);d.owner&=~2;this.say('The door breaks open.');}}
+  strike(charge,how,ray){const P=this.P,R=this.R,o=this.weapon();
+    const mw=o&&R.missile.get(o.id);if(mw){const am=this.all().find(x=>x.id===R.num(mw.ammo));if(!am){this.say('You have no '+(R.objId.get(mw.ammo)||{name:'missiles'}).name+'s left.');return false;}
+      /* the arrow's own row gives its hurt, the bow's gives the speed, 15 for every one; how long you held it does not come into it (UW.EXE 0x277FF, UW2.EXE the same) */
+      if(!this.loose(am.id-16,{speed:(((this.G.obj||{}).ranged||[])[o.id-16]||{}).speed||15,power:mw.damage,picture:'object',id:am.id,drops:am.id},ray)){this.say(this.t1(this.G.uw2?270:254));return false;}this.consume(am);this.ui.sound('swing');return true;}
+    const w=o?R.weapon.get(o.id):R.weapon.get(15);this.ui.sound('swing');let n=this.aimed(2.2,.5);if(n&&this.dist(n)>this.reach(n))n=null;if(!n){const d=this.aimThing;if(d&&isDoor(d.id)&&d.id<326&&this.near(d,1.3)){d.quality-=1+Math.floor(w.bash*charge/3);this.ui.sound('hit',d.tx+.5,d.ty+.5);if(d.quality<=0&&!(this.kids(d).find(k=>k.id===271)||{z:0}).z){this.setDoor(d,true);d.owner&=~2;this.say('The door breaks open.');}}
       else if(this.G.uw2&&d&&!d.npc&&!isDoor(d.id)&&d.tx!==undefined&&!isTrig(d.id)&&!isTrap(d.id)&&this.near(d,1.3)&&((this.G.com&&this.G.com[d.id]||{qclass:3}).qclass|0)!==3){
-        const q=(w[how]+P.str/R.combat.spare_strength)*(w.charge_min+(w.charge_max-w.charge_min)*charge)/128*(.6+Math.random()*.5),h=Math.round(q)>>(this.G.com[d.id].qclass|0);
+        const q=this.blowRoll(this.blowPips(w,how),w,charge),h=Math.round(q)>>(this.G.com[d.id].qclass|0);
         if(h>0){this.ui.sound('hit',d.tx+.5,d.ty+.5,Z(d.z));d.quality=Math.max(0,(d.quality|0)-h);if(!d.quality)this.broken(d);}}return false;}
     this.anger(n);const m=R.mon.get(n.id)||{defence:5,armour:[0,0,0]};
-    const att=P.skills.attack/2+P.skills[w.skill]+P.dex/7+this.worn('accuracy')+this.on('valor')+(P.easy?4:0),r=this.roll(att,m.defence);
-    if(!r){this.ui.sound('miss');return true;}
-    let d=(w[how]+(w.skill==='unarmed'?P.skills.unarmed/4:0)+P.str/R.combat.spare_strength)*(w.charge_min+(w.charge_max-w.charge_min)*charge)/128*(.6+Math.random()*.5)+this.worn('damage')+this.on('poison_weapon');
-    if(r===2)d*=R.combat.crit_damage;d=Math.max(1,Math.round(d-(m.armour[how==='bash'?2:0]||0)));
-    this.wound(n,d);this.ui.sound('hit',n.fx,n.fy,n.fz);if(o&&w.durability<255&&rnd(w.durability+12)===0){o.quality=Math.max(0,o.quality-3);if(!o.quality){this.say('Your '+R.obj.get(o.id).name+' breaks.');P.wear.weapon=null;this.ui.changed('inv');}}
+    /* your aim: half your attack, your skill with what you hold, a seventh of your dexterity, 7 on Easy, and up to 4 for striking from behind; a skill
+       test against its defence (0x24AC9). Very good, and the blow is as likely as not doubled; very bad, on a hard creature, and your weapon suffers */
+    const h8=v=>Math.round(((v%TAU)+TAU)%TAU/(Math.PI/4))&7;let back=(h8(P.yaw)-h8(n.face||0)+4)&7;if(back>4)back=8-back;const raw=this.craw(n);
+    const r=this.test(Math.floor(P.skills.attack/2)+P.skills[w.skill]+Math.floor(P.dex/7)+(P.easy?7:0)+this.worn('accuracy')+this.on('valor')+back,m.defence);
+    if(r<1){this.ui.sound('miss');if(r<0&&o&&raw&&!(raw[10]&1))this.wearWeapon(o,2+rnd(3)+rnd(3));return true;}
+    let pips=this.blowPips(w,how);if(r===2&&rnd(2))pips*=2;const ch=(this.G.com&&this.G.com[n.id]||{height:20}).height|0||20,lo=Math.floor(P.z*32+23*({stab:0,slash:1,bash:2}[how]|0)/3),rad=(this.G.com&&this.G.com[o?o.id:15]||{radius:2}).radius|0;
+    /* its armour where the blow lands: the first four bytes of its table row, 255 standing for the first; two thirds more on the fierce (0x24DA0) */
+    const at=this.bodyPlace(lo,lo+(2*rad+1)*4,Math.round(n.fz*32),ch);let ar=raw?raw[at]===255?raw[0]:raw[at]:(m.armour||[0])[0]|0;if(n.npc.fierce)ar=Math.trunc(ar*5/3);
+    const d=this.blowRoll(pips,w,charge)+back-ar;if(d>0){this.wound(n,d);this.ui.sound('hit',n.fx,n.fy,n.fz);}else this.ui.sound('block');
     return true;}
   /* the creature table's raw 48 bytes for a creature (null with hand-made data) */
   craw(n){const G=this.G,c=G.obj&&G.obj.critters&&G.obj.critters[n.id&63];return c&&c.raw&&c.raw.length>=48?c.raw:null;}
@@ -628,7 +642,7 @@ class Game{
     if(m.skills.length===1){const a=this.advance(m.skills[0]),b=this.advance(m.skills[0]);if(a||b){this.say(this.t1(26+o));P.points--;this.say(this.t1(28+o)+nm(m.skills[0])+'.');}else this.say(this.t1(27+o));}
     else{const l=this.advanceSome(m.skills).map(nm);P.points--;if(l.length)this.say(this.t1(29+o)+l.map((x,i)=>(i?i===3||i===l.length-1?' and ':', ':'')+x).join('')+'.');else this.say(this.t1(30+o));}
     this.derive();this.ui.changed('stats');}
-  hurt(d,why,asis){const P=this.P;if(P.dead||d<=0)return;if(P.easy&&!asis)d=Math.max(1,Math.round(d*this.R.combat.easy_damage));P.hp-=d;this.ui.flash('#c02020');this.ui.sound('hurt');this.ui.changed('stats');if(P.hp<=0){P.hp=0;P.dead=true;this.died();}}
+  hurt(d,why,asis){const P=this.P;if(P.dead||d<=0)return;/* (Easy halves blows and missiles only, where they are worked out: UW.EXE 0x24E3F) */P.hp-=d;this.ui.flash('#c02020');this.ui.sound('hurt');this.ui.changed('stats');if(P.hp<=0){P.hp=0;P.dead=true;this.died();}}
   /* death: in the first game a planted silver tree brings you back beside it; in the second, dying away from Britannia
      wakes you by the great blackrock gem. Otherwise the death film, then the end. The rules file can turn either off. */
   died(){const P=this.P,F=this.R.films||{},S=this.R.story||{},uw2=this.G.uw2;
@@ -816,7 +830,7 @@ class Game{
       const x=n.fx+Math.sin(a)*.875,y=n.fy+Math.cos(a)*.875,z=n.fz+(Math.floor((O.height||20)*5/6)+2*climb)/32;
       const touch=(ox,oy,oz,oh)=>Math.hypot(ox-x,oy-y)<=.376&&z>=oz&&z<=oz+oh;
       if(!this.w.open(x,y)||this.w.floorH(x,y)>z||z>TOP||touch(P.x,P.y,P.z,.72)||this.npcs().some(c=>c!==n&&c.act!=='dying'&&touch(c.fx,c.fy,c.fz,Z((this.R.obj.get(c.id)||{height:20}).height))))return false;
-      this.shoot(Object.assign({x,y,z,yaw:a,pitch:Math.atan2(climb,16),from:n,speed:sp*(climb||!slot?47:41)/256,power:r.damage||5,real:true},extra));return true;};
+const falls=!slot||!(((this.G.com||{})[16+row]||{flags:8}).flags&8),q={x,y,z,yaw:a,pitch:0,from:n,speed:sp*(climb||falls?47:41)/256,power:r.damage||5,real:true};if(falls)q.grav=4;this.shoot(Object.assign(q,extra));q.vz=climb/4;return true;};
     if(!slot){const i=(raw[0x20]>>1)&15,sp=((this.G.obj.ranged||[])[i]||{}).speed||15;this.ui.sound('swing',n.fx,n.fy,n.fz);
       launch(i,{picture:'object',id:16+i,drops:16+i,grav:4/* the program's fall, 4 squares a second each second (UW.EXE 0x2C9A0); before a fitted 0.1 x its speed */});return;}
     /* What a creature's spell does, by its class, read from the programs (UW.EXE 0x34418, UW2.EXE 0x9CB19; the caster is passed,
@@ -879,7 +893,7 @@ class Game{
     const P=this.P,ch=((this.G.com[n.id]||{}).height|0)||20,pk=rnd(3),place=this.bodyPlace(n.fz*32+pk*ch/3,n.fz*32+(pk+1)*ch/3);
     const ar=P.wear[['body','hands',rnd(2)?'legs':'feet','head'][place]],aw=ar&&this.R.wear.get(ar.id);   /* the piece that may wear: of leggings and boots either (ours) */
     const armour=()=>this.armourAt(place)+this.worn('protection')+this.on('armour');let d,easyDone=false;
-    if(!this.G.uw2||q!==undefined){const np=n.npc||{},fierce=np.fierce?1:0,h8=v=>Math.round(((v%TAU)+TAU)%TAU/(Math.PI/4))&7;
+    {const np=n.npc||{},fierce=np.fierce?1:0,h8=v=>Math.round(((v%TAU)+TAU)%TAU/(Math.PI/4))&7;
       let back=(h8(P.yaw)-h8(n.face!==undefined?n.face:Math.atan2(P.x-n.fx,P.y-n.fy))+4)&7;if(back>4)back=8-back;
       const aim=(a.to_hit||0)+Math.trunc((m.to_hit||0)/2)+(fierce?rnd(6)+7:0)+back,s=aim-P.skills.defence+rnd(31);
       if(s<=15){this.ui.sound('miss',n.fx,n.fy,n.fz);return;}
@@ -898,9 +912,6 @@ class Game{
         if(m.poison&&(P.poison|0)<m.poison&&!this.on('poison_proof')&&rnd(m.poison+6)>2*armour()){P.poison=m.poison;this.ui.changed('stats');}
         if(ar&&aw&&aw.durability<255&&rnd(aw.durability*2+8)===0)ar.quality=Math.max(0,ar.quality-2);
         if(d>0)this.hurt(d,'blow',true);else this.ui.sound('block');return;}}
-    else{const w=this.weapon(),sk=w&&this.R.weapon.get(w.id)?this.R.weapon.get(w.id).skill:'unarmed',def=P.skills.defence+P.skills[sk]/2+P.dex/7+(P.easy?4:0),k=this.roll((m.to_hit||0)+a.to_hit,def);
-      if(!k){this.ui.sound('miss',n.fx,n.fy,n.fz);return;}
-      d=die(a.damage)+Math.floor(m.level/2+(m.strength||0)/this.R.combat.spare_strength);if(k===2)d=Math.round(d*1.5);d-=armour();}
     if(ar&&aw&&aw.durability<255&&rnd(aw.durability*2+8)===0)ar.quality=Math.max(0,ar.quality-2);
     if(d>0){this.hurt(d,'blow',easyDone);if(m.poison&&!this.on('poison_proof')&&rnd(3)===0){P.poison=Math.min(20,P.poison+m.poison);}}else this.ui.sound('block');}
   /* z given: the creature is put there, at that height, and nowhere else (a creature's Summon Monster) */
@@ -909,6 +920,22 @@ class Game{
   /* ---------- flying things: arrows, spells ---------- */
   /* shots go where you look, bent a little toward a creature close to the middle of the view, so low ones can be hit */
   line(){const P=this.P,n=this.aimed(9,.06);if(n){const d=this.dist(n),h=Z((this.R.obj.get(n.id)||{height:20}).height),p=Math.atan2(n.fz+h*.6-(P.z+this.R.movement.eye_height-.08),d);if(Math.abs(p-P.pitch)<.55)return {yaw:Math.atan2(n.fx-P.x,n.fy-P.y),pitch:p};}return {yaw:P.yaw,pitch:P.pitch};}
+  /* A missile of your own, arrow or spell (UW.EXE 0x2776D, 0x27EF1, 0x2B5DC; UW2.EXE the same). It starts 7 eighths ahead of you and 5/6 of your height up
+     (and 2 more for each step of climb), and if that spot is not free nothing goes. Its speed is its row's x 47 / 256 squares a second (41 flying level),
+     its climb a whole number of steps, -15 to 15, of a quarter square a second. Arrows, bolts, stones and acid fall, 4 squares a second each second; the
+     other spells do not (flag 8 of the thing's row). In Rabblings it goes where you point, and a shot that falls is lobbed to reach there */
+  loose(row,x,aim){const P=this.P,com=this.G.com||{},c=com[16+row]||{flags:0,height:0,radius:1},r=(((this.G.obj||{}).ranged||[])[row])||{},a=aim?{yaw:aim.yaw,pitch:aim.pitch}:this.line(),falls=!((c.flags|0)&8),sp=x.speed||r.speed||15;
+    const climb=clamp(Math.trunc(Math.tan(clamp(a.pitch,-1.2,1.2))*16),-15,15),S=sp*(climb||falls?47:41)/256,own=!(this.ui.classic&&this.ui.classic());
+    const it={id:16+row},q=TAU/256,h=Math.round((((a.yaw%TAU)+TAU)%TAU)/q)&255,sx=Math.floor(P.x*8)+this.k8(Math.sin(h*q),7),sy=Math.floor(P.y*8)+this.k8(Math.cos(h*q),7),sz=Math.min(Math.round(P.z*32)+19+2*climb,own?124-(c.height|0):999);
+    if(!this.placeFree(it,sx,sy,Math.max(sz,Math.round(P.z*32)+1),0))return false;
+    const s=Object.assign({x:(sx+.5)/8,y:(sy+.5)/8,z:Math.max(sz,Math.round(P.z*32)+1)/32,yaw:own?a.yaw:h*q,pitch:0,power:r.damage||5,type:(256-(r.durability||0))&255,mine:true,row},x,{speed:S});if(falls)s.grav=4;this.shoot(s);s.vz=climb/4;
+    if(own){const n=this.aimed(9,.06),d=n?this.dist(n)-.875:3,t=Math.max(.05,d/S);s.vz=Math.tan(clamp(a.pitch,-1.2,1.2))*S+(falls?2*t:0);if(n&&!aim)s.vz=(n.fz+Z((this.R.obj.get(n.id)||{height:20}).height)*.6-s.z)/t+(falls?2*t:0);}
+    return true;}
+  /* your missile's hurt (UW.EXE 0x2B2BD, UW2.EXE 0x2C98A): its row's; an arrow, bolt or stone by 3/4 and a 32nd for each point of missile skill, half less on a
+     very bad test of that skill against 10 and 3/4 more on a very good one. Thrown as dice, less the armour where it lands; some creatures are proof against it */
+  missileLands(s,n){const P=this.P,raw=this.craw(n);let D=s.power|0;if(s.type===0x40){const t=this.test(P.skills.missile,10);D=D*(0xC0+8*P.skills.missile+(t===-1?-0x80:t===2?0xC0:0))>>8;}
+    const D2=Math.max(2,D),ch=(this.G.com[n.id]||{height:20}).height|0||20,mh=(this.G.com[16+s.row]||{}).height|0,at=this.bodyPlace(s.z*32,s.z*32+mh,Math.round(n.fz*32),ch);let ar=raw?raw[at]===255?raw[0]:raw[at]:0;if(n.npc.fierce)ar=Math.trunc(ar*5/3);
+    const d=this.blowRoll(D2,{charge_min:128,charge_max:128},1)-ar;if(d<1||this.resists(n,s.type)){this.ui.sound('block');return;}this.wound(n,d);}
   /* things still in the air come down where they are: before a save or a change of level, which keep no flights */
   landAll(){const l=this.shots||[];this.shots=[];for(const s of l)if(s.thing)this.land(s.thing,s.x,s.y,{x:s.x,y:s.y},s.z);}
   shoot(s){s.vx=Math.sin(s.yaw)*Math.cos(s.pitch)*s.speed;s.vy=Math.cos(s.yaw)*Math.cos(s.pitch)*s.speed;s.vz=Math.sin(s.pitch)*s.speed;s.age=0;this.shots.push(s);}
@@ -932,12 +959,12 @@ class Game{
     if(knock>384&&s.thing&&this.G.uw2){let w=knock>>8;const o=s.thing,qc=(this.G.com[o.id]||{}).qclass|0;if((o.quality&63)<32)w<<=2;if(qc!==3&&w>>qc){o.quality=Math.max(0,(o.quality|0)-(w>>qc));if(!o.quality){s.S=0;s.V=0;s.roll=true;s.smash=true;}}}
     return s.roll&&!s.S||s.age>12;}
   stepShots(dt){for(const s of this.shots.slice()){if(!this.shots.includes(s))continue;s.age+=dt;
-      if(s.thrown&&s.thing){if(this.stepThrown(s,dt)){this.shots.splice(this.shots.indexOf(s),1);const fr=s.breaks?(this.G.com[s.id]||{}).frag|0:9;if(fr<=8&&rnd(8)<fr)continue;this.land(s.thing,s.x,s.y,{x:s.x,y:s.y},s.z);if(s.smash&&s.thing.tx!==undefined)this.broken(s.thing);}continue;}if(s.picture==='object')s.vz-=(s.grav||1.1)*dt;
+      if(s.thrown&&s.thing){if(this.stepThrown(s,dt)){this.shots.splice(this.shots.indexOf(s),1);const fr=s.breaks?(this.G.com[s.id]||{}).frag|0:9;if(fr<=8&&rnd(8)<fr)continue;this.land(s.thing,s.x,s.y,{x:s.x,y:s.y},s.z);if(s.smash&&s.thing.tx!==undefined)this.broken(s.thing);}continue;}if(s.grav||s.picture==='object')s.vz-=(s.grav||1.1)*dt;
       if(s.homing){const n=this.aimed(9,.9);if(n){const d=Math.hypot(n.fx-s.x,n.fy-s.y)||1;s.vx+=(n.fx-s.x)/d*12*dt;s.vy+=(n.fy-s.y)/d*12*dt;}}
       const steps=Math.max(1,Math.ceil(s.speed*dt/.08));let gone=s.age>5;
       for(let i=0;i<steps&&!gone;i++){const x=s.x+s.vx*dt/steps,y=s.y+s.vy*dt/steps,z=s.z+s.vz*dt/steps;
         if(s.thrown);/* a thing you threw: it only comes to rest */
-        else if(s.mine){for(const n of this.npcs())if(n.act!=='dying'&&n!==s.from&&Math.hypot(n.fx-x,n.fy-y)<.28&&z>n.fz-.1&&z<n.fz+Z((this.R.obj.get(n.id)||{height:20}).height)+.25){this.anger(n);this.wound(n,Math.max(1,Math.round(s.power*(.6+Math.random()*.6))));s.hitNpc=true;gone=true;break;}}
+        else if(s.mine){for(const n of this.npcs())if(n.act!=='dying'&&n!==s.from&&Math.hypot(n.fx-x,n.fy-y)<.28&&z>n.fz-.1&&z<n.fz+Z((this.R.obj.get(n.id)||{height:20}).height)+.25){this.anger(n);if(s.row!==undefined)this.missileLands(s,n);else this.wound(n,Math.max(1,Math.round(s.power*(.6+Math.random()*.6))));s.hitNpc=true;gone=true;break;}}
         else if(Math.hypot(this.P.x-x,this.P.y-y)<(s.real?.375:.24)&&z>this.P.z&&z<this.P.z+.8){gone=true;if(this.on('missile_shield')&&s.picture==='object'){}else if(s.real)this.missileHurt(s);else{let d=Math.round(s.power*(.5+Math.random()*.6));if(s.picture==='fire'&&this.on('fireproof'))d=Math.ceil(d/3);this.hurt(Math.max(1,d-Math.floor(this.on('armour')/2)),'missile');}}
         if(!gone&&s.rad&&(!this.w.open(x+Math.sign(s.vx)*s.rad,y)||!this.w.open(x,y+Math.sign(s.vy)*s.rad)))gone=true;   /* a thrown thing stops when its own box (its radius) meets a wall: the start room's thing lay at 166 of 168 on DOSBox */
         if(!gone&&(!this.w.open(x,y)||this.w.floorH(x,y)>z||z>TOP||this.boxes(x,y).some(b=>b.o.id!==356&&x>b.x0&&x<b.x1&&y>b.y0&&y<b.y1&&z>b.z0&&z<b.z1)))gone=true;
@@ -955,7 +982,7 @@ class Game{
      legs (2). Over your top - 1: the head (3). Below your middle: the legs one time in two; at or above it: the head one
      time in three; otherwise the body (0) two times in three and the arms (1) one in three. The number picks one of the four
      armour bytes of the struck one's table row. Which worn piece fills which: armourAt. Before: a roll among six places */
-  bodyPlace(sb,st){const P=this.P,a=Math.round(P.z*32),b=a+23,mid=(a+b)>>1,sm=(Math.round(sb)+Math.round(st))>>1;let k;
+  bodyPlace(sb,st,foot,tall){const P=this.P,a=foot===undefined?Math.round(P.z*32):foot,b=a+(tall||23),mid=(a+b)>>1,sm=(Math.round(sb)+Math.round(st))>>1;let k;
     if(a+1>sm)k=2;else if(b-1<sm)k=3;else if(sm<mid&&rnd(2))k=2;else if(sm>=mid&&rnd(3)===0)k=3;else k=rnd(3)?0:1;
     return k;}
   /* what your armour takes off a blow at a place (UW.EXE 0x7E3ED and the bytes 3, 0, 1, 2, 2 at DS:1AF8; UW2.EXE 0x97432, DS:19AC): the helm guards the
@@ -1203,7 +1230,9 @@ class Game{
        stands upright at the usual eye height until the first step (seen on DOSBox in the first level's water channel). */
     const boxes=(x,y)=>this.boxes(x,y).concat(this.bodies(x,y)),lq=P.z<=this.w.floorH(P.x,P.y)+.03?this.liquid(P.x,P.y):'',swim=lq==='water'&&!this.on('water_walk')&&(!!P.swimming||!!this.movedLast),fly=this.on('fly'),lev=fly||this.on('levitate');
     P.swimming=swim;P.yaw=(P.yaw+(inp.turn||0)*M.turn*dt+TAU)%TAU;
-    const walking=inp.walk||(inp.run===false);let sp=(swim?M.swim:walking?M.walk:M.run)*(this.on('speed')?1.5:1);if(this.load()>P.maxload*.9)sp*=.7;let f=inp.fwd||0,s=inp.side||0;const l=Math.hypot(f,s);if(l>1){f/=l;s/=l;}if(f<0)f*=(M.back||sp*.6)/sp;
+    const walking=inp.walk||(inp.run===false);/* how fast you go by what you are in (UW.EXE 0x1D3DC and the seven bytes at DS:D4; UW2.EXE the same with its own): tenths of a run in water 3, in lava 5 (7 in the
+       second game), and in the air flying 7, levitating 1 and falling slowly 2 */
+    const W=M.parts||{},hot=lq==='lava'&&!lev;let sp=(swim?M.run*(W.water??.3):(walking?M.walk:M.run)*(hot?W.lava??.5:P.air&&fly?W.fly??.7:P.air&&lev?W.levitate??.1:P.air&&this.on('slow_fall')?W.slow_fall??.2:1))*(this.on('speed')?1.5:1);if(this.load()>P.maxload*.9)sp*=.7;let f=inp.fwd||0,s=inp.side||0;const l=Math.hypot(f,s);if(l>1){f/=l;s/=l;}if(f<0)f*=(M.back||sp*.6)/sp;
     if(P.stun>0){P.stun-=dt;f=s=0;}
     if(this.pendTp&&(f||s)){const [o,x,y]=this.pendTp;this.pendTp=null;this.trap(o,x,y,null,0);if(this.teleporting){this.teleporting=false;return;}}
     const want={x:(Math.sin(P.yaw)*f+Math.cos(P.yaw)*s)*sp,y:(Math.cos(P.yaw)*f-Math.sin(P.yaw)*s)*sp},g=P.air&&!lev?2.2:lq==='ice'?1.5:14;P.vx=(P.vx||0)+(want.x-(P.vx||0))*Math.min(1,g*dt);P.vy=(P.vy||0)+(want.y-(P.vy||0))*Math.min(1,g*dt);
@@ -1219,7 +1248,9 @@ class Game{
       else{P.z+=(fl-P.z)*Math.min(1,16*dt);if(Math.abs(fl-P.z)<.004)P.z=fl;}}
     this.movedLast=Math.hypot(P.x-ox,P.y-oy)>1e-4;if(this.movedLast&&this.picHold&&this.picHold.size){this.picHold.clear();this.ui.changed('things');}P.walk=(P.walk||0)+Math.hypot(P.x-ox,P.y-oy);if(!P.air&&Math.floor(P.walk/.75)!==this.foot){this.foot=Math.floor(P.walk/.75);if(l>0)this.ui.sound(swim?'swim':'step');}
     if(lq==='lava'&&!lev&&this.G.uw2&&P.xclock[3]===3){P.xclock[3]=4;this.say(this.t1(334));}   /* the oily mud bakes on (UW2.EXE 0x3332A) */
-    if(lq==='lava'&&!lev){this.lavaT=(this.lavaT||0)-dt;if(this.lavaT<=0){this.lavaT=.8;const b=P.wear.feet;if(!(b&&/dragon/.test((this.R.obj.get(b.id)||{}).name||''))&&!this.G.uw2||this.G.uw2&&!this.on('fireproof'))this.hurt(this.R.survival.lava_damage,'lava');}}
+    /* lava: one picture drawn in five takes one point, as fire does, unless you wear the dragon skin boots (UW.EXE 0x315EC, UW2.EXE 0x332F5). By the picture, so the
+       original's depends on the computer; ours takes sixteen pictures a second */
+    if(lq==='lava'&&!lev){this.lavaT=(this.lavaT||0)+dt;while(this.lavaT>=1/16){this.lavaT-=1/16;const b=P.wear.feet;if(rnd(5)===0&&!(b&&b.id===47)&&!this.on('fireproof')&&!P.dead)this.hurt(1,'lava',true);}}
     /* the count of how worn out swimming has made you starts at 96 in the water, and is 16 out of it (UW.EXE 0x1C5DD) */if(swim){if(!this.wasSwim)P.swim=0x60;}else P.swim=0x10;this.wasSwim=swim;
     const k=Math.floor(P.y)*64+Math.floor(P.x);if(k!==this.lastTile){const was=this.lastTile;this.lastTile=k;this.see();if(this.G.uw2&&was>=0)this.leave(was);this.tread(k);}
     /* a move trigger at the bottom of a pit (the first level's way down at 47, 53): the square is entered at the top, out of the
@@ -1235,12 +1266,12 @@ class Game{
   /* the second game's exit and pressure-release triggers go off when you step off their square */
   leave(k){const t=this.L.tiles[k],P=this.P;if(!t)return;for(const o of t.list.slice()){if(![423,439,421,437].includes(o.id))continue;if(Math.abs(Z(o.z)-P.z)>1.3)continue;
       this.trigger(o,o);if(!(o.flags&2)){const i=t.list.indexOf(o);if(i>=0)t.list.splice(i,1);}if(this.teleporting){this.teleporting=false;return;}}}
-  /* timer triggers (second game): each sets off its trap again and again while you are on its level, every "zpos" ticks;
-     story.timer_tick in the rules file is how long a tick lasts in seconds */
+  /* Timer triggers, the second game (UW2.EXE 0x37D39, called from the frame routine at 0x32CB5 with the clock's quarter seconds): one count for the whole game,
+     0 to 127 and round again; a timer goes off each time the count passes a multiple of its height + 1, and only while you are under 8 squares from it both ways.
+     Checked on DOSBox: the sixteen moving floors of level 3 stood as this says after 40 and 92 seconds, and did not move with you far off */
   timers(dt){const L=this.L;if(!L.timers){L.timers=[];for(let i=0;i<4096;i++)for(const o of L.tiles[i].list)if(o.id===425||o.id===441)L.timers.push(o);}
-    if(!L.timers.length)return;const tick=(this.R.story||{}).timer_tick||1;
-    /* the only timer without flag bit 1 (level 24, 734 at 14, 40, flags 4) did not go off in a minute on DOSBox: such a timer waits */
-    for(const o of L.timers){if(o.gone||!(o.flags&2))continue;o.tt=(o.tt||0)+dt;if(o.tt>=Math.max(1,o.z)*tick){o.tt=0;this.trigger(o,o);if(this.teleporting){this.teleporting=false;return;}}}}
+    this.tmAcc=(this.tmAcc||0)+dt;while(this.tmAcc>=.25){this.tmAcc-=.25;const c=this.tmC|0;this.tmC=(c+1)&127;if(this.on('freeze_time'))continue;const X=Math.floor(this.P.x),Y=Math.floor(this.P.y);
+      for(const o of L.timers){if(o.gone||!(o.flags&2)||Math.abs(o.tx-X)>=8||Math.abs(o.ty-Y)>=8)continue;const p=(o.z&127)+1;if(Math.floor((c+1)/p)>Math.floor(c/p)){this.trigger(o,o);if(this.teleporting){this.teleporting=false;return;}}}}}
   /* stairs in the second game are a picture on a wall: the trigger sits in the solid square behind it and goes off when you walk into it */
   push(dt){if((this.pushWait=(this.pushWait||0)-dt)>0)return;const P=this.P,X=Math.floor(P.x),Y=Math.floor(P.y);
     for(const [i,j] of [[0,1],[0,-1],[1,0],[-1,0]]){const t=this.w.tile(X+i,Y+j);if(!t||t.type)continue;if((i?(i>0?X+1-P.x:P.x-X):(j>0?Y+1-P.y:P.y-Y))>.24||(Math.sin(P.yaw)*i+Math.cos(P.yaw)*j)<.35)continue;

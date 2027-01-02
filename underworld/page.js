@@ -19,14 +19,22 @@ let which=null,G=null,R=null,game=null,view=null,modList=[],running=false,panel=
 
 /* ---------- opening files ---------- */
 const want=/(^|\/)(DATA|CRIT|SOUND|CUTS)\/[^/]+$|(^|\/)UW2?\.EXE$/;
-async function take(list){const say=m=>{$('loadmsg').textContent=m;};say('Reading your files...');
+/* the original games' own saves, in a game folder's SAVE1 to SAVE4: read into the same places of ours, if those are empty, and only once each */
+const SAVED=/(^|\/)SAVE([1-4])\/(PLAYER\.DAT|LEV\.ARK|BGLOBALS\.DAT|SCD\.ARK|DESC)$/;
+async function oldSaves(g,all){const S=saveStore(g),GG=games[g];if(!S||!GG)return;const done=(opt.get('origsaves')||'').split(',').filter(Boolean),have=new Set(S.list().map(x=>String(x.slot)));let rules0=null,n=0;
+  for(const [slot,files] of [...all].sort())try{const d=files.get('PLAYER.DAT'),l=files.get('LEV.ARK');if(!d||!l||have.has(slot))continue;const k=g+RabSaves.fingerprint(d)+RabSaves.fingerprint(l.subarray(0,65536));if(done.includes(k))continue;
+      rules0=rules0||await rules(g);const gm=new UWGame.Game(GG,rules0,{}),i=UWOrigSave.load(gm,files,UW),P=gm.P,lab=JSON.stringify({n:String(P.name).slice(0,20),l:P.level});
+      if(S.save(slot,{text:gm.save()},lab).ok){opt.set('desc'+g+slot,i.desc||'');done.push(k);n++;}}catch(e){console.warn('the original save '+slot+' could not be read: '+e.message);}
+  if(n)opt.set('origsaves',done.slice(-40).join(','));return n;}
+async function take(list){const olds={uw1:new Map(),uw2:new Map()},keep=(g,p,b)=>{const m=SAVED.exec(p);if(!olds[g].has(m[2]))olds[g].set(m[2],new Map());olds[g].get(m[2]).set(m[3],b);};const say=m=>{$('loadmsg').textContent=m;};say('Reading your files...');
   try{const got={uw1:new Map(),uw2:new Map()};let newMods=0;
     for(const f of list)if(/\.ya?ml$/i.test(f.name))newMods++;   /* a mod now goes in a MODS folder, loaded in Step 2 */
     const img=list.filter(f=>/\.(gog|iso|bin|img)$/i.test(f.name)&&f.size>5e6).sort((a,b)=>b.size-a.size)[0];
-    if(img){const iso=await RabIso.openIso(img);for(const [p,e] of iso.files){const m=p.match(/^(UW2?)\/(.*)$/);if(!m)continue;const g=m[1]==='UW2'?'uw2':'uw1';if(!want.test(m[2])||/\.(ADV|MT)$/.test(m[2]))continue;got[g].set(m[2],await iso.get(p));}}
-    else for(const f of list){const p=(f.relPath||f.webkitRelativePath||f.name).toUpperCase().replace(/^\//,'');if(!want.test(p)||/SAVE\d/.test(p))continue;const k=p.match(/((DATA|CRIT|SOUND|CUTS)\/[^/]+|UW2?\.EXE)$/)[1],dir=p.slice(0,p.length-k.length);(take.dirs||(take.dirs=new Map()));if(!take.dirs.has(dir))take.dirs.set(dir,new Map());take.dirs.get(dir).set(k,new Uint8Array(await f.arrayBuffer()));}
-    if(take.dirs){for(const m of take.dirs.values()){if(!m.has('DATA/LEV.ARK'))continue;const g=m.has('UW2.EXE')||m.has('DATA/T64.TR')||m.has('DATA/BYT.ARK')?'uw2':'uw1';got[g]=m;}take.dirs=null;}
+    if(img){const iso=await RabIso.openIso(img);for(const [p,e] of iso.files){const m=p.match(/^(UW2?)\/(.*)$/);if(!m)continue;const g=m[1]==='UW2'?'uw2':'uw1';if(SAVED.test(m[2])){keep(g,m[2],await iso.get(p));continue;}if(!want.test(m[2])||/\.(ADV|MT)$/.test(m[2]))continue;got[g].set(m[2],await iso.get(p));}}
+    else for(const f of list){const p=(f.relPath||f.webkitRelativePath||f.name).toUpperCase().replace(/^\//,'');if(SAVED.test(p)){(take.olds||(take.olds=[])).push([p.slice(0,SAVED.exec(p).index+1).replace(/[^/]*$/,''),p,new Uint8Array(await f.arrayBuffer())]);continue;}if(!want.test(p)||/SAVE\d/.test(p))continue;const k=p.match(/((DATA|CRIT|SOUND|CUTS)\/[^/]+|UW2?\.EXE)$/)[1],dir=p.slice(0,p.length-k.length);(take.dirs||(take.dirs=new Map()));if(!take.dirs.has(dir))take.dirs.set(dir,new Map());take.dirs.get(dir).set(k,new Uint8Array(await f.arrayBuffer()));}
+    if(take.dirs){for(const [dir,m] of take.dirs){if(!m.has('DATA/LEV.ARK'))continue;const g=m.has('UW2.EXE')||m.has('DATA/T64.TR')||m.has('DATA/BYT.ARK')?'uw2':'uw1';got[g]=m;for(const [d,p,b] of take.olds||[])if(d===dir)keep(g,p,b);}take.dirs=take.olds=null;}
     let n=0;for(const g of ['uw1','uw2'])if(got[g].has('DATA/LEV.ARK')){games[g]=UW.openGame(got[g],g==='uw2');n++;}
+    for(const g of ['uw1','uw2'])if(olds[g].size)await oldSaves(g,olds[g]);
     if(!n&&!games.uw1&&!games.uw2){say(newMods?'Mods go in a MODS folder, one folder per mod, in Step 2. Now add your game files.':'Those files do not hold Ultima Underworld. Look for game.gog in your GOG folder, or a folder with DATA inside.');return;}
     say(newMods?'The .yaml files were not loaded: a mod goes in a MODS folder, one folder per mod, in Step 2.':'');const one=['uw1','uw2'].filter(g=>games[g]);if(one.length===1&&!take.noFront)front(one[0]);else showTitle();}
   catch(e){console.error(e);say('Could not read the files: '+e.message);}}
@@ -284,7 +292,9 @@ function useAhead(look){act(aimAt||target(0,0),look);}
 function held(){const h=$('held'),o=game&&game.holding;h.hidden=!o;if(o)h.querySelector('span').textContent='Use '+R.obj.get(o.id).name+' on...';}
 $('held').querySelector('button').onclick=()=>{game.holding=null;held();};
 function drawBack(){if(!game||!running||panel||game.conv||charge>=0||game.P.swimming)return;charge=0;const p=game.P.pitch;how=p>.18?'bash':p<-.3?'stab':'slash';game.P.drawn=true;}
-function letGo(){if(charge<0)return;const c=charge;charge=-1;$('power').hidden=true;if(!game||!running)return;if(c<.12){swing=null;return;}swing={t:0,how};game.aimThing=aimAt&&aimAt.o||null;setTimeout(()=>{if(running)game.strike(Math.min(1,c),how);},130);}
+function letGo(){if(charge<0)return;const c=charge;charge=-1;$('power').hidden=true;if(!game||!running)return;if(c<.12){swing=null;return;}swing={t:0,how};game.aimThing=aimAt&&aimAt.o||null;
+  /* Classic: an arrow goes where the pointer is, as the original's (UW.EXE 0x2776D) */let ray=null;if(classic&&classic.on&&mouse.on){target(mouse.x,mouse.y);const d=view.ray.ray.direction;ray={yaw:Math.atan2(d.x,-d.z),pitch:Math.atan2(d.y,Math.hypot(d.x,d.z))};}
+  setTimeout(()=>{if(running)game.strike(Math.min(1,c),how,ray);},130);}
 /* the arm and weapon at the bottom of the view: 28 pictures for each kind of weapon (three blows of nine, then ready) */
 let armPics=null;
 function arm(dt){const c=$('arm'),W=c.clientWidth||innerWidth,H=c.clientHeight||innerHeight;if(c.width!==W>>1||c.height!==H>>1){c.width=W>>1;c.height=H>>1;}const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);const P=game.P;if(swing){swing.t+=dt;if(swing.t>.45)swing=null;}if(!P.drawn||P.dead)return;
