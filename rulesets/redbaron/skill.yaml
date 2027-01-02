@@ -79,3 +79,17 @@ fight:
   # (ours) our fight's one skill figure, for the parts of it the game's skills do not reach (how well he leads, how soon
   # he sees an enemy behind him, how near and straight he waits to fire, how his aim wanders): the mean of these
   ours_mean: ["sight", "handling", "tactics", "courage"]
+
+# ---------- the D and T keys ----------
+# Which enemy the keys "plane to engage" and "greatest threat" pick (game, Baron.exe 0x4c57d0): the square of his distance,
+# times (weight x the sine, or for a threat the cosine, of half the angle I stand off his tail, + 1), times the same of half the
+# angle he stands off my nose; the least wins. What the program adds for its computer pilots alone (how many of
+# a flight are on him already, a pilot's tactics and nerve) is left out of the player's keys.
+targets:
+  miles: 3.5          # no farther than this
+  least_feet: 150     # nor nearer than this
+  above_feet: 1000    # nor this far above
+  below_feet: 3000    # nor this far below
+  engage: 3
+  threat: 9
+  mission: 2          # the mission's own target: so many times the square of his distance taken off

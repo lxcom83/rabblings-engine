@@ -11,7 +11,7 @@
      RabRBSingle.make(o)       a mission of the game's form from plain parts
      RabRBSingle.fromAir(o)    a mission flown here (our builder's) as the game would keep it: its flights and their routes
      RabRBSingle.place(id, divisions)  what a waypoint's place number names: {division: i} or {landmark: i}
-     RabRBSingle.pilot(id, {pilots, extras})  who flies a seat: {kind: 'player' | 'ace' | 'generic' | 'squadron', ...}
+     RabRBSingle.pilot(id, {pilots, extras, side, nation})  who flies a seat: {kind: 'player' | 'ace' | 'generic' | 'squadron', ...}
      RabRBSingle.at(flight, ms) where a flight is at a time of day along its route: {x, y, alt (map units), leg, wait, ahead}
      RabRBSingle.ACTIONS, FORMATIONS  the numbers the program shows with briefstr.dat 600 + action and 500 + formation
      RabRBSingle.UNIT                  map units to the foot (the program shows a height as units x 0.125 feet)
@@ -87,7 +87,8 @@ function dat(bytes){const r=reader(bytes),d={flag:r.u8(),day:r.u32(),ms:r.u32()}
    squadron's own, else a pilot number) and twelve paint records (i32 -1, or i32 then three bytes). The flight's bytes:
    0 its number, 4 the squadron (SQUADRON.DAT), 8 the squadron's role (0 bomber, 1 fighter, 3 bomber and recon: as each
    squadron's), 0x14 the mission type (briefstr.dat 300 + type), 0x18 the time it sets out (ms of the day), 0x1c how many
-   planes; 0xc, 0x10, 0xb0, 0xb4, 0xb8, 0xbc the mission generator's own (0x43b2ab sets them from its templates; not used here).
+   planes; 0xb4 the target's kind for the boards, 0xbc (float) how far they say it is, in map units: a
+   quarter over the straight line from the first waypoint in every one of the game's missions; 0xc, 0x10, 0xb0, 0xb8 the mission generator's own (0x43b2ab sets them from its templates; not used here).
    A waypoint's bytes: 0 its place (a division of BRIGADEn.DAT below their count, else a landmark: that count + its index
    in LNDMRKSn.DAT), 0xc x and 0x10 y (map units), 0x14 the ground's height there, 0x18 the time it is reached (ms of the day),
    0x1c the height to fly at (above the sea), 0x20 to 0x23 four bytes (0x20 'at' or 'to' the height, 0x21 whether to show the
@@ -96,6 +97,7 @@ function dat(bytes){const r=reader(bytes),d={flag:r.u8(),day:r.u32(),ms:r.u32()}
 function mis(bytes){const r=reader(bytes),m={stamp:r.raw(8)};m.player={flight:r.u32(),position:r.u8()};const n=r.u32();if(n>32)throw new Error('Too many flights ('+n+').');m.flights=[];
   for(let k=0;k<n;k++){const raw=r.raw(FLIGHT),v=new DataView(raw.buffer),U=o=>v.getUint32(o,true);
     const f={raw,id:U(0),squadron:U(4),role:U(8),type:U(0x14),start:U(0x18),count:U(0x1c),waypoints:[],planes:[],pilots:[],paint:[]};
+    f.targetKind=U(0xb4);f.reach=v.getFloat32(0xbc,true);   /* (certain) what the boards call the target (briefstr.dat 400 + kind) and how far they say it is, in map units */
     const nw=U(0xc0);if(nw>30)throw new Error('A flight has too many waypoints ('+nw+').');
     f.escort=U(0xcc)?r.i32():null;
     for(let i=0;i<nw;i++){const w=r.raw(WAYPOINT),q=new DataView(w.buffer),I=o=>q.getInt32(o,true);
@@ -108,6 +110,11 @@ function dsc(bytes){return C.single(bytes);}
 /* the player's flight: the last of that number (the reader keeps the last flight whose number matches, 0x43dee5; two flights
    can share a number) */
 function playerFlight(m){let f=null;for(const g of m.flights)if(g.id===m.player.flight)f=g;return f;}
+
+/* (game, 0x452430, 0x46216f, 0x4bb000) the distance the boards give: whole miles, cut, and kilometres cut again from those */
+const OVER=1.25;
+function shown(units,km){const m=Math.floor(units/42240);return km?Math.floor(m*1.609):m;}
+function away(f,km){const W=f.waypoints,t=W.find(w=>w.place===f.target)||W[1]||W[0];return shown(f.reach>0?f.reach:OVER*Math.hypot(t.x-W[0].x,t.y-W[0].y),km);}
 
 /* ---------- writing ---------- */
 function writeDat(d){const w=writer();w.u8(1);w.u32(d.day|0);w.u32(d.ms|0);putPilot(w,d.pilot||{});w.u32(d.map|0);w.u8(d.keep==null?1:d.keep);
@@ -142,8 +149,14 @@ function read(files){const out={problems:[]};const tryit=(k,f)=>{if(!files[k]){o
 /* what a place number names: the divisions of BRIGADEn.DAT come first, then the landmarks of LNDMRKSn.DAT */
 function place(id,divisions){const n=divisions|0;return id<n?{division:id}:{landmark:id-n};}
 /* who sits in a seat: the .DAT's own pilot, an ace of PILOTS.DAT (191 + his number), a pilot of the .DAT's list (the same),
-   or one of the squadron's own (-2, or a number nothing answers to: the program leaves the seat empty, ours fills it so) */
-function pilot(id,o){o=o||{};if(id===PLAYER)return {kind:'player'};if(id<PLAYER)return {kind:'squadron'};const no=id-PLAYER;
+   or one of the squadron's own (-2, or a number nothing answers to: the program leaves the seat empty, ours fills it so).
+   A few of the game's missions number their aces by an older PILOTS.DAT: read by today's, a German leads Americans and a
+   Frenchman the British. The original shows the right man (under Wine, MISSION3: 251 is Thaw, 211 Luke; MISSIONA's own
+   words name Proctor, its 193). side (the squadron's) given: an ace of the other side, or of none, is looked up in OLD */
+const OLD={2:62,9:60,20:21,54:55,60:0};
+function pilot(id,o){o=o||{};if(id===PLAYER)return {kind:'player'};if(id<PLAYER)return {kind:'squadron'};let no=id-PLAYER;
+  const own=q=>!o.side||!q.side||q.side===o.side&&!(o.nation==='british'&&q.nation==='french');
+  if(OLD[no]!=null&&!(o.extras||[]).some(p=>p.no===no)){const a=(o.pilots||[]).find(p=>p.no===no);if(!a||!own(a))no=OLD[no];}
   const ex=(o.extras||[]).find(p=>p.no===no);if(ex)return ex.generic?{kind:'generic',pilot:ex,level:ex.surname,skills:ex.skills}:{kind:'ace',pilot:ex,skills:ex.skills,name:ex.name};
   const ace=(o.pilots||[]).find(p=>p.no===no);if(ace)return {kind:'ace',pilot:ace,skills:ace.skills,name:ace.name};return {kind:'squadron',missing:id};}
 /* where a flight is at a time of day: along its route by the times the waypoints are reached (each action held for its
@@ -189,6 +202,6 @@ function fromAir(o){const sp=o.speed||45,U=26.2,nDiv=o.divisions|0,julian=(o.day
   const me=flights[player.flight];
   return make({map:o.map,day:julian,ms:o.ms|0,name:o.name,text:o.text,type:o.type,squadron:me.squadron,pilot:o.pilot,player,flights});}
 
-const api={fromAir,dat,mis,dsc,read,playerFlight,write,writeDat,writeMis,writeDsc,make,place,pilot,at,ACTIONS,FORMATIONS,PLAYER,UNIT};
+const api={fromAir,dat,mis,dsc,read,playerFlight,write,writeDat,writeMis,writeDsc,make,place,pilot,at,away,shown,OVER,ACTIONS,FORMATIONS,PLAYER,UNIT};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBSingle=api;
 })(typeof window!=='undefined'?window:globalThis);

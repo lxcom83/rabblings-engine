@@ -58,6 +58,12 @@ upper wings, the elevator and the rudder; their material lists name the plane's 
 plane it came from). On the page a plane shot down throws a few of these and they tumble to the ground (`rbwreck.js`;
 which pieces the program throws, and how, were not followed: ours).
 
+**A part's states** (certain: every shape of `rb.vol` read, 2 January 2027). A part (81) with more than one mesh holds its states,
+one drawn at a time. Two: whole, broken. Eight: a control surface centred, broken, then three steps with its trailing edge up
+(a rudder's to the right) and three the other way; the struts out by the ailerons have eight too, as they move with them.
+Three: a strut whole, broken and one more not read; a ground object's whole, wrecked and one more. Twenty-six: the propeller.
+Eight pictures of `fire2.pab` to `fire9.pab`: a fire. Which state a plane's part is in is its damage's and its stick's.
+
 ## Maps (`BARON0.TED` to `BARON4.TED`)
 A VOL archive with numbered entries. 100 the header (u32 at 28 and 32: the map's size, 2^18 units a block), 200 the material
 lists it was made with (`sbaron.dml` and so on: s, f, w for the seasons), 300 the heights, 262444 the table of blocks,
@@ -130,6 +136,15 @@ Who goes when (0x4ac4f0): looked at every `takeoffIntervalSecs` (the program's o
 first, then the next plane once the one ahead is gone or faster than 5 miles an hour (0x405050 gives miles an hour). A plane is
 away when it is ten feet up. His own turn shows "You can take off now" (0x52fd41); until then a computer pilot sits at no
 throttle (0x408cd0). One flight has a field at a time (0x418c00), until it is all away (0x4ac6c3).
+Landing (0x4ac340, 0x4ac380, 0x408270): it begins within four miles of the field when the flight's waypoint is its landing. The
+planes are sent down one at a time, ten seconds apart, from the last seat to the first (the scan runs down the seats); the
+player's own turn shows message 13. Until his turn the leader circles his place at 1300 feet (radius 8870 feet, 90 miles an
+hour: 0x409340) and the others keep formation on him. Sent down, a plane above 900 feet circles at 600; below that it
+steers for a point on the line in, 0.6 of the distance left up it and up to 0.4 more the worse it is lined up (7392 feet at
+most), at 0.0541 of that in height (500 feet at most), its speed 23.25 x the fourth root of its height in feet, in miles an
+hour; below 50 feet it holds the field's heading. Out of line by more than 60 degrees to the place or 100 in heading it goes
+round at 275 feet (judged again every 20 seconds), and within 100 feet of the place but over 40 up it goes round at 300.
+Near the ground the program sets the plane's height directly.
 Layouts: a landmark of kind KK with layout NN is set out by `lo02KKNN.dat` (aerodromes lo0200, cities lo0201, supply dumps
 lo0202, rail yards lo0203, bridges lo0204, factories lo0205, towns lo0207, villages lo0208; the numbers in use match the
 files exactly). Records of 20 bytes: u8 class, u8 number (shape cc nn 8000.dts, object cc x 100 + nn in `entystrs.dat`),
@@ -291,10 +306,10 @@ cockpit.dat plane that has one (German: the Albatros D.II, 03 04).
 `PANEL` + side (G, A, F) + set (A 6 to 11 instruments, B 10 to 18, E 12 to 19: few, some, all) + `.DAT`: dated header
 (u16 count, u16 20 at 20), records from 100 of five i32: the instrument, its picture's top left on the full 640-wide panel,
 and on the small panel (-1 where it has none). Instruments: French 2k, German 2k+1, Allied 34+k, for k = 0 clock,
-1 altimeter, 2 sensitive altimeter, 3 airspeed, 4 tachometer, 5 small tachometer, 6 climb, 7 temperature, 8 fuel, 9 slip,
-10 bank, 11 compass, 12 real compass, 13 vertical compass, 14 artificial horizon, 15 oil, 16 g meter (the order of the
-game's own instrument classes in Baron.exe; checked by each picture's size against its place and by the words on the
-dials); Allied fittings 100 blip switch, 101 magneto, 102 bubble, 103 plaque, 104 second plaque; German 105 clamp (the
+1 altimeter, 2 sensitive altimeter, 3 airspeed, 4 tachometer, 5 climb, 6 temperature, 7 fuel, 8 oil, 9 slip,
+10 bank, 11 compass, 12 real compass, 13 vertical compass, 14 artificial horizon, 15 g meter, 16 small tachometer (read
+from the program's own table, 0x4d9465, whose 108 entries at 0x4db608 each name their pictures; until 2 January 2027 we
+had the order of its classes in memory instead, which set six of the dials in each other's places); Allied fittings 100 blip switch, 101 magneto, 102 bubble, 103 plaque, 104 second plaque; German 105 clamp (the
 brackets under the dials), 106 blip switch, 107 switch.
 
 Dial pictures, PBMP (a few replaced by 8-bit BMPs with their own palette in `3dpatch.vol`): side letter (g, a, f), `l`
@@ -303,7 +318,7 @@ and `rpm2` (German `rpm2` is the big tachometer, the others' `rpm`), `vrsp`, `te
 `ball`, `slp2` with `ball2`, `cmpfc` (window open at the top) over `compas2` (a strip read from behind: 175 columns a turn,
 N at 0, the numbers falling to the right), `gyro` over the card at the left of `gyfac`, `hztrm` over the ring at the left
 of `hzinr`; the fittings `blip`, `magn`, `bubl`, `plaq`, `plaq2`, `clmp`, `swtc`. Palette colour 0 is see-through. The
-French have no sensitive altimeter or horizon pictures: their altimeter and the Allied horizon stand in.
+French have no sensitive altimeter or horizon pictures: the program gives them the Allied ones.
 There are no needle pictures: the game draws the needles. Their sweeps here are our reading of the dials' numbers:
 height a twelfth of a turn a thousand feet; sensitive altimeter a turn a thousand (short hand ten thousand); airspeed 50
 mph at one o'clock and 10 mph a twelfth, 160 at twelve; German tachometers 400 to 1600 rpm (400 at about one o'clock,
@@ -313,8 +328,8 @@ minute a twelfth; oil 40 at nine, 100 at twelve, 160 at three; fuel empty at ele
 **Our own dials (the look's Dials option, Rabblings side).** Where we have drawn a face for one of the game's instruments
 (`redbaron/art/gauge-*.png`: clock, altimeter, airspeed, the tachometers, fuel, oil, the compasses, bank), it is drawn
 in the game's dial's place and at its size, the card turned for a compass and our needles turned by `art/gauges.json`.
-A French sensitive altimeter is their ordinary one, so ours stands for it too. The game's own stays for the rest (the
-other sensitive altimeters, climb, heat, horizon, g, the fittings) and for any instrument that is not round in the game
+The game's own stays for the rest (the
+sensitive altimeters, climb, heat, horizon, g, the fittings) and for any instrument that is not round in the game
 (the slip's tube). Classic draws only the game's own.
 
 ## The dated tables, read again
@@ -369,7 +384,7 @@ aircraft's mind. How sure: **certain** where the code was followed, **reading** 
   game's skills were not followed into (how truly he leads, how soon he sees an enemy behind him, how near and straight he
   waits to fire, how his aim wanders) go by the mean of four of his skills (ours). A dogfight's enemy is a generic pilot of
   a Random level. Our wingmen are of our own squadron's quality (ours: the game crews them from the day's roster). Nerve
-  does not yet change during a fight (the program lowers and restores it; not followed).
+  does not change during a fight, in the program or in ours (certain: every write to it is where a pilot is made or read).
 
 ## Strings (`rbshell.vol`: `mission.dat`, `briefstr.dat`, `debrfstr.dat`, `entystrs.dat`, `aerostr.dat`, `snames.dat` ...)
 Dated tables of 84-byte records: u32 id, then the text (80 bytes, ending in 0). `entystrs.dat` names every object class by
@@ -697,7 +712,7 @@ then throws it away, so every pilot under the second figure is called an Ace: a 
 (a flag whose setting was not found), a delay before September 1918 tied to a date kept at 0x598cb4, which machine a rank is
 given, the other squadrons' own missions, where in the flight a pilot's hurt is decided, and the duels and newspapers below.
 
-**Duels** (read in the program, not yet played by ours). The room is `rmchalng.bmp/.pal/.pba` (film `RMCHALNG.FLC`):
+**Duels** (read in the program; nothing in the released game opens the room, so ours has none). The room is `rmchalng.bmp/.pal/.pba` (film `RMCHALNG.FLC`):
 View, View Flight Plan, Fly Challenge, Realism, Campaign, Main Menu, Quit; `challist.pba` is its Select Ace list,
 `rmchview.pba` goes with the letter (`challeng.txt`, sent from 0x4c15e0). Its words are records of `planrstr.dat`: no ace
 to challenge, none issued, no reply so far, the message is dropped by the next reconnaissance flight, a few days for a reply.
@@ -927,8 +942,7 @@ none saved; its pilot record is the one a single mission's `.DAT` holds, above),
 laying the small dial pictures (`gs-*`, `as-*`, `fs-*`) there over the side's `g-cpit.bmp` / `a-cpit.bmp` (256 by 127 and
 141) fits them to its brackets: that is the small panel, for the game's Low Res screen. We have no low-resolution screen, so
 it is not drawn. **The 2D cockpit's other pictures** (`cockpit.dat`'s top wing, `wind*` damaged wings, windscreen, guns,
-sides, lower wing; all listed above) belong to the game's 2D cockpit, which we do not have yet: our cockpit is the 3D one
-with the 2D panel set in it.
+sides, lower wing; all listed above) belong to the game's 2D cockpit, drawn as the game draws it since 30 December (`rbpit.js`).
 
 ## The shell: films, pictures and music
 Read by `redbaron/rbshell.js`, `lib/fli.js` and `lib/avi.js`; the names are the game's own, as `Baron.exe` lists them.
@@ -1112,6 +1126,31 @@ original's screen), **reading**, **ours**.
 - **The game's day numbers** (certain): a single mission's day is the Julian day at the day's start, one less than the
   astronomers' noon number: the original's builder saves 2421745 for 1 June 1918.
 
+## The Paint Shop (`rbshell.vol`, `redbaron/rbpaint.js`)
+
+Who may use it (certain, 0x432f90): the squadron's senior pilot (no other of it with a higher rank, or the same rank and more points)
+for his own plane and the squadron's; an ace (five victories) for his own; no one else ("You do not have the rank ...", `rmsquad.dat`).
+The shop is `rmmark.bmp` in `rmmark.pal` with `rmmark.pba` (heading, Paint Plane, Squadron Ops, the blank plate up and down): his
+squadron's planes that day in rows 43 dots apart from 85, a plate each for Self and Squadron Assignments: None Available, Unassigned or the
+configuration's name, which opens the Configurations list (`paintcfg.pba`) with Unassign first. Paint Plane is `rmpaint.bmp`,
+`rmpaint.pal`, `rmpaint.pba`, its words `rmpaint.dat`: the parts in the order of the plane's own material list, the pictures
+of a part by number (the squadrons', then from 191 the aces'), stopping at either end; Apply, Cancel, Import, Export, Load (`paintcfg.pba` 0), Save
+(13, a name of eight letters), Plane List (`rmpaint2.pba`), `impexp.pba` for the textures, `mssgpnt.pba` for its messages (`mssgcp`, `mssgpl`, `mssgpr`
+are the same box for the campaign, the planner and the preferences). A `.cfg` of its `Paint` folder is 272 bytes: u32 0xFABB, u32 the
+plane, 15 parts of 16 bytes from 8 (0xff, the picture's number, a file name), the name at 248. Ours are kept in the browser, and
+a picture comes in and goes out as a `.bmp` of 256 colours, 256 by 256 at most, as the game's.
+
+## After a mission (`rbshell.vol`, `Data/Video`)
+
+A medal: `alymedal.bmp` (`germedal.bmp`) in the medal's own palette, the ceremony's film (by medal and nation: `brmedbr`, `usmedfr`, `usmedus`,
+`frmedfr`, `germed`), then the medal's film at its own place, then three lines (`debrfstr.dat` 60 to 65). A letter: the same pictures or
+`alydisp.bmp`, `alycourt.bmp`, the sheet `prompage.bmp` or `discpage.bmp` at 162, 81, its words from `dis*.txt`, and Continue to a film
+(`alypromo`, `alylabor`, `alyshot`, `alyhang`). The films share one set of browns, which the pictures are drawn in. The plates are `book.pba`'s.
+
+## The words that end a flight
+
+`Data/tpref.dat` 2000 to 2006: landed, too damaged to fly, died, the mission complete, incomplete, in hostile territory, bailed out.
+
 ## Sounds (`rb.vol`'s numbered `.wav` files; the shell's in `rbshell.vol`)
 Read by `redbaron/rbsound.js`. Which file plays for which event, and every figure the game plays them by, is in the
 ruleset `rulesets/redbaron/sounds.yaml`, worked out from `Baron.exe` and marked there line by line as certain (the code
@@ -1177,4 +1216,4 @@ the program's rule.
 The units of a division's record in a single mission's `.DAT`, the campaign's news and history, the intro's
 Indeo 4 pictures (not practical: see the shell above), the small (320-wide) panel and the 2D cockpit's other pictures
 (worked out but not drawn, as above), what the multiplayer program (`Baronmmp.exe`) does with the sounds, and the further test the program makes before the
-wheels' touchdown is heard. The planes' damage tables are read (`rbdamage.js`) but the fight does not use them yet.
+wheels' touchdown is heard.

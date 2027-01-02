@@ -202,7 +202,10 @@ function create(cfg){const R=cfg.rules,rnd=cfg.rnd||Math.random,started=[],count
     if(w.on){if(!wind)wind=B.make(W.sound,{loop:true,event:'wind'});if(!wind)return;wind.hz=w.hz;wind.base=w.volume;if(!B.active(wind))B.play(wind);}else if(wind&&B.active(wind))B.stop(wind);}
   /* the mission's bombs and ground targets (flight/mission.js): a falling bomb carries its sound, a burst and a target
      destroyed are explosions, a wreck burns */
+  const gunS=new Map();
   function mission(M){const g=M&&M.ground;if(!g)return;
+    /* the machine guns on the ground, each with its side's own loop while it fires (rbguns.js) */
+    if(M.guns)for(const e of M.guns.guns){const s=gunS.get(e);if(e.on&&!s)gunS.set(e,ev(e.side==='german'?'ground_gun_german':'ground_gun_allied',{at:e.p.pos})||true);else if(!e.on&&s){if(s!==true)B.stop(s);gunS.delete(e);}}
     if(g.bombList){const seen=new Set(g.bombList);for(const b of g.bombList)if(!bombs.has(b))bombs.set(b,{s:ev('bomb_falling',{follow:b}),b});
       for(const [b,x] of bombs)if(!seen.has(b)){if(x.s)B.stop(x.s);ev('explosion',{at:b.pos});bombs.delete(b);}}
     for(const t of g.targets||[]){const f=fires.get(t);if(t.dead&&!f){const at={x:t.x,y:t.y+num(t.top,0)*.5,z:t.z};ev('explosion',{at});fires.set(t,{s:t.burn>0?ev('ground_burning',{at}):null});}
@@ -224,7 +227,7 @@ function create(cfg){const R=cfg.rules,rnd=cfg.rnd||Math.random,started=[],count
     gun(e,state){const t=T.get(e);if(t)t.gunForced=state===null||state===undefined?null:String(state);},
     /* a plane's wing damage as a share, for the airframe's limits, where the page keeps damage by part */
     partDamage(e,share){const t=T.get(e);if(t)t.partDamage=share;},
-    stopAll(){B.stopAll();T.clear();bombs.clear();fires.clear();wind=null;begun=false;note=null;},
+    stopAll(){B.stopAll();T.clear();bombs.clear();fires.clear();gunS.clear();wind=null;begun=false;note=null;},
     heard(){return {started:started.slice(),counts:Object.assign({},counts),engine:note?Object.assign({},note):null,voices:B.voices,live:B.live,missing:[...missing],wind:wind&&B.active(wind)?{hz:wind.hz,volume:wind.base}:null};}};}
 
 /* ---------- (ours) sounds of our own for a copy that lacks a file: an engine's drone and a gun's rattle, as the page had

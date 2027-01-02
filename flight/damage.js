@@ -32,6 +32,7 @@
        D.fuel 0..1, D.leak, D.fire (null or {where, t}), D.pilot {wound: '' | 'light' | 'serious' | 'dead'}, D.crew [...],
        D.engines [{damage, running, output}], D.gunsOut, D.lost ('' | 'pilot' | 'wing' | 'tail' | 'fuselage' | 'fire'),
        D.disabled (true: no engine left turning), D.hurt (true: badly enough hurt to break off), D.share 0..1 (all of it)
+       D.taken 0..1                 the share its parts have lost, also once it is lost (share is then 1)
        D.report()                   -> [{name, share, gone, note}] the parts that are hurt, worst first, for a panel or a debrief
        D.summary()                  -> a few words: 'Sound' | 'Left aileron hit, fuel leak' ...
      An event: {kind, part, text}. kind: 'hit' (a part first hurt past a third), 'gone', 'control', 'leak', 'fire', 'fireout',
@@ -232,7 +233,7 @@ function create(table,o){o=o||{};const T=table&&table.parts&&table.parts[0]&&tab
     F.power=pw/engines.length;F.yaw=yaw/engines.length;   /* (more pull on the right swings the nose left: positive, as the rudder's yaw) */
     let wd=0,wn=0,off=0;for(const p of parts)if(p.kind==='wing'){wn++;wd+=p.share;if(p.gone)off++;}F.drag=wn?.35*wd/wn+.12*off:0;
     const w=D.pilot.wound;F.stick=w==='serious'?R.wounds.seriousStick:D.pilot.t>0?R.wounds.lightStick:1;F.reach=w==='serious'?R.wounds.seriousReach:1;
-    let sum=0;for(const p of parts)sum+=Math.min(p.strength,p.damage);D.share=D.lost?1:Math.min(1,sum/total);
+    let sum=0;for(const p of parts)sum+=Math.min(p.strength,p.damage);D.taken=Math.min(1,sum/total);D.share=D.lost?1:D.taken;
     D.disabled=engines.every(E=>E.output<=0);D.hurt=!!D.lost||D.disabled||D.share>=R.hurt.share||F.power<R.hurt.power||!!D.fire||w==='serious'||F.liftL<.8||F.liftR<.8||F.elev<.55;}
   function lose(why,list,part){if(D.lost)return;D.lost=why;ev(list,'lost',part,why==='pilot'?'Pilot killed':why==='wing'?'A wing has gone':why==='tail'?'The tail has gone':why==='fire'?'Burning':'The fuselage has broken');}
   function destroy(p,list,quiet){if(p.gone)return;p.gone=true;p.damage=Math.max(p.damage,p.strength);p.share=1;

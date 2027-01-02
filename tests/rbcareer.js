@@ -54,6 +54,9 @@ fate:
   captive: {throw: 8, free_at: 5, month_days: 20}
   wounds: {maimed: 2, power: 2, hospital_days: 100, spread: [0.5, 1]}
 injury:
+  levels: [{under: 0.5, hurt: 0.1}, {under: 0.75, hurt: 0.25}, {under: 0.9, hurt: 0.5}, {under: 1, hurt: 1}]
+  grave: 0.375
+  throws: {shot: 3, crashed: 1}
   shot: {killed: 0.3, wounded: 0.4, range: [0.2, 0.6]}
   crashed: {killed: 0.1, wounded: 0.5, range: [0.1, 0.5]}
   hit: {over: 0.6, slope: 1, less: 0.2, range: [0.1, 0.3]}
@@ -81,6 +84,7 @@ missions:
   targets: [3, 4]
   grades: [[7, 2], [5, 1], [3, 0], [0, -1]]
 conduct:
+  razed: {buildings: 9, chance: 0.25, other: 0.5, grave: [0], always: [6]}
   friend_hit_chance: 0.5
   hits_over: 9
   excuse_units: 50
@@ -260,6 +264,14 @@ const quiet={grade:3,kills:[],plane:6,where:{home:true}};                       
  /* (ours) how badly he is hurt when the flight does not say */
  {const away={grade:3,kills:[],plane:6,where:{home:false,friend:99,enemy:1}},taken=(o,n)=>{let c=0;for(let s=1;s<=n;s++){const p=pilot({day:d(1917,6,1)});K.debrief(W,p,o,seeded(s));if(p.status==='pow')c++;}return c;};
   check(taken(Object.assign({},away,{time:10}),60)===0&&taken(Object.assign({},away,{time:10,hurt:.3}),60)>0&&taken(Object.assign({},away,{time:300}),60)>0&&taken(Object.assign({},away,{time:10,kills:[29]}),60)>0,'(ours) a mission left in the air within the grace window, unhurt and with no victory, counts as turned back; later, hurt, or after a victory he is down where he is');}
+ {const L=R.injury.levels,one=(o,x)=>{const p=pilot({day:d(1917,6,1)});const e=K.debrief(W,p,Object.assign({grade:3,kills:[],plane:6,down:null,where:{home:true}},o),x);return {p,e};};
+  check(one({wound:'dead'},fixed(.5)).p.status==='killed'&&one({wound:'light'},fixed(.5,.5)).p.wounds===1&&one({wound:''},fixed(.5)).p.wounds===0,'a wound in the air is the flight\'s own: killed, wounded or whole');
+  check(L.length===4&&L[3].hurt===1&&one({wound:'',down:'crashed',where:{home:false,friend:0,enemy:99}},fixed(.95)).p.status==='killed'&&one({wound:'',down:'crashed',where:{home:false,friend:0,enemy:99}},fixed(.1)).p.status!=='killed','a crash throws for him once more, by the same four levels');
+  const pts=(o)=>K.score(W,pilot({day:d(1917,6,1)}),Object.assign({plane:6,kills:[],hurt:0},o),0).air;
+  check(pts({dealt:[{plane:6,share:.5,friend:false}]})>0&&Math.abs(pts({dealt:[{plane:6,share:.5,friend:false}]})*2-pts({dealt:[{plane:6,share:1,friend:false}]}))<1e-6&&pts({dealt:[{plane:6,share:.5,friend:true}]})<0,'damage done counts by its share, and against him when it was a friend\'s');
+  const off=(o,...x)=>K.debrief(W,pilot({day:d(1917,6,1),rank:2}),Object.assign({grade:3,kills:[],plane:6,down:null,where:{home:true},wound:''},o),fixed(...x)).map(e=>e.kind);
+  const hit=n=>off({dealt:[{plane:6,friend:true,rounds:n,share:.2}]},.1);check(hit(R.conduct.hits_over+1).includes('reprimand')&&!hit(R.conduct.hits_over).includes('reprimand'),'more than the count of rounds on a friend brings a reprimand, no more than it none');
+  check(off({razed:[{id:'9.6',how:'bomb',friend:false}]},.1).includes('demoted')&&!off({razed:[{id:'9.0',how:'bomb',friend:false}]},.1).includes('demoted'),'the church destroyed is an offence even when it is the enemy\'s; a hangar of his is not');}
  const I=R.injury;let fates={};for(let s=1;s<300;s++){const p=pilot({day:d(1917,6,1)});K.debrief(W,p,{grade:3,kills:[],plane:6,down:'shot',where:{home:false,friend:0,enemy:99}},seeded(s));fates[p.status]=(fates[p.status]||0)+1;}
  check(fates.killed>300*I.shot.killed*.6&&fates.killed<300*I.shot.killed*1.5&&fates.active>60&&!fates.pow,'shot down over his own side with nothing known of his hurt (ours): killed about as often as the ruleset says '+JSON.stringify(fates));
  /* an older flight's shape still works: over the enemy's side means near him and far from friends */

@@ -137,7 +137,24 @@ function create(o){if(typeof document==='undefined')return null;
     if(has('escaped')){const e=ev.find(x=>x.kind==='escaped'),m=Math.max(1,Math.round(((p.day-(e.day||p.day))||30)/30));out.push({bmp:'prison.bmp',flc:'escape.flc',lines:['After '+(m===1?Wd(56):m+' '+Wd(57))+', '+who+' '+Wd(58)+'.'].concat(rejoin)});}
     if(has('maimed'))out.push({bmp:ally?'alydisab.bmp':'gerdisab.bmp',flc:(ally?'aly':'ger')+'hosp.flc',lines:[who+' '+Wd(50)+'.',Wd(51)+'.']});
     if(has('killed'))out.push({bmp:ally?'alydeath.bmp':'gerdeath.bmp',flc:p.nation==='american'?'usdeath.flc':(ally?'aly':'ger')+'death.flc',lines:[who+' '+(Wd(46)||'was killed')+'.']});
-    return out.filter(s=>s.lines.every(Boolean));}
+    /* then what HQ sends him, as the program's own scenes: his medals, his promotion, or the court's letter */
+    return awardScreens(ev,p).concat(out.filter(s=>s.lines.every(Boolean)));}
+  /* (game, 0x4f37d0) each medal's films by who wears it: the ceremony, the medal's own and its place, its palette, how it is worded
+     (1 achievements in air combat, 2 above and beyond the call of duty, 3 outstanding valor: debrfstr.dat 61, 64, 65) */
+  const CEREMONY={british:{b:'brmedbr',f:'usmedfr',a:'usmedus'},french:{b:'frmedfr',f:'frmedfr',a:'usmedus'},american:{b:'usmedus',f:'usmedfr',a:'usmedus'}};
+  const MEDAL=[['brmed4','b',257,70,3],['brmed3','b',250,73,2],['brmed2','b',244,65,1],['brmed1','b',250,67,1],['usmed2','a',259,71,3],['usmed1','a',247,71,1],['frmed3','f',211,73,2],['frmed2','f',251,71,1],['frmed1','f',247,73,1],
+    ['grmed5','g',196,79,2],['grmed6','g',226,76,3],['grmed4','g',200,82,2],['grmed3','g',197,73,1],['grmed2','g',212,142,1],['grmed1','g',235,86,1]];
+  /* each letter's scene: the picture behind, the sheet, the film on Continue */
+  const LETTER={promotion:['medal.bmp','prompage.bmp','promo.flc'],reprimand:['disp.bmp','discpage.bmp',null],warning:['disp.bmp','discpage.bmp',null],cleared:['court.bmp','discpage.bmp',null],demoted:['court.bmp','discpage.bmp',null],prison:['court.bmp','discpage.bmp','labor.flc'],executed:['court.bmp','discpage.bmp','shot.flc']};
+  function awardScreens(ev,p){const out=[],Wd=k=>W.words.get(k)||'',G=p.side==='german',pre=G?'ger':'aly',say=d=>C2().longDate(d,W.strings);
+    const B=root.RabRBBoard,flown=B&&B.LOG.last&&B.LOG.last.day!=null?B.LOG.last.day:p.day;
+    for(const e of ev)if(e.kind==='medal'&&MEDAL[e.medal]&&W.words.get(60)){const [m,who,x,y,w]=MEDAL[e.medal],had=p.medals.filter(z=>z.medal===e.medal).length>1;let f=m;
+      if(e.medal===8&&had)f='frmed12';if(e.medal===1)f+=p.nation==='french'?'f':p.nation==='american'?'u':'';if((e.medal===6||e.medal===8)&&p.nation!=='french')f+='u';
+      out.push({award:true,bmp:pre+'medal.bmp',flc:(who==='g'?'germed':(CEREMONY[p.nation]||CEREMONY.british)[who])+'.flc',flc2:f+'.flc',at2:e.medal===8&&had?[244,73]:[x,y],pal:f.replace(/[fu]$/,'')+'.pal',
+        lines:[Wd(62)+' '+say(flown)+', '+K.ranks(W,p.nation)[p.rank]+' '+p.name+' '+Wd(60),Wd(63)+' '+K.medalName(W,e.medal),Wd([0,61,64,65][w])+'.']});}
+    for(const e of ev){const L=LETTER[e.kind],t=L&&K.letter(W,p,e);if(!t)continue;const fl=L[2]==='shot.flc'&&/^disexch/.test(e.letter||'')?'hang.flc':L[2];
+      out.push({letter:t,bmp:pre+L[0],page:L[1],flc:fl?pre+fl:null,tint:fl?null:pre+'labor.flc'});}
+    return out;}
   const C2=()=>root.RabRBCampaign||(typeof require!=='undefined'?require('./rbcampaign.js'):null);
   /* ---------- after a mission ---------- */
   function debrief(M){if(!P||!M||!M.result||M.careerDone)return;M.careerDone=true;const p=P,o2=M.outcome||M.result.outcome||{grade:M.result.grade,kills:[]};
@@ -161,7 +178,7 @@ function create(o){if(typeof document==='undefined')return null;
   /* the rooms (rbrooms.js) show these screens inside their own pictures: mount(el) puts the box there, mount(null) back */
   function mount(at){if(at){at.append(box);box.classList.add('inroom');}else{if(box.parentNode!==document.body)document.body.append(box);box.classList.remove('inroom');box.hidden=true;}}
   function flyNext(){const p=P;if(p&&p.status==='active'&&p.next){box.hidden=true;o.fly(p.next,p);return true;}return false;}
-  return {save,open,debrief,mount,flyNext,medalPic:n=>{const u=medalPic(n);return u&&!/^(https?:|data:|\/)/.test(u)&&typeof location!=='undefined'?new URL(u,location.href).href:u;},squadron:()=>P?squadron():open(),record:()=>P?record():open(),transfer:()=>P?transfer():open(),newPilot:async()=>{await world();if(W)newPilot();else open();},world,get pilot(){return P;},get box(){return box;},get room(){return room.hidden?null:roomPic;},
+  return {screens:(ev,p)=>awardScreens(ev,p),save,open,debrief,mount,flyNext,medalPic:n=>{const u=medalPic(n);return u&&!/^(https?:|data:|\/)/.test(u)&&typeof location!=='undefined'?new URL(u,location.href).href:u;},squadron:()=>P?squadron():open(),record:()=>P?record():open(),transfer:()=>P?transfer():open(),newPilot:async()=>{await world();if(W)newPilot();else open();},world,get pilot(){return P;},get box(){return box;},get room(){return room.hidden?null:roomPic;},
     /* for the game's own books (rbbooks.js): the kept pilots, one chosen, a new one enlisted, one deleted */
     pilots(){const s=S();if(!s)return [];return s.list().filter(r=>/^pilot-/.test(r.slot)).map(r=>{const L=s.load(r.slot);return {slot:r.slot,pilot:L.ok?L.data:null};}).filter(r=>r.pilot).sort((a,b)=>a.slot.localeCompare(b.slot,undefined,{numeric:true}));},
     choose(sl){const s=S(),L=s&&s.load(sl);if(!L||!L.ok)return false;slot=sl;P=K.migrate(W,L.data);if(P.status==='active'&&!P.next)P.next=K.next(W,P);save();return true;},
