@@ -63,7 +63,7 @@ function create(E){const {P,G,S,land,dice,six,say,names,toward,tile,WAY}=E,T=P;
   /* is the place taken? People stop people and 'Mechs; 'Mechs stop 'Mechs and their own people */
   function blocked(u,x,y){for(let v=0;v<24;v++){const q=U[v];if(v===u||q.x<-900||q.y!==y)continue;const d=Math.abs(q.x-x);if(MECH(u)){if(q.on&&(MECH(v)?d<3:ours(v)===ours(u)&&d<2))return true;}else if(MECH(v)?d<2:d===0)return true;}return false;}
   /* an enemy on foot under a 'Mech's foot */
-  async function crush(u,x,y){for(let v=ours(u)?16:4,n=v+8;v<n;v++){const q=U[v];if(!q.on||q.y!==y||Math.abs(q.x-x)>=2)continue;const i=manNo(v);E.win(4);S.w.ink=2;if(W.messages)S.print((i>=8?say('Enemy human'):names(man(i).name))+say(' is squashed underfoot.'));S.w.ink=15;await rest();mark(126,q.x,q.y);gone(v);killMan(i);}}
+  async function crush(u,x,y){for(let v=ours(u)?16:4,n=v+8;v<n;v++){const q=U[v];if(!q.on||q.y!==y||Math.abs(q.x-x)>=2)continue;const i=manNo(v);E.win(4);S.w.ink=2;if(W.messages)S.print((i>=8?say('Enemy human'):names(man(i).name))+say(' is squashed underfoot.'));S.w.ink=15;await E.hear(9);await rest();mark(126,q.x,q.y);gone(v);killMan(i);}}
   function killMan(i){if(i<8){G.men[i]=null;if(i<2){G.alive=false;G.lost=i;}}else foeMen[i-8]=null;}
   function mark(k,x,y){G.marks.push([k,x,y]);if(G.marks.length>64)G.marks.shift();}
   const COST=[9,3,12,6];
@@ -196,16 +196,19 @@ function create(E){const {P,G,S,land,dice,six,say,names,toward,tile,WAY}=E,T=P;
   /* ---- what is seen of it ---- */
   async function action(u,v,w,d,hit,killed,dead,words,went){const q=U[u],t=U[v],old=q.step,pics=W.graphics&&G.alive;if(killed)words.push('\rKilled him!');
     if(pics){q.act=[d,w===KICK];if(q.seq>=0)q.was=q.seq;const l=MECH(u)?(w===KICK?FOOT:GUN)[d+(q.pic?8:0)]:aimed(w,d);for(const f of l){q.step=f;show();await E.event(5);}
+      /* what each weapon sounds like (0x25468); a kick has no noise of its own */
+      const bang=w<3?10:w===23||w===9||w>18&&w<23?3:w===3?5:w===7||w===8?6:w>3&&w<7?7:0;if(bang)await E.hear(bang);
       const fly=w===10||w===11||w>24&&w<32,beam=w===12||w===13||w>14&&w<19;
       if(fly||beam){const mz=P.bytes('muzzle',48),k=MECH(u)?(q.pic?16:0):32;let x=q.x*8,y=q.y*8,X=t.x*8,Y=t.y*8-(MECH(v)?8:0);if(beam){X+=3;Y+=3;x+=s8(mz[k+d]);y+=s8(mz[k+8+d]);}const n=Math.max(Math.abs(X-x),Math.abs(Y-y)),c=w<14?(u>15?10:3):u>11?5:2;
-        if(n>8){const shot=fly?{f:0,x,y}:{dots:[],c};W.shots=[shot];const by=fly?8:Math.max(8,n>>3);for(let i=0;i<=n;i+=by){if(fly){shot.f=104+SPARK[d][(i/by)%6];shot.x=x+(X-x)*i/n;shot.y=y+(Y-y)*i/n;}else for(let j=i;j<Math.min(n,i+by);j++)shot.dots.push([x+(X-x)*j/n,y+(Y-y)*j/n]);show();await E.event(fly?3:1);}W.shots=[];}}
+        if(n>8){let first=fly;const shot=fly?{f:0,x,y}:{dots:[],c};W.shots=[shot];const by=fly?8:Math.max(8,n>>3);for(let i=0;i<=n;i+=by){if(fly){shot.f=104+SPARK[d][(i/by)%6];shot.x=x+(X-x)*i/n;shot.y=y+(Y-y)*i/n;if(first){first=false;show();await E.hear(1);}}else for(let j=i;j<Math.min(n,i+by);j++)shot.dots.push([x+(X-x)*j/n,y+(Y-y)*j/n]);show();await E.event(fly?3:1);}W.shots=[];}if(beam)await E.hear(w<14?11:2,w+1);}
       /* a hit that can be seen has its own film for some weapons, shown now and then */
+      if(hit)await E.hear(4,MECH(v));
       const seen=insight(t,MECH(v)),reel=MECH(v)&&(w===10||w===11)?1:w>14&&w<19?(ours(u)?(q.pic?7:4):v===0&&q.pic?3:0):0;
       if(hit&&w>6&&seen){for(const f of [124,125,124]){W.shots=[{f:f+250-124,x:t.x*8,y:t.y*8-(MECH(v)?8:0)}];show();await E.event(4);}W.shots=[];if(reel){for(const x of words.splice(0))if(W.messages)S.print(x);await E.film(reel,0);}}
       if(MECH(u))q.step=old;q.seq=NO;q.act=null;}
     if(W.messages&&(w===KICK||!(MECH(v)&&arm(w,12)&128)))for(const s of words)S.print(s);S.w.ink=15;
     if(killed){t.dead=true;mark(126,t.x,t.y);killMan(manNo(v));for(const o of U)for(let i=0;i<12;i++)if(o.aim[i]>=0&&(o.aim[i]&127)===v)o.aim[i]=NO;gone(v);}
-    if(dead&&!(W.arena&&v===13))mark(t.pic?129:128,t.x-1,t.y-1);if(dead){const sp=W.arena&&v===13;if(sp)await guards();gone(v);}
+    if(dead&&!(W.arena&&v===13))mark(t.pic?129:128,t.x-1,t.y-1);if(dead&&!(W.arena&&v===13)&&pics){show();await E.hear(8);}if(dead){const sp=W.arena&&v===13;if(sp){await E.hear(12);await guards();}gone(v);}
     if(pics){show();if(W.armOff&&!(W.arena&&v===13))await E.film(16,0);else if(W.crit&&G.men[0]&&MECH(v)&&G.men[0].in===mechNo(v))await E.film(5,0);}
     if(W.messages||pics)await rest();}
   async function guards(){await note(say("Your 'Mech has destroyed part"));await note(say('Some Kurita UrbanMechs'));for(const k of [2,3]){foeMechs[k]=fresh(E.rules.guards[k%E.rules.guards.length]);const q=U[12+k];Object.assign(q,blank(),{on:true,x:E.wx(0x97d),y:E.wy(k===2?0x8030:0x8070),face:4,seq:4,pic:foeMechs[k].look});}W.arena=false;V[35]=1;}

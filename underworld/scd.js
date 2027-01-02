@@ -35,7 +35,7 @@ const hex=b=>Array.from(b,v=>v.toString(16).padStart(2,'0')).join(''),unhex=s=>U
 const sb=v=>v<<24>>24;
 
 /* game variables, quests and x-clocks share one numbering in the second game */
-function getVar(P,i){if(i<0x100)return P.vars[i]|0;if(i<0x180)return P.quest[i-0x100]|0;if(i<=0x190)return P.quest[128+i-0x180]|0;if(i<0x200)return P.xclock[i-0x190]|0;return 0;}
+function getVar(P,i){if(i<0x100)return P.vars[i]|0;if(i<0x180)return P.quest[i-0x100]|0;if(i<0x190)return P.quest[128+i-0x180]|0;if(i<0x200)return P.xclock[i-0x190]|0;return 0;}
 function transform(l,op,r){switch(op){case 0:return l+r;case 1:return l-r;case 2:return r;case 3:return l&r;case 4:return l|r;case 5:return l^r;case 6:return l<<r;case 7:return l===r?0:l+1;default:return l;}}
 function varOp(P,i,op,r){
   if(i<0x100)P.vars[i]=transform(P.vars[i]|0,op,r)&0x3ff;
@@ -44,29 +44,31 @@ function varOp(P,i,op,r){
   else if(i<0x200){const c=i-0x190;P.xclock[c]=transform(P.xclock[c]|0,op,r);}}
 
 function install(Game){
+  /* the same numbering for the levels' own traps (game.js, traps 397 and 398) */
+  Game.prototype.storyGet=function(i){return getVar(this.P,i);};Game.prototype.storySet=function(i,op,r){varOp(this.P,i,op,r);};
   /* the blocks in play: the game's own, or the changed copies a save carries */
-  Game.prototype.scdBlocks=function(){if(!this.G.uw2)return null;if(this._scd)return this._scd;const P=this.P,own=this.G.scd;if(!own)return null;
+  Game.prototype.scdBlocks=function(){if(!this.G.uw2)return null;if(this._scd)return this._scd;const P=this.P,own=this.G.scd;if(!own)return null;if(P.scdv!==2){P.scd=null;P.scdv=2;}   /* an older save's copies were kept by the wrong level: start from the game's own, which catch up by the clocks */
     const out=[];for(let b=0;b<16;b++){const s=P.scd&&P.scd[b];   /* a changed block from a save: only a string of hex digits no longer than the archive allows */
       const ok=typeof s==='string'&&s.length%2===0&&s.length<=2*65536&&/^[0-9a-f]*$/i.test(s);const d=ok&&s?unhex(s):own.get(b);out.push(d?new Uint8Array(d):null);}return this._scd=out;};
   Game.prototype.scdKeep=function(b){const B=this._scd;if(!B||!B[b])return;(this.P.scd||(this.P.scd={}))[b]=hex(B[b]);};
   Game.prototype.scdForget=function(){this._scd=null;};
 
   /* run every block, as the original does at the moments listed above. Never throws: a bad row is named in the log */
-  Game.prototype.scdRun=function(mode){let B;
+  Game.prototype.scdRun=function(mode){if(this.G&&this.G.uw2&&this.P.time!==undefined)this.P.xclock[0]=Math.floor(this.P.time/20)%72;   /* story clock 0 is the time: one day round, twenty minutes a step */let B;
     try{B=this.scdBlocks();if(!B)return;for(let b=0;b<16;b++){const d=B[b];if(!d||d.length<ROW)continue;d[2]=b;this._scdBlock=b;let changed=false;
         const r=b===0?this.scdBlock0(d,this.P.xclock[0]|0,72,mode,()=>changed=true):this.scdGeneral(d,this.P.xclock[b]|0,mode,()=>changed=true);
         if(changed||r)this.scdKeep(b);if(r)break;}}
     catch(e){if(this.ui&&this.ui.log)this.ui.log('scheduled events stopped: '+e.message);}};
 
-  Game.prototype.scdBlock0=function(d,clock,maps,mode,mark){const lv=this.no,di=clock%maps;
+  Game.prototype.scdBlock0=function(d,clock,maps,mode,mark){const lv=this.no+1,di=clock%maps;
     if(d[4+lv*4]>di){const r=this.scdGeneral(d,maps-1,mode,mark);if(r)return r;d[4+lv*4]=0;d[6+lv*4]=0;mark();}
     return this.scdGeneral(d,di,mode,mark);};
 
-  Game.prototype.scdGeneral=function(d,clock,mode,mark){const lv=this.no,was=d[4+lv*4];d[4+lv*4]=clock&255;if(was===(clock&255))return 0;mark();
+  Game.prototype.scdGeneral=function(d,clock,mode,mark){const lv=this.no+1,was=d[4+lv*4];d[4+lv*4]=clock&255;if(was===(clock&255))return 0;mark();
     if(was>(clock&255)){if(mode===0)return 0;d[6+lv*4]=0;}
     return this.scdRows(d,mode,mark);};
 
-  Game.prototype.scdRows=function(d,mode,mark){const lv=this.no;let si=d[2]===15?0:d[6+lv*4];
+  Game.prototype.scdRows=function(d,mode,mark){const lv=this.no+1;let si=d[2]===15?0:d[6+lv*4];
     while(d[0]>si){const at=ROW+si*SIZE;if(at+SIZE>d.length)break;if(d[at]>d[4+lv*4])break;
       if(mode===0){si++;continue;}
       const r=this.scdRow(d,at);
@@ -76,8 +78,10 @@ function install(Game){
       else{d[6+lv*4]=si;return r;}}
     d[6+lv*4]=si;return 0;};
 
-  Game.prototype.scdRow=function(d,at){const lv=this.no,w=d[at+2];
-    if(!(w===lv||w===255||w-246===Math.floor(lv/8)))return 5;
+  /* whether a row is for this place: its level, counted from 1 as the program counts them, 255 for all, or 246 + the world (UW2.EXE 0x89C58).
+     Ours had counted from 0 until 2 January 2027, so the castle's rows never ran */
+  Game.prototype.scdRow=function(d,at){const lv=this.no+1,w=d[at+2];
+    if(!(w===lv||w===255||w-246===Math.floor((lv-1)/8)))return 5;
     const f=sb(d[at+4]);if(f<0)return 5;if(f>=12)return 6;
     const r=this.scdDo(d,at);
     if(d[at+3]){this.scdDelete(d,at);return 4;}return r;};

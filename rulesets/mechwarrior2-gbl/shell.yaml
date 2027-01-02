@@ -1,0 +1,150 @@
+# MechWarrior 2: Ghost Bear's Legacy, laid by id over rulesets/mechwarrior2: its front end. Its rooms, its mission
+# computer, ranks and combat simulator. Every number was read from the front end's program, MW2SHELL.EXE, or measured
+# from it running (game). Its words come from the player's own MW2.PRJ.
+format: "rabblings-ruleset"
+version: 1
+game: "mechwarrior2-gbl"
+
+ranks: ["Cadet", "Mechwarrior", "Star Commander", "Star Captain", "Star Colonel", "Nova Commander", "Galaxy Commander"]   # (game)
+khan: 6                       # the highest rank (game)
+rank_films: ["RANKIA", "RANKIA", "RANKIB", "RANKIC", "RANKID", "RANKIE", "RANKIE"]     # shown at the debriefing of a trial (game)
+
+# a pilot who loses a mission is followed by the next of his line, with a number behind the name; blood: the missions
+# only a pilot who has never lost is asked to; fell: the film of the first loss, and the missions that do not show it (game)
+line: {blood: "blood", fell: "DEATHMOV", spared: ["bear_bass", "bear_newc", "bear_asah"]}
+
+clans:                        # the pictures of each room are entries of DATABASE.MW2 (game)
+  - {id: "wolf", delete: true}
+  - {id: "falcon", delete: true}
+  - {id: "bear", name: "Ghost Bear", lists: ["bear", "blood"], pictures: {roster: 17}}
+
+rooms:                        # clips: films that run in the picture, with the place of their left top corner; then: the one after it
+  - id: "hall"
+    back: 10
+    spots:                    # left, top, right, bottom, then where the name stands
+      - {go: "computer", at: [252, 244, 371, 377], name: "Mission Computer", label: [243, 350]}
+      - {go: "title", at: [67, 288, 114, 372], name: "Exit", label: [84, 298]}
+      - {go: "roster", at: [149, 224, 219, 286], name: "Register", label: [153, 293]}
+      - {go: "simulator", at: [443, 286, 481, 364], name: "Combat Simulator", label: [406, 287]}
+    clips:
+      - {film: "AGBCOM01", at: [256, 359]}
+      - {film: "AGBALL01", at: [130, 200]}
+      - {film: "AGBCHMC", at: [438, 295]}
+    emblem:                   # rises over the computer once it is pointed at, and opens on the way in (game)
+      sound: [120, 100]
+      wake: {film: "AGBCOM02", at: [252, 244], then: {film: "AGBCOM03", at: [252, 244]}}
+      open: {film: "AGBCOM04", at: [252, 244], once: true}
+  - id: "bridge"
+    back: 11
+    spots:
+      - {go: "computer", at: [257, 179, 374, 248], name: "Mission Computer", label: [250, 255]}
+      - {go: "title", at: [491, 0, 639, 479], name: "Exit", label: [595, 290]}
+      - {go: "simulator", at: [0, 0, 147, 479], name: "Combat Simulator", label: [13, 290]}
+    clips:
+      - {film: "AGBBR001", at: [132, 214]}
+      - {film: "AGBBR002", at: [252, 181]}
+      - {film: "AGBBR003", at: [419, 221]}
+  - id: "trophy"
+    back: 12
+    spots:
+      - {go: "computer", at: [190, 97, 450, 306], name: "Mission Computer", label: [305, 304]}
+      - {go: "title", at: [0, 420, 639, 479], name: "Exit", label: [320, 455], centre: true}
+      - {go: "simulator", at: [23, 121, 130, 376], name: "Combat Simulator", label: [1, 156]}
+    clips:
+      - {film: "AGBTB005", at: [380, 382]}
+    emblem:
+      sound: [120, 100]
+      rest: {film: "AGBTB001", at: [160, 90]}
+      wake: {film: "AGBTB002", at: [160, 90], then: {film: "AGBTB003", at: [160, 90]}}
+      open: {film: "AGBTB004", at: [160, 90], once: true}
+
+title:
+  clips:
+    - {film: "AINTRO01", at: [118, 2], then: {film: "AINTRO02", at: [118, 2]}}
+    - {film: "AINTRO03", at: [99, 78], once: true, then: {film: "AINTRO04", at: [122, 256], once: true}}
+  spots:
+    - {go: "roster", at: [117, 71, 530, 419], name: "Registration", label: [320, 318]}
+    - {go: "leave", at: [0, 420, 639, 479], name: "Exit", label: [320, 455]}
+
+pictures: {title: 0, link: 18, computer: 13, details: 21, simulator: 8, lab: 9, debriefing: 20, aftermath: 19}
+letters: {title: 28, button: 29, plain: 33, small: 27}
+
+computer:                     # a button: its picture, left, top, and its picture when it cannot be used
+  link: {name: "Link Established", at: [320, 455], for: 2, film: "AGBMCX01", film_at: [190, 431]}     # seconds, where there is no film (ours)
+  text: {at: [85, 27], width: 467, rows: 17}
+  details: ["WGBMC001", 2, 8]
+  logoff: ["WGBMC002", 2, 119]
+  launch: ["WGBMC003", 552, 8]
+  view: ["WGBMC004", 14, 326]
+  film: [40, 267]             # the transmission
+  mechs: [[335, 306, 422, 323], [335, 345, 422, 362], [335, 384, 422, 401]]
+  row: "WGBMC005"
+  mech: {at: [528, 363], look: "WGBMC"}
+  pages: {at: [85, 27], width: 500, rows: 33, exit: ["WGBAM002", 278, 437, "WGBAMG02"], prev: ["WGBAM001", 116, 437, "WGBAMG01"], next: ["WGBAM003", 436, 437, "WGBAMG03"]}
+
+star: {own: "GRZ00STD"}      # flown where a mission names no mech and the pilot has not flown yet: the first mission's
+
+lab:
+  look: ["ASHMP", "WGBMC"]    # its big figures are on the CD; the small ones stand in for them
+  stand: [309, 222]
+  part: "WGBMP4MP"
+  frames:
+    others: [["WGBMP1", 13, 55], ["WGBMP1ES", 436, 55]]
+    armour: [["WGBMP1", 13, 55], ["WGBMP4AR", 212, 55], ["WGBMP1ES", 436, 55]]
+    weapons: [["WGBMP1", 13, 55], ["WGBMP5WA", 212, 55], ["WGBMP7CR", 436, 55]]
+    criticals: [["WGBMP1", 13, 55], ["WGBMP4AR", 212, 55], ["WGBMP7CR", 436, 55]]
+  plates: {accept: ["WGBACL", 24, 368], customize: ["WGBCUL", 24, 401], exit: ["WGBEXL", 24, 434], delete: ["WGBDLL", 493, 434], save: ["WGBSVL", 24, 418], abort: ["WGBABL", 24, 385]}
+  chassis: {shape: "WGBCSL", at: [172, 426], next: [287, 425, 307, 457], prev: [171, 425, 189, 457]}
+  variant: {shape: "WGBVRL", at: [333, 426], next: [449, 425, 469, 457], prev: [333, 425, 351, 457]}
+
+simulator:                    # the combat simulator draws the ground and the enemies by lot (game)
+  launch: ["WGBCS004", 473, 9]
+  exit: ["WGBCS009", 408, 402]
+  mech: [178, 406, 242, 430]
+  next: [242, 406, 263, 430]
+  prev: [154, 406, 178, 430]
+  look: {look: ["AGBCS", "WGBMC"], at: [208, 317]}
+  bits: [["WGBCS003", 154, 406], ["WGBCS006", 540, 133], ["WGBCS007", 139, 36, 50], ["WGBCS008", 325, 35, 50]]     # a fourth number: so many pictures, ten a second
+  planet: [152, 58]           # left top corner of the planet's film
+  clips: [{film: "WGBCS005", at: [59, 237]}]
+  turns: [[{film: "WGBCS001", at: [344, 129], once: true}, {film: "WGBCS010", at: [370, 284], once: true}], [{film: "WGBCS002", at: [337, 127], once: true}]]
+  tons: 100
+  waves: 5
+  mechs: [1, 3]               # how many enemies come in each wave
+  chassis: 30                 # so many of the lab's chassis, from the first on, may be drawn for them
+  design: "00STD"
+  pilots: ["Nova Cpt. Mamais", "Nova Cpt. Findley", "Nova Cpt. Burton", "Nova Cpt. Ferrer", "Nova Cpt. tik", "Nova Cpt. Lovecraft", "Nova Cpt. Franzen", "Nova Cpt. Jody"]
+  theirs: "falcon"            # the clan their paint shows
+
+debriefing:
+  film: [41, 28]
+  text: {at: [367, 29], width: 230, rows: 15}
+  stats: {at: [85, 268], width: 455}
+  logoff: ["WGBDB002", 2, 248]
+  aftermath: ["WGBDB001", 552, 248]
+  replay: ["WGBDB004", 552, 248]
+  view: ["WGBMC004", 14, 86]
+
+emblems:
+  always: {mine: "bear", theirs: "falcon"}   # written so before every mission, whoever the enemy is (game)
+  paint: [[257, "jscamoia"]]                  # the enemy's camouflage (game)
+
+results: {columns: [40, 110, 400], width: 463, friends: "Friendly Unit Deaths", airy: false, kind: ""}      # the table after a mission (game)
+
+sounds:                       # the rooms of this game have noises, but no tunes (game: heard, and read from the program); see the first game's
+  tunes: {other: 0}
+  voice: 75
+  roster_film: ["AGBALL02"]
+  rooms:
+    title: {loop: [80, 30, 0.7], once: [125, 50]}
+    roster: {loop: [80, 5], once: 0}
+    hall: {loop: 0, loops: {hall: [80, 10], bridge: [122, 40], trophy: [123, 40]}}
+    briefing: {loop: [121, 50]}
+    details: {loop: [121, 50]}
+    lab: {loop: [76, 17]}
+    simulator: {loop: [121, 70]}
+    debrief: {loop: [121, 50]}
+  text: [78, 5, 0.1]
+  next: [117, 50]
+  part: [81, 40]
+  launch: [79, 50]

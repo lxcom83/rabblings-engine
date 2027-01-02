@@ -1,0 +1,41 @@
+# MechWarrior 2: 31st Century Combat (Activision, 1995), vanilla ruleset: the weapons.
+# Every number was read from the weapon table in MW2.EXE (game), by tools/mw2_ruleset.js.
+# type: the game's own number for the weapon; lock: once a target is locked its shots follow it; auto: goes on by itself while the trigger is held; salvo: shots per pull of the trigger; ammo: shots in a ton (-1: needs none);
+# speed: game units (100 to a metre) in a tick (182 to a second); arc: nearest distance other pilots use it and it locks at, range: farthest, game units; burn: heat it gives whoever it hits; drop: 1 where its shots fall; recycle, between, life: ticks;
+# sound: its number in MW2.PRJ; shot, burst, flash: which of the game's own models and picture runs show the shot, the hit and the muzzle.
+format: "rabblings-ruleset"
+version: 1
+game: "mechwarrior2"
+
+weapons:
+  - {id: "lrm20_0", type: 0, name: "LRM20", lock: true, auto: false, salvo: 20, ammo: 6, speed: 100, damage: 2, heat: 0.6, arc: 7500, range: 100100, recycle: 2548, between: 11, life: 1001, shot: 4, burst: 3, flash: 26, sound: 189}
+  - {id: "lrm15_1", type: 1, name: "LRM15", lock: true, auto: false, salvo: 15, ammo: 8, speed: 100, damage: 2, heat: 0.6, arc: 7500, range: 100100, recycle: 2184, between: 18, life: 1001, shot: 4, burst: 3, flash: 26, sound: 189}
+  - {id: "lrm10_2", type: 2, name: "LRM10", lock: true, auto: false, salvo: 10, ammo: 12, speed: 100, damage: 2, heat: 0.8, arc: 7500, range: 100100, recycle: 1820, between: 45, life: 1001, shot: 4, burst: 3, flash: 26, sound: 189}
+  - {id: "lrm5_3", type: 3, name: "LRM5", lock: true, auto: false, salvo: 5, ammo: 12, speed: 100, damage: 2, heat: 0.8, arc: 7500, range: 100100, recycle: 1456, between: 45, life: 1001, shot: 4, burst: 3, flash: 26, sound: 189}
+  - {id: "srm6_4", type: 4, name: "SRM6", lock: false, auto: false, salvo: 6, ammo: 15, speed: 70, damage: 3, heat: 1.34, range: 49686, recycle: 1456, between: 60, life: 709, shot: 3, burst: 3, flash: 26, sound: 258}
+  - {id: "srm4_5", type: 5, name: "SRM4", lock: false, auto: false, salvo: 4, ammo: 25, speed: 70, damage: 3, heat: 1.5, range: 49686, recycle: 1274, between: 45, life: 709, shot: 3, burst: 3, flash: 26, sound: 258}
+  - {id: "srm2_6", type: 6, name: "SRM2", lock: false, auto: false, salvo: 2, ammo: 50, speed: 100, damage: 3, heat: 2, range: 49686, recycle: 1092, between: 45, life: 709, shot: 3, burst: 3, flash: 26, sound: 258}
+  - {id: "ssrm6_7", type: 7, name: "SSRM6", lock: true, auto: false, salvo: 6, ammo: 15, speed: 70, damage: 3, heat: 1.33, drop: 1, arc: 25, range: 49686, recycle: 1092, between: 45, life: 709, shot: 4, burst: 3, flash: 26, sound: 189}
+  - {id: "ssrm4_8", type: 8, name: "SSRM4", lock: true, auto: false, salvo: 4, ammo: 25, speed: 70, damage: 3, heat: 1.5, drop: 1, arc: 25, range: 49686, recycle: 1456, between: 45, life: 709, shot: 4, burst: 3, flash: 26, sound: 189}
+  - {id: "ssrm2_9", type: 9, name: "SSRM2", lock: true, auto: false, salvo: 2, ammo: 50, speed: 70, damage: 3, heat: 2, drop: 1, arc: 25, range: 49686, recycle: 1456, between: 45, life: 709, shot: 4, burst: 3, flash: 26, sound: 189}
+  - {id: "mgun_10", type: 10, name: "MGun", lock: false, auto: true, salvo: 1, ammo: 200, speed: 300, damage: 1, heat: 0, drop: 1, range: 17500, recycle: 11, between: 11, life: 58, shot: 5, burst: 5, flash: 23, sound: 226}
+  - {id: "gauss_11", type: 11, name: "GAUSS", lock: false, auto: false, salvo: 1, ammo: 8, speed: 280, damage: 18, heat: 0.5, range: 182000, recycle: 728, between: 91, life: 649, shot: 7, burst: 11, flash: 23, sound: 218}
+  - {id: "xac2_12", type: 12, name: "xAC2", lock: false, auto: true, salvo: 1, ammo: 45, speed: 240, damage: 3, heat: 0.5, range: 80000, recycle: 45, between: 45, life: 333, shot: 5, burst: 11, flash: 23, sound: 1}
+  - {id: "xac5_13", type: 13, name: "xAC5", lock: false, auto: true, salvo: 1, ammo: 20, speed: 240, damage: 7, heat: 0.5, range: 70000, recycle: 45, between: 45, life: 291, shot: 5, burst: 11, flash: 23, sound: 1}
+  - {id: "xac10_14", type: 14, name: "xAC10", lock: false, auto: true, salvo: 1, ammo: 10, speed: 240, damage: 15, heat: 1, range: 60000, recycle: 45, between: 11, life: 249, shot: 5, burst: 11, flash: 23, sound: 1}
+  - {id: "xac20_15", type: 15, name: "xAC20", lock: false, auto: true, salvo: 1, ammo: 5, speed: 240, damage: 30, heat: 3, range: 45000, recycle: 45, between: 11, life: 187, shot: 5, burst: 11, flash: 23, sound: 1}
+  - {id: "uac2_16", type: 16, name: "uAC2", lock: false, auto: true, salvo: 1, ammo: 45, speed: 220, damage: 3, heat: 0.5, range: 70000, recycle: 22, between: 11, life: 318, shot: 5, burst: 11, flash: 23, sound: 187}
+  - {id: "uac5_17", type: 17, name: "uAC5", lock: false, auto: true, salvo: 1, ammo: 20, speed: 220, damage: 7, heat: 0.5, range: 60000, recycle: 22, between: 11, life: 273, shot: 5, burst: 11, flash: 23, sound: 187}
+  - {id: "uac10_18", type: 18, name: "uAC10", lock: false, auto: true, salvo: 1, ammo: 10, speed: 220, damage: 15, heat: 1.5, range: 50000, recycle: 22, between: 11, life: 227, shot: 5, burst: 11, flash: 23, sound: 187}
+  - {id: "uac20_19", type: 19, name: "uAC20", lock: false, auto: true, salvo: 1, ammo: 5, speed: 220, damage: 30, heat: 3.5, range: 40000, recycle: 22, between: 11, life: 182, shot: 5, burst: 11, flash: 23, sound: 187}
+  - {id: "flamer_20", type: 20, name: "FLAMER", lock: false, auto: false, salvo: 1, ammo: 8, speed: 80, damage: 20, heat: 0, arc: 1000, range: 80000, recycle: 91, between: 182, life: 182, shot: 7, burst: -1, flash: -1, sound: 227}
+  - {id: "ppc_21", type: 21, name: "PPC", lock: false, auto: false, salvo: 1, ammo: -1, speed: 70, damage: 17, heat: 12.5, burn: 3.5, range: 120000, recycle: 455, between: 22, life: 1714, shot: 6, burst: 6, flash: 30, sound: 227}
+  - {id: "llaser_22", type: 22, name: "LLASER", lock: false, auto: true, salvo: 1, ammo: -1, speed: 280, damage: 8, heat: 6, range: 101920, recycle: 109, between: 60, life: 364, shot: 0, burst: 0, flash: 28, sound: 199}
+  - {id: "mlaser_23", type: 23, name: "MLASER", lock: false, auto: true, salvo: 1, ammo: -1, speed: 280, damage: 5, heat: 2.5, range: 50960, recycle: 91, between: 60, life: 182, shot: 1, burst: 1, flash: 28, sound: 228}
+  - {id: "slaser_24", type: 24, name: "SLASER", lock: false, auto: true, salvo: 1, ammo: -1, speed: 280, damage: 3, heat: 1, range: 25480, recycle: 72, between: 60, life: 91, shot: 2, burst: 2, flash: 28, sound: 243}
+  - {id: "lplas_25", type: 25, name: "LPLAS", lock: false, auto: true, salvo: 2, ammo: -1, speed: 280, damage: 4, heat: 3.5, range: 81536, recycle: 45, between: 60, life: 291, shot: 0, burst: 0, flash: 28, sound: 277}
+  - {id: "mplas_26", type: 26, name: "MPLAS", lock: false, auto: true, salvo: 2, ammo: -1, speed: 280, damage: 2, heat: 1.5, range: 40768, recycle: 36, between: 11, life: 145, shot: 1, burst: 1, flash: 28, sound: 234}
+  - {id: "splas_27", type: 27, name: "SPLAS", lock: false, auto: true, salvo: 2, ammo: -1, speed: 280, damage: 1, heat: 0.5, range: 20384, recycle: 18, between: 11, life: 72, shot: 2, burst: 2, flash: 28, sound: 278}
+  - {id: "narc_28", type: 28, name: "NARC", lock: true, auto: false, salvo: 1, ammo: -1, speed: 80, damage: 0, heat: 0, drop: 1, range: 200000, recycle: 2548, between: 45, life: 1456, shot: 3, burst: 8, flash: 23, sound: 189}
+  - {id: "ams_29", type: 29, name: "AMS", lock: false, auto: true, salvo: 1, ammo: 24, speed: 600, damage: 1, heat: 0, drop: 1, range: 10000, recycle: 11, between: 5, life: 273, shot: 5, burst: 5, flash: 23, sound: 1}
+  - {id: "nuke_30", type: 30, name: "NUKE", lock: false, auto: true, salvo: 1, ammo: 1, speed: 0, damage: 100, heat: 0, range: 200000, recycle: 36400, between: 182, life: 5460, shot: 22, burst: 22, flash: -1, sound: 189}

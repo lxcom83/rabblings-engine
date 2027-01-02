@@ -116,9 +116,10 @@ const PICS=RabView3D.pictures(THREE,()=>renderer.render(scene,camera)),ORIG=new 
 LOOK=PICS.lookRows(HOW,{game:'ascension',layers:RabWeather.STONE});
 function dressed(t,img,wall,path){ORIG.set(path,img);const c=document.createElement('canvas');c.width=img.width;c.height=img.height;c.getContext('2d').drawImage(img,0,0);PICS.adopt(t,c,{plain:img,smooth:wall,mips:true,material:wall?'auto':null,name:path});}
 const drawn=path=>{tex(path);return ORIG.get(path);};   /* the picture as it was drawn, whatever style it is shown in */
+const WAIT=new Map();   /* mirrored pictures asked for before their original had arrived: each is filled in when it does */
 function tex(path,mirror){const k=path+(mirror?'|m':'');if(texCache.has(k))return texCache.get(k);
- let t;if(mirror){const o=tex(path,false);t=o.clone();if(ORIG.has(path))dressed(t,ORIG.get(path),false,path);t.needsUpdate=true;t.wrapS=THREE.RepeatWrapping;t.repeat.x=-1;t.offset.x=1;}
- else{t=loader.load(path,t=>dressed(t,t.image,path.includes('/textures/'),path));t.encoding=THREE.sRGBEncoding;t.magFilter=THREE.NearestFilter;t.anisotropy=4;}
+ let t;if(mirror){const o=tex(path,false);t=o.clone();t.version=0;const on=()=>{dressed(t,ORIG.get(path),false,path);t.needsUpdate=true;};if(ORIG.has(path))on();else WAIT.set(path,(WAIT.get(path)||[]).concat(on));t.wrapS=THREE.RepeatWrapping;t.repeat.x=-1;t.offset.x=1;}
+ else{t=loader.load(path,t=>{dressed(t,t.image,path.includes('/textures/'),path);for(const f of WAIT.get(path)||[])f();WAIT.delete(path);});t.encoding=THREE.sRGBEncoding;t.magFilter=THREE.NearestFilter;t.anisotropy=4;}
  texCache.set(k,t);return t;}
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;}
 const frames=(who,set)=>(man[who]&&man[who][set]||[]).map(f=>ART+who+'/'+f);

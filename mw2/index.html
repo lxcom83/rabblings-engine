@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MechWarrior 2 · Rabblings engine</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-ui,sans-serif;overflow:hidden}
+#wrap{position:fixed;inset:0;touch-action:none}
+#wrap>canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+#hudbox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);aspect-ratio:4/3;width:min(100vw,133.333vh);pointer-events:none}
+#hudpic{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#load,#desk{position:fixed;inset:0;overflow:auto;padding:20px;background:#0a0d0c;z-index:5;--line:#48604f;--gold:#7fd08a;--btn:#141d18}
+#desk{display:none;z-index:4}
+#load h2,#desk h2{text-align:center;color:#8fe39b;margin:6px 0 4px}
+#loadmsg{text-align:center;color:#ffb199;min-height:1.4em}
+.sheet{max-width:860px;margin:0 auto}
+.sheet button{cursor:pointer;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:var(--btn);color:inherit;font:inherit;min-height:40px}
+.sheet button:hover,.sheet button:focus-visible{border-color:var(--gold)}
+.sheet button.main{background:#1f4a2a;border-color:var(--gold);font-size:1.1em}
+.tabs,.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+.tabs button.on{background:#1f4a2a;border-color:var(--gold)}
+.missions{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.missions button{text-align:left}.missions button.done::after{content:" ✓";color:var(--gold)}
+#paper{white-space:pre-wrap;border:1px solid var(--line);border-radius:8px;padding:14px;background:#0e1411;max-height:46vh;overflow:auto;font:14px/1.45 ui-monospace,monospace}
+#paper .c{display:block;text-align:center}
+ul.orders{margin:8px 0;padding-left:20px}
+#shell{position:fixed;inset:0;display:none;background:#000;z-index:4}
+.stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);aspect-ratio:4/3;width:min(100vw,133.333vh)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.layer button{position:absolute;padding:0;border:0;background:none;cursor:pointer}
+.layer button:disabled{cursor:default}
+.layer button:focus-visible{outline:1px dotted #ffd27a}
+.stage input.name{position:absolute;box-sizing:border-box;background:rgba(0,0,0,.6);color:#fff;border:1px solid #888;font:bold min(2.2vw,2.9vh) sans-serif;text-transform:uppercase}
+#note{position:fixed;left:8px;bottom:6px;font:12px monospace;color:#9fd3a8;z-index:3;pointer-events:none;white-space:pre-wrap;max-width:60vw}
+</style></head><body>
+<div id="wrap"><div id="hudbox"><canvas id="hudpic" width="640" height="400"></canvas></div></div>
+<div id="note" role="status"></div>
+<div id="desk"><div class="sheet" id="sheet"></div></div>
+<div id="shell" aria-label="MechWarrior 2 front end"></div>
+<div id="load"><h2>MechWarrior 2</h2><div id="loadbox"></div><p id="loadmsg" role="status"></p></div>
+<script src="../lib/three/three.min.js?v=20270102q"></script>
+<script src="../lib/text.js?v=20270102q"></script>
+<script src="../lib/saves.js?v=20270102q"></script>
+<script src="../lib/gamefolders.js?v=20270102q"></script>
+<script src="../import/zip.js?v=20270102q"></script>
+<script src="../import/iso.js?v=20270102q"></script>
+<script src="../import/cue.js?v=20270102q"></script>
+<script src="../thunder/smk.js?v=20270102q"></script>
+<script src="../mod/yaml.js?v=20270102q"></script>
+<script src="../mod/mods.js?v=20270102q"></script>
+<script src="../audio/voc.js?v=20270102q"></script>
+<script src="../audio/opl.js?v=20270102q"></script>
+<script src="../audio/miles.js?v=20270102q"></script>
+<script src="../audio/mixer.js?v=20270102q"></script>
+<script src="../input/pad.js?v=20270102q"></script>
+<script src="../ui/options.js?v=20270102q"></script>
+<script src="../render/upscale.js?v=20270102q"></script>
+<script src="../render/view3d.js?v=20270102q"></script>
+<script src="../ui/menu.js?v=20270102q"></script>
+<script src="../ui/loadscreen.js?v=20270102q"></script>
+<script src="mw2.js?v=20270102q"></script>
+<script src="mwtitles.js?v=20270102q"></script>
+<script src="mwdisc.js?v=20270102q"></script>
+<script src="mwsound.js?v=20270102q"></script>
+<script src="mwarch.js?v=20270102q"></script>
+<script src="mwworld.js?v=20270102q"></script>
+<script src="mwground.js?v=20270102q"></script>
+<script src="mwmove.js?v=20270102q"></script>
+<script src="mwobj.js?v=20270102q"></script>
+<script src="mwpilot.js?v=20270102q"></script>
+<script src="mwsim.js?v=20270102q"></script>
+<script src="mwbuild.js?v=20270102q"></script>
+<script src="mwcareer.js?v=20270102q"></script>
+<script src="mwrooms.js?v=20270102q"></script>
+<script src="mwshell.js?v=20270102q"></script>
+<script src="mwview.js?v=20270102q"></script>
+<script src="mwhud.js?v=20270102q"></script>
+<script src="mwmain.js?v=20270102q"></script>
+</body></html>
