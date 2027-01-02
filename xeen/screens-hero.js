@@ -21,7 +21,7 @@ function create(H){
  const SPOT=[];[10,61,112,177].forEach(x=>[24,47,70,93,116].forEach(y=>SPOT.push([x,y])));
  async function sheet(who){s.start();let cur=0,on=0,back=null;
   const paint=()=>{T.faces();T.chosen(who);const m=m0(who),b=i=>H.stat(m,i,true),v=i=>H.stat(m,i),P=H.purse(),w=H.worst(m),pair=(a,full)=>[ink(a,full),a],plus=w===16?['bless','hero','shield','holy']:[];
-   const args=['Party Gold',m.name,m.female?'Female':'Male',m.race==='Half-orc'?'H-Orc':m.race,m.cls,...pair(v(0),b(0)),...pair(v(5),b(5)),...pair(m.hp,H.maxHp(m)),m.exp||0,...pair(v(1),b(1)),...pair(v(6),b(6)),...pair(m.sp,H.maxSp(m)),P.gold,
+   const args=['Party Gold',m.name,m.female?'Female':'Male',m.race==='Half-orc'?'H-Orc':m.race,m.cls,...pair(v(0),b(0)),...pair(v(5),b(5)),...pair(m.hp,H.maxHp(m)),H.earned(m),...pair(v(1),b(1)),...pair(v(6),b(6)),...pair(m.sp,H.maxSp(m)),P.gold,
     ...pair(v(2),b(2)),...pair(H.age(m),H.age(m,true)),[11,12,13,14,15,16].reduce((t,k)=>t+H.resist(m,k),0),P.gems,...pair(v(3),b(3)),...pair(H.level(m),m.level),H.skills(m).length,days(),days()===1?' ':'s',
     ...pair(v(4),b(4)),...pair(H.ac(m),H.ac(m,true)),H.awards(m).length,condInk(w),COND[w],...['bless','shield','holy','hero'].map(k=>w===16&&H.buff(k)?'\x0c14+':'')];
    s.text(24,F(W('Mgt\t080Acy',O.sheetNames),
@@ -55,7 +55,7 @@ function create(H){
    else{const c=m.cond||{};H.condNames.forEach((k,j)=>{if(c[k]||(j===12&&m.hp<1&&!c.dead))L.push(j<12?'\n\t020'+COND[j]+'\t095-'+Number(c[k]):'\n\t020'+COND[j]);});if(H.worst(m)===16)L.push('\n\t020'+COND[16]);
     for(const [k,w] of [['bless','Blessed'],['shield','Power Shield'],['holy','Holy Bonus'],['hero','Heroism']])if(H.buff(k))L.push('\n\t020'+w+'\t095+'+H.buff(k));}
    if(!L.length)L=['\n\t020None'];n=L.length;h=n*9+26;t='\x02\x03c'+LINES[i]+'\x03l'+L.join('')+'\x01';}
-  else if(i===15){h=43;const need=H.training(m).need;t=F(W('Next Level:',O.learntLine),'Experience',m.exp||0,need>0?need:W('Eligible','\x0c12Eligible\x0cd'));}
+  else if(i===15){h=43;const need=H.training(m).need;t=F(W('Next Level:',O.learntLine),'Experience',H.earned(m),need>0?need:W('Eligible','\x0c12Eligible\x0cd'));}
   else if(i===16||i===17){h=43;const g=i===16;t=F(W('%lu in bank',O.purseLine),LINES[i],g?P.gold:P.gems,(g?P.bank:P.bankGems)|0);}
   else{h=43;t=F(W('Enough for',O.foodLine),'Food',P.food|0,days(),days()===1?'':'s');}
   let y=Y0;if(i===13)y-=(n>>1)<<3;if(i===19)y-=((n-1)>>1)<<3;if(y+h>199)y=199-h;y=Math.max(0,y);

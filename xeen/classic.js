@@ -33,6 +33,7 @@ function create(ctx){
   pass:min=>ctx.passTime(min),town:i=>lines('tavern.bin')[i]||'',
   /* the bank, the temple, the training ground */
   training(m){const most=(HR.TEACHES[ctx.side()]||{})[ctx.map()]||255,full=m.level>=most;return {full,need:full?0:HR.expNeeded(m.cls,m.level)-(m.exp||0),cost:HR.trainingCost(m.level)};},
+  earned:m=>HR.expTotal(m.cls,m.level,m.exp),   /* (game) 1813:0b46, shown at 328f:0559 and 345e:2472: all a hero has ever earned, with what training took */
   trainUp(m){m.exp-=HR.expNeeded(m.cls,m.level);m.level++;ctx.setMax(m);HL.heal(m,m.maxHp);m.sp=m.maxSp;},
   temple(m,given){const t=TEMPLES[(TEMPLE_AT[ctx.side()]||{})[ctx.map()]||'poor'],lv=H.level(m),c=m.cond||{},n=k=>Number(c[k]||0);let heal=m.hp<m.maxHp?10*lv+t[0]:0;
    for(const k of ['heartbroken','weak','poisoned','diseased','insane','inlove','drunk','asleep','depressed','confused','paralysed','unconscious'])if(c[k])heal+=10*lv;

@@ -27,7 +27,7 @@ function parseYaml(text){const raw=text.replace(/\r/g,'').split('\n');
   if(l.trim().startsWith('-'))return seq(indent(l));return map(indent(l));}
  function seq(ind){const out=tag([],L[i][1]);while(i<L.length&&indent(at(i))===ind&&at(i).trim().startsWith('-')){const n=L[i][1],rest=at(i).trim().slice(1).trim();cur=n;
    if(!rest){i++;out.push(block(ind+1));}else if(/^[A-Za-z_][\w]*:/.test(rest)){L[i]=[' '.repeat(ind+2)+rest,n];out.push(map(ind+2));}else{i++;out.push(val(rest));}}return out;}
- function map(ind){const out=tag({},L[i][1]);while(i<L.length&&indent(at(i))===ind&&!at(i).trim().startsWith('-')){cur=L[i][1];const m=at(i).trim().match(/^([A-Za-z_][\w]*):(.*)$/);if(!m)bad('cannot read "'+at(i).trim().slice(0,40)+'" (expected name: value)');i++;
+ function map(ind){const out=tag({},L[i][1]),lines={};Object.defineProperty(out,'__lines',{value:lines,enumerable:false});while(i<L.length&&indent(at(i))===ind&&!at(i).trim().startsWith('-')){cur=L[i][1];const m=at(i).trim().match(/^([A-Za-z_][\w]*):(.*)$/);if(!m)bad('cannot read "'+at(i).trim().slice(0,40)+'" (expected name: value)');i++;lines[m[1]]=cur;
    const rest=m[2].replace(/^\s+#.*$/,'');
    if(rest.trim()==='')out[m[1]]=(i<L.length&&indent(at(i))===ind&&at(i).trim().startsWith('-'))?seq(ind):block(ind+1);   /* a list may sit level with its name */
    else out[m[1]]=val(rest);}

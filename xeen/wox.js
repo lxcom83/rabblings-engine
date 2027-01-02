@@ -37,10 +37,10 @@ function look(bytes,name){const c=open(bytes,name);if(c.error)return c;const w=w
  return {which:w,name:text(nam,0,28).trim(),side:w==='swords'?'swords':nam[29]?'dark':'clouds',mark:nam[30],war:pty[27]?1:0,level,map:pty[13]};}
 /* (game) 07ff:1324: a new game's .CUR lies at the head of the archive, as its first five parts (Clouds) or six, one behind the other */
 const made=new WeakMap();
-function start(cc,w){if(!cc||cc.length<100)return null;if(made.has(cc))return made.get(cc);const n=cc[0]|cc[1]<<8,parts=w==='clouds'?5:6;let size=0,k=0xAC;
+function start(cc,w){if(!cc||cc.length<100)return null;if(made.has(cc)&&made.get(cc).w===w)return made.get(cc).b;const n=cc[0]|cc[1]<<8,parts=w==='clouds'?5:6;let size=0,k=0xAC;
  for(let i=0;i<parts*8;i++){const v=cc[2+i],q=(((v<<2|v>>>6)&255)+k)&255;k=(k+0x67)&255;if(i%8===5)size+=q;if(i%8===6)size+=q<<8;}
  const at=2+n*8;let out=null;if(n>parts&&at+size<=cc.length){const b=cc.slice(at,at+size);for(let i=0;i<b.length;i++)b[i]^=0x35;const c=open(b);if(!c.error&&which(c)===w)out=b;}
- made.set(cc,out);return out;}
+ made.set(cc,{w,b:out});return out;}
 /* ---------- the difference between two files, as text: copy so many bytes from there, then put these in ---------- */
 const b64=u=>{if(typeof Buffer!=='undefined')return Buffer.from(u).toString('base64');let s='';for(let i=0;i<u.length;i+=4096)s+=String.fromCharCode(...u.subarray(i,i+4096));return btoa(s);};
 const unb64=s=>{if(typeof Buffer!=='undefined')return new Uint8Array(Buffer.from(s,'base64'));const t=atob(s),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u;};
@@ -70,7 +70,7 @@ function heroFields(m,o,say){const F=[],put=(at,...v)=>F.push([at,v.flat()]),by=
  for(let i=0;i<18;i++)put(39+i,m.skills&&m.skills[i]?1:0);
  const A=Array(64).fill(0);for(const a of m.awards||[]){const i=a===73?62:a===81?63:a%64;if(a>=0&&a<128)A[i]|=a>=64?16:1;}A[9]=clampTo(m.arena||((m.awards||[]).includes(9)?1:0),0,255);put(57,A);   /* (game) 345e:1dfe: two to a byte, 73 and 81 in the last two; the ninth counts the Warzone's rounds */
  const L=o.school&&o.school(m.cls)||[],book=Array(39).fill(0);if(m.spells&&L.length){for(const n of m.spells){const i=L.indexOf(n);if(i>=0)book[i]=1;else say(m.name+': the spell '+n+'.');}}else (m.book||[]).forEach((v,i)=>{if(i<39)book[i]=v?1:0;});put(121,book);
- const B=m.beacon&&m.beacon.map?m.beacon:null;put(160,B?[B.map&255,B.x&255,B.y&255]:[0,0,0]);put(310,B&&B.key==='dark'?1:0);if(o.fresh)put(163,L.length?1:0);
+ const B=m.beacon&&m.beacon.map?o.whole(m.beacon):null;put(160,B?[B.map&255,B.x&255,B.y&255]:[0,0,0]);put(310,B&&B.key==='dark'?1:0);if(o.fresh)put(163,L.length?1:0);
  const r=m.quick?L.indexOf(m.quick):-1;put(164,r>=0?r:m.ready==null?255:m.ready&255);put(165,m.quickDo&255);
  CATS.forEach((c,i)=>{const S=(m.gear||[]).filter(g=>g.cat===c).slice(0,9),out=[];for(let j=0;j<9;j++){const g=S[j];if(!g){out.push(0,0,0,0);continue;}const p=g.worn?G.place(g)||g.worn:0;out.push(g.mat&255,g.id&255,g.v?g.bonus&255:c==='other'?g.bonus&255:0,p&255);}put(166+i*36,out);});
  RES.forEach((q,i)=>{by(311+q,(m.res||{})[52+i]);by(312+q,(m.res||{})[58+i]);});H.NAMES.forEach((n,i)=>by(323+i,on((m.cond||{})[n])));
@@ -79,7 +79,7 @@ function heroFields(m,o,say){const F=[],put=(at,...v)=>F.push([at,v.flat()]),by=
 const bit=(b,o,i)=>!!(b[o+(i>>3)]&0x80>>(i&7)),bitsOf=(b,o,n)=>{const s=new Set();for(let i=0;i<n;i++)if(o+(i>>3)<b.length&&bit(b,o,i))s.add(i);return s;},bitBytes=(s,n)=>{const a=Array(n>>3).fill(0);for(const v of s||[])if(v>=0&&v<n)a[v>>3]|=0x80>>(v&7);return a;};
 const WARES={clouds:28,dark:832},BUFF={levitate:18,water:22,bless:23,shield:24,holy:25,hero:26},RESIST={fire:624,electricity:626,cold:628,poison:630};
 const itemBase=sw=>sw?88:82;   /* the first quest thing's number; 85 of them, a count for each from 747 */
-function readPty(b,sw){const w=o=>b[o]|b[o+1]<<8,d=o=>(w(o)+w(o+2)*65536),P={food:w(618),day:w(612),year:w(614),minutes:Math.min(1439,w(616)),gold:d(638),gems:d(642),bank:d(646),bankGems:d(650),playedMs:d(654)*1000,rested:!!b[658],war:b[27]?1:0,light:w(620),eye:b[21],wizardEye:b[20],buffs:{},won:{},marks:new Map(),qcount:{}};
+function readPty(b,sw){const w=o=>b[o]|b[o+1]<<8,d=o=>(w(o)+w(o+2)*65536),P={food:w(618),day:w(612),year:w(614),minutes:Math.min(1439,w(616)),gold:d(638),gems:d(642),bank:d(646),bankGems:d(650),playedMs:d(654)*1000,rested:!!b[658],war:b[27]?1:0,light:w(620),eye:b[21],wizardEye:b[20],corner:!!b[19],buffs:{},won:{},marks:new Map(),qcount:{}};
  for(const k in BUFF)if(b[BUFF[k]])P.buffs[k]=b[BUFF[k]];for(const k in RESIST)if(w(RESIST[k]))P.buffs[k]=w(RESIST[k]);
  P.marks.set(0x14,bitsOf(b,659,512));P.marks.set(0x67,bitsOf(b,723,128));P.marks.set(0x68,bitsOf(b,739,64));const Q=new Set();for(let i=0;i<85;i++)if(747+i<b.length&&b[747+i]){Q.add(itemBase(sw)+i);P.qcount[itemBase(sw)+i]=b[747+i];}P.marks.set(0x15,Q);
  if(sw){if(w(608)||w(606))P.won.swords=true;}else{if(w(604))P.won.clouds=true;if(w(606))P.won.dark=true;if(w(608))P.won.world=true;}
@@ -87,7 +87,7 @@ function readPty(b,sw){const w=o=>b[o]|b[o+1]<<8,d=o=>(w(o)+w(o+2)*65536),P={foo
  return P;}
 function ptyFields(d,P,ids,o,say){const F=[],put=(at,...v)=>F.push([at,v.flat()]),sw=d.side==='swords',n=ids.length,num=(at,v,len,w)=>{const top=Math.pow(256,len)-1,q=Number(v===true?1:v)||0,c=clampTo(q,0,top);if(w&&c!==Math.round(q))say(w+' '+q+' goes down as '+c+'.');put(at,le(c,len));};
  put(0,n,n,...Array.from({length:8},(_,i)=>i<n?ids[i]:255));put(10,d.dir&3,d.lx&255,d.ly&255,d.map&255);
- for(const k in BUFF)num(BUFF[k],(P.buffs||{})[k],1);num(20,P.wizardEye?P.wizardEye:0,1);num(21,P.eye?P.eye:0,1);put(27,P.war?1:0);
+ for(const k in BUFF)num(BUFF[k],(P.buffs||{})[k],1);num(20,P.wizardEye?P.wizardEye:0,1);num(21,P.eye?P.eye:0,1);put(19,P.corner?1:0);put(27,P.war?1:0);
  num(612,P.day||1,2);num(614,P.year,2);num(616,P.minutes==null?480:P.minutes,2);num(618,P.food,2,'Food');num(620,P.light,2);for(const k in RESIST)num(RESIST[k],(P.buffs||{})[k],2);
  num(638,P.gold,4,'Gold');num(642,P.gems,4,'Gems');num(646,P.bank,4,'Gold in the bank');num(650,P.bankGems,4,'Gems in the bank');num(654,(P.playedMs||0)/1000,4);put(658,P.rested?1:0);
  const W=P.won||{};if(sw)num(608,W.swords?1:0,2);else{num(604,W.clouds?1:0,2);num(606,W.dark?1:0,2);num(608,W.world?1:0,2);}
@@ -127,6 +127,8 @@ function mapFields(k,base,P,done,say){const S=sideOf(base),B=open(base),M=copy(S
   const Q=sq.get(id);if(Q)for(const l of lines(B.get(nm+'.evt'))){const at=l.x+','+l.y,v=Q.all.has(at)?0:Q.one.get(at+','+l.dir+','+l.line);if(v!==undefined)evt.set(at+','+l.dir+','+l.line,v);}
   out.set(id,{dat,mob,evt});}
  return out;}
+/* (game) a town or dungeon of several parts is one map to the program, the first of them, with squares up to 31: the others hold walls and nothing else. Ours counts from each part's own corner */
+function whole(bytes,at){if(!bytes||!at||!at.map)return at;for(const a of sideOf(bytes).areas){const z=a.mazes.find(z=>z.id===at.map);if(!z||a.outdoors||a.mazes.length<2)continue;const m=a.mazes.reduce((p,q)=>q.id<p.id?q:p),x=(z.gx-m.gx)*16+at.x,y=(z.gy-m.gy)*16+at.y;return x<0||y<0||x>31||y>31?at:Object.assign({},at,{map:m.id,x,y});}return at;}
 /* ---------- a save into our game ---------- */
 const HOME={clouds:{map:28,x:18,y:4,dir:0},dark:{map:29,x:25,y:21,dir:0},swords:{map:49,x:7,y:0,dir:0}};   /* where a new game begins, in the files themselves */
 /* T: {clouds, dark, swords} the save's files as they are to be (a half that was missing is a new game's). has: the sides the player has loaded */
@@ -159,7 +161,7 @@ function write(d,base,o){o=Object.assign({},o);const stays=[],say=t=>{if(!stays.
  const sw=d.side==='swords'||P.home==='swords',w=sw?'swords':'world',done=[...(d.done||[])],have=Object.keys(base).filter(k=>base[k]&&(k==='swords')===sw);if(!have.length)return {error:'Load the game\'s own files first: a save is written over them.'};
  /* the file to write over: the one this game came from, put together again, or a new game's */
  let TT=newGame(base,w);const O=P.orig;if(O&&O.files)for(const k of have)if(O.files[k]){let b=null;if(O.files[k].of===print(base[k]))try{b=patch(base[k],O.files[k].d);if(open(b).error)b=null;}catch(e){}if(b)TT[k]=b;else say('Small things of the save this game came from (bytes nobody has a name for): it was made with another copy of the game.');}
- o.have=have;const R=toGame(TT,base,o),was=R.P,lead=sw?'swords':TT.dark?'dark':'clouds',files={};for(const k of have)files[k]=TT[k].slice();
+ o.have=have;o.whole=b=>whole(base[b.key],b);const R=toGame(TT,base,o),was=R.P,lead=sw?'swords':TT.dark?'dark':'clouds',files={};for(const k of have)files[k]=TT[k].slice();
  if(!P.smiths&&!o.smiths){const rnd=o.rnd||((a,b)=>a+Math.floor(Math.random()*(b-a+1)));o.smiths={clouds:[0,1,2,3].map(i=>G.stock('clouds',i,rnd)),dark:[0,1,2,3].map(i=>G.stock('dark',i,rnd))};}
  const mine=Object.assign({},P,{smiths:P.smiths||o.smiths});
  /* who sits where: a hero keeps the place the file has him in, which is also his face */
@@ -177,12 +179,12 @@ function write(d,base,o){o=Object.assign({},o);const stays=[],say=t=>{if(!stays.
  for(let k=0;k<HEROES;k++){const m=[...seat].find(([,s])=>s===k),r=old.find(x=>x.slot===k);if(!m){if(r&&P.roster){chr.fill(0,k*HERO,(k+1)*HERO);if(pty.length>=1408+k*4+4)pty.fill(0,1408+k*4,1412+k*4);}continue;}
   const same=r&&r.name===m[0].name;if(!same)chr.fill(0,k*HERO,(k+1)*HERO);const mm=Object.assign({},m[0],{gear:gear.get(m[0])}),f=x=>[...heroFields(x,Object.assign({},o,{fresh:!same}),x===mm?say:quiet)];into(chr,k*HERO,f(mm),same?f(r):null);
   into(pty,1408+k*4,[[0,bitBytes(m[0].flags||[],32)]],same?[[0,bitBytes(r.flags||[],32)]]:null);}
- const ids=team.filter(m=>seat.has(m)).map(m=>seat.get(m)),pos=x=>({side:x.side,map:x.map,lx:x.lx,ly:x.ly,dir:dir(x.yaw)});let here=pos(d);if(here.map==null||!have.includes(here.side)){here=Object.assign({side:P.home},(h=>({map:h.map,lx:h.x,ly:h.y,dir:h.dir}))(HOME[P.home]));say('Where the party stands: it goes on from where the journey began.');}
+ const ids=team.filter(m=>seat.has(m)).map(m=>seat.get(m)),pos=x=>{const q=whole(base[x.side],{map:x.map,x:x.lx,y:x.ly});return {side:x.side,map:q.map,lx:q.x,ly:q.y,dir:dir(x.yaw)};};let here=pos(d);if(here.map==null||!have.includes(here.side)){here=Object.assign({side:P.home},(h=>({map:h.map,lx:h.x,ly:h.y,dir:h.dir}))(HOME[P.home]));say('Where the party stands: it goes on from where the journey began.');}
  into(pty,0,ptyFields(here,mine,ids,o,say),ptyFields(pos(R.d),was,was.party.members.map(m=>m.slot),o,quiet));
  if(!sw&&(R.d.side==='dark')!==(here.side==='dark'))nam[29]=here.side==='dark'?1:0;
  /* its name, and the mark by which the two halves know each other (07ff:0373 throws out a pair whose marks differ) */
- const name=String(o.name==null?(O&&O.name)||'Rabblings':o.name).replace(/[^\x20-\x7e]/g,'?').slice(0,20),mark=O&&O.mark||clampTo((o.rnd||((a,b)=>a+Math.floor(Math.random()*(b-a+1))))(1,254),1,254),out=[],number=clampTo(o.number||(O&&O.number)||1,1,99),ext=o.ext||(O&&O.ext)||(sw?'SAV':'WOX');
- for(const k of have){const c=open(files[k]),n=c.get(NAM);if(text(n,0,28).trim()!==name.trim()||!O)for(let i=0;i<28;i++)n[i]=i<name.length?name.charCodeAt(i):0;if(!O||!O.files[k]){n[30]=mark;if(sw)n[29]=1;}   /* Swords' own saves have a 1 there */
+ const name=String(o.name==null?(O&&O.name)||'Rabblings':o.name).replace(/[\x00-\x1f]/g,' ').slice(0,20),mark=O&&O.mark||clampTo((o.rnd||((a,b)=>a+Math.floor(Math.random()*(b-a+1))))(1,254),1,254),out=[],number=clampTo(o.number||(O&&O.number)||1,1,99),ext=o.ext||(O&&O.ext)||(sw?'SAV':'WOX');
+ for(const k of have){const c=open(files[k]),n=c.get(NAM);if(text(n,0,28).trim()!==name.trim()||!O)for(let i=0;i<28;i++){const v=LETTERS.indexOf(name[i]);n[i]=i<name.length?(v<0?63:v):0;}if(!O||!O.files[k]){n[30]=mark;if(sw)n[29]=1;}   /* Swords' own saves have a 1 there */
   const now=mapFields(k,base[k],P,done,say),ref=mapFields(k,base[k],was,R.d.done,quiet);
   for(const [id,m] of now){const r=ref.get(id),nm=X.mazeName(id),b=c.get(nm+'.dat');if(b)into(b,0,m.dat,r.dat);
    const q=c.get(nm+'.mob');if(q&&!(k==='clouds'&&id===85)){const at=[[],[],[]];let p=48;for(let g=0;g<3;g++){while(p+4<=q.length){const end=q[p]===255&&q[p+1]===255&&q[p+2]===255&&q[p+3]===255;if(!end)at[g].push(p);p+=4;if(end)break;}}   /* 85: the Warzone, whose monsters the program makes afresh */

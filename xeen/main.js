@@ -67,12 +67,12 @@ let made=false,MODS=[];const modArt=new Map(),RULESET={version:null,files:XeenRu
 let MODSAID=[],showUntil=0;   /* what the mod loader said; the still picture is drawn again for a moment after a change, so that the change is seen behind the menu */
 const NOW='Finish what the party is doing first (a fight, a conversation, a shop); then this can be done.',seeIt=()=>{showUntil=performance.now()+2500;};
 const STYLE_OF={up2:'scale2x',up4:'scale4x',smooth:'smooth'},ART_OF={scale2x:'up2',scale4x:'up4',smooth:'smooth'};   /* the picture styles of every game (render/upscale.js), by the names Xeen keeps them under */
-const MENU=window.xeenMenu=RabMenu.create({game:'xeen',title:'World of Xeen',how:{opts:XeenSettings.OPTS,get set(){return settings.how.set;},choose(k,v){seeIt();return settings.how.choose(k,v);},waits:k=>settings.how.waits(k)},
+const MENU=window.xeenMenu=RabMenu.create({game:'xeen',title:'World of Xeen',how:{opts:XeenSettings.OPTS,get set(){return settings.how.set;},choose(k,v){seeIt();return settings.how.choose(k,v);},waits:k=>settings.how.waits(k),from:k=>settings.how.from(k)},
  pause(){for(const k in keys)keys[k]=false;XeenClock.hold();speech.hold();if(xeenLayout.phone)xeenLayout.phone.release();const c=soundOut();if(c&&c.state==='running')c.suspend();},
  resume(){for(const k in keys)keys[k]=false;XeenClock.go();speech.go();const c=soundOut();if(c&&c.state==='suspended')c.resume();},
  settings:[
-  {id:'diff',tab:'how',label:'Difficulty',type:'choice',def:'classic',options:Object.keys(XeenCombat.DIFF).map(k=>[k,XeenCombat.DIFF[k].name]),get:()=>SET.diff,set:v=>{SET.diff=v;},note:XeenSettings.WHY},
-  {id:'panels',tab:'how',label:'Panels',type:'choice',def:'framed',options:[['framed','Framed'],['floating','Floating']],get:()=>XeenSettings.get('panels','framed'),set:v=>{XeenSettings.keep('panels',v);seeIt();xeenLayout.draw(true);},note:'With Screen layout on Panels: they stand round the view, or lie over a view that fills the window. A window that is small or higher than wide always has them float.'},
+  {id:'diff',tab:'how',label:'Difficulty',type:'choice',def:'classic',from:()=>settings.from('diff'),options:Object.keys(XeenCombat.DIFF).map(k=>[k,XeenCombat.DIFF[k].name]),get:()=>SET.diff,set:v=>{SET.diff=v;},note:XeenSettings.WHY},
+  {id:'panels',tab:'how',label:'Panels',type:'choice',def:'framed',from:()=>settings.from('panels'),options:[['framed','Framed'],['floating','Floating']],get:()=>XeenSettings.get('panels','framed'),set:v=>{XeenSettings.keep('panels',v);seeIt();xeenLayout.draw(true);},note:'With Screen layout on Panels: they stand round the view, or lie over a view that fills the window. A window that is small or higher than wide always has them float.'},
   {id:'sound',tab:'sound',label:'Sound',type:'toggle',def:true,get:()=>snd.on,set:v=>setSound(v),note:'Everything at once: effects, music and speech. N does the same.'},
   {id:'music',tab:'sound',label:'Music',type:'toggle',def:true,get:()=>SET.music!=='c',set:v=>{SET.music=v?'r':'c';applySet('music');},note:'The game\'s own songs, played on a synth made to sound like the card they were written for.'},
   {id:'speech',tab:'sound',label:'Speech',type:'toggle',def:true,get:()=>speechOn,set:v=>setSpeech(v),note:'The CD\'s spoken lines, when its MUSIC folder is among your files.'},
@@ -82,7 +82,7 @@ const MENU=window.xeenMenu=RabMenu.create({game:'xeen',title:'World of Xeen',how
   ...RabWeather.settings({under:'wear',layers:RabWeather.STONE,get:()=>SET.wearMix,set:(v,chosen)=>{seeIt();SET.wearMix=v;if(chosen)settings.how.choose('wear','r');applySet('wear');}})],
  cancel(){if(game.busy||menuOpen()||$('msg').style.display==='block')dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',cancelable:true}));},
  saves:box=>savesTab(box),
- mods:{list:()=>MODS.map(m=>(m.name||m.id)+(m.version?', version '+m.version:'')),report:()=>MODSAID},
+ mods:{list:()=>MODS.map(m=>(m.name||m.id)+(m.version?', version '+m.version:'')),report:()=>MODSAID,layered:()=>settings.layered(),meant:()=>{seeIt();settings.meant();}},
  ownMenu(){if(classic.on()&&!game.busy&&!menuOpen())classicPanel();else tell(game.busy||menuOpen()?NOW:'The game\'s own control panel belongs to Xeen\'s own frame: under How it plays, set Screen layout to Xeen frame.');},
  leave(){const go=()=>{location.href='../index.html';};if(saveGame(true)||!unkept){go();return null;}
   const a=advOf(side.key),t=unkept;return {why:saves.error+' Put it in a file, or what has happened since the last save is lost.',file:()=>toFile(a,t),go};},
@@ -105,6 +105,8 @@ const loadScreen=RabLoad.create({box:$('loadbox'),game:'xeen',discs:true,rules:[
 {const [dir,some]=loadScreen.element.querySelectorAll('.rl-d1 input'),go=loadScreen.element.querySelector('.rl-go');dir.id='folder';some.id='files';go.id='enter';}   /* names the test pages know them by */
 let starting=false;
 async function startFrom({title,all,mods,report}){if(starting)return;starting=true;try{await rulesReady;MODS=mods||[];const said=MODSAID=[...(report||[]),...XeenRules.lay(MODS)];
+  {const mine=MODS.filter(m=>!m.meta||m.meta.game==null||String(m.meta.game)===(title.id==='swords'?'xeen-swords':'xeen')),W=RabMods.settings(mine,{options:XeenSettings.ALL,never:XeenSettings.NEVER,sliders:XeenSettings.OPTS.map(o=>o.k).filter(k=>k in XeenSettings.ALL)});settings.mods(W,mine.map(m=>m.id).join('|'));said.push(...W.report);
+   if(settings.layered())said.push('Settings from your mods: '+Object.keys(W.values).join(', ')+'. They are marked M in this menu, and yours come back when the mods are gone.');}
   modArt.clear();for(const m of MODS)for(const [path,f] of m.resources){const k=/^art\/([^\/]+)$/.exec(path);if(k)try{modArt.set(k[1],await f.read());}catch(e){said.push(m.name+'/'+path+' could not be read.');}}
   const other={clouds:'DARK.CUR',dark:'XEEN.CUR'}[title.id];onlySide=other?title.id:'';if(other){all=all.filter(x=>x.file.name.toUpperCase()!==other);delete files[other];}   /* one side alone: the other's archive still lends its pictures */
   const notes=await takeFiles(all.map(x=>{try{x.file.relPath=x.path;}catch(e){}return x.file;}));if(MODS.length&&said.length)console.info(said.join('\n'));
@@ -357,6 +359,7 @@ async function loadSave(d,a){unmoved='new';
  for(const k of Object.keys(d.plays))if(sides[k]&&advOf(k)===a){const P=sides[k].play=d.plays[k];P.gid=XeenSaves.gidOf(d);if(P.slot!=null){const L=slotList()[P.slot];if(!L||!sameGame(L.gid,P.gid))P.slot=null;}if(!P.marks)P.marks=new Map();fights.owed(P);P.found=null;}   /* its place may have gone to another game since */
  if(sides.clouds&&sides.dark&&d.plays.clouds)sides.dark.play=sides.clouds.play;
  /* saves from before levels followed the game's tables: put full hit and spell points right */
+ for(const pl of new Set(Object.values(sides).map(x=>x.play)))if(pl&&pl.party&&pl.brought)for(const m of [...pl.party.members,...(pl.roster||[])])if(m.maxHp==null)setMax(m);   /* a save of the original's: the full points are never in the file */
  for(const pl of new Set(Object.values(sides).map(x=>x.play)))if(pl&&pl.party&&!pl.tables){pl.tables=1;for(const m of [...pl.party.members,...(pl.roster||[])]){setMax(m);m.hp=Math.min(m.hp,m.maxHp);m.sp=Math.min(m.sp,m.maxSp);}}
  /* saves made before belongings were read: fill them in from the game files */
  for(const k of Object.keys(sides)){const pl=sides[k].play;if(!pl||!pl.party)continue;const fresh=XEEN.readParty(sides[k].cur.get('maze.chr'),sides[k].cur.get('maze.pty'));
@@ -1054,7 +1057,7 @@ function actOn(a){if(classic.on()&&!game.busy&&!menuOpen()){if(a==='party'){shar
  if(a==='wait'){if(combat.turnOn)combat.wait();else waitHere();return;}if(a==='use'){useHere();return;}if(a==='item'){useItem();return;}if(a==='spell'){combat.quick();return;}if(a==='face'){combat.faceKey();return;}if(a==='turns'){combat.toggleTurns();return;}if(a==='run'){game.run=!game.run;return;}
  if(a==='shoot'){combat.attack();return;}if(a==='block'){combat.block();return;}if(a==='flee'){combat.flee();return;}
  if(/^hero\d$/.test(a))a='party';if(a==='attack')combat.attack();else if(a==='cast'){if(combat.style()==='mm6'&&(combat.threat()||combat.turnOn))combat.cast();else if(game.busy)combat.attack();else castMenu();}
-  else if(a==='rest')rest();else if(a==='map')toggleMap();else if(a==='panel'){if(!mapKnown())toast('No one in the party is a Cartographer.');else game.panelMap=!game.panelMap;}else if(a==='party')showParty();else if(a==='settings')MENU.open('how');
+  else if(a==='rest')rest();else if(a==='map')toggleMap();else if(a==='panel'){if(!mapKnown())toast('No one in the party is a Cartographer.');else{const P=play();P.corner=!P.corner;P.wizardEye=0;}}else if(a==='party')showParty();else if(a==='settings')MENU.open('how');
    else if(a==='info'){const S=[xeenLayout.wide,xeenLayout.phone].find(s=>s&&s.on());if(S&&!classic.on()){if(!game.busy&&!menuOpen())S.info();}else infoText();}
   else if(a==='dismiss')dismissWhom();else if(a==='quests')questList();else if(a==='bash')bashAhead();}
 async function dismissWhom(){if(!side||game.busy||menuOpen())return;const L=play().party.members;game.busy=true;let i;try{i=await choose('Dismiss','Who goes to the tavern?',[...L.map(m=>m.name),'Back']);}finally{game.busy=false;}if(i<L.length)PHONE.dismiss(i);}
@@ -1476,7 +1479,7 @@ function drawMiniBase(){const W=area.w,H=area.h,c=document.createElement('canvas
    const line=(t,x0,y0,x1,y1)=>{if(!t)return;g.fillStyle=passable(t)?K[3]:K[4];g.fillRect(px+x0,py+y0,x1,y1);};
    line(q.north,0,0,4,1);line(q.south,0,3,4,1);line(q.west,0,0,1,4);line(q.east,3,0,1,4);}}
  miniBase=c;}
-function drawMini(){if(!miniBase)return;{const shut=!bigMap&&SET.map==='c'&&(!mapKnown()||(SET.screen==='c'&&!game.panelMap));if(mini.dataset.shut!==String(shut)){mini.dataset.shut=String(shut);document.body.classList.toggle('map-shut',shut);}document.body.classList.toggle('map-big',bigMap);if(shut)return;}
+function drawMini(){if(!miniBase)return;{const P=play(),shut=!bigMap&&SET.map==='c'&&!P.wizardEye&&(!mapKnown()||(SET.screen==='c'&&!P.corner));   /* (game) 0da2:0a6e: the corner shows the map when it was asked for, which the saved game remembers, or while Wizard Eye lasts */if(mini.dataset.shut!==String(shut)){mini.dataset.shut=String(shut);document.body.classList.toggle('map-shut',shut);}document.body.classList.toggle('map-big',bigMap);if(shut)return;}
  const full=bigMap?Math.min(innerWidth,innerHeight)-80:(matchMedia('(pointer:coarse)').matches?130:220),[sw,sh]=(xeenLayout.phone&&xeenLayout.phone.on()?xeenLayout.phone.mapSize(bigMap):xeenLayout.wide&&xeenLayout.wide.on()&&xeenLayout.wide.mapSize(bigMap))||[full,full],size=Math.min(sw,sh);
  if(mini.width!==sw||mini.height!==sh){mini.width=sw;mini.height=sh;mini.style.width=sw+'px';mini.style.height=sh+'px';}
  const W=area.w,H=area.h,pxs=bigMap?size/Math.max(W,H):Math.max(6,sw/W,sh/H),px=player.x/S,py=H-(-player.z/S);
@@ -1484,7 +1487,7 @@ function drawMini(){if(!miniBase)return;{const shut=!bigMap&&SET.map==='c'&&(!ma
  /* the small one fills its panel: a small map is drawn larger, and at an edge the party leaves the middle rather than the map its frame (as in the original's M window) */
  const edge=(v,all,view)=>Math.min(0,Math.max(view-all,v)),ox=bigMap?(sw-W*pxs)/2:edge(sw/2-px*pxs,W*pxs,sw),oy=bigMap?(sh-H*pxs)/2:edge(sh/2-py*pxs,H*pxs,sh);
  mg.drawImage(miniBase,ox,oy,W*pxs,H*pxs);
- if(SET.map==='c')mg.drawImage(seenEntry().cv,ox,oy,W*pxs,H*pxs);   /* black over the squares not yet seen */
+ if(SET.map==='c'&&!play().wizardEye)mg.drawImage(seenEntry().cv,ox,oy,W*pxs,H*pxs);   /* black over the squares not yet seen */
  const cx=ox+px*pxs,cy=oy+py*pxs;mg.save();mg.translate(cx,cy);mg.rotate(-player.yaw);mg.fillStyle='#ff5050';
  mg.beginPath();mg.moveTo(0,-7);mg.lineTo(5,5);mg.lineTo(-5,5);mg.closePath();mg.fill();mg.restore();}
 
@@ -1492,7 +1495,7 @@ function drawMini(){if(!miniBase)return;{const shut=!bigMap&&SET.map==='c'&&(!ma
 /* the options themselves, and how they are kept, are in settings.js; the player changes them in the Rabblings menu (ui/menu.js, MENU above) */
 const TOUCH=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;   /* phones and tablets start with the fight menu, PCs with the Day of the Destroyer style */
 let artPending=false,wearPending=false;
-const settings=XeenSettings.create({levels:XeenCombat.DIFF,touch:TOUCH,apply:k=>applySet(k),busy:()=>game.busy||menuOpen()}),SET=settings.set;
+const settings=XeenSettings.create({levels:XeenCombat.DIFF,touch:TOUCH,apply:k=>{applySet(k);if(k==='panels'&&window.xeenLayout&&world)xeenLayout.draw(true);},busy:()=>game.busy||menuOpen()}),SET=settings.set;
 const saveSet=()=>{};   /* SET keeps itself */
 function applySet(o){/* put one option into effect now */
  if((!o||o==='looks')&&LOOKS&&LOOKS.on!==(SET.looks==='r'))LOOKS.choose(SET.looks==='r');
@@ -1517,7 +1520,7 @@ function savesTab(box){box.innerHTML='<p class="rab-mnote">Kept in this browser.
  $('origin').onclick=()=>$('originfiles').click();$('originfiles').onchange=e=>{if(e.target.files[0])bringFiles(e.target.files);e.target.value='';};
  $('saveslot').onchange=()=>{$('origbox').hidden=true;};$('origout').onclick=()=>originalBox();}
 /* for the original: in which of its ten places, a button for each file, and what has to stay behind (pointed at or tapped) before any of it is written */
-async function originalBox(number){const box=$('origbox'),slot=$('saveslot').value,m=/(\d+)$/.exec(slot);if(slot==='auto'&&(game.busy||menuOpen())&&!midway){$('savemsg').textContent=NOW;return;}number=number||(m&&+m[1]>=1&&+m[1]<=10&&!/^aside/.test(slot)?+m[1]:slot==='auto'&&play().slot!=null?play().slot+1:1);
+async function originalBox(number){const box=$('origbox'),slot=$('saveslot').value,m=/(\d+)$/.exec(slot);if(slot==='auto'&&(game.busy||menuOpen())&&!midway){$('savemsg').textContent=NOW;return;}number=number||(m&&+m[1]>=1&&+m[1]<=10&&!/^aside/.test(slot)?+m[1]:slot!=='auto'?1:play().orig&&play().orig.number>=1&&play().orig.number<=10?play().orig.number:play().slot!=null?play().slot+1:1);
  const r=await forOriginal(slot,number);box.textContent='';$('savemsg').textContent='';if(r.error){box.hidden=true;$('savemsg').textContent=r.error;return;}
  const el=(t,x,title)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(title)e.title=title;return e;},row=el('div');row.className='rab-mrow';const pick=el('select',null,'Which of the original\'s ten places. A file of the same name there is written over');pick.id='origplace';pick.setAttribute('aria-label','Place');pick.style.cssText=$('saveslot').style.cssText;
  for(let i=1;i<=10;i++){const o=el('option','Place '+i);o.value=i;if(i===number)o.selected=true;pick.appendChild(o);}pick.onchange=()=>originalBox(+pick.value);row.appendChild(pick);
@@ -1580,7 +1583,7 @@ const hasSkill=k=>((play().party||{}).members||[]).some(m=>m.skills&&m.skills[k]
 const mapKnown=()=>SET.map!=='c'||hasSkill(4);
 /* Classic: the original's own map window (screens-map.js) */
 function mapPage(){const base=area.outdoors?null:area.mazes.reduce((a,b)=>b.id<a.id?b:a),x=Math.floor(player.x/S),y=Math.floor(-player.z/S),here=cellAt(x,y),m=base?base.maze:here&&here.maze,mz=base||area.mazes.find(q=>q.maze===m)||{gx:0,gy:0},set=seenSet();
- return {w:area.w,h:area.h,x,y,facing:facing(),outdoors:!!area.outdoors,name:mapName(m.id),X:x-mz.gx*16,Y:y-mz.gy*16,kind:m.wallKind|0,seen:(a,b)=>set.has(a+','+b),
+ return {w:area.w,h:area.h,x,y,facing:facing(),outdoors:!!area.outdoors,name:mapName(m.id),X:x-mz.gx*16,Y:y-mz.gy*16,kind:m.wallKind|0,seen:(a,b)=>{if(set.has(a+','+b))return true;const c=cellAt(a,b);if(!c)return false;const t=(area.outdoors?c.maze:m).surfaceTypes[area.outdoors?c.sq.surface:c.sq.floor];return t===10||t===15;},   /* (game) 09cc:2b10: open sky and space are on the map from the start */
   west:mz.gx===0,east:mz.gx*16+16>=area.w,south:mz.gy===0,north:mz.gy*16+16>=area.h,
   cell:(a,b)=>{const c=cellAt(a,b);if(!c||(base&&c.sq.raw===0x8888))return null;const q=c.sq,T=area.outdoors?c.maze:m;return {north:q.north,west:q.west,ground:q.floor,surface:T.surfaceTypes[area.outdoors?q.surface:q.floor],scenery:T.wallTypes[q.env]|0,top:q.raw>>8&255};}};}
 function toggleMap(){if(classic.on()&&classic.map){if(!game.busy&&!menuOpen())classicly(c=>c.map.map(mapPage));return;}if(!mapKnown()){toast('No one in the party is a Cartographer.');return;}bigMap=!bigMap;}

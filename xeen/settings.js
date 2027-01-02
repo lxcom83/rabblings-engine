@@ -5,14 +5,16 @@
      const st=XeenSettings.create({levels, touch, apply(k), busy()})
      st.set.screen 'c' Xeen's frame, 'r' the panels; st.set.light 'c' dark, 'r' torchlight, 'x' even; the others 'c' or 'r'.
      Writing to st.set keeps it. st.how is what the Rabblings menu and the loading screen's toggle ask for; st.settle() puts what had to wait into effect
+     st.mods(wishes,key) lays what the loaded mods ask for over the player's own, st.meant() puts it back the way they ask, st.from(k) says whose choice k is
      XeenSettings.get(name, otherwise), XeenSettings.keep(name, value): the few things that are not on the panel, in the same key */
 (function(root){
 'use strict';
 /* one key for the whole game (RabOptions.store): the choices of the panel, whether sound and speech are on, which films were seen. What older versions kept under
    names of their own is folded in once and left where it was */
-const BOX=root.RabOptions.store('xeen',{sound:'xeenlab-sound',speech:'xeenlab-speech',seenFilms:'xeenlab-films',fights:'xeenlab-fights',old:'xeenlab-settings'}),KEY=BOX.key;let live=null;
+const BOX=root.RabOptions.store('xeen',{sound:'xeenlab-sound',speech:'xeenlab-speech',seenFilms:'xeenlab-films',fights:'xeenlab-fights',old:'xeenlab-settings'}),KEY=BOX.key;let live=null,layer=null;   /* layer: what the loaded mods ask for, while they are loaded */
+const noted=(k,v)=>{if(layer&&k in layer.values){const W=live.withMods||(live.withMods={}),T=W[layer.key]||(W[layer.key]={});if(v===layer.values[k])delete T[k];else T[k]=v;}};
 const get=(k,f)=>{const v=live?live[k]:BOX.get(k);return v===undefined?f:v;};
-const keep=(k,v)=>{if(live){live[k]=v;try{localStorage.setItem(KEY,JSON.stringify(live));}catch(e){}}else BOX.set(k,v);};
+const keep=(k,v)=>{if(live){live[k]=v;noted(k,v);try{localStorage.setItem(KEY,JSON.stringify(live));}catch(e){}}else BOX.set(k,v);};
 const OPTS=[
  {k:'screen',name:'Screen layout',c:'Xeen frame',r:'Panels',why:'Classic puts the view inside Xeen\'s own stone frame with its buttons, faces and gems, read from your game files, at the 4:3 shape the game was drawn for. Panels are bronze: the heroes, the map and every button. Under Panels, further down, choose whether they stand round the view or float over it.'},
  {k:'art',name:'Pictures',c:'Original',r:'Sharper',why:'The game\'s own pictures, or the same pictures drawn larger and smoother.'},
@@ -46,25 +48,38 @@ function create(ctx){const seeded=before(ctx.touch);
  if(seeded)for(const k in seeded)if(!(k in O)||seeded[k]!==O[k])O[k]=seeded[k];   /* where this browser keeps nothing */
  /* whoever had the toolbar has the panels now, floating */
  if('wide' in O){if(O.wide==='c'&&O.screen==='r')O.panels='floating';delete O.wide;try{localStorage.setItem(KEY,JSON.stringify(O));}catch(e){}}
+ ownAgain(O);
  /* choices that were still waiting when the page was closed */
  if(O.later&&typeof O.later==='object'){for(const [k,v] of Object.entries(O.later))if(k==='wide'){if(v==='c')O.panels='floating';}else if(OPTS.some(o=>o.k===k)&&(v==='c'||v==='r'))O[k]=v;delete O.later;try{localStorage.setItem(KEY,JSON.stringify(O));}catch(e){}}
  function save(){try{localStorage.setItem(KEY,JSON.stringify(O));}catch(e){}}
  const set=new Proxy(O,{get:(o,k)=>k==='light'?(o.light==='c'?'c':o.torch==='r'?'r':'x'):o[k],
-  set(o,k,v){if(k==='screen'){o.screen=v==='c'?'c':'r';if(v==='x')o.panels='floating';}else if(k==='light'){if(v==='c')o.light='c';else{o.light='r';o.torch=v==='r'?'r':'c';}}else o[k]=v;save();return true;}});
+  set(o,k,v){if(k==='screen'){o.screen=v==='c'?'c':'r';if(v==='x')o.panels='floating';}else if(k==='light'){if(v==='c')o.light='c';else{o.light='r';o.torch=v==='r'?'r':'c';}}else o[k]=v;noted(k,o[k]);save();return true;}});
  /* one choice of the menu (ui/menu.js) or both ends at once (the loading screen's toggle), kept and put into effect. Some cannot change in the middle of a
     fight or a conversation: they are shown as chosen, and wait (settle) until the page says it is free */
  const later=new Map(),WAITS=['screen','art','wear','look','move','fight'];
- const put=(k,v)=>{O[k]=v;save();ctx.apply({torch:'light'}[k]||k);};
+ const put=(k,v)=>{O[k]=v;noted(k,v);save();ctx.apply({torch:'light'}[k]||k);};
  function choose(k,v){if(k==='wide'&&(v==='c'||v==='r')){O.panels=v==='c'?'floating':'framed';save();return true;}if(!OPTS.some(o=>o.k===k)||(v!=='c'&&v!=='r'))return false;later.delete(k);if(v===O[k]){keepLater();return true;}if(WAITS.includes(k)&&ctx.busy&&ctx.busy()){later.set(k,v);
-   keepLater();return LATER;}
-  keepLater();put(k,v);return true;}
+   keepLater();return missed(k,v)||LATER;}
+  keepLater();put(k,v);return missed(k,v)||true;}
  const LATER='Applied. What cannot change in a fight or a talk follows when it is over.',keepLater=()=>{if(later.size)O.later=Object.fromEntries(later);else delete O.later;save();};   /* kept too, so that closing the page first loses nothing */
  const waits=k=>WAITS.includes(k)&&ctx.busy&&ctx.busy()?'Changes when this fight or talk is over.':'';
  function settle(){if(!later.size)return;const L=[...later];later.clear();keepLater();for(const [k,v] of L)put(k,v);}
  const now=()=>Object.assign({},O,Object.fromEntries(later));
- const how={opts:OPTS,get set(){return now();},choose,waits,mode(){const s=now(),n=OPTS.filter(o=>s[o.k]==='r').length;return n===0?'c':n===OPTS.length?'r':'mix';},all(v){for(const o of OPTS)try{choose(o.k,v);}catch(e){}}};
- return {set,how,settle};}
+ /* the settings the loaded mods ask for (RabMods.settings): defaults laid over the player's own, which are kept apart (own) and come back untouched when the mods are gone.
+    What he changes meanwhile is kept with these mods (withMods), and back() is the mods' own way again */
+ const missed=(k,v)=>layer&&layer.required[k]&&v!==layer.values[k]?layer.required[k]+' was built for the other way of this setting: it may not work as its maker meant.':'';
+ function mods(S,key){const was=Object.assign({},O);ownAgain(O);layer=S&&Object.keys(S.values).length?{values:S.values,from:S.from,required:S.required,key}:null;
+  if(layer){const T=(O.withMods||{})[key]||{};O.own={};for(const k in layer.values){O.own[k]=O[k]===undefined?null:O[k];O[k]=k in T?T[k]:layer.values[k];}}save();
+  for(const k of new Set([...Object.keys(was),...Object.keys(O)]))if(ALL[k]&&was[k]!==O[k])ctx.apply({torch:'light'}[k]||k);}
+ const from=k=>layer&&k in layer.values?(O[k]===layer.values[k]?'Set by the mod ':'Changed by you. The mod would have it the other way: ')+layer.from[k]+'.':'';
+ const meant=()=>{if(layer)for(const k in layer.values)if(O[k]!==layer.values[k])put(k,layer.values[k]);};
+ const how={from,opts:OPTS,get set(){return now();},choose,waits,mode(){const s=now(),n=OPTS.filter(o=>s[o.k]==='r').length;return n===0?'c':n===OPTS.length?'r':'mix';},all(v){for(const o of OPTS)try{choose(o.k,v);}catch(e){}}};
+ return {set,how,settle,mods,meant,from,layered:()=>!!layer};}
+/* what a mod may ask for, with the values of each (OPTIONS.md), and what stays the player's own */
+const ALL=Object.assign(Object.fromEntries(OPTS.map(o=>[o.k,['c','r']])),{panels:['framed','floating'],diff:['story','adventurer','classic','expert']}),NEVER=['keys','controls','sound','music','speech','volume','text','subtitles','touch','access','performance'];
+for(const k of NEVER)delete ALL[k];
+function ownAgain(O){if(O.own&&typeof O.own==='object')for(const k in O.own)if(ALL[k]){if(O.own[k]==null)delete O[k];else O[k]=O.own[k];}delete O.own;}
 /* words and numbers from the player's files, a mod or an imported save are plain text: nothing in them may turn into part of the page */
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-root.XeenSettings={create,OPTS,WHY,KEY,get,keep,esc};
+root.XeenSettings={ALL,NEVER,create,OPTS,WHY,KEY,get,keep,esc};
 })(window);

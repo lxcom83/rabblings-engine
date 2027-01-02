@@ -23,6 +23,10 @@
          -> {mods:[{id, name, version, folder, num, meta, yaml:{file:data}, resources:Map(path -> {size, read()})}], report:[...]}
      RabMods.apply(ruleset, mods)  -> {rules, report}   ruleset is {fileName: data}; files are matched by name
      RabMods.resource(mods, path)  -> the newest mod's resource at that path, or null
+     RabMods.settings(mods, {options:{name:[allowed values]}, never:[names], sliders:[names]})
+         -> {values:{name:value}, from:{name:the mod's name}, required:{name:the mod's name}, report:[...]}   what the mods' settings: blocks ask for. The last mod
+            wins, and the report names every setting two of them disagreed on. slider: classic or rabblings sets all of sliders to 'c' or 'r' first (either word is good for one of them
+            too). Groups are allowed (movement: { free: true }): an option is known by its full name, movement.free, or by its last part. never: what belongs to the player
 
    Merging: a list whose entries carry an id merges entry by entry: an existing id changes only the values written, a
    new id adds an entry, and an entry with delete: true removes that id. Maps merge key by key. Anything else replaces
@@ -98,6 +102,18 @@ function apply(ruleset,mods){const rules=Object.assign({},ruleset),report=[];
   return {rules,report};}
 function resource(mods,path){path=String(path).replace(/\\/g,'/').replace(/^\.?\//,'').toLowerCase();
   for(let i=(mods||[]).length-1;i>=0;i--){const r=mods[i].resources.get(path);if(r)return r;}return null;}
-const api={LOOSE,loosePath,order,merge,fromFiles,fromZip,load,apply,resource,isIdList};
+/* the settings: blocks of the mods' metadata.yaml, in load order (Master Rules, "Mod settings"). Nothing is put into effect here: the game does that, and keeps the player's own apart */
+function settings(mods,o){const opts=o.options||{},never=new Set(o.never||[]),out={values:{},from:{},required:{},report:[]},say=t=>out.report.push(t),word=v=>v==='classic'?'c':v==='rabblings'?'r':v;
+  const known=p=>p in opts?p:p.split('.').pop() in opts?p.split('.').pop():null,mine=p=>never.has(p)||p.split('.').some(x=>never.has(x));
+  for(const m of mods||[]){const S=m.meta&&m.meta.settings;if(S==null)continue;const at=(g,k)=>m.folder+'/metadata.yaml'+(g&&g.__lines&&g.__lines[k]?', line '+g.__lines[k]:'');
+    if(!plain(S)){say(m.folder+'/metadata.yaml: settings: should be a group of names and values, so it was left out.');continue;}
+    const put=(k,v)=>{if(k in out.values&&out.values[k]!==v)say('Two mods disagree on the setting '+k+': '+out.from[k]+' asks for '+out.values[k]+', '+m.name+' for '+v+'. '+m.name+' is loaded later, so it wins.');out.values[k]=v;out.from[k]=m.name;};
+    if('slider' in S){const v=word(S.slider);if(v==='c'||v==='r')for(const k of o.sliders||[])put(k,v);else say(at(S,'slider')+': slider is classic or rabblings, not '+JSON.stringify(S.slider)+'; it was left out.');}
+    (function walk(g,pre){for(const k of Object.keys(g)){if(!pre&&(k==='slider'||k==='required'))continue;const p=pre+k;if(mine(p)){say(at(g,k)+': '+p+' is the player\'s own to choose, so it was left out.');continue;}
+      if(plain(g[k])&&!(known(p)&&p in opts)){walk(g[k],p+'.');continue;}const n=known(p);if(!n){say(at(g,k)+': this game has no setting called '+p+'; it was left out.');continue;}
+      const v=opts[n].includes(g[k])?g[k]:word(g[k]);if(!opts[n].includes(v)){say(at(g,k)+': '+p+' cannot be '+JSON.stringify(g[k])+' (it is '+opts[n].join(', ')+'); it was left out.');continue;}put(n,v);}})(S,'');
+    for(const r of [].concat(S.required==null?[]:S.required)){const n=typeof r==='string'?known(r):null;if(!n||mine(String(r))||!(n in out.values))say(at(S,'required')+': '+JSON.stringify(r)+' is not one of the settings this mod makes, so it cannot be required.');else out.required[n]=m.name;}}
+  return out;}
+const api={settings,LOOSE,loosePath,order,merge,fromFiles,fromZip,load,apply,resource,isIdList};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabMods=api;
 })(typeof window!=='undefined'?window:globalThis);
