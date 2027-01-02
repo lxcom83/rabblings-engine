@@ -847,7 +847,7 @@ async function swing(m){if(!OPT.anim)return;const fr=hudArt&&hudArt.shp('ANIM');
 const fxBox=()=>WIDE&&WIDE.phone?TSPhone.view:[0,0,innerWidth,innerHeight];
 function fxSpot(at){const i=Math.round((at[0]-48)/35);if(WIDE.phone)return TSPhone.face(i);const o=hudGeo();return [o.left+(69+35*i)*o.k,o.top+184*o.ky,27*o.k];}
 async function playOverlay(name,rate,at,back,spell){let fr=hudArt&&hudArt.shp(name);if(!fr||!fr.length)return;
- if((PAINT||WIDE&&WIDE.phone)&&window.TSSpells){const m=gen;if(await TSSpells.play(name,{spell,seconds:fr.length/(rate||15),back,box:fxBox,spot:at?fxSpot(at):null,stop:()=>gen!==m||!HUD}))return;}
+ if((PAINT||WIDE&&WIDE.phone)&&window.TSSpells){const m=gen;if(await TSSpells.play(name,{spell,seconds:fr.length/(rate||15),back,box:fxBox,spot:at?()=>fxSpot(at):null,stop:()=>gen!==m||!HUD}))return;}
 if(back)fr=[...fr].reverse();for(const f of fr){hudState.overlay=f;hudState.overlayAt=at||null;await wait(1000/(rate||15));}hudState.overlay=null;hudState.overlayAt=null;}
 /* casting, as the program does it (spells.yaml; read from MAIN.EXE's code): the power level L is the steps bought on the
    panel (from 1); the caster's strength is Cast spells / 10 x (L + 1); a creature resists a spell with its experience / 5
@@ -901,9 +901,10 @@ async function castSpell(m,c){const who=m.name,R=RULES,sp=(R.spells||[]).find(x=
 /* ---------- CD music (music.yaml: three tracks per map; the GOG version has them as MUSIC/TrackNN.ogg) ---------- */
 const MUS={el:null,track:0,want:0,map:0,fightOn:false,turn:0};
 function musicRow(){const R=RULES&&RULES.music;return R&&R.find(r=>r.map===T.MAPS[mapNo-1]);}
-function playTrack(n){if(MUS.track===n&&MUS.el&&!MUS.el.paused)return;const f=tracks.get(n);if(MUS.el){MUS.el.pause();MUS.el=null;}MUS.track=n;if(!f||!sndOn||!OPT.music)return;
- /* the CD track, decoded and played by the shared mixer */
- const a=MIX.file(f,{vol:vol01(),onend:()=>{if(MUS.el!==a)return;MUS.turn^=1;MUS.track=0;musicNow();}});a.pause=()=>a.stop();MUS.el=a;}
+function playTrack(n){if(MUS.track===n&&MUS.el&&!MUS.el.paused)return;const f=tracks.get(n);if(MUS.el){MUS.el.stop(2.5);MUS.el=null;}MUS.track=n;if(!f||!sndOn||!OPT.music)return;
+ /* the CD track, decoded and played by the shared mixer. (ours) one tune dies away as the next comes in, without its nearly silent start, and the quiet ones are made as loud as the rest:
+    the fight tune of the first maps (track 16) is not to be heard for its first twelve seconds, so the music seemed to stop with every fight */
+ const a=MIX.file(f,{vol:vol01(),even:true,fade:.8,onend:()=>{if(MUS.el!==a)return;MUS.turn^=1;MUS.track=0;musicNow();}});a.pause=()=>a.stop();MUS.el=a;}
 function musicNow(){const r=musicRow();if(!r)return;playTrack(fight?r.fight:(MUS.turn?r.explore_next:r.explore));}
 /* ---------- experience and levels (levels.yaml) ---------- */
 function expFor(n){const L=RULES&&RULES.levels;if(!L)return Infinity;const t=L.experience;return n<t.length?t[n]:t[t.length-1]+(n-t.length+1)*(L.after_table||160000);}
