@@ -217,7 +217,7 @@ async function start(o){const by=o.by;O=o;if(!wanted(by)){uncover();return null;
   S.hidden=false;
   if(films()){for(const n of FILMS.start)await film(n);await titles();}
   await room();
-  return {menu,film,opening,leave,leaveFor,afterFlight,rooms,get room(){return rooms&&rooms.current;},get playing(){return !!playing;},get shown(){return !S.hidden;},plates:plates.length,buttons:BUTTONS};}
+  return {vol,menu,film,opening,leave,leaveFor,afterFlight,rooms,get room(){return rooms&&rooms.current;},get playing(){return !!playing;},get shown(){return !S.hidden;},plates:plates.length,buttons:BUTTONS};}
 
 /* the Rabblings menu holds the rooms' music still with the rest of the game (rbmenu.js) */
 let held=false;function hold(v){held=!!v;if(ctx)try{const p=held?ctx.suspend():ctx.resume();if(p&&p.catch)p.catch(()=>{});}catch(e){}}

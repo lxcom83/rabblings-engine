@@ -300,10 +300,10 @@ cockpit.dat plane that has one (German: the Albatros D.II, 03 04).
 `PANEL` + side (G, A, F) + set (A 6 to 11 instruments, B 10 to 18, E 12 to 19: few, some, all) + `.DAT`: dated header
 (u16 count, u16 20 at 20), records from 100 of five i32: the instrument, its picture's top left on the full 640-wide panel,
 and on the small panel (-1 where it has none). Instruments: French 2k, German 2k+1, Allied 34+k, for k = 0 clock,
-1 altimeter, 2 sensitive altimeter, 3 airspeed, 4 tachometer, 5 small tachometer, 6 climb, 7 temperature, 8 fuel, 9 slip,
-10 bank, 11 compass, 12 real compass, 13 vertical compass, 14 artificial horizon, 15 oil, 16 g meter (the order of the
-game's own instrument classes in Baron.exe; checked by each picture's size against its place and by the words on the
-dials); Allied fittings 100 blip switch, 101 magneto, 102 bubble, 103 plaque, 104 second plaque; German 105 clamp (the
+1 altimeter, 2 sensitive altimeter, 3 airspeed, 4 tachometer, 5 climb, 6 temperature, 7 fuel, 8 oil, 9 slip,
+10 bank, 11 compass, 12 real compass, 13 vertical compass, 14 artificial horizon, 15 g meter, 16 small tachometer (read
+from the program's own table, 0x4d9465, whose 108 entries at 0x4db608 each name their pictures; until 2 January 2027 we
+had the order of its classes in memory instead, which set six of the dials in each other's places); Allied fittings 100 blip switch, 101 magneto, 102 bubble, 103 plaque, 104 second plaque; German 105 clamp (the
 brackets under the dials), 106 blip switch, 107 switch.
 
 Dial pictures, PBMP (a few replaced by 8-bit BMPs with their own palette in `3dpatch.vol`): side letter (g, a, f), `l`
@@ -312,7 +312,7 @@ and `rpm2` (German `rpm2` is the big tachometer, the others' `rpm`), `vrsp`, `te
 `ball`, `slp2` with `ball2`, `cmpfc` (window open at the top) over `compas2` (a strip read from behind: 175 columns a turn,
 N at 0, the numbers falling to the right), `gyro` over the card at the left of `gyfac`, `hztrm` over the ring at the left
 of `hzinr`; the fittings `blip`, `magn`, `bubl`, `plaq`, `plaq2`, `clmp`, `swtc`. Palette colour 0 is see-through. The
-French have no sensitive altimeter or horizon pictures: their altimeter and the Allied horizon stand in.
+French have no sensitive altimeter or horizon pictures: the program gives them the Allied ones.
 There are no needle pictures: the game draws the needles. Their sweeps here are our reading of the dials' numbers:
 height a twelfth of a turn a thousand feet; sensitive altimeter a turn a thousand (short hand ten thousand); airspeed 50
 mph at one o'clock and 10 mph a twelfth, 160 at twelve; German tachometers 400 to 1600 rpm (400 at about one o'clock,
@@ -322,8 +322,8 @@ minute a twelfth; oil 40 at nine, 100 at twelve, 160 at three; fuel empty at ele
 **Our own dials (the look's Dials option, Rabblings side).** Where we have drawn a face for one of the game's instruments
 (`redbaron/art/gauge-*.png`: clock, altimeter, airspeed, the tachometers, fuel, oil, the compasses, bank), it is drawn
 in the game's dial's place and at its size, the card turned for a compass and our needles turned by `art/gauges.json`.
-A French sensitive altimeter is their ordinary one, so ours stands for it too. The game's own stays for the rest (the
-other sensitive altimeters, climb, heat, horizon, g, the fittings) and for any instrument that is not round in the game
+The game's own stays for the rest (the
+sensitive altimeters, climb, heat, horizon, g, the fittings) and for any instrument that is not round in the game
 (the slip's tube). Classic draws only the game's own.
 
 ## The dated tables, read again

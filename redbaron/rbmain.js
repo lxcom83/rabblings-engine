@@ -298,7 +298,20 @@ async function builderPlan(s){try{const B=s.planner;if(!B||s.squadron==null||s.d
   const hm=String(s.hour||'6:00').split(':'),here=PS.here.some(x=>x.sq===q)?PS.here:PS.here.concat([{sq:q,aero:home.id,planes:[s.plane]}]);
   const plan=RabRBPlan.make({rules:P,squadrons:here,sites:PS.sites,me:{squadron:q.id,side:q.side,plane:s.plane,roster:[],seat:{}},day:s.day,map:k,hour:(+hm[0]||0)+(+hm[1]||0)/60,offensive:null,
     fixed:{home,target,type:s.type,count:B.count||(s.wingmen|0)+1}});
-  if(!plan)return null;plan.julian=s.day+2440587;const F=RabRBPlan.file(plan,null);Object.assign(F.dat.pilot,{nation:Math.max(0,RabRBCampaign.NATION.indexOf(q.nation)),squadron:q.id});
+  if(!plan)return null;plan.julian=s.day+2440587;
+  /* (game) the builder's other flights, each by its own squadron, start and target; the counterpart the program's planner would
+     send is left out when he has set an enemy flight of his own. Generate flights: the three nearest squadrons of each side
+     send out theirs, by the program's own planner (ours: how many) */
+  {const others=(B.others||[]).slice(0,5),add=(pl,n)=>{if(!pl)return null;const own=pl.flights.find(f=>f.id===pl.player.flight);if(!own)return null;const ch=own.escort!=null?pl.flights.find(f=>f.id===own.escort):null;
+     for(const f of [own,ch])if(f){f.id+=1000*n;plan.flights.push(f);}if(ch)own.escort=ch.id;return own;};
+   const sideOf=id=>{const x=W.squadrons.find(y=>y.id===id);return x&&x.side;};if(others.some(x=>sideOf(x.squadron)!==q.side)){const mine=plan.flights.find(f=>f.id===plan.player.flight);plan.flights=plan.flights.filter(f=>f===mine||f.id===mine.escort||sideOf(f.squadron)===q.side);}
+   const base={rules:P,sites:PS.sites,day:s.day,map:k,offensive:null},hours=h=>{const t=String(h||s.hour||'6:00').split(':');return (+t[0]||0)+(+t[1]||0)/60;};let n=0;
+   for(const x of others){n++;const oq=W.squadrons.find(y=>y.id===x.squadron);if(!oq)continue;const hm2=find(x.startAt,x.start,y=>y.kind===0&&y.side===oq.side),tg=find(x.targetAt,x.target,y=>y!==hm2);if(!hm2||!tg||hm2===tg)continue;
+    add(RabRBPlan.make(Object.assign({},base,{squadrons:PS.here.some(y=>y.sq===oq)?PS.here:PS.here.concat([{sq:oq,aero:hm2.id,planes:[x.plane]}]),me:{squadron:oq.id,side:oq.side,plane:x.plane,roster:[],seat:{}},hour:hours(x.hour),fixed:{home:hm2,target:tg,type:x.type,count:x.count}})),n);}
+   if(B.generate){const used=new Set([q.id,...others.map(x=>x.squadron)]),mx=(home.x+target.x)/2,my=(home.y+target.y)/2,far=e=>{const h=PS.sites.find(y=>y.kind===0&&y.id===e.aero);return h?Math.hypot(h.x-mx,h.y-my):1e18;};
+    for(const sd of ['german','allied'])for(const e of PS.here.filter(e=>e.sq.side===sd&&e.sq.role==='fighter'&&!used.has(e.sq.id)).sort((a,b)=>far(a)-far(b)).slice(0,3)){n++;
+     add(RabRBPlan.make(Object.assign({},base,{squadrons:PS.here,me:{squadron:e.sq.id,side:sd,plane:e.planes[0],roster:[],seat:{}},hour:hours()})),n);}}}
+  const F=RabRBPlan.file(plan,null);Object.assign(F.dat.pilot,{nation:Math.max(0,RabRBCampaign.NATION.indexOf(q.nation)),squadron:q.id});
   F.dsc={kind:s.type,name:(s.name||'MISSION').slice(0,8),text:s.text||'',squadron:q.id};F.base=home.name;return F;}catch(e){console.warn('The mission could not be set out from its aerodrome: '+e.message);return null;}}
 /* a map's places for the mission maker, and the squadrons based on it that day */
 async function planSites(k,W,day){const mf=MAPS[k]&&BY.get(MAPS[k][0]);if(!mf)return null;

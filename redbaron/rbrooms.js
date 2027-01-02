@@ -329,6 +329,14 @@ function create(env){
     medals:()=>medalsRoom('campaign'),newpilot:()=>BK?open('dossier',{from:'campaign',fresh:true}):careerPanel('newPilot'),intel:()=>open('intel',{from:'campaign'})}};
   /* (game) one newspaper at a time over the campaign room, Done to the next; after the last, the room and its notices */
   function newspapers(pl,list,i){closePanel();const x=list[i],p=panel(0,0,640,480,'news');if(!p)return;p.style.cssText+=';padding:0;border:0;background:none;box-shadow:none;overflow:hidden;z-index:60';
+    if(x.kind&&x.kind!==2){/* (game) the other kinds of dated page: a page of history, a typed report, a message on the tape, a report on a card */
+      for(const e of R.querySelectorAll('.campdate'))e.style.visibility='hidden';p.dataset.kind=x.kind;   /* the room shows round the torn film */
+      const S=root.RabRBNews.show(x,{read:env.read,fli:root.RabFLI,bitmap:pic,add:(tag,css)=>{const e=el(tag,css);p.append(e);return e;}});
+      const next=()=>{S.stop();if(i+1<list.length)newspapers(pl,list,i+1);else{closePanel();open('campaign',{view:'last'});}};escBack=next;
+      const b=el('button','position:absolute;left:'+260/6.4+'%;top:'+443/4.8+'%;width:'+119/6.4+'%;height:'+34/4.8+'%;z-index:9',{type:'button',textContent:'Done',className:'news-done'});b.onclick=()=>{click();next();};p.append(b);
+      {const f=(pba('book.pba')||[])[6];if(f){b.textContent='';b.title='Done';b.setAttribute('aria-label','Done');b.style.cssText+=';border:0;padding:0;background:url('+url(f,pal('blotter.pal'))+') 0 0/100% 100%';}}
+      p.onclick=e=>{if(e.target!==b)S.finish();};   /* a click or a tap: straight to its end */
+      S.done.then(ok=>{if(p.isConnected)p.dataset.drawn=ok?'1':'0';});return;}
     for(const e of R.querySelectorAll('.campdate'))e.style.visibility='hidden';   /* (game) no date over the paper */
     const cv=el('canvas','position:absolute;left:0;top:0;width:100%;height:100%');cv.width=640;cv.height=480;p.append(cv);
     const put=(e,l,t,w,h)=>{e.style.cssText+=';position:absolute;margin:0;left:'+l/6.4+'%;top:'+t/4.8+'%;width:'+w/6.4+'%'+(h?';height:'+h/4.8+'%':'');p.append(e);return e;};
@@ -680,7 +688,7 @@ function create(env){
   function act(bid){const r=ROOM[id];if(bid==='menu'){menu();return;}if(bid==='back'){if(id==='prefs'){if(came==='single')open('single');else if(came==='campaign')open('campaign',{view:false});else menu();}else if(r&&r.act&&r.act.back)r.act.back();else menu();return;}
     if(bid==='campaign'&&!(r&&r.act&&r.act.campaign)){open('campaign',{view:false});return;}
     if(r&&r.act&&r.act[bid])r.act[bid]();}
-  return {open,close,menu,get board(){return lastBoard;},get current(){return id;},get panel(){return panels[0]||null;},get viewer(){return PV;},act:b=>act(b)};}
+  return {open,close,menu,papers:(pl,list)=>newspapers(pl,list,0),get board(){return lastBoard;},get current(){return id;},get panel(){return panels[0]||null;},get viewer(){return PV;},act:b=>act(b)};}
 
 const api={ROOMS,slot,singles,previewItems,KIND_OF,KINDS,ART,art,ours,create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBRooms=api;
