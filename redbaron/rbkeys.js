@@ -197,8 +197,8 @@ function steer(me,dir,alt,thr){const T=E.THREE,q=me.quat,inv=q.clone().invert(),
   const yawErr=Math.atan2(l.x,-l.z),want=clamp(yawErr*1.4,-1.05,1.05),bank=-Math.atan2(r.y,u.y),vs=f.y*(me.speed||0),vsWant=clamp((alt-me.pos.y)*.06,-7,7);
   const roll=clamp((want-bank)*1.8,-1,1),pitch=clamp((vsWant-vs)*.07+Math.abs(want)*.22,-.8,.9);return {pitch,roll,yaw:0,throttle:thr};}
 function autopilot(me){const T=E.THREE,M=E.mission(),F=E.fight();if(!me)return null;const f=new T.Vector3(0,0,-1).applyQuaternion(me.quat);
-  /* (ours) on the field it waits for the machines ahead of him in his flight to be off the ground before it rolls */
-  if(me.onGround&&M&&M.flights){const r=M.flights.find(x=>x.mine),mine=F&&F.planes[0];if(r&&mine){const my=r.planes.indexOf(mine);if(r.planes.some((e,i)=>i<my&&e!==mine&&!e.dead&&e.p&&e.p.onGround!==false&&(e.p.pos.distanceTo(me.pos)<400)))return {pitch:0,roll:0,yaw:0,throttle:0};}}
+  /* on the field it waits for his turn, as the flight's other pilots do (rbmission.js) */
+  if(me.onGround&&M&&M.onField&&!M.cleared)return {pitch:0,roll:0,yaw:0,throttle:0};
   /* (ours) a take-off: the tail kept down and the wings level at full throttle until the speed is safely over the stall, then away */
   {const gh=E.world().t.heightAt(me.pos.x,me.pos.z),above=me.pos.y-gh,vs=me.vstall||me.vs||25;if(above<60&&(me.speed||0)<vs*1.6){const bank=-Math.atan2(new T.Vector3(1,0,0).applyQuaternion(me.quat).y,new T.Vector3(0,1,0).applyQuaternion(me.quat).y);return {pitch:me.onGround?0:.15,roll:clamp(-bank*1.5,-1,1),yaw:0,throttle:1};}}
   if(S.ap==='full'&&F){const foes=planesBy('tgtengage');const q=foes[0];if(q&&q.p.pos.distanceTo(me.pos)<2500){const lead=q.p.pos.clone().addScaledVector(new T.Vector3(0,0,-1).applyQuaternion(q.p.quat),(q.p.speed||40)*q.p.pos.distanceTo(me.pos)/820);
@@ -353,9 +353,11 @@ function attach(env){E=env;if(!doc)return;build();
   if(root.RabRBPit)root.RabRBPit.padlock=()=>S.slew&&E.view()==='cockpit'?tpos():null;}
 function begin(o={}){strings();S.rockets=o.rockets|0;S.rk=S.rk||[];for(const r of S.rk)if(r.mesh&&r.mesh.parent)r.mesh.parent.remove(r.mesh);S.rk=[];S.side=0;S.tc=1;S.ap=null;S.rud=0;S.target=null;S.tkind=null;S.slew=false;S.map=false;S.flyby=null;S.delayed=0;S.crashSeen=false;S.bails=[];S.msgs=[];S.held={};S.wasJam=false;
   if(S.see){S.see=false;}closeBox();if(ui)ui.pad.hidden=true;S.engine=!o.onField;   /* (game) on the field he sits with the engine off: Tab starts it */
-  if(o.onField)message(say('takeoff'),6);apply(prefs());}
+  apply(prefs());}
+/* (game, 0x52fd41) his turn to take off: "You can take off now" */
+function cleared(){message(say('takeoff'),6);}
 function end(){closeBox();for(const r of S.rk||[])if(r.mesh&&r.mesh.parent)r.mesh.parent.remove(r.mesh);S.rk=[];if(ui){ui.pad.hidden=true;ui.map.hidden=ui.wing.hidden=ui.fps.hidden=ui.tc.hidden=true;ui.msg.hidden=true;}S.tc=1;S.ap=null;S.map=false;}
-const api={KEYS,BY_CODE,attach,begin,end,act,input,scale,camera,frame,keypad,endMenu,prefsMenu,closeMenu:closeBox,prefs,message,
+const api={KEYS,BY_CODE,attach,begin,end,act,input,scale,camera,frame,keypad,endMenu,prefsMenu,closeMenu:closeBox,prefs,message,cleared,
   get state(){return {rockets:S.rockets|0,rocketsFlying:(S.rk||[]).length,stickcam:!!S.stickcam,tc:S.tc,ap:S.ap,rudder:S.rud,engine:S.engine,target:S.target?(S.target.name||'target'):null,targetKind:S.tkind,slew:!!S.slew,view:E?E.view():null,menu:S.menu?S.menu.kind:null,map:S.map,page:S.page,fps:S.fps,wing:S.wing,see:S.see,cam:Object.assign({},S.cam),thr:E?E.thr():null};},
   get flying(){return !!(E&&E.flying());}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBKeys=api;

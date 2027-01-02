@@ -8,7 +8,9 @@
      RabRBPlan.make(o) -> a plan: the player's flight and the flights the program makes with it, as plain data
         o: {rules (career.yaml planner), squadrons (SQUADRON.DAT, each with its aerodrome that day: {sq, aero, planes}),
             sites, me: {squadron, side, plane, roster: [{no, rank, name, plane}], seat (his own entry)}, day, hour,
-            offensive: {ours} or null, rnd}
+            offensive: {ours} or null, rnd,
+            fixed: {home, target (two of sites), type, count} for a mission made in the builder: its own aerodrome, target, kind,
+            size and minute in place of the throws}
      RabRBPlan.file(plan, pilot) -> the plan in the form rbsingle.js reads a mission into ({dat, mis}), for rbmission.js
                                     to fly and rbboard.js to brief, as a mission of the game's own
    No page in it. */
@@ -21,7 +23,7 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function sites(o){const out=[],G=o.geo,cell=o.cell||1;if(!G)return out;const nDiv=(o.divisions||[]).length;
   const xy=(lat,lon)=>({x:Math.round((lon*G.kx+G.bx)*cell),y:Math.round((lat*G.ky+G.by)*cell)});
   (o.divisions||[]).forEach((d,i)=>{const p=xy(d.lat,d.lon);out.push({place:i,kind:6,side:d.side,x:p.x,y:p.y,ground:Math.round((d.height||0)*8),name:d.name,division:i});});
-  (o.marks||[]).forEach((m,i)=>{if(m.kindNo===8)return;const p=xy(m.lat,m.lon);out.push({place:nDiv+i,kind:m.kindNo,side:m.side,x:p.x,y:p.y,ground:Math.round((m.a||0)*8),name:m.name,landmark:i,id:m.id});});   /* (game) villages are no places of the planner's (0x4398f0) */
+  (o.marks||[]).forEach((m,i)=>{if(m.kindNo===8&&!o.villages)return;const p=xy(m.lat,m.lon);out.push({place:nDiv+i,kind:m.kindNo,side:m.side,x:p.x,y:p.y,ground:Math.round((m.a||0)*8),name:m.name,landmark:i,id:m.id});});   /* (game) villages are no places of the planner's (0x4398f0) */
   return out;}
 
 /* ---------- the throws, as the program makes them ---------- */
@@ -67,13 +69,13 @@ function legSeconds(a,b,P){const T=P.times,dh=(b.alt-a.alt)/8,d=Math.hypot(b.x-a
 /* ---------- a flight ---------- */
 const FT=8;
 /* the waypoints of a flight from its aerodrome to its target and back (0x43b1b0, 0x50f1f0, 0x50fc30, 0x43d740) */
-function route(o,P,rnd){const {S,home,target,side,type,mode,escortOf}=o,H=P.heights;
+function route(o,P,rnd){const {S,home,target,side,type,mode,escortOf,most}=o,H=P.heights;
   const out=path(S,home,target,side,P)||[home,target],kept=thin(out,P);
   const tgtH=heightFor(P,type,mode,rnd),cruise=Math.max(tgtH,H.cruise_min);
   const W=[];const wp=(s,o2)=>Object.assign({place:s.place,x:s.x,y:s.y,ground:s.ground,ms:0,alt:s.ground,at:0,agl:0,enroute:0,leg:0,formation:0,action:14,hold:0},o2);
   W.push(wp(home,{alt:home.ground,at:1,leg:14,action:P.actions.takeoff}));
   W.push(wp(home,{alt:home.ground+H.climb_over,leg:0,action:14}));   /* (game) over the field, so high over it */
-  const mid=kept.slice(1,-1),n=mid.length;
+  let mid=kept.slice(1,-1);if(most>0&&mid.length>most){const a=mid;mid=Array.from({length:most},(_,i)=>a[Math.floor((i+.5)*a.length/most)]);}const n=mid.length;   /* most: the files hold thirty waypoints, out and home */
   mid.forEach((s,i)=>{const h=Math.max(s.ground+H.climb_over,Math.round(H.climb_over+home.ground+(cruise-home.ground)*(i+1)/(n+1)));W.push(wp(s,Object.assign({leg:0,action:14},roundAlt(h,s.ground,P))));});   /* (ours) climbing evenly to the height there */
   const act=actionFor(P,type,mode);W.push(wp(target,Object.assign({leg:0,action:act},roundAlt(Math.max(tgtH,target.ground+H.climb_over),target.ground,P))));
   if(escortOf==null){for(let i=n-1;i>=0;i--){const a=W[2+i];W.push(Object.assign({},a,{leg:1}));}   /* (game) home the same way */
@@ -93,11 +95,12 @@ function shift(f,ms){for(const w of f.waypoints)w.ms+=ms;f.start=f.waypoints[0].
 /* ---------- the plan ---------- */
 function make(o){const P=o.rules,rnd=o.rnd||Math.random,S=o.sites||[],me=o.me,side=me.side,flights=[];
   const homeOf=sq=>S.find(s=>s.kind===0&&s.id===sq.aero)||null;
-  const mySq=(o.squadrons||[]).find(x=>x.sq.id===me.squadron);if(!mySq)return null;const home=homeOf(mySq);if(!home)return null;
+  const mySq=(o.squadrons||[]).find(x=>x.sq.id===me.squadron);if(!mySq)return null;const X=o.fixed||null,home=X?X.home:homeOf(mySq);if(!home)return null;
   const T=P.templates;
   /* the kind of mission (0x439e20): by the ruleset's weights for his side, then a place of a kind that has it, within
      reach; five tries, a kind not yet tried each time after the first */
   const col=side==='german'?0:1;let type=null,target=null,mode=null,tmpl=null;const tried=new Set();
+  if(X){type=X.type;target=X.target;const q=T.filter(t=>t.type===type);tmpl=q.find(t=>t.kind===target.kind)||q[0]||T[0];mode=target.side===side?1:tmpl.mode===1?0:tmpl.mode;}   /* the builder's mission */
   for(let k=0;k<P.tries&&!target;k++){const kinds=P.weights.filter(w=>w.w[col]>0&&!tried.has(w.type));if(!kinds.length)break;const pick=pickWeighted(rnd,kinds,x=>x.w[col]);if(!pick)break;tried.add(pick.type);
     /* (game, 0x43a4b0) an escort goes where his side's two-seaters would: the places they are sent to, the escort's own sizes */
     const esc=pick.type===P.escort_type?T.find(t=>t.type===P.escort_type):null;
@@ -108,13 +111,13 @@ function make(o){const P=o.rules,rnd=o.rnd||Math.random,S=o.sites||[],me=o.me,si
     if(!near.length)continue;target=near[Math.floor(rnd()*near.length)];tmpl=ok.find(x=>x.kind===target.kind);type=pick.type;mode=tmpl.mode;}
   if(!target)return null;
   /* the flight: so many planes as the template says (0x43b619), his squadron's machines, his squadron's pilots */
-  const count=Math.max(2,Math.min(between(rnd,tmpl.min,tmpl.max),P.flight_max,(me.roster||[]).filter(x=>x.status==='active').length+1));
+  const count=X?Math.max(1,X.count|0):Math.max(2,Math.min(between(rnd,tmpl.min,tmpl.max),P.flight_max,(me.roster||[]).filter(x=>x.status==='active').length+1));
   /* the escort's charge (0x43b0cc): a flight of his own side's two-seaters for the target */
   let charge=null;if(type===P.escort_type){const bs=(o.squadrons||[]).filter(x=>x.sq.side===side&&P.escorted_roles.includes(x.sq.roleNo)&&homeOf(x));if(bs.length){const b=bs[Math.floor(rnd()*bs.length)];
       const bt=T.find(t=>t.kind===target.kind&&!fits(t.need,1,P)&&fits(t.need,b.sq.roleNo,P))||{type:0,mode:2,min:2,max:4};
       charge={sq:b,home:homeOf(b),type:bt.type,mode:bt.mode,count:between(rnd,bt.min,Math.min(bt.max,P.flight_max))};}}
-  const start0=Math.round(o.hour*3600000)+between(rnd,0,P.times.start_window_min-1)*60000;   /* (game, 0x43d600) the hour, and up to half an hour on */
-  const mk=(sq,hm,ty,md,n,tg,escortOf)=>{const W=times(route({S,home:hm,target:tg,side:sq.sq.side,type:ty,mode:md,escortOf},P,rnd),0,ty,P,rnd);
+  const start0=Math.round(o.hour*3600000)+(X?0:between(rnd,0,P.times.start_window_min-1)*60000);   /* (game, 0x43d600) the hour, and up to half an hour on */
+  const mk=(sq,hm,ty,md,n,tg,escortOf)=>{const W=times(route({S,home:hm,target:tg,side:sq.sq.side,type:ty,mode:md,escortOf,most:X?13:0},P,rnd),0,ty,P,rnd);
     const f={id:0,squadron:sq.sq.id,role:sq.sq.roleNo,side:sq.sq.side,type:ty,count:n,planes:[],seats:[],waypoints:W,target:tg.place,escort:null,start:0};
     const pl=sq.planes&&sq.planes.length?sq.planes:[me.plane];for(let i=0;i<n;i++){f.planes.push(pl[Math.min(pl.length-1,Math.floor(rnd()*pl.length))]);f.seats.push(-2);}
     flights.push(f);return f;};
@@ -123,8 +126,10 @@ function make(o){const P=o.rules,rnd=o.rnd||Math.random,S=o.sites||[],me=o.me,si
   const free=(me.roster||[]).filter(x=>x.status==='active');const crew=[];for(const x of free.sort(()=>rnd()-.5))if(crew.length<count-1)crew.push(x);
   const all=crew.concat([me.seat]).sort((a,b)=>(b.rank|0)-(a.rank|0)||(a===me.seat?1:b===me.seat?-1:0));
   mine.crew=all.map(x=>x===me.seat?{player:true}:{no:x.no,name:x.name,rank:x.rank,ace:x.ace||null});mine.planes=all.map(x=>x===me.seat?me.plane:(x.plane!=null?x.plane:me.plane));
+  /* (game) the builder's flight: he is its second plane, or its only one; the others his squadron's own */
+  if(X){const at=count>1?1:0;mine.crew=Array.from({length:count},(_,i)=>i===at?{player:true}:null);mine.planes=mine.crew.map(()=>me.plane);}
   /* the counterpart (0x43a12e): what the other side does at the same place, timed to be there a few minutes before or after */
-  const C=P.counterparts.find(c=>c.types.includes(type));
+  const C=P.counterparts.find(c=>c.types.includes(type))||(X&&type!==P.escort_type?{mode:1,type:4}:null);   /* (ours) a builder's mission of a kind the program pairs with nothing meets an air patrol there, so the sky is not empty */
   if(C){const enemySide=side==='german'?'allied':'german';const opts=(o.squadrons||[]).filter(x=>x.sq.side===enemySide&&homeOf(x));
     const ty2=C.type!=null?C.type:C.pick[between(rnd,0,C.pick.length-1)],md2=C.mode;const tm=T.filter(t=>t.type===ty2&&t.kind===target.kind)[0]||T.find(t=>t.type===ty2)||{min:2,max:4};
     const cand=opts.filter(x=>T.some(t=>t.type===ty2&&fits(t.need,x.sq.roleNo,P))).sort((a,b)=>dist(homeOf(a),target)-dist(homeOf(b),target)).slice(0,P.counterpart_nearest);
@@ -139,7 +144,7 @@ function make(o){const P=o.rules,rnd=o.rnd||Math.random,S=o.sites||[],me=o.me,si
   for(const f of flights)if(f.start<0)shift(f,-f.start);
   /* (game, 0x4395f0) the flights in the order they set out, numbered so */
   flights.sort((a,b)=>a.start-b.start);flights.forEach((f,i)=>{f.id=i;});if(charge)mine.escort=flights.findIndex(f=>f.charge);
-  const pos=mine.crew.findIndex(c=>c.player);
+  const pos=mine.crew.findIndex(c=>c&&c.player);
   const t=mine.waypoints.find(w=>w.place===target.place);
   return {version:1,day:o.day,map:o.map,hour:o.hour,type,mode,target:{place:target.place,kind:target.kind,name:target.name,side:target.side,miles:Math.ceil(dist(home,target)/MILE),ms:t?t.ms:0},
     home:{place:home.place,name:home.name},flightNo:flights.filter(f=>f.squadron===mine.squadron).indexOf(mine)+1,player:{flight:mine.id,position:pos},flights:flights.map(f=>{const g=Object.assign({},f);delete g.mine;return g;})};}

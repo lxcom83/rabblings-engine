@@ -2,14 +2,14 @@
 name: "BattleTech: The Crescent Hawk's Inception"
 group: "Older games"
 listed: false    # the owner decides when it joins the lists
-status: "An early test: the world, its towns, the Arena and the fights play; the ending is not in yet."
+status: "Can be played from the first question to the ending, in three looks. No sound yet."
 tested: "Amiga 2.3 (disk image) and DOS 1.03"
 play: "battletech/index.html"
 checks:
   files: 90        # disk image, pictures, tiles, maps, scripts, films and both programs read; sound not read
-  plays: 75        # a guess: the world, towns, shops, all missions, fights, the Arena; the Star League cache, the ending and sound still to do
-  compared: 35     # landscape, the computer's choices and whole rounds of fights against the original's own routines; no playthrough beside it yet
-  extras: 50       # three looks (Classic, 2D, 3D), six new portraits, two 'Mechs in 3D, towns shuffled. People, four 'Mechs, icons and the other portraits still to do. A guess
+  plays: 90        # a guess: the whole story to the ending, played through by a robot on both versions; sound still to do
+  compared: 45     # landscape, the computer's choices, whole rounds of fights and the Star League cache against the original's program; no playthrough beside it yet
+  extras: 60       # three looks (Classic, 2D, 3D), six new portraits, all seven 'Mechs and the people in 3D, towns shuffled. Icons, the Arena's crowd and the other portraits still to do. A guess
   yaml: 50         # 'Mechs, encounters and towns as data, read from the player's own program, so there is no file to publish; weapons and prices not yet
   mods: done       # mods laid over it in Step 2 (btrules.js; FORMATS.md, "Mods")
   saves: 50        # six places in the browser; no .rabsave export yet

@@ -1,7 +1,8 @@
-"""Rabblings Engine: walking machines for Blender (5.x). Our own code and our own design (Gemini's design sheets "machine-scout-bird-legs" and "machine-missile-raider", made for Rabblings,
+"""Rabblings Engine: walking machines for Blender (5.x). Our own code and our own design (Gemini's design sheets "machine-scout-bird-legs" and "machine-missile-raider",
+"-light-jumper", "-trainer-heavy", "-city-guard", "-fast-strider", made for Rabblings,
 1 January 2027, gave the proportions; no machine of any other game was used).
 
-  python3 tools/rabblings_mech.py [out folder]      -> mech-scout.glb, mech-raider.glb (and, with RABBLINGS_SHOW=folder, pictures of them)
+  python3 tools/rabblings_mech.py [out folder]      -> mech-scout.glb, mech-raider.glb, -jumper, -trainer, -guard, -strider (and, with RABBLINGS_SHOW=folder, pictures of them)
 
 Metres; in Blender the front is +Y, up +Z (so -Z and +Y in the game). The origin is on the ground between the feet. Parts that move are nodes of their own:
   hips > torso > gun_l, gun_r          the torso turns about its up axis, the guns about their X axis
@@ -136,8 +137,147 @@ def raider():
         legs += [t, h, f]
     return [p.done() for p in [hips, torso, *arms, *legs]]
 
-WHICH = os.environ.get('RABBLINGS_MECH', 'scout raider').split()
-for name, make in (('scout', scout), ('raider', raider)):
+def egg(part, o, size, glass, rim=ORANGE, n=22, m=14):
+    """a rounded body round o, half as wide, deep and high as size says; glass(x, y, z) of the unit ball says where its window is"""
+    b = bmesh.new(); bmesh.ops.create_uvsphere(b, u_segments=n, v_segments=m, radius=1)
+    for v in b.verts: v.co = Vector((v.co.x * size[0], v.co.y * size[1], v.co.z * size[2]))
+    for f in b.faces: c = f.calc_center_median(); f.smooth = True; f.material_index = GLASS if glass(c.x / size[0], c.y / size[1], c.z / size[2]) else STEEL
+    R = [(e.verts[0].co.copy(), e.verts[1].co.copy()) for e in b.edges if sum(f.material_index == GLASS for f in e.link_faces) == 1]
+    o = Vector(o); b.transform(Matrix.Translation(o)); me = bpy.data.meshes.new('h'); b.to_mesh(me); b.free(); part.bm.from_mesh(me); bpy.data.meshes.remove(me)
+    for a, c in R: part.tube(tuple(o + a * 1.02), tuple(o + c * 1.02), .075, None, rim, 6, 0)
+
+def man_legs(hips, x, hip, knee, ankle, w, knee_mat=BLUE, trim=ORANGE):
+    """two legs of a man's kind; w: how stout"""
+    out = []
+    for k, s in ((-1, 'l'), (1, 'r')):
+        X = k * x; H, N, A = (X, 0, hip), (X, .12, knee), (X, -.1, ankle); t = Part('thigh_' + s, H, hips); t.disc(H, .46 * w, .74 * w, n=14); bar(t, (X, .03, hip - .1), (X, .12, knee + .3), .92 * w, 1.1 * w, .82 * w, bevel=.15)
+        t.box((X + k * .44 * w, 0, (hip + knee) / 2 + .1), (.14, .62 * w, .8), DARK, bevel=.03); t.box((X, .52 * w, knee + .55), (.5 * w, .12, .34), trim, (6, 0, 0), .03)
+        h = Part('shin_' + s, N, t); h.disc(N, .36 * w, .78 * w, n=14); h.box((X, .5 * w, knee + .05), (.72 * w, .38 * w, .95), knee_mat, (-6, 0, 0), .15); bar(h, (X, .04, knee - .2), (X, -.08, ankle + .2), .8 * w, .95 * w, .8 * w, bevel=.15); h.box((X, .46 * w, ankle + .75), (.56 * w, .2, .8), bevel=.07)
+        h.box((X, .5 * w, ankle + .42), (.5 * w, .14, .16), trim, bevel=.03); h.box((X, -.5 * w, (knee + ankle) / 2), (.4 * w, .2, .9), DARK, bevel=.05); h.disc(A, .3 * w, .7 * w, n=12)
+        f = Part('foot_' + s, A, h); f.box((X, 0, .46), (.9 * w, 1.25 * w, .5), bevel=.13, top=.76); f.box((X, .15, .17), (1.0 * w, 1.85 * w, .32), DARK, bevel=.07)
+        for i in (-1, 1): f.box((X + i * .27 * w, 1.0 * w, .27), (.46 * w, .85 * w, .44), STEEL, (-8, 0, i * -6), .1, front=.7)
+        f.box((X, -.85 * w, .28), (.8 * w, .42 * w, .48), bevel=.11); out += [t, h, f]
+    return out
+
+def hand(p, x, k, y, z, w=1.):
+    p.box((x, y, z), (.5 * w, .52 * w, .46 * w), DARK, (-8, 0, 0), .09)
+    for i in range(4): p.box((x - .2 * w + i * .13 * w, y + .24 * w, z - .2 * w), (.11 * w, .17 * w, .42 * w), STEEL, (20, 0, 0), .03)
+    p.box((x - k * .31 * w, y + .08, z - .08), (.13 * w, .24 * w, .36 * w), STEEL, (-20, 0, 0), .03)
+
+def rifle(p, x, y, z, s=1.):
+    """a machine's rifle, along the forearm, its mouth down"""
+    p.box((x, y, z), (.28 * s, .5 * s, 1.5 * s), DARK, bevel=.05); p.box((x, y + .3 * s, z + .25 * s), (.2 * s, .32 * s, .55 * s), STEEL, (14, 0, 0), .04); p.tube((x, y, z - .7 * s), (x, y, z - 2.0 * s), .1 * s, .1 * s, DARK, 10, 0); p.tube((x, y, z - 1.85 * s), (x, y, z - 2.15 * s), .15 * s, .15 * s, STEEL, 10, 0, .6)
+    p.tube((x, y - .34 * s, z - .25 * s), (x, y - .34 * s, z + .55 * s), .11 * s, .11 * s, STEEL, 10); p.box((x, y - .05, z + .95 * s), (.2 * s, .4 * s, .55 * s), STEEL, bevel=.05)
+
+def jumper():
+    """slim, man-shaped, two rocket tubes on its back and a rifle in its hand"""
+    hips = Part('hips', (0, 0, 4.9)); hips.box((0, 0, 4.95), (1.25, 1.0, .6), bevel=.14, top=1.15); hips.box((0, .34, 4.55), (.62, .55, .95), bevel=.12, top=1.4); hips.box((0, .6, 5.0), (.34, .14, .24), ORANGE, bevel=.03); hips.box((0, -.4, 4.6), (.7, .4, .8), bevel=.1); hips.tube((0, 0, 5.1), (0, 0, 5.6), .5, .5, DARK, 16)
+    for k in (-1, 1): hips.box((k * .78, 0, 5.15), (.55, 1.0, .5), bevel=.12, rot=(0, k * 22, 0))
+    torso = Part('torso', (0, 0, 5.5), hips)
+    for i in range(4): torso.box((0, .03, 5.62 + i * .17), (1.0 + i * .08, .86 + i * .05, .13), DARK if i % 2 else STEEL, bevel=.03)
+    torso.box((0, .02, 6.85), (1.95, 1.35, 1.35), bevel=.26, top=1.12, front=.84); torso.box((0, .05, 7.55), (1.5, 1.1, .3), bevel=.1, top=.8)
+    for k in (-1, 1):
+        torso.box((k * .5, .66, 6.9), (.78, .34, .72), BLUE, (-10, 0, k * -14), .12); torso.box((k * .56, .86, 6.72), (.42, .1, .2), ORANGE, (-10, 0, k * -14), .02); torso.box((k * .56, .9, 6.72), (.3, .08, .1), DARK, (-10, 0, k * -14), .01)
+        torso.tube((k * .46, -.95, 6.1), (k * .46, -.95, 7.7), .29, .27, STEEL, 16); torso.tube((k * .46, -.95, 7.7), (k * .46, -.95, 8.15), .27, .07, STEEL, 16); torso.tube((k * .46, -.95, 6.45), (k * .46, -.95, 6.62), .32, .32, ORANGE, 16); torso.tube((k * .46, -.95, 6.1), (k * .46, -1.0, 5.72), .2, .3, DARK, 16, 0, .7); torso.box((k * .46, -.66, 7.0), (.3, .4, .9), DARK, bevel=.05)
+    torso.box((0, -.72, 6.9), (.8, .35, 1.3), bevel=.1); torso.tube((0, 0, 7.6), (0, .05, 7.95), .34, .32, DARK, 14)
+    egg(torso, (0, .1, 8.35), (.56, .66, .62), lambda x, y, z: abs(math.atan2(x, y)) < 1.0 and -.45 < z < .55, STEEL); torso.box((0, .05, 8.98), (.34, .9, .14), bevel=.05); torso.box((0, .5, 8.94), (.2, .24, .13), ORANGE, (-24, 0, 0), .03); torso.box((0, .62, 7.98), (.42, .3, .24), STEEL, (10, 0, 0), .07)
+    for k in (-1, 1): torso.tube((k * .52, .05, 8.35), (k * .68, .05, 8.35), .24, .2, STEEL, 14)
+    torso.tube((.6, -.05, 8.5), (.72, -.25, 9.9), .03, .012, DARK, 6, 0); arms = []
+    for k, s in ((-1, 'l'), (1, 'r')):
+        X = k * 1.42; up = Part('arm_' + s, (k * 1.2, 0, 7.15), torso); up.disc((k * 1.14, .02, 7.12), .34, .36, n=12); up.box((X, 0, 7.3), (.85, 1.12, .8), BLUE, (0, k * 16, 0), .18, top=.8); up.box((X + k * .3, 0, 6.95), (.24, 1.0, .22), ORANGE, (0, k * 16, 0), .04); bar(up, (X, 0, 7.0), (X + k * .05, -.06, 6.05), .5, .56, .46); E = (X + k * .06, -.06, 5.85); up.disc(E, .27, .5, n=12)
+        lo = Part('gun_' + s, E, up); x = E[0]; bar(lo, (x, -.02, 5.72), (x + k * .03, .2, 4.72), .56, .66, .56, bevel=.1); lo.box((x + k * .03, .2, 4.76), (.64, .66, .24), ORANGE, (-12, 0, 0), .05); hand(lo, x, k, .27, 4.38, .85)
+        if k > 0: rifle(lo, x + .02, .42, 4.3, .8)
+        arms += [up, lo]
+    return [p.done() for p in [hips, torso, *arms, *man_legs(hips, .82, 4.85, 2.85, .72, .82)]]
+
+def trainer():
+    """broad and square, a pair of small guns in its chest, one big one on its right arm"""
+    hips = Part('hips', (0, 0, 5.05)); hips.box((0, 0, 5.1), (1.9, 1.35, .7), bevel=.16, top=1.1); hips.box((0, .5, 4.75), (.75, .6, 1.0), bevel=.13, top=1.35); hips.box((0, -.5, 4.75), (.85, .5, .9), bevel=.12); hips.tube((0, 0, 5.3), (0, 0, 5.85), .7, .7, DARK, 18)
+    for k in (-1, 1): hips.box((k * 1.1, .05, 5.3), (.7, 1.25, .55), bevel=.12, rot=(0, k * 20, 0)); hips.box((k * .5, .78, 5.1), (.42, .2, .5), bevel=.07)
+    torso = Part('torso', (0, 0, 5.75), hips); torso.box((0, 0, 6.05), (1.7, 1.3, .6), DARK, bevel=.1)
+    torso.box((0, 0, 7.2), (2.7, 1.9, 1.75), bevel=.3, top=1.08, front=.88); torso.box((0, .05, 8.15), (2.2, 1.5, .35), bevel=.13, top=.82); torso.box((0, 1.0, 7.15), (1.0, .4, 1.4), BLUE, (-6, 0, 0), .14); torso.box((0, .9, 6.3), (.8, .4, .5), BLUE, (10, 0, 0), .1)
+    for k in (-1, 1):
+        torso.box((k * .95, 1.0, 7.5), (.8, .35, .8), bevel=.11, rot=(-8, 0, k * -14)); torso.box((k * .98, .95, 6.75), (.62, .6, .55), DARK, bevel=.08)
+        for z in (6.64, 6.88): torso.tube((k * 1.0, 1.1, z), (k * 1.0, 1.85, z), .1, .1, STEEL, 10); torso.tube((k * 1.0, 1.75, z), (k * 1.0, 1.95, z), .13, .13, DARK, 10, 0, .6)
+        torso.box((k * .7, -1.15, 7.45), (.95, .8, 1.5), bevel=.15)
+        for i in range(5): torso.box((k * .7, -1.57, 7.05 + i * .2), (.62, .08, .1), DARK, (28, 0, 0), 0)
+        torso.box((k * .85, -.95, 6.5), (.55, .6, .6), bevel=.1); torso.tube((k * .85, -1.1, 6.5), (k * .85, -1.45, 6.45), .2, .23, DARK, 12, 0, .7); torso.box((k * 1.05, -.3, 8.3), (.4, .8, .35), DARK, bevel=.06)
+    torso.tube((0, .05, 8.2), (0, .1, 8.5), .55, .5, DARK, 16); egg(torso, (0, .2, 8.85), (.72, .78, .66), lambda x, y, z: abs(math.atan2(x, y)) < 1.0 and -.4 < z < .6, STEEL); torso.box((0, -.05, 9.48), (.5, .9, .16), BLUE, bevel=.05); torso.box((0, .8, 8.42), (.6, .36, .26), STEEL, (12, 0, 0), .08)
+    for k in (-1, 1): torso.tube((k * .66, .1, 8.85), (k * .84, .1, 8.85), .28, .24, STEEL, 14)
+    arms = []
+    for k, s in ((-1, 'l'), (1, 'r')):
+        X = k * 1.98; up = Part('arm_' + s, (k * 1.7, 0, 7.65), torso); up.disc((k * 1.56, .05, 7.6), .45, .45, n=12); up.box((X, 0, 7.85), (1.15, 1.45, 1.1), STEEL, (0, k * 12, 0), .24, top=.82); up.box((X + k * .1, .76, 7.85), (.34, .1, .9), BLUE, (0, k * 36, 0), .02); up.box((X + k * .56, 0, 7.75), (.14, .9, .7), BLUE, (0, k * 12, 0), .04)
+        bar(up, (X, 0, 7.3), (X + k * .06, -.06, 6.4), .66, .74, .6); E = (X + k * .08, -.06, 6.15); up.disc(E, .36, .66, n=12)
+        lo = Part('gun_' + s, E, up); x = E[0]; bar(lo, (x, -.02, 6.0), (x + k * .03, .25, 4.85), .82, .92, .8, bevel=.13); lo.box((x + k * .03, .24, 4.95), (.92, .92, .26), ORANGE, (-13, 0, 0), .06); hand(lo, x, k, .34, 4.42, 1.05)
+        if k > 0:
+            c = Vector((x + .62, .05, 5.5)); lo.box(tuple(c), (.62, .85, 1.35), STEEL, (-10, 0, 0), .12); lo.tube((x + .62, .1, 5.0), (x + .62, .5, 3.1), .27, .25, STEEL, 16); lo.tube((x + .62, .42, 3.4), (x + .62, .54, 2.9), .33, .33, DARK, 16, 0, .65); lo.tube((x + .62, .18, 4.6), (x + .62, .24, 4.35), .32, .32, DARK, 16)
+            lo.tube((x + .62, -.1, 6.1), (x + .62, -.2, 6.5), .24, .2, DARK, 14)
+        arms += [up, lo]
+    return [p.done() for p in [hips, torso, *arms, *man_legs(hips, 1.12, 4.95, 2.95, .8, 1.05)]]
+
+def guard():
+    """short, an egg on two legs, one arm all gun"""
+    hips = Part('hips', (0, 0, 3.55)); hips.box((0, 0, 3.55), (1.5, 1.2, .6), bevel=.15); hips.box((0, .1, 3.1), (.8, .9, .7), bevel=.14, top=1.2); hips.tube((0, 0, 3.7), (0, 0, 4.25), .85, .95, DARK, 20)
+    for k in (-1, 1): hips.tube((k * .5, 0, 3.4), (k * 1.2, 0, 3.4), .38, .38, DARK, 14)
+    torso = Part('torso', (0, 0, 4.15), hips); egg(torso, (0, 0, 5.95), (1.62, 1.72, 1.98), lambda x, y, z: abs(math.atan2(x, y)) < .62 and -.08 < z < .78, ORANGE, 28, 18); torso.tube((0, 0, 4.15), (0, 0, 4.55), 1.05, 1.3, DARK, 24); torso.tube((0, 0, 5.35), (0, 0, 5.47), 1.58, 1.6, DARK, 26); torso.tube((0, .0, 7.75), (0, 0, 8.02), .62, .5, STEEL, 20)
+    torso.box((.6, .2, 7.85), (.4, .55, .4), DARK, bevel=.08); torso.tube((.6, .45, 7.87), (.6, .6, 7.87), .13, .13, GLASS, 12, 0); torso.tube((-.62, -.1, 7.5), (-.72, -.15, 8.15), .14, .14, STEEL, 12, 0, .6); torso.box((0, 1.28, 4.7), (.95, .5, .55), bevel=.13); torso.box((0, -1.5, 5.1), (.85, .5, .8), bevel=.1)
+    for i in range(4): torso.box((0, -1.76, 4.84 + i * .18), (.66, .08, .09), DARK, (28, 0, 0), 0)
+    for k in (-1, 1):
+        torso.box((k * .78, 1.42, 4.95), (.42, .1, .4), ORANGE, (0, 0, k * -28), .02); torso.tube((k * .98, -1.35, 5.2), (k * .98, -1.35, 6.9), .28, .28, DARK, 14); torso.tube((k * .98, -1.35, 6.75), (k * .98, -1.35, 7.15), .33, .28, STEEL, 14, 0, .7)
+        for z in (5.5, 5.8, 6.1, 6.4): torso.tube((k * .98, -1.35, z), (k * .98, -1.35, z + .1), .33, .33, STEEL, 14, 0)
+        for m, r, w in ((ORANGE, .85, .05), (STEEL, .7, .18), (DARK, .5, .3)): torso.tube((k * 1.45, 0, 6.15), (k * (1.58 + w), 0, 6.15), r, r, m, 20, .02)
+    arms = []
+    for k, s in ((-1, 'l'), (1, 'r')):
+        X = k * 2.25; up = Part('arm_' + s, (k * 1.85, 0, 6.2), torso); up.box((X, 0, 6.35), (.95, 1.2, .9), STEEL, (0, k * 14, 0), .22, top=.78); up.box((X + k * .08, .62, 6.3), (.4, .1, .5), ORANGE, (0, k * 14, 0), .02); bar(up, (X, 0, 6.0), (X + k * .05, -.05, 5.15), .6, .66, .55); E = (X + k * .06, -.05, 4.95); up.disc(E, .33, .6, n=12); lo = Part('gun_' + s, E, up); x = E[0]
+        if k > 0:
+            lo.box((x + .05, .08, 4.4), (.95, 1.05, 1.5), STEEL, (-8, 0, 0), .16); lo.box((x + .05, -.42, 4.5), (.6, .3, 1.0), DARK, (-8, 0, 0), .06); lo.tube((x + .05, .18, 3.75), (x + .05, .48, 1.95), .34, .31, STEEL, 18); lo.tube((x + .05, .42, 2.3), (x + .05, .52, 1.7), .4, .4, DARK, 18, 0, .68); lo.tube((x + .05, .24, 3.4), (x + .05, .29, 3.1), .41, .41, DARK, 18); lo.box((x + .5, .1, 4.5), (.12, .6, .7), ORANGE, (-8, 0, 0), .03)
+        else:
+            bar(lo, (x, 0, 4.85), (x, .2, 3.95), .7, .8, .68, bevel=.12); lo.tube((x, .2, 4.05), (x, .4, 3.1), .17, .15, STEEL, 12); lo.tube((x, .37, 3.25), (x, .43, 2.9), .21, .21, DARK, 12, 0, .6); lo.box((x, -.3, 4.3), (.4, .25, .7), DARK, bevel=.05)
+        arms += [up, lo]
+    return [p.done() for p in [hips, torso, *arms, *man_legs(hips, 1.12, 3.35, 2.1, .68, .98, STEEL)]]
+
+def strider():
+    """the raiders' own: a long wedge of a body on bird's legs, two guns under each arm, missiles on one shoulder"""
+    hips = Part('hips', (0, 0, 4.5)); hips.box((0, 0, 4.55), (1.5, 1.4, .8), bevel=.16, top=.85); hips.box((0, .6, 4.4), (.7, .4, .6), bevel=.1); hips.box((0, -.62, 4.45), (.7, .3, .6), DARK, bevel=.05); hips.tube((0, 0, 4.9), (0, 0, 5.4), .6, .6, DARK, 18)
+    for k in (-1, 1): hips.tube((k * .5, 0, 4.5), (k * 1.1, 0, 4.5), .38, .38, DARK, 14)
+    torso = Part('torso', (0, 0, 5.35), hips); b = bmesh.new(); L = []
+    R = [(3.3, 6.0, .22, .12, .1), (2.6, 6.2, .55, .3, .3), (1.7, 6.5, .85, .62, .55), (.8, 6.72, 1.15, .95, .8), (-.2, 6.8, 1.35, 1.1, 1.0), (-1.2, 6.85, 1.3, 1.05, 1.0), (-1.9, 6.85, .95, .8, .8)]   # y, middle, half width, up, down: an eight-sided wedge
+    for y, z, w, u, d in R: L.append([b.verts.new(v) for v in ((-w * .45, y, z + u), (w * .45, y, z + u), (w, y, z + u * .3), (w, y, z - d * .35), (w * .5, y, z - d), (-w * .5, y, z - d), (-w, y, z - d * .35), (-w, y, z + u * .3))])
+    for j, (A, B) in enumerate(zip(L, L[1:])):
+        for i in range(8): f = b.faces.new((A[i], A[(i + 1) % 8], B[(i + 1) % 8], B[i])); f.material_index = GLASS if j in (1, 2) and i in (0, 1, 7) else ORANGE if j == 0 or j == 4 and i in (1, 7) else STEEL
+    b.faces.new(L[0][::-1]); f = b.faces.new(L[-1]); f.material_index = DARK
+    for j in (1, 2, 3):
+        for i, k in ((0, 1), (1, 2), (7, 0), (2, 3) if j == 3 else (0, 1)): torso.tube(tuple(L[j][i].co), tuple(L[j][k].co), .05, None, STEEL, 6, 0)
+    for i in (0, 1, 2, 7): torso.tube(tuple(L[1][i].co), tuple(L[3][i].co), .06, None, STEEL, 6, 0)
+    bmesh.ops.recalc_face_normals(b, faces=b.faces[:]); me = bpy.data.meshes.new('h'); b.to_mesh(me); b.free(); torso.bm.from_mesh(me); bpy.data.meshes.remove(me)
+    torso.box((0, .5, 5.75), (.9, 1.7, .4), bevel=.1); torso.box((0, -.5, 7.95), (.8, 1.5, .2), bevel=.07); torso.box((0, -.4, 8.06), (.44, .7, .08), DARK, bevel=.02)
+    for k in (-1, 1):
+        torso.tube((k * .95, .4, 6.0), (k * .95, 1.6, 6.0), .2, .18, STEEL, 12); torso.tube((k * .95, 1.5, 6.0), (k * .95, 1.72, 6.0), .22, .22, DARK, 12, 0, .6); torso.box((k * .78, -1.75, 7.35), (.75, .7, .9), ORANGE, (-14, 0, 0), .12)
+        for i in range(4): torso.box((k * .78, -2.12, 7.15 + i * .17), (.55, .08, .09), DARK, (28, 0, 0), 0)
+        torso.tube((k * .6, -1.8, 6.35), (k * .6, -2.3, 6.3), .3, .34, DARK, 14, 0, .7); torso.tube((k * 1.1, -.2, 6.85), (k * 1.62, -.2, 6.85), .5, .45, DARK, 16)
+    torso.tube((-.85, -.6, 7.6), (-.85, -.6, 8.1), .2, .2, DARK, 12); torso.box((-.85, -.45, 8.45), (1.05, 1.2, .72), STEEL, bevel=.09); torso.box((-.85, .15, 8.45), (.92, .12, .6), ORANGE, bevel=.03)
+    for i in range(4):
+        for j in range(2): torso.tube((-1.18 + i * .22, .1, 8.32 + j * .26), (-1.18 + i * .22, .26, 8.32 + j * .26), .09, .09, DARK, 8, 0, .7)
+    arms = []
+    for k, s in ((-1, 'l'), (1, 'r')):
+        g = Part('gun_' + s, (k * 1.85, -.2, 6.85), torso); x = k * 2.0; g.box((x, -.2, 7.0), (.85, 1.05, .95), ORANGE, (0, k * 10, 0), .2, top=.8); g.box((x + k * .1, -.2, 6.2), (.55, .6, .8), STEEL, bevel=.1); g.disc((x + k * .1, -.2, 5.75), .32, .66, n=12); g.box((x + k * .1, .35, 5.45), (.75, 1.5, .75), STEEL, bevel=.13); g.box((x + k * .5, .35, 5.45), (.1, .9, .4), ORANGE, bevel=.03); g.box((x + k * .1, 1.15, 5.45), (.56, .3, .58), DARK, bevel=.05)
+        for z in (5.28, 5.62): g.tube((x + k * .1, 1.2, z), (x + k * .1, 2.6, z), .11, .1, STEEL, 12); g.tube((x + k * .1, 2.45, z), (x + k * .1, 2.72, z), .145, .145, DARK, 12, 0, .6)
+        arms.append(g)
+    legs = []
+    for k, s in ((-1, 'l'), (1, 'r')):
+        X = k * 1.38; H, N, A = (X, 0, 4.5), (X, -1.15, 3.05), (X, .1, .82); t = Part('thigh_' + s, H, hips); t.disc(H, .58, .74); bar(t, (X, -.12, 4.38), (X, -.95, 3.32), .62, 1.0, .7); t.box((X, .3, 4.65), (.66, .62, .7), ORANGE, (28, 0, 0), .12); t.disc(N, .42, .7)
+        h = Part('shin_' + s, N, t); bar(h, (X, -1.05, 2.88), (X, -.3, 1.55), .54, .7, .56); bar(h, (X, -.45, 1.85), (X, .02, .95), .4, .48, .4, DARK, .04); h.box((X, -.15, 1.75), (.6, .2, .8), ORANGE, (-30, 0, 0), .06); h.tube((X, -1.35, 2.75), (X, -.55, 1.3), .085, .085, STEEL, 10); h.disc(A, .32, .58)
+        f = Part('foot_' + s, A, h); f.box((X, .08, .52), (.6, .78, .48), bevel=.1, top=.72)
+        for a, l in ((-32, 1.4), (0, 1.6), (32, 1.4), (180, 1.05)):
+            r = Matrix.Rotation(math.radians(-a), 4, 'Z'); c = Vector((X, .1, 0))
+            for (y, z, sx, sy, sz, tp) in ((.3 + l * .28, .29, .36, l * .56 - .1, .3, 11), (l * .76, .16, .3, .7, .22, 7)): q = c + r @ Vector((0, y, z)); f.box(q, (sx, sy, sz), STEEL, (-tp, 0, -a), .06, front=.72)
+            q = c + r @ Vector((0, l, .09)); f.box(q, (.17, .32, .15), DARK, (-6, 0, -a), .03, front=.4)
+        legs += [t, h, f]
+    return [p.done() for p in [hips, torso, *arms, *legs]]
+
+WHICH = os.environ.get('RABBLINGS_MECH', 'scout raider jumper trainer guard strider').split()
+RED = [(.15, .155, .17), (.05, .05, .055), (.42, .07, .055), (.3, .06, .05)]   # the raiders' paint
+for name, make in (('scout', scout), ('raider', raider), ('jumper', jumper), ('trainer', trainer), ('guard', guard), ('strider', strider)):
     if name not in WHICH: continue
     for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
-    objs = make(); print(name, 'triangles', triangles(objs)); bake(objs, 'mech-' + name); save(os.path.join(OUT, 'mech-' + name + '.glb')); show(((0, 1, .05), (-1, 0, .05), (0, -1, .05), (-.8, 1, .8)), name, (0, .2, 4.8), 11.5)
+    objs = make(); print(name, 'triangles', triangles(objs)); bake(objs, 'mech-' + name, **({'tint': RED} if name == 'strider' else {})); save(os.path.join(OUT, 'mech-' + name + '.glb')); show(((0, 1, .05), (-1, 0, .05), (0, -1, .05), (-.8, 1, .8)), name, (0, .2, 4.8), 11.5)

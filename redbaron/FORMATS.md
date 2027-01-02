@@ -111,7 +111,8 @@ Verdun and 1,310 m in the Vosges (the real Grand Ballon is 1,424 m). Each landma
 ## Landmarks and layouts
 `lndmrks0.dat` to `lndmrks4.dat` (one a map; dated tables: u16 count and u16 record size at 20, records of 63 bytes from
 byte 100): u32 id, u8, kind, layout, side (0 German, 1 Allied), float latitude, float longitude, float ground height
-(feet), float, the name. Kinds, by the game's own words for them (`mission.dat` 200 to 208): 0 aerodrome, 1 city, 2 supply
+(feet), float heading (degrees clockwise: 0, 90, 180 or 270; the program turns the whole layout with it, 0x4c8ebf and
+0x4c2801), the name. Kinds, by the game's own words for them (`mission.dat` 200 to 208): 0 aerodrome, 1 city, 2 supply
 dump, 3 rail yard, 4 bridge, 5 factory, 6 regiment, 7 town, 8 village (the evidence is under "The dated tables, read
 again" below). The cities name the maps: 0 the Marne (Chalons, Epernay, Chateau Thierry), 1 Flanders, 2 Verdun (Toul,
 Bar le Duc), 3 Alsace, 4 the island.
@@ -120,6 +121,15 @@ aerodromes and supply dumps (both stand on the game's aerodrome pictures) on the
 162 of 177, 75 of 76, 52 of 55 and 27 of 27 for the five maps (the aerodromes alone 86 of 86, 151 of 163, 67 of 68, 40 of 41,
 6 of 6). With the supply dumps alone, as first read, it was 14 of 14, 11 of 14, 8 of 8, 12 of 14 and 21 of 21; the corner
 found is the same to within a cell. Each aerodrome and supply dump is then set on the middle of its own field (no two share one).
+`aerolane.dat` (rb.vol; a dated table, 14 records of 200 bytes, one for each aerodrome layout number): **where planes land and
+park**. Float heading (degrees) and twelve (x, y) float pairs in feet for landing, then the same for taking off (from byte 100).
+A plane has the pair of its seat in its flight (0x4190f0 and 0x4191a0 landing, 0x4191e0 and 0x419290 taking off). All are about
+the field's own place and turned with its heading: x' = x cos h + y sin h, y' = y cos h - x sin h, and the heading is the
+record's plus h. Layouts 2 and 9 are all zeros, and no aerodrome has them.
+Who goes when (0x4ac4f0): looked at every `takeoffIntervalSecs` (the program's own setting, 2 if it is not set): the leader
+first, then the next plane once the one ahead is gone or faster than 5 miles an hour (0x405050 gives miles an hour). A plane is
+away when it is ten feet up. His own turn shows "You can take off now" (0x52fd41); until then a computer pilot sits at no
+throttle (0x408cd0). One flight has a field at a time (0x418c00), until it is all away (0x4ac6c3).
 Layouts: a landmark of kind KK with layout NN is set out by `lo02KKNN.dat` (aerodromes lo0200, cities lo0201, supply dumps
 lo0202, rail yards lo0203, bridges lo0204, factories lo0205, towns lo0207, villages lo0208; the numbers in use match the
 files exactly). Records of 20 bytes: u8 class, u8 number (shape cc nn 8000.dts, object cc x 100 + nn in `entystrs.dat`),

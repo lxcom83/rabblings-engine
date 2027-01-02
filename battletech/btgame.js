@@ -18,13 +18,17 @@ const TRY=[[0,1,-2,3,-4,5,-6,7],[0,-1,2,-3,4,-5,6,-7]];
 function create(D,io){
   const P=D.prog,say=P.say,S=SC.create({windows:P.words('windows',72),menus:P.words('menus',41*8),frames:[24,24,24,12,0].map(n=>P.words('frames',36).slice(n)),border:()=>D.art.border,dos:()=>!D.amiga}),rim=()=>D.amiga?3:14,on=()=>D.amiga?'\x06\x0c\x02\x03':'\x06\x01\x02\x0e';
   const dice=L.random(4,3,2),noise=new Uint8Array(256);for(let i=0;i<256;i++)noise[i]=dice();
-  const rules=D.rules||RU.ready(RU.base(P)),places=rules.places.slice(),land=L.create({chart:P.bytes('chart',256),places,patches:P.bytes('patches',1024),wood:P.bytes('wood',64),fliph:P.bytes('fliph',64),flipv:P.bytes('flipv',64),maps:D.maps,noise});
+  const rules=D.rules||RU.ready(RU.base(P)),places=rules.places.slice(),open=L.create({chart:P.bytes('chart',256),places,patches:P.bytes('patches',1024),wood:P.bytes('wood',64),fliph:P.bytes('fliph',64),flipv:P.bytes('flipv',64),maps:D.maps,noise});
+  /* inside: 1 the Star League cache, 2 its map room. The original loads them over the field of the first town and fills the rest with one tile; here they lie over the land */
+  let inside=0;const HALL=12,land={...open,
+    tile(x,y){if(!inside)return open.tile(x,y);const m=D.maps[inside===2?14:13],u=x-HALL*64,v=y-HALL*64;return u>=0&&v>=0&&u<m.w&&v<m.h?m.tiles[v*m.w+u]:inside===2?241:245;},
+    patch:(x,y)=>inside?{kind:200,edge:0}:open.patch(x,y),height:(x,y)=>inside?0:open.height(x,y),deep:(x,y)=>!inside&&open.deep(x,y),place:(x,y)=>inside?14:open.place(x,y)};
   const steps=P.bytes('steps',128),grass=P.bytes('grass',4),menOff=P.bytes('men',16),mechOff=P.bytes('mechs',8),armour=P.bytes('armour',5),scenes=P.bytes('scene',25),fig=D.art.figures,s8=v=>v<<24>>24;
   const six=()=>{for(;;){const r=dice()&7;if(r<=5)return r+1;}};
   /* busy: inside a mission, a fight of the story or the hangar, where (as in the original) there is no menu, so nothing can be saved or loaded half way */
   let busy=false;const alone=async f=>{busy=true;try{return await f();}finally{busy=false;}};
   /* the towns as they came: walls, holes and ruins are made in the maps themselves, and go with a new or loaded game */
-  const clean=D.maps.map(m=>m.tiles.slice()),whole=()=>{D.maps.forEach((m,i)=>m.tiles.set(clean[i]));hole=null;};let hole=null;
+  const clean=D.maps.map(m=>m.tiles.slice()),whole=()=>{D.maps.forEach((m,i)=>m.tiles.set(clean[i]));hole=null;inside=0;};let hole=null;
   const G={v:new Uint8Array(100),marks:[],parked:[null,null,null,null],speed:2,places:null};let quit=false,town=null,townNo=0,walkers=[];
   function fresh(){rack=false;G.money=20;G.v.fill(0);G.marks=[];G.parked=[null,null,null,null];whole();G.lost=0;G.places=io.shuffle&&io.shuffle()?RU.shuffle(rules.places,io.roll||(()=>Math.random()*65536|0)):null;G.stock=[0,0,0];G.next=1;G.rate=1;G.films=0;G.alive=true;G.allow=50;G.kit=0;G.surgery=0;G.turns=0;G.seen=new Uint8Array(2048);for(let i=0;i<6;i++)G.seen[0x62c+i*16]=31;
     G.men=Array.from({length:8},()=>null);G.men[0]={name:0,body:8,dex:9,cha:7,skill:[0,0,0,0,0,0,0],weapon:0,in:8,armour:0,points:0,health:80,flags:0,look:150,step:16,way:-1};G.mechs=[null,null,null,null];town=null;townNo=0;walkers=[];places.set(G.places||rules.places);put2(0xc45,0xc019);}
@@ -43,11 +47,12 @@ function create(D,io){
   /* ---- the picture ---- */
   const men=()=>G.men.filter(m=>m&&m.in>=8);
   const at=(x,y)=>land.tile(x+1>>1,y>>1);   /* the tile under a walker */
-  const sunk=(x,y,big)=>{const t=at(x,y);if(t>=246||(t&0xf0)>=48)return 0;if(big)return t&(y&1?4:1)?((t&0xf0)===0||(t&0xf0)===32)&&(t&15)===15?16:8:0;const g=grass[((y&1)<<1)|((x&1)^1)];if(!(t&g))return 0;return (t&0xf0)===32?4:2;};
+  const sunk=(x,y,big)=>{const t=at(x,y);if(inside||t>=246||(t&0xf0)>=48)return 0;if(big)return t&(y&1?4:1)?((t&0xf0)===0||(t&0xf0)===32)&&(t&15)===15?16:8:0;const g=grass[((y&1)<<1)|((x&1)^1)];if(!(t&g))return 0;return (t&0xf0)===32?4:2;};
   /* the squares that move: the Arena's crowd and the fences, three pictures each in ANIMATE.ICN, the next one each time the game's main loop goes round and for each picture
      of a fight; not in the town after the attack. Found in the original's program (100b6), the same in both versions */
   const MOVING=[87,88,89,90,91,105,106,107,111,113],moved3=new Map();let phase=0;
-  function tiles(){const sh=D.art.sheet(townNo),an=D.art.moving;if(!an||!phase||townNo===11||townNo===14)return sh;let l=moved3.get(sh);if(!l){l=[1,2].map(f=>{const c=sh.slice();MOVING.forEach((t,i)=>c.set(an.subarray((1+i*3+f)*256,(2+i*3+f)*256),t*256));return c;});if(moved3.size>3)moved3.clear();moved3.set(sh,l);}return l[phase-1];}
+  const sheetNo=()=>inside===2?15:townNo;
+  function tiles(){const sh=D.art.sheet(sheetNo()),an=D.art.moving;if(!an||!phase||townNo===11||inside)return sh;let l=moved3.get(sh);if(!l){l=[1,2].map(f=>{const c=sh.slice();MOVING.forEach((t,i)=>c.set(an.subarray((1+i*3+f)*256,(2+i*3+f)*256),t*256));return c;});if(moved3.size>3)moved3.clear();moved3.set(sh,l);}return l[phase-1];}
   const nextPhase=()=>{phase=(phase+1)%3;};
   /* the land and all on it, painted w x h dots large with the party's own 8 x 8 cell at cx, cy. bare: only what stands on the land, over colour 16 (see-through).
      stand(id, key, x, y, low, at, way, act): asked for each 'Mech, its feet at x, y; yes: it is shown by other means (btmechs.js) and not painted */
@@ -57,11 +62,11 @@ function create(D,io){
     /* fires, holes and wrecks */for(const m of G.marks)put(D.art.figures[m[0]],cx+(m[1]-C.x)*8,cy+(m[2]-C.y)*8,0);
     if(rack)for(let i=0;i<4;i++)put(fig[146],cx+(E.wx(0xd13)+i*4-C.x)*8,cy+(E.wy(0x702c)-C.y)*8,0);
     if(W&&W.on){W.paint(put,x=>Math.round(cx+(x-C.x)*8),y=>Math.round(cy+(y-C.y)*8),w,h,px,stand);return;}
-    men().forEach((m,i)=>{const dx=s8(menOff[i]),dy=s8(menOff[8+i]);put(fig[m.look+m.step],cx+dx*8,cy+dy*8,sunk(G.x+dx,G.y+dy));});
-    for(const q of walkers)if(!q.wait)put(fig[254+q.step],cx+(q.x-G.x)*8,cy+(q.y-G.y)*8,sunk(q.x,q.y));
+    let j=0;G.men.forEach((m,i)=>{if(!m||m.in<8)return;const dx=s8(menOff[j]),dy=s8(menOff[8+j]),low=sunk(G.x+dx,G.y+dy);j++;if(!(stand&&stand(m.look===150?'hero':'friend','m'+(i+4),cx+dx*8+4,cy+dy*8+7,low,[G.x+dx,G.y+dy],m.way,null)))put(fig[m.look+m.step],cx+dx*8,cy+dy*8,low);});
+    walkers.forEach((q,i)=>{if(q.wait)return;const x=cx+(q.x-G.x)*8,y=cy+(q.y-G.y)*8,low=sunk(q.x,q.y);if(!(stand&&x>-40&&y>-40&&x<w+40&&y<h+40&&stand('town','w'+i,x+4,y+7,low,[q.x,q.y],q.way,null)))put(fig[254+q.step],x,y,low);});
     let n=0;for(const [i,m] of G.mechs.entries())if(m){const dx=s8(mechOff[n]),dy=s8(mechOff[4+n]);n++;m.sunk=sunk(G.x+dx,G.y+dy,true);if(!(stand&&stand(m.id,'m'+i,cx+dx*8+4,cy+dy*8+5,m.sunk,[G.x+dx,G.y+dy],m.way,null)))put(fig[m.look+m.step],cx+dx*8-8,cy+dy*8-16,m.sunk);}}
   const draw=()=>{for(const m of G.marks)if((m[0]&126)===124)m[0]^=1;paint(S.land,216,200,104,96);};   /* fires flicker once for each picture, however often it is painted */
-  const corner=(cx,cy)=>{const C=W&&W.on?W.cam:G;return [(C.x+1)*8-cx,C.y*8-cy];},sheet=()=>townNo,
+  const corner=(cx,cy)=>{const C=W&&W.on?W.cam:G;return [(C.x+1)*8-cx,C.y*8-cy];},sheet=sheetNo,
     /* the towns within a stretch of the world, in tiles: [number, its field's left top, its doors in tiles from there] */
     townsIn=(x0,y0,x1,y1)=>{const l=[];for(let fy=Math.max(0,y0>>6);fy<=y1>>6;fy++)for(let fx=Math.max(0,x0>>6);fx<=x1>>6;fx++){const n=land.place(fx*64+32,fy*64+32);if(!n||!D.maps[n-1])continue;const m=D.maps[n-1],[dx,dy]=moved(n),d=[];(m.doorX||[]).forEach((x,i)=>{const a=(x+dx)*8-fx*1024,b=(m.doorY[i]+dy)*8-fy*1024;if(x>0&&a>0&&b>0&&a<1024&&b<1024)d.push([a+4,b+4]);});l.push([n,fx*64,fy*64,d]);}return l;};   /* the land's dot at a picture's left top, and whose tiles are in use */
   const look=()=>{draw();S.show(true);io.show('land');};
@@ -106,10 +111,10 @@ function create(D,io){
   async function step(d){const [dx,dy]=WAY[d];let hit=false;G.asked=false;
     const px=G.x>>4,py=G.y>>4,nx=dx<0&&!(G.x&15)?-1:dx>0&&(G.x&15)===15?1:0,ny=dy<0&&!(G.y&15)?-1:dy>0&&(G.y&15)===15?1:0;
     if((nx||ny)&&land.deep(px+nx,py+ny)){G.asked=true;msg();await tell(say('The water is too'));return false;}
-    const wall=townNo===14?33:85,doors=town?town.doors:[];
+    const wall=inside===2?139:inside?33:85,doors=town&&!inside?town.doors:[];
     for(const [i,m] of men().entries()){const x=G.x+s8(menOff[i])+dx,y=G.y+s8(menOff[8+i])+dy;
-      if(!G.asked&&town&&land.place(x>>1,y>>1)===townNo)for(let k=0;k<12;k++)if(doors[k].x===x&&doors[k].y===y&&doors[k].name){G.asked=true;msg();S.print(say('Will you enter the'));S.print(doors[k].name);S.print('?');if(await yesno(1))await enter(k);break;}
-      if(at(x,y)>=wall){hit=true;break;}}
+      if(!G.asked&&town&&!inside&&land.place(x>>1,y>>1)===townNo)for(let k=0;k<12;k++)if(doors[k].x===x&&doors[k].y===y&&doors[k].name){G.asked=true;msg();S.print(say('Will you enter the'));S.print(doors[k].name);S.print('?');if(await yesno(1))await enter(k);break;}
+      if(at(x,y)>=wall){hit=true;if(inside)await cache(x,y,at(x,y));break;}}
     /* a 'Mech is two tiles wide, and may miss a door by one to either side */
     let n=0;if(!hit)for(const m of G.mechs){if(!m)continue;const x=G.x+s8(mechOff[n])+dx,y=G.y+s8(mechOff[4+n])+dy;n++;const t=x+1>>1;if(land.tile(t,y>>1)>=wall||land.tile(x&1?t-1:t+1,y>>1)>=wall)hit=true;
       if(!G.asked&&town)for(let k=0;k<12;k++)if(doors[k].name&&doors[k].y===y&&Math.abs(doors[k].x-x)<2){G.asked=true;msg();S.print(say('Will you enter the'));S.print(doors[k].name);S.print('?');if(await yesno(1))await enter(k);break;}
@@ -123,8 +128,40 @@ function create(D,io){
     try{await visitHouse(b);}catch(e){if(e!==NOT_YET)throw e;await later();}
     back();if(G.out){G.out=false;}}
   async function visitHouse(b){if(scenes[b])await film(scenes[b],1);await script(D.buildings[b]);V.v[14]=others();
-    if(!V.v[50]&&(b===8||b===10)&&V.v[48]&&!V.v[24]&&V.v[14]){win(6);S.print(say('When you get outside'));await tell(say("holoviewer to watch"));await script(D.buildings[18]);}
-    else if(b===19&&V.v[14])await script(D.buildings[18]);}
+    if(!V.v[50]&&(b===8||b===10)&&V.v[48]&&!V.v[24]&&V.v[14]){win(6);S.print(say('When you get outside'));await tell(say("holoviewer to watch"));await disk();}
+    else if(b===19&&V.v[14])await disk();
+    if(b===20&&V.v[54]){for(let i=0;i<8;i++)G.seen[(96+i)*16+12]=0;await goIn();}}   /* the map of the first town's field begins anew for the cache */
+  /* ---- the Star League cache: a maze of doors, each with a red, a blue and a yellow code; terminals give a code each, the card holds one of each colour. In the map room
+     the right stars have to be lit for the white code; then the power, the store and the message to Katrina. Its tables are the player's own program's */
+  const C7=v=>v&127,hall=()=>D.maps[13],coded=(n,k)=>P.bytes(n,12)[k]-1&255,CODES=['doorRed','doorBlue','doorYellow'];
+  const spent=k=>{for(let d=0;d<11;d++)if(V.v[67+d]&&CODES.some(n=>coded(n,d)===k))return true;return false;};
+  const wait=async n=>{look();show();await io.event(n,'walk');};
+  async function slide(k,quiet){const m=hall(),x=P.bytes('doorX',12)[k]>>1,y=P.bytes('doorY',12)[k]>>1,f=P.bytes('doorShow',12);if(k===11)V.v[59]=V.v[60]=V.v[61]=255;V.v[67+k]=1;for(let i=quiet?2:0;i<3;i++){for(let j=0;j<4;j++)m.tiles[y*m.w+x+j]=f[i*4+j];if(!quiet)await wait(20);}}
+  async function door(x,y){const X=C7(x+1)&126,Y=C7(y)&126,dx=P.bytes('doorX',12),dy=P.bytes('doorY',12);let k=0;while(k<12&&(dx[k]!==X||dy[k]!==Y))k++;if(k===12)return;
+    if(k<11){const ok=CODES.map((n,i)=>V.v[59+i]===coded(n,k));if(ok.includes(false)){msg();['Incorrect RED','Incorrect BLUE','Incorrect YELLOW'].forEach((t,i)=>{if(!ok[i])S.print(say(t));});await pause();G.asked=true;return;}}await slide(k);}
+  async function terminal(x,y){const X=C7(x+1),Y=C7(y),tx=P.bytes('termX',33),ty=P.bytes('termY',33);for(let k=0;k<33;k++){if(ty[k]!==Y||X<tx[k]||X>=tx[k]+3)continue;G.asked=true;msg();if(spent(k)){await tell(say("You've already used this terminal"));continue;}
+      const c=P.bytes('termKind',33)[k];S.print(say('Security Terminal.'));S.print(P.exact(['RED','BLUE','YELLOW'][c]));S.print(P.exact(' code '));S.w.ink=10;S.print(String(k+1));S.print(say(' on your code key?'));if(await yesno(1))V.v[59+c]=k;}}
+  async function cache(x,y,t){const X=C7(x+1),Y=C7(y),says=async s=>{msg();await tell(say(s));G.asked=true;};
+    if(inside===2){const m=D.maps[14];if(t===148){msg();await tell(say('You easily scale the ladder'));inside=1;V.v[66]=0;G.x=HALL*128+0x45;G.y=HALL*128+0x39;G.asked=true;look();}
+      else if(t>150&&t<241)m.tiles[(Y>>1)*m.w+(X>>1)]^=1;
+      else if(t===140||t===141){const right=P.words('password',7).map(v=>{const c=v>>6;return ((c>>2)*8+(v>>3&7))*m.w+(c&3)*8+(v&7);}),lit=[];m.tiles.forEach((v,i)=>{if(v>150&&v<241&&!(v&1))lit.push(i);});msg();
+        if(lit.length===7&&right.every(i=>lit.includes(i))){await tell(say('Password accepted.'));V.v[62]=1;}else{await tell(say('Incorrect password.'));for(const i of lit)m.tiles[i]--;}G.asked=true;}
+      return;}
+    if(t>125&&t<129)await door(x-(t-126)*2,y);
+    if(t===245&&C7(x)>0&&C7(x)<5&&Y===0x54){const m=hall(),h=P.bytes('hall',18);for(let v=0;v<6;v++)for(let u=0;u<3;u++)m.tiles[(40+2+v)*m.w+u]=h[v*3+u];look();await says('Part of the hallway here');}
+    if(t===182||t===183)await terminal(x,y);
+    if(t>245&&!V.v[63])await script(D.buildings[22]);
+    if(t===131||t>164&&t<168)await says('These boxes are full of');
+    if(t===77&&((X&126)===4&&(Y&126)===4||(X&126)===2&&(Y&126)===14)){if(!V.v[64])await says('It seems the power to');else if(V.v[62]!==1)await says('Incorrect WHITE code.');else if(!V.v[65])await says('You want to radio Katrina');else{await script(D.buildings[25]);G.asked=true;G.won=true;}}
+    if((t===58||t===61)&&(X&126)===78&&(Y&126)>=12&&(Y&126)<=17){await says('You have turned on the power');V.v[64]=1;}
+    if(t===40){if((X&126)===124&&(Y&126)===4){await script(D.buildings[24]);V.v[65]=1;G.asked=true;}
+      if((X&126)===72&&(Y&126)===56){if(V.v[62]===1)return says('You already have the WHITE');msg();await tell(say('You peer down the hole'));S.clear();await tell(say('You climb down the ladder'));D.maps[14].tiles.set(clean[14]);inside=2;V.v[66]=1;G.x=HALL*128+4;G.y=HALL*128+0x22;G.asked=true;look();}}
+    if(G.asked)back();}
+  /* in through the first door, on foot; also where a game saved in there begins again, with the doors that were open open (the original does the same) */
+  async function goIn(){for(const k of [13,14])D.maps[k].tiles.set(clean[k]);inside=1;V.v[58]=1;V.v[66]=0;G.mechs=[null,null,null,null];G.marks=[];for(const m of G.men)if(m)m.in=0;G.x=HALL*128+6;G.y=HALL*128+0x7e;town=null;visit();S.px.fill(0);back();
+    await slide(11);for(const m of G.men)if(m)m.in=8;look();await script(D.buildings[23]);for(let k=0;k<11;k++)if(V.v[67+k])await slide(k,true);back();}
+  /* the father's message: from then on the inventor's hut is there to be found */
+  const disk=async()=>{await script(D.buildings[18]);places[52]=12;land.reset();};
   const back=()=>{S.open(4);S.use(3);status(true);look();};
   async function later(){win(6);S.frame(0);S.print('\x06\x0e(Rabblings) \x06\x0fThis part of the game, its fights and its \'Mechs, is not in here yet.');await pause();}
   const others=()=>G.men.filter((m,i)=>i&&m).length;
@@ -203,7 +240,7 @@ function create(D,io){
   async function give(what,k,points){const arm=what==='armour',nm=i=>arm?coat(i):gun(i);
     for(let guard=0;guard<40;guard++){if(!k)return;const who=G.men.map((m,i)=>m?i:-1).filter(i=>i>=0);
       if(who.length<2){const m=G.men[0];if(arm){m.armour=k;m.points=points;}else m.weapon=k;return;}
-      S.clear();S.print(say('Give '));S.print(nm(k));S.print(say(' to:'));for(const i of who){const m=G.men[i];S.print(names(m.name));S.w.cx=10;S.print(nm(arm?m.armour:m.weapon)+'\r');}S.print(say('Drop it'));if(arm)S.print(String(points));
+      S.clear();S.print(say('Give '));S.print(nm(k));S.print(say(' to:'));for(const i of who){const m=G.men[i];S.print(names(m.name));S.w.cx=10;S.print(nm(arm?m.armour:m.weapon)+'\r');}S.print(say(arm?'Drop it\r\r\rArmor':'Drop it'));if(arm)S.print(String(points));
       const c=await menu(4,who.length+1);if(c===who.length)return;const m=G.men[who[c]],old=arm?m.armour:m.weapon,op=m.points;if(arm){m.armour=k;m.points=points;}else m.weapon=k;
       if(old===k){S.at(0,20);await tell(say(arm?'He already has that type':'He already has that weapon'));}k=old;points=op;}}
   async function mend(m){const per=P.bytes('mendPrice',5)[m.armour-1]||0,full=armour[m.armour-1]||0;let lost=full-m.points;if(!lost){await tell(say('Why, this armor'));return;}
@@ -281,18 +318,18 @@ function create(D,io){
     if(w>=0){const r=busy||V.v[66]?1:G.rate;for(let k=0;k<r;k++){await step(w);if(G.asked||quit)break;}
       turnMech(w);turnMen(w);seen();if(!G.asked){S.use(4);S.w.ink=15;S.print(P.exact(['\rNorth','\rNortheast','\rEast','\rSoutheast','\rSouth','\rSouthwest','\rWest','\rNorthwest'][w]));}}
     time();if(!(dice()&V.v[36])&&V.v[4]&&!V.v[58]&&!busy)await W.fight(0);if(!G.alive)return '';if(++beat===3){beat=0;folk();}look();if(w>=0){show();await io.event(G.pace||5,'walk');}return w>=0?'went':'';}
-  function time(){const A=V.v;G.turns++;if(A[41])A[41]--;if(A[55]){if(!A[56]--)A[57]--;A[55]=A[56]|A[57];if(!A[55])breach(false);}if(A[20])A[20]--;if(A[21])A[21]--;if(A[22])A[22]--;const due=!A[23];A[23]=A[23]-1&255;
+  function time(){const A=V.v;G.turns++;if(A[41])A[41]--;if(A[55]){if(!A[56]--)A[57]--;A[55]=A[56]|A[57];if(!A[55])breach(false);}if(A[29])A[29]--;if(A[20])A[20]--;if(A[21])A[21]--;if(A[22])A[22]--;const due=!A[23];A[23]=A[23]-1&255;
     if(due){const all=G.money+G.stock[0]+G.stock[1]+G.stock[2];if(!A[4]&&all<G.allow)G.money+=15;money();const dr=P.words('drift',6);if(A[4]||all<G.allow)for(let i=0;i<3;i++){const q=dr[3+i];if(dr[i]&dice()){G.stock[i]=Math.floor(G.stock[i]*100/q);if(i===2&&G.stock[i]>18000)G.stock[i]=G.stock[i]>>2;}else G.stock[i]=Math.floor(G.stock[i]*q/110);}}}
   /* ---- the menu on the space bar ---- */
-  async function mainMenu(){const mine=G.mechs.some(Boolean),more=(io.rabblings?1:0)+(mine?1:0);Object.assign(S.windows[1],{y:13-more,h:7+more});S.open(1);S.frame(1);S.print(pick('Return to Game\r','Return to game\r'));if(mine)S.print('\r'+"Allocate Men in 'Mechs");S.print(pick('\rInspect Character'));S.print(say('\rShow Overhead Map'));if(io.rabblings)S.print('\rRabblings');const k=await menu(1,7+more,0),what=['','settings',...(mine?['crews']:[]),'inspect','heal','load','save','map','rabblings'][k];
+  async function mainMenu(){const mine=G.mechs.some(Boolean),more=(io.rabblings?1:0)+(mine?1:0);Object.assign(S.windows[1],{y:13-more,h:7+more});S.open(1);S.frame(1);S.print(pick('Return to Game\r','Return to game\r'));if(mine)S.print('\r'+"Allocate Men in 'Mechs");S.print(pick('\rInspect Character'));const map=inside!==2;if(map)S.print(say('\rShow Overhead Map'));if(io.rabblings)S.print('\rRabblings');const k=await menu(1,7+more-(map?0:1),0),what=['','settings',...(mine?['crews']:[]),'inspect','heal','load','save',...(map?['map']:[]),'rabblings'][k];
     if(what==='rabblings'){back();io.rabblings();return;}if(what==='settings')await settings();else if(what==='crews'){if(crowded())await note("It would be dangerous");else{await K.crews(false);status(true);}}else if(what==='inspect')await inspect();else if(what==='heal')await heal(0);else if(what==='load')await load();else if(what==='save')await saveGame();else if(what==='map')await overview();back();}
   const note=async s=>{msg();await tell(say(s));};
   /* a town within a patch of here: the original will not let anyone climb down */
   const crowded=()=>{const px=G.x>>4,py=G.y>>4;for(let v=-1;v<2;v++)for(let u=-1;u<2;u++)if(land.height(px+u,py+v)>127)return true;return false;};
   /* what has been walked near stays on the overhead map: a patch each way; with the Mapper, the whole field (a bit for each of a field's eight patches, 16 fields to a row) */
-  const seen=()=>{const fx=G.x>>7,py=G.y>>4,px=G.x>>4&7;if(V.v[49]){for(let i=0;i<8;i++)G.seen[((G.y>>7)*8+i)*16+fx]=255;return;}let m=0xe0>>Math.max(0,px-1);if(px===7)m=7;if(px===6)m=7;for(const y of [py-1,py,py+1])if(y>=0&&y<128)G.seen[y*16+fx]|=m;};
-  async function overview(){const fx=Math.max(0,Math.min(11,(G.x>>7)-2)),fy=Math.max(0,Math.min(13,(G.y>>7)-1)),px=S.px,tiny=D.art.tiny,dots=P.bytes('dots',256);S.px.fill(0);
-    for(let y=0;y<24;y++)for(let x=0;x<40;x++){const X=fx*8+x,Y=fy*8+y;if(!(G.seen[Y*16+(X>>3)]&128>>(X&7)))continue;const p=land.patch(X,Y);
+  const seen=()=>{const fx=G.x>>7,py=G.y>>4,px=G.x>>4&7;if(V.v[49]&&!inside){for(let i=0;i<8;i++)G.seen[((G.y>>7)*8+i)*16+fx]=255;return;}let m=0xe0>>Math.max(0,px-1);if(px===7)m=7;if(px===6)m=7;for(const y of [py-1,py,py+1])if(y>=0&&y<128)G.seen[y*16+fx]|=m;};
+  async function overview(){const fx=Math.max(0,Math.min(11,(G.x>>7)-2)),fy=Math.max(0,Math.min(13,(G.y>>7)-1)),px=S.px,tiny=D.art.tiny,dots=inside?P.bytes('hallDots',250):P.bytes('dots',256);S.px.fill(0);
+    for(let y=0;y<24;y++)for(let x=0;x<40;x++){const X=fx*8+x,Y=fy*8+y;if(inside&&(X>>3!==HALL||Y>>3!==HALL))continue;if(!(G.seen[Y*16+(X>>3)]&128>>(X&7)))continue;const p=land.patch(X,Y);
       if(p.kind>127){for(let v=0;v<8;v++)for(let u=0;u<8;u++)px[(y*8+v)*320+x*8+u]=dots[land.tile(X*8+u,Y*8+v)];}
       else{const n=p.kind===16?64:(p.kind>=32?p.kind-16:p.kind)|p.edge,c=n%40*8,r=(n/40|0)*8;for(let v=0;v<8;v++)for(let u=0;u<8;u++)px[(y*8+v)*320+x*8+u]=tiny[(r+v)*320+c+u];}}
     S.line(say('Press any key to return to'),0,24,15,0);const at=((G.y>>1)-fy*64)*320+Math.min(318,(G.x>>1)-fx*64);
@@ -315,14 +352,14 @@ function create(D,io){
   function unpack(t){let o=null;try{o=JSON.parse(t);}catch(e){}if(!sound(o))throw new Error('this save is damaged, or not one of this game\'s');fresh();G.v.set(o.vars.slice(0,100));for(const k of ['x','y','money','stock','next','rate','films','alive','kit','surgery','men','turns'])G[k]=o[k];if(o.v===2){G.marks=(o.marks||[]).filter(m=>Array.isArray(m)&&m.length===3);G.speed=Number.isInteger(o.speed)&&o.speed>=0&&o.speed<6?o.speed:2;G.mechs=[0,1,2,3].map(i=>unbox((o.mechs||[])[i]));G.parked=[0,1,2,3].map(i=>unbox((o.parked||[])[i]));G.places=Array.isArray(o.places)&&o.places.length===256?Uint8Array.from(o.places):null;}else G.places=null;if(o.seen)G.seen=Uint8Array.from(atob(o.seen),c=>c.charCodeAt(0));for(const m of G.men)if(m&&m.in<8&&!G.mechs[m.in])m.in=8;townNo=0;town=null;world();visit();}
   const world=()=>{places.set(G.places||rules.places);const home=places.indexOf(1);if(home>=0&&V.v[4])places[home]=11;if(V.v[50]&&!places[52])places[52]=12;if(V.v[55]&&!hole)breach(true);land.reset();};
   async function slots(title){S.open(3);S.frame(3);S.print(title);S.w.cx=0;return rows(1,7);}
-  async function saveGame(){const k=await slots(say('Save Game:'));if(k<6){try{await io.save(k,pack());}catch(e){S.clear();S.w.ink=2;await tell(say('Save game failed'));}}}
-  async function load(){const k=await slots(say('Load Game:'));if(k<6){let t=null;try{t=await io.load(k);if(t)unpack(t);}catch(e){S.clear();S.w.ink=2;S.print('That saved game is damaged and cannot be loaded.');await pause();return;}if(!t){S.clear();S.print('There is no saved game there.');await pause();}}}
+  async function saveGame(){if(inside===2)return note("You can't save the game inside");const k=await slots(say('Save Game:'));if(k<6){try{await io.save(k,pack());}catch(e){S.clear();S.w.ink=2;await tell(say('Save game failed'));}}}
+  async function load(){const k=await slots(say('Load Game:'));if(k<6){let t=null;try{t=await io.load(k);if(t){unpack(t);if(V.v[58])await goIn();}}catch(e){S.clear();S.w.ink=2;S.print('That saved game is damaged and cannot be loaded.');await pause();return;}if(!t){S.clear();S.print('There is no saved game there.');await pause();}}}
   async function picture(name){S.look=name;S.px.set(D.art.picture(name));show();const e=await io.event(name==='INFOCOM'?400:0);return e;}
   async function intro(){await picture('INFOCOM');await picture('BTTITLE');S.look='land';fresh();world();S.px.fill(0);status(true);win(6);S.frame(0);for(const t of ['"BattleTech" is a','(C) 1988 and is used','characters and universe','Computer program by','Is this your first time'])S.print(say(t));if(await yesno(1))return;S.print(say('\r\rYou can load a prev'));if(await yesno(1))await load();}
-  async function run(skip){S.look='land';if(!skip)await intro();else{fresh();world();}S.px.fill(0);back();while(!quit){await turn(10);if(!G.alive){msg();S.print(names(G.lost||0)+say(' has died.  You cannot'));await pause();S.clear();S.print(say('Do you want to play again?'));if(!await yesno(1))return 'over';breach(false);fresh();world();S.px.fill(0);status(true);back();}}return 'quit';}
+  async function run(skip){S.look='land';if(!skip)await intro();else{fresh();world();}S.px.fill(0);back();while(!quit){await turn(10);if(!G.alive||G.won){msg();if(!G.alive){S.print(names(G.lost||0)+say(' has died.  You cannot'));await pause();S.clear();}S.print(say('Do you want to play again?'));if(!await yesno(1))return 'over';breach(false);G.won=false;fresh();world();S.px.fill(0);status(true);back();}}return 'quit';}
     /* the pictures have been changed to the other machine's: what shows is drawn again in its colours */
   const repaint=()=>{if(S.look!=='land')return;S.reframe();const now=S.now,w=S.windows.map(q=>({...q}));status();S.use(now);w.forEach((q,i)=>Object.assign(S.windows[i],q));draw();};
-  return {G,S,land,amount,run,repaint,overview,paint,corner,sheet,tiles,townsIn,picture,fresh,special,script,enter,step,folk,draw,look,status,menu,rows,yesno,film,names,others,six,dice,turn,pack,unpack,heal,give,quiz,world,toward,fights:W,work:K,rules,get town(){return town;},get walkers(){return walkers;},NOT_YET};}
+  return {G,S,land,amount,goIn,run,repaint,overview,paint,corner,sheet,tiles,townsIn,picture,fresh,special,script,enter,step,folk,draw,look,status,menu,rows,yesno,film,names,others,six,dice,turn,pack,unpack,heal,give,quiz,world,toward,fights:W,work:K,rules,get town(){return town;},get walkers(){return walkers;},NOT_YET};}
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabBTGame=api;
 })(typeof self!=='undefined'?self:this);

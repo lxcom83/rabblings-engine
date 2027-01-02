@@ -240,7 +240,7 @@ function create(env){
     /* a point picked on the map: the start, an aerodrome of the flight's side near it; the target, the nearest landmark or division */
     function pick(X,Y){const m=regMap();if(m==null)return;let best=null,bd=40*40;const side=fl.service===0?'german':'allied';
       const cand=marks(m).map(l=>({l,q:P_.mapXY(m,l.lat,l.lon),kind:l.kindNo,side:l.side})).concat(divisions(m).map(d=>({l:d,q:P_.mapXY(m,d.lat,d.lon),kind:6,side:d.side})));
-      for(const c of cand){if(!c.q)continue;if(stage==='start'&&!(c.kind===0&&c.side===side))continue;if(stage==='target'&&c.kind===1)continue;const d=(c.q.x-X)**2+(c.q.y-Y)**2;if(d<bd){bd=d;best=c;}}
+      for(const c of cand){if(!c.q)continue;if(stage==='start'&&!(c.kind===0&&c.side===side))continue;if(stage==='target'&&(c.kind===1||c.l===fl.startL))continue;const d=(c.q.x-X)**2+(c.q.y-Y)**2;if(d<bd){bd=d;best=c;}}
       if(!best){msg=stage==='start'?'Pick one of your own side\'s aerodromes':'Pick a landmark or the front';draw();return;}msg='';
       if(stage==='start'){fl.start=best.q;fl.startL=best.l;stage='target';}else{fl.target=best.q;fl.targetL=best.l;fl.tkind=best.kind;fl.miles=Math.round(Math.hypot(fl.target.x-fl.start.x,fl.target.y-fl.start.y)*193.6/MILE);stage='flight';}draw();}
     function drawRoster(){board(B,s.region);const sq=curSq(),pls=planesOf(),plane=pls[fl.plane%Math.max(1,pls.length)],mt=MTYPES[fl.type],nm=sq?(strings('snames.dat').get(sq.q.id)||sq.q.name)+' '+BS(200+sq.q.roleNo):'';
@@ -267,7 +267,7 @@ function create(env){
     /* kept as one of ours (the builder's form: what our flight code flies), with the game's own words for its list */
     function save(name,text){const sq=curSq(),pls=planesOf(),plane=pls[fl.plane%Math.max(1,pls.length)],mt=MTYPES[fl.type];
       const m={own:true,id:'p'+Date.now().toString(36),name,text:text||'',kind:mt[2],type:mt[0],plane,foePlane:null,foes:2,wingmen:Math.max(0,fl.count-1),skill:'veteran',map:regMap(),target:fl.tkind==null?3:[0,2,3,4,5].includes(fl.tkind)?fl.tkind:3,
-        squadron:sq?sq.q.id:null,day:s.day,hour:pad(fl.hour)+':'+pad(fl.minute),weather:s.weather,rockets:fl.ord.some(x=>x&&x.rocket),planner:{start:fl.startL&&fl.startL.name,target:fl.targetL&&fl.targetL.name}};
+        squadron:sq?sq.q.id:null,day:s.day,hour:pad(fl.hour)+':'+pad(fl.minute),weather:s.weather,rockets:fl.ord.some(x=>x&&x.rocket),planner:{start:fl.startL&&fl.startL.name,target:fl.targetL&&fl.targetL.name,startAt:fl.startL?[fl.startL.lat,fl.startL.lon]:null,targetAt:fl.targetL?[fl.targetL.lat,fl.targetL.lon]:null,count:fl.count}};
       env.saveMission(m);}
     B.keys({Escape:()=>{if(stage==='save'){if(nameIn){nameIn.remove();descIn.remove();nameIn=descIn=null;}stage='roster';draw();}else if(stage==='init')env.done('planner',{none:true});else if(stage==='card')stage='init',draw();else if(stage==='start'||stage==='target'){stage='card';draw();}else if(stage==='flight'){stage='card';draw();}else env.done('planner',{none:true});}});
     draw();return {get stage(){return stage;},s,fl,pick};}
