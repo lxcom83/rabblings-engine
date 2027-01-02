@@ -214,6 +214,12 @@ grid:
   top_speed: 12
 </code></pre></div>
 <p><b>Load order.</b> The last mod loaded wins. Put <code>~</code> and a number on the end of a mod's folder name to set its place: <code>~1</code> loads before <code>~2</code>, and <code>~10</code> after both. Mods with no number load first.</p>
+<p><b>How it should be played.</b> <code>metadata.yaml</code> may hold a <code>settings:</code> block with the game's own options, listed in the <code>OPTIONS.md</code> beside its ruleset. They hold while the mod is loaded; the player can change any of them, and his own come back when it is gone. <code>slider: classic</code> or <code>slider: rabblings</code> sets every option first, and <code>required:</code> names those the mod depends on. Keys, sound and text belong to the player. World of Xeen honours it today; other games say so when they do.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre data-lang="yaml"><code>settings:
+  slider: classic
+  light: &quot;r&quot;
+  required: [light]
+</code></pre></div>
 <p><b>Keep only what you changed.</b> The rulesets are still being corrected against the originals; a full copy would undo those fixes.</p>
 <p><b>The files.</b> Each game's ruleset can be downloaded from the engine page, file by file or as one zip, with a README naming each file and what it controls.</p>
 <h3 id="format-making-3d-models">Making 3D models</h3>

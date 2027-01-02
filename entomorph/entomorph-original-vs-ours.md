@@ -53,7 +53,7 @@ Each is on purpose, or cannot be told by a player.
 | **Rabblings button** (ours) | | On the game's own menu, under its five buttons, between Controls and Quit's row; drawn like them |
 | Keys in lists (ours, off) | Mouse only | Under How it plays, or `menuKeys: true` in `rulesets/entomorph/play.yaml`: Esc, Enter, Y and N work |
 | Sharper pictures (ours, off) | Square dots | Under How it plays: crisp 2x, crisp 4x or smooth, worked out from the same picture |
-| Testing tools (ours, off) | | In the Rabblings menu: Debug, God mode, Go to map. Go to arrives where the game's own scripts would, or on the open ground nearest the map's middle; the map's own scenes then start as they would |
+| Testing tools (ours, off) | | In the Rabblings menu: Debug, God mode, Go to map. Go to arrives where the game's own scripts would, or on the open ground nearest the map's middle; the map's own scenes then start as they would. In a save written for the original only the name can say "(tested)" |
 | Finger and controller (ours) | | Hold to walk and tap to use; the stick walks or moves the pointer; a box for writing names |
 
 ## Faults of the original kept as they are

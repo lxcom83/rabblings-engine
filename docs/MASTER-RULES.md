@@ -1,8 +1,8 @@
 # Rabblings Engine — Master Rules
 
-> **This is a copy of version 1.15.** The master copy is kept by the engine owner. If this copy and the master ever disagree, the master wins. Copies are replaced whole when the version changes; never edit one.
+> **This is a copy of version 1.18.** The master copy is kept by the engine owner. If this copy and the master ever disagree, the master wins. Copies are replaced whole when the version changes; never edit one.
 
-**Status:** the master set of rules for the Rabblings Engine. Version 1.15, 29 December 2026.
+**Status:** the master set of rules for the Rabblings Engine. Version 1.18, 3 January 2027.
 **Master copy:** the file in the engine owner's Google Drive (Rabblings Master Files / Games and engine). Any other copy, including one on the website or in a project, is a copy and says which version it is. Only the engine owner approves a change, and every change raises the version.
 **Supersedes:** every earlier integration or "adding a game" document. Where another document disagrees with this one, this one wins.
 **Audience:** anyone adding to the engine or changing it, including an AI working on its own. This document is self-contained; you should not need another one to follow it.
@@ -18,6 +18,7 @@ This page is a summary for people. Everything after it is the rules in full, and
 - **Bring your own copy.** You play from a game you own. We never give out, host or bundle anyone's game (apart from a small cover picture on each game's card). Where a game is still sold, we point you to the rightful seller.
 - **Your files stay yours.** They are read on your device and never uploaded or stored. We can remember where your folder is, but not what's in it.
 - **Settings are always one press away.** Every game shows the small Rabblings badge. Press it and the game pauses while you remap keys or change how it plays, the sound, saves and mods. Then carry on where you left off.
+- **Every game has testing tools.** The same menu has a Testing tab with a debug window, God mode and a way to jump to any level. They are off until you turn them on.
 - **Flight games let you choose how hard they are.** Every flight game has the same Realism panel: a Low to High slider, and each setting on its own (damage, rounds, fuel, blackouts, collisions, the sun's glare, gun jams, the flight model, torque, instruments, the enemy's skill). It is your difficulty, and it is kept apart from Classic and Rabblings.
 - **Classic means classic.** The original's screens and rules are always there. Every modern improvement is optional: you choose Original or Rabblings before you start, and can change it at any time in the game.
 - **Your saves are yours.** They are kept on your device, can be exported as a file, and only leave your device if you ask.
@@ -42,6 +43,7 @@ This page is a summary for people. Everything after it is the rules in full, and
 - **Share, don't copy.** Use the engine's shared parts. Build something separate only when they truly can't do the job.
 - **Best of every game, in one simulator.** Each game we bring in adds what it does well to the shared engine (take-off and landing, formations, weather, night, grading and so on), and the rest is left out. A game played in our engine still works like its original wherever it can, unless the engine owner decides to avoid something and the reason is written down.
 - **Test everything,** including with broken files.
+- **Every picture, model and sound we make gets a copy in the modder art library,** free for other modders who credit Rabblings. Nothing that came out of an original game goes in.
 - **Multiplayer costs nothing.** It uses only free services that can't start a bill, and no game depends on it.
 - **Nothing goes live until it has been independently reviewed and the engine owner says so.**
 
@@ -102,12 +104,13 @@ Every item is explained further down. If you are adding to the engine or changin
 6. **Every guess is marked.** Where the original's behaviour is not yet known, our stand-in is labelled "(ours)" and listed in the game's original-vs-ours document.
 7. **One card per series, kept short.** The engine page names a game, says in a line how far it has come, and opens it. Everything else is on the game's own loading screen, the same one for every game: what to bring and where to buy it, then three steps: load your game, load mods, and choose Original or Rabblings.
 8. **Features live at the narrowest layer that serves them** (engine, series or title) and are promoted, never copied. **Best of every game:** what works in one game is built once into the shared simulator for all of them; what doesn't is left out. Each game still behaves like its original wherever the shared feature can do so, unless the engine owner chose to avoid it, with the reason in that game's original-vs-ours document.
-9. **Improvements are optional,** on the Classic / Rabblings slider. The Rabblings badge opens the settings menu in every game, so there is always an easy way to change them.
+9. **Improvements are optional,** on the Classic / Rabblings slider. The Rabblings badge opens the settings menu in every game, so there is always an easy way to change them. The same menu has a Testing tab in every game: a debug window, God mode and a level selector, off by default.
 10. **Moddable.** A data-only YAML ruleset for every game, overridden by mods the player loads. Mods are data too: never code. A mod can say which settings it is meant to be played with, and which devices it was built for; the player keeps the final say.
 11. **Saves** are kept locally, can be exported and imported as a file, and carry a version.
 12. **Fail in words.** Every error reaches the player as a plain sentence, never a blank screen.
 13. **Multiplayer costs nothing.** It is built only from free services that cannot start a bill, players send moves and never game files, and no game depends on it.
 14. **Reviewed before it is added. Live only when the engine owner says so.**
+15. **Every asset we make is kept in the modder art library too:** pictures, 3D models and sounds, used or not (see "The modder art library").
 
 ---
 
@@ -237,6 +240,12 @@ These are part of the standard, and they are built before the games that depend 
 | Level and art export, the level editor | As set out under "Levels" and "Art and audio" |
 
 **Changed in version 1.8, for branches already under way:** mods gain settings, devices, dependencies, permanent ids, YAML events, strings files and full-colour upscaled sprites; saves move to the `.rabsave` format with original-save converters; multiplayer and the fixed limits are new sections; the network rule now names outside fonts, script hosts and analytics. A branch started under 1.7 needs no rework for anything it has not yet built, and is brought up to 1.8 when it is next reviewed.
+
+**Changed in version 1.18:** our own new art inspired by another game may go in the modder art library as fan art, labelled with the game's name (see "The modder art library"). The engine owner's decision of 3 January 2027.
+
+**Changed in version 1.17:** a copy of every picture, 3D model and sound made for us goes into the modder art library, where other modders may use it if they credit Rabblings (see "The modder art library"). The engine owner's decision of 2 January 2027.
+
+**Changed in version 1.16:** every game gets testing tools, on a Testing tab of the shared Rabblings menu: a debug window, God mode and a level selector, as Thunderscape has (see "Testing tools in every game"). New games have them from Stage 2; a game already here gets them in its next update. The engine owner's decision of 2 January 2027.
 
 **Changed in version 1.15:** work that is not live yet is backed up off the machine at least every 4 hours of work, when a piece of work is finished or merged, before a long job and at a session's end (see "Working on the engine").
 
@@ -581,6 +590,24 @@ Along the bottom, on every tab: **Apply**, **Back to defaults**, **The game's ow
 - **Nothing changes until they press it.** While the player is still choosing, the game keeps its old settings. Resume, or leaving the menu, without pressing Apply puts everything back as it was, and the menu says so first if there are changes not yet applied.
 - **The settings are kept.** What was applied is saved at once and is still there next time the game is opened.
 - **The rare setting that cannot change mid-game** says so before it is chosen, and says when it will take effect. A game may not use this to avoid the work: it is for settings that truly cannot change while a level is loaded.
+
+### Testing tools in every game
+
+**Every game has a Testing tab in the shared Rabblings menu, with at least these three** (version 1.16, 2 January 2027, the engine owner's decision). They are for testing, and for cheating when the player feels like it. Thunderscape is the pattern (`thunder/tmain.js`, the settings with `tab:'test'`).
+
+| Tool | What it does | What it means in each kind of game |
+| --- | --- | --- |
+| **Debug** | A small window in a corner that shows where the player is and how the game is running, with the last few problems found | Role-playing and first-person games: map, square, height, facing. Flight and sea games: place, height or depth, speed, heading, the mission and its clock, what the nearest enemy is doing. All: frames a second |
+| **God mode** | The player cannot be lost | Role-playing games: no lasting harm, a strong party. Flight games: no damage, no crash, rounds and fuel never run out. Submarines: no damage, air, battery and fuel never run out, torpedoes reloaded. Strategy games: the player's side is not destroyed and can afford anything |
+| **Go to** | Start at any level at once | Maps or floors; missions, patrols or dates of a campaign; any film or screen worth reaching for a test |
+
+- **New games** have all three by the end of Stage 2, because that is when testing starts.
+- **Games already here** get them in their next update, whatever that update is for. A release of a game without them says so in its `progress.yaml`, under what is still to do.
+- **Off by default, every time the game is opened.** They are never remembered as on, and never part of Classic or Rabblings.
+- **They say what they did.** A saved game or a campaign record made with God mode or Go to is marked as tested with, so that a real career is not mistaken for one. A game's own scoreboard does not take it.
+- **Not in a multiplayer match,** unless every player in it has agreed.
+- **Add more where they help** (Free look, Win this mission, Give money). Anything useful to more than one game is built into `ui/` and shared.
+- **The automatic tests use the same switches** where they can, so the tools are kept working.
 
 ---
 
@@ -1012,6 +1039,28 @@ Put code at the **narrowest level that serves the need**, and promote it when a 
 
 ---
 
+## The modder art library
+
+**Every asset generated for Rabblings is copied into one library, sorted so that other modders can find and use it** (version 1.17, 2 January 2027, the engine owner's decision). This covers art from Gemini, models from our Blender scripts, sounds and pictures from our own code, and anything else made for us, whether a game uses it yet or not. The game keeps its own working copy; the library's is for everybody.
+
+- **Where:** the `rabblings-art` repository. Until that is public, and for anyone who cannot reach it, the folder "Modder art library" in the engine owner's Google Drive (Rabblings Master Files), which has the same folders; the library's keeper moves what arrives there into the repository.
+- **Three parts, each sorted by kind, one folder for each set:**
+
+| Part | Kinds | Files |
+| --- | --- | --- |
+| `2d/` | interface, icons, sprites, effects, textures, scenes, portraits, badges, sheets (whole, uncut) | PNG, WebP, JPG, SVG |
+| `3d/` | aircraft, ships, vehicles, characters, buildings, nature, scifi | GLB, with its pictures inside |
+| `sounds/` | effects, ambience, interface, music, voices | WAV, OGG, MP3, FLAC |
+
+- **When:** in the same piece of work that makes or accepts the asset, and at the latest with the release that first uses it. Whole sheets go in `2d/sheets`, so that unused pieces are not lost.
+- **How:** `python3 tools/library.py add <place> ...` in the library, which writes the set's `set.json` (title, what it is, how it was made, the date), checks it and brings the catalogue up to date. The library's `ADDING.md` has the details.
+- **Licence:** Creative Commons Attribution 4.0 (CC BY 4.0): anyone may use it for anything, and must credit Rabblings: "Art by Rabblings (rabblings.com), CC BY 4.0". The code stays under PolyForm Noncommercial.
+- **Never in it:** anything from an original game, or traced, painted over, sharpened or recoloured from one; other people's work, even when they let us use it (such as permitted music); the Rabblings logos and badges; real people; hateful symbols.
+- **Fan art is welcome** (version 1.18): our own new work inspired by another game goes in, added with `--fan "Name of the game"`. The page and the download then say that it is fan art, that the game's owners did not make or approve it, and that our licence covers our work, not their designs. If an owner objects, the piece comes down.
+- **Public only on the engine owner's word,** like everything else.
+
+---
+
 ## Review, and going live
 
 Work is reviewed independently before it is added: by the engine owner, or by an AI reviewing work it did not write. The reviewer reads the actual branch or patch, not the author's summary, and checks it against "Rejected outright". Verdicts come back as "safe", "safe with fixes" plus a list, or "not yet".
@@ -1092,9 +1141,11 @@ Fixes are applied, the reviewer confirms, and **the engine owner decides when it
 | Feature placement | At the narrowest layer that serves it; promoted, never duplicated |
 | Engine page | One short card for the series: its name, one honest status line, one button, and no block of text. No files taken on the engine page. Every game past Stage 2 listed. No original asset, except the one cover image allowed on a game's card. Store link checked within the last year |
 | Loading screen | The shared screen, the same in every game. At the top: full status, what to bring, where to buy. Three steps: load your game, load mods, choose how to play (one Original / Rabblings toggle, with the note and badge under it saying it can be changed in the game). Shows what was found and what is missing. Tells the player about the badge |
+| Testing tools | A Testing tab in the shared menu: Debug, God mode and Go to, off at every start, never counted as a real career, tested. New games from Stage 2; a game already here in its next update |
 | Badge and menu | The Rabblings badge in every game from Stage 2, reachable by mouse and key, and by touch and controller from Stage 4; one shared menu; the game fully paused while it is open (except in a multiplayer match); keys remapped and every setting changed from it mid-game, taking effect the moment Apply is pressed; no setting out of its reach |
 | Modding | Stage 2: ruleset published, singly and zipped, with a README, ids permanent. Stage 3: mods load as data only; schema, option list, event list and the ids of the original's scripts a mod may switch off published; mod settings and device needs honoured; website modding pages updated. A game already live is brought up to this when it is next opened |
 | Saves | Local store from Stage 2; `.rabsave` export and import from Stage 3; nothing silently discarded. Original saves loaded from Stage 3, and written back where the format allows, with the round trip tested |
 | Multiplayer | Optional. Where built: costs nothing and cannot start a bill; moves only; every machine reaches the same result, with drift caught; fails in words when a service is full, asleep or unreachable |
+| Assets | Every picture, model and sound made for it is in the modder art library, or listed as held back with the reason |
 | Errors | Every failure reported in words, from the first line of code |
 | Review | Independently reviewed; live only on the engine owner's say; each touched game's `progress.yaml` and the progress page brought up to date in the same release |
