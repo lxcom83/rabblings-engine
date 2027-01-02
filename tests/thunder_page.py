@@ -39,6 +39,11 @@ with sync_playwright() as pw:
     ok(r['open'], 'gates that start open stand open'); ok(r['stays'], 'a click does not shut a locked gate for good'); ok(r['out'], 'double doors part outward')
     ok(r['own'] and r['back'], 'each map keeps its own flags, the party the rest'); ok(r['old'], 'an old save keeps its flags on every map it holds')
     p.evaluate("()=>HOW.choose('view','r')"); p.wait_for_timeout(500); ok(p.evaluate("()=>!!WIDE&&$('hud').width>320"), 'the full screen fills the window')
+    for _ in range(40):
+        if p.evaluate("()=>PAINT"): break
+        p.wait_for_timeout(250)
+    ok(p.evaluate("()=>PAINT&&!$('hudhd').hidden"), 'the painted frame and bar are drawn')
+    p.evaluate("()=>{SET.set('frame','original');fit()}"); p.wait_for_timeout(400); ok(p.evaluate("()=>!PAINT&&$('hudhd').hidden"), "and the game's own instead when chosen"); p.evaluate("()=>{SET.set('frame','painted');fit()}")
     p.evaluate("()=>HOW.choose('view','c')"); p.wait_for_timeout(300); ok(p.evaluate("()=>!WIDE&&$('hud').width===320"), 'and the original screen comes back')
     p.evaluate("()=>{busy=false;partyDies();0}")
     for _ in range(2): p.wait_for_timeout(700); p.keyboard.press('Space')
