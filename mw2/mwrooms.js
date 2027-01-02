@@ -7,9 +7,9 @@
    o.fetch(NAME) -> a promise of a file's bytes or null; o.noise(samples, rate) -> {stop} or null; o.speak(n) the same */
 (function(root){
 'use strict';
-function screens(kit){const {o,g,W,H,WHITE,GREY,GOLD,GREEN,SH,LAB,C,K,put,size,spot,big,plate,lay,lines,bit,mech,show,go,question,tellBox,pilot,kind,variants,label,offered}=kit;
-  const clamp=(v,a,b)=>v<a?a:v>b?b:v,clock=()=>(root.performance||Date).now(),R=SH.rooms,PC=SH.computer,Q=SH.simulator,DB=SH.debriefing;
-  /* ---------- films ---------- */
+const clock=()=>(root.performance||Date).now();
+/* ---------- films, for both games' front ends: kit {o, g, W, H, show} -> {reel, clip, turns, cinema, hush, hold} ---------- */
+function films(kit){const {o,g,W,H,show}=kit;
   const reels=new Map();
   /* a film's reader, or null while it is on its way or when the player's files do not hold it */
   function reel(n){let r=reels.get(n);if(!r){r={m:null,gone:false,wait:null};reels.set(n,r);r.wait=Promise.resolve(o.fetch?o.fetch(n+'.SMK'):null).then(b=>{if(b)r.m=root.RabSmk.openSmk(b);else r.gone=true;}).catch(e=>{r.gone=true;console.warn('Film '+n+': '+e.message);}).then(()=>r);}return r;}
@@ -17,13 +17,16 @@ function screens(kit){const {o,g,W,H,WHITE,GREY,GOLD,GREEN,SH,LAB,C,K,put,size,s
   function still(m,i,x,y,w,h){const f=m.frame(i);if(sheet.width!==m.w||sheet.height!==m.h){sheet.width=m.w;sheet.height=m.h;}const c=sheet.getContext('2d'),d=c.createImageData(m.w,m.h);for(let k=0;k<f.px.length;k++){const p=f.px[k]*3;d.data[k*4]=f.pal[p];d.data[k*4+1]=f.pal[p+1];d.data[k*4+2]=f.pal[p+2];d.data[k*4+3]=255;}c.putImageData(d,0,0);g.drawImage(sheet,x,y,w||m.w,h||m.h);}
   /* a clip in a picture: runs round, or once and stands at its last picture. `then`: the clip that comes after it, on top of it.
      `still`: it stands at its first picture until start() */
-  function clip(q){const name=q.film,next=q.then?clip(q.then):null;let from=0,held=!!q.still,heard=null;
+  function clip(q){const name=q.film,next=q.then?clip(q.then):null;let from=0,held=!!q.still,heard=null,kept=0;
     const end=m=>from&&(clock()-from)/1000*m.fps>=m.frames;
-    return {q,there(){return !!reel(name).m;},wait(){return reel(name).wait;},start(){from=0;held=false;if(next)next.start();},
+    let round=-1;
+    return {q,there(){return !!reel(name).m;},wait(){return reel(name).wait;},start(){from=0;held=false;round=-1;if(next)next.start();},
       stop(){if(heard){heard.stop();heard=null;}if(next)next.stop();},
+      /* stands still where it is, or goes on from there */
+      pause(p){const t=clock();if(held&&!p){from=t-(kept||0);held=false;}else if(!held&&p&&from){kept=t-from;held=true;}},
       done(){const r=reel(name);return r.gone||!!(r.m&&end(r.m));},
       paint(){const r=reel(name),m=r.m;if(!m){if(r.gone&&next)next.paint();return;}if(!from&&!held){from=clock();if(m.hasAudio&&q.once&&o.noise)try{heard=o.noise(m.audio(),m.rate*m.channels);}catch(e){console.warn(e.message);}}
-        const over=end(m),i=held?0:Math.floor((clock()-from)/1000*m.fps);still(m,over&&(q.once||next)?m.frames-1:i%m.frames,q.at[0],q.at[1],q.size&&q.size[0],q.size&&q.size[1]);if(over&&next)next.paint();}};}
+        const over=end(m),i=held?Math.floor(kept/1000*m.fps):Math.floor((clock()-from)/1000*m.fps);if(q.heard&&!held&&m.hasAudio&&o.noise&&Math.floor(i/m.frames)!==round){round=Math.floor(i/m.frames);try{heard=o.noise(m.audio(),m.rate*m.channels);}catch(e){console.warn(e.message);}}still(m,over&&(q.once||next)?m.frames-1:i%m.frames,q.at[0],q.at[1],q.size&&q.size[0],q.size&&q.size[1]);if(over&&next)next.paint();}};}
   /* clips that take turns: all those of one turn at once, and when the last of them is through, the next turn's */
   function turns(l){const L=l.map(t=>t.map(clip));let k=0;return {paint(){if(L[k].every(c=>c.done())){k=(k+1)%L.length;L[k].forEach(c=>c.start());}L[k].forEach(c=>c.paint());}};}
   let noise=null;const hush=()=>{if(noise){noise.stop();noise=null;}};
@@ -32,8 +35,11 @@ function screens(kit){const {o,g,W,H,WHITE,GREY,GOLD,GREEN,SH,LAB,C,K,put,size,s
     const next=()=>{hush();m=null;from=0;if(++i>=L.length){if(!done){done=true;then();}return;}const no=i;reel(L[i]).wait.then(r=>{if(done||no!==i)return;if(!r.m){next();return;}m=r.m;from=clock();if(m.hasAudio&&o.noise)try{noise=o.noise(m.audio(),m.rate*m.channels);}catch(e){console.warn(e.message);}});};
     if(!L.length||!o.fetch){then();return;}
     show({back:null,live:40,draw(){g.fillStyle='#000';g.fillRect(0,0,W,H);if(!m)return;const k=Math.floor((clock()-from)/1000*m.fps);if(k>=m.frames){next();return;}still(m,k,0,0,W,H);},items:()=>[{at:[0,0,W,H],name:'Go on',act:next,paint(){}}]});next();}
+  return {reel,clip,turns,cinema,hush,hold:h=>{noise=h;},held:()=>noise};}
+function screens(kit){const {o,g,W,H,WHITE,GREY,GOLD,GREEN,SH,LAB,C,K,put,size,spot,big,plate,lay,lines,bit,mech,show,go,question,tellBox,pilot,kind,variants,label,offered}=kit;
+  const clamp=(v,a,b)=>v<a?a:v>b?b:v,R=SH.rooms,PC=SH.computer,Q=SH.simulator,DB=SH.debriefing,{clip,turns,cinema,hush,hold,held}=films(kit);
   /* ---------- the voice that reads the orders out ---------- */
-  function say(n){hush();if(n==null||!o.speak)return;const vol=(SH.sounds&&SH.sounds.voice||127)/127;const mine={stop(){mine.off=true;}};noise=mine;Promise.resolve(o.speak(n,vol)).then(h=>{if(!h)return;if(mine.off||noise!==mine){h.stop();return;}noise=h;}).catch(e=>console.warn(e.message));}
+  function say(n){hush();if(n==null||!o.speak)return;const vol=(SH.sounds&&SH.sounds.voice||127)/127;const mine={stop(){mine.off=true;}};hold(mine);Promise.resolve(o.speak(n,vol)).then(h=>{if(!h)return;if(mine.off||held()!==mine){h.stop();return;}hold(h);}).catch(e=>console.warn(e.message));}
   /* ---------- the pilot and his mech ---------- */
   const name=()=>{const p=pilot();return p?SH.ranks[p.rank]+' '+C.called(p):'MechWarrior';},room=()=>{const p=pilot();return R.find(r=>p&&r.id===p.room)||R[0];};
   const keepStar=()=>{const p=pilot(),r=kit.ready();if(p&&r&&r.star.length){p.star=r.star.map(x=>({design:x.design,file:x.file}));o.save();}};
@@ -107,5 +113,5 @@ function screens(kit){const {o,g,W,H,WHITE,GREY,GOLD,GREEN,SH,LAB,C,K,put,size,s
     const later=()=>{const D=PC.pages;let part=0;const t=()=>words(parts.slice(1).join('\\n\\n'),D.width);show({back:SH.pictures.aftermath,draw(){paper(t(),D,part);},items:()=>pager(D,()=>Math.ceil(t().length/D.rows),()=>part,n=>{part=n;},main)});};
     cinema(q.moved?m.won:[],()=>{main();kit.tick();film.wait().then(()=>kit.render());});};
   return S;}
-root.MWROOMS={screens};
+root.MWROOMS={screens,films};
 })(typeof window!=='undefined'?window:globalThis);

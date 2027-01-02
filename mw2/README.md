@@ -11,13 +11,13 @@ A test build, **at Stage 2**: the original game, without extras. Open `mw2/index
 - Walking, twisting, jump jets, heat, shutdown, armour by section, ammunition, all 31 weapons with the game's own numbers, missiles that follow.
 - Auto Eject, damage from falls and collisions.
 - Each mission's own orders, time limits, briefing and debriefing. Enemies act on the orders the mission gives them.
+- With the CD's image: the opening, landing and ending films, the moving halls, and the songs.
 - 365 sounds, saving in the browser, mods over the YAML rulesets, controller.
 
 - **Ghost Bear's Legacy**: its 22 missions in their order, its ship with rooms, mission computer and combat simulator, 14 new mechs, the new weapons with the anti-missile system, films, voices and the CD's music.
 
 ## What does not
 
-- Music and films of the first game. They are on its CD, and the copy this was built with had none.
 - Matches between players.
 
 `ORIGINAL-VS-OURS.md` has the full list.

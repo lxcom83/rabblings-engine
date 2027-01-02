@@ -240,4 +240,18 @@ const later=[];
  ok(/lower/.test(D.actuator(4,'hand',true))&&D.actuator(4,'lower',true)===''&&D.actuator(4,'hand',true)===''&&D.parts[4].slots.includes(5401)&&D.parts[4].slots.includes(5451)&&!D.hasActuator(5,'lower'),'lower arm and hand are what the game calls them, and a hand hangs on its arm');
  ok(D.run()===Math.floor(3*D.walk()/2)+1&&LAB.makers.length===79&&LAB.makers.includes(D.maker()),'how fast it runs and who made its engine');}
 
+/* the films of the first game's rooms: every entry has a name, and a place on the 640 x 480 picture */
+{const FM=yaml('shell').films,all=[];(function walk(q){if(!q||typeof q!=='object')return;if(q.film)all.push(q);for(const v of Object.values(q))walk(v);})(FM);
+ ok(all.length>50&&all.every(q=>/^[A-Z0-9%]{4,8}$/.test(q.film)&&Array.isArray(q.at)&&q.at.length===2&&q.at[0]>=0&&q.at[0]<640&&q.at[1]>=0&&q.at[1]<480),'every film of a room has a name and a place: '+all.length);
+ ok(['wolf','falcon'].every(c=>FM[c].landing.length===2&&FM[c].ending.length===2&&FM[c].register.length===1&&FM[c].landing[0]!==FM[c].landing[1])&&FM.wolf.landing[0]===FM.falcon.landing[1],'each clan has its landing and its ending, and the other\'s in its stead');
+ const E=yaml('shell').grievance_clans;ok(E.every(c=>FM.emblems[c.id]),'every clan of the trials has its emblem');
+ /* the player of them: round, once, one after another, standing still until wanted */
+ const g0=globalThis,keep={document:g0.document,RabSmk:g0.RabSmk,performance:g0.performance};let now=1000;const ctx={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}},drawn=[];
+ g0.document={createElement:()=>({getContext:()=>ctx})};g0.RabSmk={openSmk:b=>({w:1,h:1,frames:b[0],fps:10,hasAudio:false,frame:i=>{drawn.push(b[1]*100+i);return {px:[0],pal:[0,0,0]};}})};Object.defineProperty(g0,'performance',{value:{now:()=>now},configurable:true,writable:true});
+ new Function('window',require('fs').readFileSync(require('path').join(__dirname,'../mw2/mwrooms.js'),'utf8'))(g0);
+ const F=g0.MWROOMS.films({o:{fetch:async n=>n==='A.SMK'?[4,1]:n==='B.SMK'?[3,2]:null},g:{drawImage(){}},W:640,H:480,show(){}}),at=(c,t)=>{now=1000+t;drawn.length=0;c.paint();return drawn.slice();};
+ later.push((async()=>{const loop=F.clip({film:'A',at:[0,0]}),once=F.clip({film:'A',at:[0,0],once:true}),two=F.clip({film:'A',at:[0,0],then:{film:'B',at:[0,0]}}),still=F.clip({film:'A',at:[0,0],still:true}),none=F.clip({film:'NONE',at:[0,0]});for(const c of [loop,once,two,still,none])c.paint();for(const c of [loop,two,none])await c.wait();two.paint();await null;await new Promise(r=>setTimeout(r,5));
+   at(loop,0);ok(at(loop,550).join()==='101','a film that goes round begins again');at(once,0);ok(at(once,550).join()==='103'&&once.done(),'one that runs once stands at its last picture');
+   at(two,0);at(two,450);await new Promise(r=>setTimeout(r,5));ok(at(two,600).pop()===200,'the next comes on top when the first is through');ok(at(still,900).join()==='100','one that waits shows its first picture');still.pause(false);ok(at(still,1100).join()==='102','and goes on when it is wanted');still.pause(true);ok(at(still,3000).join()==='102','and stands where it was');
+   ok(at(none,0).length===0&&none.done(),'a film that is not there is passed over');for(const k of Object.keys(keep))if(k==='performance')Object.defineProperty(g0,k,{value:keep[k],configurable:true,writable:true});else g0[k]=keep[k];})());}
 Promise.all(later).catch(e=>ok(false,e.stack)).then(()=>{console.log(bad?bad+' of '+n+' failed':'all '+n+' passed');process.exit(bad?1:0);});

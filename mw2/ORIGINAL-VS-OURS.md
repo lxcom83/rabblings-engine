@@ -1,6 +1,6 @@
 # MechWarrior 2: the original against ours
 
-Built against a player's DOS copy, version 1.0 (July 1995), without its CD music and films. The original was run in DOSBox beside ours, with its memory read while it ran. Updated 31 December 2026.
+Built against a player's DOS copy, version 1.0 (July 1995), without its CD music and films; on 2 January 2027 gone over again with a copy that has its CD ("The first game's CD", below). The original was run in DOSBox beside ours, with its memory read while it ran. Updated 31 December 2026.
 
 **Status: Stage 2, close to its gate.** Everything seen in the first minute of all 54 missions, the instruments, the views, orders, fights, damage and wrecks was compared, by picture, by what the program says, or both. What still differs is listed under "Known differences"; what nobody has looked at stands under "What was not compared". Whole missions were played from start to end in both by one and the same player, a program that has nothing but the keys. No person has done so yet. Whether the gate is met is for the engine's owner to say.
 
@@ -114,8 +114,7 @@ Found while the expansion was brought in, wrong in the base game too, and put ri
 
 ## Known differences
 
-- **No music and no films in the base game.** This copy has neither. The expansion's play. Music files in the archive hold only CD track numbers.
-- **Some clan emblems are missing** from this copy, so their places stay empty.
+- **The films' rest in the training room.** Its window shows two films in turn. The original waits for a number of turns of its own loop between them; ours waits a minute (`window_rest`, ours).
 - **No network matches.** Trials of Grievance are played against the pilots the mission gives.
 - **The horizon** lies one line of 200 higher in ours.
 - **Keys.** F10 opens the Rabblings menu, so the original's ordnance view (F10) is one of the views F1 goes through. F11 and F12 work where the browser leaves them to the page; the systems list and H do the same. Keys a player changed in `GAMEKEY.MAP` are not read.
@@ -125,6 +124,16 @@ Found while the expansion was brought in, wrong in the base game too, and put ri
 - **How often an explosion hurts.** The original does it with every picture it draws, ours 15 times a second. The loss is the same; an open part has more or fewer chances to break something.
 - **Two sounds** of the program were not placed (198 and 241), nor the short cockpit sound 205.
 - **Timed convoys.** In UMBE the train is lost about 298 to 343 seconds in when nobody helps, in ours at 418 to 429; in WHIT the convoy at about 174, ours 186 to 218; in PUCE the airport at 510 to 532, ours 530 to 541. Ours leaves the player a little more time.
+
+## The first game's CD
+
+With a copy that holds the CD's image (`MECH2_16B.BIN` and `.CUE`) the front end is complete. Which film runs where, at which place and how (round and round, once, or only while pointed at) was read from every call the front end's program makes to its film player, and stands in `rulesets/mechwarrior2/shell.yaml` under `films`. Then both were walked side by side, the original in DOSBox from the same image: title, landing, register, hall, training room, ready room, star table, mech lab.
+
+- **In:** the opening film, each clan's landing and ending, the register's film, the plasma globes and lamps of the halls, the doors, the table, the archive's projector, the training room's window, the lab's frames and spinning buttons, the globes, emblems and launch sign of the trials, and the CD's songs in the missions.
+- **From the title one always passes the clan's register**, as in the original. Without the CD it still goes straight to the hall, as before.
+- **Put right on the way:** a star's frames are drawn only for the mechs that are there; the lab's empty weapon rows show dashes; pilots' names are in capitals; the enemy of a trial is Jade Falcon at first, not Steel Viper.
+- The image may lie inside a zip: it is unpacked as a stream.
+- Without the CD everything stands still as before.
 
 ## The expansion: Ghost Bear's Legacy
 

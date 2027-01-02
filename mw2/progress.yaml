@@ -3,8 +3,8 @@
 name: "MechWarrior 2: 31st Century Combat"
 group: "Older games"
 listed: false
-status: "Every mission can be fought, with the clan halls and the mech lab. An early test."
-tested: "DOS version 1.0 (July 1995), a copy without the CD's music and films; and the expansion Ghost Bear's Legacy (DOS, with its CD)"
+status: "Every mission can be fought, with the clan halls, their films and the mech lab. An early test."
+tested: "DOS version 1.0 (July 1995) with its CD; and the expansion Ghost Bear's Legacy (DOS, with its CD)"
 play: "mw2/index.html"
 checks:
   files: 90        # everything the missions and the front end use is read; a few kinds of entry are not (FORMATS, Not decoded); the expansion's music and films play
@@ -20,7 +20,7 @@ checks:
   screens: 20      # keeps its 4:3 instruments in the middle; no layout for tall screens
   controller: 50   # input/pad.js in a mission; the clan halls need a mouse or keys
 notes:
-  - "Ghost Bear's Legacy plays with its music and films. The base game's copy had neither, so its own are untested."
+  - "Both games play with the music and films of their CDs."
   - "BRAN, a mission of the expansion, has not been won yet by the test pilot."
   - "What still differs from the original is listed in mw2/ORIGINAL-VS-OURS.md."
   - "Fights between players over a network are not in."

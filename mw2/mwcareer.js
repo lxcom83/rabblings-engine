@@ -27,7 +27,7 @@ function create(SHELL,MISSIONS){
      `most` is how many he may take, and `bench` the mechs his mates would bring (game) */
   function muster(brief,LAB,name){const file=d=>(LAB.chassis.find(c=>c.code===String(d).slice(0,3).toUpperCase())||{file:''}).file,line=(d,names)=>d.map((x,i)=>({design:String(x).toUpperCase(),file:file(x),pilot:names[i]||''})).filter(x=>x.file);
     const a=brief.stars[0],b=brief.stars[1],S=SHELL.star;if(!a)return null;const open=!line(a.designs.slice(0,1),['']).length&&!!S.own;   /* `open`: it names no mech, he brings his own (game: Ghost Bear's Legacy) */
-    return {open,star:line(open?[S.own]:a.designs.slice(0,a.most),[name||'',...S.friends]),foes:b?line(b.designs.slice(0,b.most),S.foes):[],skill:b?b.skill:0,bench:line(a.designs,[name||'',...S.friends]),tons:a.tons,most:Math.max(a.most,a.given),about:brief.about};}
+    return {open,star:line(open?[S.own]:a.designs.slice(0,a.most),[name||'',...S.friends]),foes:b?line(b.designs.slice(0,b.most),S.foes):[],skill:b?b.skill:0,bench:line(a.designs,[name||'',...S.friends]),tons:a.tons,most:Math.max(a.most,a.given),about:brief.about,planet:brief.planet};}
   /* facts: won, level, altered, cool (no heat tracking), orders [{rank, state: 'done' | 'failed' | ''}], mates, mechs, vehicles (all the star's),
      mass, most (tons), hits, shots, kills */
   function score(f){const n=(r,s)=>f.orders.filter(o=>o.rank===r&&(!s||o.state===s)).length,lines=[],add=(name,count,points)=>{lines.push({name,count,points});return points;};
