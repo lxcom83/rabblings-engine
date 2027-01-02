@@ -149,7 +149,7 @@ function create(ctx){
   const slow=v.tick%5,wave=v.tick>>2&1,spun=v.spun&1,odd=v.odd&1;
   const here=v.square(v.x,v.y),roof=!out&&here&&here.flags&8,skyPic=roof?v.map.style+'.sky':v.sky,base=out?0x1166:0x962;
   put(base,skyPic,0,8,8,0,spun);put(base+12,skyPic,1,8,25,0,spun);
-  put(base+24,out?'water.out':v.map.style+'.gnd',0,8,67,0,out?0:spun);
+  put(base+24,out?'water.out':v.map.style+'.gnd',0,8,67,0,out?wave:spun);   /* the water round the land is mirrored to and fro like the rest that flows (146c:0cbf), a floor with every turn */
   GROUND.forEach(([n,x,y,a,b],i)=>{const q=sq[n];let s=q?out?q.raw&15:q.flags&7:v.beyond?v.beyond(...place(AT[n][0],AT[n][1])):0;if(s===-1)return;const t=v.map.ground[s]|0;if(!t&&!(s===4&&!out))return;   /* number 4 is water when the map does not say */
    const flows=out?t===8||t===5:t===0||t===5||t===12,u=flows?wave:odd;put(base+36+12*i,root.XEEN.SURFACES[t]+'.srf',u?b:a,x,y,0,u);});
   const hidden=hiding(sq,f,out);

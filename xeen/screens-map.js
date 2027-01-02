@@ -19,7 +19,7 @@ function create(H){
      for(let j=-1;j<16;j++)for(let i=-1;i<16;i++){const c=at(x0+i,y1-j);if(c&&c.ground)put(36+c.surface,85+10*i,43+8*j);}
      for(let i=0;i<17;i++){const a=at(x0-1,y1-15+i),b=at(x0+i,y1+1);if(a){const f=wall(EDGE,a.north,0);if(f>=0)put(f,70,158-8*i);}if(b){const f=wall(WALL,b.west,1);if(f>=0)put(f,80+10*i,30);}}
      each((c,X,Y,i,j)=>{if(flash&&i===o.x-x0&&j===y1-o.y)s.draw('global.icn',o.facing+1,X+5,Y+4);if(!c)return;const n=wall(WALL,c.north,0),w=wall(WALL,c.west,1);if(n>=0)put(n,X,Y);if(w>=0)put(w,X,Y);});}
-    each((c,X,Y)=>{if(!c)put(1,X,Y);});s.edge(5);if(!o.outdoors)put(52,76,30);
+    if(!o.outdoors)each((c,X,Y)=>{if(!c)put(1,X,Y);});s.edge(5);   /* outdoors the parchment stays bare (0304: past the rest) */if(!o.outdoors)put(52,76,30);
     if(o.outdoors&&flash)s.draw('global.icn',o.facing+1,80+10*(o.x-x0),38+8*(y1-o.y));
     s.text(5,F(W('X = %d',O.mapNames),o.name,o.X,o.Y,['North','East','South','West'][o.facing]));s.setButtons([]);s.show();
     const k=await s.key(TICK*6);if(k!==null)left=true;flash^=1;tick++;}}
