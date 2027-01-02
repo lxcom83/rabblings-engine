@@ -126,7 +126,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
   const aces=data.pilots.filter(pl=>pl.side===foeSide&&foeSq.some(x=>x.sq.id===postedOn(pl,day)));
   const ourAces=mine?data.pilots.filter(pl=>pl.side===mySide&&postedOn(pl,day)===mine.sq.id):[];
   /* ----- the mission ----- */
-  const kind=FILE?fileKind(FILE,FT,data,mySide):ctx.kind,K=KINDS.find(x=>x.id===kind)||KINDS[0];const M={kind,label:K.label,game:FILE?(data.briefs.get(300+FT.type)||K.label.toLowerCase()):ctx.data&&data.briefs.get(K.game)||K.label.toLowerCase(),day,date:C.dateText(day),squadron:mine?mine.sq.name:'',base:FILE&&FILE.base||(mine&&mine.aero?mine.aero.m.name:''),
+  const kind=FILE?fileKind(FILE,FT,data,mySide):ctx.kind,K=KINDS.find(x=>x.id===kind)||KINDS[0];const M={kind,mySide,sideAt,label:K.label,game:FILE?(data.briefs.get(300+FT.type)||K.label.toLowerCase()):ctx.data&&data.briefs.get(K.game)||K.label.toLowerCase(),day,date:C.dateText(day),squadron:mine?mine.sq.name:'',base:FILE&&FILE.base||(mine&&mine.aero?mine.aero.m.name:''),
     over:false,done:false,result:null,time:0,wps:[],wp:0,ours:[],theirs:[],escorts:[],balloons:[],recon:[],target:null,aa:[],
     lostOurs:0,lostEscort:0,lostTheirs:0};
   /* what the flight is flown in (rbsim.js, sky.yaml): the season by the day, the light by the hour, the weather. A game's
@@ -312,7 +312,9 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
     const g=[[TP[0]-1200,TP[1]],[TP[0],TP[1]-1200],[TP[0]+1200,TP[1]],[TP[0],TP[1]+1200]].map(p=>air(p,1000));
     enemy(foeFighters,1+(rnd()<.6?1:0),g[0].clone(),facing(TP,f),{route:g,loop:true,sight:2200});
     {/* in from our side, but never more than 7 km out: a target deep behind their lines is begun over them */const dx=f[0]-TP[0],dz=f[1]-TP[1],L=Math.hypot(dx,dz)||1,go=Math.min(L+2500,7000);startAt=L+2500<=7000?behind(TP,f,2500):[TP[0]+dx/L*go,TP[1]+dz/L*go];}startTo=TP;}
-  const squashed=[];function squash(ob){for(const r of ob.ranges||[]){const a=r.mesh.geometry.attributes.position;if(!r.orig){r.orig=new Float32Array(r.count);for(let i=0;i<r.count;i++)r.orig[i]=a.getY(r.start+i);squashed.push(r);}for(let i=r.start;i<r.start+r.count;i++)a.setY(i,ob.y+(r.orig[i-r.start]-ob.y)*.12);a.needsUpdate=true;}}
+  /* (game) a thing destroyed is drawn in its shape's own wrecked state where it has one (most have: two states a part, whole and
+     wrecked, rbmodel.js); else, ours, it is knocked flat */
+  const squashed=[],wrecks=[];function squash(ob){const w=ctx.wreckOf&&ctx.wreckOf(ob),low=w?0:.12;if(w){wrecks.push(w);scene.add(w);}for(const r of ob.ranges||[]){const a=r.mesh.geometry.attributes.position;if(!r.orig){r.orig=new Float32Array(r.count);for(let i=0;i<r.count;i++)r.orig[i]=a.getY(r.start+i);squashed.push(r);}for(let i=r.start;i<r.start+r.count;i++)a.setY(i,ob.y-(w?60:0)+(r.orig[i-r.start]-ob.y)*low);a.needsUpdate=true;}}
   /* the player and the wingmen */
   if(!FILE){
   if(!inMap(startAt,800))startAt=[Math.max(800,Math.min(size[0]-800,startAt[0])),Math.min(-800,Math.max(-size[1]+800,startAt[1]))];
@@ -437,7 +439,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
     M.result={grade,success:grade>=5,outcome:M.outcome,short:grade>=5?'success':grade>=4?'inconclusive':'failed',lines,numbers:n,time:M.time};
     if(ctx.ui&&ctx.ui.debrief)ctx.ui.debrief(M);}
   M.finish=finish;
-  M.end=()=>{/* buildings knocked flat stand again for the next mission */for(const r of squashed){const a=r.mesh.geometry.attributes.position;for(let i=0;i<r.count;i++)a.setY(r.start+i,r.orig[i]);a.needsUpdate=true;r.orig=null;}squashed.length=0;for(const c of cables){scene.remove(c.l);c.l.geometry.dispose();c.l.material.dispose();}ground.clear();fight.onKill=null;if(fight.setGround)fight.setGround(null);};
+  M.end=()=>{for(const w of wrecks){scene.remove(w);w.traverse(n=>{if(n.geometry)n.geometry.dispose();});}wrecks.length=0;/* buildings knocked flat stand again for the next mission */for(const r of squashed){const a=r.mesh.geometry.attributes.position;for(let i=0;i<r.count;i++)a.setY(r.start+i,r.orig[i]);a.needsUpdate=true;r.orig=null;}squashed.length=0;for(const c of cables){scene.remove(c.l);c.l.geometry.dispose();c.l.material.dispose();}ground.clear();fight.onKill=null;if(fight.setGround)fight.setGround(null);};
   M.drop=()=>ground.drop(me);
   /* ----- the full autopilot: a computer pilot in his seat, flying the mission as the other flights' pilots do (the
      original's takes off, flies the route, fights and goes home by itself: seen under Wine, 2 January 2027). The fight,

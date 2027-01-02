@@ -58,6 +58,12 @@ upper wings, the elevator and the rudder; their material lists name the plane's 
 plane it came from). On the page a plane shot down throws a few of these and they tumble to the ground (`rbwreck.js`;
 which pieces the program throws, and how, were not followed: ours).
 
+**A part's states** (certain: every shape of `rb.vol` read, 2 January 2027). A part (81) with more than one mesh holds its states,
+one drawn at a time. Two: whole, broken. Eight: a control surface centred, broken, then three steps with its trailing edge up
+(a rudder's to the right) and three the other way; the struts out by the ailerons have eight too, as they move with them.
+Three: a strut whole, broken and one more not read; a ground object's whole, wrecked and one more. Twenty-six: the propeller.
+Eight pictures of `fire2.pab` to `fire9.pab`: a fire. Which state a plane's part is in is its damage's and its stick's.
+
 ## Maps (`BARON0.TED` to `BARON4.TED`)
 A VOL archive with numbered entries. 100 the header (u32 at 28 and 32: the map's size, 2^18 units a block), 200 the material
 lists it was made with (`sbaron.dml` and so on: s, f, w for the seasons), 300 the heights, 262444 the table of blocks,
@@ -378,7 +384,7 @@ aircraft's mind. How sure: **certain** where the code was followed, **reading** 
   game's skills were not followed into (how truly he leads, how soon he sees an enemy behind him, how near and straight he
   waits to fire, how his aim wanders) go by the mean of four of his skills (ours). A dogfight's enemy is a generic pilot of
   a Random level. Our wingmen are of our own squadron's quality (ours: the game crews them from the day's roster). Nerve
-  does not yet change during a fight (the program lowers and restores it; not followed).
+  does not change during a fight, in the program or in ours (certain: every write to it is where a pilot is made or read).
 
 ## Strings (`rbshell.vol`: `mission.dat`, `briefstr.dat`, `debrfstr.dat`, `entystrs.dat`, `aerostr.dat`, `snames.dat` ...)
 Dated tables of 84-byte records: u32 id, then the text (80 bytes, ending in 0). `entystrs.dat` names every object class by
@@ -706,7 +712,7 @@ then throws it away, so every pilot under the second figure is called an Ace: a 
 (a flag whose setting was not found), a delay before September 1918 tied to a date kept at 0x598cb4, which machine a rank is
 given, the other squadrons' own missions, where in the flight a pilot's hurt is decided, and the duels and newspapers below.
 
-**Duels** (read in the program, not yet played by ours). The room is `rmchalng.bmp/.pal/.pba` (film `RMCHALNG.FLC`):
+**Duels** (read in the program; nothing in the released game opens the room, so ours has none). The room is `rmchalng.bmp/.pal/.pba` (film `RMCHALNG.FLC`):
 View, View Flight Plan, Fly Challenge, Realism, Campaign, Main Menu, Quit; `challist.pba` is its Select Ace list,
 `rmchview.pba` goes with the letter (`challeng.txt`, sent from 0x4c15e0). Its words are records of `planrstr.dat`: no ace
 to challenge, none issued, no reply so far, the message is dropped by the next reconnaissance flight, a few days for a reply.
@@ -936,8 +942,7 @@ none saved; its pilot record is the one a single mission's `.DAT` holds, above),
 laying the small dial pictures (`gs-*`, `as-*`, `fs-*`) there over the side's `g-cpit.bmp` / `a-cpit.bmp` (256 by 127 and
 141) fits them to its brackets: that is the small panel, for the game's Low Res screen. We have no low-resolution screen, so
 it is not drawn. **The 2D cockpit's other pictures** (`cockpit.dat`'s top wing, `wind*` damaged wings, windscreen, guns,
-sides, lower wing; all listed above) belong to the game's 2D cockpit, which we do not have yet: our cockpit is the 3D one
-with the 2D panel set in it.
+sides, lower wing; all listed above) belong to the game's 2D cockpit, drawn as the game draws it since 30 December (`rbpit.js`).
 
 ## The shell: films, pictures and music
 Read by `redbaron/rbshell.js`, `lib/fli.js` and `lib/avi.js`; the names are the game's own, as `Baron.exe` lists them.
@@ -1121,6 +1126,31 @@ original's screen), **reading**, **ours**.
 - **The game's day numbers** (certain): a single mission's day is the Julian day at the day's start, one less than the
   astronomers' noon number: the original's builder saves 2421745 for 1 June 1918.
 
+## The Paint Shop (`rbshell.vol`, `redbaron/rbpaint.js`)
+
+Who may use it (certain, 0x432f90): the squadron's senior pilot (no other of it with a higher rank, or the same rank and more points)
+for his own plane and the squadron's; an ace (five victories) for his own; no one else ("You do not have the rank ...", `rmsquad.dat`).
+The shop is `rmmark.bmp` in `rmmark.pal` with `rmmark.pba` (heading, Paint Plane, Squadron Ops, the blank plate up and down): his
+squadron's planes that day in rows 43 dots apart from 85, a plate each for Self and Squadron Assignments: None Available, Unassigned or the
+configuration's name, which opens the Configurations list (`paintcfg.pba`) with Unassign first. Paint Plane is `rmpaint.bmp`,
+`rmpaint.pal`, `rmpaint.pba`, its words `rmpaint.dat`: the parts in the order of the plane's own material list, the pictures
+of a part by number (the squadrons', then from 191 the aces'), stopping at either end; Apply, Cancel, Import, Export, Load (`paintcfg.pba` 0), Save
+(13, a name of eight letters), Plane List (`rmpaint2.pba`), `impexp.pba` for the textures, `mssgpnt.pba` for its messages (`mssgcp`, `mssgpl`, `mssgpr`
+are the same box for the campaign, the planner and the preferences). A `.cfg` of its `Paint` folder is 272 bytes: u32 0xFABB, u32 the
+plane, 15 parts of 16 bytes from 8 (0xff, the picture's number, a file name), the name at 248. Ours are kept in the browser, and
+a picture comes in and goes out as a `.bmp` of 256 colours, 256 by 256 at most, as the game's.
+
+## After a mission (`rbshell.vol`, `Data/Video`)
+
+A medal: `alymedal.bmp` (`germedal.bmp`) in the medal's own palette, the ceremony's film (by medal and nation: `brmedbr`, `usmedfr`, `usmedus`,
+`frmedfr`, `germed`), then the medal's film at its own place, then three lines (`debrfstr.dat` 60 to 65). A letter: the same pictures or
+`alydisp.bmp`, `alycourt.bmp`, the sheet `prompage.bmp` or `discpage.bmp` at 162, 81, its words from `dis*.txt`, and Continue to a film
+(`alypromo`, `alylabor`, `alyshot`, `alyhang`). The films share one set of browns, which the pictures are drawn in. The plates are `book.pba`'s.
+
+## The words that end a flight
+
+`Data/tpref.dat` 2000 to 2006: landed, too damaged to fly, died, the mission complete, incomplete, in hostile territory, bailed out.
+
 ## Sounds (`rb.vol`'s numbered `.wav` files; the shell's in `rbshell.vol`)
 Read by `redbaron/rbsound.js`. Which file plays for which event, and every figure the game plays them by, is in the
 ruleset `rulesets/redbaron/sounds.yaml`, worked out from `Baron.exe` and marked there line by line as certain (the code
@@ -1186,4 +1216,4 @@ the program's rule.
 The units of a division's record in a single mission's `.DAT`, the campaign's news and history, the intro's
 Indeo 4 pictures (not practical: see the shell above), the small (320-wide) panel and the 2D cockpit's other pictures
 (worked out but not drawn, as above), what the multiplayer program (`Baronmmp.exe`) does with the sounds, and the further test the program makes before the
-wheels' touchdown is heard. The planes' damage tables are read (`rbdamage.js`) but the fight does not use them yet.
+wheels' touchdown is heard.

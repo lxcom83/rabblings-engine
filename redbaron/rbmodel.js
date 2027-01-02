@@ -96,7 +96,7 @@ function create(THREE,files,o){const R=root.RabRB||require('./rbfiles.js'),pal=o
     const t=f?texture(f,false,false):null;
     if(t&&t.image&&t.image.data){const d=t.image.data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]){r+=d[i];g+=d[i+1];b+=d[i+2];n++;}if(n)c=[r/n,g/n,b/n];}
     avg.set(k,c);return c;}
-  function build(shapeName,listName,id,scheme,live){const sb=files.get(shapeName);if(!sb)return null;const sh=R.shape(sb);   /* the older form (type 100) reads into the same meshes */
+  function build(shapeName,listName,id,scheme,live,state){const sb=files.get(shapeName);if(!sb)return null;const sh=R.shape(sb);   /* the older form (type 100) reads into the same meshes */
     const mats=files.has(listName)?R.materials(files.get(listName)):[];
     /* a part with more than one mesh holds its states, one shown at a time (certain, every shape of rb.vol read): two are the
        part whole and broken; eight a control surface centred, broken, then three steps with its trailing edge up (a rudder's
@@ -105,9 +105,9 @@ function create(THREE,files,o){const R=root.RabRB||require('./rbfiles.js'),pal=o
        first alone is drawn */
     const byPart=new Map();for(const m of sh.meshes){if(!byPart.has(m.part))byPart.set(m.part,[]);byPart.get(m.part).push(m);}
     const propOf=m=>m.faces.some(f=>{const md=mats[f.mat];return md&&md.kind==='bitmap'&&/^prop/.test(md.file);}),pab=m=>m.faces.every(f=>{const md=mats[f.mat];return md&&/\.pab$/.test(md.file||'');});
-    const frameSet=new Set(),still=new Set(),states=[];for(const [part,list] of byPart)if(part&&list.length>1){
+    const frameSet=new Set(),still=new Set(),states=[];let many=false;for(const [part,list] of byPart)if(part&&list.length>1){
       if(list.length>2&&list.some(propOf))list.forEach(m=>frameSet.add(m));
-      else{list.slice(1).forEach(m=>still.add(m));if(live&&id!=null&&!list.every(pab)){still.add(list[0]);states.push([part,list]);}}}
+      else{const on=list[Math.min(state|0,list.length-1)];if(!list.every(pab))many=true;list.forEach(m=>{if(m!==on)still.add(m);});if(live&&id!=null&&!list.every(pab)){still.add(list[0]);states.push([part,list]);}}}
     const emit=(meshes,into)=>{const groups=new Map(),add=mi=>{if(!groups.has(mi))groups.set(mi,{p:[],n:[],uv:[]});return groups.get(mi);};
       for(const m of meshes){for(const f of m.faces){const g=add(f.mat),v=f.v,t=f.t,nv=f.n;
         const fn=[m.nor[nv*3],m.nor[nv*3+1],m.nor[nv*3+2]];
@@ -139,7 +139,7 @@ function create(THREE,files,o){const R=root.RabRB||require('./rbfiles.js'),pal=o
       for(const m of list){const fg=new THREE.Group();const n=emit([m],fg);if(!n)continue;fg.visible=!frames.length;frames.push(fg);group.add(fg);}
       if(frames.length){faces+=0;animations.push({frames,show(k){frames.forEach((f,i)=>f.visible=i===k%frames.length);}});}}
     group.userData.animations=animations;
-    return {group,animations,surfaces,info:{radius:sh.radius,faces,meshes:sh.meshes.length,points:sh.points}};}
+    return {group,animations,surfaces,info:{states:many,radius:sh.radius,faces,meshes:sh.meshes.length,points:sh.points}};}
   /* where a plane's full shape has its propeller's hub along the body and its wheels (the simpler far shapes have no turning
      propeller to measure), found once a type: null where it has not the one propeller */
   const anchors=new Map();
@@ -163,7 +163,7 @@ function create(THREE,files,o){const R=root.RabRB||require('./rbfiles.js'),pal=o
         /* no mod's shape or paint: our own model may stand in for it on the Rabblings side (rbmodels.js), set by where this
            shape has its propeller's hub and its wheels. Ours is in its standard paint whatever the squadron */
         const own=(!o.untouched||o.untouched(id,sc))?anchor(id,sc,d===0?r:null):null;if(own)r.group.userData.rbPlane.own=Object.assign({id},own);}return r;},
-    shape(name,list,id,scheme){const r=build(name,list,id,scheme);if(r)r.group.userData.rbPit={crisp:(on,low)=>{o.low=!!low;crisp(r.group,on);}};return r;}};}
+    shape(name,list,id,scheme,state){const r=build(name,list,id,scheme,false,state);if(r)r.group.userData.rbPit={crisp:(on,low)=>{o.low=!!low;crisp(r.group,on);}};return r;}};}
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBModel=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -109,8 +109,9 @@ function button(into,id,text,tip,fn,def){const b=el('button',{type:'button',text
    hurt to fly; ours where the program is not among the files */
 function endWhy(k){const W=E&&E.endWords&&E.endWords();return W&&W[k]&&W[k].length?W[k].join(' '):null;}
 function why0(){const me=E.me(),F=E.fight(),e0=F&&F.planes[0];if(!me||!e0)return '';
-  if(me.onGround&&!me.crashed&&(me.speed||0)<3&&(E.mission()&&E.mission().time>30))return endWhy('landed')||'Down on the field. End the mission?';
+  if(me.onGround&&!me.crashed&&(me.speed||0)<3&&(E.mission()&&E.mission().time>30)){const M=E.mission();return M.sideAt&&M.mySide&&M.sideAt(me.pos.x,me.pos.z)!==M.mySide&&endWhy('hostile')||endWhy('landed')||'Down on the field. End the mission?';}
   if(e0.hp0&&e0.hp<e0.hp0*.5)return endWhy('damaged')||'Your machine is badly shot about. End the mission?';   /* (ours) from half its strength gone */
+  const M=E.mission();if(M)return endWhy(M.done?'complete':'incomplete')||(M.done?'Your mission is complete. End it?':'Your mission is not complete. End it?');
   return '';}
 function endMenu(why){const over=!!why;if(why==null)why=why0()||null;const b=box('endflight',{msg:why||''});
   button(b,'fm-end','End Mission','End the mission now: it counts as flown',()=>{closeBox();E.endMission();});
@@ -172,11 +173,20 @@ const SIGHT=3000,FAR=8000;
 function planesBy(kind){const F=E.fight(),me=F&&F.planes[0];if(!F||!me)return [];const P=me.p.pos;
   const live=F.planes.filter(q=>q!==me&&!q.dead&&!q.still);const top=e=>{let x=e,n=0;while(x.lead&&x.lead!==x&&n++<9)x=x.lead;return x;},mine=top(me);
   let l=kind==='tgtenemy'||kind==='tgtengage'||kind==='tgtthreat'?live.filter(q=>q.side!==me.side):kind==='tgtfriend'?live.filter(q=>q.side===me.side):kind==='tgtform'?live.filter(q=>q.side===me.side&&top(q)===mine):live;
+  /* (game, 0x4c57d0) the enemy to engage and the greatest threat, by the program's own sums (rulesets/redbaron/skill.yaml, targets): the
+     square of his distance, weighed by two angles: how far off his tail I stand, and how far off my nose he is. To engage, the
+     least of both is best (I am behind him, he is ahead); the threat is the other way about (he points at me from behind).
+     Only those within so far, and not too high above or too far below; the mission's own target comes before all */
+  const TG=(kind==='tgtengage'||kind==='tgtthreat')&&E.skill&&E.skill()&&E.skill().targets;if(TG){const M=E.mission(),V3=E.THREE.Vector3,FT=.3048,up=new V3(0,1,0),own=new Set(M&&(M.recon||[]).concat(M.balloons||[])||[]),inv=me.p.quat.clone().invert(),out=[];
+    for(const q of l){const v=q.p.pos.clone().sub(P),d=v.length()/FT,hers=own.has(q);if(d>TG.miles*5280||d<TG.least_feet)continue;if(!hers&&(v.y/FT>=TG.above_feet||v.y/FT<-TG.below_feet))continue;
+      const h=new V3(0,0,-1).applyQuaternion(q.p.quat),aspect=Math.atan2(v.x,-v.z)-Math.atan2(h.x,-h.z),b=v.clone().applyQuaternion(inv),bearing=Math.atan2(b.x,-b.z),W=kind==='tgtengage'?TG.engage:TG.threat,f=kind==='tgtengage'?x=>Math.abs(Math.sin(x/2)):x=>Math.abs(Math.cos(x/2));
+      let s=d*d*(W*f(aspect)+1)*(W*f(bearing)+1);if(hers)s-=TG.mission*d*d;out.push([s,q]);}
+    return out.sort((a,b)=>a[0]-b[0]).map(x=>x[1]);}
   const far=kind==='tgtany'?FAR:SIGHT;l=l.filter(q=>q.p.pos.distanceTo(P)<far);
   const fw=new E.THREE.Vector3(0,0,-1).applyQuaternion(me.p.quat);
   const score=q=>{const d=q.p.pos.distanceTo(P),to=q.p.pos.clone().sub(P).normalize();
-    if(kind==='tgtengage')return d*(1.6-fw.dot(to));   /* (ours) near and ahead */
-    if(kind==='tgtthreat'){const his=new E.THREE.Vector3(0,0,-1).applyQuaternion(q.p.quat);return d*(1.6+his.dot(to));}   /* (ours) near and pointing at me */
+    if(kind==='tgtengage')return d*(1.6-fw.dot(to));   /* (ours, without the ruleset) near and ahead */
+    if(kind==='tgtthreat'){const his=new E.THREE.Vector3(0,0,-1).applyQuaternion(q.p.quat);return d*(1.6+his.dot(to));}   /* (ours, without the ruleset) near and pointing at me */
     return d;};
   return l.sort((a,b)=>score(a)-score(b));}
 function marksNear(){const W=E.world(),me=E.me();if(!W||!me||!W.marks)return [];const out=[];
