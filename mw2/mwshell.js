@@ -94,7 +94,7 @@ function create(o){const prj=o.prj,SH=o.rules.shell,LAB=o.rules.lab,C=root.MWCAR
   /* a button that is a picture: [its shape, left, top, a shape for when it cannot be used]; some have a second picture for when it is pointed at */
   const plate=(q,name,act,x)=>{const s=shape(q[0],()=>o.files(q[0]+'.SHP'),palette(now&&now.back!=null?now.back:0),0),w=s?s.w:88,h=s?s.h:24;return {at:[q[1],q[2],q[1]+w,q[2]+h],name,act,paint:on=>{const n=x&&x.off&&q[3]?q[3]:q[0],b=on&&!(x&&x.off)&&shape(n,()=>o.files(n+'.SHP'),palette(now.back),1);if(b)g.drawImage(b.c,q[1]+b.x,q[2]+b.y);else{bit(n,q[1],q[2],now.back);if(on){g.strokeStyle=WHITE;g.strokeRect(q[1]+1.5,q[2]+1.5,w-3,h-3);}}},...x};};
   const back=[];
-  function go(n,x){if(now&&!PAGES.includes(where))back[0]=[where,here];ask=null;came=where;where=n;here=x;screens[n](x);if(where===n&&!(n==='briefing'&&SH.rooms))room(n,now&&now.noise?{noise:now.noise}:here);}
+  function go(n,x){if(now&&!PAGES.includes(where))back[0]=[where,here];if(PAGES.includes(n))for(const q of players)if(q.quit)q.quit();ask=null;came=where;where=n;here=x;screens[n](x);if(where===n&&!(n==='briefing'&&SH.rooms))room(n,now&&now.noise?{noise:now.noise}:here);}
   let here=null;const away=()=>{const b=back[0]||['title'];go(b[0],b[1]);};
   /* ---------- who is who ---------- */
   const clan=()=>SH.clans.find(c=>c.id===K.clan)||SH.clans[0],pilot=()=>{const p=K.pilots[K.active];return p&&p.clan===clan().id?p:null;};
@@ -223,7 +223,7 @@ function create(o){const prj=o.prj,SH=o.rules.shell,LAB=o.rules.lab,C=root.MWCAR
   if(SH.rooms&&root.MWROOMS)Object.assign(screens,root.MWROOMS.screens({made,o,g,W,H,WHITE,GREY,DIM,GOLD,GREEN,SH,LAB,C,K,prj,rnd,put,size,spot,words,big,plate,lay,lines,picture,palette,shape,bit,mech,show:s=>show(s),render:()=>render(),paint:()=>paint(),go,question,tellBox,pilot,clan,design,read,kind,variants,label,offered,mass,swap,prepare,ready:()=>ready,setup,story:n=>split(root.MWWORLD.story(prj,n)),close:()=>close(),set:(k,v)=>{if(k==='trial')trial=v;else if(k==='side')side=v;else if(k==='ready')ready=v;},here:()=>here,late,isOpen:()=>isOpen(),where:()=>where,base:{...screens},once:q=>{hush1();single=once(q);},quiet,room,tick,forget:()=>{ready=null;}}));
   const split=t=>{const p=String(t).split('\\s').map(x=>x.replace(/^(\r?\n|\\n)+/,'')).filter(x=>x.replace(/\\n|\\[a-z]|\s/g,''));return p.length?p:[''];};
   function open(n,x){o.box.style.display='block';go(n||'title',x);}
-  function close(){for(const q of players)q.drop();for(const c of reels)c.stop();reels=[];off=null;quiet();if(o.tune)o.tune(null);clearInterval(timer);if(typing){typing.remove();typing=null;}o.box.style.display='none';}
+  function close(){for(const q of players){q.drop();if(q.quit)q.quit();}for(const c of reels)c.stop();reels=[];off=null;quiet();if(o.tune)o.tune(null);clearInterval(timer);if(typing){typing.remove();typing=null;}o.box.style.display='none';}
   const isOpen=()=>o.box.style.display==='block';
   o.box.oncontextmenu=e=>{e.preventDefault();menu();};
   function key(e){if(!isOpen()||typing)return false;if(off){e.preventDefault();return true;}if(now&&now.film&&!ask&&['Escape',' ','Enter'].includes(e.key)){e.preventDefault();items[0].act();return true;}if(e.key==='Escape'){e.preventDefault();menu();return true;}return false;}

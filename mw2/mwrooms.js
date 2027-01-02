@@ -46,7 +46,7 @@ function screens(kit){const {o,g,W,H,WHITE,GREY,GOLD,GREEN,SH,LAB,C,K,put,size,s
   const name=()=>{const p=pilot();return p?SH.ranks[p.rank]+' '+C.called(p):'MechWarrior';},room=()=>{const p=pilot();return R.find(r=>p&&r.id===p.room)||R[0];};
   const keepStar=()=>{const p=pilot(),r=kit.ready();if(p&&r&&r.star.length){p.star=r.star.map(x=>({design:x.design,file:x.file}));o.save();}};
   const S={};
-  const still0=l=>{live.forEach(c=>c.stop());live=l;return l;};let live=[];/* the clips of a room fall silent when it is left */
+  const still0=l=>{live.forEach(c=>c.stop());live=l;return l;};let live=[];/* the clips of a room fall silent when it is left */if(kit.made)kit.made({drop(){},quit(){live.forEach(c=>c.stop());live=[];hush();}});
   S.title=()=>{hush();kit.forget();const T=SH.title,clips=still0(T.clips.map(clip));
     show({back:SH.pictures.title,live:60,draw(){clips.forEach(c=>c.paint());},items:()=>T.spots.map(h=>spot(h.at,h.name,()=>{if(h.go==='leave')question('Leave the front end for the plain list of missions?','Yes','No',()=>{kit.close();o.leave();});else go(h.go);},{...h,centre:true}))});};
   /* the register comes up out of the globe */
@@ -64,7 +64,7 @@ function screens(kit){const {o,g,W,H,WHITE,GREY,GOLD,GREEN,SH,LAB,C,K,put,size,s
   let linked=null;
   S.briefing=m=>{hush();if(m&&m.mission)m=m.mission;if(!m){go('hall');return;}const t=kit.prepare(m),code=(m.film||m.file.slice(0,4)).toUpperCase(),parts=kit.story(m.file.slice(0,4)+'BRF1');let row=0;
     const fresh=linked!==m.id;linked=m.id;still0([]);
-    const film=clip({film:code+'BRF1',at:PC.film,once:true,still:true});/* the transmission waits for its button (game) */const view=()=>{film.start();say(m.spoken);};
+    const film=clip({film:code+'BRF1',at:PC.film,once:true,still:true});live.push(film);/* the transmission waits for its button (game) */const view=()=>{film.start();say(m.spoken);};
     const page=()=>show({back:SH.pictures.computer,live:70,over(){paper(words(parts[0]||m.name,PC.text.width),PC.text,0);},draw(frame){film.paint();
           for(let i=0;i<3;i++){const x=t.star[i];bit(PC.row,PC.mechs[i][0],PC.mechs[i][1],SH.pictures.computer);put(x?kind(x.file).name:'None',PC.mechs[i][0]+9,PC.mechs[i][1]+5,WHITE);}
           const x=t.star[row];if(x)mech(PC.mech.look,x.file,PC.mech.at[0],PC.mech.at[1],SH.pictures.computer,Math.floor(clock()/70)%60,true);},
