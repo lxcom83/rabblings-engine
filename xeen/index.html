@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <meta name="claude:search" content="Play Might and Magic IV and V (World of Xeen) and Swords of Xeen in the browser from your own copy of the games: the original screens, films, fights and scripts, or a 3D view with free walking. Being tested. The files stay on the visitor's device.">
 <style>
-html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui,sans-serif;overflow:hidden}
+html,body{margin:0;height:100%;background:#0d0b09;color:#eee;font:14px system-ui,sans-serif;overflow:hidden}
 #view{position:absolute;inset:0}
 #mini{position:absolute;right:8px;bottom:8px;width:220px;height:220px;border:1px solid #8a6a3a;background:#000;z-index:2}
 #info{position:absolute;left:8px;bottom:8px;z-index:2;background:rgba(13,11,20,.75);padding:4px 8px;border-radius:6px;font:12px ui-monospace,monospace;white-space:pre}
@@ -40,14 +40,14 @@ body.lay-classic.lay-on #turnrail{left:var(--vcx);top:var(--vct)!important;max-w
 /* tools for making the page, not for playing: shown with ?dev in the address */
 #tools{position:absolute;left:0;top:0;z-index:4;display:flex;gap:6px;align-items:center;padding:6px 8px;background:#23221fe6;color:#efe2c4;max-width:calc(100vw - 80px);box-sizing:border-box}#tools select,#tools button{font:inherit;color:inherit;background:#33261a;border:1px solid #8a6a3a;border-radius:4px;padding:4px 8px}body:not(.dev) #tools:not(:has(.err)){display:none}   /* a fault is always told */
 body:not(.dev) #info,body:not(.dev) #area,body:not(.dev) #fly{display:none!important}
-#load{--line:#4a4166;--gold:#f0d890;--btn:#3a3158;position:absolute;inset:0;z-index:5;display:flex;align-items:flex-start;justify-content:center;background:radial-gradient(circle at 50% 30%,#2a2440,#0d0b14 70%);overflow:auto;padding:16px;box-sizing:border-box}
-#load .card{width:min(640px,100%);background:#1b1728;border:1px solid #4a4166;border-radius:14px;padding:22px 24px;line-height:1.5}
-#load h1{margin:0 0 4px;font-size:28px;color:#e8d9ff}#load p{margin:6px 0}
-#load .btn{background:#3a3158;color:#fff;border:1px solid #6a5f8f;border-radius:8px;padding:9px 16px;font:inherit;cursor:pointer}
+#load{--line:#8a6a3a;--gold:#f0d890;--btn:#33261a;position:absolute;inset:0;z-index:5;display:flex;align-items:flex-start;justify-content:center;background:radial-gradient(circle at 50% 30%,#2c261f,#0d0b09 70%);overflow:auto;padding:16px;box-sizing:border-box}
+#load .card{width:min(640px,100%);background:#23221f;border:1px solid #8a6a3a;border-radius:6px;padding:22px 24px;line-height:1.5}
+#load h1{margin:0 0 4px;font-size:28px;color:#f0d28c}#load p{margin:6px 0}
+#load .btn{background:#33261a;color:#efe2c4;border:1px solid #8a6a3a;border-radius:8px;padding:9px 16px;font:inherit;cursor:pointer}
 #load input[type=file]{display:none}
-.f{display:inline-block;margin-right:8px;font:12px ui-monospace,monospace;padding:2px 6px;border-radius:5px;background:#2a2440;color:#8f86ad}.f.ok{background:#1f4a2a;color:#9ff0b0}
-.st{font-size:13px;color:#8f86ad}.st.ok{color:#9ff0b0}
-#loadmsg{min-height:1.4em;font-size:13px;color:#c8b6ff}
+.f{display:inline-block;margin-right:8px;font:12px ui-monospace,monospace;padding:2px 6px;border-radius:5px;background:#33261a;color:#bfae88}.f.ok{background:#1f4a2a;color:#9ff0b0}
+.st{font-size:13px;color:#bfae88}.st.ok{color:#9ff0b0}
+#loadmsg{min-height:1.4em;font-size:13px;color:#ffe2a0}
 body.xscreen-on #msg{z-index:62}
 #msg{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);width:min(620px,92vw);z-index:4;display:none;max-height:calc(100vh - 80px);overflow:auto}   /* its parchment and buttons are the shared ones, ui/bronze.js */
 #msg h3{margin:0 0 6px}#msg .t{white-space:pre-wrap}
