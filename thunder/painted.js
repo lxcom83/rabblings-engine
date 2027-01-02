@@ -4,8 +4,8 @@
 (function(root){
 'use strict';
 const me=document.currentScript&&document.currentScript.src,base=me?me.replace(/thunder\/painted\.js.*$/,'ui/skins/bone/'):'../ui/skins/bone/';
-const FRAME='corner-tl corner-tr corner-bl corner-br top bottom side-left side-right head'.split(' ');   /* the owner's gargoyle frame, ui/skins/gargoyle */
-const NAMES='compass portrait-empty button button-hi button-off tube tube-fill missile spell crouch map save options bag journal sound use run look attack guard hide shoot cast wait talk yes back'.split(' ');
+const FRAME='corner-tl corner-tr corner-bl corner-br top bottom side-left side-right head compass'.split(' ');   /* the owner's gargoyle frame, ui/skins/gargoyle */
+const NAMES='portrait-empty button button-hi button-off tube tube-fill missile spell crouch map save options bag journal sound use run look attack guard hide shoot cast wait talk yes back'.split(' ');
 /* the painted picture for each of the main combat icons (COMBAT.SHP numbers, combat.yaml); the others keep the game's own */
 const COMBAT={37:'attack',109:'guard',57:'hide',1:'shoot',29:'cast',113:'wait',93:'talk',69:'yes',61:'back'};
 const COMBAT_PICS=new Set(Object.values(COMBAT));
@@ -32,12 +32,11 @@ class Painted{constructor(c){this.c=c;this.g=c.getContext('2d');this.I={};this.l
     else tileX(F('bottom'),bx0,bx1,yb,F('bottom').height*t);
     /* the horned head over the corner map */
     if(s.mapZ){const ew=Math.min(s.mapZ*.82,F('head').width*t*1.1),eh=ew*F('head').height/F('head').width;g.drawImage(F('head'),w-1.5*u-s.mapZ/2-ew/2,h-1.5*u-s.mapZ-eh*.72,ew,eh);}
-    /* the compass: a window let into the top beam, as the original's; the letters slide on the parchment as the party turns */
-    {const cw=92*u,ch=(s.frame?10:11)*u,cx=X(160)-cw/2,cy=.9*u,b=1.1*u;g.fillStyle='#120b0d';g.fillRect(cx-b-.6*u,cy-b*.6,cw+2*b+1.2*u,ch+b*1.9);g.strokeStyle='#5d4340';g.lineWidth=.55*u;g.strokeRect(cx-b*.6,cy-b*.25,cw+b*1.2,ch+b*.9);
-     g.drawImage(I.compass,190,72,500,72,cx,cy,cw,ch);const sh=g.createLinearGradient(cx,0,cx+cw,0);sh.addColorStop(0,'rgba(40,20,14,.75)');sh.addColorStop(.18,'rgba(40,20,14,.12)');sh.addColorStop(.82,'rgba(40,20,14,.12)');sh.addColorStop(1,'rgba(40,20,14,.75)');g.fillStyle=sh;g.fillRect(cx,cy,cw,ch);
-     g.save();g.beginPath();g.rect(cx,cy,cw,ch);g.clip();g.textAlign='center';g.textBaseline='middle';const d=(450-s.facing*360/256)%360;
-     ['N','NE','E','SE','S','SW','W','NW'].forEach((q,i)=>{const a=((i*45-d+540+360)%360)-180;if(Math.abs(a)>95)return;g.globalAlpha=Math.min(1,(95-Math.abs(a))/25);g.font='700 '+ch*(i%2?.5:.8)+'px Georgia,serif';g.fillStyle=q==='N'?'#8a1f12':'#2c1a10';g.fillText(q,cx+cw/2+a*cw*.0056,cy+ch*.6);});g.restore();g.globalAlpha=1;
-     g.fillStyle='#c0261a';g.strokeStyle='#3a0a06';g.lineWidth=.3*u;g.beginPath();g.moveTo(cx+cw/2-1.3*u,0);g.lineTo(cx+cw/2+1.3*u,0);g.lineTo(cx+cw/2,2.5*u);g.closePath();g.fill();g.stroke();}
+    /* the compass: horned and bound in roots, hung over the top beam as the original's; the letters slide on the parchment as the party turns */
+    {const i=F('compass'),cw=(s.frame?112:104)*u,k2=cw/i.width,x0=X(160)-cw/2,y0=-5*u,cx=x0+150*k2,cy=y0+70*k2,pw=580*k2,ch=94*k2;g.drawImage(i,x0,y0,cw,i.height*k2);
+     g.save();g.beginPath();g.rect(cx+14*k2,cy,pw-28*k2,ch);g.clip();g.textAlign='center';g.textBaseline='middle';const d=(450-s.facing*360/256)%360;
+     ['N','NE','E','SE','S','SW','W','NW'].forEach((q,i)=>{const a=((i*45-d+540+360)%360)-180;if(Math.abs(a)>85)return;g.globalAlpha=Math.min(1,(85-Math.abs(a))/25);g.font='700 '+ch*(i%2?.5:.82)+'px Georgia,serif';g.fillStyle=q==='N'?'#7a170c':'#26150d';g.fillText(q,cx+pw/2+a*pw*.0056,cy+ch*.57);});g.restore();g.globalAlpha=1;
+     const q=cx+pw/2,y1=cy-3*k2;g.fillStyle='#c0261a';g.strokeStyle='#3a0a06';g.lineWidth=.3*u;g.beginPath();g.moveTo(q-1.3*u,y1);g.lineTo(q+1.3*u,y1);g.lineTo(q,y1+2.6*u);g.closePath();g.fill();g.stroke();}
     /* a portrait: square, as the game's own, in a riveted rim; red for the one whose turn it is */
     const face=(x,f,active,hurt,dead)=>{const q=27.5*k,bx=X(x+13)-q/2,y0=Y(184)-q/2,r=q*.13,z=q-2*r;g.drawImage(I[active?'button-hi':f?'button':'button-off'],bx,y0,q,q);
       if(f){g.imageSmoothingEnabled=false;g.drawImage(f,bx+r,y0+r,z,z);g.imageSmoothingEnabled=true;}
