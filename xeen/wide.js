@@ -84,14 +84,14 @@ function create(ctx){const B=root.RabBronze,mk=B.mk;let el=null,P=null,sig='',pl
  let how='';function mode(k){if(k===how&&k!==null)return;if(k!==null)how=k;const f=how==='fight'||how==='menu',s=P.strip;document.body.classList.toggle('fightstrip',f);put(box.fight,how==='fight'?s:null);put(box.last,P.kind==='framed'&&!f?s:null);if(P.kind==='floating'){put(box.strip,f?s:null);put(box.acts,f?null:P.acts);}
   }
  function draw(force){if(!place())return;const pt=ctx.party(),M=pt?pt.members:[],F=ctx.fight(),A=ctx.buttons(P.arrows),act=F&&F.who;
-  mode(F?F.menu?'menu':'fight':'');const s=JSON.stringify([M.map(m=>[m.slot,m.name,m.hp,m.maxHp,m.sp,m.maxSp,m.cond]),M.indexOf(act),ctx.purse(),ctx.place(),ctx.when(),ctx.way(),A,F&&[F.words,F.list,F.foe],ctx.numbers(),ctx.last(),ctx.fresh()]);if(s===sig&&!force)return;sig=s;
+  mode(F?F.menu?'menu':'fight':'');const s=JSON.stringify([M.map(m=>[m.slot,m.name,m.hp,m.maxHp,m.sp,m.maxSp,m.cond]),M.indexOf(act),ctx.purse(),ctx.place(),ctx.when(),ctx.way(),A,F&&[F.words,F.list,F.foe],ctx.numbers(),ctx.last(),ctx.fresh(),innerWidth,innerHeight]);if(s===sig&&!force)return;sig=s;
   B.purse(box.top.children[0],ctx.purse());box.top.children[1].textContent=ctx.place()+' · '+ctx.way();box.top.children[2].textContent=ctx.when();box.compass.lastChild.textContent=ctx.way()[0];
   const H=box.heroes;if(H.childElementCount!==M.length){H.textContent='';M.forEach((m,i)=>{const b=mk('button','hero');b.onclick=()=>ctx.hero(i);H.appendChild(b);});}
   M.forEach((m,i)=>{const b=H.children[i];b.title=m.name;b.classList.toggle('acts',m===act);b.classList.toggle('down',m.hp<=0);B.hero(b,m,ctx);});
   if(box.acts.dataset.sig!==JSON.stringify(A)){box.acts.dataset.sig=JSON.stringify(A);B.actions(box.acts,A,ctx.act);}
-  if(box.last.textContent!==ctx.last())box.last.textContent=ctx.last();box.last.classList.toggle('old',!ctx.fresh());
-  B.plate(box.plate,F&&F.foe);if(F&&F.menu)ctx.menuWords(say(F.words));
-  if(F&&!F.menu){box.fight.firstChild.innerHTML=say(F.words);const d=box.fight.lastChild,q=JSON.stringify(F.list);if(d.dataset.sig!==q){d.dataset.sig=q;B.actions(d,F.list,ctx.act);}}}
+  ctx.fitNews(box.last,ctx.told(),i=>{box.last.textContent=ctx.newsFrom(i);});box.last.classList.toggle('old',!ctx.fresh());
+  B.plate(box.plate,F&&F.foe);const n=F&&F.words[0]?ctx.told():0,from=i=>say([n?ctx.newsFrom(i):'',F.words[1]]);if(F&&F.menu)ctx.menuWords(say(F.words),n,from);
+  if(F&&!F.menu){const d=box.fight.lastChild,q=JSON.stringify(F.list);if(d.dataset.sig!==q){d.dataset.sig=q;B.actions(d,F.list,ctx.act);}const p=box.fight.firstChild;ctx.fitNews(p,n,i=>{p.innerHTML=from(i);},box.fight);}}
  /* what just happened, and in another colour whose turn it is */
  function say([what,turn]){return [what&&B.esc(what),turn&&'<span class="turn">'+B.esc(turn)+'</span>'].filter(Boolean).join(' &nbsp;·&nbsp; ');}
  const page=B.page(ctx,()=>badge());

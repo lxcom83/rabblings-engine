@@ -218,11 +218,19 @@ function areaEvents(){const map=new Map();
   for(const l of ev.lines){if(calls.has(l.x+','+l.y))continue;   /* squares reached only by a subroutine call */const key=(a.gx*16+l.x)+','+(a.gy*16+l.y);if(!map.has(key))map.set(key,{maze:a,ev,x:l.x,y:l.y,lines:[]});map.get(key).lines.push(l);}}
  return map;}
 const facing=()=>((Math.round(-player.yaw/(Math.PI/2))%4)+4)%4;   // 0 north, 1 east, 2 south, 3 west
-let toastT=0,toastAt=0;
+let toastT=0,toastAt=0,told=[];
 /* a word in passing. In Classic the original's silence is kept: only what it says itself (in its own windows) and what is wrong with files or saves (tell) shows */
 function toast(t){if(t&&!classic.on())tell(t);}
 function tell(t){if(!t)return;const e=$('toast');const now=XeenClock.now();
- e.textContent=(now-toastAt<1500&&e.style.display==='block'&&e.textContent.length<200)?e.textContent+' · '+t:t;toastAt=now;e.style.display='block';XeenClock.cancel(toastT);toastT=XeenClock.later(()=>e.style.display='none',3500);}
+ told=now-toastAt<1500&&e.style.display==='block'&&told.join(' · ').length<200?[...told,t]:[t];toastAt=now;e.style.display='block';fitToast();XeenClock.cancel(toastT);toastT=XeenClock.later(()=>e.style.display='none',3500);}
+/* Of several pieces of news the newest is always wholly there to read: the oldest make room first, each as a whole, and one too long for its place alone gets smaller letters and more lines.
+   put(i) writes the news from number i on into el; box: what el may not leave, if that is more than itself */
+function fitNews(el,n,put,box){const r=document.createRange(),ok=()=>{r.selectNodeContents(el);const q=r.getBoundingClientRect();if(el.scrollWidth>el.clientWidth+1||q.width>el.clientWidth+1||q.height>el.clientHeight+1)return false;
+  if(!box)return true;const b=box.getBoundingClientRect();return [...box.children].every(c=>{const k=c.getBoundingClientRect();return !k.height||k.top>=b.top-1&&k.bottom<=b.bottom+1;});};
+ el.style.fontSize=el.style.whiteSpace='';if(n<1){put(0);return;}for(let i=0;i<n;i++){put(i);if(!el.clientWidth||ok())return;}
+ el.style.whiteSpace='normal';for(let f=parseFloat(getComputedStyle(el).fontSize);!ok()&&f>10;)el.style.fontSize=(f=Math.max(10,f-1))+'px';}
+const newsFrom=i=>told.slice(i).join(' · '),/* (and where even that is not enough, the line of a phone grows upwards) */fitToast=()=>{const e=$('toast');if(e.style.display==='block'){e.style.height=e.style.marginTop='';fitNews(e,told.length,i=>{e.textContent=newsFrom(i);});
+ const r=document.createRange();r.selectNodeContents(e);const more=Math.ceil(r.getBoundingClientRect().height-e.clientHeight);if(more>1&&document.body.classList.contains('phone')){e.style.height=e.offsetHeight+more+'px';e.style.marginTop=-more+'px';}}};addEventListener('resize',()=>setTimeout(fitToast,150));
 /* a key still held from before answers nothing */
 const heldOn=e=>{if(RabPad.withMod(e))return true;if(!e.repeat)return false;e.preventDefault();e.stopImmediatePropagation();return true;};
 /* the face of whoever speaks, from the player's files, beside the words; the mouth moves while the line is spoken, or about as long as it takes to read */
@@ -806,7 +814,7 @@ async function castWorld(m,n,inFight){const sp=SPELLS[n]||{},P=play(),pay=()=>pa
  const CHOOSE_FIRST=['beacon','gold','portal','teleport','enchant','recharge'];   /* these pay once a choice is made. None of them is in XeenSpells.ON_ALL, which asks nothing and is paid for before it begins */
  if(!CHOOSE_FIRST.includes(sp.do)&&!pay())return false;
  const mz=hereMaze();if(sp.do&&NO_SPELL_HERE[sp.do]&&mz&&(mz.flags&NO_SPELL_HERE[sp.do])){if(CHOOSE_FIRST.includes(sp.do)&&!pay())return false;toast(n+' fails: something here stops it.');saveGame();return true;}   /* the game takes the spell points all the same */
- if(XeenSpells.ON_ALL[n]){XeenSpells.ON_ALL[n](P,P.party.members,casterNow(m),m);refreshHeroes();if(P.light)lightUp();if(P.wizardEye)bigMap=!classic.on();toast(n+(WORLD_WORDS[n]?': '+WORLD_WORDS[n]:'')+'.');if(window.xeenLayout)xeenLayout.draw(true);saveGame();return true;}
+ if(XeenSpells.ON_ALL[n]){XeenSpells.ON_ALL[n](P,P.party.members,casterNow(m),m);refreshHeroes();if(P.light)lightUp();if(P.wizardEye)bigMap=!classic.on()&&!fightOn();toast(n+(WORLD_WORDS[n]?': '+WORLD_WORDS[n]:'')+'.');if(window.xeenLayout)xeenLayout.draw(true);saveGame();return true;}
  if(n==='Prot. from Elements'){let k;if(classic.on())k=await classic.magic.element();else k=['fire','electricity','cold','poison'][await choose(n,'Which element?',['Fire','Electricity','Cold','Acid'])];if(k){XeenSpells.element(P,k,casterNow(m).level);toast('The party is guarded against '+k+'.');saveGame();}return true;}
  const d=sp.do;
  if(d==='food'){P.food=(P.food||0)+(P.party?P.party.members.length:6);toast(n+': food for everyone.');}
@@ -821,10 +829,10 @@ async function castWorld(m,n,inFight){const sp=SPELLS[n]||{},P=play(),pay=()=>pa
    if(!c||!pay())return false;if(c==='S'){const q=cellAt(Math.floor(player.x/S),Math.floor(-player.z/S));m.beacon={key:side.key,map:q.maze.id,x:q.lx,y:q.ly};toast('Beacon set.');}else{if(B.key!==side.key&&sides[B.key]){stopEvents();pickSide(B.key);}goToMaze(B.map,B.x,B.y,facing());}saveGame();return true;}
   if(m.beacon&&m.beacon.map)P.beacon=null;const r=await choose(n,P.beacon?'A beacon is set.':'No beacon yet.',[...(P.beacon?['Return to the beacon']:[]),'Set the beacon here','Back']);
   const pick=[...(P.beacon?['go']:[]),'set','back'][r];if(pick!=='back'&&pick!==undefined&&!pay())return false;if(pick==='set'){P.beacon=here;toast('Beacon set.');}else if(pick==='go'&&P.beacon.key===side.key){const b=P.beacon;pickArea(b.area);player.x=b.x;player.z=b.z;game.lastSq='';toast('The party returns to the beacon.');}else if(pick==='go')toast('The beacon is in the other world.');else return false;}
- else if(d==='eye'){toast('You see the land around you.');bigMap=true;}
+ else if(d==='eye'){toast('You see the land around you.');bigMap=!fightOn();}
  else if(d==='protection'||d==='sorcery'){if(!P.buffs)P.buffs={};const lv=levelOf(m),set=(k,v)=>P.buffs[k]=Math.max(P.buffs[k]||0,v);
   if(d==='protection'){set('bless',lv);set('hero',lv);set('holy',lv);set('water',1);toast(n+': blessed, heroic, holy and walking on water until the party rests.');}
-  else{set('shield',lv);set('levitate',1);P.light=1;lightUp();bigMap=true;toast(n+': shielded, floating, with light and the land in view until the party rests.');}}
+  else{set('shield',lv);set('levitate',1);P.light=1;lightUp();bigMap=!fightOn();toast(n+': shielded, floating, with light and the land in view until the party rests.');}}
  else if(d==='portal'){const T=PORTAL_TOWNS[side.key]||[];const r=classic.on()?(await classic.magic.portal(T.map(t=>mapName(t[1])||t[0])))-1:await choose(n,'To which town?',[...T.map(t=>t[0]),'Back']);if(r<0||r>=T.length)return false;const t=T[r];
   if(!side.areas.some(a=>a.mazes.some(x=>x.id===t[1]))){tell('That town is not in these files.');return false;}if(!pay())return false;
   let ok;if(t.length>2)ok=goToMaze(t[1],t[2],t[3],t[4]);else{const i=side.areas.findIndex(a=>a.mazes.some(x=>x.id===t[1]));const e=i>=0&&side.areas[i].mazes.find(x=>x.id===t[1]),run=e&&e.maze&&e.maze.run;ok=!!e&&goToMaze(t[1],run?run[0]:8,run?run[1]:8,0);}
@@ -1010,7 +1018,7 @@ function startFight(sprites){return combat.classic(sprites);}
 /* screen layouts live in layout.js: Xeen's own frame, or the bronze panels (Settings) */
 /* what the phone screens (phone.js) ask of the page */
 const FACING=['North','East','South','West'],ILL={cursed:'cursed',weak:'weakened',poisoned:'poisoned',diseased:'diseased',insane:'confused',drunk:'drunk',asleep:'asleep',confused:'confused',paralysed:'paralysed',unconscious:'unconscious',dead:'dead',stone:'paralysed',eradicated:'dead'};
-const stands=()=>{const p=side&&play().party;return !!p&&anyUp(p.members);},fighting=()=>combat.style()==='mm6'&&(combat.turnOn||combat.threat())&&stands();
+const stands=()=>{const p=side&&play().party;return !!p&&anyUp(p.members);},fighting=()=>combat.style()==='mm6'&&(combat.turnOn||combat.threat())&&stands(),fightOn=()=>!!combat.menuOn||fighting();
 const shutAheadNow=()=>{const w=world&&!fighting()&&wallAhead();return !!(w&&w.shut);};
 /* the key that does it, for the hover text: as the player has set it */
 const keyTip=(id,t)=>{const k=((RabPad.keys||{})[id]||[])[0];return (t||'')+(k?(t?' ':'')+'('+RabPad.keyName(k)+')':'');};
@@ -1039,14 +1047,14 @@ const PHONE={
    party:[['Gold',P.gold|0],['In the bank',n(P.bank)],['Gems',n(P.gems)],['Gems, bank',n(P.bankGems)],['Food',P.food|0],['Days of food',days]]};}};
 /* what the computer's and the tablet's layout (wide.js) asks beyond that */
 const clockText=()=>{const P=play(),t=P.minutes==null?480:P.minutes;return 'Day '+(P.day||1)+' · '+((Math.floor(t/60)+11)%12+1)+':'+String(t%60).padStart(2,'0')+(t<720?' am':' pm');};
-const lately=()=>$('toast').style.display==='block'?$('toast').textContent:'';
+const lately=()=>$('toast').style.display==='block'?newsFrom(0):'';
 /* the page behind Info: the original's quick reference and its information window in one */
 function overview(){const P=play(),n=v=>Number(v||0),S=(k,w)=>buff(k)?[[w,buff(k)===true?'':buff(k)]]:[],days=Math.floor((P.food|0)/Math.max(1,P.party.members.length)/3);
  return {title:mapName(hereMaze().id)||'Quick reference',when:clockText()+' · year '+(P.year||0),head:['','Class','Level','Life','Spells','Armour','Condition'],
   rows:P.party.members.map(m=>[m.name,m.cls,m.level+(m.levelTemp|0),Math.max(0,m.hp)+'/'+m.maxHp,m.maxSp?m.sp+'/'+m.maxSp:'',armourClass(m),condList(m).join(', ')||(m.hp<1?'Unconscious':'Good')]),
   lists:[['Party',[['Gold',P.gold|0],['Gems',n(P.gems)],['Food',P.food|0],['Days of food',days]]],['Spells at work',[...(P.light?[['Light','']]:[]),...S('fire','Fire'),...S('electricity','Electricity'),...S('cold','Cold'),...S('poison','Poison'),...S('levitate','Levitate'),...S('water','Walk on Water'),...S('bless','Blessed'),...S('shield','Power Shield'),...S('holy','Holy Bonus'),...S('hero','Heroism'),...(P.eye?[['Clairvoyance','']]:[]),...(P.wizardEye?[['Wizard Eye','']]:[])]]]};}
-const WIDE=Object.assign({},PHONE,{info:null,badge:(q,n)=>MENU.seat(q,n),floating:()=>XeenSettings.get('panels','framed')==='floating',place:()=>{const m=side&&area&&hereMaze();return m?mapName(m.id)||'':'';},way:()=>FACING[facing()],when:()=>side?clockText():'',about:m=>m.race+' '+m.cls,last:()=>$('toast').textContent,fresh:()=>!!lately(),
- menuWords:w=>{const h=$('msg').querySelector('h3');if($('msg').classList.contains('fight')&&w&&h.dataset.w!==w){h.dataset.w=w;h.innerHTML=w;}},
+const WIDE=Object.assign({},PHONE,{info:null,badge:(q,n)=>MENU.seat(q,n),floating:()=>XeenSettings.get('panels','framed')==='floating',place:()=>{const m=side&&area&&hereMaze();return m?mapName(m.id)||'':'';},way:()=>FACING[facing()],when:()=>side?clockText():'',about:m=>m.race+' '+m.cls,last:()=>newsFrom(0),told:()=>told.length,newsFrom,fitNews,fresh:()=>!!lately(),
+ menuWords:(w,n,put)=>{const h=$('msg').querySelector('h3');if($('msg').classList.contains('fight')&&w&&h.dataset.w!==w){h.dataset.w=w;fitNews(h,n,i=>{h.innerHTML=put(i);},$('msg'));}},
  buttons:()=>{return [shutAheadNow()?{id:'bash',word:'Bash',tip:'Break it open'}:{id:'attack',icon:'actions/attack',word:'Attack'},{id:'cast',icon:'actions/cast',word:'Cast'},{id:'use',icon:'touch/use',word:'Use',tip:'Open, read or take what is here'},{id:'rest',icon:'icons/rest',word:'Rest'},{id:'item',icon:'actions/item',word:'Items'},{id:'party',icon:'icons/party',word:'Heroes'},
   {id:'quests',icon:'icons/journal',word:'Quests'},{id:'map',icon:'icons/map',word:'Map',on:bigMap},{id:'wait',icon:'actions/wait',word:'Wait'},{id:'run',icon:'actions/move',word:'Run',on:!!game.run},{id:'info',icon:'actions/inspect',word:'Info',tip:keyTip('info','Quick reference')},{id:'settings',icon:'icons/settings',word:'Menu'}];},
  /* a fight: whose turn, the choices, and the enemy whose life shows on top */
@@ -1489,7 +1497,9 @@ function drawMiniBase(){const W=area.w,H=area.h,c=document.createElement('canvas
    line(q.north,0,0,4,1);line(q.south,0,3,4,1);line(q.west,0,0,1,4);line(q.east,3,0,1,4);}}
  miniBase=c;}
 let cornerAt='';
-function drawMini(){if(!miniBase)return;{const P=play(),drawn=!bigMap&&inCorner(),shut=drawn||!bigMap&&SET.map==='c'&&!P.wizardEye&&(!mapKnown()||(SET.screen==='c'&&!P.corner));
+/* the large map over the view is put away when a fight begins, which it would hide. (game) In the original it is a window that waits for a key, and no fight can begin under it */
+let wasFight=false;
+function drawMini(){{const f=fightOn();if(f&&!wasFight)bigMap=false;wasFight=f;}if(!miniBase)return;{const P=play(),drawn=!bigMap&&inCorner(),shut=drawn||!bigMap&&SET.map==='c'&&!P.wizardEye&&(!mapKnown()||(SET.screen==='c'&&!P.corner));
   if(drawn&&(P.corner||P.wizardEye)){const k=[area.id,Math.floor(player.x/S),Math.floor(-player.z/S),facing()].join();if(k!==cornerAt){cornerAt=k;xeenLayout.draw(false);}}   /* in Xeen's own frame it is part of the frame, and turns with the party */
     /* (game) 0da2:0a6e: the corner shows the map when it was asked for, which the saved game remembers, or while Wizard Eye lasts */if(mini.dataset.shut!==String(shut)){mini.dataset.shut=String(shut);document.body.classList.toggle('map-shut',shut);}document.body.classList.toggle('map-big',bigMap);if(shut)return;}
  const full=bigMap?Math.min(innerWidth,innerHeight)-80:(matchMedia('(pointer:coarse)').matches?130:220),[sw,sh]=(xeenLayout.phone&&xeenLayout.phone.on()?xeenLayout.phone.mapSize(bigMap):xeenLayout.wide&&xeenLayout.wide.on()&&xeenLayout.wide.mapSize(bigMap))||[full,full],size=Math.min(sw,sh);

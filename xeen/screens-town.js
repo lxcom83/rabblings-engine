@@ -47,7 +47,8 @@ function create(H){
    H.ornaments(s,{tick:f});
    f=(f+1)%loop;if(!d&&loop===32&&!f)f=17;if(!d&&loop===26&&!f)f=20;
    if(id===1&&(d?f===4||f===13:f===3||f===9))H.fx(45);}
-  function buttons(){for(let i=0;i<B.at.length;i++)s.draw(B.pic,i*2,B.at[i][0],B.at[i][1]);s.setButtons([...B.at.map(b=>[b[0],b[1],24,20,b[2]]),...B.lines,...FACES]);}
+  function buttons(){for(let i=0;i<B.at.length;i++)s.draw(B.pic,i*2,B.at[i][0],B.at[i][1]);/* a line of words is a button only while it is written there: not for who is no member of the guild, nor while the keeper says something in the list's place */
+   const there=id===2?H.guildMember(m()):!lines;s.setButtons([...B.at.map(b=>[b[0],b[1],24,20,b[2]]),...(there?B.lines:[]),...FACES]);}
   /* ---------- the words on the right ---------- */
   const m=()=>H.party()[who];let lines='';
   function words(){const P=H.purse(),g=money(P.gold);

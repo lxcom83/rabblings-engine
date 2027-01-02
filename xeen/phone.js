@@ -67,7 +67,7 @@ body.phone.map-big #mini{z-index:5!important;border:3px solid #8a6a3a!important;
 #msg.open~#phone .acts,#msg.open~#phone .pad,#msg.open~#phone .mapbox{opacity:.35;filter:grayscale(.6);pointer-events:none}#msg.open~#phone .pad *{pointer-events:none}
 body.phone #hit.left{background:linear-gradient(90deg,rgba(220,30,20,.33),transparent 10%)}body.phone #hit.right{background:linear-gradient(270deg,rgba(220,30,20,.33),transparent 10%)}body.phone #hit.back{background:linear-gradient(0deg,rgba(220,30,20,.33),transparent 12%)}
 body.phone #hit{left:var(--vx);top:var(--v0);width:var(--vw);height:var(--vh);right:auto;bottom:auto}
-body.phone:not(.lay-classic) #toast{border:8px solid transparent;border-image:url(ART/wide/panel-long.webp) 32 40 fill/9px 11px;background:#23221f;padding:0 4px;color:#ffe2a0}
+body.phone:not(.lay-classic) #toast{border:solid transparent;border-width:2px 8px;border-image:url(ART/wide/panel-long.webp) 32 40 fill/9px 11px;background:#23221f;padding:0 4px;color:#ffe2a0}
 body.phone.filming #phone>*:not(.keys),body.phone.filming #mini,body.phone.filming #view,body.phone.filming #lay-classic{visibility:hidden}body.phone.filming #phone{z-index:61}body.phone.filming.aside #xfilm{transform:translateX(var(--aside))}
 body.phone #turnrail{top:var(--vy)!important;left:var(--vc)!important;max-width:var(--vw)}
 #phone.bronze .dockbg{background:#23221f}

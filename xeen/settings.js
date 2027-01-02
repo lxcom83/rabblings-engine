@@ -12,7 +12,8 @@
 /* one key for the whole game (RabOptions.store): the choices of the panel, whether sound and speech are on, which films were seen. What older versions kept under
    names of their own is folded in once and left where it was */
 const BOX=root.RabOptions.store('xeen',{sound:'xeenlab-sound',speech:'xeenlab-speech',seenFilms:'xeenlab-films',fights:'xeenlab-fights',old:'xeenlab-settings'}),KEY=BOX.key;let live=null,layer=null;   /* layer: what the loaded mods ask for, while they are loaded */
-const noted=(k,v)=>{if(layer&&k in layer.values){const W=live.withMods||(live.withMods={}),T=W[layer.key]||(W[layer.key]={});if(v===layer.values[k])delete T[k];else T[k]=v;}};
+const has=(o,k)=>!!o&&Object.prototype.hasOwnProperty.call(o,k),slot=key=>String(key) in {}?'mod '+key:String(key);   /* a mod may be called constructor */
+const noted=(k,v)=>{if(layer&&has(layer.values,k)){const W=live.withMods||(live.withMods={}),T=W[layer.key]||(W[layer.key]={});if(v===layer.values[k])delete T[k];else T[k]=v;}};
 const get=(k,f)=>{const v=live?live[k]:BOX.get(k);return v===undefined?f:v;};
 const keep=(k,v)=>{if(live){live[k]=v;noted(k,v);try{localStorage.setItem(KEY,JSON.stringify(live));}catch(e){}}else BOX.set(k,v);};
 const OPTS=[
@@ -67,18 +68,18 @@ function create(ctx){const seeded=before(ctx.touch);
  const now=()=>Object.assign({},O,Object.fromEntries(later));
  /* the settings the loaded mods ask for (RabMods.settings): defaults laid over the player's own, which are kept apart (own) and come back untouched when the mods are gone.
     What he changes meanwhile is kept with these mods (withMods), and back() is the mods' own way again */
- const missed=(k,v)=>layer&&layer.required[k]&&v!==layer.values[k]?layer.required[k]+' was built for the other way of this setting: it may not work as its maker meant.':'';
- function mods(S,key){const was=Object.assign({},O);ownAgain(O);layer=S&&Object.keys(S.values).length?{values:S.values,from:S.from,required:S.required,key}:null;
-  if(layer){const T=(O.withMods||{})[key]||{};O.own={};for(const k in layer.values){O.own[k]=O[k]===undefined?null:O[k];O[k]=k in T?T[k]:layer.values[k];}}save();
-  for(const k of new Set([...Object.keys(was),...Object.keys(O)]))if(ALL[k]&&was[k]!==O[k])ctx.apply({torch:'light'}[k]||k);}
- const from=k=>layer&&k in layer.values?(O[k]===layer.values[k]?'Set by the mod ':'Changed by you. The mod would have it the other way: ')+layer.from[k]+'.':'';
+ const missed=(k,v)=>layer&&has(layer.required,k)&&v!==layer.values[k]?layer.required[k]+' was built for the other way of this setting: it may not work as its maker meant.':'';
+ function mods(S,key){const was=Object.assign({},O);ownAgain(O);layer=S&&Object.keys(S.values).length?{values:S.values,from:S.from,required:S.required,key:slot(key)}:null;
+  if(layer){const T=(O.withMods||{})[layer.key]||{};O.own={};for(const k in layer.values){O.own[k]=O[k]===undefined?null:O[k];O[k]=has(T,k)?T[k]:layer.values[k];}}save();
+  for(const k of new Set([...Object.keys(was),...Object.keys(O)]))if(has(ALL,k)&&was[k]!==O[k])ctx.apply({torch:'light'}[k]||k);}
+ const from=k=>layer&&has(layer.values,k)?(O[k]===layer.values[k]?'Set by the mod ':'Changed by you. The mod would have it the other way: ')+layer.from[k]+'.':'';
  const meant=()=>{if(layer)for(const k in layer.values)if(O[k]!==layer.values[k])put(k,layer.values[k]);};
  const how={from,opts:OPTS,get set(){return now();},choose,waits,mode(){const s=now(),n=OPTS.filter(o=>s[o.k]==='r').length;return n===0?'c':n===OPTS.length?'r':'mix';},all(v){for(const o of OPTS)try{choose(o.k,v);}catch(e){}}};
  return {set,how,settle,mods,meant,from,layered:()=>!!layer};}
 /* what a mod may ask for, with the values of each (OPTIONS.md), and what stays the player's own */
 const ALL=Object.assign(Object.fromEntries(OPTS.map(o=>[o.k,['c','r']])),{panels:['framed','floating'],diff:['story','adventurer','classic','expert']}),NEVER=['keys','controls','sound','music','speech','volume','text','subtitles','touch','access','performance'];
 for(const k of NEVER)delete ALL[k];
-function ownAgain(O){if(O.own&&typeof O.own==='object')for(const k in O.own)if(ALL[k]){if(O.own[k]==null)delete O[k];else O[k]=O.own[k];}delete O.own;}
+function ownAgain(O){if(O.own&&typeof O.own==='object')for(const k in O.own)if(has(ALL,k)){if(O.own[k]==null)delete O[k];else O[k]=O.own[k];}delete O.own;}
 /* words and numbers from the player's files, a mod or an imported save are plain text: nothing in them may turn into part of the page */
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 root.XeenSettings={ALL,NEVER,create,OPTS,WHY,KEY,get,keep,esc};
