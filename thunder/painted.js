@@ -1,4 +1,4 @@
-/* Thunderscape: the painted frame and bar for the full screen (ours), drawn from the shared pieces in ui/skins/bone at the window's own
+/* Thunderscape: the painted frame and bar for the full screen (ours), drawn from the shared pieces in ui/skins/bone and gargoyle at the window's own
    sharpness, under the game's words and portraits. Places are the original's own 320 by 200 ones, so every click lands as before.
    new TSPainted(canvas) ; .draw(state, geo) where geo = {W, H, k, ky, dx} (window size, pixels to one of the original's, where its 320 begin) */
 (function(root){
@@ -10,9 +10,7 @@ const NAMES='portrait-empty button button-hi button-off tube tube-fill missile s
 const COMBAT={37:'attack',109:'guard',57:'hide',1:'shoot',29:'cast',113:'wait',93:'talk',69:'yes',61:'back'};
 const COMBAT_PICS=new Set(Object.values(COMBAT));
 class Painted{constructor(c){this.c=c;this.g=c.getContext('2d');this.I={};this.left=NAMES.length+FRAME.length;this.faces=new Map();this.sig='';
-    for(const n of NAMES.concat(FRAME.map(f=>'f/'+f))){const i=new Image();i.onload=()=>{this.left--;this.sig='';};i.onerror=()=>{this.failed=true;};i.src=n.slice(0,2)==='f/'?base.replace('/bone/','/gargoyle/')+n.slice(2)+'.webp':base+n+'.webp';this.I[n]=i;}}
-  /* one of the game's pictures with its clear parts, drawn larger with its edges kept (render/upscale.js) */
-  piece(shape,pal,key){if(!this.faces.has(key)){const c=document.createElement('canvas');c.width=shape.w;c.height=shape.h;const g=c.getContext('2d'),d=g.createImageData(shape.w,shape.h);for(let i=0;i<shape.w*shape.h;i++){const v=shape.px[i];if(v)d.data.set([pal[v*3],pal[v*3+1],pal[v*3+2],255],i*4);}g.putImageData(d,0,0);this.faces.set(key,root.RabUpscale?root.RabUpscale.apply(c,'scale4x'):c);}return this.faces.get(key);}
+    for(const n of NAMES.concat(FRAME.map(f=>'f/'+f))){const i=new Image();i.onload=()=>{this.left--;this.sig='';};i.onerror=()=>{if(i.again){this.failed=true;return;}i.again=true;setTimeout(()=>{i.src+='?again';},1500);};i.src=n.slice(0,2)==='f/'?base.replace('/bone/','/gargoyle/')+n.slice(2)+'.webp':base+n+'.webp';this.I[n]=i;}}
   get ready(){return !this.left&&!this.failed;}
   /* a portrait of the game's own, as a small canvas */
   face(shape,pal,key){if(!this.faces.has(key)){const c=document.createElement('canvas');c.width=shape.w;c.height=shape.h;const g=c.getContext('2d'),d=g.createImageData(shape.w,shape.h);for(let i=0;i<shape.w*shape.h;i++){const v=shape.px[i];d.data.set([pal[v*3],pal[v*3+1],pal[v*3+2],255],i*4);}g.putImageData(d,0,0);this.faces.set(key,c);}return this.faces.get(key);}
