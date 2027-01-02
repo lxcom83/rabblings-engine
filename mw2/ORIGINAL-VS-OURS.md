@@ -133,6 +133,7 @@ With a copy that holds the CD's image (`MECH2_16B.BIN` and `.CUE`) the front end
 - **From the title one always passes the clan's register**, as in the original. Without the CD it still goes straight to the hall, as before.
 - **Put right on the way:** a star's frames are drawn only for the mechs that are there; the lab's empty weapon rows show dashes; pilots' names are in capitals; the enemy of a trial is Jade Falcon at first, not Steel Viper.
 - The image may lie inside a zip: it is unpacked as a stream.
+- **Found by the review of 2 January and put right:** the expansion stopped in its trophy room after the first mission; its pilots forgot their room and their mechs when the page was loaded again; a saved mission outlived its win and was counted for whoever was on the register; a film's sound ran on after one had left it. Films stand still under the F10 menu, and Space, Enter or Esc skips one.
 - Without the CD everything stands still as before.
 
 ## The expansion: Ghost Bear's Legacy

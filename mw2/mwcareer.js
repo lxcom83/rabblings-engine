@@ -11,7 +11,8 @@ function create(SHELL,MISSIONS){
   const H=SHELL.honor,lists=clan=>{const c=SHELL.clans.find(q=>q.id===clan);return c&&c.lists||[clan];},own=clan=>MISSIONS.filter(m=>lists(clan).includes(m.list));
   const pilot=(name,clan,rnd)=>({name:String(name).replace(/[^ -~]/g,'').trim().slice(0,14),clan,mission:0,rank:0,honor:H.start[0]+Math.floor((rnd||Math.random)()*(H.start[1]-H.start[0]+1)),kills:0,hits:0,shots:0,...(SHELL.line?{lost:0}:{})});
   /* a pilot out of a save: nothing in it is trusted */
-  const mend=p=>{if(!p||typeof p!=='object'||typeof p.name!=='string'||!SHELL.clans.some(c=>c.id===p.clan))return null;const q=pilot(p.name,p.clan,()=>0);if(!q.name)return null;for(const k of ['mission','rank','kills','hits','shots','honor',...(SHELL.line?['lost']:[])])q[k]=Number.isFinite(p[k])?Math.max(0,Math.floor(p[k])):q[k];q.rank=Math.min(SHELL.khan,q.rank);q.mission=Math.min(own(q.clan).length,q.mission);return q;};
+  const mend=p=>{if(!p||typeof p!=='object'||typeof p.name!=='string'||!SHELL.clans.some(c=>c.id===p.clan))return null;const q=pilot(p.name,p.clan,()=>0);if(!q.name)return null;for(const k of ['mission','rank','kills','hits','shots','honor',...(SHELL.line?['lost']:[])])q[k]=Number.isFinite(p[k])?Math.max(0,Math.floor(p[k])):q[k];q.rank=Math.min(SHELL.khan,q.rank);q.mission=Math.min(own(q.clan).length,q.mission);
+    /* the room he stands in, and the mechs he takes with him (the expansion) */if((SHELL.rooms||[]).some(r=>r.id===p.room))q.room=p.room;if(SHELL.rooms&&Array.isArray(p.star)){const s=p.star.filter(x=>x&&/^[A-Z]{3}\d\d(STD|USR)$/.test(x.design)&&typeof x.file==='string').slice(0,3).map(x=>({design:x.design,file:x.file.slice(0,12)}));if(s.length)q.star=s;}return q;};
   /* a pilot out of a line of them carries his number behind the name (game: Ghost Bear's Legacy) */
   const called=p=>p.lost>0?p.name+' '+String(p.lost).padStart(2,'0'):p.name;
   const next=p=>own(p.clan)[p.mission]||null,old=p=>own(p.clan).slice(0,p.mission);

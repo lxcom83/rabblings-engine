@@ -7,7 +7,8 @@
    o.fetch(NAME) -> a promise of a file's bytes or null; o.noise(samples, rate) -> {stop} or null; o.speak(n) the same */
 (function(root){
 'use strict';
-const clock=()=>(root.performance||Date).now();
+/* the films' own clock: it stands still while a menu is open over them */
+let lag=0,held=0;const real=()=>(root.performance||Date).now(),clock=()=>(held||real())-lag,wait=on=>{if(on){if(!held)held=real();}else if(held){lag+=real()-held;held=0;}};
 /* ---------- films, for both games' front ends: kit {o, g, W, H, show} -> {reel, clip, turns, cinema, hush, hold} ---------- */
 function films(kit){const {o,g,W,H,show}=kit;
   const reels=new Map();
@@ -31,11 +32,12 @@ function films(kit){const {o,g,W,H,show}=kit;
   function turns(l){const L=l.map(t=>t.map(clip));let k=0;return {paint(){if(L[k].every(c=>c.done())){k=(k+1)%L.length;L[k].forEach(c=>c.start());}L[k].forEach(c=>c.paint());}};}
   let noise=null;const hush=()=>{if(noise){noise.stop();noise=null;}};
   /* films on the whole screen, one after another; a click or a key goes on to the next. Those that are not there are passed over */
-  function cinema(list,then){const L=(list||[]).map(n=>String(n).toUpperCase());let i=-1,from=0,m=null,done=false;hush();
-    const next=()=>{hush();m=null;from=0;if(++i>=L.length){if(!done){done=true;then();}return;}const no=i;reel(L[i]).wait.then(r=>{if(done||no!==i)return;if(!r.m){next();return;}m=r.m;from=clock();if(m.hasAudio&&o.noise)try{noise=o.noise(m.audio(),m.rate*m.channels);}catch(e){console.warn(e.message);}});};
+  let running=null;const drop=()=>{if(running){running();running=null;}};
+  function cinema(list,then){drop();const L=(list||[]).map(n=>String(n).toUpperCase());let i=-1,from=0,m=null,done=false;hush();
+    const next=()=>{hush();m=null;from=0;if(++i>=L.length){if(!done){done=true;running=null;then();}return;}const no=i;reel(L[i]).wait.then(r=>{if(done||no!==i)return;if(!r.m){next();return;}m=r.m;from=clock();if(m.hasAudio&&o.noise)try{noise=o.noise(m.audio(),m.rate*m.channels);}catch(e){console.warn(e.message);}});};
     if(!L.length||!o.fetch){then();return;}
-    show({back:null,live:40,draw(){g.fillStyle='#000';g.fillRect(0,0,W,H);if(!m)return;const k=Math.floor((clock()-from)/1000*m.fps);if(k>=m.frames){next();return;}still(m,k,0,0,W,H);},items:()=>[{at:[0,0,W,H],name:'Go on',act:next,paint(){}}]});next();}
-  return {reel,clip,turns,cinema,hush,hold:h=>{noise=h;},held:()=>noise};}
+    show({back:null,film:true,live:40,draw(){g.fillStyle='#000';g.fillRect(0,0,W,H);if(!m)return;const k=Math.floor((clock()-from)/1000*m.fps);if(k>=m.frames){next();return;}still(m,k,0,0,W,H);},items:()=>[{at:[0,0,W,H],name:'Go on',act:next,paint(){}}]});running=()=>{done=true;hush();};next();}
+  const api={reel,clip,turns,cinema,hush,drop,hold:h=>{noise=h;},held:()=>noise};if(kit.made)kit.made(api);return api;}
 function screens(kit){const {o,g,W,H,WHITE,GREY,GOLD,GREEN,SH,LAB,C,K,put,size,spot,big,plate,lay,lines,bit,mech,show,go,question,tellBox,pilot,kind,variants,label,offered}=kit;
   const clamp=(v,a,b)=>v<a?a:v>b?b:v,R=SH.rooms,PC=SH.computer,Q=SH.simulator,DB=SH.debriefing,{clip,turns,cinema,hush,hold,held}=films(kit);
   /* ---------- the voice that reads the orders out ---------- */
@@ -51,9 +53,9 @@ function screens(kit){const {o,g,W,H,WHITE,GREY,GOLD,GREEN,SH,LAB,C,K,put,size,s
   S.roster=()=>{hush();still0([]);cinema(SH.sounds&&SH.sounds.roster_film,kit.base.roster);};
   S.hall=()=>{hush();if(!pilot()){go('roster');return;}const r=room(),clips=still0(r.clips.map(clip)),A=r.emblem,wake=A&&clip(A.wake),open=A&&clip(A.open);let lit=false,off=null;
     /* pointing at the computer raises the clan's emblem over it; it stays. Going there opens it (game) */
-    const light=()=>{if(!A||lit)return;lit=true;wake.start();kit.once(A.sound);};
+    const rest=A&&A.rest&&clip(A.rest),light=()=>{if(!A||lit)return;lit=true;wake.start();kit.once(A.sound);};
     show({noise:r.id,back:r.back,live:60,draw(){clips.forEach(c=>c.paint());if(A&&!lit&&A.rest)rest.paint();if(off){open.paint();if(open.done()){const f=off;off=null;f();}}else if(lit)wake.paint();},items:()=>r.spots.map(h=>({...spot(h.at,h.name,()=>{if(off)return;
-      if(h.go==='computer'){const m=C.next(pilot());if(!m){tellBox('You have retired. There is no mission left to fly.');return;}const on=()=>go('briefing',m);if(!A){on();return;}light();open.start();off=on;return;}go(h.go);},{...h,centre:true}),over:h.go==='computer'?light:null}))});const rest=A&&A.rest&&clip(A.rest);};
+      if(h.go==='computer'){const m=C.next(pilot());if(!m){tellBox('You have retired. There is no mission left to fly.');return;}const on=()=>go('briefing',m);if(!A){on();return;}light();open.start();off=on;return;}go(h.go);},{...h,centre:true}),over:h.go==='computer'?light:null}))});};
   S.bay=S.hall;S.star=()=>go('briefing',kit.ready()&&kit.ready().m);
   /* ---------- the mission computer ---------- */
   const paper=(list,q,part,who)=>lines(list.slice(part*q.rows,(part+1)*q.rows),q.at[0],q.at[1],q.width,WHITE,[],null);
@@ -113,5 +115,5 @@ function screens(kit){const {o,g,W,H,WHITE,GREY,GOLD,GREEN,SH,LAB,C,K,put,size,s
     const later=()=>{const D=PC.pages;let part=0;const t=()=>words(parts.slice(1).join('\\n\\n'),D.width);show({back:SH.pictures.aftermath,draw(){paper(t(),D,part);},items:()=>pager(D,()=>Math.ceil(t().length/D.rows),()=>part,n=>{part=n;},main)});};
     cinema(q.moved?m.won:[],()=>{main();kit.tick();film.wait().then(()=>kit.render());});};
   return S;}
-root.MWROOMS={screens,films};
+root.MWROOMS={screens,films,wait};
 })(typeof window!=='undefined'?window:globalThis);

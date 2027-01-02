@@ -53,7 +53,7 @@ function openSmk(b){
   function frame(i){i=Math.max(0,Math.min(frames-1,i));if(i<at){px.fill(0);pal=new Uint8Array(768);at=-1;}while(at<i){at++;step(at);}return {px,pal};}
   /* the sound: each frame may carry a packet; 8 or 16 bit, mono or stereo, as differences coded with small trees */
   function audio(){const ch=stereo?2:1,parts=[];let total=0;
-    for(let f=0;f<frames;f++){if(!(types[f]&2))continue;let p=starts[f];if(types[f]&1)p+=b[p]*4;const len=u32(b,p),end=p+len;p+=4;const size=u32(b,p);p+=4;
+    for(let f=0;f<frames;f++){if(!(types[f]&2))continue;let p=starts[f];if(types[f]&1)p+=b[p]*4;const len=u32(b,p),end=p+len;p+=4;const size=u32(b,p);p+=4;if(size>8<<20||end>b.length)continue;   /* no frame carries that much sound: the file is damaged */
       const A=new Bits(b,p,end);if(!A.bit()){parts.push(new Float32Array(size/(bits16?2:1)));total+=parts[parts.length-1].length;continue;}
       const st=A.bit(),wide=A.bit(),k=st?2:1;const trees=[];for(let i=0;i<k*(wide?2:1);i++)trees.push(smallTree(A));
       const count=size/(wide?2:1),out=new Float32Array(count),pred=[0,0];

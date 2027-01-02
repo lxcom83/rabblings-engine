@@ -28,13 +28,13 @@ function sharp(){if(!V)return;const h=Math.max(1,$('wrap').clientHeight);V.rende
 /* ---------- loading ---------- */
 async function rules(id,mods){const out=await MWTITLES.load(id,async p=>{const r=await fetch('../rulesets/'+p);if(!r.ok)throw new Error('the server answered '+r.status);return r.text();});
   REPORT=[];if(mods.length){const A=RabMods.apply(out,mods);REPORT.push(...A.report);Object.assign(out,A.rules);}RULES=MWTITLES.rules(out);}
-async function collect(got){const by=new Map();for(const x of got.all||[]){const f=x.file||x;
-    if(/\.zip$/i.test(f.name)){const Z=await RabZip.open(f,{maxTotal:1536<<20,maxFile:1024<<20,maxRatio:1100});for(const e of Z.entries)if(!e.dir){const x={size:e.size,read:e.read};/* a disc's image is too large to hold in memory: it is unpacked as a stream, and the browser keeps it where it likes */if(e.size>64<<20)x.blob=await e.blob(n=>{if(LOADER)LOADER.progress('Unpacking the disc',n/e.size);});by.set(e.path.split('/').pop().toUpperCase(),x);}}
-    else by.set(f.name.toUpperCase(),{size:f.size,blob:f,read:async()=>new Uint8Array(await f.arrayBuffer())});}
+async function collect(got){const by=new Map(),games=new Set();by.said=[];const set=(n,x)=>{if(n==='MW2.PRJ'){games.add(x.size);if(games.size>1)throw new Error('There are two games among your files. Choose MechWarrior 2 or Ghost Bear\'s Legacy, one at a time.');}by.set(n,x);};for(const x of got.all||[]){const f=x.file||x;
+    if(/\.zip$/i.test(f.name)){const Z=await RabZip.open(f,{maxTotal:1536<<20,maxFile:1024<<20,maxRatio:1100});by.said.push(...Z.problems);for(const e of Z.entries)if(!e.dir){const x={size:e.size,read:e.read};/* a disc's image is too large to hold in memory: it is unpacked as a stream, and the browser keeps it where it likes */if(e.size>64<<20)x.blob=await e.blob(n=>{if(LOADER)LOADER.progress('Unpacking the disc',n/e.size);});set(e.path.split('/').pop().toUpperCase(),x);}}
+    else set(f.name.toUpperCase(),{size:f.size,blob:f,read:async()=>new Uint8Array(await f.arrayBuffer())});}
   for(const [n,f] of got.files||[])if(!by.has(n.toUpperCase()))by.set(n.toUpperCase(),{size:f.size,blob:f,read:async()=>new Uint8Array(await f.arrayBuffer())});return by;}
 let LOADER=null;
 async function take(got){const msg=t=>{$('loadmsg').textContent=t;},step=(t,f)=>{if(LOADER)LOADER.progress(t,f==null?null:f);};msg('');step('Reading your game');
-  try{DISC=await MWDISC.open(await collect(got));if(!DISC.has('MW2.PRJ'))throw new Error('MW2.PRJ was not found among your files. It is in the folder the game was installed to, on its CD, or inside the zip.'+(DISC.said.length?' '+DISC.said.join(' '):''));
+  try{const mine=await collect(got);DISC=await MWDISC.open(mine);DISC.said.push(...mine.said);if(!DISC.has('MW2.PRJ'))throw new Error('MW2.PRJ was not found among your files. It is in the folder the game was installed to, on its CD, or inside the zip.'+(DISC.said.length?' '+DISC.said.join(' '):''));
     const bytes=await DISC.read('MW2.PRJ');heard.clear();prj=MW2.readPrj(bytes);extras=new Map();
     const id=MWTITLES.which(prj);TITLE=MWTITLES.TITLES[id];
     /* the expansion keeps its missions outside MW2.PRJ */
@@ -184,7 +184,7 @@ const freeze=q=>q?JSON.parse(JSON.stringify(q,(k,v)=>v instanceof Uint8Array?[..
 function facts(){const D=sim.orders.states,V=st.vars,list=world.orders[0]?sim.orders.all():[];return {mission,setup,won:!!sim.over&&sim.over.how==='won',level:st.level,altered:!!(st.altered||V.unhurt||V.endless||V.soft),cool:!!st.cool||!V.heat,mates:sim.score.mates,mechs:sim.score.starMechs,vehicles:sim.score.starVehicles,ownMechs:sim.score.mechs,ownVehicles:sim.score.vehicles,mass:setup?setup.mass||0:0,most:setup?setup.most||0:0,hits:sim.score.hits,shots:sim.score.shots,kills:sim.score.kills,
   orders:list.map(e=>({rank:e.rank,text:e.text,shown:!!(e.rank&&e.text),at:e.ended,state:e.state===D.DONE?'done':e.state===D.FAILED?'failed':''}))};}
 function leave(){const q=setup;if(shell&&q){const left=!sim.over;if(left)sim.over={how:'lost',at:sim.time};const f=facts();f.left=left;stop();hide();shell.debrief(f);}else desk();}
-function finish(){const won=sim.over&&sim.over.how==='won',w=world,m=mission,kills=sim.score.kills;if(won){PROGRESS.done[m.id]=1;keepAll();}if(shell&&setup){leave();return;}stop();
+function finish(){const won=sim.over&&sim.over.how==='won',w=world,m=mission,kills=sim.score.kills;if(won){PROGRESS.done[m.id]=1;keepAll();const k=STORE&&STORE.load('game');if(k&&k.ok&&k.data&&k.data.mission===m.id)STORE.remove('game');}if(shell&&setup){leave();return;}stop();
   const text=story(w,won?/DBFS$/i:/DBFF$/i),row=el('div',null,'row');const next=won&&RULES.missions.filter(x=>x.list===m.list),i=next?next.findIndex(x=>x.id===m.id):-1;
   if(i>=0&&next[i+1])row.append(button('Next: '+next[i+1].name,()=>brief(next[i+1]),'main'));row.append(button(won?'Play it again':'Try again',()=>brief(m),won?'':'main'),button('All missions',()=>desk()));
   show(el('h2',m.name),el('h3',won?'Mission successful':'Mission failed'),...(text?[paper(text)]:[]),el('p','Mechs destroyed by you: '+kills),row);}
@@ -192,8 +192,9 @@ function pauseBox(){if(!playing)return;paused=true;sound.hush();sound.play(S('pa
   const note=el('p');const row=el('div',null,'row');row.append(button('Carry on',carry,'main'),button('Save',()=>{note.textContent=keep();}),button('Restart',()=>launch(mission,null,setup)),button('Eject',()=>{carry();sim.eject(sim.player);}),button('Leave the mission',()=>leave()));if(MENU)row.append(more());
   show(el('h2','Paused: '+mission.name),el('h3','Orders'),ul,row,note,keysHelp());$('desk').style.background='rgba(6,10,8,.88)';}
 function carry(){$('desk').style.display='none';$('desk').style.background='';paused=false;sound.play(S('unpause'),{vol:.5});music.on();}
-function keep(){if(!sim||sim.over)return 'There is no mission under way to save.';const r=STORE.save('game',{mission:mission.id,level:st.level,mech:st.mech,vars:st.vars,altered:st.altered,cool:st.cool,named:st.named,setup:freeze(setup),sim:sim.save()},mission.name);return r.ok?'Saved in this browser.':r.error;}
-function resume(){const r=STORE.load('game');if(!r.ok){desk(r.error);return;}const m=RULES.missions.find(x=>x.id===r.data.mission);if(!m){desk('That save is for a mission this ruleset does not have.');return;}launch(m,r.data);if(r.notes.length)say(r.notes.join(' '));}
+function keep(){if(!sim||sim.over)return 'There is no mission under way to save.';const r=STORE.save('game',{mission:mission.id,pilot:(p=>p&&{name:p.name,clan:p.clan})(PROGRESS.pilots[PROGRESS.active]),level:st.level,mech:st.mech,vars:st.vars,altered:st.altered,cool:st.cool,named:st.named,setup:freeze(setup),sim:sim.save()},mission.name);return r.ok?'Saved in this browser.':r.error;}
+function resume(){const r=STORE.load('game');if(!r.ok){desk(r.error);return;}const m=RULES.missions.find(x=>x.id===r.data.mission);if(!m){desk('That save is for a mission this ruleset does not have.');return;}/* it is flown, and counted, for the pilot who saved it */const P=r.data.pilot;if(P&&P.name){PROGRESS.active=PROGRESS.pilots.findIndex(p=>p.name===P.name&&p.clan===P.clan);if(RULES.shell.clans.some(c=>c.id===P.clan))PROGRESS.clan=P.clan;}
+  try{launch(m,r.data);}catch(e){console.error(e);if(shell)shell.close();desk('That save cannot be read.');return;}if(r.notes.length)say(r.notes.join(' '));}
 
 /* ---------- the controls ---------- */
 const keys=new Set();let mouseFire=false;
@@ -353,7 +354,7 @@ function inset(c,left,aim,alone){const r=V.renderer,T=V.THREE,b=$('hudbox').getB
   view.small(false);r.setScissorTest(false);c.layers.mask=layers;V.scene.background=sky;c.aspect=a;c.fov=f;c.zoom=z;c.updateProjectionMatrix();const s=r.getSize(new T.Vector2());r.setViewport(0,0,s.x,s.y);}
 
 /* ---------- the Rabblings badge, controllers ---------- */
-const MENU=window.RabMenu?RabMenu.create({game:'mechwarrior2',title:'MechWarrior 2',how:HOW,pause(){keys.clear();sound.hush();},resume(){keys.clear();},
+const MENU=window.RabMenu?RabMenu.create({game:'mechwarrior2',title:'MechWarrior 2',how:HOW,pause(){keys.clear();sound.hush();MWROOMS.wait(true);if(MIX&&shell&&shell.isOpen())MIX.hold(true);},resume(){keys.clear();MWROOMS.wait(false);if(MIX)MIX.hold(false);},
   settings:[{id:'level',tab:'how',label:'Difficulty',type:'choice',options:[[0,'Easy'],[1,'Medium'],[2,'Hard']],get:()=>level,set:v=>{level=PROGRESS.vars.level=+v;keepAll();},def:1,note:'Counts from the next mission you start.'},
     ...[['heat','Heat tracking',true,'Off: your mech never heats up.'],['unhurt','Invulnerability',false,'Nothing harms your mech. A mission flown so earns no honour.'],['endless','Unlimited ammunition',false,'Your weapons never run dry. A mission flown so earns no honour.'],['soft','No collision damage',false,'Bumps and falls cost no armour. A mission flown so earns no honour.']].map(([id,label,def,note])=>({id,tab:'how',label,type:'toggle',def,note,get:()=>PROGRESS.vars[id],set:v=>vary(id,v)})),
     ...(MIX?[{id:'sound',tab:'sound',label:'Sounds',type:'toggle',get:()=>MIX.soundOn!==false,set:v=>{MIX.soundOn=v;},def:true},{id:'vol',tab:'sound',label:'Loudness',type:'range',min:0,max:1,step:.05,get:()=>VOL.v,set:v=>{VOL.v=v;MIX.setVolume(v);},def:.7}]:[])],

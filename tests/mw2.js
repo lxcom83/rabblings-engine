@@ -220,6 +220,7 @@ const later=[];
   ok(A2.shell.sounds.tunes.wolf.length===3&&!B2.shell.sounds.tunes.other,'the clan halls have tunes, the expansion\'s rooms have none');
   const c=C.create(B2.shell,B2.missions),L=B2.lab,code=L.chassis[0].code+'00STD';
   const own=c.muster({stars:[{designs:['XXX00STD'],most:3,given:1,tons:75}],about:''},L,'Me'),one=c.muster({stars:[{designs:[code,code,code],most:1,given:1,tons:75}],about:''},L,'Me');
+  {const P={name:'Me',clan:B2.shell.clans[0].id,mission:1,room:B2.shell.rooms[1].id,star:[{design:code,file:L.chassis[0].file},{design:'x<y',file:'z'}]},q=c.mend(P),z=c.mend({...P,room:'cellar',star:5});ok(q.room===P.room&&q.star.length===1&&q.star[0].design===code&&!z.room&&!z.star,'a pilot of the expansion wakes in his own room, with his own mechs');}
   ok(own.open&&own.star.length===1&&!one.open&&one.star.length===1&&one.bench.length===3,'a mission that names no mech lets him bring his own; the others wait on the bench');}));}
 /* its CD: the list of tracks and the image */
 {const C=require('../import/cue.js'),t=C.read('FILE "x\\GAME.BIN" BINARY\r\n  TRACK 01 MODE1/2352\r\n    INDEX 01 00:00:00\r\n  TRACK 02 AUDIO\r\n    INDEX 00 00:00:10\r\n    INDEX 01 00:00:12\r\n  TRACK 03 AUDIO\r\n    INDEX 01 00:00:14\r\n');
