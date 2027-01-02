@@ -7,6 +7,7 @@
    RabBTHall.what(tile) -> {k, ...}: floor kinds 'floor','hull','grate','stair','ladder'; raised kinds 'wall','side','door','desk','seat','box','gear'. */
 (function(root){
 'use strict';
+const nth=t=>t===218?0:t<220?1:t-218;   /* STAR LEAGUE on the wall: 218 ST, 217 or 219 AR, 220 to 223 the rest */
 const K=[],set=(k,...l)=>{for(const q of l){const [a,b]=Array.isArray(q)?q:[q,q];for(let t=a;t<=b;t++)K[t]={k};}},more=(o,...l)=>{for(const q of l){const [a,b]=Array.isArray(q)?q:[q,q];for(let t=a;t<=b;t++)Object.assign(K[t],o);}};
 /* what one walks on */
 set('floor',[0,13],23,27,28,53,[113,114],143,[246,249]);more({moss:1},3,5,6,7,10,12,13,27);more({vent:1},4,5);more({bits:1},28,53);more({pipes:1},113,114,143);
@@ -62,7 +63,7 @@ function create(F,o){const V=F.view,T=V.THREE,C=16,N=64,EDGE=14,[rx,ry]=o.rect,a
         const hall=w.k==='hull'||w.k==='seat'||(w.k==='gear'||w.k==='stair')&&[near(x-1,y),near(x+1,y),near(x,y-1),near(x,y+1)].some(q=>q==='hull'||q==='grate'),name=w.k==='grate'?'grate':w.k==='ladder'?'steel':w.k==='stair'?'steel':hall?'hull':'deck',s=(a,b)=>{let m=1;for(const [p,q] of [[a,0],[0,b],[a,b]])if(H(x+p,y+q)>12)m-=.15;return m;},u=(x&1)/2,v=(y&1)/2;
         quad(G.low,[X,y0,0],[x1,y0,0],[x1,Y,0],[X,Y,0],[0,0,1],name,u,v,u+.5,v+.5,[s(-1,1),s(1,1),s(1,-1),s(-1,-1)]);}
       if(w.k==='wall')solid(X,y0,x1,Y,z,'top','panel',1,open);
-      else if(w.k==='side'){const face=w.name?'name':w.sign?'sign':w.pipe?'pipe':w.glass?'window':w.lamp?'lamp':'panel';solid(X,y0,x1,Y,z,'top',face,1,open,w.name?(t-217)/7:0,w.name?(t-216)/7:1);}
+      else if(w.k==='side'){const face=w.name?'name':w.sign?'sign':w.pipe?'pipe':w.glass?'window':w.lamp?'lamp':'panel';solid(X,y0,x1,Y,z,'top',face,1,open,w.name?nth(t)/6:0,w.name?(nth(t)+1)/6:1);}
       else if(w.k==='door')solid(X,y0,x1,Y,z,'doortop','door',1,open);
       else if(w.k==='desk'){if(t<182){solid(X,y0,x1,Y,14,'steel','desk',1,open);solid(X+6,y0+7,X+7.2,y0+8.2,t===180?21:17,'steel','steel',1.2);}else solid(X,y0+2,x1,Y,z,'screen','desk',1,[0,open[1],open[2],open[3]],t===183?.5:0,t===183?1:.5);}
       else if(w.k==='box')solid(X+2,y0+2,x1-2,Y-2,z,'box','box',1);
