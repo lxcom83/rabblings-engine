@@ -109,10 +109,10 @@ function readTexMap(b,uw2){const walls=[],floors=[],doors=[];
 
 /* ---------- object tables ---------- */
 function readComObj(b){const n=Math.floor((b.length-2)/11),out=[];for(let i=0;i<n;i++){const o=2+i*11,m=u16(b,o+1);
-  out.push({height:b[o],radius:m&7,mass:m>>4,flags:b[o+3],take:b[o+3]>>5&1,container:b[o+3]>>7,value:u16(b,o+4),qclass:b[o+6]>>2&3,own:b[o+7]>>7,qtype:b[o+10]&15,look:b[o+10]>>4&1,b6:b[o+6]/* bit 0: it can be bumped into (the place test only gathers such things) */,scale:b[o+8]/* which hurts it shrugs off: bits 0-1 magic (a roll of 0-2 under it), bit 3 fire, bit 7 marks the undead (UW.EXE 0x25EAF) */});}return out;}
+  out.push({height:b[o],radius:m&7,mass:m>>4,flags:b[o+3],take:b[o+3]>>5&1,container:b[o+3]>>7,value:u16(b,o+4),qclass:b[o+6]>>2&3,own:b[o+7]>>7,spring:b[o+6]>>5|(b[o+7]&1)<<3/* how much it bounces, of 15 (UW.EXE 0x2B626) */,slick:b[o+6]>>4&1/* it rolls further (0x2B61A) */,frag:b[o+7]>>1&15/* in how many of eight landings a missile breaks (UW2.EXE 0x2D69A); over 8 never */,qtype:b[o+10]&15,look:b[o+10]>>4&1,b6:b[o+6]/* bit 0: it can be bumped into (the place test only gathers such things) */,scale:b[o+8]/* which hurts it shrugs off: bits 0-1 magic (a roll of 0-2 under it), bit 3 fire, bit 7 marks the undead (UW.EXE 0x25EAF) */});}return out;}
 function readObjects(b){const T=(o,n,s,f)=>{const l=[];for(let i=0;i<n;i++)l.push(f(o+i*s));return l;};
   return {melee:T(2,16,8,o=>({slash:b[o],bash:b[o+1],stab:b[o+2],min:b[o+3],speed:b[o+4],max:b[o+5],skill:b[o+6],durability:b[o+7]})),
-    ranged:T(0x82,16,3,o=>({ammo:(u16(b,o)>>9)+16,durability:b[o+2],damage:b[o],speed:b[o+1],uses:b[o+2]})),   /* byte 1: the speed a missile leaves at (UW2.EXE 0x1AE95, 0x29381); byte 2: for a launcher, which missile it takes (0x26B77) */
+    ranged:T(0x82,16,3,o=>({ammo:(b[o+2]&15)+16,durability:b[o+2],damage:b[o],speed:b[o+1],uses:b[o+2]})),   /* byte 1: the speed a missile leaves at (UW2.EXE 0x1AE95, 0x29381); byte 2: for a launcher, which missile it takes (0x26B77) */
     armour:T(0xb2,32,4,o=>({protection:b[o],durability:b[o+1],slot:b[o+3]})),
     critters:T(0x132,64,48,o=>({level:b[o],armour:[b[o+1],b[o+2],b[o+3]],hp:b[o+4],strength:b[o+5],dexterity:b[o+6],intelligence:b[o+7],remains:b[o+8]>>4,blood:b[o+8]&15,race:b[o+9],passive:b[o+10],speed:b[o+12],poison:b[o+15],category:b[o+16],equip:b[o+17],defence:b[o+18],
       attacks:[0,1,2].map(k=>({hit:b[o+19+k*3],damage:b[o+20+k*3],chance:b[o+21+k*3]})),exp:u16(b,o+40),raw:Array.from(b.subarray(o,o+48))})),
@@ -132,17 +132,20 @@ function readModels(exe){let tab=-1,base=0;
   const find=(...sig)=>{for(let i=0x30000;i<exe.length-4;i++)if(exe[i]===sig[0]&&exe[i+1]===sig[1]&&exe[i+2]===sig[2]&&exe[i+3]===sig[3])return i;return -1;};
   if((tab=find(0xb6,0x4a,0x06,0x40))>=0)base=tab+0x8e;else if((tab=find(0xd4,0x64,0xaa,0x59))>=0)base=tab+0x9a;else return [];
   const fx=o=>s16(exe,o)/256,vn=o=>u16(exe,o)>>3,out=[];
-  for(let m=0;m<32;m++){const start=base+u16(exe,tab+m*2),V=[],faces=[];let col=0,shade=0,tex=-1,steps=0;const ext=[fx(start+4),fx(start+6),fx(start+8)];let centre=[0,0,0],bad=false;const T=[0,0,0];
+  for(let m=0;m<32;m++){const start=base+u16(exe,tab+m*2),V=[],faces=[];let col=0,shade=0,tex=-1,steps=0,soft=false,gcol=0;const SV=[];const ext=[fx(start+4),fx(start+6),fx(start+8)];let centre=[0,0,0],bad=false;const T=[0,0,0];
     const P=i=>V[i]?V[i].slice():[0,0,0];
-    const face=(idx,uv,t)=>{const p=idx.map(P);if(p.length>=3)faces.push({p,uv:uv||null,tex:uv?t:-1,col,shade});};
+    const face=(idx,uv,t)=>{const p=idx.map(P);if(p.length>=3)faces.push({p,uv:uv||null,tex:uv?t:-1,col:soft&&!uv?gcol:col,shade,sv:soft&&!uv?idx.map(i=>SV[i]||0):null});};
     const run=(o,depth)=>{if(depth>40)return;
       while(o>0&&o+2<exe.length&&!bad){if(++steps>6000){bad=true;return;}const op=u16(exe,o);let a=o+2;
         switch(op){
           case 0:return;
           case 0x06:run(a+14+u16(exe,a+12),depth+1);run(a+16+u16(exe,a+14),depth+1);o=a+16;break;
           case 0x0c:case 0x0e:case 0x10:run(a+10+u16(exe,a+8),depth+1);run(a+12+u16(exe,a+10),depth+1);o=a+12;break;
-          case 0x12:o=a+2;break;case 0x14:o=a+6;col=u16(exe,a+2);break;case 0x16:o=a+6;break;case 0x2e:o=a+2;break;
-          case 0x40:case 0x44:case 0xd6:o=a;break;
+          case 0x12:run(a+2+s16(exe,a),depth+1);o=a+2;break;   /* draw a part written once and used again (the portcullis' bars) */
+          case 0x14:o=a+6;soft=false;col=u16(exe,a+2);break;case 0x16:o=a+6;break;case 0x2e:o=a+2;break;
+          case 0x40:case 0x44:soft=false;o=a;break;
+          case 0xd6:soft=true;o=a;break;   /* plain faces from here on are shaded softly, till a flat colour is set: the colour and the corners' darkness that 0xd4 set (ours took the last flat colour: a chest all grey) */
+          case 0x48:o=a+2+s16(exe,a);break;
           case 0x4a:o=a+6;break;
           case 0x58:o=a+14;break;case 0x5e:case 0x60:case 0x62:o=a+10;break;case 0x64:case 0x66:case 0x68:o=a+6;break;
           case 0x78:centre=[fx(a+2),fx(a+4),fx(a+6)];o=a+10;break;
@@ -150,17 +153,17 @@ function readModels(exe){let tab=-1,base=0;
           case 0x82:{const n=u16(exe,a),f=vn(a+2);for(let i=0;i<n;i++)V[f+i]=[fx(a+4+i*6),fx(a+6+i*6),fx(a+8+i*6)];o=a+4+n*6;break;}
           case 0x86:case 0x88:case 0x8a:{const v=P(vn(a)),k={0x86:0,0x88:2,0x8a:1}[op];v[k]+=fx(a+2);V[vn(a+4)]=v;o=a+6;break;}
           case 0x90:case 0x92:case 0x94:{const v=P(vn(a+4)),k={0x90:[0,2],0x92:[0,1],0x94:[1,2]}[op];v[k[0]]+=fx(a);v[k[1]]+=fx(a+2);V[vn(a+6)]=v;o=a+8;break;}
-          case 0x8c:{const v=P(vn(a));v[1]=NaN;V[vn(a+4)]=v;o=a+6;break;}          /* reaches up to the ceiling */
+          case 0x8c:{const v=P(vn(a));v[2]=NaN;V[vn(a+4)]=v;o=a+6;break;}          /* reaches up to the ceiling */
           case 0x7e:{const n=u16(exe,a),ix=[];for(let i=0;i<n;i++)ix.push(vn(a+2+i*2));face(ix);o=a+2+n*2;break;}
           case 0xa8:case 0xb4:case 0xce:{if(op===0xa8){tex=u16(exe,a);a+=2;}const n=u16(exe,a),ix=[],uv=[];for(let i=0;i<n;i++){ix.push(vn(a+2+i*6));uv.push([u16(exe,a+4+i*6)/65535,u16(exe,a+6+i*6)/65535]);}face(ix,uv,tex<0?0:tex);o=a+2+n*6;break;}
           /* a textured four-sided face: its four corners are vertex numbers, one byte each (not times eight as elsewhere: read that way
              every corner was vertex 0, so the painting's picture and the levers' faces had no size) */
           case 0xa0:case 0xd2:{if(op===0xa0){tex=u16(exe,a);a+=2;}face([0,1,2,3].map(i=>exe[a+i]),[[0,0],[1,0],[1,1],[0,1]],tex<0?0:tex);o=a+4;break;}
           case 0xb2:tex=u16(exe,a);o=a+2;break;
-          case 0xba:run(o+u16(exe,a+2),depth+1);o=a+4;break;
-          case 0xbc:col=u16(exe,a);shade=u16(exe,a+2);o=a+4;break;
+          case 0xba:run(a+4+s16(exe,a+2),depth+1);o=a+4;break;
+          case 0xbc:soft=false;col=u16(exe,a);shade=u16(exe,a+2);o=a+4;break;
           case 0xbe:o=a+4;break;
-          case 0xd4:{const n=u16(exe,a);col=u16(exe,a+2);o=a+4+n*3+(n&1);break;}
+          case 0xd4:{const n=u16(exe,a);col=gcol=u16(exe,a+2);for(let i=0;i<n;i++)SV[vn(a+4+i*3)]=exe[a+6+i*3];o=a+4+n*3+(n&1);break;}
           default:bad=true;}}};
     run(start+10,0);out.push({ext,centre,faces,bad});}
   /* each model's own colours: a little table of palette numbers in the program; a face's colour picks from it */
@@ -181,6 +184,8 @@ function openGame(files,uw2){const need=n=>{const f=files.get('DATA/'+n);if(!f)t
   G.pals=readPalettes(need('PALS.DAT'));G.pal=G.pals[0];G.text=readStrings(need('STRINGS.PAK'));G.aux=aux;
   G.gr=n=>{if(!gr.has(n)){const f=files.get('DATA/'+n+'.GR');gr.set(n,f?readGR(f,aux):[]);}return gr.get(n);};
   if(uw2)G.walls=G.floors=readTR(need('T64.TR'));else{G.walls=readTR(need('W64.TR'));G.floors=readTR(need('F32.TR'));}
+  /* each picture's plain colour: the first dot of its small copy (UW.EXE 0x21A84, 0x218B5), for the Detail setting and doors' jambs */
+  {const f=(n,big)=>{const b=!uw2&&files.get('DATA/'+n),l=b?readTR(b):[];return big.map((p,i)=>{const q=l[i]||p;return q?q.px[0]:0;});};G.wallPlain=f('W16.TR',G.walls);G.floorPlain=uw2?G.wallPlain:f('F16.TR',G.floors);}
   const ter=need('TERRAIN.DAT');G.terrainW=n=>u16(ter,n*2);G.terrainF=n=>u16(ter,uw2?n*2:512+n*2);
   G.hasLevel=n=>!!lev.get(n);
   /* what a new game's map already shows: LEV.ARK's map blocks (first game 27 + level, second 160 + level; a byte a square, 0 for
