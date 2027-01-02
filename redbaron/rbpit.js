@@ -131,9 +131,9 @@ async function fly(o){T=o.THREE;hide();api.setThr=o.setThr;lastFly=o;const files
    windscreen (the D.H.2) keep the 3D cockpit. cockpit.dat's left and right side pictures belong to the side views and are
    not drawn. On a screen wider than the game's the top and lower wing are carried on, mirrored (ours). */
 const FRONT=['winm','wing','strt','wnd','gun2','gun'];
-function front(T3,o,H,D){const cp=st.cp;if(!cp||!cp.wing&&!cp.wnd)return;const R=root.RabRB,hx=n=>n.toString(16).padStart(2,'0'),pf=o.files.get('03'+hx(o.id)+'45'+(o.scheme||'00')+'.pal')||o.files.get('03'+hx(o.id)+'4500.pal');let own=null;try{own=pf?R.palette(pf):null;}catch(e){}   /* (game) the cockpit's own palette, by plane and paint */
+function front(T3,o,H,D){const cp=st.cp;if(!cp||!cp.wing&&!cp.wnd)return;const R=root.RabRB,hx=n=>n.toString(16).padStart(2,'0'),pf=o.files.get('03'+hx(o.id)+'45'+String(o.scheme||'00').split(';')[0]+'.pal')||o.files.get('03'+hx(o.id)+'4500.pal');let own=null;try{own=pf?R.palette(pf):null;}catch(e){}   /* (game) the cockpit's own palette, by plane and paint */
   const got=[];for(const k of FRONT){
-    const p=k==='strt'?(cp.wingDown>0?[o.scheme||'00','00'].map(q=>({name:'strt'+hx(o.id)+q,x:0,y:cp.wingDown})).find(q=>o.files.get(q.name+'.bmp')):null):cp[k],im=p&&img(o.files,o.by,o.pal,p.name,own);if(im)got.push([k,p,im]);}
+    const p=k==='strt'?(cp.wingDown>0?[String(o.scheme||'00').split(';')[0],'00'].map(q=>({name:'strt'+hx(o.id)+q,x:0,y:cp.wingDown})).find(q=>o.files.get(q.name+'.bmp')):null):cp[k],im=p&&img(o.files,o.by,o.pal,p.name,own);if(im)got.push([k,p,im]);}
   if(!got.length)return;const c=document.createElement('canvas');c.width=640+2*WING;c.height=480;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
   for(const [k,p,im] of got){const x=WING+p.x;g.drawImage(im,x,p.y);
     if((k==='wing'||k==='winm')&&im.width>=640)for(const dir of [-1,1])for(let n=0;n*im.width<WING;n++){const left=x+dir*(n+1)*im.width;g.save();   /* every other copy turned over, so the edges meet */

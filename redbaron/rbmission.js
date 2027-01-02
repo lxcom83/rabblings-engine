@@ -196,7 +196,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
         const off=lead?V(T,sl.x,sl.y,sl.z).applyQuaternion(q):V(T,0,0,0);
         const e=spawn(id,Object.assign({pos:pos.clone().add(off),quat:q.clone(),side,lead,slot:lead?sl:null,route:lead?null:route.map(p=>{const v=p.clone();v.hold=p.hold;v.wpt=p.wpt;return v;}),passive:two,gunner:two,sight:two?1:3000,
           ace:ace&&!ace.generic?ace:null,skill:ace?Math.min(1,ace.skills.reduce((x,y)=>x+y,0)/5e5):Math.max(0,Math.min(1,(ctx.skill==null?.45:ctx.skill)))},
-          crew(ctx,{ace:ace,level:sq?sq.qualityNo:null},rnd)||{},{paint:{squadron:f.squadron,nation:sq?sq.nation:null,ace:who.kind==='ace'&&who.pilot?who.pilot.no:null}}));
+          crew(ctx,{ace:ace,level:sq?sq.qualityNo:null},rnd)||{},{paint:{squadron:f.squadron,nation:sq?sq.nation:null,ace:who.kind==='ace'&&who.pilot&&!who.pilot.roster&&who.skills?who.pilot.no:null}}));
         if(!e)continue;e.flightId=f.id;e.flightNo=flights.indexOf(f);e.seat=i;e.pilotKind=who.kind;if(ace&&ace.generic)e.pilot=ace.name;if(ace&&!ace.generic)e.pilot=ace.name;if(named){e.pilot=named;e.rosterNo=who.pilot&&who.pilot.roster;}
         {const a=who.kind==='ace'&&who.pilot,rk=a&&a.ranks&&a.ranks.filter(x=>x.day<=day).pop();e.rankNo=rk?rk.rank:0;if(!e.pilot&&mineF){const N=data.names&&data.names[Math.max(0,C.NATION.indexOf(sq?sq.nation:'british'))];if(N)e.pilot=pick(N.first)+' '+pick(N.last);}}   /* his rank that day; (ours) one of the squadron's own is named from the game's lists */
         if(!lead&&held0>0&&route[0]&&route[0].hold>0){e.holding=true;e.held=held0;}
