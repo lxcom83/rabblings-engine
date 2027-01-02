@@ -32,7 +32,7 @@ function create(ctx){
  /* the sceptre is the party's from the moment Lord Xeen falls (2667:0607); what is shown among the finds is only its name */
  function sceptre(P){ctx.flags(P);if(!P.marks.has(0x15))P.marks.set(0x15,new Set());P.marks.get(0x15).add(90);P.qcount=P.qcount||{};P.qcount[90]=(P.qcount[90]|0)+1;}
  /* games played before 24 December 2026, in any way of fighting, did not remember them: put right whenever a saved game is loaded. Gives how many were owed */
- function owed(P){let n=0;if(!P||!P.killed||!P.marks)return n;for(const k of P.killed)if(/^clouds:/.test(k)&&remember(P,k))n++;
+ function owed(P){let n=0;if(!P||!P.killed||!P.marks||P.brought)return n;   /* brought: a save of the original's (wox.js), which remembers for itself */for(const k of P.killed)if(/^clouds:/.test(k)&&remember(P,k))n++;
   const won=(P.won&&P.won.clouds)||(P.marks.get(0x14)||new Set()).has(75);if(P.killed.has('clouds:78:8')&&!won&&!(P.marks.get(0x15)||new Set()).has(90)){sceptre(P);n++;if(P.loot&&P.loot.special)P.loot.special=P.loot.special.filter(v=>v!==90);}return n;}
  /* a monster falls, in every way of fighting: what it taught, what it leaves, and the few whose end the game remembers. Classic leaves it lying until no monster
     is in sight; in the other ways the party has it at once. Counted once for each monster; gives what it was worth */

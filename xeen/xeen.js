@@ -144,15 +144,15 @@ function readCharacter(chr,k){const u16=(b,o)=>b[o]|b[o+1]<<8,o=k*354;   /* town
  const name=TXT.cstr(chr,o,'cp437',16);if(!name.trim())return null;
  return {slot:k,town:u16(chr,o+340),townSide:chr[o+18]?'dark':'clouds',name,female:!!chr[o+16],race:RACES[chr[o+17]]||'?',cls:CLASSES[chr[o+19]]||'?',
   stats:STATS.map((n,j)=>({name:n,value:chr[o+20+j*2]})),level:chr[o+35],hp:(u16(chr,o+342)<<16)>>16,sp:u16(chr,o+344),
-  /* skills (18 at 39), awards (64 at 57: low and high nibble), experience (4 at 348), the year of birth (2 at 346) */
-  skills:Array.from(chr.slice(o+39,o+57)).map(v=>v?1:0),awards:Array.from(chr.slice(o+57,o+121)).flatMap((v,i)=>[[i,v&15],[i+64,v>>4]]).filter(a=>a[1]).map(a=>a[0]),
+  /* skills (18 at 39), awards (64 at 57: low and high nibble; (game) 345e:1da4: 73 and 81 are in the high halves of the last two, and the ninth is a count of its own), experience (4 at 348), the year of birth (2 at 346) */
+  skills:Array.from(chr.slice(o+39,o+57)).map(v=>v?1:0),awards:Array.from(chr.slice(o+57,o+121)).flatMap((v,i)=>i===9?[[9,v]]:[[i,v&15],[i===62?73:i===63?81:i+64,i===17?0:v>>4]]).filter(a=>a[1]).map(a=>a[0]),
   /* how well it withstands fire, electricity, cold, poison, energy and magic (from 311, two bytes each: its own, and for now), by the scripts' numbers 52 to 57 */
   res:Object.fromEntries([0,4,2,6,8,10].map((q,i)=>[52+i,chr[o+311+q]])),bornDay:chr[o+37]||1,
   exp:(chr[o+348]|chr[o+349]<<8|chr[o+350]<<16|chr[o+351]<<24)>>>0,born:u16(chr,o+346),
   /* the spell book: 39 flags at 121, in the order of the school's list */
   book:Array.from(chr.slice(o+121,o+160)),ready:chr[o+164],quickDo:chr[o+165]&3,
-  /* belongings: weapons at 166, armour 202, jewellery 238, other things 274; 9 slots of 4 bytes: material, item (from 1), bonus, worn (0 = carried) */
-  gear:['weapons','armour','jewellery','other'].map((cat,c)=>{const g=[];for(let s=0;s<9;s++){const q=o+166+c*36+s*4;if(chr[q+1])g.push({cat,mat:chr[q],id:chr[q+1],bonus:chr[q+2],worn:chr[q+3],v:2});}return g;}).flat()};}
+  /* belongings: weapons at 166, armour 202, jewellery 238, other things 274; 9 slots of 4 bytes: material, item (from 1), bonus, worn (0 = carried). Other things: what it is comes first, its power second, and may be none */
+  gear:['weapons','armour','jewellery','other'].map((cat,c)=>{const g=[];for(let s=0;s<9;s++){const q=o+166+c*36+s*4;if(c===3?chr[q]:chr[q+1])g.push({cat,mat:chr[q],id:chr[q+1],bonus:chr[q+2],worn:chr[q+3],v:2});}return g;}).flat()};}
 /* everyone in MAZE.CHR: the game's ready-made adventurers wait at the inns */
 function readRoster(chr){const out=[];if(!chr)return out;for(let k=0;k*354+354<=chr.length;k++){const c=readCharacter(chr,k);if(c)out.push(c);}return out;}
 function readParty(chr,pty){if(!chr||!pty||pty.length<14)return null;

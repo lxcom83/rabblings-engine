@@ -80,7 +80,7 @@ function buildWorld(){
  bigCache.clear();for(const m of matCache.values()){m.dispose();}matCache.clear();for(const t of texCache.values())if(t)t.dispose();texCache.clear();
  const root=new THREE.Group(),grid=new Array((ctx.area.w>>4)*(ctx.area.h>>4)).fill(null);
  for(const a of ctx.area.mazes)grid[a.gy*(ctx.area.w>>4)+a.gx]=a.maze;
- ctx.world={root,grid,heights:null,blocked:new Uint8Array(ctx.area.w*ctx.area.h)};
+ ctx.world={root,grid,of:ctx.play(),heights:null,blocked:new Uint8Array(ctx.area.w*ctx.area.h)};
  const plain=tex('f'+ctx.area.style+'1.fwl',0);if(plain&&plain.userData.w)WALL_H=S*plain.image.height/plain.image.width;ctx.world.classic=ctx.classicView();
  if(ctx.area.outdoors)buildOutdoors(root);else buildIndoors(root);
  addThings(root);

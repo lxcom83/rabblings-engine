@@ -3,7 +3,7 @@
      const s=XeenSaves.create({copy(a) -> bytes of the small file a copy is known by (its .CUR), or null; same(a) -> fingerprints of the player's other copies of it;
        old(a) -> names the automatic game had before, newest way first; whole() -> the name before that; ruleset, mods(), storage})     a: 'world' or 'swords'
      s.auto(a), s.putAuto(a,text)     s.list(a), s.put(a,i,name,text,{war,lvl}), s.data(a,slot)     s.foreign(a), s.adopt(a,id)
-     s.away(a,text) puts a game aside: {ok, slot, dropped, error}     s.asides(a) lists those     s.loads(a) is what a Load menu shows     s.forget(a) empties the automatic place
+     s.away(a,text) puts a game aside: {ok, slot, dropped, error}     s.asides(a) lists those     s.loads(a,{auto:false, also:the original's own saves from wox.js}) is what a Load menu shows     s.forget(a) empties the automatic place
      XeenSaves.problem(game) says in words what is wrong with a game read from a file, or null
    Every game has a mark of its own (gid). The automatic place never goes from one game to another without the first being put aside. */
 /*   s.exportText(a,slot), s.exportName(a,slot), s.importText(a,text)     s.notes: what the last game read had to say, s.error: why the last one could not be read or kept */
@@ -71,7 +71,8 @@ function create(o){const st=o.storage||localStorage,get=k=>{try{return st.getIte
  /* what a Load menu lists: the ten places, and in the empty ones (ours) the automatic game and those put aside. More than ten: the list goes on below */
  function loads(a,o={}){const out=list(a),r=o.auto===false?null:read(a,'auto'),day=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'}),more=[];
   if(r){const x=about('auto',r.save);if(!out.some(p=>p&&p.gid===x.gid&&p.at>=x.at))more.push(Object.assign(x,{name:'Automatic '+day(x.at)}));}
-  for(const x of asides(a))if(!more.some(y=>y.gid===x.gid&&further(y.save,x.save)>=0))more.push(Object.assign(x,{name:'Aside '+day(x.at)}));
+  for(const x of asides(a))if(!more.some(y=>y.gid===x.gid&&y.save&&further(y.save,x.save)>=0))more.push(Object.assign(x,{name:'Aside '+day(x.at)}));
+  for(const x of (o.also||[]).map(x=>Object.assign({},x))){const i=x.number-1;if(i>=0&&i<PLACES&&!out[i])out[i]=x;else more.push(x);}   /* the original's own saves, each in its own row where that is free */
   for(const x of more){delete x.save;const i=out.findIndex(p=>!p);if(i>=0)out[i]=x;else out.push(x);}return out;}
  return Object.assign(S,{PLACES,list,auto:a=>text(read(a,'auto')),putAuto,away,asides,loads,gidOf,forget:a=>{const T=store(a);if(T)T.remove('auto');},
   put:(a,i,name,t,more)=>write(a,place(i),t,String(name).slice(0,20),Object.assign({at:Date.now()},more)),data:(a,s)=>text(read(a,typeof s==='number'?place(s):s)),
