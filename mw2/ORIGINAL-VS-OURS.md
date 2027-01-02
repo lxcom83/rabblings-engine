@@ -133,7 +133,7 @@ With a copy that holds the CD's image (`MECH2_16B.BIN` and `.CUE`) the front end
 - **From the title one always passes the clan's register**, as in the original. Without the CD it still goes straight to the hall, as before.
 - **Put right on the way:** a star's frames are drawn only for the mechs that are there; the lab's empty weapon rows show dashes; pilots' names are in capitals; the enemy of a trial is Jade Falcon at first, not Steel Viper.
 - The image may lie inside a zip: it is unpacked as a stream.
-- **All missions flown again** on that copy by the test pilot (its mech unhurt, Medium): 53 of the first game's 54 and 21 of the expansion's 22 won. BRON it does not win: it shoots at the marker that order 12 names in place of the staff vehicles. Its orders were carried out one by one instead (look at the vehicles, then destroy them), and each closed as the mission says. BRAN is still not won.
+- **All missions flown again** on that copy by the test pilot (its mech unhurt, Medium): 53 of the first game's 54 and 21 of the expansion's 22 won. BRON it does not win: it shoots at the marker that order 12 names in place of the staff vehicles. Its orders were carried out one by one instead (look at the vehicles, then destroy them), and each closed as the mission says. BRAN was won later the same day (below).
 - **Found by the review of 2 January and put right:** the expansion stopped in its trophy room after the first mission; its pilots forgot their room and their mechs when the page was loaded again; a saved mission outlived its win and was counted for whoever was on the register; a film's sound ran on after one had left it. Films stand still under the F10 menu, and Space, Enter or Esc skips one.
 - Without the CD everything stands still as before.
 
@@ -149,11 +149,18 @@ Played from the player's own copy (DOS, CD with music and films). It is the same
 | Damage over time | One and the same player with keys alone, in both, on BASS, FOST, ASAH, CLAI, GUIN, TIM_ | Alike. Single runs end differently, as in the base game |
 | Lids and shells one can be caught on | The player set down on one in the running original | He stands on top, stuck, in both |
 
-**The test pilot won 21 of the 22 missions** (its mech unhurt, on Medium). FRAN, PETE and ANDY were won in some runs only; SACH needs the canyon's way round to the wreck (`VIA`), ZACK a pilot who stays on his ship's deck (`STAY`) and shoots down what attacks the jumpship.
+**The general test pilot won 21 of the 22 missions, and a pilot made for it the last, BRAN** (its mech unhurt, on Medium). FRAN, PETE and ANDY were won in some runs only; SACH needs the canyon's way round to the wreck (`VIA`), ZACK a pilot who stays on his ship's deck (`STAY`) and shoots down what attacks the jumpship.
 
 All 76 missions of both games were flown again after the second look: 75 won. ANDY was won once in 27 tries (`SEED=26 DES=STM01STD PART=6 MATES=1`), ZACK once in six (`SEED=2`); with nobody helping, ZACK's jumpship is lost after 269 s in the original.
 
-**BRAN was not won.** Every order but the last was done; then the pilot has about 45 seconds between the reactor's end and the blast to get out through a hole, and it did not find the way in time. Whether a person can is not known.
+**BRAN can be won** (2 January 2027, `mw2/compare/bran.js`, a Summoner that takes no harm, Medium: 559 s, all orders done). The general pilot never found the way, because two things have to be known:
+
+- **The mech needs jump jets.** The way in is a shaft in the ship's belly, some 100 m above the deck. The stock Stormcrow and Timber Wolf have none. The Nova, Summoner, Grizzly, Executioner, Victor and others do.
+- **The way.** The airlock is a lift and carries the mech up to the deck. The friendly turrets shoot the plate off the belly after about half a minute. Jump from the flat part of the deck, go forward under the hull and up through the hole in the floor at Nav Alpha, then left round the wall. Five mechs stand in three rooms. Destroy them first and the reactor last: about 45 seconds later it blows up. A clumsy run back to the airlock took 48, and was won.
+
+An enemy who has lost all his weapons blows himself up when one comes within 20 m (the original's rule, read from the program). In there that takes the whole platform along, so keep away from him.
+
+It is a hard mission in the original too: a mech that stands still on the deck is dead after 20 seconds there, and after 15 to 26 in ours, by the four turrets of the other ship. So one must move, or shoot them first.
 
 Known differences, expansion only:
 
