@@ -131,7 +131,7 @@ const two={
   /* 43: creatures of one kind change what they are doing */
   43(o){for(const n of this.npcs())if(n.npc.whoami===o.z)n.npc.goal=o.owner;return true;},
   /* 44: a bed made of a bridge: you sleep */
-  44(){this.sleep(true);return true;},
+  44(){this.sleep(2);return true;},
 };
 
 /* the pyramid of the Ethereal Void: stepping on a square turns it to the next colour you have earned; when every square matches,

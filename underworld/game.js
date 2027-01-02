@@ -22,8 +22,8 @@ class Game{
 
   /* ---------- making a character ---------- */
   newPlayer(o){this._scd=null;const R=this.R,c=R.classes.find(x=>x.id===o.cls)||R.classes[0];
-    const P=this.P={name:o.name||'Avatar',female:!!o.female,left:!!o.left,cls:c.id,easy:!!o.easy,face:o.face||0,str:c.strength,dex:c.dexterity,int:c.intelligence,skills:{},level:1,exp:0,points:0,hunger:R.survival.hunger_start,fatigue:0,poison:0,
-      x:0,y:0,z:0,vz:0,yaw:0,pitch:0,runes:[],shelf:[],spells:[],quest:{},vars:new Array(256).fill(0),xclock:new Array(32).fill(0),globals:{},wear:{},pack:[],drawn:false,time:8*60,swim:0,hp:1,mana:0,seen:{},notes:{}};
+    const P=this.P={name:o.name||'Avatar',female:!!o.female,left:!!o.left,cls:c.id,easy:!!o.easy,face:o.face||0,str:c.strength,dex:c.dexterity,int:c.intelligence,skills:{},level:1,exp:0,points:0,hunger:R.survival.hunger_start,fatigue:64,unfed:64,drink:0,poison:0,
+      x:0,y:0,z:0,vz:0,yaw:0,pitch:0,runes:[],shelf:[],spells:[],quest:{},vars:new Array(256).fill(0),xclock:new Array(32).fill(0),globals:{},wear:{},pack:[],drawn:false,time:this.G.uw2?300:1140,/* five in the morning; the first game seven in the evening (UW.EXE 0x6C866, UW2.EXE 0x79EFD) */swim:0,hp:1,mana:0,seen:{},notes:{}};
     for(const s of R.skills)P.skills[s.id]=0;
     if(this.G.uw2)this.newVoidPuzzle();
     const r=o.rolled||this.roll1(c.id,o.skills);P.str=r.str;P.dex=r.dex;P.int=r.int;Object.assign(P.skills,r.skills);
@@ -97,7 +97,7 @@ class Game{
   kids(o){if(!o.kids){o.kids=[];if(!o.isq&&o.link&&!isTrap(o.id)&&!isTrig(o.id)&&this.L){const T=this.L.things,seen=new Set();for(let i=o.link;i&&!seen.has(i)&&T[i];i=T[i].next){seen.add(i);o.kids.push(T[i]);}}}return o.kids;}
   enter(n,x,y,yaw){this.pendTp=null;if(this.picHold)this.picHold.clear();const L=this.level(n);if(!L){this.ui.log('there is no level '+(n+1));return false;}
     if(this.P&&this.L){this.landAll();if(n!==this.no&&this.G.uw2)this.fled(false);}const P=this.P,was=this.no;this.L=L;this.no=n;if(!this.G.uw2&&was!==n)this.orbMana(was,n);P.deepest=Math.max(P.deepest|0,n);this.w=L.world;P.x=x;P.y=y;if(yaw!==undefined)P.yaw=yaw;P.vz=0;P.air=false;
-    const f=this.w.stand(x,y,TOP,.05,.1,9,this.boxes(x,y));P.z=f===null?this.w.floorH(x,y):this.lowFloor(x,y);this.lastTile=Math.floor(y)*64+Math.floor(x);this.shots=[];if(was!==n)this.ui.changed('level');this.see();if(this.G.uw2&&was!=null&&was!==n&&!this.conv)this.scdRun(1);if(this.G.uw2)this.arrive();return true;}
+    const f=this.w.stand(x,y,TOP,.05,.1,9,this.boxes(x,y));P.z=f===null?this.w.floorH(x,y):this.lowFloor(x,y);this.lastTile=Math.floor(y)*64+Math.floor(x);this.shots=[];if(was!==n)this.ui.changed('level');this.see();if(this.G.uw2&&was!=null&&was!==n&&!this.conv)this.scdRun(1);if(this.G.uw2){/* home from Killorn Keep with both its brain creatures dead: it has fallen */if(P.quest[50]&&!P.quest[54]&&n<8)this.keepFalls(false);this.arrive();}return true;}
   /* arriving on a square, however you came, sets off its enter triggers (UW2.EXE 0x88C40 to 0x1D13B) */
   arrive(){const t=this.L.tiles[this.lastTile],no=this.no;if(!t||this.arriving)return;this.arriving=true;try{for(const o of t.list.slice())if((o.id===422||o.id===438)&&Math.abs(Z(o.z)-this.P.z)<=1.3){this.trigger(o,o);if(!(o.flags&2)){const i=t.list.indexOf(o);if(i>=0)t.list.splice(i,1);}if(this.no!==no)break;}}finally{this.arriving=false;}}
   lowFloor(x,y){const f=this.w.floorH(x,y);let best=f;for(const b of this.boxes(x,y))if(b.bridge&&b.z1<f+3&&b.z1>best&&!this.w.stand(x,y,f,.1,.7,.32,this.boxes(x,y)))best=b.z1;return best;}
@@ -195,7 +195,7 @@ class Game{
       case 'potion':case 'wand':return this.magicItem(o,c);
       case 'read':return this.read(o);
       case 'map':this.say(this.t1(this.G.uw2?142:151));return this.ui.map&&this.ui.map();
-      case 'bedroll':case 'bed':return this.sleep(true);
+      case 'bedroll':return this.sleep(1);case 'bed':return this.sleep(this.G.uw2?2:1);
       case 'plant':return this.plant(o);
       case 'silver_tree':return this.pickTree(o);
       case 'fountain':{const e=this.enchantOf(o);P.hp=Math.min(P.maxhp,P.hp+10);this.say(this.t1(this.G.uw2?264:249));if(e&&e.spell)this.effect(e.spell,{free:true});return true;}
@@ -250,10 +250,6 @@ class Game{
     if(e&&e.spell&&o.id>=304){if(!cl)this.say('You read the '+(this.R.obj.get(o.id)||{}).name+': '+e.name+'.');this.consume(o);if(cl&&this.needsMark(e.spell)){this.aiming={spell:e.spell};this.ui.changed('aim');return true;}this.effect(e.spell,{free:true});return true;}
     if(cl&&t&&o.id>=304&&o.id<320){this.say('You read the '+((this.R.obj.get(o.id)||{}).name||'scroll')+'...');this.say(t);this.fire(o,T_LOOK);return true;}
     if(this.ui.book&&t.length>60)this.ui.book(this.describe(o),t);else this.say(t||this.describe(o));this.fire(o,T_LOOK);return true;}
-  eat(o,c){const P=this.P,S=this.R.survival,uw2=this.G.uw2;let n=c.nutrition||10;if(P.hunger+Math.max(0,n)>S.hunger_max+20){this.say(this.t1(uw2?140:126));return false;}
-    if(c.use==='drink'||n<0){this.say(c.name.includes('water')?this.t1(uw2?252:237):c.name.includes('ale')?this.t1(uw2?254:239):this.t1(uw2?253:238));P.hunger=clamp(P.hunger+Math.max(4,n),0,S.hunger_max);}
-    else{P.hunger=clamp(P.hunger+n,0,S.hunger_max);const e=this.enchantOf(o);if(e&&e.spell)this.effect(e.spell,{free:true});/* the first game: "That loaf of bread tasted pretty good." (DOSBox, level 1, the loaf at 3, 34 eaten from the pack; hunger 192 to 208, its nutrition 16); ours said "The" */this.say((uw2?'The ':'That ')+c.name+(uw2?' '+this.t1(187+clamp(Math.floor(o.quality/13),0,4)):' '+this.t1(172+clamp(Math.floor(o.quality/13),0,4))));}
-    return this.consume(o);}
   /* the first game (DOSBox, things put in the pack by editing the save): a potion says "You quaff the potion in one gulp." and
      nothing more unless its spell has its own words; a wand says nothing and, with a spell that needs a mark (Magic Arrow), turns
      the pointer into the target and takes its charge only when the right button is pressed in the window (22 to 21). Classic does
@@ -1183,21 +1179,13 @@ class Game{
       if(name===String(F.ending))this.ui.ending('win');else this.ui.film([name]);}}
 
   /* ---------- time ---------- */
-  sleep(bed){const P=this.P,uw2=this.G.uw2,S=this.R.survival;if(this.npcs().some(n=>n.npc.attitude===0&&n.npc.goal===5&&this.dist(n)<7&&n.act!=='dying')){this.say(this.t1(14));return false;}if(this.liquid(P.x,P.y)==='water'){this.say(this.t1(20));return false;}
-    this.say(this.t1(uw2?(bed?23:15):15));const good=P.hunger>40;P.hp=Math.min(P.maxhp,P.hp+Math.round(P.maxhp*(good?bed?.9:.7:.3)));P.mana=Math.min(P.maxmana,P.mana+Math.round(P.maxmana*(good?1:.5)));P.fatigue=0;P.time+=S.sleep_hours*60;if(uw2){P.xclock[0]=Math.floor(P.time/20)%72;this.scdRun(1);}P.hunger=Math.max(0,P.hunger-S.sleep_hours*S.hunger_per_hour*.6);P.spells=[];
-    this.douse();
-    for(const o of this.all()){const l=this.R.light.get(o.id);if(l&&l.on&&l.minutes){o.quality=0;o.id=l.other;}}
-    const d=!uw2&&good?this.dream():null;this.say(this.t1(good?18:19));if(d)this.ui.film([d]);this.ui.ending('sleep');this.ui.changed('stats');return true;}
   /* the silver seed: planted on open ground it grows into a tree you come back to if you die */
   plant(o){const P=this.P;if(this.G.uw2)return false;const x=P.x+Math.sin(P.yaw)*.5,y=P.y+Math.cos(P.yaw)*.5,lq=this.liquid(x,y),t=this.tile(x,y);
     if(!t||t.type!==1&&!(t.type>=2&&t.type<=5)||lq||Math.abs(this.w.floorH(x,y)-P.z)>.3){this.say(this.t1(10));return true;}
     if(P.sapling){const L=this.level(P.sapling.no),tl=L&&L.tiles[Math.floor(P.sapling.y)*64+Math.floor(P.sapling.x)];if(tl){const k=tl.list.findIndex(q=>q.id===458);if(k>=0)tl.list.splice(k,1);}}
     this.consume(o);const tree=this.make(458);this.put(tree,x,y,this.w.floorH(x,y));P.sapling={no:this.no,x,y};this.say(this.t1(12));this.ui.changed('things');return true;}
   pickTree(o){const P=this.P;this.lift(o);P.sapling=null;this.give(this.make(290));this.say(this.t1(9));return true;}
-  /* Garamon's visits: a new dream each time you sleep well after going deeper than at your last dream */
-  dream(){const P=this.P,F=(this.R.films||{}).dreams||[],n=P.dreams|0;if(n>=F.length)return null;const deep=Math.max(P.deepest|0,this.no);
-    if(n>0&&deep<n&&(this.R.story||{}).dreams_follow_depth!==false)return null;P.dreams=n+1;return F[n];}
-  condition(){const P=this.P,uw2=this.G.uw2,h=(uw2?117:104)+clamp(Math.floor(P.hunger/29),0,8),f=(uw2?131:118)-clamp(Math.floor(P.fatigue/30),0,5),hr=Math.floor(P.time%1440/120),d=Math.floor(P.time/1440);
+  condition(){const P=this.P,uw2=this.G.uw2,h=(uw2?117:104)+clamp(Math.floor(P.hunger/30),0,8),f=(uw2?131:118)-clamp(Math.floor(P.fatigue/23),0,5),hr=Math.floor(P.time%1440/120),d=Math.floor(P.time/1440);
     return [this.t1(uw2?68:64)+' '+this.t1(h)+(uw2?' and ':' and ')+this.t1(f)+'.',uw2?'':this.t1(65)+' '+this.t1(411+this.no)+' '+this.t1(66),this.t1(uw2?69:67)+' '+this.t1(411+Math.min(d,60))+' '+this.t1(uw2?70:68),this.t1(uw2?72:70)+' '+this.t1((uw2?84:71)+hr)+'.',P.poison?this.t1(uw2?104:91)+' '+this.t1((uw2?97:84)+clamp(Math.floor(P.poison/4),0,4))+' '+this.t1(uw2?105:92):''].filter(Boolean).join('\n');}
   /* as in the original, a light only shines from a hand or a shoulder; one put away in the pack goes out */
   light(){let b=0;for(const s of LIGHT_SLOTS){const o=this.P.wear[s],l=o&&this.R.light.get(o.id);if(l&&l.on)b=Math.max(b,l.brightness);}return clamp(Math.max(b,this.on('light')),0,7);}
@@ -1210,7 +1198,7 @@ class Game{
 
   /* one step of play. inp: {fwd, side, turn, run, jump, up, down} each -1..1 or true */
   step(dt,inp){const P=this.P,M=this.R.movement;if(!P||P.dead||this.conv)return;dt=Math.min(dt,.05);this.clock+=dt;if(this.castWait>0)this.castWait-=dt;this.noiseStep(dt);
-    P.time+=dt*.1;                                         /* one second of play is six of the game's */
+    P.time+=dt/60;                                         /* the game's clock keeps real time: 256 of its parts a second, 3600 x 256 to an hour (UW.EXE 0x82030) */
     /* In water you swim, but, as in the original, only once you have moved there: a game loaded (or a player put) in water
        stands upright at the usual eye height until the first step (seen on DOSBox in the first level's water channel). */
     const boxes=(x,y)=>this.boxes(x,y).concat(this.bodies(x,y)),lq=P.z<=this.w.floorH(P.x,P.y)+.03?this.liquid(P.x,P.y):'',swim=lq==='water'&&!this.on('water_walk')&&(!!P.swimming||!!this.movedLast),fly=this.on('fly'),lev=fly||this.on('levitate');
@@ -1232,7 +1220,7 @@ class Game{
     this.movedLast=Math.hypot(P.x-ox,P.y-oy)>1e-4;if(this.movedLast&&this.picHold&&this.picHold.size){this.picHold.clear();this.ui.changed('things');}P.walk=(P.walk||0)+Math.hypot(P.x-ox,P.y-oy);if(!P.air&&Math.floor(P.walk/.75)!==this.foot){this.foot=Math.floor(P.walk/.75);if(l>0)this.ui.sound(swim?'swim':'step');}
     if(lq==='lava'&&!lev&&this.G.uw2&&P.xclock[3]===3){P.xclock[3]=4;this.say(this.t1(334));}   /* the oily mud bakes on (UW2.EXE 0x3332A) */
     if(lq==='lava'&&!lev){this.lavaT=(this.lavaT||0)-dt;if(this.lavaT<=0){this.lavaT=.8;const b=P.wear.feet;if(!(b&&/dragon/.test((this.R.obj.get(b.id)||{}).name||''))&&!this.G.uw2||this.G.uw2&&!this.on('fireproof'))this.hurt(this.R.survival.lava_damage,'lava');}}
-    if(swim){P.swim+=dt;const S=this.R.survival;if(P.swim>S.drown_seconds+P.skills.swimming*S.drown_per_swimming){P.swim-=3;this.hurt(3,'drown');this.ui.flash('#2040c0');}}else P.swim=Math.max(0,P.swim-dt*3);
+    /* the count of how worn out swimming has made you starts at 96 in the water, and is 16 out of it (UW.EXE 0x1C5DD) */if(swim){if(!this.wasSwim)P.swim=0x60;}else P.swim=0x10;this.wasSwim=swim;
     const k=Math.floor(P.y)*64+Math.floor(P.x);if(k!==this.lastTile){const was=this.lastTile;this.lastTile=k;this.see();if(this.G.uw2&&was>=0)this.leave(was);this.tread(k);}
     /* a move trigger at the bottom of a pit (the first level's way down at 47, 53): the square is entered at the top, out of the
        trigger's height, so it goes off as you fall past its height (in the original you fall into the pit and arrive on level 2, unhurt) */
@@ -1257,14 +1245,9 @@ class Game{
   push(dt){if((this.pushWait=(this.pushWait||0)-dt)>0)return;const P=this.P,X=Math.floor(P.x),Y=Math.floor(P.y);
     for(const [i,j] of [[0,1],[0,-1],[1,0],[-1,0]]){const t=this.w.tile(X+i,Y+j);if(!t||t.type)continue;if((i?(i>0?X+1-P.x:P.x-X):(j>0?Y+1-P.y:P.y-Y))>.24||(Math.sin(P.yaw)*i+Math.cos(P.yaw)*j)<.35)continue;
       for(const o of t.list.slice())if([416,432].includes(o.id)&&Math.abs(Z(o.z)-P.z)<1){this.pushWait=1.5;this.trigger(o,o);this.teleporting=false;return;}}}
-  slowTick(dt){this.slow=(this.slow||0)+dt;if(this.slow<1)return;this.slow-=1;const P=this.P,S=this.R.survival;const min=.1;
+  slowTick(dt){this.slow=(this.slow||0)+dt;if(this.slow<1)return;this.slow-=1;const P=this.P;
     for(const s of P.spells)s.left-=1;const n=P.spells.length;P.spells=P.spells.filter(s=>s.left>0);if(P.spells.length!==n)this.ui.changed('spells');
-    P.hunger=Math.max(0,P.hunger-S.hunger_per_hour*min/60);P.fatigue=Math.min(180,P.fatigue+min/6);
-    this.reg=(this.reg||0)+min*(this.on('regen')?25:1);if(this.reg>=S.regen_minutes){this.reg=0;if(P.hunger>0&&!P.poison&&P.hp<P.maxhp)P.hp++;else if(P.hunger<=0){this.hurt(1,'hunger');this.say(this.t1(17));}}
-    this.mreg=(this.mreg||0)+min*(1+P.skills.mana/6)*(this.on('mana_regen')?20:1);if(this.mreg>=S.regen_minutes/2){this.mreg=0;if(P.mana<P.maxmana)P.mana++;}
-    if(P.poison){this.pois=(this.pois||0)+1;if(this.pois>=8){this.pois=0;P.poison--;this.hurt(1+Math.floor(P.poison/6),'poison');}}
-    this.douse();
-    for(const o of this.all()){const l=this.R.light.get(o.id);if(l&&l.on&&l.minutes){o.burn=(o.burn||0)+min;if(o.burn>=l.minutes/6){o.burn=0;o.quality--;if(o.quality<=0){o.quality=0;o.id=l.other;this.say('Your '+this.R.obj.get(o.id).name+' goes out.');this.ui.changed('inv');}}}}
+    this.douse();this.sec20=(this.sec20||0)+1;if(this.sec20>=(this.G.uw2?20:21)){this.sec20=0;this.turn20();}
     this.ui.changed('stats');}
 
   /* ---------- creatures ---------- */
@@ -1373,7 +1356,7 @@ class Game{
     this.ui.changed('level');this.ui.changed('inv');this.ui.changed('stats');}
 }
 const b2=b=>b.z1;
-need('./special.js','UWSpecial').install(Game);
+need('./special.js','UWSpecial').install(Game);need('./survive.js','UWSurvive').install(Game);
 need('./scd.js','UWScd').install(Game);
 const api={Game,WEAR,isDoor,isTrap,isTrig,isNpc};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.UWGame=api;

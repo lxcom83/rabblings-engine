@@ -56,7 +56,12 @@ class View{
   /* a picture as the game's colour numbers (in red); colour 0 is see-through unless the picture is solid */
   image(p){const c=document.createElement('canvas');c.width=p.w;c.height=p.h;const g=c.getContext('2d'),d=g.createImageData(p.w,p.h),a=d.data,pal=this.G.pal;for(let i=0;i<p.px.length&&i<p.w*p.h;i++){const v=p.px[i];if(!v&&!p.solid)continue;if(p.rgb){a[i*4]=pal[v*3];a[i*4+1]=pal[v*3+1];a[i*4+2]=pal[v*3+2];}else a[i*4]=v;a[i*4+3]=255;}g.putImageData(d,0,0);return c;}
   /* the colours of every colour number at every darkness step, from the game's palette and LIGHT.DAT */
-  lut(){const L=this.G.lightmap,pal=this.G.pal,d=new Uint8Array(256*17*4);for(let l=0;l<17;l++)for(let i=0;i<256;i++){const o=(l*256+i)*4;if(l===16){d[o+3]=255;continue;}const v=L&&L.length>=4096?L[l*256+i]:i,k=L&&L.length>=4096?1:1-l/16;d[o]=pal[v*3]*k;d[o+1]=pal[v*3+1]*k;d[o+2]=pal[v*3+2]*k;d[o+3]=255;}
+  /* seeing things (a mushroom, the potion, a spell), one of three ways at random till it wears off (UW.EXE 0x7DF59, UW2.EXE 0x96F7F): the pictures'
+     rows jump about, the colours are another of the game's palettes, or the darkness tables are nonsense */
+  seeing(){const P=this.g&&this.g.P,on=!!P&&!P.dead&&((P.trip|0)>0||this.g.on('hallucinate')>0);if(on===!!this.odd)return;if(on){const r=n=>Math.floor(Math.random()*n),o=this.odd={k:r(3),pal:this.G.pals[r(8)]||this.G.pal,a:r(64),b:r(32),warp:new Map()};
+      if(o.k===2){const L=this.G.lightmap.slice();for(let i=256;i<4096;i++)L[i]=i&255?r(256):0;for(let i=1;i<16;i++)L[i*256+1]=0;o.map=L;}}else this.odd=null;this.lut();}
+  warped(t){const o=this.odd;if(!o||o.k!==0||!t)return t;let w=o.warp.get(t);if(!w){const m=t.h>32?o.a:o.b,px=new Uint8Array(t.w*t.h);for(let y=0;y<t.h;y++){const f=(y&m)*t.w;for(let x=0;x<t.w;x++)px[y*t.w+x]=t.px[f+x];}w={w:t.w,h:t.h,px};o.warp.set(t,w);}return w;}
+  lut(){const L=this.odd&&this.odd.map||this.G.lightmap,pal=this.odd&&this.odd.k===1?this.odd.pal:this.G.pal,d=new Uint8Array(256*17*4);for(let l=0;l<17;l++)for(let i=0;i<256;i++){const o=(l*256+i)*4;if(l===16){d[o+3]=255;continue;}const v=L&&L.length>=4096?L[l*256+i]:i,k=L&&L.length>=4096?1:1-l/16;d[o]=pal[v*3]*k;d[o+1]=pal[v*3+1]*k;d[o+2]=pal[v*3+2]*k;d[o+3]=255;}
     if(this.U.uLut.value)this.U.uLut.value.dispose();const t=new THREE.DataTexture(d,256,17,THREE.RGBAFormat);t.magFilter=t.minFilter=THREE.NearestFilter;t.needsUpdate=true;this.U.uLut.value=t;}
   /* how much of its brightness a picture keeps at each darkness step, through the game's own table: 16 steps and black */
   share(px){const L=this.G.lightmap,pal=this.G.pal,n=new Uint32Array(256);for(const v of px)if(v)n[v]++;const lum=c=>pal[c*3]*.3+pal[c*3+1]*.59+pal[c*3+2]*.11,out=[];let all=0;for(let c=1;c<256;c++)all+=n[c]*lum(c);
@@ -273,7 +278,7 @@ class View{
     for(const s of g.shots){if(!s.m){const t=this.shotPic(s);if(!t){s.m=new THREE.Group();}else{s.m=this.billboard(t,{glow:s.picture==='object'?0:1});this.setPic(s.m,t);}this.scene.add(s.m);this.flying=(this.flying||[]).concat({s,m:s.m});}s.m.position.copy(V(s.x,s.y,s.z-.08));s.m.rotation.y=yaw;}
     if(this.flying)this.flying=this.flying.filter(f=>{if(g.shots.includes(f.s))return true;this.scene.remove(f.m);return false;});
     this.fx=this.fx.filter(f=>{f.t+=dt;const i=Math.floor(f.t*12);if(i>=f.n){this.scene.remove(f.m);f.m.material.dispose();return false;}const t=f.pic(i);if(t)this.setPic(f.m,t);f.m.rotation.y=yaw;return true;});
-    this.dots(sh);this.r.render(this.scene,this.cam);if(this.small)this.wider();}
+    this.seeing();this.dots(sh);this.r.render(this.scene,this.cam);if(this.small)this.wider();}
   /* The originals' fillers take in every dot a face's edge touches, the card only those whose middle it covers: so the things made of
      faces (doors, pillars, chests) are drawn again half a dot to each side, just behind themselves, which fills the dots their edges
      touch (DOSBox, level 65: the pillars were a dot or two narrower and lower in ours) */
@@ -298,9 +303,9 @@ class View{
     /* the original's Detail setting (UW.EXE 0x21155): Very high has every picture, High leaves the ceiling plain, Medium the floors too, Low
        everything; a plain face is one colour, as dark as its whole square (squareStep) */
     const det=this.detail===undefined?3:this.detail,lm=G.lightmap,bare=(p,c,X,Y)=>p&&{w:p.w,h:p.h,plain:lm[this.squareStep(X,Y,P,sh)*256+c]};
-    ra.straight=det===1&&!two;const W={tiles:L.tiles,floor:(t,X,Y)=>{const n=L.tex.floors[t.ftex]??L.tex.floors[0];return det>1?G.floors[n]:bare(G.floors[n],G.floorPlain[n],X,Y);},wall:(t,X,Y)=>{const n=L.tex.walls[t.wtex];return det>0?G.walls[n]:bare(G.walls[n],G.wallPlain[n],X,Y);},ceiling:(t,X,Y)=>det>2?G.floors[L.tex.ceil]:bare(G.floors[L.tex.ceil],G.floorPlain[L.tex.ceil],X,Y),door:t=>t.list.some(o=>o.id>=320&&o.id<336),patch:t=>t.list.filter(o=>o.id===366||o.id===367).map(o=>this.objs.get(o)).filter(v=>v&&v.patch&&v.patch.tex).map(v=>v.patch)};
+    ra.straight=det===1&&!two;const W={tiles:L.tiles,floor:(t,X,Y)=>{const n=L.tex.floors[t.ftex]??L.tex.floors[0];return det>1?this.warped(G.floors[n]):bare(G.floors[n],G.floorPlain[n],X,Y);},wall:(t,X,Y)=>{const n=L.tex.walls[t.wtex];return det>0?this.warped(G.walls[n]):bare(G.walls[n],G.wallPlain[n],X,Y);},ceiling:(t,X,Y)=>det>2?this.warped(G.floors[L.tex.ceil]):bare(G.floors[L.tex.ceil],G.floorPlain[L.tex.ceil],X,Y),door:t=>t.list.some(o=>o.id>=320&&o.id<336),patch:t=>t.list.filter(o=>o.id===366||o.id===367).map(o=>this.objs.get(o)).filter(v=>v&&v.patch&&v.patch.tex).map(v=>v.patch)};
     for(const v of this.objs.values())if(v.patch)v.patch.m.visible=false;
-    ra.draw({x:P.x,y:P.y,z:Math.min(3.95,P.z+this.eye)-ra.L.up/256,yaw:P.yaw,pitch:this.cam.rotation.x},W,[sh[1],sh[0],sh[3],sh[2]],G.lightmap,{unlit:!!this.U.uVoid.value});
+    ra.draw({x:P.x,y:P.y,z:Math.min(3.95,P.z+this.eye)-ra.L.up/256,yaw:P.yaw,pitch:this.cam.rotation.x},W,[sh[1],sh[0],sh[3],sh[2]],this.odd&&this.odd.map||G.lightmap,{unlit:!!this.U.uVoid.value});
     /* water and lava move by turning part of the colour table round, so every dot of those colours turns with it */
     for(let i=0,o=0;i<px.length;i++,o+=4){let v=px[i];if(two){if(v>=3&&v<11)v=v<8?3+(v-3+495-k%5)%5:8+(v-8+297-k%3)%3;else if(v>=224&&v<240)v=v&~3|v+k&3;}else if(v>=16&&v<64){if(v<21)v=16+(v-16+495-k%5)%5;else if(v<24)v=21+(v-21+297-k%3)%3;else if(v>=48)v=v&~3|v+k&3;}col[o]=v;let q=Math.min(1,z[i])*255;const a=Math.floor(q);dep[o]=a;q=(q-a)*255;const b=Math.floor(q);dep[o+1]=b;dep[o+2]=Math.floor((q-b)*255);}
     u.cT.value.needsUpdate=u.dT.value.needsUpdate=true;}

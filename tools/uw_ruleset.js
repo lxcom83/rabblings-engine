@@ -122,15 +122,10 @@ combat:
   spare_strength: 14  # a creature's strength / this is added to its damage; the player's strength / this to his (ours)
   easy_damage: 0.6    # damage taken when playing on Easy (ours)
 
-survival:             # (ours) game minutes; one real second is six game seconds
+survival:             # hunger, sleep, healing, poison and swimming follow the program itself (underworld/survive.js)
   hunger_start: 192   # the original's own start
-  hunger_max: 255
-  hunger_per_hour: 12
-  sleep_hours: 8
-  regen_minutes: 6    # one point of vitality; mana is quicker with the mana skill
-  drown_seconds: 40
-  drown_per_swimming: 6
-  lava_damage: 6
+  hunger_max: 255     # nothing more can be eaten past this
+  lava_damage: 6      # (ours)
 
 sounds:               # game event: the original's sound effect (its number in SOUND/SOUNDS.DAT); a list picks in turn
   step: [1, 2]        # Step2, two pitches
@@ -175,17 +170,16 @@ films:                # the original's films, by their file names (CUTS/CSnnn.Nx
   intro: ${uw2?'["000", "001"]':'["000"]'}
   credits: "012"
   ending: ${uw2?'"002"':'"001"'}
-  death: "403"${uw2?'':`
+  death: "403"${uw2?'\n  dreams: ["030", "031", "032", "033", "034", "035", "036"]   # dreams while you sleep: the first four as the story goes on, the rest by chance':`
   tyball_dies: "002"   # when Tyball falls
   arial_thanks: "003"
   sapling: "402"   # dying with a silver tree planted
-  dreams: ["030", "031", "032", "033", "034", "035", "036", "037"]   # Garamon's visits while you sleep, in order`}
+  dreams: ["030", "031", "032", "033", "034", "035", "036", "037", "040", "041"]   # Garamon's visits while you sleep: the first four in order, the rest by chance`}
 
 story:                # how the story events play; our choices where the original's exact rule is not known
 ${uw2?`  gem_returns: true        # dying away from Britannia wakes you by the great blackrock gem (string 361)
   gem_free_choice: false   # true: touching the gem lets you pick any world, lit or not
-  timer_tick: 1            # (ours) seconds in one tick of a timer trigger`:`  silver_tree: true        # a planted silver tree brings you back when you die; "once" uses it up, false turns it off
-  dreams_follow_depth: true   # a new Garamon dream needs you to have gone deeper since the last one`}
+  timer_tick: 1            # (ours) seconds in one tick of a timer trigger`:`  silver_tree: true        # a planted silver tree brings you back when you die; "once" uses it up, false turns it off`}
 
 world:
   picture_scale: 64   # picture dots to a square

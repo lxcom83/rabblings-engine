@@ -121,4 +121,13 @@ if(dir&&which==='uw2'){const files=new Map();for(const s of ['DATA','CRIT'])for(
  ok(SCD.transform(5,7,5)===0&&SCD.transform(4,7,5)===5&&SCD.transform(3,6,2)===12,'variable operations');}
 /* a door kept open in the game's own data is stored three quarters of a square up; its frame stands on the floor, open or shut */
 {const {Game}=require('../underworld/game.js'),f=Game&&Game.prototype.doorUp;ok(f&&f({id:334,flags:4,z:120},{floor:12})===24&&f({id:326,flags:4,z:120},{floor:12})===24&&f({id:326,flags:0,z:120},{floor:12})===0&&f({id:334,flags:0,z:96},{floor:12})===0,'an open door\'s frame stands on the floor');}
+/* food, rest and the clock (survive.js), and the dream plant */
+{const {Game}=require('../underworld/game.js'),R=rules('uw1'),mr=Math.random,said=[];const g=Object.create(Game.prototype);Object.assign(g,{G:{uw2:false,text:{get:()=>''}},R,ui:{msg:t=>said.push(t),changed(){},flash(){},sound(){},ending(){},film(){},shake(){}},no:0,L:{tiles:[]},
+  P:{str:20,int:15,hp:10,maxhp:40,mana:0,maxmana:20,skills:{mana:12,swimming:0},hunger:200,unfed:64,fatigue:64,drink:0,poison:3,time:0,spells:[],quest:{},xclock:[],vars:[],pack:[],wear:{},x:5.5,y:5.5,z:0,maxload:200}});g.npcs=()=>[];g.all=()=>[];g.liquid=()=>'';g.load=()=>0;g.died=()=>{};
+ const P=g.P;Math.random=()=>.5;g.turn20();ok(P.poison===3&&P.hunger===200,'nothing happens in the first twenty seconds');g.turn20();g.turn20();ok(P.poison===2&&P.hp===7&&P.mana===1,'each minute poison bites and wears off, and mana comes back');
+ for(let i=3;i<24;i++)g.turn20();ok(P.hunger===195&&P.fatigue===65&&P.hp===5,'each eighth minute you hunger, tire and mend');
+ ok(!g.feed(80)&&P.hunger===195&&g.feed(20)&&P.hunger===215&&P.hp===13,'no more than 255 goes in; food mends');
+ P.hp=20;g.sleep(1);ok(P.time===9*60&&P.hp===40&&P.fatigue===0&&P.hunger===215-40&&P.mana>1,'a night in a bedroll');
+ ok(g.dream(1)==='032'&&g.dream(1)==='033','dreams come in order, the second of them only from level 2 down');g.no=1;ok(g.dream(1)==='031','and then');g.no=0;
+ Math.random=()=>0;P.str=3;P.drink=60;P.hp=30;g.ambush=()=>true;const o={id:190,quality:40};g.consume=()=>true;g.eat(o,{name:'port',use:'drink',nutrition:-8});ok(P.drink===63-16,'strong drink fells the weak');Math.random=mr;}
 console.log(bad?bad+' of '+n+' checks failed':'all '+n+' checks passed');process.exit(bad?1:0);})();
