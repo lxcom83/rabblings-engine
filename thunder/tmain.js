@@ -90,32 +90,56 @@ function hudOn(art){$('mapsel').style.display=$('files').style.display='none';HU
 /* (ours) the painted bar and frame under the game's own words (painted.js); while its pictures load, or if one is missing, the game's own are drawn */
 let PAINT=false,PT=null;
 function paintDraw(a){const want=!!(WIDE&&WIDE.style!=='original'&&HUD&&window.TSPainted),c=$('hudhd');if(!want||hudState.screen){PAINT=false;if(c&&!c.hidden)c.hidden=true;return;}if(!PT)PT=new TSPainted(c);
- const one=m=>({key:m.portrait,face:m.portrait!=null&&HUD.small[m.portrait]?PT.face(HUD.small[m.portrait],hudS.pal,m.portrait):null,f:m.max?Math.max(0,m.hp)/m.max:0,hurt:m.hp<=0||m.hp<m.max*.3,dead:m.hp<=0}),K=hudState.combat&&!hudState.combat.resolving?hudState.combat:null,IC=HUD.PAINT;
- PAINT=PT.draw({frame:WIDE.frame,facing:a,active:hudState.active,hot:hudState.hot,down:hudState.down,on:hudState.on,party:party.map(one),buttons:IC,combat:K?{key:K.portrait,face:K.portrait!=null&&HUD.small[K.portrait]?PT.face(HUD.small[K.portrait],hudS.pal,K.portrait):null,f:K.maxhp?K.hp/K.maxhp:0,icons:(K.icons||[]).map(i=>i?{n:i.icon,ok:!!i.ok,pic:HUD.CB[i.icon]?PT.face(HUD.CB[i.icon],hudS.pal,'c'+i.icon):null}:null),hot:K.hot,down:K.down}:null},{W:innerWidth,H:innerHeight,k:innerWidth/WIDE.w,ky:innerHeight/200,dx:WIDE.dx});c.hidden=!PAINT;}
-function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%256+256)%256;paintDraw(a);
+ const one=m=>({key:m.portrait,face:m.portrait!=null&&HUD.small[m.portrait]?PT.face(HUD.small[m.portrait],hudS.pal,m.portrait):null,f:m.max?Math.max(0,m.hp)/m.max:0,hurt:m.hp<=0||m.hp<m.max*.3,dead:m.hp<=0}),K=hudState.combat&&!hudState.combat.resolving?hudState.combat:null;
+ PAINT=PT.draw({frame:WIDE.frame,facing:a,active:hudState.active,hot:hudState.hot,down:hudState.down,on:hudState.on,party:party.map(one),buttons:sideButtons(!!hudState.combat),garg:[0,1].map(i=>PT.faces.get('corner'+i)||PT.piece(HUD.corner(i),hudS.pal,'corner'+i)),combat:K?{key:K.portrait,face:K.portrait!=null&&HUD.small[K.portrait]?PT.face(HUD.small[K.portrait],hudS.pal,K.portrait):null,f:K.maxhp?K.hp/K.maxhp:0,icons:(K.icons||[]).map(i=>i?{n:i.icon,ok:!!i.ok,pic:HUD.CB[i.icon]?PT.face(HUD.CB[i.icon],hudS.pal,'c'+i.icon):null}:null),hot:K.hot,down:K.down}:null},{W:innerWidth,H:innerHeight,k:innerWidth/WIDE.w,ky:innerHeight/200,dx:WIDE.dx});c.hidden=!PAINT;WIDE.buttons=PAINT?sideButtons(!!hudState.combat):null;}
+/* (ours) the full screen's buttons: the game's own three on the left of the faces; where the window leaves room at the side, six more that stay in a fight
+   too, and three for walking about in place of the right-hand ones. {id, pic, tip, x, y, w, h, off}, in the original's pixels */
+let RUN=false;
+const canPause=()=>!busy&&(!fight||fight.classic&&!fight.busy&&!fight.panel&&!!hudState.combat&&!hudState.combat.resolving);
+function sideButtons(inFight){const out=[],dx=WIDE.dx,add=(id,pic,tip,x,y,w,h,off)=>out.push({id,pic,tip,x,y,w:w||18,h:h||15,off:!!off}),side=dx>=28;
+ if(!inFight){add('missile','missile','Shoot',18,170);add('spell','spell','Cast a spell (C)',36,170);add('crouch','crouch','Crouch',27,185);}
+ if(side){const L=[['map','map','Map (M)'],['disk','save','Load or save',inFight],['options','options','Options (O)'],['bag','bag','Bag (I)',inFight],['journal','journal','Journal'],['sound','sound',sndOn?'Sound off':'Sound on',!sndOn]],n=dx>=46?3:2,w=n===3?18:13,h=n===3?15:10,x0=(-dx+15-n*w)/2;L.forEach((b,i)=>add(b[0],b[1],b[2],x0+(i%n)*w,170+Math.floor(i/n)*h,w,h,b[3]));
+  if(!inFight){add('use','use','Use (E)',268,170);add('run','run','Run (Shift)',286,170);add('look','look','Look up and down',277,185);}}
+ else if(!inFight){add('map','map','Map (M)',268,170);add('disk','save','Load or save',286,170);add('options','options','Options (O)',277,185);}
+ return out;}
+/* (ours) a small map in the bottom corner: what has been seen round the party. A click opens the whole map, the wheel shows more or less */
+let mapSpan=Math.max(9,Math.min(41,+SET.get('mapSpan',17)||17)),mapSig='';
+function mapWalls(){return {w:W,door:i=>!!doorAt(i),wallN:i=>!!(M.L.nA[i]||M.L.nB[i]||plainEdge(i,'n')),wallW:i=>!!(M.L.wA[i]||M.L.wB[i]||plainEdge(i,'w'))};}
+function cornerMap(){const c=$('hudmap'),on=!!(WIDE&&WIDE.dx>=28&&M&&window.TSPainted&&SET.get('cornermap','on')!=='off'&&!hudState.screen&&$('front').hidden);if(!on){if(!c.hidden){c.hidden=true;mapSig='';}return;}
+ const k=innerWidth/WIDE.w,u=innerHeight/200,z=Math.round(Math.min(WIDE.dx+10,72)*k),dpr=Math.min(2,devicePixelRatio||1),S=seen[mapNo]||new Set(),sig=[z,dpr,mapNo,S.size,Math.round(P.x*16),Math.round(P.y*16),Math.round(P.yaw*40),mapSpan,PAINT,doorObjs.length,worldDirty].join();if(sig===mapSig)return;mapSig=sig;
+ if(c.hidden)c.hidden=false;Object.assign(c.style,{width:z+'px',height:z+'px',right:Math.round(1.5*u)+'px',bottom:Math.round(1.5*u)+'px'});c.width=c.height=Math.round(z*dpr);const g=c.getContext('2d'),p=hudS.pal,col=v=>'rgb('+p[v*3]+','+p[v*3+1]+','+p[v*3+2]+')';g.setTransform(dpr,0,0,dpr,0,0);
+ TSPainted.map(g,z,PAINT?4.5*u:3,{...mapWalls(),seen:S,x:P.x,y:P.y,yaw:P.yaw,span:mapSpan,col:{floor:'#5b4b40',wall:'#d8c29a',door:'#9c3a22',party:'#ffd257'}});
+ if(PAINT)PT.rim(g,z,u);else{g.strokeStyle='#4b363c';g.lineWidth=3;g.strokeRect(1.5,1.5,z-3,z-3);g.strokeStyle='#8a6d72';g.lineWidth=1;g.strokeRect(3.5,3.5,z-7,z-7);}}
+{const c=$('hudmap');c.addEventListener('pointerdown',e=>{e.preventDefault();if(canPause())openMap();});c.addEventListener('contextmenu',e=>e.preventDefault());c.addEventListener('wheel',e=>{e.preventDefault();mapSpan=Math.max(9,Math.min(41,mapSpan+(e.deltaY>0?4:-4)));SET.set('mapSpan',mapSpan);},{passive:false});}
+function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%256+256)%256;paintDraw(a);cornerMap();
  HUD.draw(hudS,{text:hudState.combat?null:hudState.text,textY:hudState.textY,entry:hudState.entry,wide:!!WIDE,painted:PAINT,party:party.map(m=>({portrait:m.portrait,hp:m.hp,maxhp:m.max,splat:m.splatUntil>performance.now()?m.splat:null})),active:hudState.active,facing:a,hot:hudState.hot,down:hudState.down,on:hudState.on});
  if(hudState.combat&&RULES){if(hudState.combat.resolving){/* while the round is fought the party's portraits show, and what happens is written in the 3D window */const F=HUD.font,[ox,oy]=RULES.combat.bar.order_text_at||[20,147];if(F&&hudState.combat.order){hudS.text(F,hudState.combat.order,ox+1,oy+1,{9:36,11:36});hudS.text(F,hudState.combat.order,ox,oy);}}else HUD.combat(hudS,hudState.combat,RULES.combat.bar||{},PAINT);}
  if(hudState.spell&&RULES)HUD.spell(hudS,hudState.spell,RULES.combat.spell_panel);
  if(hudState.info&&hudState.info.until>performance.now()&&HUD.font){let y=VIEW0[1]+10;for(const row of hudState.info.lines){for(const [x,t] of row){const X=VIEW0[0]+(x===0?20:x===8?28:x);hudS.text(HUD.font,t,X+1,y+1,{9:36,11:36});hudS.text(HUD.font,t,X,y);}y+=9;}}
  if(!hudState.combat&&!hudState.text&&hudState.note&&hudState.note.until>performance.now()&&HUD.font){const [ox,oy]=hudState.note.x!=null?[Math.max(2,Math.min(318-(HUD.font.width?HUD.font.width(hudState.note.t):0),hudState.note.x)),Math.max(2,hudState.note.y)]:[20,147];hudS.text(HUD.font,hudState.note.t,ox+1,oy+1,{9:36,11:36});hudS.text(HUD.font,hudState.note.t,ox,oy);}
  if(hudState.overlay&&hudState.overlayClip){const f=hudState.overlay,[cx,cy,cw,ch]=hudState.overlayClip;for(let y=cy;y<Math.min(cy+ch,f.h);y++)for(let x=cx;x<Math.min(cx+cw,f.w);x++){const v=f.px[y*f.w+x];if(v)hudS.px[y*320+x]=v;}}   /* a weapon swing stays inside the view */
- else if(hudState.overlay)hudS.draw(hudState.overlay,...(hudState.overlayAt||[0,0]));
+ else if(hudState.overlay&&!(WIDE&&hudState.overlay.w===320&&!hudState.overlayAt))hudS.draw(hudState.overlay,...(hudState.overlayAt||[0,0]));
  if(hudState.screen)hudState.screen.draw(hudS);
  if(WIDE)return hudWide();
  const d=hudImg.data,P2=hudS.pal;for(let i=0;i<64000;i++){const v=hudS.px[i];if(!v){d[i*4+3]=0;continue;}d[i*4]=P2[v*3];d[i*4+1]=P2[v*3+1];d[i*4+2]=P2[v*3+2];d[i*4+3]=255;}$('hud').getContext('2d').putImageData(hudImg,0,0);}
 /* (ours) the full screen: the same bar, compass and words in the middle, and the game's own frame (if the player wants one) out at the window's edges */
+/* a spell's picture reaches the window's own edges: its middle keeps its shape (an orb stays round) and the stretch between is drawn out, more the nearer the edge */
+let spreadOf=null;
+function spread(W){if(spreadOf&&spreadOf.length===W)return spreadOf;const t=new Uint16Array(W),h=W/2,KEEP=56,a=h-KEEP,b=160-KEEP,f=d=>{if(d<=KEEP)return d;let lo=0,hi=1;for(let i=0;i<22;i++){const m=(lo+hi)/2;(b*m+(a-b)*m*m<d-KEEP)?lo=m:hi=m;}return KEEP+b*lo;};
+ for(let x=0;x<W;x++){const d=x+.5-h;t[x]=Math.max(0,Math.min(319,Math.floor(160+Math.sign(d)*f(Math.abs(d)))));}return spreadOf=t;}
 function hudWide(){const c=$('hud'),W=WIDE.w,dx=WIDE.dx,g=c.getContext('2d');if(c.width!==W||hudImg.width!==W){c.width=W;hudImg=g.createImageData(W,200);}
- const d=hudImg.data,P=hudS.pal,F=WIDE.frame&&!PAINT?HUD.frame(W):null,dim=!!hudState.screen;
- for(let y=0,q=0;y<200;y++)for(let x=0;x<W;x++,q+=4){const X=x-dx;let v=X>=0&&X<320?hudS.px[y*320+X]:0;if(!v&&F)v=F[y*W+x];if(!v){d[q]=d[q+1]=d[q+2]=0;d[q+3]=dim?200:0;continue;}d[q]=P[v*3];d[q+1]=P[v*3+1];d[q+2]=P[v*3+2];d[q+3]=255;}
+ const d=hudImg.data,P=hudS.pal,F=WIDE.frame&&!PAINT?HUD.frame(W):null,dim=!!hudState.screen,O=hudState.overlay&&!hudState.overlayClip&&!hudState.overlayAt&&hudState.overlay.w===320?hudState.overlay:null,R=O?spread(W):null;
+ for(let y=0,q=0;y<200;y++)for(let x=0;x<W;x++,q+=4){const X=x-dx;let v=O&&y<O.h?O.px[y*320+R[x]]:0;if(!v&&X>=0&&X<320)v=hudS.px[y*320+X];if(!v&&F)v=F[y*W+x];if(!v){d[q]=d[q+1]=d[q+2]=0;d[q+3]=dim?200:0;continue;}d[q]=P[v*3];d[q+1]=P[v*3+1];d[q+2]=P[v*3+2];d[q+3]=255;}
  g.putImageData(hudImg,0,0);}
 /* where the 320 by 200 screen lies in the page: its left and top edge and the size of one of its pixels */
 function hudGeo(){const r=$('hud').getBoundingClientRect(),k=r.width/(WIDE?WIDE.w:320);return {left:r.left+(WIDE?WIDE.dx*k:0),top:r.top,k,ky:r.height/200};}
 {const c=$('hud'),at=e=>{const o=hudGeo();return [Math.floor((e.clientX-o.left)/o.k),Math.floor((e.clientY-o.top)/o.ky)];};
  c.addEventListener('contextmenu',e=>e.preventDefault());
- c.addEventListener('pointermove',e=>{if(!HUD)return;if(hudState.screen){hudState.screen.move(...at(e));c.style.cursor='default';return;}const h=HUD.hit(...at(e));if(hudState.onSpellMove)hudState.onSpellMove(...at(e));if(hudState.combat&&fight&&fight.classic){cHover(HUD.combatIcon(...at(e),RULES.combat.bar));c.style.cursor='default';return;}const hot=h.button||null;if(hot!==hudState.hot)hudState.hot=hot;c.style.cursor=hudState.onText?(HUD.word(...at(e))?'pointer':'default'):h.view?viewCursor(...at(e)):'default';});
+ c.addEventListener('pointermove',e=>{if(!HUD)return;if(hudState.screen){hudState.screen.move(...at(e));c.style.cursor='default';return;}const h=HUD.hit(...at(e));if(hudState.onSpellMove)hudState.onSpellMove(...at(e));const wb=!!(WIDE&&WIDE.buttons);if(wb){const t=h.tip||'';if(c.title!==t)c.title=t;}else if(c.title)c.title='';if(hudState.combat&&fight&&fight.classic){if(wb)hudState.hot=h.button||null;cHover(HUD.combatIcon(...at(e),RULES.combat.bar));c.style.cursor='default';return;}const hot=h.button||null;if(hot!==hudState.hot)hudState.hot=hot;c.style.cursor=hudState.onText?(HUD.word(...at(e))?'pointer':'default'):h.view?viewCursor(...at(e)):'default';});
  c.addEventListener('pointerdown',e=>{if(!HUD)return;if(hudState.screen){e.preventDefault();hudState.screen.down(...at(e),e.button);return;}const h=HUD.hit(...at(e));
   if(hudState.onText&&(h.view||h.frame)){e.preventDefault();hudState.onText(...at(e));return;}
   if(hudState.onSpell){e.preventDefault();hudState.onSpell(...at(e));return;}
+  if(h.button&&h.tip!==undefined&&hudState.combat&&fight){e.preventDefault();hudState.down=h.button;setTimeout(()=>{hudState.down=null;},150);hudButton(h.button);return;}
   if(hudState.combat&&fight&&fight.classic){e.preventDefault();const i=HUD.combatIcon(...at(e),RULES.combat.bar);if(i>=0){cPick(i);return;}
    if(h.view&&e.button===2){const fo=foeAt(...at(e));if(fo)foeInfo(fo);return;}
    if(h.view){/* the rule book: left-click a creature to make it the one all attacks go to */const [cx,cy]=at(e),V=VIEW;let best=null,bd=40;const v=new THREE.Vector3();
@@ -128,6 +152,11 @@ function hudButton(b){if(b==='crouch'){hudState.on.crouch=!hudState.on.crouch;cr
  if(b==='spell'){/* Cast Spell on the Adventure Screen: the active character (right-click a portrait to choose) */const m=party[hudState.active|0];if(!m||m.hp<=0||busy||fight)return;
   if(!(m.spells&&m.spells.length)){toast(m.name.split(' ')[0]+' knows no spells.');return;}busy=true;hudState.on.spell=true;spellPanel(m).then(async c=>{if(c)await castSpell(m,c);hudState.on.spell=false;busy=false;});return;}
  if(b==='missile'){fireMissile();return;}
+ if(b==='sound'){audio();setSound(!sndOn);return;}if(b==='run'){RUN=!RUN;hudState.on.run=RUN;return;}
+ if(b==='look'){FREELOOK=!FREELOOK;hudState.on.look=FREELOOK;if(!FREELOOK)P.pitch=0;else toast('Click the view and move the mouse to look. Esc lets go.');return;}
+ if(b==='use'){if(!fight)useHere();return;}if(b==='bag'){if(!fight)openSheet(hudState.active|0);return;}
+ if((b==='map'||b==='options'||b==='journal')&&fight&&canPause()){b==='options'?openOptions():openMap(b==='journal');return;}
+ if(b==='journal'){if(!busy&&!fight)openMap(true);return;}
  if(busy||fight)return;if(b==='map'){openMap();return;}if(b==='options'){openOptions();return;}if(b==='disk'){openSaves();return;}}
 let crouch=false;
 /* ---------- the automap, options and load / save screens (screens.js) ---------- */
@@ -136,8 +165,8 @@ function noteSeen(){if(!M)return;const k=mapNo,S=seen[k]||(seen[k]=new Set());co
 function openScreen(sc){if(hudState.screen)closeScreen();busy=true;for(const k in keys)keys[k]=false;if(document.exitPointerLock)document.exitPointerLock();hudState.screen=sc;
  const kh=e=>{e.preventDefault();e.stopPropagation();sc.key(e.key);};addEventListener('keydown',kh,true);sc._off=()=>{removeEventListener('keydown',kh,true);};}
 function closeScreen(){const sc=hudState.screen;if(sc&&sc._off)sc._off();hudState.screen=null;busy=false;}
-function openMap(){const ctx={map:{w:W,door:i=>!!doorAt(i),water:i=>false,wallN:i=>!!(M.L.nA[i]||M.L.nB[i]||plainEdge(i,'n')),wallW:i=>!!(M.L.wA[i]||M.L.wB[i]||plainEdge(i,'w'))},seen:seen[mapNo]||new Set(),x:P.x,y:P.y,facing:P.yaw,name:T.MAPS[mapNo-1],journal};
- openScreen(new TSScreens.AutoMap(hudArt,ctx,closeScreen));}
+function openMap(book){const ctx={map:{...mapWalls(),water:i=>false},seen:seen[mapNo]||new Set(),x:P.x,y:P.y,facing:P.yaw,name:T.MAPS[mapNo-1],journal};
+ const sc=new TSScreens.AutoMap(hudArt,ctx,closeScreen);if(book===true){sc.journal=true;sc.page=1e9;}openScreen(sc);}
 function doorAt(i){const x=i%W,y=Math.floor(i/W);return doors&&(doors[y*256+x]!==undefined);}
 /* shops (stores.yaml): open on script event 59 */
 const watch={};   /* each shop's watchfulness against thieves (game) */
@@ -1543,7 +1572,7 @@ function regen(dt){if(fight||!party.length)return;const G=(RULES&&RULES.levels&&
   if(REGEN.n%(G.mana_every||250)===0)for(const m of party)if(m.hp>0&&m.mp<m.mmax)m.mp=Math.min(m.mmax,m.mp+1+Math.floor(Math.random()*Math.max(1,CB.scale(Math.trunc(m.st[2]/3),true))));
   if(REGEN.n%(G.health_every||500)===0)for(const m of party)if(m.hp>0&&m.hp<m.max)m.hp=Math.min(m.max,m.hp+((m.race==='troll')?2:1));}}
 function frame(t){const dt=Math.min(.05,(t-frame.last)/1000||0);frame.last=t;if(!M){V.render();return;}if(!$('front').hidden&&!LAB)return;   /* the start-up screens are showing: the world waits */regen(dt);noteSeen();
- if(!busy&&!fight){const sp=(keys.ShiftLeft?4:2.4)*dt;let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;if(keys.KeyA)s--;if(keys.KeyD)s++;
+ if(!busy&&!fight){const sp=(!!keys.ShiftLeft!==RUN?4:2.4)*dt;let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;if(keys.KeyA)s--;if(keys.KeyD)s++;
   if(keys.ArrowLeft||keys.KeyQ)P.yaw+=2.2*dt;if(keys.ArrowRight)P.yaw-=2.2*dt;
   if(f||s){const sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);tryMove((-sn*f+cs*s)*sp,(-cs*f-sn*s)*sp);}
   const sq=Math.floor(P.x)+','+Math.floor(P.y);if(sq!==P.sq){if(P.sq){const [ox,oy]=P.sq.split(',').map(Number);leftSquare(ox,oy);}P.sq=sq;}}
@@ -1567,7 +1596,7 @@ const SAVEPLACE={store:()=>SAVES,slots:[0,1,2,3].map(k=>[String(k),'Place '+(k+1
  save(k){if(!SAVES)return 'Choose your game files first.';const d=gameState();d.name=T.MAPS[mapNo-1]+' '+new Date().toLocaleDateString();d.when=Date.now();const r=SAVES.save(String(k),d,d.name);return r.ok?'':r.error;},
  load(k){const r=SAVES.load(String(k));if(!r.ok){toast(r.error);return;}closeScreen();$('front').hidden=true;busy=false;loadState(r.data);}},KEEP=RabMenu.savesFor(SAVEPLACE);
 const RMENU=RabMenu.create({game:'thunderscape',title:'Thunderscape',how:HOW,fade:true,cancel(){if(hudState.screen||hudState.spell)dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',cancelable:true}));},saves:KEEP.tab,leave:KEEP.leave,
- settings:[{id:'frame',tab:'how',under:'view',label:'Frame',type:'choice',def:'painted',options:[['painted','Painted'],['original','Original'],['off','None']],get:()=>{const v=SET.get('frame','painted');return ['painted','original','off'].includes(v)?v:'painted';},set:v=>{SET.set('frame',v);fit();},note:'What goes round the full screen: painted bone and roots, the game\'s own carving, or only the bar.'},...LOOK.rows,{id:'light',tab:'how',label:'Darkness',type:'choice',def:'game',options:[['game','Original'],['smooth','Smooth'],['bright','None']],get:()=>lightMode,set:v=>setLight(v),note:'How the dark falls off: in steps square by square as the original, without steps, or not at all.'},
+ settings:[{id:'frame',tab:'how',under:'view',label:'Frame',type:'choice',def:'painted',options:[['painted','Painted'],['original','Original'],['off','None']],get:()=>{const v=SET.get('frame','painted');return ['painted','original','off'].includes(v)?v:'painted';},set:v=>{SET.set('frame',v);fit();},note:'What goes round the full screen: painted bone and roots, the game\'s own carving, or only the bar.'},{id:'cornermap',tab:'how',under:'view',label:'Corner map',type:'toggle',def:true,get:()=>SET.get('cornermap','on')!=='off',set:v=>{SET.set('cornermap',v?'on':'off');mapSig='';},note:'A small map in the corner of the full screen. Click it for the whole map, turn the wheel to see more or less.'},...LOOK.rows,{id:'light',tab:'how',label:'Darkness',type:'choice',def:'game',options:[['game','Original'],['smooth','Smooth'],['bright','None']],get:()=>lightMode,set:v=>setLight(v),note:'How the dark falls off: in steps square by square as the original, without steps, or not at all.'},
   {id:'snd',tab:'sound',label:'Sound',type:'toggle',def:true,get:()=>sndOn,set:v=>setSound(v)},...[['music','Music'],['sfx','Effects'],['voice','Voices']].map(([k,label])=>({id:k,tab:'sound',label,type:'toggle',def:true,get:()=>!!OPT[k],set:v=>{OPT[k]=v;saveOpt(OPT);}})),
   {id:'freelook',tab:'test',label:'Free look',type:'toggle',def:false,get:()=>FREELOOK,set:v=>{FREELOOK=!!v;if(!FREELOOK){P.pitch=0;if(document.exitPointerLock&&document.pointerLockElement)document.exitPointerLock();}},note:'(ours) Look around with the mouse: click empty view to start, Esc to stop. A click on a thing still uses it.'},
   {id:'debug',tab:'test',label:'Debug',type:'toggle',def:false,get:()=>DEBUG,set:v=>{DEBUG=!!v;drawDebug();},note:'Shows the map, square, height and facing in the corner, with the last few problems found.'},

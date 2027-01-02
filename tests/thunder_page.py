@@ -43,6 +43,9 @@ with sync_playwright() as pw:
         if p.evaluate("()=>PAINT"): break
         p.wait_for_timeout(250)
     ok(p.evaluate("()=>PAINT&&!$('hudhd').hidden"), 'the painted frame and bar are drawn')
+    r=p.evaluate("""()=>{const o={};const B=WIDE.buttons;o.n=B.length;o.apart=B.every((a,i)=>B.every((b,j)=>i===j||a.x+a.w<=b.x+.01||b.x+b.w<=a.x+.01||a.y+a.h<=b.y+.01||b.y+b.h<=a.y+.01));o.hit=B.every(b=>HUD.hit(b.x+b.w/2,b.y+b.h/2).button===b.id);o.map=!$('hudmap').hidden;
+      const R=spread(WIDE.w);o.edge=R[0]<=1&&R[WIDE.w-1]>=318&&R.every((v,i)=>!i||v>=R[i-1]);hudButton('journal');o.book=!!(hudState.screen&&hudState.screen.journal);closeScreen();return o}""")
+    ok(r['n']==12 and r['apart'] and r['hit'], 'twelve buttons, none over another, each where it is drawn'); ok(r['map'], 'the corner map shows'); ok(r['edge'], "spell pictures reach the window's edges"); ok(r['book'], 'the journal opens from its button')
     p.evaluate("()=>{SET.set('frame','original');fit()}"); p.wait_for_timeout(400); ok(p.evaluate("()=>!PAINT&&$('hudhd').hidden"), "and the game's own instead when chosen"); p.evaluate("()=>{SET.set('frame','painted');fit()}")
     p.evaluate("()=>HOW.choose('view','c')"); p.wait_for_timeout(300); ok(p.evaluate("()=>!WIDE&&$('hud').width===320"), 'and the original screen comes back')
     p.evaluate("()=>{busy=false;partyDies();0}")

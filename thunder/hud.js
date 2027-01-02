@@ -9,7 +9,7 @@ const L={top:[24,18,0],bottom:[25,0,166],left:[26,0,0],right:[27,302,0],garg:[[2
   slot:{x:56,y:171,dx:35,w:28,h:26},bar:{shape:38,x:86,y:171},
   /* the action buttons: four pictures each (up, lit, down, off), where they sit, and what they do (rule book page 3) */
   buttons:[['missile',4,19,171],['spell',12,36,171],['crouch',16,28,185],['map',0,269,171],['disk',8,286,171],['options',20,278,185]]};   /* checked in DOSBox 29 Dec: the square at the top right opens Load/Save, the round 0 below opens Options */
-class Hud{constructor(art){this.PAINT=[['missile','missile',19,171],['spell','spell',36,171],['crouch','crouch',28,185],['map','map',269,171],['disk','journal',286,171],['options','options',278,185]];this.A=art.shp('ALL');this.small=art.shp('SMALLPRT');this.font=art.font('SMALL');this.CB=art.shp('COMBAT');this.SP=art.shp('SPELL');}
+class Hud{constructor(art){this.A=art.shp('ALL');this.small=art.shp('SMALLPRT');this.font=art.font('SMALL');this.CB=art.shp('COMBAT');this.SP=art.shp('SPELL');}
   /* st = {party:[{portrait, hp, maxhp}], active, facing (0-255, 0 east), hot / down (button id), on: {button id: lit}, text: [lines]} */
   draw(S,st){const A=this.A;S.px.fill(0);
     const put=(k,x,y)=>S.draw(A[k],x,y);if(st.painted);else if(st.wide)this.top(S);else{put(...L.left);put(...L.right);put(...L.top);for(const g of L.garg)put(...g);}
@@ -42,6 +42,9 @@ class Hud{constructor(art){this.PAINT=[['missile','missile',19,171],['spell','sp
     for(let x=dx+320,k=0;x<W;x+=L.end,k++)put(bot,x,L.bottom[2],{a:bot.w-L.end,b:bot.w,flip:!(k&1)});
     put(A[L.left[0]],0,0);put(A[L.right[0]],W-18,0);put(A[L.garg[0][0]],18,16);put(A[L.garg[1][0]],W-18-65,16);
     this._f={W,px};return px;}
+  /* a top corner of the game's frame, whole: the post's head, the long horns and the gargoyle under them, as one picture (side 0 left, 1 right) */
+  corner(side){const w=98,h=37,px=new Uint8Array(w*h),x0=side?320-w:0,A=this.A;for(const [k,x,y] of [side?L.right:L.left,L.top,L.garg[side]]){const s=A[k];if(!s)continue;for(let j=0;j<s.h&&y+j<h;j++)for(let i=0;i<s.w;i++){const v=s.px[j*s.w+i],X=x+i-x0;if(v&&X>=0&&X<w)px[(y+j)*w+X]=v;}}
+    return {w,h,px};}
   /* the box a riddle's answer is typed in (MAIN.EXE 0x6f175 the box, 0x6f1df the letters): 120 by 30, letters 8 in and 13 down, a winking mark after them */
   ask(S,e){const [x,y,w,h]=e.at,B=this.A[L.bar.shape],F=this.font;for(let j=0;j<h;j++)for(let i=0;i<w;i++){const ed=i<1||j<1||i>=w-1||j>=h-1,in2=!ed&&(i<2||j<2||i>=w-2||j>=h-2);S.px[(y+j)*320+x+i]=ed||in2&&(i+j)%2?115:36;}
     const x1=S.text(F,e.s,x+8,y+13,null);if(e.wink)for(let j=0;j<7;j++)for(let i=0;i<4;i++)S.px[(y+13+j)*320+x1+1+i]=114;}
@@ -76,7 +79,7 @@ class Hud{constructor(art){this.PAINT=[['missile','missile',19,171],['spell','sp
   /* the blue health bar: the picture's own colours, cut down from the top as health falls */
   bar(S,i,f,empty){const B=this.A[L.bar.shape];if(!B)return;const x=L.bar.x+i*L.slot.dx,y=L.bar.y,keep=Math.round(B.h*f);
     for(let j=0;j<B.h;j++)for(let k=0;k<B.w;k++)S.px[(y+j)*320+x+k]=j>=B.h-keep?B.px[j*B.w+k]:16;}
-  hit(x,y){for(const [id,k,bx,by] of L.buttons){const s=this.A[k];if(s&&x>=bx&&x<bx+s.w&&y>=by&&y<by+s.h)return {button:id};}
+  hit(x,y){const wb=this.wide&&this.wide.buttons;if(wb){for(const b of wb)if(x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h)return {button:b.id,tip:b.tip};}else for(const [id,k,bx,by] of L.buttons){const s=this.A[k];if(s&&x>=bx&&x<bx+s.w&&y>=by&&y<by+s.h)return {button:id};}
     if(y>=L.slot.y&&y<L.slot.y+L.slot.h){const i=Math.floor((x-L.slot.x)/L.slot.dx);if(i>=0&&i<6&&x-L.slot.x-i*L.slot.dx<L.slot.w)return {slot:i};}
     const w=this.wide;if(w){if(y>=166&&(w.frame||x>=0&&x<320))return {frame:true};return {view:true};}
     if(y>=166||x<18||x>=302)return {frame:true};return {view:true};}}
