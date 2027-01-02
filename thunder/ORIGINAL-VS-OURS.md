@@ -163,7 +163,6 @@ In the code (`thunder/tmain.js`, `thunder/gen.js`, `thunder/screens.js`), marked
 - the value a potion's spell resists and is resisted with (the item's number)
 - the plain panel that shows Identify's details until the original's is seen
 - how things standing in a square are lit (to be compared on screen in the playthrough)
-- which edge of a square a door stands on, and doors opened by a script staying open
 - Use (E) works what is in the middle of the view, and failing that what is one square in front (`tmain.js`, `useHere`); the original has only the click
 - J jumps, 56 high in 0.7 seconds, stopped by ceilings: for testing, not in the original
 - a trap missile's speed (6 squares a second) and no sound (`tmain.js`, `stepTraps`)
@@ -174,3 +173,10 @@ In the code (`thunder/tmain.js`, `thunder/gen.js`, `thunder/screens.js`), marked
 - **(ours)** Creatures beyond a slab (another storey) do not see the party or join its fight.
 - **Right-click** on an item names it above the pointer (program 0x3b183). Free look is a Testing toggle and never comes on from a click on a thing.
 - **Script texts are numbered from 1** (event 33): every text had been shown one too far on (the club wall's failure said the door was held by magic; picking up Bert's club asked him to join instead of describing the club; the bridge questions were the wrong ones). Fixed 31 Dec.
+
+## 2 Jan 2027 (the owner's play test)
+- Riddles: typed answers work as in the program. Ours adds an OK button and lets Escape give an empty answer; the original only takes Enter.
+- Doors: locks, keys, lock picking, doors that stay open, doors that shut themselves, speeds and sounds are the program's. Ours keeps a double door opening outward from both sides; the original's leaves meet in the middle when seen from behind.
+- Flags 1 to 199 are kept for each map, as in the original's own map files. Saves made before this put their low flags on the map they were saved on, and doors on maps already visited stay unlocked.
+- "Endless golems" (BOWELS2): golems rush out each time those doors are opened until the boilers are shut down. That is the original's script, not a fault; they come in turn as silver, copper and steel.
+- Between rounds the party turns to face a creature that is left (ours).

@@ -54,7 +54,7 @@ function asciiz(b,o,max){let s='';for(let i=o;i<o+max&&b[i]>=32&&b[i]<127;i++)s+
 function readDoors(b){const out=[];let o=0;const trigAt1=p=>trigAt(b,p);
  while(o+0x19+0x27<=b.length){const x=u16(b,o+2),y=u16(b,o+4),t={tag:'DOOR',kind:u16(b,o),x:x/64,y:y/64,z:u16(b,o+6),door:true,trigs:[]};let p=o+0x19;
   if(u32(b,o+0x15)){for(let n=0;n<32;n++){const [tr,q,next]=trigAt1(p);t.trigs.push(tr);p=q;if(!next)break;}}
-  t.pic=asciiz(b,p+2,10);t.front=/^wall\d+$/.test(t.pic)?+t.pic.slice(4):u16(b,p+12)-207;{const s2=u16(b,p+26);t.back=s2>207?s2-207:t.front;}   /* both sides show the named picture unless +0x33 names another lump (0x10b0c) */t.flags=u16(b,p+16);t.off=b[p+21];t.alongY=!!(t.flags&0x10);t.neg=b[p+20]>127;   /* +0x2d below 0: a sliding door goes the other way, a lifting one sinks (0x10a72, 0x2423a) */
+  t.pic=asciiz(b,p+2,10);t.front=/^wall\d+$/.test(t.pic)?+t.pic.slice(4):u16(b,p+12)-207;{const s2=u16(b,p+26);t.back=s2>207?s2-207:t.front;}   /* both sides show the named picture unless +0x33 names another lump (0x10b0c) */t.flags=u16(b,p+16);t.off=b[p+21];t.alongY=!!(t.flags&0x10);t.neg=b[p+20]>127;t.speed=t.neg?256-b[p+20]:b[p+20];t.key=b[p+18];{const v=u16(b,p+24);t.lock=t.flags&4?-1:v>32767?v-65536:v;}t.sndOpen=1000+(b[p+28]||116);t.sndShut=1000+(b[p+29]||117);   /* the key's item number, how hard the lock is to pick (flags bit 4: cannot be), its sounds (0x10abc, 0x14b55-0x14b75, 0x150fc) */   /* +0x2d below 0: a sliding door goes the other way, a lifting one sinks (0x10a72, 0x2423a) */
   if(t.trigs.length)t.name=t.trigs[0].name;o=p+0x27;if(o<=b.length&&x<4096&&y<4096)out.push(t);}
  return out;}
 /* objects, items and creatures, read in order as MAIN.EXE does (0x106bf, 0x10be2, 0x1116c): the shared head (with a script kept

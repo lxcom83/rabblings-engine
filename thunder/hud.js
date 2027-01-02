@@ -25,7 +25,11 @@ class Hud{constructor(art){this.A=art.shp('ALL');this.small=art.shp('SMALLPRT');
        (the script's ~(n*word) marks) in gold. A line is a string or a list of {s, n} pieces; n marks an answer. */
       const F=this.font,SH={9:36,11:36},GOLD={9:114,11:115};let y=st.textY||118;
       for(const line of st.text){let x=20;for(const p of (typeof line==='string'?[{s:line}]:line)){S.text(F,p.s,x+1,y+1,SH);const x1=S.text(F,p.s,x,y,p.n?GOLD:null);
-          if(p.n)this.words.push({n:p.n,x0:x,x1,y0:y-1,y1:y+F.h+1});x=x1;}y+=9;}}}
+          if(p.n)this.words.push({n:p.n,x0:x,x1,y0:y-1,y1:y+F.h+1});x=x1;}y+=9;}}
+    if(st.entry&&this.font)this.ask(S,st.entry);}
+  /* the box a riddle's answer is typed in (MAIN.EXE 0x6f175 the box, 0x6f1df the letters): 120 by 30, letters 8 in and 13 down, a winking mark after them */
+  ask(S,e){const [x,y,w,h]=e.at,B=this.A[L.bar.shape],F=this.font;for(let j=0;j<h;j++)for(let i=0;i<w;i++){const ed=i<1||j<1||i>=w-1||j>=h-1,in2=!ed&&(i<2||j<2||i>=w-2||j>=h-2);S.px[(y+j)*320+x+i]=ed||in2&&(i+j)%2?115:36;}
+    const x1=S.text(F,e.s,x+8,y+13,null);if(e.wink)for(let j=0;j<7;j++)for(let i=0;i<4;i++)S.px[(y+13+j)*320+x1+1+i]=114;}
   /* the Combat Menu bar (COMBAT.SHP 0) over the bottom of the screen: the character giving orders, their health, nine
      icons (each icon's pictures: plain, lit, pressed, shaded), the gold name of the icon under the pointer, and the
      character's last order in the 3D window. c: {portrait, hp, maxhp, icons, hot, down, tip, order} */
