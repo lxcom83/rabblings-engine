@@ -194,5 +194,5 @@ function stage(ctx){
  /* for tests: the window's colours for the first n beats */
  const many=(n,odd,spun)=>{const out=[],pal=ctx.pal();for(let t=0;t<n;t++){const s=ctx.scene(t);s.odd=odd;s.spun=spun;const px=v.paint(s);let q='';for(let y=T;y<B;y++)for(let x=L;x<R;x++){const c=px[y*W+x]*3;q+=String.fromCharCode(pal[c],pal[c+1],pal[c+2]);}out.push(btoa(q));}return out;};
  return {frame,many,on:()=>shown,forget(){v.forget();sig='';},again(){sig='';},canvas:c,get px(){return v.px;},get beat(){return beat;}};}
-root.XeenClassicView={create,stage,spots,lookOf,dot,painted,STRUCK,BOX:[L,T,R-L,B-T]};
+root.XeenClassicView={create,stage,spots,lookOf,dot,painted,shrunk,STRUCK,BOX:[L,T,R-L,B-T]};
 })(typeof self!=='undefined'?self:this);

@@ -65,7 +65,7 @@ The engine ships no game data. Players open their own copies, and the files stay
 | Ground effects (lava, falling from the sky and clouds, deep water) | Working | Levitate and Walk on Water work |
 | Sound effects and voices | Working | From the player's own files, the AdLib effects (steps, doors, blows, spells) included |
 | Music | Working | The game's own songs, chosen as the game chooses them and played as its Sound Blaster Pro driver plays them, on the shared AdLib chip (`audio/adlib.js`): close to recordings of the original, not exact |
-| The CD's spoken lines | Working | People speak from the player's own CD tracks (GOG's `MUSIC` folder). One wizard's track is not in GOG's folder: his words are shown |
+| The CD's spoken lines | Working | People speak from the player's own CD tracks: GOG's `MUSIC` folder, or a disc image with its sound in it (`.bin` with `.cue`, `.nrg`) |
 | Intro, ending and other films | Working | The company signs, opening, title menus, the films at towers, mines, dungeons, the sphinx and town gates, and the endings with their score, each compared with the original beside it |
 | Saving | Working | In the browser: an automatic save for each set of game files, and ten named ones. Any of them can be put in a file and brought back |
 | Mods | Working | Loaded on Xeen's own loading screen: rules by entry, and pictures, sounds and music in place of the game's |

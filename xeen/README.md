@@ -36,7 +36,7 @@ Playable from a new game in Clouds, Darkside and Swords of Xeen: walking, script
 - Fights run on the original's rules and screen: up to three monsters in the party's square, everyone in order of speed. Treasure is shared out once no monster is in view.
 - The other layouts keep their own boxes, with the same rules behind them.
 
-**Speech.** World of Xeen's CD version has people speak. Add GOG's `MUSIC` folder (choosing the whole game folder does) and they do: the maps' scripts say which track and from when to when.
+**Speech.** World of Xeen's CD version has people speak. Add GOG's `MUSIC` folder (choosing the whole game folder does) and they do: the maps' scripts say which track and from when to when. An image of the disc with its sound in it does as well: a `.bin` with its `.cue` (choose both, or a zip of both), or a `.nrg`. An `.iso`, and GOG's `.GOG` files, hold no sound.
 
 - The window on the world is painted from the game's own flat pictures as the original paints it (`view-classic.js`), and matches it dot for dot wherever we compared the two.
 - It starts as the original does: the company signs, the opening film, the title picture and its menus, ten places to save, Adventurer or Warrior. Films play at towers, mines, dungeons, the sphinx and the town gates; the endings end with the score. A key, a click or a tap skips a film, but not an ending, as in the original. The CD's `INTRO.CC` holds most of them.
