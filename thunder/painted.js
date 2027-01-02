@@ -33,10 +33,7 @@ class Painted{constructor(c){this.c=c;this.g=c.getContext('2d');this.I={};this.l
     /* the horned head over the corner map */
     if(s.mapZ){const ew=Math.min(s.mapZ*.82,F('head').width*t*1.1),eh=ew*F('head').height/F('head').width;g.drawImage(F('head'),w-1.5*u-s.mapZ/2-ew/2,h-1.5*u-s.mapZ-eh*.72,ew,eh);}
     /* the compass: horned and bound in roots, hung over the top beam as the original's; the letters slide on the parchment as the party turns */
-    {const i=F('compass'),cw=(s.frame?112:104)*u,k2=cw/i.width,x0=X(160)-cw/2,y0=-5*u,cx=x0+150*k2,cy=y0+70*k2,pw=580*k2,ch=94*k2;g.drawImage(i,x0,y0,cw,i.height*k2);
-     g.save();g.beginPath();g.rect(cx+14*k2,cy,pw-28*k2,ch);g.clip();g.textAlign='center';g.textBaseline='middle';const d=(450-s.facing*360/256)%360;
-     ['N','NE','E','SE','S','SW','W','NW'].forEach((q,i)=>{const a=((i*45-d+540+360)%360)-180;if(Math.abs(a)>85)return;g.globalAlpha=Math.min(1,(85-Math.abs(a))/25);g.font='700 '+ch*(i%2?.5:.82)+'px Georgia,serif';g.fillStyle=q==='N'?'#7a170c':'#26150d';g.fillText(q,cx+pw/2+a*pw*.0056,cy+ch*.57);});g.restore();g.globalAlpha=1;
-     const q=cx+pw/2,y1=cy-3*k2;g.fillStyle='#c0261a';g.strokeStyle='#3a0a06';g.lineWidth=.3*u;g.beginPath();g.moveTo(q-1.3*u,y1);g.lineTo(q+1.3*u,y1);g.lineTo(q,y1+2.6*u);g.closePath();g.fill();g.stroke();}
+    {const cw=(s.frame?112:104)*u;Painted.compass(g,F('compass'),X(160)-cw/2,-5*u,cw,s.facing);}
     /* a portrait: square, as the game's own, in a riveted rim; red for the one whose turn it is */
     const face=(x,f,active,hurt,dead)=>{const q=27.5*k,bx=X(x+13)-q/2,y0=Y(184)-q/2,r=q*.13,z=q-2*r;g.drawImage(I[active?'button-hi':f?'button':'button-off'],bx,y0,q,q);
       if(f){g.imageSmoothingEnabled=false;g.drawImage(f,bx+r,y0+r,z,z);g.imageSmoothingEnabled=true;}
@@ -52,6 +49,11 @@ class Painted{constructor(c){this.c=c;this.g=c.getContext('2d');this.I={};this.l
     return true;}
   /* the corner map's rim of roots, on its own canvas of size z */
   rim(g,z,u){const i0=this.I['f/top'],t=7*u;for(const [x,y,r] of [[0,0,0],[z,0,1],[z,z,2],[0,z,3]]){g.save();g.translate(x,y);g.rotate(r*Math.PI/2);const i=i0,w=i.width*t/i.height;g.beginPath();g.rect(0,0,z,t);g.clip();for(let q=0;q<z;q+=w)g.drawImage(i,q,0,w+1,t);g.restore();}}}
+/* the compass cw wide at x0, y0 */
+Painted.compass=function(g,i,x0,y0,cw,facing){const k2=cw/i.width,u=cw/112,cx=x0+150*k2,cy=y0+70*k2,pw=580*k2,ch=94*k2;g.drawImage(i,x0,y0,cw,i.height*k2);
+  g.save();g.beginPath();g.rect(cx+14*k2,cy,pw-28*k2,ch);g.clip();g.textAlign='center';g.textBaseline='middle';const d=(450-facing*360/256)%360;
+  ['N','NE','E','SE','S','SW','W','NW'].forEach((q,i)=>{const a=((i*45-d+540+360)%360)-180;if(Math.abs(a)>85)return;g.globalAlpha=Math.min(1,(85-Math.abs(a))/25);g.font='700 '+ch*(i%2?.5:.82)+'px Georgia,serif';g.fillStyle=q==='N'?'#7a170c':'#26150d';g.fillText(q,cx+pw/2+a*pw*.0056,cy+ch*.57);});g.restore();
+  const q=cx+pw/2,y1=cy-3*k2;g.fillStyle='#c0261a';g.strokeStyle='#3a0a06';g.lineWidth=.3*u;g.beginPath();g.moveTo(q-1.3*u,y1);g.lineTo(q+1.3*u,y1);g.lineTo(q,y1+2.6*u);g.closePath();g.fill();g.stroke();};
 /* the corner map: the squares seen round the party, north up. m = {w, seen, wallN(i), wallW(i), door(i), x, y, yaw, span (squares across), col: {floor, wall, door, party}} */
 Painted.map=function(g,z,pad,m){const c=z/2,s=(z-2*pad)/m.span,X=x=>c+(x-m.x)*s,Y=y=>c+(y-m.y)*s,R=Math.ceil(m.span/2)+1,px=Math.floor(m.x),py=Math.floor(m.y),L=Math.max(1.5,s*.16);g.fillStyle='#0d0a0b';g.fillRect(0,0,z,z);g.save();g.beginPath();g.rect(pad,pad,z-2*pad,z-2*pad);g.clip();
   const each=f=>{for(let y=Math.max(0,py-R);y<=Math.min(m.w-1,py+R);y++)for(let x=Math.max(0,px-R);x<=Math.min(m.w-1,px+R);x++){const i=y*m.w+x;if(m.seen.has(i))f(x,y,i);}};

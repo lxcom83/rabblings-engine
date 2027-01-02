@@ -52,5 +52,20 @@ with sync_playwright() as pw:
     for _ in range(2): p.wait_for_timeout(700); p.keyboard.press('Space')
     p.wait_for_timeout(1500); ok(p.evaluate("()=>!Object.keys(mapMem).length&&!Object.keys(vars).length"), 'nothing of a lost game is left for the next')
     begin()
+    # the phone layout (phone.js), in a page that says it is a phone
+    c = b.new_context(viewport={'width': 390, 'height': 664}, is_mobile=True, has_touch=True); d, p = p, c.new_page(); p.on('pageerror', lambda e: errs.append('phone: ' + str(e)[:300]))
+    p.goto('http://127.0.0.1:%d/thunder/index.html' % srv.server_address[1]); p.wait_for_selector('.rl-d1 input', state='attached')
+    p.locator('.rl-d1 input').nth(1).set_input_files(sys.argv[1:2]); p.wait_for_timeout(6000); p.locator('.rl-go').click(); p.wait_for_timeout(9000); begin(); quiet()
+    p.evaluate("()=>{fight=null;hudState.combat=null;busy=false;}"); p.evaluate("async()=>{await loadMap(3,33,26.5,0)}"); p.wait_for_timeout(900); quiet()
+    fits = "()=>{const r=[...document.querySelectorAll('#phone button,#phone canvas.map')].filter(e=>e.offsetWidth).map(e=>e.getBoundingClientRect());const over=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1;return TSPhone.on&&r.length>20&&r.every(a=>a.left>=-1&&a.top>=0&&a.right<=innerWidth+1&&a.bottom<=innerHeight+1)&&!r.some((a,i)=>r.some((b,j)=>j>i&&over(a,b)))&&isFinite(camera.aspect)}"
+    for w, h in ((390, 664), (360, 560), (430, 932), (844, 390), (667, 331), (932, 430), (820, 1180), (1180, 820)):
+        p.set_viewport_size({'width': w, 'height': h}); p.wait_for_timeout(700); ok(p.evaluate(fits), 'the phone buttons fit and keep apart at %d by %d' % (w, h))
+    p.set_viewport_size({'width': 390, 'height': 664}); p.wait_for_timeout(600); tap = lambda n: (p.locator('#phone button.tile[aria-label="%s"]' % n).tap(), p.wait_for_timeout(400))
+    k = p.locator('#phone .key[aria-label="Walk"]'); y = p.evaluate("()=>P.y"); k.dispatch_event('pointerdown', {'pointerId': 5, 'pointerType': 'touch'}); p.wait_for_timeout(700); k.dispatch_event('pointerup', {'pointerId': 5, 'pointerType': 'touch'}); ok(p.evaluate("()=>!keys.KeyW&&P.y") < y - .3, 'the walking pad walks, and stops when let go')
+    tap('Map'); ok(p.evaluate("()=>!!hudState.screen&&$('phone').hidden"), 'the map opens in the whole window'); p.keyboard.press('Escape'); p.wait_for_timeout(400); ok(p.evaluate("()=>!hudState.screen&&!$('phone').hidden"), 'and the buttons come back')
+    i = p.evaluate("()=>party.findIndex(m=>m.spells&&m.spells.length>1)"); p.locator('#phone .who').nth(i).tap(); p.wait_for_timeout(200); tap('Spell'); p.locator('#phone .list button').nth(1).tap(); p.locator('#phone .sheet button', has_text='+').tap(); p.wait_for_timeout(200)
+    ok(p.evaluate("()=>hudState.spell&&hudState.spell.sel===1&&hudState.spell.power===2"), 'a spell and its power are chosen from the list'); p.locator('#phone .sheet button', has_text='Cancel').tap(); p.wait_for_timeout(300); ok(p.evaluate("()=>!hudState.spell&&!busy&&$('phone').querySelector('.sheet').hidden"), 'the spell list closes')
+    p.evaluate(ask); p.wait_for_timeout(600); p.keyboard.type('bravery'); p.keyboard.press('Enter'); p.wait_for_timeout(400); p.keyboard.press('Space'); p.wait_for_timeout(300); ok(p.evaluate("()=>window.__a") == 1, 'a riddle is answered on a phone')
+    c.close(); p = d
     ok(not errs, 'no errors on the page ' + '; '.join(errs[:3])); b.close()
 print('thunder page:', 'all passed' if not bad else '%d FAILED' % bad); sys.exit(bool(bad))
