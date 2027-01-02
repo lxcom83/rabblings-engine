@@ -1,9 +1,9 @@
 # MechWarrior 2: 31st Century Combat: how far it has come, for the progress page (docs/PROGRESS.md).
-# Checked against mw2/ORIGINAL-VS-OURS.md, tests/mw2.js and the code, 31 December 2026. Not listed until the engine owner says so.
+# Checked against mw2/ORIGINAL-VS-OURS.md, tests/mw2.js and the code, 31 December 2026.
 name: "MechWarrior 2: 31st Century Combat"
 group: "Older games"
-listed: false
-status: "Every mission can be fought, with the clan halls, their films and the mech lab. An early test."
+listed: true
+status: "Every mission can be fought, with the clan halls, their films and the mech lab. Being tested."
 tested: "DOS version 1.0 (July 1995) with its CD; and the expansion Ghost Bear's Legacy (DOS, with its CD)"
 play: "mw2/index.html"
 checks:

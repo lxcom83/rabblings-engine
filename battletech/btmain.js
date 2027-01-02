@@ -78,7 +78,7 @@ function put(k,t){const d=JSON.parse(t),r=STORE.save(String(k),d,label(d));if(r.
 /* the original's own saved games, GAME1 to GAME6: those in the player's folder can be brought in, and any of ours can be put in a file for the original */
 const OLD=[],old=amiga=>RabBTSaves.create({amiga,mechs:game.rules.mechs});
 const ORIGINAL={button:'For the original',why:'A saved game for the original, GAME1. Put it in the game\'s folder and load One there.',found:()=>game?OLD:[],is:f=>!/\.(rabsave|json)$/i.test(f.name),label:d=>label(d)+', from the original',
-  read(b){const k=RabBTSaves.kind(b.length);if(!k)throw new Error('This is not a saved game of BattleTech.');return old(k==='amiga').read(b);},write:d=>({name:'GAME1',blob:new Blob([old(D.prog.amiga).write(d)]),said:'Put GAME1 in the original\'s folder and load One there.'})};
+  read(b){const k=RabBTSaves.kind(b.length);if(!k)throw new Error('This is not a saved game of BattleTech.');return old(k==='amiga').read(b);},write:d=>({name:'GAME1',blob:new Blob([old(D.prog.amiga).write(d)],{type:'application/octet-stream'}),said:'Put GAME1 in the original\'s folder and load One there.'})};
 const KEEP=RabMenu.savesFor({original:ORIGINAL,store:()=>STORE,slots:[0,1,2,3,4,5].map(k=>[String(k),'Place '+(k+1)]),menu:()=>MENU,playing:()=>!!game&&!$('play').hidden,can:()=>!!game&&game.resting,save:k=>put(k,game.pack()),
   load(k){if(game.resting){queue.length=0;push({load:k});}else tellBox('Finish what is going on here first. Then load from the game\'s menu or this one.','Close');}});
 /* which way from the party to a place on the land (the original's own rule: a slant when neither way is twice the other) */

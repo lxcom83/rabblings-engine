@@ -15,7 +15,7 @@ for(const g of found){const t=fs.readFileSync(path.join(ROOT,g,'progress.yaml'),
  const s=P.sum(d);ok(s.score>=0&&s.score<=100&&s.stage>=1&&s.stage<=4&&s.stages.length===4,g+': overall '+s.score+'%, stage '+s.stage+' of 4, '+s.todo.length+' still to do');}
 /* the games the engine owner has listed (29 December 2026) */
 const listed=Object.keys(all).filter(g=>all[g].listed);
-ok(['redbaron','aotd','aces','xeen','underworld','thunder','quarantine','doom','roa2'].every(g=>listed.includes(g))&&listed.length===9,'the nine listed games: '+listed.join(', '));
+ok(['redbaron','aotd','aces','xeen','underworld','thunder','quarantine','doom','roa2','battletech','mw2'].every(g=>listed.includes(g))&&listed.length===11,'the eleven listed games: '+listed.join(', '));
 ok(['deep','skies','edefence','ascension'].every(g=>all[g]&&all[g].listed===false),'our own games wait with listed: false');
 /* the checker itself turns bad files away */
 const good=all.quarantine,bad=[[{...good,checks:{...good.checks,touch:'half'}},'a value that is not done, none, n/a or a number'],[{...good,checks:{...good.checks,touch:100}},'100 (that is done)'],
