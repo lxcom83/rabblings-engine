@@ -587,6 +587,62 @@
   "sundial": [
    238,
    238
+  ],
+  "verb-attack": [
+   140,
+   118
+  ],
+  "verb-bag": [
+   140,
+   118
+  ],
+  "verb-blank": [
+   140,
+   118
+  ],
+  "verb-book": [
+   140,
+   118
+  ],
+  "verb-cast": [
+   140,
+   118
+  ],
+  "verb-grab": [
+   140,
+   118
+  ],
+  "verb-look": [
+   140,
+   118
+  ],
+  "verb-map": [
+   140,
+   118
+  ],
+  "verb-options": [
+   140,
+   118
+  ],
+  "verb-person": [
+   140,
+   118
+  ],
+  "verb-talk": [
+   140,
+   118
+  ],
+  "verb-use": [
+   140,
+   118
+  ],
+  "vitals": [
+   780,
+   458
+  ],
+  "vitals-empty": [
+   780,
+   458
   ]
  },
  "turn": {

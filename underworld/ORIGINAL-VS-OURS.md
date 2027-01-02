@@ -1192,3 +1192,7 @@ The work of the passes above was joined to the engine as it is live (engine 1efa
 ## Our stand-ins, marked "(ours)"
 
 In `rulesets/underworld/uw1/` and `uw2/`, where a mod can change them: the strengths of the wider spells in `spells.yaml`, the fireball's burst, and how the music is picked. The fight, speed, hunger and timer numbers that were here are now the programs' (twenty-sixth pass).
+
+## 2 Jan 2027: darkness, and the painted bars of the full screen
+- The Rabblings look keeps the game's own darkness: its lit picture is the base and only real flames add to it (51 places compared).
+- Full screen on a wide window (wide.js, ours): six verbs, compass, flasks, message scroll, movement dial and two belts, after the owner's concept pictures. Keys 1 to 5 use the things on the belt and 6 to 0 cast the spells; Page Up, Page Down and Home look up, down and ahead there. "Painted bars" in the Rabblings menu turns them off. The Classic window is untouched.
