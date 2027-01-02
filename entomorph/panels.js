@@ -33,7 +33,7 @@ function add(S,D){const {w,uw,b,has,kind,sw}=S,P=S.P=D.surface(640,480),R=S.R.pl
   S.show=()=>{S.busyScreen=!!(S.full||S.layers.length||S.still||S.hold);if(S.full){S.full(P);return P;}if(S.hold||!S.world)return P;
     if(S.layers.length&&base)P.px.set(base);else{if(S.still){P.whole();P.put(S.still);}else S.paintWorld(P);S.paintPanel(P);if(S.layers.length)base=P.px.slice();}
     for(const l of S.layers)l(P);P.whole();return P;};
-  S.redraw=()=>{base=null;};
+  S.redraw=()=>{base=null;};S.under=()=>S.layers.length?base:null;/* the picture without what lies over it */
   const lay=f=>{if(!S.layers.length)base=null;S.layers.push(f);return ()=>{const i=S.layers.indexOf(f);if(i>=0)S.layers.splice(i,1);};};
 
   /* ---- pressing ---- */

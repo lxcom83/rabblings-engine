@@ -14,14 +14,14 @@
 (function(root){
 'use strict';
 const MARK=' (tested)';
-function create(c){c=c||{};const doc=c.document||root.document,clock=c.now||(()=>root.performance.now()),bad=[];let god=false,debug=false,box=null,n=0,since=clock(),fps=0,last=0;
+function create(c){c=c||{};const doc=c.document||root.document,clock=c.now||(()=>root.performance.now()),bad=[];let god=false,debug=false,box=null,n=0,since=clock(),fps=0,last=0,seen=since;
   const T={used:false,get god(){return god;},get debug(){return debug;},
     say(t){t=new Date().toTimeString().slice(0,8)+' '+String(t==null?'':t).trim().slice(0,160);if(bad.length&&bad[bad.length-1].slice(9)===t.slice(9))bad.pop();bad.push(t);if(bad.length>6)bad.shift();},
     name:t=>{t=String(t||'');return T.used&&!t.endsWith(MARK)?t+MARK:t;},
     setGod(v){v=!!v;if(v===god)return;god=v;if(god)T.used=true;if(c.god&&c.god.set)c.god.set(god);},
     setDebug(v){debug=!!v;draw(true);},
     goTo(v){if(v===''||v==null||!c.go)return;T.used=true;c.go.to(v);},
-    frame(){n++;const t=clock();if(t-since>=1000){fps=Math.round(n*1000/(t-since));n=0;since=t;}if(debug&&t-last>100)draw();},
+    frame(){n++;const t=clock();if(t-seen>1500){n=0;since=t;}seen=t;/* the page stood still: hidden, or a picture taken of it */if(t-since>=1000){fps=Math.round(n*1000/(t-since));n=0;since=t;}if(debug&&t-last>100)draw();},
     text(){let w='';try{w=c.where?c.where():'';}catch(e){w='(nowhere yet)';}return [w,fps+' frames a second'+(god?'   GOD':''),...bad].filter(Boolean).join('\n');}};
   function draw(){last=clock();if(!debug){if(box)box.hidden=true;return;}if(!box){box=doc.createElement('div');box.id='rabdebug';box.style.cssText='position:fixed;left:8px;top:8px;z-index:50;max-width:46vw;font:12px/1.35 monospace;color:#ffe9a8;background:rgba(0,0,0,.72);padding:6px 8px;border-radius:4px;pointer-events:none;white-space:pre-wrap';doc.body.appendChild(box);}
     box.hidden=false;const t=T.text();if(box.textContent!==t)box.textContent=t;}

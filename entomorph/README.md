@@ -25,6 +25,9 @@ the original's own five.
 - **A controller:** the stick walks; in lists and panels it moves a pointer. Names are written in a box with the device's own keyboard.
 - **Saves:** the Saves tab keeps thirty (packed small: about 140,000 characters for one that has been everywhere, where a browser gives a site about five million), and also reads and writes the original's own `SAVEn.DAT`.
 - **Testing (ours, off at every start):** a Debug box, God mode (no harm, health and mana stay full) and Go to map. A save made with them is marked "(tested)".
+- **Full screen (ours, off in Classic):** the world fills a wide screen, with the game's own tubes at the sides and its buttons below; talk, lists and the game's menu lie over it.
+  The game still plays by its own window, so nothing gets harder or easier, except that things asleep while out of sight wake at the wider edge.
+- **Manual:** the Manual tab opens the player's own copy (a PDF), with a search.
 - **How it plays (ours, off in Classic):** sharper pictures (crisp 2x, crisp 4x or smooth), and keys in lists.
 
 ## Code
@@ -37,6 +40,8 @@ the original's own five.
 | `acts.js` | What each thing is doing from one step of the clock to the next: walking, routes, fighting, carrying, dying |
 | `script.js` | Runs the game's own scripts, all 166 instructions |
 | `spells.js`, `hero.js`, `sim.js` | Spells; the hero's controls; the clock, worlds, camera, fades and saving |
+| `wide.js` | Full screen: what is shown round the game's own window, and where a press lands |
+| `manual.yaml` | Our own list of subjects for the manual's search, by page |
 | `scene.js`, `panels.js`, `front.js` | Painting, with `render/paint8.js`: the world, the frame, windows and lists, the title and endings |
 | `sound.js`, `pointers.js`, `rules.js` | Sound through the shared mixer; the game's mouse pointers; the ruleset |
 | `main.js` | The page: loading, showing, hearing, pressing, saving |

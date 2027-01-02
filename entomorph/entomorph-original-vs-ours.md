@@ -50,7 +50,9 @@ Each is on purpose, or cannot be told by a player.
 | Music track missing (no `.cue` given) | Asks for the CD | A line says so; the opening film uses its own sound |
 | Pointing at a mirrored picture | | The dot under the pointer is looked up in the picture as it is shown |
 | Saved games | Thirty files on disk | Thirty places in the browser, exported and imported as `.rabsave`. The original's own saves are read and written too |
-| **Rabblings button** (ours) | | On the game's own menu, under its five buttons, between Controls and Quit's row; drawn like them |
+| **Rabblings button** (ours) | | On the game's own menu: the bronze badge on the bare stone between its five buttons |
+| Full screen (ours, off) | A window of 520 by 360 dots | The world to the edges of a wide screen. Rules, camera and talk are those of the small window; things that sleep while out of sight wake at the wider edge |
+| Manual (ours) | A printed Rule Book | The player's own PDF, opened from the Rabblings menu |
 | Keys in lists (ours, off) | Mouse only | Under How it plays, or `menuKeys: true` in `rulesets/entomorph/play.yaml`: Esc, Enter, Y and N work |
 | Sharper pictures (ours, off) | Square dots | Under How it plays: crisp 2x, crisp 4x or smooth, worked out from the same picture |
 | Testing tools (ours, off) | | In the Rabblings menu: Debug, God mode, Go to map. Go to arrives where the game's own scripts would, or on the open ground nearest the map's middle; the map's own scenes then start as they would. In a save written for the original only the name can say "(tested)" |

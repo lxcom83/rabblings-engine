@@ -87,14 +87,14 @@ function add(S){const {w,sw,uw,b,sb,d,sd,on,off,has,kind,frame,four}=S,H=8,busyS
     const press=S.buttons&1,strikeKey=keys&A.act;let act=strikeKey|press,move=S.buttons&2;heldAct=heldAct&&!!act;heldMove=heldMove&&!!move;if(S.control===2){if(move&&!heldMove)S.toggled^=2;move=S.toggled;}
     const flags=uw(H,170);S.before={x:w(H,O.X),y:w(H,O.Y),frame:w(H,O.FRAME),state:b(H,O.STATE),face:S.facing(H)};S.setSwings(flags|1);
     /* the foot of the screen */
-    let hit=0,mx=mouse?I.x:-1,my=mouse?I.y:-1,point=0;FOOT.forEach((q,k)=>{if(!hit&&mx>=q[0]&&mx<q[2]&&my>=q[1]&&my<q[3]&&(k<3||S.slotMask>>(k-3)&1))hit=k+1;});if(hit)point=1;if(!press||heldAct)hit=0;
+    let hit=0,mx=mouse?I.x:-1,my=mouse?I.y:-1,point=0;if(!I.field)FOOT.forEach((q,k)=>{if(!hit&&mx>=q[0]&&mx<q[2]&&my>=q[1]&&my<q[3]&&(k<3||S.slotMask>>(k-3)&1))hit=k+1;});if(hit)point=1;if(!press||heldAct)hit=0;
     if(key===27)hit=1;else if(!S.held){if(key===65)hit=2;else if(key===83)hit=3;}else if(hit!==1)hit=0;
     if(hit&&hit<4){S.sound(88,127,64,NONE);let next=hit;while(next){I.typed.length=0;next=yield* S.panel(next);if(S.over)return;}S.buttons=S.charge=0;S.clock=S.now;if(S.changed)return;act=0;heldAct=false;S.redraw();}
     else if(hit>=4&&!(flags&48)){hold(hit-4);S.quiet|=4;}
     if(S.quiet){if(!act){S.quiet&=~1;if(!heldAct)S.quiet&=~4;}if(S.quiet){S.charge=S.swinging=0;act=0;if(!(S.quiet&4))heldAct=false;}}
     if(!heldAct&&!S.pushing&&S.charge&&!(flags&16)){let n=S.charge;while(n&&!(S.swings>>(n-1)&1))n--;S.swinging=n||S.swinging;S.charge=0;S.byKeys=S.prevKeys;}else{S.swinging=0;S.byKeys=strikeKey;}
     if(act&&!S.pushing&&!(flags&16)){if(!S.charge){S.charge=1;S.chargeAt=S.now;}else if(S.charge<S.mostSwing&&S.chargeAt+S.R.play.swing.strongAfter<S.now){S.charge++;S.chargeAt=S.now;}}
-    S.prevKeys=strikeKey;S.bumped=0;const V=S.view,inside=my>=V.y&&my<V.y+V.h&&mx>=V.x&&mx<V.x+V.w,wx=mx+S.cam.x-V.x,wy=my+S.cam.y-V.y;
+    S.prevKeys=strikeKey;S.bumped=0;const V=S.view,inside=I.field||my>=V.y&&my<V.y+V.h&&mx>=V.x&&mx<V.x+V.w,wx=mx+S.cam.x-V.x,wy=my+S.cam.y-V.y;
     let doing=S.task[H].state;if(doing===27)doing=0;const busy=()=>doing||has(H,O.F40,0x400)||uw(H,80)&0xfff||S.held;
     /* which way: the right button walks towards the pointer, or the arrow keys */
     let out=0,turn=0,dirs=0,dx=0,dy=0;const SX=w(H,O.SX),SY=w(H,O.SY),side=(q)=>(wy<q[0]?1:wy>q[2]?2:0)|(wx<q[1]?4:wx>q[3]?8:0);

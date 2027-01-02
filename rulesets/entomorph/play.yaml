@@ -17,6 +17,7 @@ hero:
   hook: 110
   hookEntry: 27
   idle: 1000
+  ready: [[162, 8], [164, 8], [170, 1], [190, 1], [192, 8], [194, 1]]   # what the opening scene sets on the hero (his step and arms), for a test that begins without it
 
 camera:
   step: 16

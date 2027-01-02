@@ -184,7 +184,7 @@ function add(S){const {w,sw,uw,b,sb,d,sd,on,off,has,kind,frame,face,four}=S,clam
     let ok=true;const c=(v,m)=>{if(v<-m){ok=false;return -m;}if(v>m){ok=false;return m;}return v;},dx=c(x-w(i,O.X),mx),dy=c(y-w(i,O.Y),my);if(!due(i))return false;sd(i,O.LAST,S.now);if(S.move(i,dy,dx,NONE,-1,-1)<0)ok=true;step(i,1);return ok;}
 
   /* ---- carrying a task on ---- */
-  const seen=(i,m)=>{const V=S.view;return w(i,O.X)>=S.cam.x-m&&w(i,O.X)<S.cam.x+V.w+m&&w(i,O.Y)>=S.cam.y-m&&w(i,O.Y)<S.cam.y+V.h+m;};S.onScreen=seen;
+  const seen=(i,m)=>{if(S.more&&m===40)return S.more(w(i,O.X),w(i,O.Y),m);const V=S.view;return w(i,O.X)>=S.cam.x-m&&w(i,O.X)<S.cam.x+V.w+m&&w(i,O.Y)>=S.cam.y-m&&w(i,O.Y)<S.cam.y+V.h+m;};S.onScreen=seen;
   S.tick=function*(i){const t=S.task[i];if(has(i,O.F40,0x400)&&t.state!==26)return;const m138=uw(i,O.F138);if(m138&2&&!seen(i,40))return;const was42=uw(i,O.F42);
     if(t.in&&S.within(i,t.in.who,t.in.r,t.in.blind)){const q=t.in;S.reg.other=q.who>=0?q.who:S.found;t.in=null;yield* S.trigger(i,q.file,q.entry);if(S.changed||!S.used(i))return;}
     if(t.out&&!S.within(i,t.out.who,t.out.r,t.out.blind)){const q=t.out;S.reg.other=S.find(q.who);t.out=null;yield* S.trigger(i,q.file,q.entry);if(S.changed||!S.used(i))return;}

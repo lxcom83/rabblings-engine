@@ -10,12 +10,12 @@ checks:
   files: done      # every kind of file on the CD the game uses (FORMATS.md); tests/entomorph.js
   plays: 90        # all worlds, scripts, creatures, spells and endings run by the program's rules; not yet played from start to end by a person. A guess
   compared: 85     # in step with the original on every map; films by eye, and sound by the engine owner's ear (3 January 2027). A guess at what is left
-  extras: 20       # sharper pictures and keys in lists, off in Classic; the testing tools; nothing larger yet. A guess
+  extras: 40       # full screen, sharper pictures and keys in lists, off in Classic; the manual; testing tools; painted frame art asked for. A guess
   yaml: done       # rulesets/entomorph/ (five files) with a README
   mods: done       # mods laid over the ruleset in Step 2 of the loading screen
   saves: done      # lib/saves.js, thirty places as the original has, with .rabsave export and import
   origsaves: done  # SAVEn.DAT read and written, played on in both games on 32 of 33 maps; the last stops the original
   menu: done       # the badge, the shared menu, and the Rabblings button on the game's own menu
   touch: 75        # hold to walk, tap to use, buttons, a box for names; made-up touches only, no real phone yet. A guess
-  screens: 75      # the picture fits any window with its shape kept, buttons beside or under it; upright phone tried. A guess
+  screens: 85      # full screen on wide windows and phones held sideways; upright, the picture with its buttons under it. A guess
   controller: 75   # play, lists, panels and names; made-up presses only. A guess

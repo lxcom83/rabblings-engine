@@ -9,6 +9,7 @@ The Rabblings Engine is made by Lucas Morrow. These people and projects have wor
 ## Code
 
 - [three.js](https://threejs.org) for 3D drawing (MIT licence, see `lib/three/LICENSE`).
+- [PDF.js](https://github.com/mozilla/pdf.js) by Mozilla, to show a player's own manual (Apache License 2.0, see `lib/pdf/LICENSE`).
 
 ## Pictures
 

@@ -90,7 +90,7 @@ function create(o){const S={R:o.rules,host:o.host||{},KEY,input:{keys:0,typed:[]
   S.goTo=function*(area){yield* go(area);const X=S.mapW,Y=S.mapH,M=S.world.map,bare=new Map(),ground=(x,y)=>{const n=M.cells[(y>>4)*M.w+(x>>4)]&M.mask;if(!bare.has(n)){const p=F.picture(S.world.tiles[n]||new Uint8Array(0)).px;bare.set(n,p.some(v=>v!==p[0]));}return bare.get(n);},/* one flat colour is the dark outside a map's floor */covers=[];for(let i=64;i<1000;i++)if(S.used(i)&&b(i,O.SET)===127&&!has(i,O.F40,0x2000))covers.push([w(i,O.Y),w(i,O.X),w(i,O.H),w(i,O.W)]);/* the black sheets over rooms not opened yet */
     const shut=(x,y)=>covers.some(q=>y>=q[0]&&x>=q[1]&&y<q[0]+q[2]&&x<q[1]+q[3]),free=(x,y,m=28)=>ground(x,y)&&!shut(x,y)&&x>=32&&y>=40&&x<=X-32&&y<=Y-24&&!S.blocked([y-m,x-m,y+m,x+m],8,0,3);
     const all=S.arrivals(area).filter(q=>q[0]<X&&q[1]<Y);let at=all.find(q=>free(q[0],q[1]))||all.find(q=>free(q[0],q[1],8))||null;for(let r=0;!at&&r<Math.max(X,Y);r+=16)for(let a=0;a<32&&!at;a++){const x=(X>>1)+Math.round(Math.cos(a/5.1)*r),y=(Y>>1)+Math.round(Math.sin(a/5.1)*r);if(free(x,y))at=[x,y];}
-    at=at||[X>>1,Y>>1];sw(8,O.X,at[0]);sw(8,O.Y,at[1]);off(8,O.F40,0x2000);/* the opening scene is what first shows him */S.clock=S.now;yield* S.enter(false);arrived();};
+    at=at||[X>>1,Y>>1];sw(8,O.X,at[0]);sw(8,O.Y,at[1]);if(has(8,O.F40,0x2000)){off(8,O.F40,0x2000);for(const [k,v] of S.R.play.hero.ready)sw(8,k,v);S.setSwings(1);}/* what the opening scene does to him, when it was not played */S.clock=S.now;yield* S.enter(false);arrived();};
 
   /* ---- the camera ---- */
   S.setWindow=n=>{const r=S.R.windows.find(q=>q.id===n)||S.R.windows[2];S.windowSize=n;const q=r.window;S.view={x:q[0],y:q[1],w:q[2]-q[0],h:q[3]-q[1]};S.quietBox=r.quiet;S.redraw();};
@@ -141,7 +141,7 @@ function create(o){const S={R:o.rules,host:o.host||{},KEY,input:{keys:0,typed:[]
     for(const k of KEPT)if(o[k]!=null)S[k]=o[k];S.tested=!!o.tested;const track=S.track;S.now=S.clock;yield* S.loadWorld(o.area);yield* S.enter(true);S.changed=true;if(track&&S.host.music)S.host.music(track);};
   S.loadGame=function*(o){yield* S.takeUp(o);yield* S.playOn();};
 
-  let run=null;S.start=g=>{run=g;S.over=0;S.going=null;};/* a Go to not used yet ends with the game it was asked in */S.step=()=>{if(!run)return false;S.clock++;const r=run.next();if(r.done)run=null;return !r.done;};
+  let run=null;S.start=g=>{run=g;S.over=0;S.going=null;if(S.layers){S.layers.length=0;S.still=null;S.redraw();}};/* nothing of the game before stays on the screen *//* a Go to not used yet ends with the game it was asked in */S.step=()=>{if(!run)return false;S.clock++;const r=run.next();if(r.done)run=null;return !r.done;};
   return S;}
 
 const api={create,KEY,SETS};

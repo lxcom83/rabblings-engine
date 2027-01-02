@@ -8,7 +8,7 @@
 const T=typeof module!=='undefined'&&module.exports?require('./things.js'):root.EntoThings,F=typeof module!=='undefined'&&module.exports?require('./formats.js'):root.EntoFormats,{O,NONE}=T;
 const HOW=[0,3,1,0,15,31,63,1];
 
-function add(S,D){const {w,uw,b,has,kind}=S;let made=null;const glass=D.surface(640,480);
+function add(S,D){const {w,uw,b,has,kind}=S;let made=null,pane=D.surface(640,480);
   /* colour tables of a world, made once for each */
   function look(){const W=S.world;if(made&&made.W===W)return made;const table=new Uint8Array(256*8);for(let i=0;i<table.length;i++)table[i]=i&255;if(W.remap&&W.remap.length)table.set(W.remap.subarray(0,256));if(W.shade&&W.shade.length)table.set(W.shade.subarray(0,1536),512);
     return made={W,table,remap:table.subarray(0,256),shade:table.subarray(512,768),tables:D.tables(W.palette),tiles:[]};}
@@ -33,8 +33,8 @@ function add(S,D){const {w,uw,b,has,kind}=S;let made=null;const glass=D.surface(
     while(band<limit){raise(band);band+=16;}
     /* glass: every colour number of this layer picks one of the world's colour tables for what is under it */
     const seen=(S.glass||[]).filter(i=>S.used(i)&&!has(i,O.F40,0x2000)&&w(i,36)>=top&&w(i,32)<=bottom&&w(i,34)<=right&&w(i,38)>=left);
-    if(seen.length||S.spare!==1){const G=glass,k=P.clip;G.setClip(...k);G.fill(k[0],k[1],k[2],k[3],S.spare&255);for(const i of seen){if(b(i,O.SET)===127){const y=w(i,32)-w(i,O.Z)+oy,x=w(i,34)+ox;G.fill(y,x,y+w(i,O.H),x+w(i,O.W),w(i,O.FRAME)&255);}else G.blit(S.picture(4,uw(i,O.PIC)&0x3fff),w(i,O.Y)+oy,w(i,O.X)+ox,{find:n=>S.picture(4,n)});}
-      const t=L.table,g=G.px,p=P.px;for(let y=k[0];y<k[2];y++)for(let q=y*640+k[1],z=y*640+k[3];q<z;q++){const v=g[q];if(v!==255&&v<8)p[q]=t[v<<8|p[q]];}}
+    if(seen.length||S.spare!==1){if(pane.w!==P.w||pane.h!==P.h)pane=D.surface(P.w,P.h);const G=pane,k=P.clip,W=P.w;G.setClip(...k);G.fill(k[0],k[1],k[2],k[3],S.spare&255);for(const i of seen){if(b(i,O.SET)===127){const y=w(i,32)-w(i,O.Z)+oy,x=w(i,34)+ox;G.fill(y,x,y+w(i,O.H),x+w(i,O.W),w(i,O.FRAME)&255);}else G.blit(S.picture(4,uw(i,O.PIC)&0x3fff),w(i,O.Y)+oy,w(i,O.X)+ox,{find:n=>S.picture(4,n)});}
+      const t=L.table,g=G.px,p=P.px;for(let y=k[0];y<k[2];y++)for(let q=y*W+k[1],z=y*W+k[3];q<z;q++){const v=g[q];if(v!==255&&v<8)p[q]=t[v<<8|p[q]];}}
     P.whole();};
 
   S.bars={left:1,right:1,next:0,turn:0};

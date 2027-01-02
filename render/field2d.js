@@ -12,6 +12,7 @@
                                  panels, which stay flat on the glass however the camera leans. clear: the colour number that is see-through, or -1
      L.write(px, stride, x, y)   px: colour numbers (Uint8Array), stride dots to a row, beginning at x, y in it; copied, and shown at the next picture
      L.hole([x,y,w,h] | null)    a window cut in the layer, in screen dots: what lies under it is seen through it
+     L.move(x, y)                puts it somewhere else on the screen;   L.clear = n   another see-through colour number
      L.visible                   true or false;   L.mesh  the sheet itself
      F.palette(rgb)              the 256 colours, 768 bytes of 0-255: every layer changes at once
      F.stand(object, x, y, up)   puts a 3D thing on the field at a screen dot, `up` dots nearer to the eye than the sheets (0: just on them)
@@ -35,7 +36,7 @@ const FRAG=`precision highp float;uniform sampler2D pic;uniform sampler2D pal;un
 float one(vec2 d){return floor(texture2D(pic,(clamp(d,vec2(0.0),size-1.0)+0.5)/size).r*255.0+0.5);}
 float two(vec2 e){vec2 d=floor(e*0.5),s=e-2.0*d;float p=one(d),a=one(d+vec2(0.0,-1.0)),b=one(d+vec2(1.0,0.0)),c=one(d+vec2(-1.0,0.0)),f=one(d+vec2(0.0,1.0));
 if(s.y<0.5){if(s.x<0.5)return c==a&&c!=f&&a!=b?a:p;return a==b&&a!=c&&b!=f?b:p;}if(s.x<0.5)return f==c&&f!=b&&c!=a?c:p;return b==f&&b!=a&&f!=c?f:p;}
-float four(vec2 e){vec2 d=floor(e*0.5),s=e-2.0*d;float p=two(d),a=two(d+vec2(0.0,-1.0)),b=two(d+vec2(1.0,0.0)),c=two(d+vec2(-1.0,0.0)),f=two(d+vec2(0.0,1.0));
+float four(vec2 e){vec2 d=floor(e*0.5),s=e-2.0*d,o=floor(d*0.5),k=d-2.0*o;float m=one(o);/* alike all round: nothing to round off */if(one(o+vec2(k.x*2.0-1.0,0.0))==m&&one(o+vec2(0.0,k.y*2.0-1.0))==m)return m;float p=two(d),a=two(d+vec2(0.0,-1.0)),b=two(d+vec2(1.0,0.0)),c=two(d+vec2(-1.0,0.0)),f=two(d+vec2(0.0,1.0));
 if(s.y<0.5){if(s.x<0.5)return c==a&&c!=f&&a!=b?a:p;return a==b&&a!=c&&b!=f?b:p;}if(s.x<0.5)return f==c&&f!=b&&c!=a?c:p;return b==f&&b!=a&&f!=c?f:p;}
 vec4 ink(float c){return c==clear?vec4(0.0):vec4(texture2D(pal,vec2((c+0.5)/256.0,0.5)).rgb,1.0);}
 void main(){if(dot_.x>=hole.x&&dot_.y>=hole.y&&dot_.x<hole.z&&dot_.y<hole.w)discard;
@@ -52,8 +53,10 @@ function create(V,o){const T=V.THREE,W=o.w,H=o.h,K=o.box?o.box*H/W:1,layers=[],c
     /* sheets lie a hair apart, so that a leaning camera never sees one through another */
     const n=q.order||0;mesh.position.set(x+w/2-W/2,H/2-y-h/2,n*.01);mesh.renderOrder=q.screen?1000+n:n;mesh.frustumCulled=false;mesh.name=q.name||'';field.add(mesh);
     const L={name:q.name,rect:q.rect,mesh,get visible(){return mesh.visible;},set visible(v){mesh.visible=!!v;},
+      /* puts the sheet somewhere else on the screen; and its see-through colour number */
+      move(a,b){L.rect=[a,b,w,h];u.at.value.set(a/W*2-1,1-b/H*2,w/W*2,h/H*2);mesh.position.x=a+w/2-W/2;mesh.position.y=H/2-b-h/2;},set clear(c){u.clear.value=c;},
       write(src,stride,sx,sy){stride=stride||w;sx=sx||0;sy=sy||0;if(stride===w&&!sx)px.set(src.subarray(sy*w,sy*w+w*h));else for(let j=0;j<h;j++){const a=(sy+j)*stride+sx;px.set(src.subarray(a,a+w),j*w);}tex.needsUpdate=true;},
-      hole(r){const v=u.hole.value;if(r)v.set((r[0]-x)/w,(r[1]-y)/h,(r[0]+r[2]-x)/w,(r[1]+r[3]-y)/h);else v.set(2,2,2,2);},
+      hole(r){const v=u.hole.value;if(r)v.set((r[0]-L.rect[0])/w,(r[1]-L.rect[1])/h,(r[0]+r[2]-L.rect[0])/w,(r[1]+r[3]-L.rect[1])/h);else v.set(2,2,2,2);},
       dispose(){field.remove(mesh);mesh.geometry.dispose();m.dispose();tex.dispose();const i=layers.indexOf(L);if(i>=0)layers.splice(i,1);}};
     layers.push(L);return L;}
   const F={w:W,h:H,view:V,field,layers,layer,rig,get lean(){return now.lean||0;},

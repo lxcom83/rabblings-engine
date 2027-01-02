@@ -10,8 +10,8 @@ const wrong=(e,where)=>{console.error(e);return (where?where+' ':'')+(e&&e.messa
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;},button=(t,f)=>{const b=el('button',t);b.type='button';b.onclick=f;return b;};
 
 /* ---- how it plays: Classic changes nothing ---- */
-const styleNow=()=>HOW.get('textures')?KEPT.get('style','scale4x'):'orig',HOW=RabOptions.game('entomorph',[{k:'textures',name:'Pictures',c:'Original',r:'Sharper',why:'Smooth the stair-steps while keeping hard edges. The style is under Sound and screen.'},
-  {k:'keys',name:'Lists',c:'Mouse only',r:'Keys as well',why:'Esc, Enter, Y and N answer lists and questions, where the original only knew the mouse.'}],()=>setTimeout(looks));
+const styleNow=()=>HOW.get('textures')?KEPT.get('style','scale4x'):'orig',HOW=RabOptions.game('entomorph',[{k:'view',name:'Screen',c:'Original',r:'Full screen',why:'The world fills a wide screen, with the tubes at its edges and the buttons below.'},{k:'textures',name:'Pictures',c:'Original',r:'Sharper',why:'Smooth the stair-steps while keeping hard edges. The style is under Sound and screen.'},
+  {k:'keys',name:'Lists',c:'Mouse only',r:'Keys as well',why:'Esc, Enter, Y and N answer lists and questions, where the original only knew the mouse.'}],()=>setTimeout(()=>{looks();if(S&&FIELD&&paused)draw();}));/* at once, behind the open menu too */
 function looks(){if(FIELD)FIELD.style(styleNow());if(RULES)RULES.play.menuKeys=MENUKEYS||HOW.get('keys');}let MENUKEYS=false;
 
 /* ---- the rules and any mods ---- */
@@ -48,9 +48,17 @@ function begin(scripts){if(SND)SND.hush();SND=EntoSound.create({mixer:MIX,disc:D
   S=EntoSim.create({files:p=>DISC.read(p),rules:RULES,scripts,host,seed:Date.now()&0x3fffffff});EntoScene.add(S,RabPaint8);EntoPanels.add(S,RabPaint8);EntoFront.add(S);S.sinceStart=Date.now()&1;S.control=SET.control;S.start(S.program({intro:true}));left=0;}
 
 /* ---- the picture: the world on the flat field, the frame and the panels on the glass before it ---- */
-function screen(){V=RabView3D.create({parent:$('wrap'),fov:50,background:0,preserve:/[?&]keep\b/.test(location.search),onError:e=>say(wrong(e,'Something went wrong:'))});V.setBox(4/3);FIELD=RabField2D.create(V,{w:640,h:480});V.start(frame);looks();
-  world=FIELD.layer({name:'world',rect:[60,30,520,360],order:0});glass=FIELD.layer({name:'glass',rect:[0,0,640,480],order:10,screen:true});}
-function draw(){const P=S.show(),v=S.view,open=!S.busyScreen&&v.w===520;glass.hole(open?[v.x,v.y,v.w,v.h]:null);world.visible=open;if(open)world.write(P.px,640,v.x,v.y);glass.write(P.px);FIELD.palette(S.screenPal);pointer();}
+function screen(){V=RabView3D.create({parent:$('wrap'),fov:50,background:0,preserve:/[?&]keep\b/.test(location.search),onError:e=>say(wrong(e,'Something went wrong:'))});V.setBox(4/3);field(640);V.start(frame);}
+/* the sheets: the original's screen is 640 dots across; full screen as many as the window has room for at the same height */
+let WIDE=null,parts={};const across=()=>{const r=$('wrap').getBoundingClientRect(),a=r.width/Math.max(1,r.height);return HOW.get('view')&&a>1.4&&S?Math.min(1720,Math.round(240*a)*2):640;};
+function field(w){if(FIELD)FIELD.dispose();FIELD=RabField2D.create(V,{w,h:480});V.setBox(w/480);WIDE=w>640?EntoWide.create(S,RabPaint8,{w}):null;parts={};if(S)S.more=WIDE?WIDE.near:null;
+  world=FIELD.layer({name:'world',rect:WIDE?[0,0,w,480]:[60,30,520,360],order:0});if(WIDE)for(const n of ['left','right','foot'])parts[n]=FIELD.layer({name:n,rect:WIDE.strip(n),order:5,screen:true,clear:255});
+  glass=FIELD.layer({name:'glass',rect:[0,0,640,480],order:10,screen:true});looks();if(ring)ring.hidden=true;}
+function drawWide(){const touch=document.body.classList.contains('touching');WIDE.inset=touch?Math.ceil(124*480/V.canvas.getBoundingClientRect().height):0;const q=WIDE.paint();world.visible=q.open;glass.clear=q.open?255:-1;glass.move(q.at[0],q.at[1]);glass.write(q.over.px);
+  for(const n in parts){const L=parts[n],r=WIDE.strip(n);L.visible=q.open;if(q.open){L.move(r[0],r[1]);L.write(WIDE.part(n,q.frame));}}if(q.open)world.write(q.world.px);FIELD.palette(S.screenPal);pointer();}
+/* a place on the page -> the game's own dot */
+function spotAt(cx,cy){const q=FIELD.at(cx,cy);if(!WIDE)return Object.assign(q,{field:false});const g=WIDE.game(q.x,q.y);return {x:g.x,y:g.y,inside:q.inside,field:g.field};}
+function draw(){const w=across();if(w!==FIELD.w||WIDE&&WIDE.game_!==S){field(w);if(WIDE)WIDE.game_=S;}if(WIDE){drawWide();return;}const P=S.show(),v=S.view,open=!S.busyScreen&&v.w===520;glass.hole(open?[v.x,v.y,v.w,v.h]:null);world.visible=open;if(open)world.write(P.px,640,v.x,v.y);glass.write(P.px);FIELD.palette(S.screenPal);pointer();}
 function frame(dt){TEST.frame();rabButton();letters();if(!S||paused)return;testing();left=Math.min(left+dt,.25);let n=0;while(left>=STEP){left-=STEP;n++;SND.step();try{if(!S.step()){finished();return;}}catch(e){left=0;S.start(function*(){S.hold=true;for(;;)yield;}());say(wrong(e,'The game stopped:'));return;}}
   if(n){fresh=tapped=0;if(S){S.input.buttons=real;S.input.keys=mask();}draw();if(S.log.length!==seen){for(const t of S.log.slice(Math.max(0,seen))){console.warn(t);TEST.say(t);}seen=S.log.length;}}}
 /* ---- testing (ours; off at every start): Debug, God mode and Go to, from ui/testing.js ---- */
@@ -72,11 +80,10 @@ function finished(){SND.hush();S=null;$('load').style.display='';}
 function pointer(){const n=S.pointer|0,p=EntoPointers.which(n),c=LOOKS&&LOOKS[p.name];const k=c?c.css:p.css;if(k!==shown){shown=k;$('wrap').style.cursor=k;}}
 
 /* one more button on the game's own menu (Esc), under its five, in stone and moss as they are: it opens the shared Rabblings menu */
-const RAB=[331,312,104,26];let rab=null;
+const RAB=[337,219,48,48];/* on the bare stone between its five, as the engine owner placed it */let rab=null;
 function rabButton(){const on=!!(S&&S.menuOpen&&!paused&&MENU);if(!on){if(rab)rab.style.display='none';return;}
-  if(!rab){rab=el('button','Rabblings');rab.type='button';rab.id='rabm';rab.style.cssText='position:fixed;z-index:2;display:flex;align-items:center;justify-content:center;padding:0 6px;box-sizing:border-box;cursor:pointer;font-family:Georgia,serif;font-weight:bold;color:#b8b4b4;background:radial-gradient(#6a6262,#3a3434);border:3px solid #7c7474;border-color:#8c8484 #4a4444 #3a3434 #7c7474;border-radius:14px;text-shadow:1px 1px 0 #181414';
-    RabMenu.mark(rab,28);rab.onclick=e=>{e.stopPropagation();MENU.open();};document.body.appendChild(rab);}
-  rab.style.display='flex';const k=FIELD.place(rab,RAB,{least:[112,30]});rab.style.fontSize=Math.max(12,Math.min(18,10*k))+'px';}
+  if(!rab){rab=el('button');rab.type='button';rab.id='rabm';rab.title='Rabblings';rab.setAttribute('aria-label','Rabblings');rab.style.cssText='position:fixed;z-index:2;padding:0;border:0;background:none;cursor:pointer;filter:drop-shadow(0 2px 3px #000)';const badge=el('img');badge.alt='';badge.draggable=false;badge.src=RabMenu.badgeSrc('menu-badge');badge.style.cssText='width:100%;height:100%;object-fit:contain;display:block';rab.appendChild(badge);rab.onclick=e=>{e.stopPropagation();MENU.open();};document.body.appendChild(rab);}
+  rab.style.display='block';const at=WIDE?WIDE.wide(RAB[0],RAB[1]):RAB;FIELD.place(rab,[at[0],at[1],RAB[2],RAB[3]],{least:[44,44]});}
 
 /* ---- pressing ---- */
 const BIT={ControlLeft:1,ControlRight:2,ShiftLeft:4,ShiftRight:8,AltLeft:0x10,AltRight:0x20,ArrowUp:0x40,Numpad8:0x40,ArrowDown:0x80,Numpad2:0x80,ArrowLeft:0x100,Numpad4:0x100,ArrowRight:0x200,Numpad6:0x200,Numpad7:0x140,Numpad9:0x240,Numpad1:0x180,Numpad3:0x280,Enter:0x400,NumpadEnter:0x400,Space:0x8000,KeyZ:0x800,KeyX:0x1000,KeyC:0x2000},down=new Set();
@@ -85,16 +92,16 @@ const drop=()=>{if(FINGER.busy)FINGER.drop();down.clear();real=fresh=tapped=0;if
 addEventListener('keydown',e=>{if(!playing()||e.metaKey)return;if(MIX)MIX.unlock();if(BIT[e.code]){down.add(e.code);tapped|=BIT[e.code];S.input.keys=mask();e.preventDefault();}
   let c=0;if(!e.isTrusted&&S.typing&&S.typing()!=null&&e.key.length===1)return;/* a controller's spell button writes no letter */if(e.key==='Escape')c=27;else if(e.key==='Backspace')c=8;else if(e.key==='Enter')c=13;else if(e.key&&e.key.length===1&&!e.ctrlKey&&!e.altKey)c=e.key.charCodeAt(0);if(c&&c<256&&S.input.typed.length<16&&(!e.repeat||c===8)){S.input.typed.push(c);if(c===8||c===32||c===39||c===47)e.preventDefault();}});
 addEventListener('keyup',e=>{down.delete(e.code);if(S)S.input.keys=mask();});addEventListener('blur',drop);
-const wrap=$('wrap'),spot=e=>{if(!S||!FIELD)return;const q=FIELD.at(e.clientX,e.clientY);S.input.x=q.x;S.input.y=q.y;},held=e=>{real=(e.buttons&1)|(e.buttons&2);fresh|=real;S.input.buttons=real|fresh;};/* a quick tap still lasts until the game has looked once */
+const wrap=$('wrap'),spot=e=>{if(!S||!FIELD)return;const q=spotAt(e.clientX,e.clientY);S.input.x=q.x;S.input.y=q.y;S.input.field=q.field;},held=e=>{real=(e.buttons&1)|(e.buttons&2);fresh|=real;S.input.buttons=real|fresh;};/* a quick tap still lasts until the game has looked once */
 const isMouse=e=>e.pointerType==='mouse';
 wrap.addEventListener('pointermove',e=>{if(playing()&&isMouse(e)){padMouse(false);spot(e);held(e);}});wrap.addEventListener('pointerdown',e=>{if(!playing())return;if(MIX)MIX.unlock();if(!isMouse(e))return;spot(e);held(e);try{wrap.setPointerCapture(e.pointerId);}catch(x){}});wrap.addEventListener('pointerup',e=>{if(S&&isMouse(e)){spot(e);held(e);}});wrap.addEventListener('pointercancel',e=>{if(isMouse(e))drop();});wrap.addEventListener('contextmenu',e=>e.preventDefault());
 /* a finger: held in the world it walks there, a tap uses or strikes, and in panels and talks it is the left button. In the world means on the window
    onto it: the buttons and slots in the frame answer to a press at once */
-const inWorld=()=>!!(S&&S.atRest&&S.playing&&!S.held),onView=()=>{const v=S.view,i=S.input;return i.x>=v.x&&i.x<v.x+v.w&&i.y>=v.y&&i.y<v.y+v.h;};
-const FINGER=RabFinger.create({el:wrap,at:e=>{const q=FIELD.at(e.clientX,e.clientY);if(S){S.input.x=q.x;S.input.y=q.y;}return q;},out:()=>playing()&&inWorld()&&onView(),put(q){if(!playing())return;padMouse(false);S.input.x=q.x;S.input.y=q.y;real=q.buttons;fresh|=real;S.input.buttons=real|fresh;}});
+const inWorld=()=>!!(S&&S.atRest&&S.playing&&!S.held),onView=()=>{const v=S.view,i=S.input;return !!i.field||!WIDE&&i.x>=v.x&&i.x<v.x+v.w&&i.y>=v.y&&i.y<v.y+v.h;};
+const FINGER=RabFinger.create({el:wrap,at:e=>{const q=spotAt(e.clientX,e.clientY);if(S){S.input.x=q.x;S.input.y=q.y;S.input.field=q.field;}return q;},out:()=>playing()&&inWorld()&&onView(),put(q){if(!playing())return;padMouse(false);S.input.x=q.x;S.input.y=q.y;real=q.buttons;fresh|=real;S.input.buttons=real|fresh;}});
 /* the controller's own pointer, for a game whose panels know only the mouse: the right stick moves it, and the strike button presses it while a panel or a talk is up */
-let ring=null,padHeld=0;function padMouse(on){if(ring)ring.hidden=!on;}
-function pointAt(dx,dy){if(!playing())return true;const i=S.input,k=230;i.x=Math.max(0,Math.min(639,i.x+dx*k));i.y=Math.max(0,Math.min(479,i.y+dy*k));if(!ring){ring=el('div');ring.id='ring';document.body.appendChild(ring);}ring.hidden=false;FIELD.place(ring,[i.x-9,i.y-9,18,18]);return true;}
+let ring=null,padHeld=0,padAt=null;function padMouse(on){if(ring)ring.hidden=!on;}
+function pointAt(dx,dy){if(!playing())return true;const i=S.input,k=230;let at=null;if(WIDE){if(!dx&&!dy||!padAt)padAt=WIDE.wide(i.x,i.y);padAt=at=[Math.max(0,Math.min(WIDE.W-1,padAt[0]+dx*k)),Math.max(0,Math.min(479,padAt[1]+dy*k))];const g=WIDE.game(at[0]|0,at[1]|0);i.x=g.x;i.y=g.y;i.field=g.field;}else{i.field=false;i.x=Math.max(0,Math.min(639,i.x+dx*k));i.y=Math.max(0,Math.min(479,i.y+dy*k));at=[i.x,i.y];}if(!ring){ring=el('div');ring.id='ring';document.body.appendChild(ring);}ring.hidden=false;FIELD.place(ring,[at[0]-9,at[1]-9,18,18]);return true;}
 /* the d-pad or left stick: walks in the world; in a list it takes the pointer to the next button that way; in a talk it is the game's own arrow keys */
 const inMenu=()=>!!(S&&S.menuNow&&S.menuAt===S.clock+1);
 const DIR={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
@@ -109,12 +116,15 @@ const names=()=>{let n=1;while(n<30&&OLD.some(o=>o.name.toUpperCase()==='SAVE'+n
 const resting=()=>!!(S&&S.playing&&S.atRest&&!S.menuOpen),KEEP=window.RabMenu?RabMenu.savesFor({original:ORIGINAL,store:()=>STORE,slots:Array.from({length:30},(_,i)=>['game'+(i+1),'Place '+(i+1)]),menu:()=>MENU,playing:()=>!!(S&&S.playing),can:resting,
   save(k){if(!resting())return 'The game cannot be saved just now.';const r=STORE.save(k,{state:S.saveGame(),thumb:thumbOut(S.thumb())},TEST.name(S.heroName||'Saved game'));return r.ok?'':r.error;},
   load(k){const r=STORE.load(k);if(!r.ok){say(r.error);return;}SND.hush();left=0;S.start(S.program({saved:r.data.state}));}}):null;
+/* the player's own manual, where a PDF lies among the files of an installed copy, or chosen by hand */
+const MAN=RabManual.create({title:'Entomorph: the manual',found:()=>DISC?RabManual.pick(DISC.names()).map(n=>({name:n,read:()=>DISC.read(n)})):[],subjects:async()=>{const r=await fetch('manual.yaml');if(!r.ok)throw new Error('no list');return RabYaml.parse(await r.text());}});
 const MENU=window.RabMenu?RabMenu.create({game:'entomorph',title:'Entomorph',how:HOW,fade:true,pause(){paused=true;drop();if(MIX)MIX.hold(true);},resume(){paused=false;left=0;if(MIX)MIX.hold(false);},
   settings:[{id:'control',tab:'controls',label:'Walking',type:'choice',options:[[0,'Keyboard'],[1,'Keyboard and mouse'],[2,'Keyboard and mouse II']],get:()=>SET.control,set:v=>{SET.control=+v;if(S)S.control=+v;KEPT.set('set',Object.assign({},SET));},def:1,note:'As on the game\'s own Controls screen. With the mouse, the right button walks towards the pointer. In II one press starts walking and another stops.'},
     {id:'style',tab:'sound',label:'Picture style',type:'choice',options:[['scale2x','Crisp 2x'],['scale4x','Crisp 4x'],['smooth','Smooth']],get:()=>KEPT.get('style','scale4x'),set:v=>{KEPT.set('style',v);looks();},def:'scale4x',note:'For Pictures: Sharper, under How it plays.'},
     {id:'loud',tab:'sound',label:'Loudness',type:'range',min:0,max:1,step:.05,get:()=>KEPT.get('loud',.8),set:v=>{KEPT.set('loud',+v);if(MIX)MIX.setVolume(+v);},def:.8},
     {id:'sound',tab:'sound',label:'Sounds',type:'toggle',get:()=>!!SET.sound,set:v=>{SET.sound=v?1:0;KEPT.set('set',Object.assign({},SET));},def:true},{id:'music',tab:'sound',label:'Music',type:'toggle',get:()=>!!SET.music,set:v=>{SET.music=v?1:0;if(SND)SND.apply();KEPT.set('set',Object.assign({},SET));},def:true},...TEST.settings],
   saves:(box,said)=>KEEP.tab(box,said),leave:()=>KEEP.leave(),
+  manual:b=>MAN.tab(b),
   mods:{list:()=>MODS.map(m=>m.name),report:()=>REPORT},ownMenu(){if(S)S.input.typed.push(27);}}):null;
 if(window.RabPad)RabPad.setup({game:'entomorph',title:'Entomorph',active:()=>playing()&&!paused,type:true,shut:{'#letters':'#lettersno'},menus:['#load','#letters','.rab-menu'],touch:{sel:'#touch',display:'flex'},look:pointAt,actions:[{id:'up',label:'Walk up',key:'ArrowUp',press:()=>padWay('ArrowUp',true),release:()=>padWay('ArrowUp',false),pad:['a1-','b12']},{id:'down',label:'Walk down',key:'ArrowDown',press:()=>padWay('ArrowDown',true),release:()=>padWay('ArrowDown',false),pad:['a1+','b13']},{id:'left',label:'Walk left',key:'ArrowLeft',press:()=>padWay('ArrowLeft',true),release:()=>padWay('ArrowLeft',false),pad:['a0-','b14']},{id:'right',label:'Walk right',key:'ArrowRight',press:()=>padWay('ArrowRight',true),release:()=>padWay('ArrowRight',false),pad:['a0+','b15']},
   {id:'act',label:'Strike or use',key:'Space',press:()=>padPress(1,true),release:()=>padPress(1,false),pad:['b0']},{id:'walk',label:'Walk to the pointer',press:()=>padPress(2,true),release:()=>padPress(2,false),pad:['b7']},{id:'spell1',label:'First spell',key:'KeyZ',pad:['b2']},{id:'spell2',label:'Second spell',key:'KeyX',pad:['b3']},{id:'spell3',label:'Third spell',key:'KeyC',pad:['b1']},{id:'pack',label:'Backpack',key:'KeyA',pad:['b4']},{id:'book',label:'Spell book',key:'KeyS',pad:['b5']},{id:'menu',label:'Game menu',key:'Escape',pad:['b9']}]});

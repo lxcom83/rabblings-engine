@@ -48,7 +48,7 @@
 (function(root){
 'use strict';
 const padSetup=()=>!!(root.RabPad&&root.RabPad.openSetup&&root.RabPad.hasSetup!==false);
-const TABS=[['how','How it plays'],['realism','Realism'],['controls','Controls'],['sound','Sound and screen'],['saves','Saves'],['mods','Mods'],['test','Testing']];
+const TABS=[['how','How it plays'],['realism','Realism'],['controls','Controls'],['sound','Sound and screen'],['saves','Saves'],['mods','Mods'],['manual','Manual'],['test','Testing']];
 const KEY='F10';
 /* ---- the part with no page in it, so it can be tested: what is waiting to be applied ---- */
 function pending(){const m=new Map();return {
@@ -148,7 +148,7 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
   function tip(w){tipFor=w;pop.hidden=!w;if(!w)return;pop.textContent=w.dataset.tip;pop.style.left=pop.style.top='0';const r=w.getBoundingClientRect(),p=pop.getBoundingClientRect();
     pop.style.left=Math.max(8,Math.min(r.left,innerWidth-p.width-8))+'px';pop.style.top=(r.bottom+6+p.height>innerHeight-8?Math.max(8,r.top-6-p.height):r.bottom+6)+'px';}
   body.addEventListener('scroll',()=>tip(null));el.addEventListener('pointerdown',e=>{if(!e.target.closest('.rab-tip'))tip(null);});
-  const has={how:!!(H&&hk.length)||S.some(s=>s.tab==='how'),realism:!!R||S.some(s=>s.tab==='realism'),controls:padSetup()||!!root.RabSticks||!!root.RabInputDebug||S.some(s=>s.tab==='controls'),sound:S.some(s=>s.tab==='sound'&&!apart(s)),saves:typeof cfg.saves==='function',mods:!!cfg.mods,test:S.some(s=>s.tab==='test')};
+  const has={how:!!(H&&hk.length)||S.some(s=>s.tab==='how'),realism:!!R||S.some(s=>s.tab==='realism'),controls:padSetup()||!!root.RabSticks||!!root.RabInputDebug||S.some(s=>s.tab==='controls'),sound:S.some(s=>s.tab==='sound'&&!apart(s)),saves:typeof cfg.saves==='function',mods:!!cfg.mods,manual:typeof cfg.manual==='function',test:S.some(s=>s.tab==='test')};
   const tabs=TABS.filter(([k])=>has[k]);   /* a tab a game has nothing for is left out, not shown greyed */
   q('.rab-own').hidden=typeof cfg.ownMenu!=='function';
   for(const [k,name] of tabs){const b=document.createElement('button');b.textContent=name;b.dataset.t=k;b.setAttribute('role','tab');b.onclick=()=>show(k);q('.rab-mtabs').appendChild(b);}
@@ -217,6 +217,7 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
     if(tab==='controls'&&padSetup()){const r=row('Keys and buttons',false,'Change any key, controller button or on-screen button. '+KEY+' always opens this menu.');
       const b=document.createElement('button');b.textContent='Change';b.onclick=()=>root.RabPad.openSetup();r.appendChild(b);body.appendChild(r);}
     if(tab==='saves')cfg.saves(body);
+    if(tab==='manual')cfg.manual(body);   /* ui/manual.js */
     if(tab==='mods'){const list=(cfg.mods.list&&cfg.mods.list())||[],rep=(cfg.mods.report&&cfg.mods.report())||[];const p=document.createElement('p');
       p.textContent=list.length?'Loaded, in order (the last wins):':'No mods loaded. Add them on the loading screen.';body.appendChild(p);
       if(list.length){const ol=document.createElement('ol');for(const m of list){const li=document.createElement('li');li.textContent=m;ol.appendChild(li);}body.appendChild(ol);}
@@ -237,7 +238,8 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
     a.querySelector('button').focus();}
   const padOpen=()=>{const p=document.getElementById('rabpad');return !!(p&&getComputedStyle(p).display!=='none');};   /* the controls set-up panel takes the keys while it is open */
   /* while the menu is open, key presses go to the menu only: the game never sees them */
-  function keys(e){if(heldKey&&e.code===heldKey){if(e.type==='keydown'&&e.repeat){e.preventDefault();e.stopImmediatePropagation();return;}if(e.type!=='keypress')heldKey='';}
+  function keys(e){if(document.getElementById('rabmanual'))return;   /* a manual lies open over the menu: its keys are its own (ui/manual.js) */
+    if(heldKey&&e.code===heldKey){if(e.type==='keydown'&&e.repeat){e.preventDefault();e.stopImmediatePropagation();return;}if(e.type!=='keypress')heldKey='';}
     if(e.code===KEY){e.preventDefault();e.stopImmediatePropagation();if(e.type==='keydown'&&!e.repeat&&!padOpen()){if(shown)close();else open();}return;}
     if(!shown||padOpen())return;e.stopImmediatePropagation();
     if(e.type==='keydown'&&e.code==='Escape'){e.preventDefault();if(tipFor)tip(null);else if(sub&&q('.rab-mask').hidden)back();else{close();if(!shown)heldKey=e.code;}}}
