@@ -53,6 +53,7 @@ await ok('a save goes out as a file and comes back',async()=>{const st=S.memoryS
   const big=await s.importFile({name:'big.rabsave',size:9e6,text:async()=>''});assert.ok(!big.ok&&/8 MB/.test(big.error));});
 await ok('saves from another copy offered',()=>{const s=S.open({game:'g',id:'cc',storage:store});const o=s.others();assert.ok(o.some(x=>x.id==='aa'&&x.slot==='1'));
   assert.ok(s.adopt('aa','1','mine').ok);assert.deepStrictEqual(s.load('mine').data,{hp:5});});
+await ok('legacy key never over a newer save',()=>{const m=S.memoryStore();m.setItem('old','{"gold":1}');const s=S.open({game:'l2',storage:m});s.save('1',{gold:2});assert.strictEqual(s.legacy('old','1','Old'),false);assert.strictEqual(s.load('1').data.gold,2);});
 await ok('legacy key brought in once',()=>{store.setItem('old-key',JSON.stringify({gold:9}));const s=S.open({game:'l',id:'1',storage:store});
   assert.strictEqual(s.legacy('old-key','1','Old'),true);assert.deepStrictEqual(s.load('1').data,{gold:9});assert.strictEqual(s.legacy('old-key','1','Old'),false);assert.ok(store.getItem('old-key'));});
 

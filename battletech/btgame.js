@@ -39,7 +39,7 @@ function create(D,io){
   const real=(x,y)=>{const f=(y>>7)*16+(x>>7),t=origin.findIndex((o,i)=>o===f&&places.includes(i+1))+1,d=moved(t);return [x+d[0],y+d[1]];},put2=(a,b)=>{[G.x,G.y]=real(wx(a),wy(b));visit();};
   const names=i=>P.say(['Jason','Rex','Edward','Russ','Rick','Zeke','Possum','Marco','Rusty','Hunter','Hawk'][i]);
   const V=G;let W=null,K=null,rack=false;   /* rack: the four 'Mechs that stand in the hangar */
-  const E={P,G,S,land,dice,six,say,names,toward:(a,b,c,d)=>toward(a,b,c,d),tile:(x,y)=>at(x,y),WAY,wx:v=>wx(v)+moved(townNo)[0],wy:v=>wy(v)+moved(townNo)[1],rules,sunk:(x,y,b)=>sunk(x,y,b),fig:()=>D.art.figures,win:n=>win(n),msg:()=>msg(),tell:s=>tell(s),pause:()=>pause(),event:t=>event(t),rows:(...a)=>rows(...a),yesno:a=>yesno(a),amount:()=>amount(),
+  const E={P,G,S,land,dice,six,say,names,toward:(a,b,c,d)=>toward(a,b,c,d),tile:(x,y)=>at(x,y),WAY,wx:v=>wx(v)+moved(townNo)[0],wy:v=>wy(v)+moved(townNo)[1],rules,sunk:(x,y,b)=>sunk(x,y,b),fig:()=>D.art.figures,win:n=>win(n),msg:()=>msg(),tell:s=>tell(s),pause:()=>pause(),event:t=>event(t),hear:(k,h)=>hear(k,h),rows:(...a)=>rows(...a),yesno:a=>yesno(a),amount:()=>amount(),
     look:()=>{nextPhase();draw();S.show(true);io.show('land');},show:()=>show(),back:()=>back(),status:()=>status(true),money:()=>money(),film:(n,h)=>film(n,h),gun:i=>gun(i),coat:i=>coat(i),armour:P.bytes('armour',5),less:P.bytes('less',7),health:m=>say(HEALTH[Math.max(0,Math.min(10,m.health/Math.max(1,m.body)|0))]),ways:null,
     heal:n=>heal(n),give:(a,b,c)=>give(a,b,c),town:()=>crowded(),open:async()=>!V.v[24],hole:on=>breach(on),pressed:()=>io.pressed?io.pressed():false,sheet:()=>D.art.quiz,money10:v=>money10(v),detail:(m,o)=>K.detail(m,o),scavenge:w=>K.scavenge(w),salvage:w=>K.salvage(w),loot:w=>K.loot(w),
     ruin(){const i=places.indexOf(1);if(i>=0){places[i]=11;townNo=0;visit();land.reset();}}};
@@ -59,7 +59,7 @@ function create(D,io){
   function paint(px,w,h,cx,cy,bare,stand){const C=W&&W.on?W.cam:G,sh=tiles(),x0=(C.x+1)*8-cx,y0=C.y*8-cy;   /* the land's dot at the picture's left top */
     if(bare)px.fill(16);else for(let ty=y0>>4;ty*16<y0+h;ty++)for(let tx=x0>>4;tx*16<x0+w;tx++){const k=land.tile(tx,ty)*256,X=tx*16-x0,Y=ty*16-y0,u0=Math.max(0,-X),u1=Math.min(16,w-X);for(let v=Math.max(0,-Y);v<16&&Y+v<h;v++)px.set(sh.subarray(k+v*16+u0,k+v*16+u1),(Y+v)*w+X+u0);}
     const put=(f,x,y,low)=>{if(!f)return;for(let v=0;v<f.h-low;v++)for(let u=0;u<f.w;u++){const c=f.px[v*f.w+u],X=x+u,Y=y+v;if(c&&X>=0&&X<w&&Y>=0&&Y<h)px[Y*w+X]=c;}};
-    /* fires, holes and wrecks */for(const m of G.marks)put(D.art.figures[m[0]],cx+(m[1]-C.x)*8,cy+(m[2]-C.y)*8,0);
+    /* fires, holes and wrecks */for(const m of G.marks){const x=cx+(m[1]-C.x)*8,y=cy+(m[2]-C.y)*8;if(!(stand&&x>-40&&y>-40&&x<w+40&&y<h+40&&stand('mark'+((m[0]&126)===124?124:m[0]),m[0]&126,x,y,0,[m[1],m[2]])))put(D.art.figures[m[0]],x,y,0);}
     if(rack)for(let i=0;i<4;i++)put(fig[146],cx+(E.wx(0xd13)+i*4-C.x)*8,cy+(E.wy(0x702c)-C.y)*8,0);
     if(W&&W.on){W.paint(put,x=>Math.round(cx+(x-C.x)*8),y=>Math.round(cy+(y-C.y)*8),w,h,px,stand);return;}
     let j=0;G.men.forEach((m,i)=>{if(!m||m.in<8)return;const dx=s8(menOff[j]),dy=s8(menOff[8+j]),low=sunk(G.x+dx,G.y+dy);j++;if(!(stand&&stand(m.look===150?'hero':'friend','m'+(i+4),cx+dx*8+4,cy+dy*8+7,low,[G.x+dx,G.y+dy],m.way,null)))put(fig[m.look+m.step],cx+dx*8,cy+dy*8,low);});
@@ -67,13 +67,15 @@ function create(D,io){
     let n=0;for(const [i,m] of G.mechs.entries())if(m){const dx=s8(mechOff[n]),dy=s8(mechOff[4+n]);n++;m.sunk=sunk(G.x+dx,G.y+dy,true);if(!(stand&&stand(m.id,'m'+i,cx+dx*8+4,cy+dy*8+5,m.sunk,[G.x+dx,G.y+dy],m.way,null)))put(fig[m.look+m.step],cx+dx*8-8,cy+dy*8-16,m.sunk);}}
   const draw=()=>{for(const m of G.marks)if((m[0]&126)===124)m[0]^=1;paint(S.land,216,200,104,96);};   /* fires flicker once for each picture, however often it is painted */
   const corner=(cx,cy)=>{const C=W&&W.on?W.cam:G;return [(C.x+1)*8-cx,C.y*8-cy];},sheet=sheetNo,
-    /* the towns within a stretch of the world, in tiles: [number, its field's left top, its doors in tiles from there] */
-    townsIn=(x0,y0,x1,y1)=>{const l=[];for(let fy=Math.max(0,y0>>6);fy<=y1>>6;fy++)for(let fx=Math.max(0,x0>>6);fx<=x1>>6;fx++){const n=land.place(fx*64+32,fy*64+32);if(!n||!D.maps[n-1])continue;const m=D.maps[n-1],[dx,dy]=moved(n),d=[];(m.doorX||[]).forEach((x,i)=>{const a=(x+dx)*8-fx*1024,b=(m.doorY[i]+dy)*8-fy*1024;if(x>0&&a>0&&b>0&&a<1024&&b<1024)d.push([a+4,b+4]);});l.push([n,fx*64,fy*64,d]);}return l;};   /* the land's dot at a picture's left top, and whose tiles are in use */
+    /* the towns within a stretch of the world, in tiles: [number, its field's left top, its doors in dots from there; across, the game counts from half a tile further on (as in at and corner)] */
+    townsIn=(x0,y0,x1,y1)=>{const l=[];for(let fy=Math.max(0,y0>>6);fy<=y1>>6;fy++)for(let fx=Math.max(0,x0>>6);fx<=x1>>6;fx++){const n=land.place(fx*64+32,fy*64+32);if(!n||!D.maps[n-1])continue;const m=D.maps[n-1],[dx,dy]=moved(n),d=[];(m.doorX||[]).forEach((x,i)=>{const a=(x+dx+1)*8-fx*1024,b=(m.doorY[i]+dy)*8-fy*1024;if(x>0&&a>0&&b>0&&a<1024&&b<1024)d.push([a+4,b+4]);});l.push([n,fx*64,fy*64,d]);}return l;};   /* the land's dot at a picture's left top, and whose tiles are in use */
   const look=()=>{draw();S.show(true);io.show('land');};
   /* ---- windows, waiting and choosing ---- */
   const show=()=>io.show();
   const win=n=>{S.open(n);},msg=()=>{S.open(7);S.frame(0);};
   const event=async t=>{show();return io.event(t||0);};
+  /* a noise, and the while the original stands still after it */
+  const hear=async(k,how)=>{const n=io.noise?io.noise(k,how):0;if(n)await event(n);};
   async function pause(){await event(25);for(;;){const e=await event(0);if(e)return;}}   /* half a second first, so that a key held for walking does not skip the words */
   async function tell(s){S.print(s);await pause();}
   /* a menu opens on the row chosen last time, and the shops look there for what was wanted */
@@ -92,8 +94,8 @@ function create(D,io){
     money();S.use(4);S.frame(4);S.use(now);}
   function money(){const n=S.now;S.use(3);S.at(0,9);S.print(say('\x06\x0fC-Bills:'));S.w.ink=10;S.w.cx=0;S.print(String(G.money).padEnd(10));S.w.ink=15;S.use(n);}
   /* ---- films in the small window ---- */
-  async function film(n,how){if(!n&&n!==0)return;const r=dice()&[3,15,63][G.films],run=r===0||how===2||(n!==16&&(n===0||n>7||n===6||n===2));if(!run)return;let b;try{b=D.film(n);}catch(e){return;}if(!b)return;let fr;try{fr=SC.film(b);}catch(e){return;}const old=S.now;
-    for(let k=n===8?7:1;k>0;k--)for(const [i,f] of fr.entries()){for(let y=0;y<88;y++)S.px.set(f.px.subarray(y*88,y*88+88),(y+8)*320+8);if(io.film)io.film(n,i,fr.length,f.px);const e=await event(f.ticks);if(e){k=0;break;}}
+  async function film(n,how){if(!n&&n!==0)return;const r=dice()&[3,15,63][G.films],run=r===0||how===2||(n!==16&&(n===0||n>7||n===6||n===2));if(!run)return;let b;try{b=D.film(n);}catch(e){return;}if(!b)return;let fr;try{fr=SC.film(b);}catch(e){return;}const old=S.now;let shown=0;
+    for(let k=n===8?7:1;k>0;k--)for(const [i,f] of fr.entries()){if(io.reel)io.reel(n,++shown);for(let y=0;y<88;y++)S.px.set(f.px.subarray(y*88,y*88+88),(y+8)*320+8);if(io.film)io.film(n,i,fr.length,f.px);const e=await event(f.ticks);if(e){k=0;break;}}
     if(!how){await event(50);S.open(4);}S.use(old);}
   /* ---- towns and the people in them ---- */
   function visit(){const n=land.place(G.x>>1,G.y>>1);if(!n||n===townNo&&town)return;townNo=n;const map=D.maps[n-1],[dx,dy]=moved(n),by=(l,d)=>l.map(v=>v>0&&v<2048?v+d:v);town={...map,doorX:by(map.doorX,dx),doorY:by(map.doorY,dy),outX:by(map.outX,dx),outY:by(map.outY,dy)};town.doors=town.doorX.map((x,i)=>({x,y:town.doorY[i],name:town.houses[i],building:town.building[i],outX:town.outX[i],outY:town.outY[i]}));
@@ -136,16 +138,16 @@ function create(D,io){
   const C7=v=>v&127,hall=()=>D.maps[13],coded=(n,k)=>P.bytes(n,12)[k]-1&255,CODES=['doorRed','doorBlue','doorYellow'];
   const spent=k=>{for(let d=0;d<11;d++)if(V.v[67+d]&&CODES.some(n=>coded(n,d)===k))return true;return false;};
   const wait=async n=>{look();show();await io.event(n,'walk');};
-  async function slide(k,quiet){const m=hall(),x=P.bytes('doorX',12)[k]>>1,y=P.bytes('doorY',12)[k]>>1,f=P.bytes('doorShow',12);if(k===11)V.v[59]=V.v[60]=V.v[61]=255;V.v[67+k]=1;for(let i=quiet?2:0;i<3;i++){for(let j=0;j<4;j++)m.tiles[y*m.w+x+j]=f[i*4+j];if(!quiet)await wait(20);}}
+  async function slide(k,quiet){const m=hall(),x=P.bytes('doorX',12)[k]>>1,y=P.bytes('doorY',12)[k]>>1,f=P.bytes('doorShow',12);if(k===11)V.v[59]=V.v[60]=V.v[61]=255;V.v[67+k]=1;if(!quiet)await hear(14);for(let i=quiet?2:0;i<3;i++){for(let j=0;j<4;j++)m.tiles[y*m.w+x+j]=f[i*4+j];if(!quiet)await wait(20);}}
   async function door(x,y){const X=C7(x+1)&126,Y=C7(y)&126,dx=P.bytes('doorX',12),dy=P.bytes('doorY',12);let k=0;while(k<12&&(dx[k]!==X||dy[k]!==Y))k++;if(k===12)return;
     if(k<11){const ok=CODES.map((n,i)=>V.v[59+i]===coded(n,k));if(ok.includes(false)){msg();['Incorrect RED','Incorrect BLUE','Incorrect YELLOW'].forEach((t,i)=>{if(!ok[i])S.print(say(t));});await pause();G.asked=true;return;}}await slide(k);}
   async function terminal(x,y){const X=C7(x+1),Y=C7(y),tx=P.bytes('termX',33),ty=P.bytes('termY',33);for(let k=0;k<33;k++){if(ty[k]!==Y||X<tx[k]||X>=tx[k]+3)continue;G.asked=true;msg();if(spent(k)){await tell(say("You've already used this terminal"));continue;}
       const c=P.bytes('termKind',33)[k];S.print(say('Security Terminal.'));S.print(P.exact(['RED','BLUE','YELLOW'][c]));S.print(P.exact(' code '));S.w.ink=10;S.print(String(k+1));S.print(say(' on your code key?'));if(await yesno(1))V.v[59+c]=k;}}
   async function cache(x,y,t){const X=C7(x+1),Y=C7(y),says=async s=>{msg();await tell(say(s));G.asked=true;};
     if(inside===2){const m=D.maps[14];if(t===148){msg();await tell(say('You easily scale the ladder'));inside=1;V.v[66]=0;G.x=HALL*128+0x45;G.y=HALL*128+0x39;G.asked=true;look();}
-      else if(t>150&&t<241)m.tiles[(Y>>1)*m.w+(X>>1)]^=1;
+      else if(t>150&&t<241){m.tiles[(Y>>1)*m.w+(X>>1)]^=1;look();await hear(16);}
       else if(t===140||t===141){const right=P.words('password',7).map(v=>{const c=v>>6;return ((c>>2)*8+(v>>3&7))*m.w+(c&3)*8+(v&7);}),lit=[];m.tiles.forEach((v,i)=>{if(v>150&&v<241&&!(v&1))lit.push(i);});msg();
-        if(lit.length===7&&right.every(i=>lit.includes(i))){await tell(say('Password accepted.'));V.v[62]=1;}else{await tell(say('Incorrect password.'));for(const i of lit)m.tiles[i]--;}G.asked=true;}
+        if(lit.length===7&&right.every(i=>lit.includes(i))){await hear(17);await tell(say('Password accepted.'));V.v[62]=1;}else{await hear(18);await tell(say('Incorrect password.'));for(const i of lit)m.tiles[i]--;}G.asked=true;}
       return;}
     if(t>125&&t<129)await door(x-(t-126)*2,y);
     if(t===245&&C7(x)>0&&C7(x)<5&&Y===0x54){const m=hall(),h=P.bytes('hall',18);for(let v=0;v<6;v++)for(let u=0;u<3;u++)m.tiles[(40+2+v)*m.w+u]=h[v*3+u];look();await says('Part of the hallway here');}
@@ -179,7 +181,7 @@ function create(D,io){
         case 237:{const s=b[p++],v=b[p++];jump(G.men.some(m=>m&&m.skill[s]>=v));break;}case 236:jump(G.kit);break;case 235:jump(G.surgery);break;
         case 234:await film(b[p],b[p+1]);p+=2;break;case 233:await joins(b[p++]);break;case 232:{const r=dice()&b[p++];jump(r);break;}
         case 231:{const v=w();jump(wx(v)===G.x-moved(townNo)[0]);break;}case 230:{const a=w();put2(a,w());break;}
-        case 229:G.money+=w();money();break;case 228:p++;break;   /* a sound: still to come */
+        case 229:G.money+=w();money();break;case 228:await hear(b[p++]);break;
         default:break;}}
     throw new Error('a building\'s script never ends');}
   /* someone joins the party, good at one thing */
@@ -303,7 +305,7 @@ function create(D,io){
   async function hangar(){const J=G.men[0],friends=G.men.slice(1),kept=G.mechs.slice();for(let i=1;i<8;i++)G.men[i]=null;G.mechs=[null,null,null,null];J.in=8;put2(0xd10,0x7024);rack=true;S.show(true);look();const tried=[0,0,0,0];let steps=0,tries=0;
     for(let done=false;!done&&G.alive&&!quit;){if(await turn(10)==='menu')continue;if(steps++>=80){W.foes(0,8,'hangar');await W.fight(3);steps=0;if(!G.alive)break;S.show(true);look();}
       if(G.y!==E.wy(0x702d))continue;const k=[0,1,2,3].find(k=>G.x===E.wx(0xd14)+k*4);if(k==null||tried[k])continue;tried[k]=1;win(6);S.frame(0);S.print(say('You quickly scramble'));await tell(say('hoping that it will'));S.print(say('You flip the activation'));
-      if(tries++===2){await film(0,0);S.use(6);await tell(say("and the 'Mech starts up!"));done=true;}else{S.use(6);await tell(say("but this 'Mech refuses"));}S.show(true);look();}
+      if(tries++===2){await film(0,0);S.use(6);await tell(say("and the 'Mech starts up!"));done=true;}else{await hear(15);S.use(6);await tell(say("but this 'Mech refuses"));}S.show(true);look();}
     rack=false;put2(0xd00,0x7014);G.men=[J,...friends];G.mechs=kept;visit();if(G.alive){const k=G.mechs.findIndex(m=>!m);if(k>=0)G.mechs[k]=Object.assign(W.fresh(rules.hangar),{step:0,way:-1,pace:0});}}
   /* ---- Rex, and the fight to get him and the Commando out ---- */
   async function rescue(){put2(0xa69,0x805e);G.next++;G.men[1]={name:G.next-1,body:12,dex:9,cha:8,skill:[...P.bytes('rescued',7)],weapon:7,in:8,armour:0,points:0,health:120,flags:0,look:0,step:16,way:-1,pace:0};const k=G.parked.findIndex(m=>!m);if(k>=0){/* with four already there is no room for it: the original loses the Commando, not one of yours */const m=Object.assign(W.fresh(rules.rescued),{step:0,way:-1,pace:0});m.rec[121]=1;m.rec[122]=255;G.parked[k]=m;}
@@ -312,12 +314,12 @@ function create(D,io){
   const turnMech=d=>{for(const m of G.mechs)if(m){if(m.way!==d){m.way=d;m.pace=0;}m.step=steps[d*8+2+m.pace];m.pace=m.pace+1&3;}},turnMen=d=>{for(const m of G.men)if(m){if(m.way!==d){m.way=d;m.pace=0;}m.step=steps[64+d*8+2+m.pace];m.pace=m.pace+1&3;}};
   let beat=0;
   async function turn(ticks){nextPhase();const d=io.way();let e=null;
-    if(d<0){show();e=await io.event(ticks);}
+    if(d<0){show();resting=!busy&&!rack&&inside!==2&&G.alive;e=await io.event(ticks);const free=resting;resting=false;if(e&&e.load!=null){if(free){await bring(e.load);back();show();}return '';}}   /* load: a place chosen in the Rabblings menu */
     if(e&&(e.key==='menu'||e.key===' '||e.key==='Escape'||e.right)){if(!busy){await mainMenu();look();}return 'menu';}
     let w=d;if(w<0&&e)w=e.way!=null?e.way:-1;
     if(w>=0){const r=busy||V.v[66]?1:G.rate;for(let k=0;k<r;k++){await step(w);if(G.asked||quit)break;}
       turnMech(w);turnMen(w);seen();if(!G.asked){S.use(4);S.w.ink=15;S.print(P.exact(['\rNorth','\rNortheast','\rEast','\rSoutheast','\rSouth','\rSouthwest','\rWest','\rNorthwest'][w]));}}
-    time();if(!(dice()&V.v[36])&&V.v[4]&&!V.v[58]&&!busy)await W.fight(0);if(!G.alive)return '';if(++beat===3){beat=0;folk();}look();if(w>=0){show();await io.event(G.pace||5,'walk');}return w>=0?'went':'';}
+    time();if(!(dice()&V.v[36])&&V.v[4]&&!V.v[58]&&!busy)await W.fight(0);if(!G.alive)return '';if(++beat===3){beat=0;folk();}look();if(w>=0){show();await io.event(G.pace||5,'step');}return w>=0?'went':'';}
   function time(){const A=V.v;G.turns++;if(A[41])A[41]--;if(A[55]){if(!A[56]--)A[57]--;A[55]=A[56]|A[57];if(!A[55])breach(false);}if(A[29])A[29]--;if(A[20])A[20]--;if(A[21])A[21]--;if(A[22])A[22]--;const due=!A[23];A[23]=A[23]-1&255;
     if(due){const all=G.money+G.stock[0]+G.stock[1]+G.stock[2];if(!A[4]&&all<G.allow)G.money+=15;money();const dr=P.words('drift',6);if(A[4]||all<G.allow)for(let i=0;i<3;i++){const q=dr[3+i];if(dr[i]&dice()){G.stock[i]=Math.floor(G.stock[i]*100/q);if(i===2&&G.stock[i]>18000)G.stock[i]=G.stock[i]>>2;}else G.stock[i]=Math.floor(G.stock[i]*q/110);}}}
   /* ---- the menu on the space bar ---- */
@@ -334,7 +336,7 @@ function create(D,io){
       else{const n=p.kind===16?64:(p.kind>=32?p.kind-16:p.kind)|p.edge,c=n%40*8,r=(n/40|0)*8;for(let v=0;v<8;v++)for(let u=0;u<8;u++)px[(y*8+v)*320+x*8+u]=tiny[(r+v)*320+c+u];}}
     S.line(say('Press any key to return to'),0,24,15,0);const at=((G.y>>1)-fy*64)*320+Math.min(318,(G.x>>1)-fx*64);
     for(;;){const c=dice()&15;[0,1,320,321].forEach(o=>{px[at+o]=c;});show();const e=await io.event(8);if(e)break;}}
-  async function settings(){S.clear();S.print('Walking speed\rFight speed\rFilms\rQuit game\rCancel');let k=await rows(0,5);if(k===1){S.clear();S.print(say('Fastest\rFaster'));G.speed=await rows(0,6,G.speed);return;}if(k)k--;if(k===0){S.clear();S.print('Set Movement Rate to...\rOne step\rTwo steps\rFour steps');const r=await rows(1,3);G.rate=[1,2,4][r];}else if(k===1){S.clear();S.print(say('Show Outtakes'));G.films=await rows(1,3);}else if(k===2){S.clear();S.print(say('Quitting will'));S.print(say('Are you sure you want to quit?'));if(await yesno(0))quit=true;}}
+  async function settings(){S.clear();const ear=io.sound?io.sound():null;S.print('Walking speed\rFight speed\r'+(ear==null?'':'Turn sound '+(ear?'off':'on')+'\r')+'Films\rQuit game\rCancel');let k=await rows(0,ear==null?5:6);if(ear!=null){if(k===2){io.sound(!ear);return;}if(k>2)k--;}if(k===1){S.clear();S.print(say('Fastest\rFaster'));G.speed=await rows(0,6,G.speed);return;}if(k)k--;if(k===0){S.clear();S.print('Set Movement Rate to...\rOne step\rTwo steps\rFour steps');const r=await rows(1,3);G.rate=[1,2,4][r];}else if(k===1){S.clear();S.print(say('Show Outtakes'));G.films=await rows(1,3);}else if(k===2){S.clear();S.print(say('Quitting will'));S.print(say('Are you sure you want to quit?'));if(await yesno(0))quit=true;}}
   const HEALTH=[' looks like Death',' amazingly, is'," can't take another",' is bleeding pretty',' has definitely been',' is grimacing in',' is showing some',' could use some band',' is starting to get',' is just getting warmed',' is the picture of'];
   async function inspect(){const mine=G.mechs.filter(Boolean);if(mine.length){S.clear();S.print('People\r');for(const m of mine)S.print(W.name(m.rec)+'\r');const k=await rows(0,mine.length+1);if(k)return K.detail(mine[k-1],true);}S.open(6);S.frame(0);let i=0;if(others()){S.print(say('Examine which character'));S.w.cx=0;const y=S.w.cy;const who=[];G.men.forEach((m,j)=>{if(m){S.print(names(m.name)+'\r');who.push(j);}});i=who[await rows(y,who.length)];S.clear();}
     const m=G.men[i],put=(s,x,y)=>{S.w.ink=15;S.at(x,y);S.print(s);};S.w.ink=10;S.print(say('Name  :'));S.print(say('Bow & Blade'));put(names(m.name),8,0);put(gun(m.weapon),8,1);put(coat(m.armour),8,2);
@@ -351,15 +353,17 @@ function create(D,io){
     if(o.places!=null&&!(list(o.places,256,v=>int(v,0,15)&&(!v||v<=D.maps.length))&&[1,2,3,4,5,6,7,8,9,10].every(k=>o.places.includes(k))))return false;return o.marks==null||Array.isArray(o.marks)&&o.marks.every(m=>list(m,3,Number.isFinite)&&m[0]>=124&&m[0]<130);}
   function unpack(t){let o=null;try{o=JSON.parse(t);}catch(e){}if(!sound(o))throw new Error('this save is damaged, or not one of this game\'s');fresh();G.v.set(o.vars.slice(0,100));for(const k of ['x','y','money','stock','next','rate','films','alive','kit','surgery','men','turns'])G[k]=o[k];if(o.v===2){G.marks=(o.marks||[]).filter(m=>Array.isArray(m)&&m.length===3);G.speed=Number.isInteger(o.speed)&&o.speed>=0&&o.speed<6?o.speed:2;G.mechs=[0,1,2,3].map(i=>unbox((o.mechs||[])[i]));G.parked=[0,1,2,3].map(i=>unbox((o.parked||[])[i]));G.places=Array.isArray(o.places)&&o.places.length===256?Uint8Array.from(o.places):null;}else G.places=null;if(o.seen)G.seen=Uint8Array.from(atob(o.seen),c=>c.charCodeAt(0));for(const m of G.men)if(m&&m.in<8&&!G.mechs[m.in])m.in=8;townNo=0;town=null;world();visit();}
   const world=()=>{places.set(G.places||rules.places);const home=places.indexOf(1);if(home>=0&&V.v[4])places[home]=11;if(V.v[50]&&!places[52])places[52]=12;if(V.v[55]&&!hole)breach(true);land.reset();};
+  let resting=false;
   async function slots(title){S.open(3);S.frame(3);S.print(title);S.w.cx=0;return rows(1,7);}
   async function saveGame(){if(inside===2)return note("You can't save the game inside");const k=await slots(say('Save Game:'));if(k<6){try{await io.save(k,pack());}catch(e){S.clear();S.w.ink=2;await tell(say('Save game failed'));}}}
-  async function load(){const k=await slots(say('Load Game:'));if(k<6){let t=null;try{t=await io.load(k);if(t){unpack(t);if(V.v[58])await goIn();}}catch(e){S.clear();S.w.ink=2;S.print('That saved game is damaged and cannot be loaded.');await pause();return;}if(!t){S.clear();S.print('There is no saved game there.');await pause();}}}
-  async function picture(name){S.look=name;S.px.set(D.art.picture(name));show();const e=await io.event(name==='INFOCOM'?400:0);return e;}
+  async function load(){const k=await slots(say('Load Game:'));if(k<6)await bring(k);}
+  async function bring(k){{let t=null;try{t=await io.load(k);if(t){unpack(t);if(V.v[58])await goIn();}}catch(e){S.clear();S.w.ink=2;S.print('That saved game is damaged and cannot be loaded.');await pause();return;}if(!t){S.clear();S.print('There is no saved game there.');await pause();}}}
+  async function picture(name){S.look=name;S.px.set(D.art.picture(name));show();if(name==='BTTITLE'&&io.title)io.title(true);const e=await io.event(name==='INFOCOM'?400:0);if(io.title)io.title(false);return e;}
   async function intro(){await picture('INFOCOM');await picture('BTTITLE');S.look='land';fresh();world();S.px.fill(0);status(true);win(6);S.frame(0);for(const t of ['"BattleTech" is a','(C) 1988 and is used','characters and universe','Computer program by','Is this your first time'])S.print(say(t));if(await yesno(1))return;S.print(say('\r\rYou can load a prev'));if(await yesno(1))await load();}
   async function run(skip){S.look='land';if(!skip)await intro();else{fresh();world();}S.px.fill(0);back();while(!quit){await turn(10);if(!G.alive||G.won){msg();if(!G.alive){S.print(names(G.lost||0)+say(' has died.  You cannot'));await pause();S.clear();}S.print(say('Do you want to play again?'));if(!await yesno(1))return 'over';breach(false);G.won=false;fresh();world();S.px.fill(0);status(true);back();}}return 'quit';}
     /* the pictures have been changed to the other machine's: what shows is drawn again in its colours */
   const repaint=()=>{if(S.look!=='land')return;S.reframe();const now=S.now,w=S.windows.map(q=>({...q}));status();S.use(now);w.forEach((q,i)=>Object.assign(S.windows[i],q));draw();};
-  return {G,S,land,amount,goIn,run,repaint,overview,paint,corner,sheet,tiles,townsIn,picture,fresh,special,script,enter,step,folk,draw,look,status,menu,rows,yesno,film,names,others,six,dice,turn,pack,unpack,heal,give,quiz,world,toward,fights:W,work:K,rules,get town(){return town;},get walkers(){return walkers;},NOT_YET};}
+  return {G,S,land,amount,goIn,run,repaint,overview,paint,corner,sheet,tiles,townsIn,picture,fresh,special,script,enter,step,folk,draw,look,status,menu,rows,yesno,film,names,others,six,dice,turn,pack,unpack,heal,give,quiz,world,toward,fights:W,work:K,rules,get resting(){return resting;},get town(){return town;},get walkers(){return walkers;},NOT_YET};}
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabBTGame=api;
 })(typeof self!=='undefined'?self:this);

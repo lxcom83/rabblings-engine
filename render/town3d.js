@@ -42,12 +42,14 @@ void main(){float d=1./12.;vec3 along=arc.w>.5?vec3(16.*d,0.,0.):vec3(0.,-16.*d,
   vec2 n=normalize(b.xy-c.xy);v.xy+=vec2(-n.y,n.x)*arc.y*1.7;v.z+=.4;side=arc.y;lit=.75+.25*h(vec2(floor(time*17.),arc.z*50.));gl_Position=projectionMatrix*v;}`,
     fragmentShader:'varying float side;varying float lit;void main(){float s=abs(side),heart=smoothstep(.3,.14,s),glow=pow(max(0.,1.-s),2.2);gl_FragColor=vec4(mix(vec3(.25,.6,1.),vec3(1.),heart)*lit,clamp(heart+glow*.75,0.,1.));}',transparent:true,depthWrite:false,side:T.DoubleSide});
   const done=()=>{if(!--left){B.ready=true;all.visible=shown;if(o.onReady)o.onReady();}},bad=n=>()=>console.warn('The town\'s '+n+' could not be loaded: the houses stay flat.');
-  const flat=new T.TextureLoader().load((o.art||BASE)+'town.jpg',()=>{pic=shiny(flat,0x101214,12,true);done();},undefined,bad('picture'));flat.anisotropy=8;
-  (T.GLTFLoader?new T.GLTFLoader():{load:(u,ok,at,fail)=>setTimeout(fail,0)}).load((o.art||BASE)+'town-kit.glb',g=>{kit={};g.scene.updateMatrixWorld(true);g.scene.traverse(x=>{if(!x.isMesh)return;const name=kitName(x),glass=/glass/.test(x.material.name),map=x.material.map;map.encoding=T.LinearEncoding;map.anisotropy=4;map.needsUpdate=true;
-      const k=glass?'glass':'hull';if(!kit[':'+k])kit[':'+k]=shiny(map,glass?0x8899aa:0x181a1c,glass?60:14);(kit[name]=kit[name]||[]).push([k,x.geometry]);});done();},undefined,bad('pieces'));
+  const when=o.when||(f=>f()),flat=new T.Texture();flat.format=T.RGBFormat;when(()=>new T.ImageLoader().load((o.art||BASE)+'town.jpg',img=>{flat.image=img;flat.needsUpdate=true;pic=shiny(flat,0x101214,12,true);done();},undefined,bad('picture')));flat.anisotropy=8;
+  when(()=>(T.GLTFLoader?new T.GLTFLoader():{load:(u,ok,at,fail)=>setTimeout(fail,0)}).load((o.art||BASE)+'town-kit.glb',g=>{kit={};g.scene.updateMatrixWorld(true);g.scene.traverse(x=>{if(!x.isMesh)return;const name=kitName(x),glass=/glass/.test(x.material.name),map=x.material.map;map.encoding=T.LinearEncoding;map.anisotropy=4;map.needsUpdate=true;
+      const k=glass?'glass':'hull';if(!kit[':'+k])kit[':'+k]=shiny(map,glass?0x8899aa:0x181a1c,glass?60:14);(kit[name]=kit[name]||[]).push([k,x.geometry]);});done();},undefined,bad('pieces')));
   function kitName(x){while(x&&!/^[a-z_]+$/.test(x.name)&&x.parent&&x.parent.parent)x=x.parent;return x.name.replace(/_\d+$/,'');}
   const heap=()=>({p:[],n:[],u:[],c:[]});
-  function build(t){const {w,h,ruin}=t,P=plan(w,h,t.tileAt,t.kinds),blocks=new Map(),w_=w,arcs={p:[],q:[],i:[]},arc=(x,y,z,dx,dy)=>{const N=12,b=arcs.p.length/3,s=rnd(x,y,z);for(let i=0;i<=N;i++)for(const e of [-1,1]){arcs.p.push(x+dx*i/N,y+dy*i/N,z);arcs.q.push(i/N,e,s,dx?1:0);}for(let i=0;i<N;i++){const a=b+i*2;arcs.i.push(a,a+1,a+3,a,a+3,a+2);}},rnd=(x,y,k)=>{const s=Math.sin(x*127.1+y*311.7+(k||0)*74.7)*43758.5;return s-Math.floor(s);};
+  /* the light that falls out of a door: a soft warm patch on the ground */
+  const warm=new T.ShaderMaterial({vertexShader:'varying vec2 at;void main(){at=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 at;void main(){float d=max(0.,1.-dot(at,at));gl_FragColor=vec4(1.,.82,.42,.62*d);}',transparent:true,depthWrite:false});
+  function build(t){const {w,h,ruin}=t,P=plan(w,h,t.tileAt,t.kinds),blocks=new Map(),w_=w,glow={p:[],u:[],i:[]},arcs={p:[],q:[],i:[]},arc=(x,y,z,dx,dy)=>{const N=12,b=arcs.p.length/3,s=rnd(x,y,z);for(let i=0;i<=N;i++)for(const e of [-1,1]){arcs.p.push(x+dx*i/N,y+dy*i/N,z);arcs.q.push(i/N,e,s,dx?1:0);}for(let i=0;i<N;i++){const a=b+i*2;arcs.i.push(a,a+1,a+3,a,a+3,a+2);}},rnd=(x,y,k)=>{const s=Math.sin(x*127.1+y*311.7+(k||0)*74.7)*43758.5;return s-Math.floor(s);};
     const H=(x,y)=>x<0||y<0||x>=w||y>=h?0:P.high[y*w+x];if(ruin)for(let i=0;i<w*h;i++)if(P.high[i]>9)P.high[i]=Math.max(3,P.high[i]*(.45+.55*rnd((i%w)>>1,(i/w)>>1)));
     /* in blocks of 16 x 16 squares, so that what is out of sight is not drawn */
     let G=null;const block=(x,y)=>{const k=(x>>4)+':'+(y>>4);if(!blocks.has(k))blocks.set(k,{town:heap(),hull:heap(),glass:heap()});G=blocks.get(k);};
@@ -66,10 +68,20 @@ void main(){float d=1./12.;vec3 along=arc.w>.5?vec3(16.*d,0.,0.):vec3(0.,-16.*d,
       if(k.wire&&!ruin){const across=k.wire===1;for(const q of [4.3,8.1])across?arc(X,my+2.5,q,C,0):arc(mx,Y,q,0,-C);}
       if(k.post){const w=(a,b,v)=>{const t=x+a<0||y+b<0||x+a>=w_||y+b>=h?null:P.K[(y+b)*w_+x+a];return t&&t.wire===v;};if(w(1,0,1))put('insul_e',mx,my,0);if(w(-1,0,1))put('insul_w',mx,my,0);if(w(0,-1,2))put('insul_n',mx,my,0);if(w(0,1,2))put('insul_s',mx,my,0);}
       if(k.thing&&!(ruin&&rnd(x,y,7)>.45)){let n=k.thing;if(Array.isArray(n))n=n[Math.floor(rnd(x,y,1)*n.length)];if(n){const same=(a,b)=>{const q=x+a<0||y+b<0||x+a>=w||y+b>=h?null:P.K[(y+b)*w+x+a];return q&&q.thing===k.thing;};const a=n==='vault'?(same(1,0)||same(-1,0)?0:Math.PI/2):k.free?Math.floor(rnd(x,y,2)*4)*Math.PI/2:0;put(n,mx+(k.dx||0),my+(k.dy||0),z,a);}}}
-    /* a door stands against the nearest wall of its house: one to the north of it if there is one, so that it is seen */
-    for(const [dx,dy] of t.doors||[]){let best=null;const tx=dx/C,ty=dy/C;for(const [a,b,turn_] of [[0,-1,0],[-1,0,Math.PI/2],[1,0,-Math.PI/2],[0,1,Math.PI]])for(let d=0;d<3&&!best;d++){const x=Math.floor(tx)+a*d,y=Math.floor(ty)+b*d;if(H(x,y)>9&&H(x-a,y-b)<4)best=b?[dx,b<0?-(y+1)*C:-y*C,turn_]:[a<0?(x+1)*C:x*C,-dy,turn_];}if(best)block(Math.floor(tx),Math.floor(ty)),put('door',best[0],best[1],0,best[2]);}
+    /* a door stands against the nearest wall of its house: one to the north of it if there is one, so that it is seen. A way in through a side wall gets a little porch whose
+       door looks south; one through the back an awning over it; and each a mat of light before it, which is seen over any wall */
+    const mat=(x,y,wide,deep)=>{const q=glow,b=q.p.length/3;q.p.push(x-wide,y-deep,.35,x+wide,y-deep,.35,x+wide,y+deep,.35,x-wide,y+deep,.35);q.u.push(0,0,1,0,1,1,0,1);q.i.push(b,b+1,b+2,b,b+2,b+3);};
+    for(const [dx,dy] of t.doors||[]){let best=null;const tx=dx/C,ty=dy/C;for(let d=0;d<3&&!best;d++)for(const [a,b,side] of best?[]:[[0,-1,'n'],[-1,0,'w'],[1,0,'e'],[0,1,'s']]){if(best)break;const x=Math.floor(tx)+a*d,y=Math.floor(ty)+b*d;if(H(x,y)>9&&H(x-a,y-b)<4)best=b?[side,dx,b<0?-(y+1)*C:-y*C,H(x,y)]:[side,a<0?(x+1)*C:x*C,-dy,H(x,y)];}
+      if(!best)for(const [a,b] of [[0,0],[0,1],[1,0],[-1,0]]){const x=Math.floor(tx)+a,y=Math.floor(ty)+b;if(H(x,y)>9&&H(x,y+1)<4){best=['n',a?x*C+C/2:dx,-(y+1)*C,H(x,y)];break;}}
+      if(!best)continue;const [side,X,Y]=best,l=burn;block(Math.floor(tx),Math.floor(ty));
+      if(side==='n'){put('door',X,Y,0,0);if(!ruin)mat(X,Y-5,8,6);}
+      else if(side==='s'){if(!ruin){put('door',X,Y,0,Math.PI);mat(X,Y+6,8,7);}const z=Math.min(best[3]-1,13);for(let k=0;k<4;k++)bar(X-8+k*4,Y-.5,z-1,X-4+k*4,Y+6,z,k&1?'white':'yellow',l);bar(X-8,Y+5.4,z-2.4,X+8,Y+6.2,z-1,'yellow',l);}
+      else{const out=side==='w'?1:-1,x0=Math.min(X,X+out*11),x1=x0+11,y0=Y-5,y1=Y+7,z=11.5,face=(a,b,n)=>quad([...a,0],[...b,0],[...b,z],[...a,z],n,'metal',0,.28,.7,1,[.62*l,.62*l,l,l]);
+        face([x0,y0],[x1,y0],[0,-1,0]);face([x1,y1],[x0,y1],[0,1,0]);if(out>0)face([x1,y0],[x1,y1],[1,0,0]);else face([x0,y1],[x0,y0],[-1,0,0]);
+        quad([x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z],[0,0,1],'concrete',0,0,.7,.75,l);bar(x0-.5,y0-.9,z-.4,x1+.5,y1+.4,z+1,'yellow',l);put('door',(x0+x1)/2,y0,0,0,.8);if(!ruin)mat((x0+x1)/2,y0-4,7,5);}}
     const g=new T.Group();for(const G of blocks.values())for(const [name,m] of [['town',pic],['hull',kit[':hull']],['glass',kit[':glass']]]){const q=G[name];if(!q.p.length)continue;const b=new T.BufferGeometry();b.setAttribute('position',new T.Float32BufferAttribute(q.p,3));b.setAttribute('normal',new T.Float32BufferAttribute(q.n,3));b.setAttribute('uv',new T.Float32BufferAttribute(q.u,2));b.setAttribute('color',new T.Float32BufferAttribute(q.c,3));
       const s=new T.Mesh(b,dark),e=new T.Mesh(b,m);s.renderOrder=1;e.renderOrder=2.5;b.computeBoundingSphere();b.boundingSphere.radius+=12;g.add(s,e);}
+    if(glow.i.length){const b=new T.BufferGeometry();b.setAttribute('position',new T.Float32BufferAttribute(glow.p,3));b.setAttribute('uv',new T.Float32BufferAttribute(glow.u,2));b.setIndex(glow.i);const m=new T.Mesh(b,warm);m.renderOrder=2.2;g.add(m);}
     if(arcs.i.length){const b=new T.BufferGeometry();b.setAttribute('position',new T.Float32BufferAttribute(arcs.p,3));b.setAttribute('arc',new T.Float32BufferAttribute(arcs.q,4));b.setIndex(arcs.i);const m=new T.Mesh(b,spark);m.renderOrder=3.2;m.frustumCulled=false;m.onBeforeRender=()=>{spark.uniforms.time.value=still?3:performance.now()/1000%600;};g.add(m);}
     return g;}
   const B={group:all,see:{cut:{value:cut},south},ready:false,get visible(){return shown;},set visible(v){shown=!!v;all.visible=shown&&B.ready;},
@@ -78,7 +90,7 @@ void main(){float d=1./12.;vec3 along=arc.w>.5?vec3(16.*d,0.,0.):vec3(0.,-16.*d,
     glide(a,b){shift=[a,b];for(const q of towns.values())if(q.g.visible)q.g.position.set(q.at[0]+a,q.at[1]+b,0);},
     lean(v){dark.uniforms.fall.value.set(.42,v?-.32:-.14);},
     cut(x,y,r){if(!r){cut.z=0;return;}const s=V.renderer.getDrawingBufferSize(new T.Vector2()),p=F.field.localToWorld(new T.Vector3(x-F.w/2,F.h/2-y,5)).project(V.camera),e=F.field.localToWorld(new T.Vector3(x-F.w/2+r,F.h/2-y,5)).project(V.camera);south.value=F.h/2-y-2;cut.set((p.x+1)/2*s.x,(p.y+1)/2*s.y,Math.abs(e.x-p.x)/2*s.x,(p.z+1)/2-.0002);},
-    dispose(){for(const q of towns.values())drop(q);towns.clear();F.field.remove(all);for(const m of mats)m.dispose();dark.dispose();spark.dispose();flat.dispose();}};
+    dispose(){for(const q of towns.values())drop(q);towns.clear();F.field.remove(all);for(const m of mats)m.dispose();dark.dispose();spark.dispose();warm.dispose();flat.dispose();}};
   function drop(q){all.remove(q.g);q.g.traverse(x=>{if(x.isMesh)x.geometry.dispose();});}
   all.visible=false;return B;}
 /* let a material be seen through where a field's towns are (B.cut); near: dots further north than the place that count as before it too */

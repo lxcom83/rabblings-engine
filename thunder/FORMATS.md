@@ -112,7 +112,8 @@ What we know so far:
 | 9 x y distance edge speed | slide the wall on square x,y (edge 0 west, 1 north) up or down by distance; speed 0 at once, otherwise 4 units a step, a step every speed-1 ticks |
 | 12 square edge | remove that wall (edge 1 north, 0 west): it can be walked through |
 | 82 block picture | the block's sides showing this picture switch to the next one, and back (levers, buttons) |
-| 52, 53, 62, 83, 84 | item, gold, experience, joins, leaves (guesses) |
+| 53 n | n gold into the party's purse (0x37417) |
+| 52, 62, 83, 84 | item, experience, joins, leaves (guesses) |
 
 | Condition | Meaning |
 |---|---|
