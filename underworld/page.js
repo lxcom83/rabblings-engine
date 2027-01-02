@@ -19,27 +19,38 @@ let which=null,G=null,R=null,game=null,view=null,modList=[],running=false,panel=
 
 /* ---------- opening files ---------- */
 const want=/(^|\/)(DATA|CRIT|SOUND|CUTS)\/[^/]+$|(^|\/)UW2?\.EXE$/;
-async function take(list){const say=m=>{$('loadmsg').textContent=m;};say('Reading your files...');
+/* the original games' own saves, in a game folder's SAVE1 to SAVE4: read into the same places of ours, if those are empty, and only once each */
+const SAVED=/(^|\/)SAVE([1-4])\/(PLAYER\.DAT|LEV\.ARK|BGLOBALS\.DAT|SCD\.ARK|DESC)$/;
+async function oldSaves(g,all){const S=saveStore(g),GG=games[g];if(!S||!GG)return;const done=(opt.get('origsaves')||'').split(',').filter(Boolean),have=new Set(S.list().map(x=>String(x.slot)));let rules0=null,n=0;
+  for(const [slot,files] of [...all].sort())try{const d=files.get('PLAYER.DAT'),l=files.get('LEV.ARK');if(!d||!l||have.has(slot))continue;const k=g+RabSaves.fingerprint(d)+RabSaves.fingerprint(l.subarray(0,65536));if(done.includes(k))continue;
+      rules0=rules0||await rules(g);const gm=new UWGame.Game(GG,rules0,{}),i=UWOrigSave.load(gm,files,UW),P=gm.P,lab=JSON.stringify({n:String(P.name).slice(0,20),l:P.level});
+      if(S.save(slot,{text:gm.save()},lab).ok){opt.set('desc'+g+slot,i.desc||'');done.push(k);n++;}}catch(e){console.warn('the original save '+slot+' could not be read: '+e.message);}
+  if(n)opt.set('origsaves',done.slice(-40).join(','));return n;}
+async function take(list){const olds={uw1:new Map(),uw2:new Map()},keep=(g,p,b)=>{const m=SAVED.exec(p);if(!olds[g].has(m[2]))olds[g].set(m[2],new Map());olds[g].get(m[2]).set(m[3],b);};const say=m=>{$('loadmsg').textContent=m;};say('Reading your files...');
   try{const got={uw1:new Map(),uw2:new Map()};let newMods=0;
     for(const f of list)if(/\.ya?ml$/i.test(f.name))newMods++;   /* a mod now goes in a MODS folder, loaded in Step 2 */
     const img=list.filter(f=>/\.(gog|iso|bin|img)$/i.test(f.name)&&f.size>5e6).sort((a,b)=>b.size-a.size)[0];
-    if(img){const iso=await RabIso.openIso(img);for(const [p,e] of iso.files){const m=p.match(/^(UW2?)\/(.*)$/);if(!m)continue;const g=m[1]==='UW2'?'uw2':'uw1';if(!want.test(m[2])||/\.(ADV|MT)$/.test(m[2]))continue;got[g].set(m[2],await iso.get(p));}}
-    else for(const f of list){const p=(f.relPath||f.webkitRelativePath||f.name).toUpperCase().replace(/^\//,'');if(!want.test(p)||/SAVE\d/.test(p))continue;const k=p.match(/((DATA|CRIT|SOUND|CUTS)\/[^/]+|UW2?\.EXE)$/)[1],dir=p.slice(0,p.length-k.length);(take.dirs||(take.dirs=new Map()));if(!take.dirs.has(dir))take.dirs.set(dir,new Map());take.dirs.get(dir).set(k,new Uint8Array(await f.arrayBuffer()));}
-    if(take.dirs){for(const m of take.dirs.values()){if(!m.has('DATA/LEV.ARK'))continue;const g=m.has('UW2.EXE')||m.has('DATA/T64.TR')||m.has('DATA/BYT.ARK')?'uw2':'uw1';got[g]=m;}take.dirs=null;}
+    if(img){const iso=await RabIso.openIso(img);for(const [p,e] of iso.files){const m=p.match(/^(UW2?)\/(.*)$/);if(!m)continue;const g=m[1]==='UW2'?'uw2':'uw1';if(SAVED.test(m[2])){keep(g,m[2],await iso.get(p));continue;}if(!want.test(m[2])||/\.(ADV|MT)$/.test(m[2]))continue;got[g].set(m[2],await iso.get(p));}
+      /* GOG keeps the saves beside the disc image, in a folder of their own: which game's is told by a UW or UW2 folder on the way, or by the second game's schedule file */
+      const by=new Map();for(const f of list){const p=(f.relPath||f.webkitRelativePath||f.name).toUpperCase().replace(/^\//,''),m=SAVED.exec(p);if(!m||f.size>4e6)continue;const d=p.slice(0,p.length-m[3].length);if(!by.has(d))by.set(d,[]);by.get(d).push([p,new Uint8Array(await f.arrayBuffer())]);}
+      for(const [d,l] of by){const g=/(^|\/)UW2\//.test(d)||l.some(x=>/SCD\.ARK$/.test(x[0]))?'uw2':'uw1';for(const [p,b] of l)keep(g,p,b);}}
+    else for(const f of list){const p=(f.relPath||f.webkitRelativePath||f.name).toUpperCase().replace(/^\//,'');if(SAVED.test(p)){(take.olds||(take.olds=[])).push([p.slice(0,SAVED.exec(p).index+1).replace(/[^/]*$/,''),p,new Uint8Array(await f.arrayBuffer())]);continue;}if(!want.test(p)||/SAVE\d/.test(p))continue;const k=p.match(/((DATA|CRIT|SOUND|CUTS)\/[^/]+|UW2?\.EXE)$/)[1],dir=p.slice(0,p.length-k.length);(take.dirs||(take.dirs=new Map()));if(!take.dirs.has(dir))take.dirs.set(dir,new Map());take.dirs.get(dir).set(k,new Uint8Array(await f.arrayBuffer()));}
+    if(take.dirs){for(const [dir,m] of take.dirs){if(!m.has('DATA/LEV.ARK'))continue;const g=m.has('UW2.EXE')||m.has('DATA/T64.TR')||m.has('DATA/BYT.ARK')?'uw2':'uw1';got[g]=m;for(const [d,p,b] of take.olds||[])if(d===dir)keep(g,p,b);}take.dirs=take.olds=null;}
     let n=0;for(const g of ['uw1','uw2'])if(got[g].has('DATA/LEV.ARK')){games[g]=UW.openGame(got[g],g==='uw2');n++;}
+    for(const g of ['uw1','uw2'])if(olds[g].size)await oldSaves(g,olds[g]);
     if(!n&&!games.uw1&&!games.uw2){say(newMods?'Mods go in a MODS folder, one folder per mod, in Step 2. Now add your game files.':'Those files do not hold Ultima Underworld. Look for game.gog in your GOG folder, or a folder with DATA inside.');return;}
     say(newMods?'The .yaml files were not loaded: a mod goes in a MODS folder, one folder per mod, in Step 2.':'');const one=['uw1','uw2'].filter(g=>games[g]);if(one.length===1&&!take.noFront)front(one[0]);else showTitle();}
   catch(e){console.error(e);say('Could not read the files: '+e.message);}}
 /* Step 1 and Step 2 of the shared loading screen (ui/loadscreen.js) */
 const UW_HOW_KEYS=['view','textures','wear','space','looks'];   /* the option keys of view.js, for the toggle before the view exists */
 RabLoad.create({box:$('loadbox'),game:'underworld',rules:['underworld'],how:{mode:()=>view&&view.HOW?view.HOW.mode():RabOptions.ends('underworld',UW_HOW_KEYS).mode(),set:v=>view&&view.HOW?view.HOW.all(v):RabOptions.ends('underworld',UW_HOW_KEYS).set(v)},
- about:{"status": "The Stygian Abyss and Labyrinth of Worlds, from the opening films and character creation to both endings, with the original sound and music. Classic plays on the original's own screen, checked level by level against the originals.", "bring": "your GOG copy's game.gog, which holds both games.", "buy": {"label": "Ultima Underworld 1+2 on GOG", "href": "https://www.gog.com/en/game/ultima_underworld_1_2"}},
+ about:{"status": "The Stygian Abyss and Labyrinth of Worlds, from the opening films and character creation to both games' endings, with the original sound and music. Classic plays on the original's own screen, checked level by level against the originals.", "bring": "your GOG copy's game.gog, which holds both games.", "buy": {"label": "Ultima Underworld 1+2 on GOG", "href": "https://www.gog.com/en/game/ultima_underworld_1_2"}},
  start:'Open Ultima Underworld',accept:'.gog,.iso,.bin,.ark,.gr,.tr,.dat,.xmi,.voc,.exe',
  titles:[{id:'uw',name:'Ultima Underworld I and II',needs:[['*.GOG','*.ISO','*.BIN','LEV.ARK']],note:'The GOG copy\'s game.gog holds both games. A folder with DATA, CRIT, SOUND and CUTS inside works too.'}],
  ruleset:{version:2,files:UWRules.FILES.map(f=>f+'.yaml')},
  onStart(got){modList=got.mods||[];if(got.report&&got.report.length)console.info(got.report.join('\n'));take(got.all.map(x=>{try{x.file.relPath=x.path;}catch(e){}return x.file;}));}});
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.type==='files')take(e.data.files);});if(parent!==self)parent.postMessage({type:'ready'},location.origin==='null'?'*':location.origin);
-async function rules(g){const T=window.UW_RULES?UWRules.FILES.map(f=>[f+'.yaml',window.UW_RULES[g][f]]):await Promise.all(UWRules.FILES.map(async f=>{const r=await fetch('../rulesets/underworld/'+g+'/'+f+'.yaml');if(!r.ok)throw new Error('the ruleset file '+f+'.yaml is missing');return [f+'.yaml',await r.text()];}));
+async function rules(g){const T=window.UW_RULES?UWRules.FILES.map(f=>[f+'.yaml',window.UW_RULES[g][f]]):await Promise.all(UWRules.FILES.map(async f=>{const r=await fetch('../rulesets/underworld/'+g+'/'+f+'.yaml?v=20270102z');if(!r.ok)throw new Error('the ruleset file '+f+'.yaml is missing');return [f+'.yaml',await r.text()];}));
   /* the game's own files first; then the mods from Step 2, matched by file name and laid over them by the engine's shared
      mod loader (mod/mods.js), for the game they name (game: uw1 or uw2 in metadata.yaml) or both */
   const files={};for(const [n,t] of T){try{files[n]=typeof t==='string'?RabYaml.parse(t):t;}catch(e){throw new Error('the ruleset file '+n+' could not be read: '+e.message);}}
@@ -70,7 +81,8 @@ const TYPE=(()=>{const i=document.createElement('input');Object.assign(i,{type:'
   i.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();fire(e.key);}});
   return {on(text,to){send=to;i.value=old=text||'';try{i.focus({preventScroll:true});}catch(e){i.focus();}},off(){if(!send)return;send=null;i.blur();},get active(){return !!send;},enter(){fire('Enter');}};})();
 const FR={q:[],waiter:null,hit:false,booted:{},voices:[]};
-function frontPush(e){if(e.type!=='move')FR.hit=true;if(FR.waiter){const w=FR.waiter;FR.waiter=null;w(e);}else{if(e.type==='move'&&FR.q.length&&FR.q[FR.q.length-1].type==='move')FR.q.pop();FR.q.push(e);if(FR.q.length>40)FR.q.shift();}}
+/* (a touch screen has no Escape: two quick taps end a film) */
+function frontPush(e){if(e.type!=='move'){FR.hit=true;const n=performance.now();if(e.type==='click'&&n-(FR.tap||0)<400)FR.twice=true;FR.tap=e.type==='click'?n:0;}if(FR.waiter){const w=FR.waiter;FR.waiter=null;w(e);}else{if(e.type==='move'&&FR.q.length&&FR.q[FR.q.length-1].type==='move')FR.q.pop();FR.q.push(e);if(FR.q.length>40)FR.q.shift();}}
 {const box=$('front'),cv=box.firstElementChild;const at=e=>{const r=cv.getBoundingClientRect();return {x:Math.floor((e.clientX-r.left)/r.width*320),y:Math.floor((e.clientY-r.top)/r.height*200)};};
  cv.addEventListener('pointermove',e=>frontPush(Object.assign({type:'move'},at(e))));
  cv.addEventListener('pointerdown',e=>{e.preventDefault();ac();frontPush(Object.assign({type:'click'},at(e)));});
@@ -83,12 +95,13 @@ function frontIO(){const cv=$('front').firstElementChild,ctx=cv.getContext('2d')
       if(FR.clip){const [X,Y,W,H,dx,dy]=FR.clip,d=img.data,o=new Uint8ClampedArray(d.length);for(let y=Y;y<Y+H;y++)for(let x=X;x<X+W;x++){const a=(y*320+x)*4,b=((y+dy)*320+x+dx)*4;o[a]=d[b];o[a+1]=d[b+1];o[a+2]=d[b+2];o[a+3]=255;}d.set(o);}
       ctx.putImageData(img,0,0);},wait:ms=>new Promise(r=>setTimeout(r,ms)),
     input(ms){return new Promise(r=>{if(FR.q.length)return r(FR.q.shift());FR.waiter=r;if(ms)setTimeout(()=>{if(FR.waiter===r){FR.waiter=null;r(null);}},ms);});},
-    skip(){if(!FR.hit)return false;FR.hit=false;FR.q.length=0;return true;},
+    skip(){if(!FR.hit)return false;const last=FR.q[FR.q.length-1],esc=!last||FR.leave||FR.twice||(last.type==='key'&&last.key==='Escape');FR.hit=false;FR.twice=false;FR.q.length=0;return esc?true:'line';},
     voice(n){const v=G&&G.sound(String(n).padStart(2,'0'));ac();if(!v||!AC||mute)return new Promise(r=>setTimeout(r,v?v.samples.length/v.rate*1000:0));
       FR.voices.push(1);return MIX.sound(v.samples,v.rate,'speech').then(()=>{FR.voices.pop();});},
     /* words under a film's pictures: the original shows none while its speech plays (seen on DOSBox with a Sound Blaster); they
        come back with the Rabblings menu's Subtitles row, or when there is no sound to hear */
     words(n){const v=G&&G.sound(String(n).padStart(2,'0'));ac();return opt.get('subs')==='1'||mute||!v||!AC;},
+    speech(){ac();return !mute&&!!AC;},
     typing(on){if(on)TYPE.on('',e=>frontPush({type:'key',key:e.key}));else TYPE.off();},
     stopVoice(){MIX.stopSpeech();FR.voices=[];},sfx(n){play(n==='klang'?'block':n);}};}
 async function front(g){try{which=g;G=games[g];R=await rules(g);}catch(e){alert(e.message);return;}
@@ -138,7 +151,7 @@ let looks=null;
 function lamps(){const L=[],P=game&&game.P;if(!P||!game.L)return L;const X=Math.floor(P.x),Y=Math.floor(P.y);for(let y=Math.max(0,Y-14);y<=Math.min(63,Y+14);y++)for(let x=Math.max(0,X-14);x<=Math.min(63,X+14);x++){const t=game.L.tiles[y*64+x];if(!t.type)continue;
     for(const o of t.list){const l=R.light.get(o.id);let k=l&&l.on?String(l.id).replace(/^lit_/,''):null;if(!k){const n=game.G.text.get(4,o.id)||'';if(/^(a |an )?_?(fire|campfire|flame|brazier)/i.test(n.replace(/^an?_/,'')))k='fire';else if(/fountain/i.test(n))k='fountain';}if(k)L.push({key:'o'+o.i+'.'+x+'.'+y,kind:k,x:x+(o.x+.5)/8,y:o.z/32,z:-(y+(o.y+.5)/8)});}
     if(x%3===0&&y%3===0&&game.liquid(x+.5,y+.5)==='lava')L.push({key:'l'+x+'.'+y,kind:'lava',x:x+.5,y:t.floor*.25,z:-(y+.5)});}return L;}
-async function start(g){which=g;G=games[g];R=await rules(g);if(R.notes.length)console.warn(R.notes.join('\n'));game=new UWGame.Game(G,R,ui);if(!view){view=new UWView.View($('view'));view.V.start((dt,t)=>loop(t),{selfDraw:true});makeClassic();badge();}   /* the shared redraw loop; view.frame draws */view.use(game);view.U.uMode.value=+(opt.get('light')||0);if(!looks&&window.RabGameLooks)looks=RabGameLooks.start({V:view.V,rules:'../rulesets/underworld/looks.yaml',store:RabGameLooks.kept(()=>view.HOW),unit:.45,ownLight:on=>{view.U.uMode.value=on?+(opt.get('light')||0):2;},lamps});armPics=null;view.onHow=k=>{if(classic&&game){const was=classic.on;classic.set(classicOn());if(was!==classic.on)lookTurned();}if(looks&&(k==='looks'||k===null))looks.choose(view.HOW.get('looks'));};}
+async function start(g){which=g;G=games[g];R=await rules(g);if(R.notes.length)console.warn(R.notes.join('\n'));game=new UWGame.Game(G,R,ui);if(!view){view=new UWView.View($('view'));view.detail=+(opt.get('detail')??3);view.V.start((dt,t)=>loop(t),{selfDraw:true});makeClassic();badge();}   /* the shared redraw loop; view.frame draws */view.use(game);view.U.uMode.value=+(opt.get('light')||0);if(!looks&&window.RabGameLooks)looks=RabGameLooks.start({V:view.V,rules:'../rulesets/underworld/looks.yaml',store:RabGameLooks.kept(()=>view.HOW),unit:.45,ownLight:on=>{view.U.uMode.value=on?+(opt.get('light')||0):2;},lamps});armPics=null;view.onHow=k=>{if(classic&&game){const was=classic.on;classic.set(classicOn());if(was!==classic.on)lookTurned();}if(looks&&(k==='looks'||k===null))looks.choose(view.HOW.get('looks'));};}
 async function create(g){try{which=g;G=games[g];R=await rules(g);}catch(e){alert(e.message);return;}
   const T=$('title'),c=T.firstElementChild,o={female:false,left:false,easy:false,cls:R.classes[0].id,face:0,name:'',skills:{}};
   const draw=()=>{const nm=c.querySelector('input');if(nm)o.name=nm.value;c.innerHTML='';const cl=R.classes.find(k=>k.id===o.cls),two=(a,b,k)=>el('div',{className:'grid2'},el('button',{className:!o[k]?'go':'',textContent:a,onclick:()=>{o[k]=false;draw();}}),el('button',{className:o[k]?'go':'',textContent:b,onclick:()=>{o[k]=true;draw();}}));
@@ -164,6 +177,7 @@ async function loadGame(g,n){try{const S=saveStore(g),r=S&&S.load(n);if(!r)retur
 const dirty=new Set();
 const ui={classic:()=>!!(classic&&classic.on),msg(t){if(classic)classic.msg(t);const L=$('log');for(const s of String(t).split('\n').filter(Boolean)){const d=el('div',{textContent:s});L.append(d);setTimeout(()=>d.classList.add('old'),9000);setTimeout(()=>d.remove(),10200);}while(L.children.length>6)L.firstChild.remove();},
   sound:(s,x,y,z)=>play(s,x,y,z),fx(k,x,y,z,n){view&&view.spark(k,x,y,z,n);},changed(w){dirty.add(w);if(w==='hold')held();},
+  shake(a){if(view)view.shake=a;},
   flash(c){const f=$('flash');f.style.background=c;f.style.transition='none';f.style.opacity=.45;requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transition='opacity .5s';f.style.opacity=0;}));if(c==='#c02020'){view.shake=.09;window.RabRumble&&RabRumble.hit&&RabRumble.hit();}},
   talk:c=>talkOpen(c),log(t){if(LAB){const d=$('trig');d.append(t+'\n');while(d.childNodes.length>80)d.firstChild.remove();d.scrollTop=1e6;}},
   open(o){if(game.has(o)||game.near(o)){if(o.kids===undefined)game.kids(o);const lock=o.kids.find(k=>k.id===271);if(lock&&(lock.flags&1)){const key=game.all().find(k=>(R.obj.get(k.id)||{}).use==='key'&&k.owner===(lock.link&63));if(!key)return ui.msg('It is locked.');game.useOn(key,o);}bagOpen=[o];show('bag');}},
@@ -202,7 +216,7 @@ function bag(){const P=game.P,b=$('bag');b.hidden=false;const y=b.scrollTop;b.in
 function moveOut(box,o){const k=game.kids(box),i=k.indexOf(o);if(i<0)return;if(!game.has(box)&&game.load()+game.mass(o)>game.P.maxload){ui.msg(game.t1(which==='uw2'?108:95));return;}k.splice(i,1);game.unpackKids(o);if(R.hold.has(box.id)===false&&box.i<1024)game.fire(o,[417,433]);game.give(o);}
 function putIn(box,o){const h=R.hold.get(box.id),c=R.obj.get(o.id)||{};if(o===box)return false;if(R.hold.has(o.id)&&game.kids(o).includes(box))return false;const okKind={runes:c.use==='rune',scrolls:o.id>=304&&o.id<320,arrows:o.id>=16&&o.id<20,food:o.id>=176&&o.id<192||c.use==='eat',keys:c.use==='key'}[h&&h.accepts];if(h&&h.accepts!=='any'&&!okKind){ui.msg(game.t1(which==='uw2'?263:248));return false;}
   if(h&&h.capacity&&game.kids(box).reduce((s,k)=>s+game.mass(k),0)+game.mass(o)>h.capacity){ui.msg('That will not fit.');return false;}game.remove(o);game.give(o,box);return true;}
-function sheet(){const P=game.P,g=el('div',{className:'stats'}),row=(a,b)=>g.append(el('div',{},el('span',{textContent:a}),el('b',{textContent:b})));const c=R.classes.find(k=>k.id===P.cls);row('Level',P.level);row('Experience',P.exp+(P.level<16?' / '+R.experience[P.level]:''));row('Strength',P.str);row('Dexterity',P.dex);row('Intelligence',P.int);row('Vitality',P.hp+' / '+P.maxhp);row('Mana',P.mana+' / '+P.maxmana);row('Skill points',P.points);
+function sheet(){const P=game.P,g=el('div',{className:'stats'}),row=(a,b)=>g.append(el('div',{},el('span',{textContent:a}),el('b',{textContent:b})));const c=R.classes.find(k=>k.id===P.cls);row('Level',P.level);row('Experience',P.exp+(P.level<16?' / '+(R.level_at||[])[P.level]*50:''));row('Strength',P.str);row('Dexterity',P.dex);row('Intelligence',P.int);row('Vitality',P.hp+' / '+P.maxhp);row('Mana',P.mana+' / '+P.maxmana);row('Skill points',P.points);
   const s=el('div',{className:'stats',style:'margin-top:10px'});for(const k of R.skills)s.append(el('div',{},el('span',{textContent:k.name}),el('b',{textContent:P.skills[k.id]})));panel='char';mid(P.name+' the '+(c?c.name:''),g,el('h3',{textContent:'Skills',style:'margin-top:10px'}),s,el('p',{className:'small',style:'margin-top:10px;white-space:pre-wrap',textContent:game.condition()}),el('p',{className:'small',style:'margin:0',textContent:'Chant a mantra at a shrine to spend skill points.'}));}
 function magic(){const P=game.P,box=el('div'),names={A:'An',B:'Bet',C:'Corp',D:'Des',E:'Ex',F:'Flam',G:'Grav',H:'Hur',I:'In',J:'Jux',K:'Kal',L:'Lor',M:'Mani',N:'Nox',O:'Ort',P:'Por',Q:'Quas',R:'Rel',S:'Sanct',T:'Tym',U:'Uus',V:'Vas',W:'Wis',Y:'Ylem'};
   const draw=()=>{box.innerHTML='';const sh=el('div',{id:'shelf'});for(let i=0;i<3;i++){const r=P.shelf[i];sh.append(slot(r?{id:232+UWRules.RUNES.indexOf(r)}:null,false,()=>{P.shelf.splice(i,1);draw();},'rune'));}const s=R.spellRune.get(P.shelf.join(''));sh.append(el('button',{className:'go',textContent:s&&(!s.hidden||P.known&&P.known[s.id])?'Cast '+s.name:'Cast',disabled:!P.shelf.length,onclick:()=>{closeAll();cast();}}),el('button',{textContent:'Clear',onclick:()=>{P.shelf=[];draw();}}));box.append(sh);
@@ -230,7 +244,10 @@ function map(){if(classic&&classic.on&&!padLast&&classic.mapOpen()){panel='map';
 function portrait(C){const w=C.face||C.npc.npc.whoami,ch=G.gr('CHARHEAD'),p=w&&ch[w-1]||G.gr(G.uw2?'GHED':'GENHEAD')[C.npc.id-64]||G.gr('GENHEAD')[C.npc.id-64];if(p)return canv(p,G.pal);const c=G.crit.get(C.npc.id-64),f=c&&c.frame(c.anim('idle',0)[0]);return canv(f,G.pal);}
 /* in Classic the original's own conversation screen is drawn by classic.js; our panel stays hidden (the trade box still opens when bartering) */
 /* (a controller cannot point at the original's talk screen or map, so a talk or map opened with one uses our own panels, which it can work) */
-let padLast=false,talkPlain=false,talkNow=null;addEventListener('keydown',e=>{padLast=!!e.rabpad;},true);addEventListener('pointerdown',()=>{padLast=false;},true);
+let padLast=false,talkPlain=false,talkNow=null;addEventListener('keydown',e=>{padLast=!!e.rabpad;
+  /* a controller picked up while the original's talk screen or map is open (from the mouse or keys): it goes on in our own panel, and this press only changes over */
+  if(!padLast||!game||!classic||!classic.on)return;if(!$('talk').hidden&&cTalk()&&game.conv&&talkNow){e.preventDefault();e.stopImmediatePropagation();talkTurn(true);}
+  else if(panel==='map'&&$('map').hidden&&$('mid').hidden&&e.code!=='Escape'&&e.code!=='KeyM'){e.preventDefault();e.stopImmediatePropagation();closeAll();map();panel='map';}},true);addEventListener('pointerdown',()=>{padLast=false;},true);
 const cTalk=()=>!!(classic&&classic.on&&!talkPlain);
 function talkOpen(C){closeAll();talkPlain=padLast;talkNow=null;$('says').innerHTML='';$('talk').hidden=false;document.body.classList.toggle('uwctalk',!!cTalk());if(cTalk())classic.talkStart(C);talkFace(C);talkNext();}
 function talkFace(C){const f=$('talk').querySelector('.face'),p=portrait(C),g=f.getContext('2d');f.width=p.width;f.height=p.height;g.drawImage(p,0,0);$('talk').querySelector('h2').textContent=C.name.charAt(0).toUpperCase()+C.name.slice(1);talkOpen.face=C.face;}
@@ -252,8 +269,8 @@ function talkShow(v){const O=$('opts');
 function talkLeave(){$('talk').hidden=true;$('trade').hidden=true;keys={};view.sync();if(classic)classic.talkEnd();document.body.classList.remove('uwctalk');}
 /* the look was changed (the Rabblings menu) while something of the original's screen was open: a talk goes on in the other look from
    the same words and answers; the original's map and options screen are closed, since ours have no such screens to go on with */
-function lookTurned(){if(panel==='opts'||panel==='map')closeAll();if(!game||$('talk').hidden)return;if(!game.conv||!talkNow){talkLeave();return;}
-  classic.talkEnd();talkPlain=false;const c=cTalk();document.body.classList.toggle('uwctalk',c);$('opts').innerHTML='';
+function lookTurned(){if(panel==='opts'||panel==='map')closeAll();if(!game||$('talk').hidden)return;if(!game.conv||!talkNow){talkLeave();return;}talkTurn(false);}
+function talkTurn(plain){classic.talkEnd();talkPlain=plain;const c=cTalk();document.body.classList.toggle('uwctalk',c);$('opts').innerHTML='';
   if(c){classic.talkStart(game.conv);for(const p of Array.from($('says').children).slice(-8))classic.talkLine(p.textContent,p.className==='me'?'me':p.className==='pr'?'pr':'say');}
   trade();talkShow(talkNow);}
 function trade(){const C=game.conv,T=$('trade');if(!C)return;T.hidden=!(C.barter||game.all().length)||!!cTalk();if(T.hidden)return;   /* in Classic the original's own trade places are used (classic.js) */const y=T.scrollTop;T.innerHTML='';
@@ -278,7 +295,9 @@ function useAhead(look){act(aimAt||target(0,0),look);}
 function held(){const h=$('held'),o=game&&game.holding;h.hidden=!o;if(o)h.querySelector('span').textContent='Use '+R.obj.get(o.id).name+' on...';}
 $('held').querySelector('button').onclick=()=>{game.holding=null;held();};
 function drawBack(){if(!game||!running||panel||game.conv||charge>=0||game.P.swimming)return;charge=0;const p=game.P.pitch;how=p>.18?'bash':p<-.3?'stab':'slash';game.P.drawn=true;}
-function letGo(){if(charge<0)return;const c=charge;charge=-1;$('power').hidden=true;if(!game||!running)return;if(c<.12){swing=null;return;}swing={t:0,how};game.aimThing=aimAt&&aimAt.o||null;setTimeout(()=>{if(running)game.strike(Math.min(1,c),how);},130);}
+function letGo(){if(charge<0)return;const c=charge;charge=-1;$('power').hidden=true;if(!game||!running)return;if(c<.12){swing=null;return;}swing={t:0,how};game.aimThing=aimAt&&aimAt.o||null;
+  /* Classic: an arrow goes where the pointer is, as the original's (UW.EXE 0x2776D) */let ray=null;if(classic&&classic.on&&mouse.on){target(mouse.x,mouse.y);const d=view.ray.ray.direction;ray={yaw:Math.atan2(d.x,-d.z),pitch:Math.atan2(d.y,Math.hypot(d.x,d.z))};}
+  setTimeout(()=>{if(running)game.strike(Math.min(1,c),how,ray);},130);}
 /* the arm and weapon at the bottom of the view: 28 pictures for each kind of weapon (three blows of nine, then ready) */
 let armPics=null;
 function arm(dt){const c=$('arm'),W=c.clientWidth||innerWidth,H=c.clientHeight||innerHeight;if(c.width!==W>>1||c.height!==H>>1){c.width=W>>1;c.height=H>>1;}const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);const P=game.P;if(swing){swing.t+=dt;if(swing.t>.45)swing=null;}if(!P.drawn||P.dead)return;
@@ -319,13 +338,16 @@ const up=e=>{if(rget&&e.pointerType==='mouse'&&e.button===2){rget=false;try{cv.r
   if((e.pointerType==='mouse'&&e.button===2)||(classic&&classic.swinging)){if(classic)classic.swinging=false;letGo();return;}if(!drag||drag.id!==e.pointerId)return;const d=drag;drag=null;if(e.type==='pointerup'&&d.far<=7&&running&&!panel&&!game.conv){if(game.aiming&&e.pointerType!=='mouse')return markAt(e);const h=target(...toView(e.clientX,e.clientY));if(classic&&classic.on)return classicAct(h,e.shiftKey||performance.now()-d.t>550);act(h,e.shiftKey||performance.now()-d.t>550);}};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 /* Looking up and down goes no further than the original's: four key presses each way, the horizon moving about 9 of the
    game's pixels a press, 36 at most (measured in DOSBox, both directions), which is 0.465 of a radian through its lens. */
-const PITCH_MAX=.465,PITCH_STEP=PITCH_MAX/4;
-function look(dx,dy){const P=game&&game.P;if(!P||panel||game.conv)return;P.yaw=(P.yaw+dx+Math.PI*2)%(Math.PI*2);P.pitch=Math.max(-PITCH_MAX,Math.min(PITCH_MAX,P.pitch-dy));}
+/* (the games tilt the eye by 1/64 of a turn a press, four at most: read from its view numbers as it drew, and its pictures match to the dot) */
+const pitchMax=()=>Math.PI/8;
+function look(dx,dy){const P=game&&game.P;if(!P||panel||game.conv)return;P.yaw=(P.yaw+dx+Math.PI*2)%(Math.PI*2);P.pitch=Math.max(-pitchMax(),Math.min(pitchMax(),P.pitch-dy));}
 /* the original's keys: 3 looks up a step, 1 down a step, 2 straight ahead */
-function lookStep(k){const P=game&&game.P;if(!P)return;if(k===2){P.pitch=0;return;}const n=Math.round(P.pitch/PITCH_STEP)+(k===3?1:-1);P.pitch=Math.max(-4,Math.min(4,n))*PITCH_STEP;}
+function lookStep(k){const P=game&&game.P;if(!P)return;if(k===2){P.pitch=0;return;}const st=pitchMax()/4,n=Math.round(P.pitch/st)+(k===3?1:-1);P.pitch=Math.max(-4,Math.min(4,n))*st;}
 for(const b of document.querySelectorAll('#touch button')){const k=b.dataset.k;const dn=e=>{e.preventDefault();dispatchEvent(new KeyboardEvent('keydown',{code:k}));},u=e=>{e.preventDefault();dispatchEvent(new KeyboardEvent('keyup',{code:k}));};b.addEventListener('pointerdown',dn);b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u);b.addEventListener('pointerleave',u);b.addEventListener('contextmenu',e=>e.preventDefault());}
 $('bInv').onclick=()=>{bagOpen=[];show('bag');};$('bChar').onclick=()=>show('char');$('bMagic').onclick=()=>show('magic');$('bMap').onclick=()=>show('map');$('bMenu').onclick=()=>show('menu');
-RabPad.setup({game:'underworld',title:'Ultima Underworld',menus:['#title','#bag','#map','#mid','#talk'],touch:{sel:'#touch',display:'flex'},active:()=>running&&!panel&&!(game&&game.conv),
+/* the original's own map or talk is up: a controller's first press is let through, to change over to ours */
+const overOriginal=()=>!!classic&&(panel==='map'&&classic.mapView||!!(game&&game.conv)&&!!talkNow&&cTalk());
+RabPad.setup({game:'underworld',title:'Ultima Underworld',menus:['#title','#bag','#map','#mid','#talk'],touch:{sel:'#touch',display:'flex'},active:()=>running&&(!panel&&!(game&&game.conv)||overOriginal()),
   actions:[{id:'fwd',label:'Move forward',key:'KeyW',pad:['a1-','b12']},{id:'back2',label:'Move back',key:'KeyS',pad:['a1+','b13']},{id:'left',label:'Step left',key:'KeyA',pad:['a0-']},{id:'right',label:'Step right',key:'KeyD',pad:['a0+']},{id:'turnL',label:'Turn left',key:'ArrowLeft',pad:['b14']},{id:'turnR',label:'Turn right',key:'ArrowRight',pad:['b15']},
    {id:'walk',label:'Walk carefully (stops at ledges)',key:'ShiftLeft',pad:['b10']},{id:'use',label:'Use, take, talk',key:'KeyE',pad:['b0']},{id:'jump',label:'Jump, or rise when flying',key:'Space',pad:['b2']},{id:'down',label:'Sink when flying',key:'KeyQ',pad:['b4']},{id:'attack',label:'Attack (hold, then let go)',key:'KeyF',pad:['b7']},{id:'cast',label:'Cast the spell on the shelf',key:'KeyV',pad:['b3']},{id:'look',label:'Look at',key:'KeyL',pad:['b5']},
    {id:'map',label:'Map',key:'KeyM',pad:['b6']},{id:'bag',label:'Bag',key:'KeyI',pad:['b9']},{id:'magic',label:'Magic',key:'KeyR',pad:['b11']},{id:'char',label:'Character',key:'KeyC'},{id:'menu',label:'Menu',key:'Escape',pad:['b1']}],
@@ -389,7 +411,7 @@ function makeClassic(){if(!window.UWClassic)return;classic=new UWClassic.Classic
     pause:on=>{panel=on?'opts':null;},saveList:()=>{const o={};for(const s of saves(which))if(/^[1-4]$/.test(s.n))o[s.n]=s.desc||s.name;return o;},
     saveAs:(n,d)=>save(n,d),slot:()=>curSlot,restore:n=>loadGame(which,n),quit:()=>{save('auto');showTitle();},
     opts:()=>({music:opt.get('musicOff')!=='1',sound:opt.get('sfxOff')!=='1',detail:+(opt.get('detail')??3)}),
-    setOpt:(k,v)=>{if(k==='music')opt.set('musicOff',v?'0':'1');else if(k==='sound')opt.set('sfxOff',v?'0':'1');else opt.set('detail',v);sndVol();},
+    setOpt:(k,v)=>{if(k==='music')opt.set('musicOff',v?'0':'1');else if(k==='sound')opt.set('sfxOff',v?'0':'1');else{opt.set('detail',v);view&&view.setDetail(+v);}sndVol();},
     /* a note written on the original's map: our own small box for the words, then back to the map */
     note:(x,y)=>{const N=game.P.notes[game.no]||(game.P.notes[game.no]=[]);const inp=el('input',{type:'text',maxLength:40});const done=()=>{if(inp.value.trim())N.push([x,y,inp.value.trim()]);$('mid').hidden=true;panel='map';};inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')done();};mid('Map note',inp,el('div',{style:'height:8px'}),el('button',{className:'go',textContent:'Keep',onclick:done}));panel='map';setTimeout(()=>inp.focus(),50);}});
   UWClassic.now=classic;   /* for the tests */

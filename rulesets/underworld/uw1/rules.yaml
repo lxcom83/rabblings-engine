@@ -16,12 +16,12 @@ movement:             # squares a second; walk, run, back and turn measured in t
   walk: 1.0           # with the walk key (Shift): you stop at ledges
   run: 3.0            # forward, as the game's own W key does
   back: 0.62
-  swim: 1.7           # (ours)
+  parts: {water: 0.3, lava: 0.5, fly: 0.7, levitate: 0.1, slow_fall: 0.2}   # of your speed, by what you are in; read from the program
   turn: 2.05          # turns a second, in radians (about 117 degrees)
   jump: 3.1
   gravity: 9.5
   step_up: 0.32       # one height step is 0.25; two need a jump
-  eye_height: 0.66
+  eye_height: 0.68
   body_radius: 0.17
   body_height: 0.75
   reach: 2.2
@@ -36,32 +36,20 @@ vitality:
 mana:
   per: 8              # mana = (mana skill + 1) x intelligence / per
 
-experience: [0, 50, 100, 150, 250, 400, 600, 900, 1300, 1800, 2400, 3200, 4200, 5400, 7000, 9000]   # (ours) points needed for each level
+# experience is kept in tenths of what the character page shows; all read from the program
+level_at: [0, 1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192]   # the experience each level is gained at, in steps of 50 as shown
+skill_point_every: 3000   # one skill point for each so much (300 as shown), besides one a level
+advance_roll: [25, 40, 10]   # a skill under its stat rises 1 more when the shortfall beats a roll of this: strength, dexterity, intelligence
 
 combat:
-  roll: 30            # d30 + attack score - defence score: below 16 misses, 29 or more is a telling blow
-  hit_from: 16
-  crit_from: 29
-  crit_damage: 2
   creature_reach: 1.25 # the original's: a creature fights within 10 eighths of a square (UW.EXE 0x195EA, 0x19A01)
   player_reach: 1.35
   notice: 8           # squares
-  creature_pause: 1.4 # seconds (ours); no longer used: blows, spells and throws follow the program's turns
   creature_tick: 0.25 # seconds per creature's turn in a fight: 4 sixteenths of a second, read from UW.EXE (0x19A87, 0x1B8C8); a creature in reach starts a swing one turn in four and lands it five turns on
-  draw_base: 0.12     # how fast the arm draws back: base + charge_speed / draw_by, in full draws a second (ours)
-  draw_by: 26
-  spare_strength: 14  # a creature's strength / this is added to its damage; the player's strength / this to his (ours)
-  easy_damage: 0.6    # damage taken when playing on Easy (ours)
 
-survival:             # (ours) game minutes; one real second is six game seconds
+survival:             # hunger, sleep, healing, poison and swimming follow the program itself (underworld/survive.js)
   hunger_start: 192   # the original's own start
-  hunger_max: 255
-  hunger_per_hour: 12
-  sleep_hours: 8
-  regen_minutes: 6    # one point of vitality; mana is quicker with the mana skill
-  drown_seconds: 40
-  drown_per_swimming: 6
-  lava_damage: 6
+  hunger_max: 255     # nothing more can be eaten past this
 
 sounds:               # game event: the original's sound effect (its number in SOUND/SOUNDS.DAT); a list picks in turn
   step: [1, 2]        # Step2, two pitches
@@ -110,11 +98,10 @@ films:                # the original's films, by their file names (CUTS/CSnnn.Nx
   tyball_dies: "002"   # when Tyball falls
   arial_thanks: "003"
   sapling: "402"   # dying with a silver tree planted
-  dreams: ["030", "031", "032", "033", "034", "035", "036", "037"]   # Garamon's visits while you sleep, in order
+  dreams: ["030", "031", "032", "033", "034", "035", "036", "037", "040", "041"]   # Garamon's visits while you sleep: the first four in order, the rest by chance
 
 story:                # how the story events play; our choices where the original's exact rule is not known
   silver_tree: true        # a planted silver tree brings you back when you die; "once" uses it up, false turns it off
-  dreams_follow_depth: true   # a new Garamon dream needs you to have gone deeper since the last one
 
 world:
   picture_scale: 64   # picture dots to a square

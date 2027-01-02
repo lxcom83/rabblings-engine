@@ -90,7 +90,7 @@ class Film{
     else if(a){const f=a.frame(this.at),[dx,dy]=a.shift||[0,0];for(let y=0;y<Math.min(200,a.h);y++){const Y=y+dy;if(Y<0||Y>=200)continue;for(let i=0;i<Math.min(320,a.w);i++){const X=i+dx;if(X>=0&&X<320)px[Y*320+X]=f[y*a.w+i];}}}
     const o=this.over;if(o){const f=o.a.frame(o.at);for(let i=0;i<64000;i++)if(f[i])px[i]=f[i];}
     return px;}
-  async tick(ms){const E=this.env;if(ms>0&&this.sinceVoice!=null)this.sinceVoice++;for(let left=ms;left>0;left-=50){if(E.skip())throw 'skip';await E.wait(Math.min(50,left));}}
+  async tick(ms){const E=this.env;if(ms>0&&this.sinceVoice!=null)this.sinceVoice++;for(let left=ms;left>0;left-=50){const s=E.skip();if(s==='line')this.hop=true;else if(s)throw 'skip';await E.wait(Math.min(50,left));}}
   /* panoramas step a frame at a time at the part file's own rate (seen on DOSBox: the ending's pan up the window, 160 steps of
      part 2 at 32 a second, takes 5 s; its pan along the sunset, 99 steps at 10 a second, 10 s) */
   release(){if(this.held){this.held=null;if(this.anim)this.pal=this.anim.pal;}}
@@ -100,10 +100,15 @@ class Film{
     let n=f-this.at;while(n-->0){if(this.at+1>=a.frames){if(!loop)break;this.at=0;}else this.at++;this.draw();await this.tick(step);}if(loop&&f>=a.frames)this.at=f%a.frames;}
   /* a palette fade: measured in the original, the argument is how long it takes, about a third of a second each (0 is at once) */
   async fadeTo(v,rate){const ms=Math.max(0,rate||0)*350,steps=Math.max(1,Math.round(ms/55));const from=this.fade;for(let i=1;i<=steps;i++){this.fade=from+(v-from)*i/steps;this.draw();await this.tick(ms?55:0);}}
+  /* a key or a click moves a film on: it ends the wait or the spoken line that is running, or the next one if the picture is moving; only
+     Escape ends the whole film (UW.EXE's film loop) */
+  hopped(){if(!this.hop)return false;this.hop=false;if(this.env.stopVoice)this.env.stopVoice();return true;}
+  /* the picture stands still */
+  async stand(sec){let ms=sec*1000;while(ms>0){const n=Math.min(55,ms);ms-=n;await this.tick(n);if(this.hopped())return;}}
   say(col,i){if(i<0){this.text=[];return;}const s=this.env.text(this.block,i)||'';this.col=col;const t=s.replace(/`/g,'"').replace(/''/g,'"').replace(/_/g,'');/* the second game keeps a line's trailing space when centring it, and breaks lines only where the text does (seen on DOSBox: "and it hath passed from us, " sits 3 pixels left) */
     const F=this.env.font,keep=l=>this.uw2?[l.replace(/^\s+/,'')]:F.wrap(l.trim(),300);   /* nor does it wrap: "I hope this letter finds thee in good health" runs the screen's width on one row */
     this.text=F?[].concat(...t.split('\n').map(keep)):t.split('\n');}
-  async run(){const E=this.env;this.open(1);const f=this.script.find(c=>c.cmd===0xa||c.cmd===9);this.fade=f&&f.cmd===0xa?0:1;this.draw();   /* a film with no fade-in starts lit (the death skulls) */let speaking=Promise.resolve(),rep=null;
+  async run(){const E=this.env;this.open(1);const f=this.script.find(c=>c.cmd===0xa||c.cmd===9);this.fade=f&&f.cmd===0xa?0:1;this.draw();   /* a film with no fade-in starts lit (the death skulls) */let speaking=Promise.resolve(),rep=null;const talk=()=>!E.speech||E.speech();
     try{for(let k=0;k<this.script.length;k++){const c=this.script[k],a=c.a;
       if(E.trace)E.trace(k,c,this.at);
       /* wait for the frame each command is stamped with; 999 means straight after the last, and commands stamped like the one that opened a new file belong to the old one */
@@ -118,22 +123,23 @@ class Film{
              a line asked for within a frame of the last recording ending gets no voice (the sound card still busy); no other line
              of the intro comes that soon after one (each other has a talking mouth's loops after its voice) */
           if(!this.uw2&&(this.vbusy||this.sinceVoice!=null&&this.sinceVoice<=1))break;
+          if(!talk())break;
           speaking=E.voice(a[2]);{const sp=speaking;this.vbusy=true;this.sinceVoice=null;sp.then(()=>{if(speaking===sp){this.vbusy=false;this.sinceVoice=0;}});}break;
-        case 3:await this.tick(a[0]*(a[0]>=999?500:1000));break;   /* a wait: a second a step (measured on DOSBox: the credits change page every 6.0 s on waits of 6; the death film holds 3.0-3.25 s on a wait of 3) */
-        case 4:await this.playTo(a[0],false);break;
-        case 0xe:{/* lip-sync: while the line is still being spoken, play the last a[0] frames over and over (a talking mouth), then a[1] times
-             more. Measured on DOSBox with a Sound Blaster and the speech on (each recording found in the captured sound): after
-             "e 4,2" the next line comes about two loops after the voice ends (1.5 s later than when ours stopped with the voice);
-             over the whole intro this brings ours from 11 s short to 2.4 s long between the first line and the last */
-          let done=false;speaking.then(()=>done=true);await this.tick(0);const end=this.at,from=Math.max(0,end-a[0]);
-          if(end>from){while(!done){this.at=from;await this.playTo(end,false);}for(let r=0;r<(a[1]||0);r++){this.at=from;await this.playTo(end,false);}}else await this.loopWhile(speaking);break;}
+        case 3:await this.stand(a[0]*(a[0]>=999?.5:1));break;   /* a wait: a second a step (measured on DOSBox: the credits change page every 6.0 s on waits of 6; the death film holds 3.0-3.25 s on a wait of 3) */
+        /* The first game's own film player (UW.EXE 0x722A9, its commands 0x72081 and 0x7203A), read: with no speech, command 4 plays
+           to its frame and the picture then stands still for a[1] seconds, time to read the line; command 14 stands still at its frame:
+           with speech until the line has been spoken, and a[1] whole seconds more; with none for a[0] seconds (it then replaces the
+           hold of the command 4 before it). Checked against the intro recorded at 4 pictures a second (the second game's films use neither) */
+        case 4:{await this.playTo(a[0],false);const n=this.script[k+1];if(!this.uw2&&!talk()&&a[1]>0&&!(n&&n.cmd===0xe))await this.stand(a[1]);break;}
+        case 0xe:{let done=!talk(),e=0;if(!done){speaking.then(()=>done=true);await this.tick(0);while(!done){await this.tick(55);e+=55;if(this.hopped()){speaking=Promise.resolve();this.vbusy=false;this.sinceVoice=0;done=true;e=-1;}}if(e<0)break;}
+          const until=(Math.floor(e/1000)+(talk()?a[1]:a[0]))*1000;if(until>e)await this.stand((until-e)/1000);break;}
         /* the end of a segment: frames count again from 0. In the second game it also opens the next part file (N01, N02, ...
            N07, N10, ... in octal), unless an open step came straight before it: the ending's eight segments are its eight
            part files in turn, and the intro's open steps (8) name the part its next segment plays, the parts after it
            following on (seen on DOSBox: the ending's scenes and their lengths, a[1] of each 8 matching the next part's frames) */
         /* the new part shows only from its first frame played: until then (through a fade) the screen keeps the last picture and
            its colours (seen on DOSBox: the ending's dark window fades out as it is, not the next scene's dome) */
-        case 5:await this.loopWhile(speaking);if(this.uw2&&!(k>0&&this.script[k-1].cmd===8)){const px=this.pixels(),pal=this.pal;this.open(this.part+1,this.filmNo);this.held=px;this.pal=pal;}if(this.uw2)this.text=[];this.at=0;this.opened=null;break;   /* (its words go with the segment: the intro's "Ever thy friend" is gone when the fireworks start) */
+        case 5:if(await this.loopWhile(speaking)){speaking=Promise.resolve();this.vbusy=false;this.sinceVoice=0;}if(this.uw2&&!(k>0&&this.script[k-1].cmd===8)){const px=this.pixels(),pal=this.pal;this.open(this.part+1,this.filmNo);this.held=px;this.pal=pal;}if(this.uw2)this.text=[];this.at=0;this.opened=null;break;   /* (its words go with the segment: the intro's "Ever thy friend" is gone when the fireworks start) */
         case 6:k=this.script.length;break;
         /* repeat: play the last n frames (n is the command's stamp) a[0] more times. Measured on DOSBox with the death film (36 frames
            at 10 a second, then the skull's eyes glint 5 frames at a time for about 5.8 s): it used to restart the whole film */
@@ -167,7 +173,7 @@ class Film{
       await this.loopWhile(speaking);}catch(e){if(e!=='skip')throw e;}
     E.stopVoice&&E.stopVoice();}
   /* keep the picture moving while a line is spoken */
-  async loopWhile(p){let done=false;p.then(()=>done=true);const a=this.anim;while(!done){if(this.cv){this.canvasStep();this.draw();await this.tick(55);continue;}if(a&&a.frames>1){this.at=(this.at+1)%a.frames;this.draw();}await this.tick(a?1000/Math.max(1,a.rate):50);}}
+  async loopWhile(p){let done=false;p.then(()=>done=true);const a=this.anim;while(!done){if(this.hopped())return true;if(this.cv){this.canvasStep();this.draw();await this.tick(55);continue;}if(a&&a.frames>1){this.at=(this.at+1)%a.frames;this.draw();}await this.tick(a?1000/Math.max(1,a.rate):50);}}
 }
 
 const Cuts={readLPF,readScript,readFont,filmName,Film};

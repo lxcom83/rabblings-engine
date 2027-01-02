@@ -135,8 +135,7 @@ spells:
     name: "Bleeding"
     runes: "JM"
     circle: 3
-    does: "poison"
-    power: 10
+    does: "bleed"
     enchant: [112, 272]
   - id: "cure_poison"
     name: "Cure Poison"
@@ -148,7 +147,7 @@ spells:
     name: "Dispel Rune"
     runes: "AJO"
     circle: 3
-    does: "remove_trap"
+    does: "dispel_rune"
     enchant: [120, 274]
   - id: "lightning"
     name: "Lightning"
@@ -351,6 +350,18 @@ spells:
     power: 12
     hidden: true
     enchant: [215, 302]
+  - id: "poison_touch"
+    name: "Poison"
+    circle: 5
+    does: "poison"
+    hidden: true
+    enchant: [116]
+  - id: "break_line"
+    name: "Altara"
+    circle: 8
+    does: "break_line"
+    hidden: true
+    enchant: [208]
   - id: "paralyze"
     name: "Paralyze"
     runes: "AEP"
@@ -470,9 +481,7 @@ spells:
     name: "Smite Foe"
     runes: "VJM"
     circle: 8
-    does: "missile"
-    power: 120
-    picture: "magic"
+    does: "smite_foe"
     hidden: true
     enchant: [118, 318]
   - id: "increase_mana"
@@ -558,8 +567,7 @@ spells:
     name: "Mass Paralyze"
     runes: ""
     circle: 0
-    does: "paralyse"
-    seconds: 15
+    does: "terror"     # the program makes them run from you, whatever the name says
     enchant: [101, 320]
   - id: "acid"
     name: "Acid"
