@@ -398,7 +398,7 @@ function create(env){
   ROOM.paintshop={open(){if(PT&&R)PT.shop(R);}};ROOM.paintplane={open(){if(PT&&R)PT.plane(R);}};
   /* (game) only an ace, or the squadron's senior pilot, may have a plane painted (0x432f90); the words are rmsquad.dat's */
   async function paint(){const x=await needPilot();if(!x||!PT)return;if(root.RabRBPaint.rights(x.w,x.pl)){open('paintshop',{from:'campaign'});return;}
-    const d=[...strings('rmsquad.dat').values()];message(d.find(t=>/rank/.test(t))||'You do not have the rank to modify any planes in your squadron.',[[d.find(t=>/^Cont/.test(t))||'Continue']]);}
+    const d=[...strings('rmsquad.dat').values()];message(d.find(t=>/rank/.test(t))||'Only an ace, or the senior pilot of the squadron, may have a plane painted.',[[d.find(t=>/^Cont/.test(t))||'Continue']]);}
   /* (game) a message in the campaign's own box (mssgcp.pba at 168, 174), its words in rmmain.pft, with one or two answers: [[word, what it does]] */
   function message(text,answers,palName='rmmain.pal'){closePanel();const S=pba('mssgcp.pba'),PL=pal(palName),PG=root.RabRBPage;if(!R)return;const p=panel(168,174,305,132,'note msgbox',S[0]&&url(S[0],PL));if(!p)return;p.dataset.id='message';p.setAttribute('role','alertdialog');p.setAttribute('aria-label',text);
     let F=null;try{F=PG.font(vol.get('rmmain.pft'));}catch(e){F=null;}const ink=PG.near(PL,20,14,8),words=(w,h,f)=>{const g=PG.page(w,h),c=el('canvas',null,{width:w,height:h});f(g);g.paint(c,PL);const x=c.getContext('2d'),im=x.getImageData(0,0,w,h);for(let k=0;k<w*h;k++)im.data[k*4+3]=g.px[k]?255:0;x.putImageData(im,0,0);return c;};

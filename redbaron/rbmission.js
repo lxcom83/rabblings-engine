@@ -439,7 +439,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
     M.result={grade,success:grade>=5,outcome:M.outcome,short:grade>=5?'success':grade>=4?'inconclusive':'failed',lines,numbers:n,time:M.time};
     if(ctx.ui&&ctx.ui.debrief)ctx.ui.debrief(M);}
   M.finish=finish;
-  M.end=()=>{for(const w of wrecks){scene.remove(w);w.traverse(n=>{if(n.geometry)n.geometry.dispose();});}wrecks.length=0;/* buildings knocked flat stand again for the next mission */for(const r of squashed){const a=r.mesh.geometry.attributes.position;for(let i=0;i<r.count;i++)a.setY(r.start+i,r.orig[i]);a.needsUpdate=true;r.orig=null;}squashed.length=0;for(const c of cables){scene.remove(c.l);c.l.geometry.dispose();c.l.material.dispose();}ground.clear();fight.onKill=null;if(fight.setGround)fight.setGround(null);};
+  M.end=()=>{for(const w of wrecks){scene.remove(w);w.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material)n.material.dispose();});}wrecks.length=0;/* buildings knocked flat stand again for the next mission */for(const r of squashed){const a=r.mesh.geometry.attributes.position;for(let i=0;i<r.count;i++)a.setY(r.start+i,r.orig[i]);a.needsUpdate=true;r.orig=null;}squashed.length=0;for(const c of cables){scene.remove(c.l);c.l.geometry.dispose();c.l.material.dispose();}ground.clear();fight.onKill=null;if(fight.setGround)fight.setGround(null);};
   M.drop=()=>ground.drop(me);
   /* ----- the full autopilot: a computer pilot in his seat, flying the mission as the other flights' pilots do (the
      original's takes off, flies the route, fights and goes home by itself: seen under Wine, 2 January 2027). The fight,

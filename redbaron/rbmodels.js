@@ -8,8 +8,9 @@
                                        look is on, low: Quality Low, camera, height (the picture's, pixels), dt, paused,
                                        entry: its place in the fight, if it has one} -> true while ours is the one drawn
 
-   Which planes: only one in its first paint, whose files no mod has changed. Another paint (a squadron's, chosen by the
-   player) and a modder's plane keep the game's shape, so their colours are seen. Until our model has loaded, and if it
+   Which planes: those whose files no mod has changed, ours in its standard paint whatever the squadron (the owner's word, 2 January
+   2027: standard paints for now). A paint the player picked himself (the hangar's Paint menu, the Paint Shop) and a
+   modder's plane keep the game's shape, so their colours are seen. Until our model has loaded, and if it
    cannot be, the game's shape is drawn.
    How it sits: at its true size (the game's shapes are too: 26.2 units a metre), its propeller's hub where the game's
    shape has it along the body and its wheels at the game's height, so guns, hits and the ground meet it as before; moved no

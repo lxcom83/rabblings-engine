@@ -7,4 +7,6 @@ const a=fly(500,300,120);ok(a.first>=7&&a.first<7.5,'it lays for seven seconds f
 ok(a.on/120>.1&&a.on/120<.5,'bursts with longer pauses ('+Math.round(a.on/1.2)+'% of the time)');
 ok(!fly(500,300,60,'german').rounds,'not at its own side');ok(!fly(1700,300,60).rounds,'not beyond a mile');ok(!fly(100,1200,60).rounds,'not under ten degrees');ok(!fly(600,5,60).rounds,'not straight overhead');
 {const m=a.miss.map(x=>x[1]).sort((x,y)=>x-y);ok(m[0]<15&&m[m.length>>1]<60&&m[m.length>>1]>1,'the rounds begin wide and close on him (nearest '+m[0].toFixed(1)+' m, half within '+m[m.length>>1].toFixed(1)+' m)');}
+{const GM=require('../flight/mission.js').create(T,null,{heightAt:()=>0}),t=GM.addTarget({x:0,y:0,z:0,heading:0,box:[-1,-1,0,1,1,1.52],strength:2000,group:'target'}),a=new T.Vector3(0,1.5,0),b=new T.Vector3(3,6,0);
+ ok(GM.hitGround(a,b,{ground:true})===false&&!t.lost,'a ground gun does not shoot its own emplacement');ok(GM.hitGround(a,b,{p:{}})===true,'a plane\'s round does hit it');}
 console.log(bad?bad+' of '+n+' failed':'rbguns: all '+n+' passed');process.exit(bad?1:0);

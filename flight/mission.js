@@ -34,7 +34,7 @@ function create(THREE,scene,o){const heightAt=o.heightAt,targets=[],bombs=[],fx=
     if(e.hp<=0){e.dead=true;e.hp=0;if(by){tal(by).destroyed++;tal(by).razed.push({target:e,how:how||'round'});}const p=new THREE.Vector3(e.x,e.y+Math.max(2,e.top*.5),e.z);puff(p,0xffb040,Math.max(8,e.r*.8),10,.8);e.burn=25+Math.random()*15;if(e.onDie)e.onDie(e,by);}
     return true;}
   /* a round's path from a to b: the first target it meets takes the hit */
-  function hitGround(a,b,shooter){let best=null,bt=2;for(const e of targets){if(e.dead)continue;const mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,half=Math.hypot(b.x-a.x,b.z-a.z)/2;
+  function hitGround(a,b,shooter){if(shooter&&shooter.ground)return false;   /* a gun on the ground fires up at planes: its rounds leave from inside its own emplacement */let best=null,bt=2;for(const e of targets){if(e.dead)continue;const mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,half=Math.hypot(b.x-a.x,b.z-a.z)/2;
       if(Math.hypot(mx-e.x,mz-e.z)>e.r+half)continue;if(Math.min(a.y,b.y)>e.y+e.top+1)continue;const t=segBox(e,a,b);if(t>=0&&t<bt){bt=t;best=e;}}
     if(!best)return false;damage(best,ROUND,shooter,'round');
     if(Math.random()<.3)puff(new THREE.Vector3().lerpVectors(a,b,bt),0x8a7a60,1.5,3,.6);return true;}

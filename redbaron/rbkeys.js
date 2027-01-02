@@ -171,7 +171,7 @@ function keypad(){build();if(!ui.pad.hidden){ui.pad.hidden=true;return;}ui.pad.i
 /* ---------- targets: the game's E F M N D T L O ---------- */
 const SIGHT=3000,FAR=8000;
 function planesBy(kind){const F=E.fight(),me=F&&F.planes[0];if(!F||!me)return [];const P=me.p.pos;
-  const live=F.planes.filter(q=>q!==me&&!q.dead&&!q.still);const top=e=>{let x=e,n=0;while(x.lead&&x.lead!==x&&n++<9)x=x.lead;return x;},mine=top(me);
+  const MB=E.mission()&&E.mission().balloons||[],live=F.planes.filter(q=>q!==me&&!q.dead&&(!q.still||(kind==='tgtengage'||kind==='tgtthreat')&&MB.includes(q)));const top=e=>{let x=e,n=0;while(x.lead&&x.lead!==x&&n++<9)x=x.lead;return x;},mine=top(me);
   let l=kind==='tgtenemy'||kind==='tgtengage'||kind==='tgtthreat'?live.filter(q=>q.side!==me.side):kind==='tgtfriend'?live.filter(q=>q.side===me.side):kind==='tgtform'?live.filter(q=>q.side===me.side&&top(q)===mine):live;
   /* (game, 0x4c57d0) the enemy to engage and the greatest threat, by the program's own sums (rulesets/redbaron/skill.yaml, targets): the
      square of his distance, weighed by two angles: how far off his tail I stand, and how far off my nose he is. To engage, the

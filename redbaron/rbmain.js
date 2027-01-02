@@ -108,7 +108,7 @@ function schemes(){const id=+$('plane').value,s=$('scheme');s.innerHTML='';const
 function dispose(g,maps){g.traverse(n=>{if(n.geometry)n.geometry.dispose();const L=n.userData&&n.userData.look,all=new Set([].concat(n.material||[]));if(L)for(const k of ['classic','phong','lambert','up'])if(L[k]&&L[k].isMaterial)all.add(L[k]);   /* every look the mesh keeps, not just the one in use */for(const m of all){if(maps&&m.map)m.map.dispose();m.dispose();}});}
 function show(){try{show1();}catch(e){console.error(e);$('hud').textContent='This plane could not be drawn.';}}
 function show1(){if(shown){hangarStage.remove(shown);dispose(shown);shown=null;}
- const id=+$('plane').value,r=MODEL.plane(id,{detail:+$('detail').value,scheme:$('scheme').value});
+ const id=+$('plane').value,r=MODEL.plane(id,{detail:+$('detail').value,scheme:$('scheme').value,picked:$('scheme').selectedIndex>0});
  if(!r){$('hud').textContent='This shape is in an older form that is not drawn yet.';return;}
  shown=r.group;const box=new THREE.Box3().setFromObject(shown),c=box.getCenter(new THREE.Vector3());shown.position.sub(c);shown.position.y+=box.getSize(new THREE.Vector3()).y/2;
  dist=Math.max(160,r.info.radius*2.8);hangarStage.add(shown);
@@ -229,7 +229,7 @@ async function fly1(){SND.start();SND.load(FILES);LOGGED=false;if(window.RabRBBo
   const shopPaint=(k,who)=>CAR&&window.RabRBPaint?RabRBPaint.assigned(CAR.pilot,k,who):null;   /* (game) the Paint Shop's: his own plane's, and his squadron's */
   const MYSC=(()=>{let who=null;{const s=shopPaint(id,'self');if(s)return s;}if(CAR)who={squadron:CAR.next.squadron};else if(SINGLE&&SINGLE.file&&window.RabRBSingle){const F=SINGLE.file,ft=RabRBSingle.playerFlight(F.mis),p=F.dat&&F.dat.pilot;who={squadron:ft&&ft.squadron,ace:p&&p.no!=null&&p.surname!=='Doe'?p.no:null};}else if(SINGLE&&SINGLE.squadron!=null)who={squadron:SINGLE.squadron};
    return who&&MODEL.schemeFor(id,Object.assign({squadrons:SQDS},who))||$('scheme').value;})();
-  const r=MODEL.plane(id,{detail:0,scheme:MYSC,live:true});if(!r)throw new Error('this plane is in an older form that is not drawn yet');meModel=new THREE.Group();const inner=r.group;inner.scale.setScalar(1/RabRBFly.UNIT);meModel.add(inner);scene.add(meModel);
+  const r=MODEL.plane(id,{detail:0,scheme:MYSC,live:true,picked:!CAR&&!(SINGLE&&(SINGLE.file||SINGLE.squadron!=null))&&$('scheme').selectedIndex>0});if(!r)throw new Error('this plane is in an older form that is not drawn yet');meModel=new THREE.Group();const inner=r.group;inner.scale.setScalar(1/RabRBFly.UNIT);meModel.add(inner);scene.add(meModel);
   if(pit){camera.remove(pit);dispose(pit);pit=null;}
   const pid=window.RabRBPit?RabRBPit.pitFor(id,SIDE(id),FILES):id;   /* a plane without a 3D cockpit of its own sits in its side's (rbpit.js) */
   const c=MODEL.shape('03'+pid.toString(16).padStart(2,'0')+'8f00.dts','03'+pid.toString(16).padStart(2,'0')+'9f00.dml',pid,pid===id?MYSC:'00');

@@ -152,17 +152,18 @@ function create(THREE,files,o){const R=root.RabRB||require('./rbfiles.js'),pal=o
      without its states is given them when the first part of it is shot away; until then it is drawn as one */
   function pose(r,s,D,again){const gone=id=>{const q=D&&D.part&&D.part(id);return !!(q&&q.gone);};
     if(!r.surfaces.length){if(!D||r.tried||!D.parts||!D.parts.some(q=>q.gone&&/^(wing|tail|fin|wheel)/.test(q.id)))return;r.tried=true;const n=again();if(!n||!n.surfaces.length)return;
-      const old=[];r.group.traverse(c=>{if(c.userData.rbStill)old.push(c);});const at=old[0]?old[0].parent:r.group;for(const c of old){c.parent.remove(c);c.traverse(q=>{if(q.geometry)q.geometry.dispose();});}
-      for(const c of n.group.children.slice())if(c.userData.rbStill)at.add(c);else c.traverse(q=>{if(q.geometry)q.geometry.dispose();});r.surfaces=n.surfaces;if(r.lit)shine(r.group,...r.lit);}
+      const old=[];r.group.traverse(c=>{if(c.userData.rbStill)old.push(c);});const at=old[0]?old[0].parent:r.group;for(const c of old){c.parent.remove(c);drop(c);}
+      for(const c of n.group.children.slice())if(c.userData.rbStill)at.add(c);else drop(c);r.surfaces=n.surfaces;if(r.lit)shine(r.group,...r.lit);}
     const step=v=>{const a=Math.min(3,Math.round(Math.abs(v)*3));return !a?0:v>0?1+a:4+a;};
     for(const S of r.surfaces){const n=S.frames.length;let k=0;if(S.ids.some(gone))k=1;else if(s&&S.is)k=step(S.is==='roll'?(S.x>0?s.roll:-s.roll):S.is==='yaw'?-s.yaw:s.pitch);if(k>=n)k=0;if(k!==S.at){S.frames[S.at].visible=false;S.frames[k].visible=true;S.at=k;}}}
-  return {texture,schemes,schemeFor,forget(name){for(const [k,t] of tex)if(k.startsWith(name)){if(t)t.dispose();tex.delete(k);}avg.clear();},shine,crisp,sharp,set low(v){o.low=!!v;},
+  function drop(node){node.traverse(q=>{if(q.geometry)q.geometry.dispose();const L=q.userData.look;for(const m of new Set([q.material,L&&L.classic,L&&L.phong,L&&L.lambert]))if(m&&m.dispose)m.dispose();});}   /* its shape and its materials; the pictures are shared and stay */
+  return {texture,drop,schemes,schemeFor,forget(name){for(const [k,t] of tex)if(k.startsWith(name)){if(t)t.dispose();tex.delete(k);}avg.clear();},shine,crisp,sharp,set low(v){o.low=!!v;},
     plane(id,opt={}){const d=opt.detail||0,sc=opt.scheme||schemes(id)[0]||'00',p=hex(id);
       const names=['03'+p+'8'+hex(d,1)+'00.dts','03'+p+'9'+hex(d,1)+'00.dml'],r=build(names[0],names[1],id,sc,!!opt.live);
       if(r){r.group.userData.rbPlane={scheme:sc,radius:r.info.radius,shine:(on,o)=>{r.lit=[on,o];shine(r.group,on,o);},pose:(s,D)=>pose(r,s,D,()=>build(names[0],names[1],id,sc,true))};
         /* no mod's shape or paint: our own model may stand in for it on the Rabblings side (rbmodels.js), set by where this
-           shape has its propeller's hub and its wheels. Ours is in its standard paint whatever the squadron */
-        const own=(!o.untouched||o.untouched(id,sc))?anchor(id,sc,d===0?r:null):null;if(own)r.group.userData.rbPlane.own=Object.assign({id},own);}return r;},
+           shape has its propeller's hub and its wheels. Ours is in its standard paint whatever the squadron; a paint the player has picked himself (opt.picked) keeps the game's, so he sees it */
+        const own=!opt.picked&&(!o.untouched||o.untouched(id,sc))?anchor(id,sc,d===0?r:null):null;if(own)r.group.userData.rbPlane.own=Object.assign({id},own);}return r;},
     shape(name,list,id,scheme,state){const r=build(name,list,id,scheme,false,state);if(r)r.group.userData.rbPit={crisp:(on,low)=>{o.low=!!low;crisp(r.group,on);}};return r;}};}
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBModel=api;

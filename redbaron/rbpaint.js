@@ -35,6 +35,7 @@ function toBMP(pic,pal){const st=(pic.w+3)&~3,b=new Uint8Array(1078+st*pic.h),v=
   for(let i=0;i<256;i++){b[54+i*4]=pal[i*4+2];b[55+i*4]=pal[i*4+1];b[56+i*4]=pal[i*4];}for(let y=0;y<pic.h;y++)b.set(pic.px.subarray(y*pic.w,(y+1)*pic.w),1078+(pic.h-1-y)*st);return b;}
 /* (game) the paint's part numbers and the words of rmpaint.dat that name them */
 const WORDS=['Fuselage','Upper Wing Top','Upper Wing Bottom','Middle Wing Top','Middle Wing Bottom','Lower Wing Top','Lower Wing Bottom','Rudder','Wheel','Elevator Top','Elevator Bottom'];
+const FILE=['fuselage','upperw-t','upperw-b','midw-t','midw-b','lowerw-t','lowerw-b','rudder','wheel','elev-t','elev-b'];   /* (ours) the names a picture goes out under: eight letters at most, no two alike */
 const SELF={x:[275],head:[358]},BOTH={x:[230,430],head:[313,514]},ROW0=85,STEP=43;   /* (game) the shop's columns and rows */
 const BOX=[22,148,208,160],VIEW=[258,76,364,304];   /* (game) the part's picture, the plane's */
 function create(env){
@@ -117,25 +118,26 @@ function create(env){
     const step=d=>{at=(at+d+parts.length)%parts.length;chosen=now();draw();};
     const tex=d=>{const L=listOf(parts[at]),i=L.indexOf(chosen),j=i<0?0:Math.max(0,Math.min(L.length-1,i+d));chosen=L[j];draw();};   /* (game) it stops at either end */
     const apply=()=>{const q=parse(cur);q.parts[parts[at]]=chosen;const was=cur;cur=scheme(q.base,q.parts);if(was!==cur){dirty=true;wear();}draw();};
-    const exit=()=>risk('The changes you have made','The changes you have made will be lost if you exit. Proceed?',()=>env.done('paintshop'));
-    const load=()=>{const P1=paints(k),N=Object.keys(P1);if(!N.length){ask(B,say('Sorry, there are no conf','Sorry, there are no configurations available for this plane.'),WD('Continue'));return;}
+    const exit=()=>risk('The changes','Leave without keeping this paint?',()=>env.done('paintshop'));
+    const load=()=>{const P1=paints(k),N=Object.keys(P1);if(!N.length){ask(B,say('Sorry, there','No paint has been kept for this plane yet.'),WD('Continue'));return;}
       L1=list(B,{set:'paintcfg.pba',pic:0,x:221,y:15,lineY:62,foot:382,step:16,font:'arial10.pft',rows:N,sel:0,
-        plates:[['select',5,6,389,'Paint the plane as this one',({k:i})=>{if(i<0)return;const go=()=>{cur=P1[N[i]];chosen=now();dirty=false;wear();B.shut();draw();};B.shut();risk('Your changes will be lost if you select a new conf','Your changes will be lost if you select a new configuration. Proceed?',go);}],['cancel',7,97,389,'Back (Escape)',()=>B.shut()],
-          ['delete',11,52,416,'Delete this one',({k:i})=>{if(i<0)return;const n=N[i];ask(B,say('Are you sure you wish to delete','Are you sure you wish to delete %s configuration for the %s?',n,env.pname(k)),WD('Yes'),WD('No'),()=>{setPaint(k,n,null);draw();});}]]});};
+        plates:[['select',5,6,389,'Paint the plane as this one',({k:i})=>{if(i<0)return;const go=()=>{cur=P1[N[i]];chosen=now();dirty=false;wear();B.shut();draw();};B.shut();risk('Your changes will be lost if you select a new c','Change to that paint without keeping this one?',go);}],['cancel',7,97,389,'Back (Escape)',()=>B.shut()],
+          ['delete',11,52,416,'Delete this one',({k:i})=>{if(i<0)return;const n=N[i];ask(B,say('Are you sure you wish to del','Delete %s, a paint of the %s?',n,env.pname(k)),WD('Yes'),WD('No'),()=>{setPaint(k,n,null);draw();});}]]});};
     const clean=s=>String(s||'').replace(/[^A-Za-z0-9 _-]/g,'').trim().slice(0,8);
     const save=()=>{const N=Object.keys(paints(k));
       L1=list(B,{set:'paintcfg.pba',pic:13,x:221,y:15,lineY:62,foot:382,step:16,font:'arial10.pft',rows:N,sel:-1,field:[22,423,152,24,'A name of up to eight letters'],
-        plates:[['savecfg',pba('impexp.pba').slice(2,4),6,389,'Keep this paint under the name typed',({name})=>{const n=clean(name);if(!n){ask(B,say('A file name is required','A file name is required to save this configuration.'),WD('Continue'));return;}
+        plates:[['savecfg',pba('impexp.pba').slice(2,4),6,389,'Keep this paint under the name typed',({name})=>{const n=clean(name);if(!n){ask(B,say('A file name','Give the paint a name first.'),WD('Continue'));return;}
             const go=()=>{const ok=setPaint(k,n,cur);if(ok)dirty=false;B.shut();draw();if(!ok)ask(B,'There is no room left in this browser to keep it.',WD('Continue'));};
-            if(N.includes(n))ask(B,say('A configuration with this name','A configuration with this name already exists, overwrite it?'),WD('Yes'),WD('No'),go);else go();}],['cancel',7,97,389,'Back (Escape)',()=>B.shut()]]});};
+            if(N.includes(n))ask(B,say('A configuration','There is a paint of that name. Replace it?'),WD('Yes'),WD('No'),go);else go();}],['cancel',7,97,389,'Back (Escape)',()=>B.shut()]]});};
     const planeList=()=>{L1=list(B,{set:'rmpaint2.pba',pic:8,ax:9,ay:[39,340],x:426,y:21,lineY:45,foot:366,step:16,font:'arial10.pft',arrows:[0,1,2,3],rows:planes.map(env.pname),sel:planes.indexOf(k),
-        plates:[['select',4,6,369,'Paint this plane',({k:i})=>{if(i<0||planes[i]===k){B.shut();return;}B.shut();risk('Your changes will be lost if you select a new plane','Your changes will be lost if you select a new plane. Proceed?',()=>{k=planes[i];begin();draw();});}],['cancel',6,98,369,'Back (Escape)',()=>B.shut()]]});};
+        plates:[['select',4,6,369,'Paint this plane',({k:i})=>{if(i<0||planes[i]===k){B.shut();return;}B.shut();risk('Your changes will be lost if you select a new p','Change planes without keeping this paint?',()=>{k=planes[i];begin();draw();});}],['cancel',6,98,369,'Back (Escape)',()=>B.shut()]]});};
     /* Export gives the player the picture as a .bmp of 256 colours; Import takes one back (ours: by the browser's own file
        boxes, where the game lists its Paint folder). (game) no wider nor taller than 256, and of 256 colours */
-    const exportTex=()=>{const q=picOf(parts[at],chosen);if(!q)return;L1=list(B,{set:'impexp.pba',pic:0,ax:9,ay:[60,360],x:221,y:15,lineY:62,foot:382,step:16,font:'arial10.pft',arrows:[6,7,8,9],rows:[],sel:-1,field:[22,423,152,24,'A name of up to eight letters',clean(WORDS[parts[at]].replace(/ /g,'').toLowerCase())],
+    const exportTex=()=>{const q=picOf(parts[at],chosen);if(!q)return;L1=list(B,{set:'impexp.pba',pic:0,ax:9,ay:[60,360],x:221,y:15,lineY:62,foot:382,step:16,font:'arial10.pft',arrows:[6,7,8,9],rows:[],sel:-1,field:[22,423,152,24,'A name of up to eight letters',FILE[parts[at]]],
         plates:[['savetex',2,6,389,'Save the picture to your computer',({name})=>{const n=clean(name)||'texture',a=doc.createElement('a'),b=chosen[0]==='@'?custom(chosen.slice(1)):toBMP(q,q.pal||GP);a.href=URL.createObjectURL(new Blob([b],{type:'image/bmp'}));a.download=n+'.bmp';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);B.shut();}],['cancel',4,97,389,'Back (Escape)',()=>B.shut()]]});};
-    const take=async f=>{const n=clean(f.name.replace(/\.[^.]*$/,''))||'picture',b=new Uint8Array(await f.arrayBuffer());let q=null;try{if(b[0]===66&&b[1]===77)q=root.RabRB.bitmap(b);}catch(e){q=null;}const no=t=>ask(B,t,WD('Continue'));
-      if(!q){no(say('Error loading texture','Error loading texture file %s. Not a valid BMP file.',n));return;}if(!q.pal){no(say('BMP file %s is not','BMP file %s is not a 256 color bitmap.',n));return;}if(q.w>256||q.h>256){no(say('Custom textures can','Custom textures can\'t be larger than 256x256 pixels.'));return;}
+    const take=async f=>{let n=clean(f.name.replace(/\.[^.]*$/,''))||'picture';const b=new Uint8Array(await f.arrayBuffer());let q=null;try{if(b[0]===66&&b[1]===77)q=root.RabRB.bitmap(b);}catch(e){q=null;}const no=t=>ask(B,t,WD('Continue'));
+      if(!q){no(say('Error loading','%s could not be read as a .bmp picture.',n));return;}if(!q.pal){no(say('BMP file %s is not','%s has too many colours: it must have 256.',n));return;}if(q.w>256||q.h>256){no(say('Custom','That picture is too big: 256 by 256 at most.'));return;}
+      {const had=pictures();let k=1;const n0=n,same=x=>{const o=custom(x);return !!o&&o.length===b.length&&o.every((v,i)=>v===b[i]);};while(had[n]&&!same(n)){k++;n=n0.slice(0,8-String(k).length)+k;}}   /* a name already taken by another picture gets a number: a kept paint may be wearing that one */
       if(!setPicture(n,b)){no('There is no room left in this browser to keep it.');return;}MO.forget&&MO.forget('@'+n);chosen='@'+n;draw();};
     const importTex=()=>{const i=doc.createElement('input');i.type='file';i.accept='.bmp,image/bmp';i.dataset.id='texfile';i.style.display='none';R.append(i);i.onchange=()=>{const f=i.files[0];i.remove();if(f)take(f);};i.click();};
     const draw=()=>{B.clear();const bg=pic('rmpaint.bmp');if(bg)B.pg.blit(bg,0,0,{solid:true});if(S[0])B.pg.blit(S[0],166,0);const F1='arial10.pft';
