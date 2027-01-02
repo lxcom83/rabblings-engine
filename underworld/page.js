@@ -194,7 +194,7 @@ const ui={classic:()=>!!(classic&&classic.on),msg(t){if(classic)classic.msg(t);c
 
 /* ---------- panels ---------- */
 function closeAll(){for(const p of ['bag','mid','map'])$(p).hidden=true;if(classic){classic.mapClose();classic.opt=null;}panel=null;sel=null;keys={};}
-function show(n){if(!game||game.conv)return;if(panel===n){closeAll();return;}closeAll();panel=n;if(n==='bag')bag();else if(n==='map')map();else if(n==='magic')magic();else if(n==='char')sheet();else if(n==='menu')menu();else if(n==='tune')tune();}
+function show(n){if(!game||game.conv)return;if(charge>=0){charge=-1;$('power').hidden=true;if(classic)classic.swinging=false;}if(panel===n){closeAll();return;}closeAll();panel=n;if(n==='bag')bag();else if(n==='map')map();else if(n==='magic')magic();else if(n==='char')sheet();else if(n==='menu')menu();else if(n==='tune')tune();}
 function mid(t,...k){for(const p of ['bag','map'])$(p).hidden=true;const m=$('mid');m.innerHTML='';m.append(el('div',{className:'top'},el('h2',{textContent:t}),el('button',{className:'x',textContent:'Close',onclick:()=>closeAll()})),...k);m.hidden=false;panel=panel||'mid';}
 function ask(t,f){const i=el('input',{type:'text',maxLength:40});const go=()=>{closeAll();f(i.value);};i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go();if(e.key==='Escape')closeAll();};panel='mid';mid(t,i,el('div',{style:'height:8px'}),el('button',{className:'go',textContent:'Speak',onclick:go}));setTimeout(()=>i.focus(),50);}
 function slot(o,on,click,label){const b=el('button',{className:'slot'+(on?' on':''),onclick:click});if(o){b.append(icon(o));const n=game.count(o);if(n>1)b.append(el('em',{textContent:n}));b.title=game.plain(o);}else if(label)b.append(el('small',{textContent:label}));return b;}
@@ -305,7 +305,7 @@ function makeBars(){if(BARS||!window.UWWide)return;BARS=UWWide.create({game:()=>
   cast:s=>{if(!running||panel||game.conv)return;game.P.shelf=[...s.runes];cast();},
   rune:s=>{const p=SPELLPIC.find(([r])=>r.test(s.name));return p?RabSkin.img(...p[1].split('/'),s.name):icon({id:232+UWRules.RUNES.indexOf(s.runes[0])});}});}
 /* a click with one of the verbs lit does that and nothing else, as the original's icons do */
-function verbAct(h){const m=BARS.verb,o=h&&h.o;if(m==='look')return act(h,true);if(!o){if(m==='use'||m==='grab')act(h,false);return;}
+function verbAct(h){if(game.holding)return act(h,false);const m=BARS.verb,o=h&&h.o;if(m==='look')return act(h,true);if(!o){if(m==='use'||m==='grab')act(h,false);return;}
   if(m==='talk')return o.npc?act(h,false):ui.msg(classic?classic.noTalk(game):'You cannot talk to that!');
   if(m==='grab'){if(game.canTake(o)&&(game.near(o)||h.d<=game.R.movement.reach*1.25))return game.take(o);return act(h,true);}
   act(h,false);}

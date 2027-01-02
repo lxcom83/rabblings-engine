@@ -8,7 +8,7 @@ tested: "GOG CD image (game.gog)"
 play: "thunder/index.html"
 checks:
   files: done      # the CD image, THUNDER.DAT, THUNDER.GLB and the maps read (FORMATS.md); tests/thunder.js
-  plays: 92        # from the dock to the ending film; the original's level-up screens; scripts by the program's own rules (all 41 conditions); locks, lock picking and five rare script actions still to do
+  plays: 92        # from the dock to the ending film; the original's level-up screens; scripts by the program's own rules (all 41 conditions); five rare script actions still to do
   compared: 50     # start-up, party making, the adventure screen, fights, level-up and lasting spells compared in DOSBox; the scripts read from the program; the 22-map playthrough beside the original is still to do
   extras: 50       # the shared modern looks and smooth light; few improvements of the game's own yet. A guess
   yaml: done       # rulesets/thunderscape/ (eight files) with a README
