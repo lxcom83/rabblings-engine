@@ -12,6 +12,9 @@
      L.touch()                                    walls have moved: draw the shadows again now (otherwise within a second)
      L.quality('auto'|'high'|'medium'|'low')      auto steps down by itself on a slow machine; L.level says where it is
      L.over(scene)                                a scene drawn over the lit picture, such as sparks (render/particles.js)
+     L.shade(fn) or L.shade(null)                 the game keeps its own darkness: fn(draw) sets the game's own lighting, calls
+                                                  draw() and puts things back. That picture is then the base light (ambient is not
+                                                  used) and only lamps and daylight add to it
      L.stats -> {lights, shadows, level, ms}      L.detach()
    Objects with userData.noShadow, sprites and see-through things cast no wall shadows; sprites get short contact shadows. */
 (function(root){
@@ -30,7 +33,7 @@ const AO=POS+'uniform float rad;uniform mat4 P;uniform float sd;float h(vec2 p){
  'for(int i=0;i<N;i++){float f=(float(i)+.5)/float(N);float t=a+float(i)*2.399;vec2 u=v+vec2(cos(t)*P[0][0]/P[1][1],sin(t))*R*f;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)continue;vec3 d=vp(u)-p;float l=length(d);o+=max(0.,dot(n,d/max(l,1e-4))-.12)*smoothstep(rad*1.6,rad*.3,l);}'+
  'gl_FragColor=vec4(vec3(1.-min(1.,o*2.4/float(N))),1.);}';
 const LIT=POS+UNPACK+`
-uniform sampler2D tA;uniform mat4 cW;uniform vec4 Lp[${MAXL}];uniform vec4 Lc[${MAXL}];uniform float Ls[${MAXL}];uniform int nL;uniform samplerCube c0;uniform samplerCube c1;uniform samplerCube c2;uniform samplerCube c3;
+uniform sampler2D tA;uniform sampler2D tG;uniform float own1;uniform mat4 cW;uniform vec4 Lp[${MAXL}];uniform vec4 Lc[${MAXL}];uniform float Ls[${MAXL}];uniform int nL;uniform samplerCube c0;uniform samplerCube c1;uniform samplerCube c2;uniform samplerCube c3;
 uniform vec3 amb,mistC,sunD,sunC,skyC;uniform float bump,aoK,haze,mist,mistH,unit,exposure,sky,sunOn,far;uniform sampler2D tS;uniform mat4 sM;uniform vec2 sP;uniform mat4 P;
 float luma(vec3 c){return dot(c,vec3(.3,.59,.11));}
 float hAt(vec2 u){return luma(texture2D(tC,u).rgb);}
@@ -45,7 +48,7 @@ void main(){vec4 src=texture2D(tC,v);float z=texture2D(tD,v).x;vec3 base=pow(src
   if(bump>0.){vec3 dx=vp(v+vec2(px.x,0.))-p,dy=vp(v+vec2(0.,px.y))-p;if(abs(dx.z)+abs(dy.z)<.25*unit){float hx=0.,hy=0.;for(int k=1;k<4;k++){float f=float(k*k);hx+=(hAt(v+vec2(px.x*f,0.))-hAt(v-vec2(px.x*f,0.)))/f;hy+=(hAt(v+vec2(0.,px.y*f))-hAt(v-vec2(0.,px.y*f)))/f;}
     vec3 r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);vec3 g=sign(det)*(hx*r1+hy*r2)*.17;float K=bump*.09*unit*smoothstep(14.*unit,3.*unit,t);vec3 m=abs(det)*n-K*g;float q=dot(m,m);if(abs(det)>1e-12&&q>1e-20){n=m/sqrt(q);if(dot(n,p)>0.)n=normalize(n-1.02*r*dot(n,r));}}}
   float ao=mix(1.,texture2D(tA,v).r,aoK);vec3 w=(cW*vec4(p,1.)).xyz;
-  vec3 li=amb*ao*(.86+.14*dot(n,vec3(0.,1.,0.)));vec3 hi=vec3(0.);
+  vec3 li=own1>.5?vec3(0.):amb*ao*(.86+.14*dot(n,vec3(0.,1.,0.)));vec3 hi=vec3(0.);
   #ifdef SUN
   if(sunOn>0.){float nd=dot(n,sunD),fd=dot(flatN,sunD);if(nd>0.&&fd>-.05)li+=sunC*nd*sunS(w,max(0.,fd));}
   #endif
@@ -56,9 +59,13 @@ void main(){vec4 src=texture2D(tC,v);float z=texture2D(tD,v).x;vec3 base=pow(src
    #endif
    li+=Lc[i].rgb*nd*f*s*mix(1.,ao,.5);vec3 H=normalize(u-r);hi+=Lc[i].rgb*pow(max(0.,dot(n,H)),24.)*f*s*.10*Lc[i].a;}
   float m=max(base.r,max(base.g,base.b)),sat=m>0.?(m-min(base.r,min(base.g,base.b)))/m:0.;float own=smoothstep(.55,.95,m)*smoothstep(.45,.9,sat);
+  if(own1>.5)col=pow(texture2D(tG,v).rgb,vec3(2.2))*mix(1.,ao,.6)*clamp(1.+1.2*(dot(n,-r)-dot(flatN,-r)),.6,1.4)+base*li+hi*(.3+base);else
   col=base*mix(li,max(li,vec3(1.25)),own)+hi*(.3+base);
  }
- if(haze>0.)for(int i=0;i<${MAXL};i++){if(i>=nL)break;vec3 q=-Lp[i].xyz;float b=dot(r,q),c=dot(q,q),s=1./sqrt(max(c-b*b,.02*unit*unit)),a=s*(atan((t+b)*s)-atan(b*s));col+=Lc[i].rgb*a*unit*haze*.018*smoothstep(0.,1.,Lc[i].a+.5);}
+ if(haze>0.)for(int i=0;i<${MAXL};i++){if(i>=nL)break;vec3 q=-Lp[i].xyz;float b=dot(r,q),c=dot(q,q),s=1./sqrt(max(c-b*b,.02*unit*unit)),a=s*(atan((t+b)*s)-atan(b*s));
+  /* a game with its own darkness: no glow through rock. Looked at where the line of sight passes nearest the lamp, and either side of it */
+  if(own1>.5){float R=Lp[i].w,g=0.;for(int k=0;k<3;k++){vec3 e=r*clamp(-b+(float(k)-1.)*.3*R,0.,t*.98)+q;float l=length(e)/R;float u=smoothstep(1.,.35,l);if(u>0.&&Ls[i]>=0.)u*=cube(int(Ls[i]+.5),(cW*vec4(e,0.)).xyz,l-.01);g+=u;}a*=g/3.;}
+  col+=Lc[i].rgb*a*unit*haze*.018*smoothstep(0.,1.,Lc[i].a+.5);}
  if(mist>0.){float up=(cW*vec4(r,0.)).y,y0=cW[3].y-mistH;float k=mist/unit,hh=1.8*unit;float amt=abs(up)>1e-3?k*exp(-max(y0,-hh)/hh)*(1.-exp(-clamp(t*up/hh,-40.,40.)))*hh/up:k*t*exp(-max(y0,-hh)/hh);col=mix(mistC*(amb*.8+.1),col,exp(-clamp(amt,0.,6.)));}
  col=clamp(col*exposure,0.,40.);if(!(col.r+col.g+col.b>=0.))col=vec3(0.);gl_FragColor=vec4(col,1.);}`;
 const BRIGHT='uniform sampler2D tC;uniform vec2 px;varying vec2 v;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.)*px;vec3 q=min(texture2D(tC,v+o).rgb,vec3(6.));float m=max(q.r,max(q.g,q.b));c+=q*smoothstep(.55,1.3,m);}gl_FragColor=vec4(c*.25,1.);}';
@@ -72,7 +79,7 @@ function attach(V,o){o=o||{};const T=V.THREE||root.THREE,R=V.renderer,unit=o.uni
   const depthOk=R.capabilities.isWebGL2||R.extensions.has('WEBGL_depth_texture');if(!depthOk)return null;
   const hdr=R.capabilities.isWebGL2&&R.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType;
   const lights=[],cubes=[],overs=[],Q={scene:new T.Scene(),cam:new T.OrthographicCamera(-1,1,1,-1,0,1)},plane=new T.Mesh(new T.PlaneGeometry(2,2),null);plane.frustumCulled=false;Q.scene.add(plane);
-  let want=o.quality||'auto',level=want==='auto'?'high':want,rt={},size=[0,0],busy=false,time=0,last=0,frames=0,slow=0,ms=16,sig='',sun=null,sunRT=null,sunCam=null,sunMat=new T.Matrix4(),sunDirty=true,turn=0;const v2=new T.Vector2(),v4=new T.Vector4(),tmp=new T.Vector3(),tmp2=new T.Vector3(),view=new T.Matrix4();
+  let want=o.quality||'auto',level=want==='auto'?'high':want,rt={},size=[0,0],busy=false,time=0,last=0,frames=0,slow=0,ms=16,sig='',sun=null,sunRT=null,sunCam=null,sunMat=new T.Matrix4(),sunDirty=true,turn=0,shadeFn=null;const v2=new T.Vector2(),v4=new T.Vector4(),tmp=new T.Vector3(),tmp2=new T.Vector3(),view=new T.Matrix4();
   const mat=(f,u,d)=>new T.ShaderMaterial({vertexShader:QUAD,fragmentShader:f,uniforms:u,defines:d||{},depthTest:false,depthWrite:false,toneMapped:false}),U=v=>({value:v});
   const empty=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1,T.RGBAFormat);empty.needsUpdate=true;const black=new T.DataTexture(new Uint8Array([0,0,0,255]),1,1,T.RGBAFormat);black.needsUpdate=true;
   const dark=new T.CubeTexture(Array.from({length:6},()=>{const c=document.createElement('canvas');c.width=c.height=1;return c;}));dark.needsUpdate=true;
@@ -80,7 +87,7 @@ function attach(V,o){o=o||{};const T=V.THREE||root.THREE,R=V.renderer,unit=o.uni
   function materials(){const q=LEVELS[level];if(M)for(const k in M)M[k].dispose();
     const common=()=>({tC:U(null),tD:U(null),iP:U(new T.Matrix4()),px:U(new T.Vector2())});
     M={ao:mat(AO,{...common(),rad:U(.7*unit),P:U(new T.Matrix4()),sd:U(0)},{N:Math.max(1,q.ao)}),soft:mat(SOFT,{tC:U(null),px:U(new T.Vector2())}),
-      lit:mat(LIT,{...common(),tA:U(null),cW:U(new T.Matrix4()),P:U(new T.Matrix4()),Lp:U(Array.from({length:MAXL},()=>new T.Vector4())),Lc:U(Array.from({length:MAXL},()=>new T.Vector4())),Ls:U(Array(MAXL).fill(-1)),nL:U(0),c0:U(dark),c1:U(dark),c2:U(dark),c3:U(dark),
+      lit:mat(LIT,{...common(),tA:U(null),tG:U(black),own1:U(0),cW:U(new T.Matrix4()),P:U(new T.Matrix4()),Lp:U(Array.from({length:MAXL},()=>new T.Vector4())),Lc:U(Array.from({length:MAXL},()=>new T.Vector4())),Ls:U(Array(MAXL).fill(-1)),nL:U(0),c0:U(dark),c1:U(dark),c2:U(dark),c3:U(dark),
         amb:U(new T.Vector3()),mistC:U(new T.Vector3()),sunD:U(new T.Vector3(0,1,0)),sunC:U(new T.Vector3()),skyC:U(new T.Vector3(1,1,1)),bump:U(0),aoK:U(0),haze:U(0),mist:U(0),mistH:U(0),unit:U(unit),exposure:U(1),sky:U(1),sunOn:U(0),far:U(1),tS:U(empty),sM:U(sunMat),sP:U(new T.Vector2())},Object.assign({CONTACT:S.contact?q.contact:0},q.sun?{SUN:1}:{})),
       bright:mat(BRIGHT,{tC:U(null),px:U(new T.Vector2())}),blur:mat(BLUR,{tC:U(null),px:U(new T.Vector2())}),
       end:mat(END,{tC:U(null),tB:U(black),tB2:U(black),px:U(new T.Vector2()),glow:U(0),sat:U(1),con:U(1),vig:U(0),aa:U(0),tint:U(new T.Vector3(1,1,1))})};}
@@ -91,7 +98,7 @@ function attach(V,o){o=o||{};const T=V.THREE||root.THREE,R=V.renderer,unit=o.uni
   const lin=c=>{const k=new T.Color(c);return [Math.pow(k.r,2.2),Math.pow(k.g,2.2),Math.pow(k.b,2.2)];};
   const target=(w,h,type,filter,depth)=>{const t=new T.WebGLRenderTarget(w,h,{type:type||T.UnsignedByteType,minFilter:filter||T.LinearFilter,magFilter:filter||T.LinearFilter,format:T.RGBAFormat,depthBuffer:!!depth,stencilBuffer:false});t.texture.generateMipmaps=false;return t;};
   function build(w,h){for(const k in rt)rt[k].dispose();const q=LEVELS[level],s=q.scale,W=Math.max(1,Math.round(w*s)),H=Math.max(1,Math.round(h*s)),hw=Math.max(1,W>>1),hh=Math.max(1,H>>1);
-    rt={in:target(W,H,T.UnsignedByteType,T.NearestFilter,true),lit:target(W,H,hdr)};rt.in.depthTexture=new T.DepthTexture(W,H);rt.in.depthTexture.type=R.capabilities.isWebGL2?T.UnsignedIntType:T.UnsignedShortType;rt.in.texture.encoding=R.outputEncoding;
+    rt={in:target(W,H,T.UnsignedByteType,T.NearestFilter,true),lit:target(W,H,hdr)};rt.in.depthTexture=new T.DepthTexture(W,H);rt.in.depthTexture.type=R.capabilities.isWebGL2?T.UnsignedIntType:T.UnsignedShortType;rt.in.texture.encoding=R.outputEncoding;if(shadeFn){rt.own=target(W,H,T.UnsignedByteType,T.NearestFilter,true);rt.own.texture.encoding=R.outputEncoding;}
     if(q.ao){rt.ao=target(hw,hh);rt.ao2=target(hw,hh);}if(q.bloom){rt.b1=target(hw>>1||1,hh>>1||1,hdr);rt.b2=target(hw>>1||1,hh>>1||1,hdr);rt.b3=target(hw>>3||1,hh>>3||1,hdr);rt.b4=target(hw>>3||1,hh>>3||1,hdr);}size=[w,h];}
   const pass=(m,to,set)=>{for(const k in set)if(m.uniforms[k])m.uniforms[k].value=set[k];plane.material=m;R.setRenderTarget(to);draw(Q.scene,Q.cam);};
   // ---------- shadows ----------
@@ -120,12 +127,12 @@ function attach(V,o){o=o||{};const T=V.THREE||root.THREE,R=V.renderer,unit=o.uni
       list.forEach(([,l],i)=>{const f=l.flicker?1-l.flicker*(.5+.28*Math.sin(time*11+l.seed)+.22*Math.sin(time*23.7+l.seed*2.3)):1;tmp.set(l.X,l.Y,l.Z).applyMatrix4(view);u.Lp.value[i].set(tmp.x,tmp.y,tmp.z,l.range*unit);const c=lin(l.colour),k=l.power*f*1.5;u.Lc.value[i].set(c[0]*k,c[1]*k,c[2]*k,l===torch?-.5:1);const n=cubes.findIndex(c=>c&&c.of===l);const has=n>=0&&n<q.cubes&&cast.some(([,m])=>m===l);u.Ls.value[i]=has?n:-1;if(has){u['c'+n].value=cubes[n].rt.texture;shadows++;}});u.nL.value=list.length;
       if(sun&&q.sun)drawSun(cam);
       // the game's own picture, untouched, then the light on it
-      R.setRenderTarget(rt.in);R.clear();draw(scene,cam);const iP=cam.projectionMatrixInverse,D=rt.in.depthTexture,W=rt.in.width,H=rt.in.height;
+      if(shadeFn&&rt.own){R.setRenderTarget(rt.own);R.clear();shadeFn(()=>draw(scene,cam));}R.setRenderTarget(rt.in);R.clear();draw(scene,cam);const iP=cam.projectionMatrixInverse,D=rt.in.depthTexture,W=rt.in.width,H=rt.in.height;
       if(q.ao&&S.corners>0){pass(M.ao,rt.ao,{tC:rt.in.texture,tD:D,iP,px:v2.set(1/W,1/H).clone(),P:cam.projectionMatrix,sd:0});pass(M.soft,rt.ao2,{tC:rt.ao.texture,px:new T.Vector2(1/rt.ao.width,1/rt.ao.height)});}
       const a=lin(S.ambientColour);u.amb.value.set(a[0],a[1],a[2]).multiplyScalar(S.ambient*2.2/Math.max(.05,(a[0]+a[1]+a[2])/3)*.33);const mc=lin(S.mistColour);u.mistC.value.set(...mc);
       if(sun){tmp.set(...sun.dir).normalize().transformDirection(view);u.sunD.value.copy(tmp);const c=lin(sun.colour||'#fff2d8'),k=(sun.power==null?1:sun.power)*1.5;u.sunC.value.set(c[0]*k,c[1]*k,c[2]*k);u.tS.value=q.sun?sunRT.texture:empty;if(q.sun)u.sP.value.set(1/sunRT.width,.0012);}
       const sk=lin(S.skyColour||'#ffffff');u.skyC.value.set(...sk);
-      pass(M.lit,rt.lit,{tC:rt.in.texture,tD:D,iP,px:new T.Vector2(1/W,1/H),tA:q.ao&&S.corners>0?rt.ao2.texture:empty,cW:cam.matrixWorld,P:cam.projectionMatrix,bump:level==='low'?0:S.depth,aoK:q.ao?S.corners:0,haze:S.haze,mist:S.mist,mistH:S.mistHeight,exposure:S.exposure,sky:S.sky,sunOn:sun&&q.sun?1:0,far:cam.far});
+      pass(M.lit,rt.lit,{tC:rt.in.texture,tD:D,iP,px:new T.Vector2(1/W,1/H),tA:q.ao&&S.corners>0?rt.ao2.texture:empty,tG:shadeFn&&rt.own?rt.own.texture:black,own1:shadeFn&&rt.own?1:0,cW:cam.matrixWorld,P:cam.projectionMatrix,bump:level==='low'?0:S.depth,aoK:q.ao?S.corners:0,haze:S.haze,mist:S.mist,mistH:S.mistHeight,exposure:S.exposure,sky:S.sky,sunOn:sun&&q.sun?1:0,far:cam.far});
       if(overs.length){R.autoClear=false;R.setRenderTarget(rt.lit);for(const s of overs){if(s.userData.depth)s.userData.depth(D,W,H,cam);draw(s,cam);}R.autoClear=true;}
       const glow=q.bloom&&S.glow>0;if(glow){pass(M.bright,rt.b1,{tC:rt.lit.texture,px:new T.Vector2(1/W,1/H)});const bl=(a,b)=>{pass(M.blur,b,{tC:a.texture,px:new T.Vector2(1/a.width,0)});pass(M.blur,a,{tC:b.texture,px:new T.Vector2(0,1/a.height)});};bl(rt.b1,rt.b2);pass(M.blur,rt.b3,{tC:rt.b1.texture,px:new T.Vector2(1/rt.b1.width,0)});bl(rt.b3,rt.b4);bl(rt.b3,rt.b4);}
       R.setRenderTarget(out);R.setViewport(vpt);R.setScissor(sc);R.setScissorTest(scT);R.autoClear=auto;const tn=new T.Color(S.tint);
@@ -140,6 +147,7 @@ function attach(V,o){o=o||{};const T=V.THREE||root.THREE,R=V.renderer,unit=o.uni
     lamps(list){const by=new Map(lights.filter(l=>l.key!=null).map(l=>[l.key,l]));for(const q of list){const l=by.get(q.key);if(l){by.delete(q.key);Object.assign(l,q);}else api.light(q);}for(const l of by.values())l.remove();return api;},
     /* a scene drawn over the lit picture, before the glow (particles): its userData.depth(texture, w, h, camera) is told what is in front */
     over(s,on){const i=overs.indexOf(s);if(on===false){if(i>=0)overs.splice(i,1);}else if(i<0)overs.push(s);return api;},get on(){return S.on;},
+    shade(f){shadeFn=f||null;size=[0,0];return api;},
     clear(){for(const l of lights.slice())l.remove();},get lights(){return lights;},sun(n){sun=n;sunDirty=true;return api;},touch(){for(const c of cubes)if(c)c.dirty=true;sunDirty=true;},
     quality(n){if(n)want=['auto','high','medium','low'].includes(n)?n:'auto';const l=want==='auto'?'high':want;if(l!==level){level=l;size=[0,0];materials();api.touch();}slow=0;return level;},
     detach(){if(R.render===wrapped)R.render=raw;for(const k in rt)rt[k].dispose();for(const c of cubes)if(c)c.rt.dispose();if(sunRT)sunRT.dispose();if(M)for(const k in M)M[k].dispose();FAR.dispose();FLAT.dispose();plane.geometry.dispose();}};

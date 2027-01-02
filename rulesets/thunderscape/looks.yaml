@@ -5,9 +5,9 @@ version: 1
 game: "thunder"
 
 places:
-  # outdoors: warm and brown into the distance like the original (its fade tables keep a little more red), not the blue of the stock "night"
-  - {id: "outdoor", base: "night", ambient: 0.9, ambientColour: "#b09070", mist: 0.035, mistColour: "#2a1d12", tint: "#fff0dc", torch: 1.5, exposure: 1.6, saturation: 1, sun: {dir: [-0.5, 0.8, 0.35], colour: "#d8b890", power: 0.3}}
-  - {id: "dungeon", base: "dungeon", ambient: 0.8, torch: 2, exposure: 1.9}
+  # the base light is the game's own darkness, square by square: no light of ours goes with the party, and no mist or colour of ours
+  - {id: "outdoor", base: "dungeon", torch: 0, haze: 0.5, contrast: 1, vignette: 0.08, saturation: 1}
+  - {id: "dungeon", base: "dungeon", torch: 0, haze: 0.5, contrast: 1, vignette: 0.08, saturation: 1}
 
 lamps:
   - {id: "brazier", colour: "#ff9040", range: 10, power: 1.6, flicker: 0.35, up: 1.1}

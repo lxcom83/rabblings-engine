@@ -4,6 +4,7 @@
      const G = RabGameLooks.start({V, rules:'../rulesets/x/looks.yaml', store, unit,
         lamps(kind) -> [{key, kind, x, y, z, level}]   what gives light here, in the 3D view's own places; kind finds its row in the file
         place() -> 'dungeon' | ...                     which row of "places" suits this map
+        shade(draw)                                    optional: the game's own darkness kept as the base light (RabLooks shade)
         ownLight(on)                                   on: the game darkens its picture itself again; off: draws it bright })
      G.choose(true|false), G.on, G.refresh() (the map changed), G.looks
    looks.yaml:  places: - {id: "cave", base: "cave", ambient: 0.3, sun: {dir: [..], colour, power}}
@@ -15,7 +16,7 @@ function start(o){const store=o.store||{get:(k,f)=>f,set(){}},ask=typeof locatio
   function use(y){for(const r of y&&Array.isArray(y.lamps)?y.lamps:[])rows.set(String(r.id),r);for(const r of y&&Array.isArray(y.places)?y.places:[])places.set(String(r.id),r);}
   function refresh(){if(!on||!L)return;const w=o.place?o.place():'dungeon';if(w!==where){where=w;const r=places.get(w)||{base:w};L.preset(r);L.sun(r.sun||null);}
     const list=[];for(const q of o.lamps?o.lamps():[]){const r=rows.get(String(q.kind));if(!r)continue;list.push({...r,key:q.key,x:q.x,y:q.y+(r.up||0)*(o.unit||1),z:q.z,power:(r.power==null?1:r.power)*(q.level==null?1:q.level),shadow:r.shadow!==false});}L.lamps(list);}
-  async function apply(){if(on){await load();if(!on)return;if(!L)L=root.RabLooks.attach(o.V,{unit:o.unit||1});if(!L){on=false;return;}where=null;L.set({on:true});if(o.ownLight)o.ownLight(false);refresh();clearInterval(timer);timer=setInterval(refresh,400);}
+  async function apply(){if(on){await load();if(!on)return;if(!L){L=root.RabLooks.attach(o.V,{unit:o.unit||1});if(L&&o.shade)L.shade(o.shade);}if(!L){on=false;return;}where=null;L.set({on:true});if(o.ownLight)o.ownLight(false);refresh();clearInterval(timer);timer=setInterval(refresh,400);}
     else{clearInterval(timer);if(L){L.set({on:false});}if(o.ownLight&&L)o.ownLight(true);}}
   const api={get on(){return on;},get looks(){return L;},choose(v){on=!!v;store.set('looks',on);return apply();},refresh,use};
   root.RabGameLooks.current=api;if(on)apply();return api;}
