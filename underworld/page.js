@@ -30,7 +30,10 @@ async function take(list){const olds={uw1:new Map(),uw2:new Map()},keep=(g,p,b)=
   try{const got={uw1:new Map(),uw2:new Map()};let newMods=0;
     for(const f of list)if(/\.ya?ml$/i.test(f.name))newMods++;   /* a mod now goes in a MODS folder, loaded in Step 2 */
     const img=list.filter(f=>/\.(gog|iso|bin|img)$/i.test(f.name)&&f.size>5e6).sort((a,b)=>b.size-a.size)[0];
-    if(img){const iso=await RabIso.openIso(img);for(const [p,e] of iso.files){const m=p.match(/^(UW2?)\/(.*)$/);if(!m)continue;const g=m[1]==='UW2'?'uw2':'uw1';if(SAVED.test(m[2])){keep(g,m[2],await iso.get(p));continue;}if(!want.test(m[2])||/\.(ADV|MT)$/.test(m[2]))continue;got[g].set(m[2],await iso.get(p));}}
+    if(img){const iso=await RabIso.openIso(img);for(const [p,e] of iso.files){const m=p.match(/^(UW2?)\/(.*)$/);if(!m)continue;const g=m[1]==='UW2'?'uw2':'uw1';if(SAVED.test(m[2])){keep(g,m[2],await iso.get(p));continue;}if(!want.test(m[2])||/\.(ADV|MT)$/.test(m[2]))continue;got[g].set(m[2],await iso.get(p));}
+      /* GOG keeps the saves beside the disc image, in a folder of their own: which game's is told by a UW or UW2 folder on the way, or by the second game's schedule file */
+      const by=new Map();for(const f of list){const p=(f.relPath||f.webkitRelativePath||f.name).toUpperCase().replace(/^\//,''),m=SAVED.exec(p);if(!m||f.size>4e6)continue;const d=p.slice(0,p.length-m[3].length);if(!by.has(d))by.set(d,[]);by.get(d).push([p,new Uint8Array(await f.arrayBuffer())]);}
+      for(const [d,l] of by){const g=/(^|\/)UW2\//.test(d)||l.some(x=>/SCD\.ARK$/.test(x[0]))?'uw2':'uw1';for(const [p,b] of l)keep(g,p,b);}}
     else for(const f of list){const p=(f.relPath||f.webkitRelativePath||f.name).toUpperCase().replace(/^\//,'');if(SAVED.test(p)){(take.olds||(take.olds=[])).push([p.slice(0,SAVED.exec(p).index+1).replace(/[^/]*$/,''),p,new Uint8Array(await f.arrayBuffer())]);continue;}if(!want.test(p)||/SAVE\d/.test(p))continue;const k=p.match(/((DATA|CRIT|SOUND|CUTS)\/[^/]+|UW2?\.EXE)$/)[1],dir=p.slice(0,p.length-k.length);(take.dirs||(take.dirs=new Map()));if(!take.dirs.has(dir))take.dirs.set(dir,new Map());take.dirs.get(dir).set(k,new Uint8Array(await f.arrayBuffer()));}
     if(take.dirs){for(const [dir,m] of take.dirs){if(!m.has('DATA/LEV.ARK'))continue;const g=m.has('UW2.EXE')||m.has('DATA/T64.TR')||m.has('DATA/BYT.ARK')?'uw2':'uw1';got[g]=m;for(const [d,p,b] of take.olds||[])if(d===dir)keep(g,p,b);}take.dirs=take.olds=null;}
     let n=0;for(const g of ['uw1','uw2'])if(got[g].has('DATA/LEV.ARK')){games[g]=UW.openGame(got[g],g==='uw2');n++;}
@@ -47,7 +50,7 @@ RabLoad.create({box:$('loadbox'),game:'underworld',rules:['underworld'],how:{mod
  ruleset:{version:2,files:UWRules.FILES.map(f=>f+'.yaml')},
  onStart(got){modList=got.mods||[];if(got.report&&got.report.length)console.info(got.report.join('\n'));take(got.all.map(x=>{try{x.file.relPath=x.path;}catch(e){}return x.file;}));}});
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.type==='files')take(e.data.files);});if(parent!==self)parent.postMessage({type:'ready'},location.origin==='null'?'*':location.origin);
-async function rules(g){const T=window.UW_RULES?UWRules.FILES.map(f=>[f+'.yaml',window.UW_RULES[g][f]]):await Promise.all(UWRules.FILES.map(async f=>{const r=await fetch('../rulesets/underworld/'+g+'/'+f+'.yaml');if(!r.ok)throw new Error('the ruleset file '+f+'.yaml is missing');return [f+'.yaml',await r.text()];}));
+async function rules(g){const T=window.UW_RULES?UWRules.FILES.map(f=>[f+'.yaml',window.UW_RULES[g][f]]):await Promise.all(UWRules.FILES.map(async f=>{const r=await fetch('../rulesets/underworld/'+g+'/'+f+'.yaml?v=20270102z');if(!r.ok)throw new Error('the ruleset file '+f+'.yaml is missing');return [f+'.yaml',await r.text()];}));
   /* the game's own files first; then the mods from Step 2, matched by file name and laid over them by the engine's shared
      mod loader (mod/mods.js), for the game they name (game: uw1 or uw2 in metadata.yaml) or both */
   const files={};for(const [n,t] of T){try{files[n]=typeof t==='string'?RabYaml.parse(t):t;}catch(e){throw new Error('the ruleset file '+n+' could not be read: '+e.message);}}

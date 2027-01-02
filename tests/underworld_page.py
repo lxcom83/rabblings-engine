@@ -74,6 +74,16 @@ with sync_playwright() as pw:
         r = q.evaluate("async([h,names])=>{const l=Array.from(h.files).map((f,i)=>{f.relPath=names[i];return f;});await UWPage.take(l);return Object.keys(localStorage).filter(k=>/SAVE|save|rab/.test(k)).join();}", [h, names])
         q.evaluate("async()=>{const g=/UW2/i.test(%r)?'uw2':'uw1';await UWPage.loadGame(g,'1');}" % sys.argv[2]); q.wait_for_timeout(500)
         ok(q.evaluate("()=>!!(UWPage.game&&UWPage.game.P&&UWPage.game.P.name&&UWPage.game.P.hp>0)"), 'the original\'s own save is there to load: ' + str(q.evaluate("()=>UWPage.game&&UWPage.game.P&&[UWPage.game.P.name,UWPage.game.no,UWPage.game.P.x,UWPage.game.P.y]")))
+    # the saves GOG keeps beside its disc image
+    if len(sys.argv) > 2 and os.path.isdir(os.path.join(sys.argv[2], 'SAVE1')):
+        import shutil
+        d = tempfile.mkdtemp(); two = os.path.exists(os.path.join(sys.argv[2], 'UW2.EXE')); shutil.copyfile(sys.argv[1], os.path.join(d, 'game.gog'))
+        shutil.copytree(os.path.join(sys.argv[2], 'SAVE1'), os.path.join(d, 'cloud_saves', 'UW2' if two else 'UW', 'SAVE1'))
+        q = b.new_context(viewport={'width': 960, 'height': 600}).new_page(); q.add_init_script('window.UW_TEST=1'); q.on('pageerror', lambda e: errs.append(str(e)[:300]))
+        q.goto('http://127.0.0.1:%d/underworld/index.html' % srv.server_address[1]); q.wait_for_selector('.rl-d1 input', state='attached')
+        q.evaluate("()=>{}"); i = q.locator('.rl-d1 input'); i.nth(0 if i.nth(0).get_attribute('webkitdirectory') is not None else 1).set_input_files(d); q.wait_for_timeout(2500); q.locator('.rl-go').click(); q.wait_for_selector('#title:not([hidden])', timeout=90000); q.wait_for_timeout(1500)
+        g = 'uw2' if two else 'uw1'; q.evaluate("async g=>{await UWPage.start(g,{});UWPage.loadGame(g,'1');}", g); q.wait_for_timeout(800)
+        n = q.evaluate("()=>UWPage.game.P.name"); ok(n and n != 'Tester', "a save kept beside GOG's disc image comes in too: " + str(n)); q.close()
     # the picture styles and overlays show, in the original's window too
     q = b.new_page(viewport={'width': 960, 'height': 600}); q.on('pageerror', lambda e: errs.append(str(e)[:300])); q.add_init_script('window.UW_TEST=1')
     q.goto('http://127.0.0.1:%d/underworld/index.html' % srv.server_address[1]); q.wait_for_selector('.rl-d1 input', state='attached')

@@ -14,12 +14,12 @@ checks:
   yaml: done       # rulesets/underworld/uw1 and uw2 with a README
   mods: done       # a MODS folder loaded in Step 2 and laid over the ruleset (page.js)
   saves: done      # lib/saves.js with .rabsave export and import from the Rabblings menu
-  origsaves: done # SAVE1 to SAVE4 of either game come in with the game folder (origsave.js)
+  origsaves: 60    # read only: SAVE1 to SAVE4 of either game come in from an unpacked folder, or from the folder beside game.gog; not written back. Tried with starting saves only
   menu: done       # the badge, the shared menu, and its button in the game's own menu and on the original's options screen
   touch: 40        # on-screen buttons for moving and acting; the panels and screens not made for a finger
   screens: 20      # small screens trimmed; no layout of its own for tall screens
   controller: 80   # input/pad.js in play and on every screen, and it takes over in the middle of a talk or the map; not tried with a real one
 notes:
   - "Classic plays on the original's own screen."
-  - "The original's own four saved games come in with your game folder."
+  - "The original's own four saved games can be brought in with your game folder; ours are not written back to it."
   - "No layout of its own for tall phone screens yet."

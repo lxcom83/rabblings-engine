@@ -267,7 +267,7 @@ class Game{
       return true;}
     if(c.use==='wand'){const s=this.kids(o).find(k=>k.id===288);if(s&&s.quality<=0){o.id+=4;this.say(this.t1(uw2?139:125));this.ui.changed('inv');return true;}
       if(cl&&!o.spoiled&&e&&e.spell&&this.needsMark(e.spell)){this.aiming={spell:e.spell,wand:s||null};this.ui.changed('aim');return true;}if(s)s.quality--;}
-    if(o.spoiled){this.P.poison=Math.min(20,(this.P.poison|0)+10);this.ui.changed('stats');}else if(e&&e.spell)this.effect(e.spell,{free:true});else this.say(this.t1(uw2?146:132));
+    if(o.spoiled){this.P.poison=Math.min(15,(this.P.poison|0)+10);this.ui.changed('stats');}else if(e&&e.spell)this.effect(e.spell,{free:true});else this.say(this.t1(uw2?146:132));
     return c.use==='potion'?this.consume(o):true;}
   /* the first game lights a light only where it gives light, on a shoulder or in a hand: Use on a torch lying on the floor says
      "Lights may only be used if equipped." and leaves it there (DOSBox, level 1: the torch at 26, 12). Use on an unlit light in the
@@ -649,7 +649,7 @@ class Game{
     if(!uw2&&P.sapling&&S.silver_tree!==false){const t=P.sapling;this.ui.film([F.sapling]).then(()=>{this.gain(-Math.floor((P.xp??P.exp*10)/8));this.revive(t.no,t.x,t.y);if(S.silver_tree==='once'){const L=this.level(t.no),tl=L&&L.tiles[Math.floor(t.y)*64+Math.floor(t.x)];if(tl){const k=tl.list.findIndex(o=>o.id===458);if(k>=0)tl.list.splice(k,1);}P.sapling=null;}});return;}
     if(uw2&&this.no>=8&&S.gem_returns!==false){const g=this.gemRoom();if(g){this.ui.film([F.death]).then(()=>{this.gain(-Math.floor((P.xp??P.exp*10)/9));this.revive(g.no,g.x,g.y);this.say(this.t1(361));});return;}}
     this.ui.film([F.death],true).then(()=>this.ui.ending('death'));}   /* true: in the original's window */
-  revive(no,x,y){const P=this.P;P.dead=false;P.hp=P.maxhp;P.mana=Math.max(P.mana,0);P.poison=0;this.enter(no,x,y);this.ui.changed('stats');}
+  revive(no,x,y){const P=this.P;P.inDream=null;P.dream=0;P.dead=false;P.hp=P.maxhp;P.mana=Math.max(P.mana,0);P.poison=0;this.enter(no,x,y);this.ui.changed('stats');}
   gemRoom(){for(let n=0;n<8;n++){const L=this.level(n);if(!L)continue;for(let i=0;i<4096;i++)for(const o of L.tiles[i].list)if(o.id===360){const x=i%64+.5,y=(i>>6)+.5;
       for(const [dx,dy] of [[0,1],[1,0],[0,-1],[-1,0],[1,1],[-1,-1],[1,-1],[-1,1]]){const tt=L.world.tile(x+dx,y+dy);if(tt&&tt.type===1)return {no:n,x:x+dx,y:y+dy};}return {no:n,x,y};}}return null;}
   /* A creature's blow on the player, as the first game's own code works it (UW.EXE, read under the debugger: 230C:15DE sets the
@@ -913,7 +913,7 @@ const falls=!slot||!(((this.G.com||{})[16+row]||{flags:8}).flags&8),q={x,y,z,yaw
         if(ar&&aw&&aw.durability<255&&rnd(aw.durability*2+8)===0)ar.quality=Math.max(0,ar.quality-2);
         if(d>0)this.hurt(d,'blow',true);else this.ui.sound('block');return;}}
     if(ar&&aw&&aw.durability<255&&rnd(aw.durability*2+8)===0)ar.quality=Math.max(0,ar.quality-2);
-    if(d>0){this.hurt(d,'blow',easyDone);if(m.poison&&!this.on('poison_proof')&&rnd(3)===0){P.poison=Math.min(20,P.poison+m.poison);}}else this.ui.sound('block');}
+    if(d>0){this.hurt(d,'blow',easyDone);if(m.poison&&!this.on('poison_proof')&&rnd(3)===0){P.poison=Math.min(15,P.poison+m.poison);}}else this.ui.sound('block');}
   /* z given: the creature is put there, at that height, and nowhere else (a creature's Summon Monster) */
   spawn(id,x,y,att,z){const o=this.make(id);const m=this.R.mon.get(id)||{hit_points:10,level:1};o.npc={hp:m.hit_points,goal:5,gtarg:1,level:m.level,talked:0,attitude:att||0,xhome:Math.floor(x),yhome:Math.floor(y),hunger:0,whoami:0};const zz=z===undefined?this.P.z:z,f=this.w.stand(x,y,zz,.15,.4,.5,this.boxes(x,y));if(f===null&&z===undefined){x=this.P.x+.7;y=this.P.y;}this.put(o,x,y,f===null?zz:f);return o;}
 
@@ -1019,7 +1019,7 @@ const falls=!slot||!(((this.G.com||{})[16+row]||{flags:8}).flags&8),q={x,y,z,yaw
   elseGo(o,x,y,src,d){const T=this.L.things,k=T[o.link],q=k&&k.next?T[k.next]:null;if(!q)return;if(isTrig(q.id))this.trigger(q,src,(d|0)+1);else if(isTrap(q.id))this.trap(q,x,y,src,(d|0)+1);}
   trap(o,x,y,src,d){const P=this.P,L=this.L,T=L.things,G=this.G,uw2=G.uw2,tl=L.tiles[(y&63)*64+(x&63)],go=()=>this.next(o,x,y,src,d);
     switch(o.id){
-      case 384:if(uw2&&o.owner){P.poison=Math.min(20,P.poison+o.quality);}else if(o.owner)P.hp=Math.min(P.maxhp,P.hp+o.quality);else this.hurt(Math.max(1,Math.round(o.quality*(.5+Math.random()*.5))),'trap');this.ui.changed('stats');return go();
+      case 384:if(uw2&&o.owner){P.poison=Math.min(15,P.poison+o.quality);}else if(o.owner)P.hp=Math.min(P.maxhp,P.hp+o.quality);else this.hurt(Math.max(1,Math.round(o.quality*(.5+Math.random()*.5))),'trap');this.ui.changed('stats');return go();
       case 385:{/* First game, DOSBox (level 6, the button at 54, 18): a teleport set off by using a switch waits until you next walk */if(!uw2&&this.flipping){this.pendTp=[o,x,y];return;}const n=o.z?o.z-1:this.no,q=o.quality,w=o.owner;if(n===this.no&&Math.floor(P.x)===q&&Math.floor(P.y)===w)return go();if(!this.level(n)){this.ui.log('level '+(n+1)+' is missing');return;}this.teleporting=true;this.enter(n,q+.5,w+.5);this.ui.flash('#000000');this.ui.sound('teleport');return;}
       case 386:{const id=(o.quality<<5|o.owner)&511,sx=(src&&src.tx!==undefined&&!o.tx?x:x)+(o.x+.5)/8,sy=y+(o.y+.5)/8,c=this.R.obj.get(id)||{name:''},mg=id>=20&&id<24;this.shoot({x:sx,y:sy,z:Z(o.z)+.03,yaw:o.heading*Math.PI/4,pitch:0,speed:5,power:mg?12:8,burst:mg?.8:0,picture:id===20?'fire':id===21?'lightning':id===22||id===23?'magic':'object',id});return go();}
       case 387:return uw2?this.hack2(o,x,y,src,d):this.hack1(o,x,y,src,d);
@@ -1095,7 +1095,7 @@ const falls=!slot||!(((this.G.com||{})[16+row]||{flags:8}).flags&8),q={x,y,z,yaw
      by which eighth of the circle about it you stand in; you go if that face is fused or lit, or else bounce back (348). Quest 141
      keeps a mark for each world visited (the Pits and the Tomb change places in it). Touching the gem does nothing in the original;
      story.gem_free_choice in the rules lets you pick any world that way. */
-  gemFaces(){const P=this.P;if(P.faces){P.quest[130]=(P.quest[130]|0)|P.faces;P.faces=0;}return P.quest[130]|0;}
+  gemFaces(){return this.P.quest[130]|0;}
   gemPad(){const P=this.P,g=this.R.gem||{},[cx,cy]=g.centre||[227,323],dx=Math.floor(P.x*8)-cx,dy=Math.floor(P.y*8)-cy;
     let k=Math.abs(dx)<Math.abs(dy)?1:0;k=dy>0?1-k:k+2;if(dx<0)k=7-k;
     const f=(g.faces||[])[k];if(!f||!(this.gemFaces()>>k&1||((P.vars[6]|0)&7)===k)){this.say(this.t1(348));return true;}
@@ -1232,7 +1232,7 @@ const falls=!slot||!(((this.G.com||{})[16+row]||{flags:8}).flags&8),q={x,y,z,yaw
     P.swimming=swim;P.yaw=(P.yaw+(inp.turn||0)*M.turn*dt+TAU)%TAU;
     const walking=inp.walk||(inp.run===false);/* how fast you go by what you are in (UW.EXE 0x1D3DC and the seven bytes at DS:D4; UW2.EXE the same with its own): tenths of a run in water 3, in lava 5 (7 in the
        second game), and in the air flying 7, levitating 1 and falling slowly 2 */
-    const W=M.parts||{},hot=lq==='lava'&&!lev;let sp=(swim?M.run*(W.water??.3):(walking?M.walk:M.run)*(hot?W.lava??.5:P.air&&fly?W.fly??.7:P.air&&lev?W.levitate??.1:P.air&&this.on('slow_fall')?W.slow_fall??.2:1))*(this.on('speed')?1.5:1);if(this.load()>P.maxload*.9)sp*=.7;let f=inp.fwd||0,s=inp.side||0;const l=Math.hypot(f,s);if(l>1){f/=l;s/=l;}if(f<0)f*=(M.back||sp*.6)/sp;
+    const W=M.parts||{},hot=lq==='lava'&&!lev;let sp=(swim?M.run*(W.water??.3):(walking?M.walk:M.run)*(hot?W.lava??.5:P.air&&fly?W.fly??.7:P.air&&lev?W.levitate??.1:P.air&&this.on('slow_fall')?W.slow_fall??.2:1))*(this.on('speed')?1.5:1);if(this.load()>P.maxload*.9)sp*=.7;let f=inp.fwd||0,s=inp.side||0;const l=Math.hypot(f,s);if(l>1){f/=l;s/=l;}if(f<0)f*=Math.min(1,(M.back||M.run*.6)/(walking&&!swim?M.walk:M.run));   /* the same share of your speed backwards whatever you are in */
     if(P.stun>0){P.stun-=dt;f=s=0;}
     if(this.pendTp&&(f||s)){const [o,x,y]=this.pendTp;this.pendTp=null;this.trap(o,x,y,null,0);if(this.teleporting){this.teleporting=false;return;}}
     const want={x:(Math.sin(P.yaw)*f+Math.cos(P.yaw)*s)*sp,y:(Math.cos(P.yaw)*f-Math.sin(P.yaw)*s)*sp},g=P.air&&!lev?2.2:lq==='ice'?1.5:14;P.vx=(P.vx||0)+(want.x-(P.vx||0))*Math.min(1,g*dt);P.vy=(P.vy||0)+(want.y-(P.vy||0))*Math.min(1,g*dt);
@@ -1383,7 +1383,11 @@ const falls=!slot||!(((this.G.com||{})[16+row]||{flags:8}).flags&8),q={x,y,z,yaw
     const un=(r,L)=>{if(typeof r==='number')return L?L.things[r]:null;let o=L&&r.i<1024&&r.i>=0?L.things[r.i]:null;if(!o||!L)o={i:r.i,next:0};F.forEach((k,j)=>{o[k]=r.f[j];});if(r.n)o.npc=Object.assign({},r.n);if(r.k)o.known=true;if(r.pl!==undefined)o.place=r.pl;if(r.s)o.found=true;if(r.w)o.ward=r.w;if(r.c)o.kids=r.c.map(k=>un(k,L)).filter(Boolean);else if(o.i>=1024)o.kids=[];return o;};
     for(const [n,D] of Object.entries(S.L)){const L=this.level(+n);if(!L)continue;for(const [k,a,b,c,d] of D.t)Object.assign(L.tiles[k],{type:a,floor:b,ftex:c,wtex:d,changed:true});for(const [i,l] of D.u||[]){const o=L.things[i];if(o&&(isTrap(o.id)||isTrig(o.id)))o.link=l|0;}
       for(const [k,l] of D.l){const t=L.tiles[k];t.list=l.map(r=>{const o=un(r,L);if(!o)return null;o.tx=k&63;o.ty=k>>6;if(o.npc){this.wake(o);if(r.p)[o.fx,o.fy,o.fz]=r.p;}return o;}).filter(Boolean);}}
-    const P=S.P;P.vars=P.vars||new Array(256).fill(0);P.xclock=P.xclock||new Array(32).fill(0);P.quest=P.quest||{};P.pack=P.pack.map(r=>un(r,null));for(const k in P.wear)P.wear[k]=un(P.wear[k],null);this.P=P;this.L=this.levels.get(S.no)||this.level(S.no);this.no=S.no;this.w=this.L.world;this.lastTile=Math.floor(P.y)*64+Math.floor(P.x);P.dead=false;P.vx=P.vy=P.vz=0;P.swimming=false;this.movedLast=false;   /* a loaded game stands in water until the first step */
+    const P=S.P;P.vars=P.vars||new Array(256).fill(0);P.xclock=P.xclock||new Array(32).fill(0);P.quest=P.quest||{};P.pack=P.pack.map(r=>un(r,null));for(const k in P.wear)P.wear[k]=un(P.wear[k],null);
+    /* saves from before 2 January 2027: the key gems used on the great gem were kept apart, with the Tomb and the Pits the other way round, and the story was not told of them */
+    if(P.faces){const f=P.faces;let n=0;for(let i=0;i<8;i++)n+=f>>i&1;P.quest[130]=(P.quest[130]|0)|(f&~96)|(f&32)<<1|(f&64)>>1;P.xclock[2]=Math.max(P.xclock[2]|0,n);if(f&8)P.xclock[1]=(P.xclock[1]|0)+1;}
+    delete P.faces;P.poison=Math.min(15,P.poison|0);   /* (poison went to 20 in those, and was milder) */
+    this.P=P;this.L=this.levels.get(S.no)||this.level(S.no);this.no=S.no;this.w=this.L.world;this.lastTile=Math.floor(P.y)*64+Math.floor(P.x);P.dead=false;P.vx=P.vy=P.vz=0;P.swimming=false;this.movedLast=false;   /* a loaded game stands in water until the first step */
     this.ui.changed('level');this.ui.changed('inv');this.ui.changed('stats');}
 }
 const b2=b=>b.z1;

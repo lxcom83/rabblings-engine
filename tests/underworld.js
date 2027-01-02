@@ -137,4 +137,8 @@ if(dir&&which==='uw2'){const files=new Map();for(const s of ['DATA','CRIT'])for(
  for(const q of ['uw1','uw2']){const M=rules(q);ok(['sling sling_stone','bow arrow','crossbow crossbow_bolt','jeweled_bow arrow'].every(k=>{const [w,a]=k.split(' ');return M.missile_weapons.find(z=>z.id===w).ammo===a;}),q+' each bow takes its own missiles');}
  const hit=[],T=Object.create(Game.prototype);Object.assign(T,{P:{x:10.5,y:10.5,spells:[],wear:{}},L:{timers:[{z:31,flags:2,tx:12,ty:10},{z:41,flags:2,tx:3,ty:17},{z:42,flags:2,tx:10,ty:10},{z:1,flags:2,tx:18,ty:10}]},trigger(o){hit.push(o.z);}});
  for(let i=0;i<128;i++)T.timers(.25);const c=z=>hit.filter(h=>h===z).length;ok(c(31)===4&&c(41)===3&&c(42)===2&&c(1)===0,'timers go by quarter seconds, 128 to a round, within eight squares: '+[c(31),c(41),c(42),c(1)]);}
+/* a save from before 2 January 2027: the key gems used on the great gem */
+{const {Game}=require('../underworld/game.js'),g=Object.create(Game.prototype);Object.assign(g,{G:{uw2:true},levels:new Map(),ui:{changed(){}}});g.level=()=>({tiles:[],things:[],world:{}});
+ g.restore(JSON.stringify({v:1,game:'uw2',uid:1,L:{},no:0,P:{x:1,y:1,pack:[],wear:{},poison:20,faces:1|8|32}}));const P=g.P;ok(P.quest[130]===(1|8|64)&&P.xclock[2]===3&&P.xclock[1]===1&&P.poison===15&&!P.faces,'an older save keeps its gems, the Tomb and the Pits the right way round');
+ g.restore(JSON.stringify({v:1,game:'uw2',uid:1,L:{},no:0,P:{x:1,y:1,pack:[],wear:{},poison:0,quest:{130:9},xclock:[0,5,2]}}));ok(g.P.quest[130]===9&&g.P.xclock[1]===5&&g.P.xclock[2]===2,'and a newer one is left alone');}
 console.log(bad?bad+' of '+n+' checks failed':'all '+n+' checks passed');process.exit(bad?1:0);})();

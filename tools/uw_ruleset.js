@@ -14,7 +14,9 @@ const G=UW.openGame(files,uw2),out=to?path.resolve(to):path.join(__dirname,'../r
 const title=uw2?'Ultima Underworld II':'Ultima Underworld';
 const q=v=>Array.isArray(v)?'['+v.map(q).join(', ')+']':v&&typeof v==='object'?'{'+Object.entries(v).map(([k,x])=>k+': '+q(x)).join(', ')+'}':typeof v==='string'?JSON.stringify(v):String(v);
 const list=(name,rows)=>name+':\n'+rows.map(r=>Object.entries(r).filter(([,v])=>v!==undefined).map(([k,v],i)=>(i?'    ':'  - ')+k+': '+q(v)).join('\n')).join('\n')+'\n';
-const save=(file,what,notes,body)=>{if(fs.existsSync(path.join(out,file))){console.log(file,'is there already: left alone');return;}fs.writeFileSync(path.join(out,file),`# ${title}, vanilla ruleset: ${what}\n${notes.split('\n').map(l=>'# '+l).join('\n')}\n# Mods override any entry by its id, or add new ones.\nformat: "rabblings-ruleset"\nversion: 1\ngame: "${game}"\n\n${body}`);console.log(file,'written');};
+const save=(file,what,notes,body)=>{if(fs.existsSync(path.join(out,file))){console.log(file,'is there already: left alone');return;}/* the rules, the spells' effects and the dice for a new character are read from the programs and written by hand: the kept file is the source */
+  const kept=path.join(__dirname,'../rulesets/underworld',game,file);if(/^(rules|spells|characters)\.yaml$/.test(file)&&fs.existsSync(kept)){fs.copyFileSync(kept,path.join(out,file));console.log(file,'copied: kept by hand');return;}
+  fs.writeFileSync(path.join(out,file),`# ${title}, vanilla ruleset: ${what}\n${notes.split('\n').map(l=>'# '+l).join('\n')}\n# Mods override any entry by its id, or add new ones.\nformat: "rabblings-ruleset"\nversion: 1\ngame: "${game}"\n\n${body}`);console.log(file,'written');};
 const nice=i=>G.text.get(4,i).split('&')[0].replace(/^[a-zA-Z]*_/,'').trim();
 const used=new Set(),ids=[];for(let i=0;i<464;i++){const n=nice(i);if(!n){ids.push(null);continue;}let s=n.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');if(used.has(s))s+='_'+i;used.add(s);ids.push(s);}
 

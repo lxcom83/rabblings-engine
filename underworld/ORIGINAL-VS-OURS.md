@@ -16,7 +16,7 @@ What a player would notice from the twenty-sixth pass:
 - Swimming and wading lava are slow; levitating you hardly move along; lava burns a point at a time.
 - Hunger, sleep, healing, poison, drink, torches and dreams keep the original's times; the clock runs in real time.
 - Doors swing in steps and portcullises rise, built as the originals'.
-- The original's own four saved games come in with the game folder.
+- The original's own four saved games come in with the game folder (an unpacked one, or GOG's saves folder beside `game.gog`). They are read only: ours are not written back.
 
 What a player would notice from the last pass (the code-reading list):
 - Creatures no longer stand still while they swing: they keep backing off, closing in or drifting, so fights move about more, and a creature can back right out of reach.
@@ -1073,6 +1073,7 @@ Read this pass (UW.EXE): the draw-list builders for a floor (0x21B4A) and a wall
 
 None of these stops play.
 
+- The original's saves are read, not written back, and only starting saves were there to try. Where GOG keeps them (`cloud_saves/UW`, `cloud_saves/UW2`) is taken from its settings file, not seen filled.
 - A layout of its own for tall screens: the owner wants it (2 January 2027), but no UI changes before he has done his bug testing. Real phones and controllers are not tested (a made-up controller and a phone-sized window are).
 - Rules, small: how wide a fireball bursts and what its edge does, and the hidden spell Smite Foe, are still ours'; a blow's reach up and down (your look adds a little to where it starts, UW2.EXE 0x260D3) is not ported; lava takes a point by the picture drawn, so its pace in the original depends on the computer (ours: sixteen pictures a second); the keep's fall on coming home is counted once only.
 - Read from the programs but not watched on DOSBox: the hunger, sleep and healing times, your blows and shots, the speeds in water, lava and air.
