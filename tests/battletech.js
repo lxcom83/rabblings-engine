@@ -15,6 +15,20 @@ const map=(w,h,at)=>{const b=new Uint8Array(541+w*h);b[3]=w;b[4]=h;let o=541;for
 const m=T.map(map(32,16,at));ok(m.w===32&&m.h===16&&m.tiles.every((v,i)=>v===at(i%32,i/32|0)),'a map\'s blocks of 8 x 8 are put together');no(()=>T.map(new Uint8Array(700)),'a file that is no map is refused');
 const two=T.maps(Uint8Array.from([...map(32,16,at),...map(8,8,at),...new Uint8Array(768)]));ok(two.length===3&&two[1].w===8&&two[2].chart,'the Amiga\'s one file of maps is taken apart');no(()=>T.maps(new Uint8Array(600)),'a damaged file of maps is refused');
 
+/* ---- sound ---- */
+{const S=require('../battletech/btsound.js'),near=(a,b,e)=>Math.abs(a-b)<=e;
+const two=S.recorded(Uint8Array.from([0x10,0,0,0,0,3,0,127,128,0x20,0,0,0,0,1,64]));ok(two.length===2&&two[0].rate===4096&&two[0].samples.length===3&&two[0].samples[2]===-1&&two[1].samples[0]===.5,'recorded noises are taken apart');no(()=>S.recorded(Uint8Array.from([1,0,0,0,9,0,1])),'a sound file cut short is refused');
+const words=[];const end=()=>words.push(1,0,0);words.push(3,1000,4);end();words.push(1002,1,500,100,2,1,50);end();words.push(1003,1,300,100,50,2,100);end();for(let i=3;i<18;i++){words.push(1001,2,200,100,10,7);end();}
+const exe=new Uint8Array(0x4555+20+words.length*2+40);[...'WWOODBT.SIF'].forEach((c,i)=>exe[9+i]=c.charCodeAt(0));words.forEach((v,i)=>{exe[9+0x4555+i*2]=v&255;exe[10+0x4555+i*2]=v>>8&255;});
+const sc=S.scripts(exe);ok(sc&&sc.length===18&&sc[0][0].times===3&&sc[1][0].mid===500&&sc[2][0].op===3&&sc[17][0].seed===7,'the speaker\'s scripts are read');ok(S.scripts(new Uint8Array(500))===null,'a program without them is told apart');
+const tone=S.speaker([{op:0,times:1,div:1193,long:400}],22050);let up=0;for(let i=1;i<tone.length;i++)if(tone[i-1]<=0&&tone[i]>0)up++;ok(near(up/(tone.length/22050),1000,30),'a divisor of 1193 sounds at 1000 a second');ok(S.speaker([{op:0,times:1,div:14,long:100}],22050).every(v=>Math.abs(v)<.01),'what is too high to hear is silent');
+ok(sc.every(q=>{const p=S.speaker(q,22050);return p.length>0&&p.length<=22050*6&&p.every(v=>Math.abs(v)<=1);}),'every script gives a sound of sensible length');
+const t=S.tune(Uint8Array.from([69,128,69,128,0,0,50]));ok(same(t.notes,[69,-1,69,-1])&&near(t.beat,.01373,.0001),'the tune ends at two noughts, and rests are told');const p4=S.play4({beat:.05,notes:[69,-1,-1,-1,69,-1,-1,-1]},22050,true);ok(p4.length>0&&p4.some(v=>v>.05)&&p4.every(v=>Math.abs(v)<1),'four voices');
+ok(same(S.inFilm(8,5),[19])&&same(S.inFilm(8,2),[19])&&!S.inFilm(8,4).length&&same(S.inFilm(4,4),[1]),'the films\' noises come at their pictures');ok(S.bent(4,7159,1)<.5&&S.bent(4,7159,0)===1&&S.bent(2,17900,16)>1&&S.bent(2,17900,18)<1,'a blow on a \'Mech is deeper, and beams differ');
+ok(S.at({rate:1562,samples:new Float32Array(1562).fill(.5)}).length===22050,'very low rates are drawn out for the browser');
+const played=[],mix={soundOn:true,musicOn:true,names:new Set(),add(n){this.names.add(n);},has(n){return this.names.has(n);},play(n,o){played.push([n,o.rate]);return {stop(){played.push('stop');}};}},X=S.create({mixer:mix});ok(X.noise(1)===0&&!X.ready,'without a sound file the game is silent and does not wait');
+X.use({recorded:Array.from({length:19},()=>({rate:5000,samples:new Float32Array(5000)}))},t);ok(X.noise(3)===35&&X.noise(4)===0&&X.noise(8)===50,'it waits as the original does');mix.soundOn=false;ok(X.noise(3)===0,'and not when sound is off');X.title(false);X.hush();ok(played.includes('stop'),'the tune stops');}
+
 /* ---- the program file, the land, the screen and the game itself ---- */
 const P=require('../battletech/btprog.js'),LD=require('../battletech/btland.js'),SC=require('../battletech/btscreen.js'),GM=require('../battletech/btgame.js');
 /* a packed DOS program: 'ABC', 40 x 7, then 'done' */

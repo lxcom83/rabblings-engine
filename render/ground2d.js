@@ -4,7 +4,8 @@
    with the Rabblings ground pictures (art/land/, shared by all games). What is not ground (houses, signs) is kept from the original, its steps rounded off.
    Trees and boulders are kept whole at the edge of a wood or a field of rock: none is cut in half.
 
-     const G = RabGround2D.create(F, {rect:[x,y,w,h], order:-1, cell:16, grain:1, onReady})      F: a RabField2D field. rect: where the land lies on it, in the
+     const G = RabGround2D.create(F, {rect:[x,y,w,h], order:-1, cell:16, grain:1, onReady, when})      F: a RabField2D field. rect: where the land lies on it, in the
+       when(f): (also in RabTown3D and RabWild3D) called with what fetches the pictures, to be run when they are wanted; without it they are fetched at once
                                         game's dots. cell: dots to a tile's side. grain: how large trees and stones are beside the game's dots
      G.sheet(px, rgb, kind, mark)             px: the tiles, one after another, a colour number to a dot; rgb: colours [[r,g,b],...]; kind(tile, colour, x, y, dots) -> one
                                         of RabGround2D.KIND; asked once for each dot of a sheet, which is then remembered (by px, rgb and mark, which tells two ways of seeing one sheet apart)
@@ -60,7 +61,7 @@ function create(F,o){const V=F.view,T=V.THREE,[x,y,w,h]=o.rect,C=o.cell||16,tw=M
   const data=(d,a,b,f,l)=>{const t=new T.DataTexture(d,a,b,f,T.UnsignedByteType);t.magFilter=t.minFilter=l?T.LinearFilter:T.NearestFilter;t.generateMipmaps=false;t.unpackAlignment=1;t.needsUpdate=true;return t;};
   const u={from:{value:new T.Vector2()},size:{value:new T.Vector2(w,h)},maskFrom:{value:new T.Vector2()},maskSize:{value:new T.Vector2(tw*C,th*C)},tileCount:{value:new T.Vector2(tw,th)},cell:{value:C},grain:{value:o.grain||1},time:{value:0},bare:{value:0},kept:{value:null},
     maskA:{value:data(A,mw,mh,T.RGBAFormat,true)},maskB:{value:data(B,mw,mh,T.RGBAFormat,true)},tiles:{value:data(I,tw,th,T.LuminanceFormat,false)}};
-  const pic=(name,file,sharp)=>{left++;const t=new T.TextureLoader().load((o.art||BASE)+file,()=>{left--;if(!left&&!gone){G.ready=true;see();if(o.onReady)o.onReady();}},undefined,()=>console.warn('The ground picture '+file+' could not be loaded: the land keeps its own look.'));
+  const pic=(name,file,sharp)=>{left++;const t=new T.Texture();t.format=/\.jpe?g$/i.test(file)?T.RGBFormat:T.RGBAFormat;(o.when||(f=>f()))(()=>new T.ImageLoader().load((o.art||BASE)+file,img=>{t.image=img;t.needsUpdate=true;left--;if(!left&&!gone){G.ready=true;see();if(o.onReady)o.onReady();}},undefined,()=>console.warn('The ground picture '+file+' could not be loaded: the land keeps its own look.')));
     t.flipY=false;t.wrapS=t.wrapT=T.RepeatWrapping;if(sharp){t.minFilter=t.magFilter=T.NearestFilter;t.generateMipmaps=false;t.format=T.RGBAFormat;}else t.anisotropy=4;u[name]={value:t};};
   const mat=new T.ShaderMaterial({uniforms:u,vertexShader:VERT,fragmentShader:FRAG}),mesh=new T.Mesh(new T.PlaneGeometry(w,h),mat),n=o.order==null?-1:o.order;
   mesh.position.set(x+w/2-F.w/2,F.h/2-y-h/2,n*.01);mesh.renderOrder=n;mesh.frustumCulled=false;mesh.name='ground';
