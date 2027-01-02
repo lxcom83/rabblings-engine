@@ -136,9 +136,9 @@ async function titleScreen(){const a=advOf(side.key);stopEvents();let r;
 async function freshGame(){const a=advOf(side.key);for(const k of advSides(a))sides[k].play=null;for(const x of [...game.done])if(advSides(a).includes(x.split(':')[0]))game.done.delete(x);game.altCache=null;
  await takeFiles([]);side=sides[side.key]||Object.values(sides)[0];$('load').style.display='none';pickSide(side.key);}
 /* fresh: a new game, where the first square's own script runs too (Swords of Xeen opens with one: the Pharaoh's servant and his purse) */
-function startParty(fresh){unmoved='new';const P=play();if(P.started||!P.party)return;P.started=true;const pp=P.party;
+function startParty(fresh){unmoved='new';const P=play();if(P.started||!P.party)return;P.started=true;
  if(P.home&&side.key!==P.home&&sides[P.home]){const yaw=player.yaw;pickSide(P.home);player.yaw=yaw;}   /* back to the side the party started on */
- if(side.mazes.has(pp.map)){teleport(pp.map,pp.x,pp.y);player.yaw=-pp.dir*Math.PI/2;if(fresh)game.lastSq=game.lastKey='';else game.lastKey=game.lastSq+':'+facing();}}
+ const pp=XeenScript.beginsAt(side.key,P.party);if(side.mazes.has(pp.map)){teleport(pp.map,pp.x,pp.y);player.yaw=-pp.dir*Math.PI/2;if(fresh)game.lastSq=game.lastKey='';else game.lastKey=game.lastSq+':'+facing();}}
 function buildMenu(){ // every loaded game in one list, grouped
  const world=sides.clouds&&sides.dark;
  $('area').innerHTML=GAMES.filter(g=>sides[g[0]]).map(([k])=>{const sd=sides[k];
@@ -382,7 +382,8 @@ async function loadSave(d,a){unmoved='new';
  {const seen=new Set();for(const k of Object.keys(sides)){const pl=sides[k].play;if(pl&&pl.edits&&!seen.has(pl)){seen.add(pl);for(const e of pl.edits)applyEdit(e);}}}
  if(!d.doneV){const mine=advSides(a);for(const k of [...game.done])if(mine.includes(k.split(':')[0])&&!k.includes('#')&&!k.endsWith('~old')){game.done.delete(k);game.done.add(k+'~old');}}   /* older saves quietened a whole square where the game changed one line: put right as each square comes up */
  if(!sides[d.side]||advOf(d.side)!==a){startParty();toast('Welcome back.');return;}   /* an old save that ended in the other adventure: keep the progress, start at the party's spot */
- stopEvents();pickSide(d.side);const i=side.areas.findIndex(a=>a.mazes.some(m=>m.id===d.map));if(i>=0){pickArea(i);teleport(d.map,d.lx,d.ly);player.yaw=d.yaw||0;game.lastKey=game.lastSq+':'+facing();}
+ stopEvents();pickSide(d.side);const i=side.areas.findIndex(a=>a.mazes.some(m=>m.id===d.map));if(i>=0){pickArea(i);const g=XeenScript.GATE,out=side.key==='swords'&&d.map===g.map&&!landsOK(d.map,d.lx,d.ly);   /* saves of a party that woke outside Greyhaven's walls (until 2 January 2027) */
+  teleport(d.map,out?g.x:d.lx,out?g.y:d.ly);player.yaw=out?0:d.yaw||0;game.lastKey=game.lastSq+':'+facing();}
  toast('Welcome back.');}
 setInterval(()=>{if(document.visibilityState==='visible'&&!game.busy)saveGame();},20000);   /* timed saves wait for scripts and fights to finish; leaving the page still saves */
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveGame(true);});addEventListener('pagehide',()=>saveGame(true));
