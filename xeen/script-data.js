@@ -59,8 +59,11 @@ const MIRROR_ENDINGS={dark:{33:'dark',34:'world',35:'clouds'},clouds:{40:'clouds
 
 /* which game the ending command (op 30) wins, by side and map, or null where it does nothing. Swords of Xeen has a stray one just inside
    Greyhaven's gate (map 49): walked over and tried with the space bar in the original, nothing happens */
+/* Swords' own party file names 49 at 5,0: solid ground outside Greyhaven's walls. The game's new game stands at 7,0, its gate, and nobody begins, wakes or is loaded anywhere else off the town's floor */
+const GATE={map:49,x:7,y:0,dir:0};
+function beginsAt(sideKey,p){return sideKey==='swords'&&p&&p.map===49&&p.x===5&&p.y===0?Object.assign({},GATE):{map:p.map,x:p.x,y:p.y,dir:p.dir};}
 function endingFor(sideKey,maze){return sideKey==='swords'?(maze===49?null:'swords'):'clouds';}
 
-root.XeenScript={endingFor,WHO_ACTIONS,SOUNDS,SKILLS,CONDITION_NAMES,ENGINE_CONDITION,valueWidth,fallTarget,readMirrors,MIRROR_ENDINGS};
+root.XeenScript={GATE,beginsAt,endingFor,WHO_ACTIONS,SOUNDS,SKILLS,CONDITION_NAMES,ENGINE_CONDITION,valueWidth,fallTarget,readMirrors,MIRROR_ENDINGS};
 if(typeof module!=='undefined')module.exports=root.XeenScript;
 })(typeof window!=='undefined'?window:globalThis);

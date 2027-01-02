@@ -69,7 +69,7 @@ body.phone #hit.left{background:linear-gradient(90deg,rgba(220,30,20,.33),transp
 body.phone #hit{left:var(--vx);top:var(--v0);width:var(--vw);height:var(--vh);right:auto;bottom:auto}
 body.phone:not(.lay-classic) #toast{border:solid transparent;border-width:2px 8px;border-image:url(ART/wide/panel-long.webp) 32 40 fill/9px 11px;background:#23221f;padding:0 4px;color:#ffe2a0}
 body.phone.filming #phone>*:not(.keys),body.phone.filming #mini,body.phone.filming #view,body.phone.filming #lay-classic{visibility:hidden}body.phone.filming #phone{z-index:61}body.phone.filming.aside #xfilm{transform:translateX(var(--aside))}
-body.phone #turnrail{top:var(--vy)!important;left:var(--vc)!important;max-width:var(--vw)}
+body.phone #turnrail{top:var(--vy)!important;left:var(--vc)!important;max-width:var(--vw)}body.phone #turnrail b{bottom:-24px;font-size:12px;line-height:15px;padding:0 6px;border-radius:3px;background:rgba(24,16,10,.82);max-width:110px;z-index:1}
 #phone.bronze .dockbg{background:#23221f}
 #phone.bronze .purse,#phone.bronze .line{border:8px solid transparent;border-image:url(ART/wide/panel-long.webp) 32 40 fill/9px 11px}#phone.bronze .heroes{border:7px solid transparent;border-image:url(ART/wide/panel-short.webp) 40 48 fill/8px 9px;gap:0 3px}#phone.bronze.upright .badgebox{border:8px solid transparent;border-image:url(ART/wide/panel-long.webp) 32 40 fill/9px 11px}#phone.bronze.side .badgebox{border:6px solid transparent;border-image:url(ART/turn/slot.webp) 24 fill/8px}#phone.bronze .dock{border:8px solid transparent;border-image:url(ART/wide/panel-short.webp) 40 48 fill/11px 13px}
 #phone.side.bronze .hero .pic{flex:0 0 auto;aspect-ratio:1;box-sizing:border-box;width:min(100%,var(--face));align-self:center}

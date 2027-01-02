@@ -20,6 +20,6 @@ checks:
   screens: 90      # framed and floating panels on wide and tall screens, phones both ways, stone layout on upright tablets; Classic keeps its own shape; not tried on a real device
   controller: 85   # input/pad.js in play, on the loading screen, the menu, the heroes' page, and every button of the painted windows, letters for names; not tried with a real one, nor through a whole game
 notes:
-  - "24 Dec: a program pressing a player's keys reached all four endings (Clouds, Darkside, World, Swords) from a new game; no person has yet."
+  - "24 Dec: a program pressing a player's keys reached all four endings (Clouds, Darkside, World, Swords) from a new game; no person has yet. 2 Jan: Clouds again, from a new game to its ending, on the new version."
   - "Takes the game folder, a zip, or the CD image alone."
   - "Saved games of the original in the folder stand in the Load menu; any other can be brought in, and ours written for the original, under Saves in the Rabblings menu."
