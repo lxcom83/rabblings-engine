@@ -67,7 +67,7 @@ Each is on purpose, or cannot be told by a player.
 ## Not compared
 
 - Side errands the story does not need: each was tried on its own, not on the way through.
-- Films, voices, sounds and music: which one is played when comes from the same rules, but how they sound next to each other was not measured.
+- Films, voices, sounds and music: which one is played when comes from the same rules, and the engine owner heard them as in the original (3 January 2027); their loudness against each other was not measured.
 - Acid Bolt, because it stops the original.
 - Real players' speed and feel over an evening, a real phone and a real controller (made-up touches and presses only).
 - The other releases: GOG's (sold at https://www.gog.com/en/game/entomorph_plague_of_the_darkfall), the 1.1 patch, which GOG's copy is said not to have, and the Macintosh one. Only the 1995 CD was at hand.

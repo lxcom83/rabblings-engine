@@ -9,7 +9,7 @@ play: "entomorph/index.html"
 checks:
   files: done      # every kind of file on the CD the game uses (FORMATS.md); tests/entomorph.js
   plays: 90        # all worlds, scripts, creatures, spells and endings run by the program's rules; not yet played from start to end by a person. A guess
-  compared: 85     # in step with the original on every map; films, voices and music only by ear and eye. A guess at what is left
+  compared: 85     # in step with the original on every map; films by eye, and sound by the engine owner's ear (3 January 2027). A guess at what is left
   extras: 20       # sharper pictures and keys in lists, off in Classic; the testing tools; nothing larger yet. A guess
   yaml: done       # rulesets/entomorph/ (five files) with a README
   mods: done       # mods laid over the ruleset in Step 2 of the loading screen
