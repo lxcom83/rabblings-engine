@@ -92,6 +92,9 @@ class View{
      square, 14 at most; nothing past the light's reach in whole squares */
   flatStep(x,y,z,P,sh){if(this.U.uVoid.value)return -1;const dx=Math.floor(x)-Math.floor(P.x),dy=Math.floor(y)-Math.floor(P.y);if(Math.floor(Math.sqrt(dx*dx+dy*dy)+1e-6)>sh[2])return 16;
     const f=v=>Math.floor(v*256)>>5,/* measured in the map turned to your view, as the program has it: parts of a square are dropped downward there */k=((Math.round(P.yaw/(Math.PI/2))%4)+4)%4,X=x-P.x,Y=y-P.y,a=f([X,-Y,-X,Y][k]),b=f([Y,X,-Y,-X][k]),c=f(z-(P.z+this.eye-10/256));return Math.min(14,sh[0]+Math.max(0,(Math.floor(Math.sqrt(a*a+b*b+c*c))*sh[1]>>6)+sh[3]));}
+  /* the darkness of a whole square (kept with each square by the program: with no light 5 where you stand, 11 a square away, 14 two away; the
+     second game's are fitted to two places on DOSBox) */
+  squareStep(X,Y,P,sh){if(this.U.uVoid.value)return 0;const a=X-Math.floor(P.x),b=Y-Math.floor(P.y),d=Math.floor(Math.sqrt(a*a+b*b)+1e-6);return d>sh[2]?15:Math.min(14,sh[0]+Math.max(0,((this.G.uw2?d<2?6:4*d+2:8*d+3)*sh[1]>>6)+sh[3]));}
   critStep(n,P,sh){if(this.dotsOn())return this.flatStep(n.fx,n.fy,n.fz,P,sh);if(this.U.uVoid.value)return -1;const t=this.g.L.tiles[Math.floor(n.fy)*64+Math.floor(n.fx)];
     if(t&&this.amb(t)){const U=this.U,lev=s=>{const gg=(Math.hypot(n.fx-P.x,n.fy-P.y)+.4+U.uLO.value)/U.uLU.value;if(gg>s.z+.5)return 16;return Math.min(14,s.x+Math.max(0,gg*s.y*.1767767+s.w));};
       const a=U.uAmb.value[this.amb(t)];return Math.round(Math.min(lev(U.uSh.value),a&&a.z>0?lev(a):16));}
@@ -207,12 +210,12 @@ class View{
   door(o,t,tx,ty,v,am){const G=this.G,L=this.g.L,k=o.id&7,open=o.id>=328,wt=L.tex.walls[t.wtex],wall=this.texture((G.uw2?'t':'w')+wt,()=>G.walls[wt],true),z=(o.z-this.g.doorUp(o,t))/32,H=.8125,top=4-z;
     v.g.position.copy(V(tx+(o.x+.5)/8,ty+(o.y+.5)/8,z));v.g.rotation.y=-o.heading*Math.PI/4;
     const part=(M,to,pic,colour,uv,jamb)=>{const F={p:[],u:[],s:[],l:[]},J={p:[],u:[],s:[],l:[],a:[]};
-      for(const f of M.faces){const q=f.uv?F:J;for(const n of [0,1,2,0,2,3]){const c=f.p[n],zz=isNaN(c[2])?(to===v.g?top:H):c[2],w=f.uv?uv(f.uv[n],c[0],zz):[.5,.5];q.p.push(c[0],zz,-c[1]);q.u.push(w[0],w[1]);q.s.push(f.uv?.94:.7);q.l.push(am);if(!f.uv)q.a.push(f.sv?f.sv[n]:f.shade&255);}}
+      const low=this.detail===0&&this.dotsOn();for(const f of M.faces){const pi=f.uv&&!low,q=pi?F:J;for(const n of [0,1,2,0,2,3]){const c=f.p[n],zz=isNaN(c[2])?(to===v.g?top:H):c[2],w=pi?uv(f.uv[n],c[0],zz):[.5,.5];q.p.push(c[0],zz,-c[1]);q.u.push(w[0],w[1]);q.s.push(pi?.94:.7);q.l.push(am);if(!pi)q.a.push(f.sv?f.sv[n]:(f.shade&255)+(G.uw2&&f.uv&&to===v.g?3:0));}}
       if(F.p.length)to.add(new THREE.Mesh(this.geo(F),this.mat(pic,{two:true})));if(J.p.length)to.add(this.plain(v,new THREE.Mesh(this.geo(J),this.mat(this.indexTex(colour),{two:true})),jamb));};
-    /* the jambs take the colour of the wall picture's first dot (UW.EXE 0x2F5C7) */part(G.models[1],v.g,wall,G.walls[wt].px[0],(w,x,h)=>[x+.4375,z+h],true);
+    /* the jambs take the colour of the wall picture's first dot (UW.EXE 0x2F5C7) */part(G.models[1],v.g,wall,G.wallPlain[wt],(w,x,h)=>[x+.4375,z+h],true);
     const leaf=new THREE.Group();
     if(k===6){part(G.models[12],leaf,null,G.models[12].colours[0]);/* (the jambs are drawn over the bars' ends) */leaf.scale.x=.965;leaf.position.x=.0625*.035;v.lift=true;}
-    else{const n=L.tex.doors[k],dt=k===7?wall:this.texture('dr'+n,()=>G.gr('DOORS')[n],true);part(G.models[k===7?15:14],leaf,dt||this.colourTex('#6a4a2c'),k===7?G.walls[wt].px[0]:G.models[14].colours[0],k===7?(w,x,h)=>[w[0],z+h]:w=>[w[0],1-w[1]]);
+    else{const n=L.tex.doors[k],dt=k===7?wall:this.texture('dr'+n,()=>G.gr('DOORS')[n],true);part(G.models[k===7?15:14],leaf,dt||this.colourTex('#6a4a2c'),k===7?G.wallPlain[wt]:G.models[14].colours[0],k===7?(w,x,h)=>[w[0],z+h]:w=>[w[0],1-w[1]]);
       /* it hangs on the frame's edge, a hair in from the frame's faces, and always swings to the same side whichever way it is opened from */
       leaf.position.x=-.1875;v.swing=true;}
     v.leaf=leaf;v.g.add(leaf);/* its foot a hair into the floor: no line of what lies behind shows under it */v.g.traverse(m=>{const a=m.geometry&&m.geometry.attributes.position;if(!a)return;for(let i=0;i<a.count;i++)if(Math.abs(a.getY(i))<.002)a.setY(i,-.004);a.needsUpdate=true;});v.turn=open?1:0;v.open=open;const was=o.shown;v.turn=o.swing&&was!==undefined?(open?0:1):open?1:0;o.shown=open;this.pose(v);return v;}
@@ -265,7 +268,7 @@ class View{
       if(v.m&&v.m.userData.bill){v.m.rotation.y=yaw;if(v.m.material.uniforms.uCl)v.m.material.uniforms.uCl.value=!v.cycle&&dots1?this.flatStep(v.g.position.x,-v.g.position.z,v.g.position.y,P,sh):-1;if(v.cycle)this.setPic(v.m,v.cycle[1](Math.floor(this.anim*6)%v.cycle[0])||v.m.material.uniforms.map.value);}
       if(v.plain){v.step=dots1?this.flatStep(v.g.position.x,-v.g.position.z,v.g.position.y,P,sh):undefined;
         /* a door's jambs take their whole square's darkness in the first game (read from its drawing list: 11 a square away with no light, 14 two away) */
-        if(v.leaf&&dots1&&!this.G.uw2&&v.step>=0&&v.step<15){const a=Math.floor(v.g.position.x)-Math.floor(P.x),b=Math.floor(-v.g.position.z)-Math.floor(P.y);v.jamb=Math.min(14,sh[0]+Math.max(0,((8*Math.floor(Math.sqrt(a*a+b*b))+3)*sh[1]>>6)+sh[3]));}else v.jamb=undefined;}
+        v.jamb=v.leaf&&dots1&&!this.G.uw2&&v.step>=0&&v.step<15?this.squareStep(Math.floor(v.g.position.x),Math.floor(-v.g.position.z),P,sh):undefined;}
       if(v.leaf){const to=v.open?1:0;if(v.turn!==to){v.turn+=Math.sign(to-v.turn)*Math.min(Math.abs(to-v.turn),dt*2.6);this.pose(v);}}}
     for(const s of g.shots){if(!s.m){const t=this.shotPic(s);if(!t){s.m=new THREE.Group();}else{s.m=this.billboard(t,{glow:s.picture==='object'?0:1});this.setPic(s.m,t);}this.scene.add(s.m);this.flying=(this.flying||[]).concat({s,m:s.m});}s.m.position.copy(V(s.x,s.y,s.z-.08));s.m.rotation.y=yaw;}
     if(this.flying)this.flying=this.flying.filter(f=>{if(g.shots.includes(f.s))return true;this.scene.remove(f.m);return false;});
@@ -281,6 +284,7 @@ class View{
   /* In the Classic window with its own pictures the first game's walls, floors and ceilings are drawn dot by dot as its program draws
      them (raster.js), and laid behind the things with each dot's depth, so things still pass behind corners. Everything else (the
      full view, smoother or Rabblings pictures, the second game, whose drawing is other code) keeps the graphics card's way */
+  setDetail(n){if(n===this.detail)return;this.detail=n;for(const [o,v] of this.objs)if(v.leaf){this.dropObj(o,v);this.objs.delete(o);}if(this.g&&this.g.L)this.sync();}
   dotsOn(){return !!(this.win&&this.G&&root.UWRaster&&!this.vision&&this.U.uMode.value===0&&this.lookKey()==='plain');}
   dots(sh){const on=this.dotsOn(),D=this.dt;if(on!==!!this.small)this.size();this.U.uDist.value=on?4:2;this.root.visible=!on;if(D){D.m.visible=on;if(!on&&D.was)for(const v of this.objs.values())if(v.patch)v.patch.m.visible=true;D.was=on;}if(!on)return;const A=root.UWRaster,g=this.g,G=this.G;
     const two=!!G.uw2;this.U.uEven.value=two?1:0;
@@ -291,7 +295,10 @@ class View{
         fragmentShader:'uniform sampler2D cT;uniform sampler2D dT;uniform sampler2D uLut;uniform vec2 size;uniform vec3 seen;uniform float near;uniform float far;varying vec2 v;void main(){vec2 p=(floor(v*seen.xy)+vec2(0.5,0.5+seen.z))/size;float i=floor(texture2D(cT,p).r*255.0+0.5);vec4 d=texture2D(dT,p);float q=(d.r*255.0+d.g+d.b/255.0)/255.0;gl_FragDepthEXT=clamp(0.5+0.5*((far+near)/(far-near)-2.0*far*near/(far-near)*q*195.28*0.994),0.0,1.0);gl_FragColor=vec4(texture2D(uLut,vec2((i+0.5)/256.0,0.5/17.0)).rgb,1.0);}'}));
       m.frustumCulled=false;m.renderOrder=-10;m.raycast=()=>{};this.scene.add(m);this.dt={m,u,ra,col,dep,scene:this.scene,two};}
     const {ra,u,col,dep}=this.dt,P=g.P,L=g.L,k=this.k||0,px=ra.px,z=ra.z;
-    const W={tiles:L.tiles,floor:t=>G.floors[L.tex.floors[t.ftex]??L.tex.floors[0]],wall:t=>G.walls[L.tex.walls[t.wtex]],ceil:G.floors[L.tex.ceil],door:t=>t.list.some(o=>o.id>=320&&o.id<336),patch:t=>t.list.filter(o=>o.id===366||o.id===367).map(o=>this.objs.get(o)).filter(v=>v&&v.patch&&v.patch.tex).map(v=>v.patch)};
+    /* the original's Detail setting (UW.EXE 0x21155): Very high has every picture, High leaves the ceiling plain, Medium the floors too, Low
+       everything; a plain face is one colour, as dark as its whole square (squareStep) */
+    const det=this.detail===undefined?3:this.detail,lm=G.lightmap,bare=(p,c,X,Y)=>p&&{w:p.w,h:p.h,plain:lm[this.squareStep(X,Y,P,sh)*256+c]};
+    ra.straight=det===1&&!two;const W={tiles:L.tiles,floor:(t,X,Y)=>{const n=L.tex.floors[t.ftex]??L.tex.floors[0];return det>1?G.floors[n]:bare(G.floors[n],G.floorPlain[n],X,Y);},wall:(t,X,Y)=>{const n=L.tex.walls[t.wtex];return det>0?G.walls[n]:bare(G.walls[n],G.wallPlain[n],X,Y);},ceiling:(t,X,Y)=>det>2?G.floors[L.tex.ceil]:bare(G.floors[L.tex.ceil],G.floorPlain[L.tex.ceil],X,Y),door:t=>t.list.some(o=>o.id>=320&&o.id<336),patch:t=>t.list.filter(o=>o.id===366||o.id===367).map(o=>this.objs.get(o)).filter(v=>v&&v.patch&&v.patch.tex).map(v=>v.patch)};
     for(const v of this.objs.values())if(v.patch)v.patch.m.visible=false;
     ra.draw({x:P.x,y:P.y,z:Math.min(3.95,P.z+this.eye)-ra.L.up/256,yaw:P.yaw,pitch:this.cam.rotation.x},W,[sh[1],sh[0],sh[3],sh[2]],G.lightmap,{unlit:!!this.U.uVoid.value});
     /* water and lava move by turning part of the colour table round, so every dot of those colours turns with it */

@@ -32,14 +32,14 @@ class Raster{
       P=out;if(P.length<3)return null;}
     return P;}
   /* a wall's face: top left, top right, bottom right, bottom left. Split in four when a corner lies out of view */
-  wall(P,tex){let or=0,and=15;for(const p of P){const c=this.code(p);or|=c;and&=c;}if(and)return;if(!or||!this.level)return this.face(P,tex,this.level);
+  wall(P,tex){let or=0,and=15;for(const p of P){const c=this.code(p);or|=c;and&=c;}if(and)return;if(!or||!this.level||this.straight)return this.face(P,tex,this.level);
     const mid=(a,b)=>a.map((v,i)=>(v+b[i])>>1),[a,b,c,d]=P,ab=mid(a,b),bc=mid(b,c),cd=mid(c,d),da=mid(d,a),m=mid(ab,cd);
     for(const q of [[a,ab,m,da],[ab,b,bc,m],[da,m,cd,d],[m,bc,c,cd]])this.face(q,tex,true);}
   floor(P,tex){this.face(P,tex,false);}
   face(P,tex,wall){if(this.L.even)for(const p of P){p[3]=(p[3]>>8)*256+128;p[4]=(p[4]>>6)*64+32;}   /* the second game runs its pictures from the middle of the first dot to the middle of the last */
     P=this.cut(P);if(!P)return;const L=this.L,V=[];
     for(const p of P){const z=p[2];if(z<=0)return;V.push({x:Math.trunc(p[0]*L.cx/z)+L.cx,y:Math.trunc(p[1]*(L.hy||L.cy)/z)+L.cy,u:p[3],v:p[4],X:p[0],Y:p[1],z,l:this.light(p)});}
-    if(L.even&&tex)return this.evenDots(V,tex);
+    if(tex&&tex.plain!==undefined)return this.black(V,tex.plain);if(L.even&&tex)return this.evenDots(V,tex);
     if(tex)wall?this.wallDots(V,tex):this.floorDots(V,tex);else this.black(V);
     if(this.lit&&tex)this.shadeDots(V);}
   /* walk down both sides of a face from its highest corner, a row at a time */
@@ -73,7 +73,8 @@ class Raster{
     const sh=tw===32?5:6,tt=th*tw-1;
     this.rows(V,['x','u','v','q'],(y,l,r)=>{const xl=Math.floor(l[0]),xr=Math.floor(r[0]),d=xr-xl;if(d<0)return;const ul=Math.floor(l[1]),us=d?Math.trunc((Math.floor(r[1])-ul)/d):0,vs=d?(Math.floor(r[2])-Math.floor(l[2]))/d:0,qs=d?(r[3]-l[3])/d:0;let u=ul,v=l[2],q=l[3]-.5,o=(H-y)*W+xl;
       for(let x=xl;x<=xr;x++,o++,u+=us,v+=vs,q+=qs){P[o]=px[((v&tt)>>sh)*tw+(u>>8&tw-1)];Z[o]=q*far;}});}
-  black(V){const W=this.W,Z=this.z,P=this.px,H=this.H-1;for(const p of V)p.q=1/p.z;this.rows(V,['x','q'],(y,l,r)=>{const xl=Math.floor(l[0]),xr=Math.floor(r[0]);let q=l[1]-.5,qs=xr>xl?(r[1]-l[1])/(xr-xl):0;for(let x=xl,o=(H-y)*W+xl;x<=xr;x++,o++,q+=qs){P[o]=0;Z[o]=q;}});}
+  /* one flat colour: black past the light's reach, or a plain wall or floor when the Detail setting leaves its picture off */
+  black(V,colour){const W=this.W,Z=this.z,P=this.px,H=this.H-1;for(const p of V)p.q=1/p.z;this.rows(V,['x','q'],(y,l,r)=>{const xl=Math.floor(l[0]),xr=Math.floor(r[0]);let q=l[1]-.5,qs=xr>xl?(r[1]-l[1])/(xr-xl):0;for(let x=xl,o=(H-y)*W+xl;x<=xr;x++,o++,q+=qs){P[o]=colour||0;Z[o]=q;}});}
   /* the darkness over the face just drawn: for each row the leftmost and rightmost side, a step between, two dots at a time */
   shadeDots(V){const S=this.sp,n=V.length,T=this.map,W=this.W,P=this.px,H=this.H-1;let hi=-1,lo=1e4,tp=V[0];for(const p of V){if(p.y>hi){hi=p.y;tp=p;}if(p.y<lo)lo=p.y;}
     for(let y=lo;y<=hi;y++){const s=S[y];s[0]=1000;s[2]=-1000;}{const s=S[hi];s[0]=s[2]=tp.x;s[1]=s[3]=tp.l;}
@@ -99,13 +100,13 @@ class Raster{
       const flat=(hh,tex,ceil)=>{const P=[[0,0],[1,0],[1,1],[0,1]].map(([a,b])=>{const [x,y]=W(a,b),fx=x-X,fy=y-Y;return at(x,y,ceil?16:H(t,a,b),(ceil&&q&1?!fx:fx)?tex.w*256-1:0,(ceil&&!(q&1)?!fy:fy)?tex.w*tex.h-1:0);});this.floor(ceil?P:P.reverse(),out?null:tex);};
       /* (a door stands a hair inside its square: the strip of floor before it gives way to its foot, as in the program, whose faces take in every dot they touch) */
       const eh=ez/64,cx=cam.x-X,cy=cam.y-Y,d=SL[t.type];
-      if(d?eh>h+(d[0]>0?cx:d[0]<0?1-cx:d[1]>0?cy:1-cy):eh>h){this.far=w.door&&w.door(t)?.96:1;flat(h,w.floor(t),false);this.far=1;}
-      if(ez<=0x3f4)flat(16,w.ceil,true);
+      if(d?eh>h+(d[0]>0?cx:d[0]<0?1-cx:d[1]>0?cy:1-cy):eh>h){this.far=w.door&&w.door(t)?.96:1;flat(h,w.floor(t,X,Y),false);this.far=1;}
+      if(ez<=0x3f4)flat(16,w.ceiling?w.ceiling(t,X,Y):w.ceil,true);
       const side=(a0,b0,a1,b1,di,dj,dir)=>{const own=SHUT[t.type];if(own&&own[dir])return;const nx=X+F[0]*dj+R[0]*di,ny=Y+F[1]*dj+R[1]*di,n=ts(nx,ny),z0=H(t,a0,b0),z1=H(t,a1,b1);let t0=16,t1=16;
         if(n&&n.type&&!(SHUT[n.type]&&SHUT[n.type][(dir+2)%4])){t0=H(n,a0-di,b0-dj);t1=H(n,a1-di,b1-dj);}
-        const hi=Math.max(t0,t1)-Math.min(z0,z1);if(hi<=0||t0<=z0&&t1<=z1)return;const A=W(a0,b0),B=W(a1,b1);if((B[0]-A[0])*(cam.y-A[1])-(B[1]-A[1])*(cam.x-A[0])>=0)return;this.stand(at,A,B,t0,t1,z0,z1,hi,out?null:w.wall(t));};
+        const hi=Math.max(t0,t1)-Math.min(z0,z1);if(hi<=0||t0<=z0&&t1<=z1)return;const A=W(a0,b0),B=W(a1,b1);if((B[0]-A[0])*(cam.y-A[1])-(B[1]-A[1])*(cam.x-A[0])>=0)return;this.stand(at,A,B,t0,t1,z0,z1,hi,out?null:w.wall(t,X,Y));};
       side(1,1,1,0,1,0,(q+1)%4);side(0,1,1,1,0,1,q);side(0,0,0,1,-1,0,(q+3)%4);
-      const D={2:[0,0,1,1],3:[0,1,1,0],4:[1,0,0,1],5:[1,1,0,0]}[t.type];if(D){const A=[X+D[0],Y+D[1]],B=[X+D[2],Y+D[3]];if((B[0]-A[0])*(cam.y-A[1])-(B[1]-A[1])*(cam.x-A[0])<0)this.stand(at,A,B,16,16,h,h,16-h,out?null:w.wall(t));}
+      const D={2:[0,0,1,1],3:[0,1,1,0],4:[1,0,0,1],5:[1,1,0,0]}[t.type];if(D){const A=[X+D[0],Y+D[1]],B=[X+D[2],Y+D[3]];if((B[0]-A[0])*(cam.y-A[1])-(B[1]-A[1])*(cam.x-A[0])<0)this.stand(at,A,B,16,16,h,h,16-h,out?null:w.wall(t,X,Y));}
       /* pictures as big as a wall (things 366 and 367) lie over the wall they stand at; drawn as a wall */
       if(w.patch&&!out)for(const p of w.patch(t,X,Y)){const [x0,y0]=p.a,[x1,y1]=p.b;if((x1-x0)*(cam.y-y0)-(y1-y0)*(cam.x-x0)>=0)continue;const u=p.tex.w*256-1,v=p.tex.h*64-1;this.face([at(x0,y0,p.z+4,0,0),at(x1,y1,p.z+4,u,0),at(x1,y1,p.z,u,v),at(x0,y0,p.z,0,v)],p.tex,!pt);}};
     for(let j=far;j>=0;j--){for(let i=-far;i<0;i++)square(i,j);for(let i=far;i>0;i--)square(i,j);square(0,j);if(o.row)o.row(j);}

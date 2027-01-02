@@ -184,6 +184,8 @@ function openGame(files,uw2){const need=n=>{const f=files.get('DATA/'+n);if(!f)t
   G.pals=readPalettes(need('PALS.DAT'));G.pal=G.pals[0];G.text=readStrings(need('STRINGS.PAK'));G.aux=aux;
   G.gr=n=>{if(!gr.has(n)){const f=files.get('DATA/'+n+'.GR');gr.set(n,f?readGR(f,aux):[]);}return gr.get(n);};
   if(uw2)G.walls=G.floors=readTR(need('T64.TR'));else{G.walls=readTR(need('W64.TR'));G.floors=readTR(need('F32.TR'));}
+  /* each picture's plain colour: the first dot of its small copy (UW.EXE 0x21A84, 0x218B5), for the Detail setting and doors' jambs */
+  {const f=(n,big)=>{const b=!uw2&&files.get('DATA/'+n),l=b?readTR(b):[];return big.map((p,i)=>{const q=l[i]||p;return q?q.px[0]:0;});};G.wallPlain=f('W16.TR',G.walls);G.floorPlain=uw2?G.wallPlain:f('F16.TR',G.floors);}
   const ter=need('TERRAIN.DAT');G.terrainW=n=>u16(ter,n*2);G.terrainF=n=>u16(ter,uw2?n*2:512+n*2);
   G.hasLevel=n=>!!lev.get(n);
   /* what a new game's map already shows: LEV.ARK's map blocks (first game 27 + level, second 160 + level; a byte a square, 0 for
