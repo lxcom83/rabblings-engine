@@ -2,6 +2,7 @@
      RabIso.openIso(blob)  an ISO 9660 image: a plain 2048-byte .iso, or a raw 2352-byte image such as GOG's game.gog
                            -> {files: Map "FOLDER/NAME.EXT" -> {lba, size}, get(path) -> Uint8Array | null, raw:bool,
                                blob(path) -> Blob | null  (points into the image: nothing is read until the Blob is)}
+                           label: the disc's name; sectors: how many the disc says it has (what lies after them in the image is sound)
      RabIso.openNrg(blob)  a Nero image (.nrg): -> {tracks:[{n, sector, mode, start, index1, end}], data() -> Blob of the
                            data track, audio(n) -> Blob of audio track n (16-bit stereo 44.1 kHz samples)}
      RabIso.open(blob)     either of the above: -> {files, get, audio(n)}  (audio is null where the image has none) */
@@ -36,7 +37,7 @@ async function openIso(blob){
   const blobOf=p=>{const f=files.get(String(p).toUpperCase());if(!f)return null;
     if(ss===SEC)return blob.slice(f.lba*SEC,f.lba*SEC+f.size);
     const parts=[];for(let s=f.lba,left=f.size;left>0;s++){const n=Math.min(SEC,left);parts.push(blob.slice(s*ss+so,s*ss+so+n));left-=n;}return new Blob(parts);};
-  return {files,raw:ss!==SEC,blob:blobOf,get:async p=>{const f=files.get(p.toUpperCase());return f?read(f.lba*SEC,f.size):null;}};
+  return {files,raw:ss!==SEC,label:String.fromCharCode(...pvd.subarray(40,72)).trim(),sectors:u32(pvd,80),blob:blobOf,get:async p=>{const f=files.get(p.toUpperCase());return f?read(f.lba*SEC,f.size):null;}};
 }
 async function openNrg(blob){const read=async(o,n)=>new Uint8Array(await blob.slice(o,o+n).arrayBuffer());
   const be32=(b,o)=>(b[o]<<24|b[o+1]<<16|b[o+2]<<8|b[o+3])>>>0,be64=(b,o)=>be32(b,o)*4294967296+be32(b,o+4);

@@ -75,7 +75,7 @@ const MENU=window.xeenMenu=RabMenu.create({game:'xeen',title:'World of Xeen',how
   {id:'panels',tab:'how',label:'Panels',type:'choice',def:'framed',from:()=>settings.from('panels'),options:[['framed','Framed'],['floating','Floating']],get:()=>XeenSettings.get('panels','framed'),set:v=>{XeenSettings.keep('panels',v);seeIt();xeenLayout.draw(true);},note:'With Screen layout on Panels: they stand round the view, or lie over a view that fills the window. A window that is small or higher than wide always has them float.'},
   {id:'sound',tab:'sound',label:'Sound',type:'toggle',def:true,get:()=>snd.on,set:v=>setSound(v),note:'Everything at once: effects, music and speech. N does the same.'},
   {id:'music',tab:'sound',label:'Music',type:'toggle',def:true,get:()=>SET.music!=='c',set:v=>{SET.music=v?'r':'c';applySet('music');},note:'The game\'s own songs, played on a synth made to sound like the card they were written for.'},
-  {id:'speech',tab:'sound',label:'Speech',type:'toggle',def:true,get:()=>speechOn,set:v=>setSpeech(v),note:'The CD\'s spoken lines, when its MUSIC folder is among your files.'},
+  {id:'speech',tab:'sound',label:'Speech',type:'toggle',def:true,get:()=>speechOn,set:v=>setSpeech(v),note:'The CD\'s spoken lines, when its MUSIC folder, or the disc\'s image with its .cue, is among your files.'},
   {id:'text',tab:'sound',label:'Speech text',type:'toggle',def:true,get:()=>!SET.quiet,set:v=>{SET.quiet=!v;},note:'The words on screen while people speak, as in the original\'s own control panel.'},
   RabUpscale.setting({id:'artMode',under:'art',get:()=>SET.art==='r'?STYLE_OF[SET.artMode]||'scale2x':'orig',
    set:v=>{seeIt();if(v!=='orig')SET.artMode=ART_OF[v];settings.how.choose('art',v==='orig'?'c':'r');applySet('art');}}),
@@ -94,12 +94,12 @@ const COARSE=matchMedia('(pointer:coarse)'),seatBadge=()=>{if(xeenLayout.phone&&
  const q=xeenLayout.rect(),h=Math.max(COARSE.matches?44:28,innerHeight-(q.y+q.h*189/200));MENU.seat({x:innerWidth-64,y:innerHeight-h,w:64,h},Math.min(COARSE.matches?44:48,h));};
 addEventListener('resize',()=>setTimeout(seatBadge,0));setInterval(()=>{seatBadge();if(made&&!noMargin())MENU.badge.classList.remove('away');},300);
 const DEV=document.body.classList.contains('dev');   /* ?dev in the address: tools for making the page */
-const loadScreen=RabLoad.create({box:$('loadbox'),game:'xeen',discs:true,rules:['xeen','xeen-swords'],
+const loadScreen=RabLoad.create({box:$('loadbox'),game:'xeen',discs:true,tracks:true,rules:['xeen','xeen-swords'],
  /* the loading screen's Original / Rabblings toggle: the two ends of the menu's slider */
  how:{mode:()=>settings.how.mode(),set:v=>settings.how.all(v)},
  about:{"status": "Being tested. Clouds and Darkside load together as World of Xeen. Choose the original's screens or our own, with free movement. A program pressing a player's keys has reached all four endings (Clouds, Darkside, World, Swords) from a new game. Hardly tried on real phones yet. Tell us what you find.", "bring": "your own copy: the whole game folder, a zip of it, or the CD image. Saved games of the original in it are found too.", "buy": {"label": "Might and Magic 6-pack Limited Edition on GOG, which includes World of Xeen and Swords of Xeen", "href": "https://www.gog.com/en/game/might_and_magic_6_limited_edition"}},
  start:'Start',accept:'.cc,.cur,.dat,.exe,.ogg,.wox,.sav',ruleset:RULESET,onStart:got=>startFrom(got),titles:[
- {id:'world',name:'World of Xeen',needs:['XEEN.CC','DARK.CC'],note:'Clouds and Darkside together, as one world. Add the whole game folder if you can: XEEN.DAT gives the game its own words and screens, XEEN.EXE and INTRO.CC its films, and the MUSIC folder lets people speak.'},
+ {id:'world',name:'World of Xeen',needs:['XEEN.CC','DARK.CC'],note:'Clouds and Darkside together, as one world. Add the whole game folder if you can: XEEN.DAT gives the game its own words and screens, XEEN.EXE and INTRO.CC its films, and the MUSIC folder, or a disc image with its .cue, lets people speak.'},
  {id:'clouds',name:'Clouds of Xeen alone',needs:['XEEN.CC']},{id:'dark',name:'Darkside of Xeen alone',needs:['DARK.CC']},
  {id:'swords',name:'Swords of Xeen',needs:['SWRD.CC'],note:'Add its XEEN.DAT too, for its own words, items and screens.'}]});
 {const [dir,some]=loadScreen.element.querySelectorAll('.rl-d1 input'),go=loadScreen.element.querySelector('.rl-go');dir.id='folder';some.id='files';go.id='enter';}   /* names the test pages know them by */
@@ -1323,7 +1323,7 @@ async function runLines(sq,start,depth){
    case 30:{const end=XS.endingFor(side.key,sq.maze.id);if(!end)break;await gameEnding(end,gen);return 'moved';}
    case 57:await gameEnding('dark',gen);return 'moved';
    case 58:await gameEnding('world',gen);return 'moved';
-   case 60:speech.line(side.key,p);break;                              // a spoken line: the CD's track, from when to when
+   case 60:speech.line(side.key,p,(hereMaze()||{}).id);break;                              // a spoken line: the CD's track, from when to when
    case 21:case 55:{const typ=p[0],msg=tx(p[0]),exp=p[2]?tx(p[2]):msg,title=l.op===55?'':(p[3]?tx(p[3]):typ?'What\'s the password?':'Where to?');   // a password, a riddle, or a magic mirror
     const ans=talk?await talk.password(title):await askText(title,'','',30);if(gen!==game.gen)return;if(ans==null){break;}const a=ans.trim().toLowerCase();let res=0;
     if(typ){if(a&&a===msg.trim().toLowerCase())res=1;else if(a&&a===exp.trim().toLowerCase())res=l.op===55?-1:1;}
