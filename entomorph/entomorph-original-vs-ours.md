@@ -26,7 +26,7 @@ number. One dot or one random number out of place ends a run as a failure. The s
 | Pictures | The window at the end of 177 fixed runs (`compare.yaml`) | 175 same dot for dot; the other 2 hold leftovers of an earlier screen in the original |
 
 **Checked again, 2 January 2027,** by another session than the one that made it, with new made-up players on all maps (`compare/sample.sh`, seeds 902 to 905): 103 runs recorded in the
-original, all the same to the end in ours. World 24 was left out of two, because the original itself divides by nothing there and stops. The saved games were tried both ways on
+original, all the same to the end in ours, and one more on each of 33 maps (seed 912) after the last change to the game: 33 of 33 the same. World 24 was left out of two, because the original itself divides by nothing there and stops. The saved games were tried both ways on
 33 maps: same to the end on 32, and world 24 stops the original.
 
 ## Differences left, and why
