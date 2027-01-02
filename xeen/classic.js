@@ -80,6 +80,6 @@ function create(ctx){
  const cornerSig=()=>{const o=corner();if(!o||!o.asked&&!o.eye)return 0;const L=[];for(let y=o.y-3;y<=o.y+4;y++)for(let x=o.x-4;x<=o.x+3;x++){const c=!o.asked||o.seen(x,y)?o.cell(x,y):null;L.push(c?[c.north,c.west,c.ground,c.surface,c.scenery,c.top].join('.'):'');}return [o.x,o.y,o.facing,o.name,o.asked,root.XeenMap.moves(o)?++beat:0,L.join()];};
  const extrasSig=()=>{if(!on())return 0;const o=state();return [root.XeenFrame.alive(o)?++tick:0,o.letter,talk?talk.sig():0,cornerSig(),['fire','electricity','cold','poison'].map(k=>!!ctx.buff(k))];};
  function extras(g){if(!on())return;surface.wipe();{const o=corner();if(o)root.XeenMap.corner(surface,o,beat);}root.XeenFrame.draw(surface,state());if(talk)talk.drawHeld(surface);surface.blit(g);}
- return {on,corner,extras,extrasSig,screen,town,hero,magic,fight,map,talk,H,lines,setProgram(p){program=p||Pr.read(null);},reset(){texts=new Map();screen.reset();},get program(){return program;}};}
+ return {on,corner,extras,extrasSig,screen,town,hero,magic,fight,map,talk,H,lines,setProgram(p){program=p||Pr.read(null);},reset(){texts=new Map();screen.reset();surface.reset();},get program(){return program;}};}
 root.XeenClassic={create};
 })(window);
